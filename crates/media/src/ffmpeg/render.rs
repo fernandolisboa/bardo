@@ -2186,6 +2186,7 @@ mod tests {
             highlight: bardo_domain::CaptionHighlight::Off,
             lines: vec![super::super::CaptionLine {
                 text: "Hello".into(),
+                under: None,
                 at: secs(1.0),
                 duration: secs(2.0),
                 words: Vec::new(),

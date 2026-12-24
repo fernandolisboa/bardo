@@ -50,18 +50,19 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionSpan, CaptionStyle,
-    ContentLanguage, CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS,
-    Finish, FramedPicture, Framing, Generation, Graphics, HighlightPiece, HighlightVideo, History,
-    ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion,
-    MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView, NarratedPart, Narration,
-    NarrationRepository, Pane, PaneView, PartPlace, PerformedClip, PerformedPlace, PerformedSync,
-    Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region, RepositoryError,
-    SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository,
-    Timeline, TimelineRepository, Track, Transition, TwoKind, TwoWindows, VideoFormat, VideoItem,
-    VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint, WindowWay, frame_at,
-    frame_time, min_length, nearest_frame, position_on, snap, source_on_end_card, window_centred,
-    window_region, window_share,
+    AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
+    CaptionSpan, CaptionStyle, ContentLanguage, CropPosition, CutBasis, DuckEnvelope, Ducking,
+    Edge, Edit, EditError, FPS, Finish, FramedPicture, Framing, Generation, Graphics,
+    HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset,
+    MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength,
+    MotionView, NarratedPart, Narration, NarrationRepository, Pane, PaneView, PartPlace,
+    PerformedClip, PerformedPlace, PerformedSync, Picture, PictureSize, PieceFaces,
+    PlayedTransition, ProjectFiles, Region, RepositoryError, SMALLEST_WINDOW, Scene,
+    ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository, Timeline,
+    TimelineRepository, Track, Transition, TranslationShown, TwoKind, TwoWindows, VideoFormat,
+    VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint, WindowWay,
+    frame_at, frame_time, min_length, nearest_frame, position_on, snap, source_on_end_card,
+    window_centred, window_region, window_share,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
@@ -381,6 +382,11 @@ pub struct EditorView {
     /// The highlight the video is, whose source the preview credits over
     /// the picture as the render does (#709), and in which language.
     pub highlight: Option<(HighlightVideo, ContentLanguage)>,
+    /// The language of the channel, or of a loose video's own settings.
+    pub channel_language: ContentLanguage,
+    /// What the captions of a highlight are filled from in the other
+    /// language they have (#718).
+    pub caption_sources: CaptionSources,
     /// The channel's colours, which a highlight's progress bar and end card
     /// take (#713).
     pub graphics: Graphics,
@@ -1996,6 +2002,7 @@ pub(crate) fn timeline_plan(
             .filter_map(|span| {
                 let shown = timeline.shown_caption(span)?;
                 Some(CaptionLine {
+                    under: shown.under,
                     text: shown.text,
                     at: span.at,
                     duration: span.duration,
@@ -2038,13 +2045,12 @@ fn between_windows(video: &[VideoClip], at: Duration) -> Option<f32> {
 /// A highlight's opening line over its cut, while it shows.
 fn opening_line(view: &EditorView, timeline: &Timeline) -> Option<CreditText> {
     let (at, duration) = timeline.opening_line_span()?;
-    let touches = timeline.touches();
     // It keeps clear of a source shown at any time, and does not move when
     // the source goes.
     let source =
         (view.highlight.as_ref()).is_some_and(|(video, language)| names_source(video, *language));
     Some(CreditText {
-        lines: vec![touches.masked_text(touches.line.trim())],
+        lines: vec![timeline.shown_opening_line()],
         at,
         duration,
         place: if source {
@@ -2288,7 +2294,9 @@ fn highlight_cut(
         cut = cut
             .with_piece_framing(video.frame.framing())
             .with_captions_shown(video.captions);
-        cut = cut.with_touches(video.touches.clone());
+        cut = cut
+            .with_touches(video.touches.clone())
+            .with_caption_language(video.language);
     }
     let cut = new.start(cut.with_parts(parts), None);
     let laid = music.and_then(|music| cut.lay_soundtrack(None, Some(music)).ok());
@@ -2469,9 +2477,14 @@ impl Bardo {
                 .cloned(),
             None => music,
         };
+        let channel_language = channel
+            .as_ref()
+            .map(|details| details.language())
+            .unwrap_or_default();
+        let mut caption_sources = CaptionSources::default();
         let (timeline, basis, cut_outdated) = match (&piece, &plan, &narration) {
             (Some(piece), ..) => {
-                let (timeline, restored) = highlight_cut(
+                let (mut timeline, restored) = highlight_cut(
                     &project,
                     channel.as_ref(),
                     (piece, made_as.as_ref(), &parts),
@@ -2479,6 +2492,11 @@ impl Bardo {
                     &assets,
                     music.as_ref(),
                 );
+                if let Some(has) = timeline.captions().translation() {
+                    caption_sources =
+                        self.caption_sources(project.id, has.language, channel_language)?;
+                    timeline.take_translations(&caption_sources);
+                }
                 let basis = CutBasis::Highlight { piece: piece.id };
                 (Some(timeline), Some(basis), saved.is_some() && !restored)
             }
@@ -2777,14 +2795,13 @@ impl Bardo {
             }
             None => None,
         };
-        let highlight = match project.is_highlight() {
-            true => self.highlight_videos.highlight_video(project.id)?,
-            false => None,
-        }
-        .map(|video| {
-            let language = channel.as_ref().map(|details| details.language());
-            (video, language.unwrap_or_default())
-        });
+        let highlight = match made_as {
+            Some(video) => {
+                let language = self.published_language(project.id, channel_language)?;
+                Some((video, language))
+            }
+            None => None,
+        };
         Ok(EditorView {
             reuse,
             graphics: match highlight {
@@ -2792,6 +2809,8 @@ impl Bardo {
                 None => Graphics::default(),
             },
             highlight,
+            channel_language,
+            caption_sources,
             faces,
             bridges,
             suggestions,
@@ -2873,7 +2892,13 @@ impl Bardo {
             editor.cut_reset = true;
         }
         let view = self.queue_missing_proxies(view, false)?;
-        if view.timeline != editor.view.timeline {
+        // Lines filled with a translation that came meanwhile are no other
+        // cut: what was done to it can still be undone.
+        let mut before = editor.view.timeline.clone();
+        if let Some(before) = &mut before {
+            before.take_translations(&view.caption_sources);
+        }
+        if view.timeline != before {
             editor.history.clear();
         }
         editor.update(view);
@@ -2991,6 +3016,44 @@ impl Bardo {
         )
     }
 
+    /// Sets what caption `index` says in the captions' other language
+    /// (#718); empty shows nothing of it on that line.
+    pub fn set_translated_text(
+        &self,
+        editor: &mut Editor,
+        index: usize,
+        text: &str,
+    ) -> Result<(), EditorError> {
+        self.change(
+            editor,
+            Change::Edit(Edit::SetTranslatedText {
+                index,
+                text: Some(text.trim().to_owned()),
+            }),
+        )
+    }
+
+    /// Shows the captions as spoken, in the language they were translated
+    /// into, or in both. Sends nothing.
+    pub fn show_translation(
+        &self,
+        editor: &mut Editor,
+        shown: TranslationShown,
+    ) -> Result<(), EditorError> {
+        let view = &editor.view;
+        let Some((timeline, has)) = (view.timeline.as_ref())
+            .and_then(|timeline| Some((timeline, timeline.captions().translation()?)))
+        else {
+            return Ok(());
+        };
+        let choice = CaptionLanguage {
+            shown,
+            language: has.language,
+        };
+        let edit = timeline.captions_in(choice, &view.caption_sources);
+        self.change(editor, Change::Edit(edit))
+    }
+
     /// Makes `edit` on the editor's timeline, saved and undoable like any
     /// other, and selects `selection`.
     pub(crate) fn apply_edit(
@@ -3080,6 +3143,8 @@ impl Bardo {
         }) {
             return Err(EditorError::HeldBack);
         }
+        // A sentence an undo brought back has its translation at once.
+        timeline.take_translations(&editor.view.caption_sources);
         self.save_cut(project, &timeline, basis)
             .map_err(EditorError::NotSaved)?;
         let view = self.editor_view(project)?;

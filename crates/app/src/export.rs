@@ -1042,14 +1042,18 @@ impl Bardo {
             .video_details(project)?
             .map(|details| details.language())
             .ok_or(ExportError::ProjectNotFound)?;
+        // A highlight dubbed, or read in another language, is posted in it
+        // wherever it goes (#718).
+        let other = match project.is_highlight() {
+            true => self.other_language(project.id)?,
+            false => None,
+        };
         let english = Catalog::load(UiLanguage::EnUs);
         let networks = accounts
             .iter()
             .map(|account| {
-                let language = account
-                    .details
-                    .metadata()
-                    .language()
+                let language = other
+                    .or(account.details.metadata().language())
                     .unwrap_or(channel_language);
                 network_line(account, &english.get(Text::ContentLanguageName(language)))
             })

@@ -9,9 +9,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BatchOptions, ContentLanguage, HighlightFrame, HighlightState, MakingGoal, MakingHalt,
-    MakingStep, OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider, SourceVideoId,
-    TouchChoice, VideoFormat, VideoProjectId, WordList,
+    BatchOptions, CaptionLanguage, ContentLanguage, HighlightFrame, HighlightState, MakingGoal,
+    MakingHalt, MakingStep, OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider,
+    SourceVideoId, TouchChoice, TranslationShown, VideoFormat, VideoProjectId, VoiceChoice,
+    VoiceTreatment, WordList,
 };
 use bardo_app::{
     Bardo, BatchPlan, BudgetConsent, Control, HighlightError, HighlightHome, MadeState, MadeVideo,
@@ -35,6 +36,7 @@ use super::HighlightsScreen;
 use super::finding::{Choice, PICTURE_AT, Picker};
 use super::transcript::{SourceTab, how_it_goes, is_narrow, open_keys};
 use crate::batches::BatchesMoved;
+use crate::caption_languages::{CaptionFields, CaptionsAsked};
 use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
@@ -109,6 +111,28 @@ impl Playing {
     }
 }
 
+/// The captions' language once the voice is asked as `voice`: a dub brings
+/// captions in its language, and they go when it does, unless the user
+/// chose another.
+fn captions_with(batch: &BatchOptions, voice: VoiceChoice) -> CaptionLanguage {
+    let (has, before) = (batch.options.language, batch.options.sound.voice.dub());
+    let follows = match before {
+        Some(before) => has.target() == Some(before),
+        None => has.shown == TranslationShown::Off,
+    };
+    match voice.dub() {
+        _ if !follows || voice.dub() == before => has,
+        Some(language) => CaptionLanguage {
+            shown: match has.shown {
+                TranslationShown::Off => TranslationShown::Instead,
+                shown => shown,
+            },
+            language,
+        },
+        None => CaptionLanguage::default(),
+    }
+}
+
 /// Nothing more is to be made of it.
 fn has_arrived(made: &MadeVideo) -> bool {
     matches!(made.state, MadeState::Made(_)) && !made.can_go_on
@@ -135,6 +159,8 @@ pub(super) struct Batch {
     set: Picker<OptionSetId>,
     /// What is asked of the voice, and the soundtrack.
     voice: Entity<VoiceFields>,
+    /// The other language of their captions (#718).
+    languages: Entity<CaptionFields>,
     soundtrack: Entity<SoundtrackPicker>,
     /// What a narrator says around each (#715).
     parts: Entity<PartOptions>,
@@ -178,6 +204,7 @@ impl Batch {
         let set = picker(window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
         let voice = cx.new(|cx| VoiceFields::new(bardo.clone(), window, cx));
+        let languages = cx.new(|cx| CaptionFields::new(bardo.clone(), window, cx));
         let soundtrack = cx.new(|cx| SoundtrackPicker::new(bardo.clone(), window, cx));
         let parts = cx.new(|cx| PartOptions::new(bardo, window, cx));
         let [masked, fillers] = std::array::from_fn(|_| WordField::new(window, cx));
@@ -235,7 +262,18 @@ impl Batch {
         changes.extend([
             cx.subscribe(&voice, |this, _, VoiceAsked(asked), cx| {
                 let asked = *asked;
-                this.change_batch(|batch| batch.options.sound.voice = asked, cx);
+                this.change_batch(
+                    |batch| {
+                        batch.options.language = captions_with(batch, asked);
+                        batch.options.sound.voice = asked;
+                    },
+                    cx,
+                );
+                this.show_sound(cx);
+            }),
+            cx.subscribe(&languages, |this, _, CaptionsAsked(asked), cx| {
+                let asked = *asked;
+                this.change_batch(|batch| batch.options.language = asked, cx);
             }),
             cx.subscribe(&parts, |this, _, PartsAsked(asked), cx| {
                 let asked = *asked;
@@ -276,6 +314,7 @@ impl Batch {
             sets: Vec::new(),
             set,
             voice,
+            languages,
             soundtrack,
             parts,
             picked: None,
@@ -471,6 +510,11 @@ impl HighlightsScreen {
             return;
         };
         let sound = self.batch.options.options.sound;
+        let mut captions = self.batch.options.options.language;
+        let published = (self.batch.home).map_or_else(Default::default, |home| home.language);
+        if captions.shown == TranslationShown::Off {
+            captions.language = published;
+        }
         let project = self.batch.home.and_then(|home| home.project);
         let bardo = self.bardo.read(cx);
         let narrators = bardo.voice_narrators(project).unwrap_or_else(|error| {
@@ -495,8 +539,12 @@ impl HighlightsScreen {
             parts.show(narration, &readers, in_channel, cx)
         });
         self.batch.voice.update(cx, |fields, cx| {
+            fields.publish_in(published);
             fields.show(sound.voice, narrators, people, cx)
         });
+        self.batch
+            .languages
+            .update(cx, |fields, cx| fields.show(captions, cx));
         let under = sound.soundtrack.map_or(Under::Nothing, Under::Track);
         self.batch
             .soundtrack
@@ -1235,6 +1283,12 @@ impl HighlightsScreen {
         let sound = FormGroup::new(tr(self.bardo.read(cx), Text::SoundTitle))
             .body(self.batch.voice.clone())
             .body(self.batch.soundtrack.clone());
+        // Hidden, captions have no language.
+        let languages = self.batch.options.options.captions.then(|| {
+            FormGroup::new(tr(self.bardo.read(cx), Text::CaptionsTitle))
+                .body(self.batch.languages.clone())
+                .anchor(TourAnchor::Control(Control::BatchLanguages))
+        });
         let parts =
             FormGroup::new(tr(self.bardo.read(cx), Text::PartTitle)).body(self.batch.parts.clone());
         let touches = [
@@ -1331,6 +1385,7 @@ impl HighlightsScreen {
             notices: Vec::new(),
             groups: std::iter::once(group.anchor(TourAnchor::Control(Control::SourceBatch)))
                 .chain(touches)
+                .chain(languages)
                 // They save what every group above says.
                 .chain(last.map(|sets| FormGroup::unnamed().field(sets)))
                 .collect(),
@@ -1501,6 +1556,7 @@ impl HighlightsScreen {
             let length = bardo.clock(plan.voices.as_millis().div_ceil(1000) as u64);
             let provider = bardo.text(Text::ProviderName(Provider::ElevenLabs));
             let cost = &plan.voices_cost;
+            let dubs = batch.options.options.sound.voice.treatment == VoiceTreatment::Dub;
             let says = if cost.is_partial() {
                 bardo.text_with(
                     Text::SoundSends,
@@ -1508,7 +1564,11 @@ impl HighlightsScreen {
                 )
             } else {
                 bardo.text_with(
-                    Text::BatchVoicesSend,
+                    if dubs {
+                        Text::BatchDubsSend
+                    } else {
+                        Text::BatchVoicesSend
+                    },
                     &[
                         ("length", &length),
                         ("provider", &provider),
@@ -1516,8 +1576,27 @@ impl HighlightsScreen {
                     ],
                 )
             };
-            kit::field_note(says, cx)
+            // The price of a dub stands out from the rest.
+            if dubs {
+                kit::notice(Tone::Warning, says, cx)
+            } else {
+                kit::field_note(says, cx)
+            }
         });
+        let captions = (!plan.captions_cost.total().is_zero() || plan.captions_cost.is_partial())
+            .then(|| {
+                let _writing = bardo_app::writing_with(plan.writer.clone());
+                let cost = &plan.captions_cost;
+                let says = if cost.is_partial() {
+                    bardo.text(Text::BatchCaptionsSendUnpriced).into_owned()
+                } else {
+                    bardo.text_with(
+                        Text::BatchCaptionsSend,
+                        &[("cost", &bardo.money(cost.total()))],
+                    )
+                };
+                kit::field_note(says, cx)
+            });
         let narration = plan.narrator.as_ref().map(|narrator| {
             let _writing = bardo_app::writing_with(plan.writer.clone());
             let provider = narrator.details.voice().provider();
@@ -1565,6 +1644,7 @@ impl HighlightsScreen {
                     MakingStep::Cut => Text::BatchNoKeyToHear,
                     MakingStep::Voice => Text::BatchNoKeyForVoice,
                     MakingStep::Narration => Text::BatchNoKeyForNarration,
+                    MakingStep::Captions => Text::BatchNoKeyForCaptions,
                     MakingStep::Render | MakingStep::Posts => Text::BatchNoKeyForPosts,
                 };
                 let says = bardo.text_with(text, &[("provider", &name)]);
@@ -1608,6 +1688,7 @@ impl HighlightsScreen {
                         .gap_1()
                         .children(voices)
                         .children(narration)
+                        .children(captions)
                         .children(posts)
                         .child(disk)
                         .child(cost),

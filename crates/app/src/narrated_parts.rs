@@ -197,7 +197,7 @@ fn kind_asked(kind: PartKind) -> &'static str {
     }
 }
 
-fn language_name(language: ContentLanguage) -> &'static str {
+pub(crate) fn language_name(language: ContentLanguage) -> &'static str {
     match language {
         ContentLanguage::English => "English",
         ContentLanguage::Portuguese => "Brazilian Portuguese",
@@ -793,10 +793,14 @@ impl Bardo {
                 _ => "",
             },
             narrator: narrator.as_ref(),
-            language: details
-                .as_ref()
-                .map(|details| details.language())
-                .unwrap_or_default(),
+            // A narrator speaks as the people of a dub do (#718).
+            language: match self.dub_language(video)? {
+                Some(language) => language,
+                None => details
+                    .as_ref()
+                    .map(|details| details.language())
+                    .unwrap_or_default(),
+            },
             other: &other.map_or_else(String::new, |part| touches.masked_text(&part.text)),
         }
         .order())

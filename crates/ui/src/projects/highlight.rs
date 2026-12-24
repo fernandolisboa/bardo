@@ -4,14 +4,14 @@
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, NarratedPart, OnScreenCredit,
-    PartPlace, PieceVoiceId, VideoCredit, VideoFormat, VideoProjectId, VoiceOrder, VoiceTreatment,
-    source_on_screen,
+    CaptionLanguage, CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, NarratedPart,
+    OnScreenCredit, PartPlace, PieceVoiceId, VideoCredit, VideoFormat, VideoProjectId, VoiceOrder,
+    VoiceTreatment, source_on_screen,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, HighlightVoice,
-    JobActionError, MakingState, PartView, Pictured, SpendEstimate, Stage, Text, TourAnchor,
-    VoicePlan, making_failure,
+    Bardo, BudgetConsent, CaptionsPlan, Control, FollowingState, HighlightCaptions, HighlightError,
+    HighlightStage, HighlightVoice, JobActionError, MakingState, PartView, Pictured, SpendEstimate,
+    Stage, Text, TourAnchor, VoicePlan, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -23,6 +23,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, 
 
 use super::{OpenSource, ProjectsScreen, muted};
 use crate::batches::BatchesMoved;
+use crate::caption_languages::{CaptionFields, CaptionsAsked};
 use crate::highlights::{how_it_goes, open_keys};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -59,6 +60,7 @@ pub(super) struct CreditForm {
     /// Going on would pass a budget: what it costs, for the user to answer.
     ask: Option<SpendEstimate>,
     sound: Sound,
+    languages: Languages,
     /// What a narrator says before the highlight, and after it (#715).
     parts: [Entity<PartFields>; 2],
     /// They show: the highlight is cut.
@@ -131,6 +133,40 @@ impl Sound {
     }
 }
 
+/// The highlight's captions in another language (#718), as the stage shows
+/// them.
+struct Languages {
+    /// `None` until the highlight is cut.
+    view: Option<HighlightCaptions>,
+    fields: Entity<CaptionFields>,
+    /// What translating what is left takes.
+    plan: Option<CaptionsPlan>,
+    /// It would pass a budget: what it costs.
+    ask: Option<SpendEstimate>,
+    problem: Option<Text>,
+    _asked: Subscription,
+}
+
+impl Languages {
+    fn new(bardo: &Entity<Bardo>, window: &mut Window, cx: &mut Context<ProjectsScreen>) -> Self {
+        let fields = cx.new(|cx| CaptionFields::new(bardo.clone(), window, cx));
+        let asked = cx.subscribe(
+            &fields,
+            |this: &mut ProjectsScreen, _, CaptionsAsked(choice), cx| {
+                this.show_captions_in(*choice, cx)
+            },
+        );
+        Self {
+            view: None,
+            fields,
+            plan: None,
+            ask: None,
+            problem: None,
+            _asked: asked,
+        }
+    }
+}
+
 impl CreditForm {
     pub(super) fn new(
         bardo: &Entity<Bardo>,
@@ -166,6 +202,7 @@ impl CreditForm {
             problem: None,
             ask: None,
             sound: Sound::new(bardo, window, cx),
+            languages: Languages::new(bardo, window, cx),
             parts,
             parts_shown: false,
             _said: said,
@@ -201,6 +238,7 @@ impl ProjectsScreen {
         };
         self.want_highlight_picture(id, cx);
         self.load_sound(id, cx);
+        self.load_languages(id, cx);
         self.load_parts(id, window, cx);
         // Refilled only when the stored credit changes, so typing stays.
         if let Some(stage) = &self.highlight {
@@ -244,6 +282,9 @@ impl ProjectsScreen {
         form.problem = None;
         form.ask = None;
         form.sound.view = None;
+        form.languages.view = None;
+        form.languages.ask = None;
+        form.languages.problem = None;
         form.parts_shown = false;
         for part in &form.parts {
             part.update(cx, |part, cx| part.close(cx));
@@ -459,6 +500,10 @@ impl ProjectsScreen {
             .chain(
                 self.sound_card(cx)
                     .map(|card| lit(TourAnchor::Control(Control::HighlightSound), card)),
+            )
+            .chain(
+                self.languages_card(cx)
+                    .map(|card| lit(TourAnchor::Control(Control::HighlightLanguages), card)),
             )
             .chain([
                 lit(
@@ -930,6 +975,9 @@ impl ProjectsScreen {
             })
         });
         let length = bardo.highlight_soundtrack_length(id).unwrap_or_default();
+        let published = (self.highlight.as_ref())
+            .map(|stage| stage.channel_language)
+            .unwrap_or_default();
         let sound = &mut self.highlight_form.sound;
         if let (Some(view), Some(narrators)) = (&view, narrators) {
             let choice = match sound.set_to {
@@ -945,9 +993,10 @@ impl ProjectsScreen {
                 .map(|persona| (persona.id, persona.details.name().to_owned()))
                 .collect();
             let people = view.people.clone();
-            sound
-                .fields
-                .update(cx, |fields, cx| fields.show(choice, narrators, people, cx));
+            sound.fields.update(cx, |fields, cx| {
+                fields.publish_in(published);
+                fields.show(choice, narrators, people, cx)
+            });
             let video = self.highlight.as_ref().map(|stage| &stage.video);
             let under = match video.map(|video| (video.soundtrack, &video.soundtrack_file)) {
                 Some((Some(id), _)) => Under::Track(id),
@@ -1113,13 +1162,14 @@ impl ProjectsScreen {
         let says = match treatment {
             _ if made => Text::SoundApplyMade,
             VoiceTreatment::Change => Text::SoundApplyChange,
+            VoiceTreatment::Dub => Text::SoundApplyDub,
             _ => Text::SoundApplyClean,
         };
         let note = if made {
             (treatment != VoiceTreatment::AsFilmed)
                 .then(|| kit::field_note(tr(bardo, Text::SoundMadeBefore), cx).into_any_element())
         } else {
-            Some(self.sends(plan, cx))
+            Some(self.sends(plan, treatment == VoiceTreatment::Dub, cx))
         };
         let keys = plan.missing_key.then(|| {
             (
@@ -1167,12 +1217,25 @@ impl ProjectsScreen {
     }
 
     /// How much sound goes out, to whom and for how much.
-    fn sends(&self, plan: &VoicePlan, cx: &App) -> AnyElement {
+    fn sends(&self, plan: &VoicePlan, dub: bool, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let length = bardo.clock(plan.sound.as_millis().div_ceil(1000) as u64);
         let provider = bardo.text(Text::ProviderName(
             bardo_app::bardo_domain::Provider::ElevenLabs,
         ));
+        if dub && !plan.estimate.is_partial() {
+            // Its price stands out from what the other voices cost.
+            let cost = bardo.money(plan.estimate.total());
+            let says = bardo.text_with(
+                Text::SoundDubSends,
+                &[
+                    ("length", &length),
+                    ("provider", &provider),
+                    ("cost", &cost),
+                ],
+            );
+            return kit::notice(Tone::Warning, says, cx).into_any_element();
+        }
         v_flex()
             .gap_1()
             .child(kit::field_note(
@@ -1194,6 +1257,9 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let working = view.job.as_ref().is_some_and(|job| job.state().is_active());
         let says = kit::notice(Tone::Warning, tr(bardo, Text::SoundMissing), cx);
+        let dub = (view.in_use())
+            .and_then(|voice| voice.order.as_ref())
+            .is_some_and(|order| order.dub.is_some());
         let way = match &sound.ask {
             _ if working => None,
             Some((estimate, true)) => Some(self.voice_budget(estimate, true, cx)),
@@ -1221,7 +1287,7 @@ impl ProjectsScreen {
                 Some(
                     v_flex()
                         .gap_2()
-                        .child(self.sends(plan, cx))
+                        .child(self.sends(plan, dub, cx))
                         .children(no_key)
                         .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
                         .into_any_element(),
@@ -1329,13 +1395,233 @@ impl ProjectsScreen {
                 )
                 .child(end);
             let missing = voice.in_use.then(|| missing.take()).flatten();
-            v_flex().gap_2().child(row).children(missing)
+            let uncovered = (voice.in_use && !view.uncovered.is_empty())
+                .then(|| kit::notice(Tone::Warning, tr(bardo, Text::SoundUncovered), cx));
+            v_flex()
+                .gap_2()
+                .child(row)
+                .children(missing)
+                .children(uncovered)
         });
         v_flex()
             .gap_2()
             .child(caption(tr(bardo, Text::SoundVersions), cx))
             .children(rows)
             .into_any_element()
+    }
+
+    // The captions in another language.
+
+    fn load_languages(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let view = match &self.highlight {
+            Some(_) => bardo.highlight_captions(id).unwrap_or_else(|error| {
+                tracing::warn!("a highlight's captions were not read: {error}");
+                None
+            }),
+            None => None,
+        };
+        let plan = (view.as_ref())
+            .filter(|view| view.waiting > 0)
+            .and_then(|view| bardo.captions_plan(id, view.choice).ok());
+        let languages = &mut self.highlight_form.languages;
+        if let Some(view) = &view {
+            let choice = view.choice;
+            languages
+                .fields
+                .update(cx, |fields, cx| fields.show(choice, cx));
+        }
+        languages.view = view;
+        languages.plan = plan;
+    }
+
+    /// Shows the captions as chosen; what is not translated yet waits for
+    /// the button.
+    fn show_captions_in(&mut self, choice: CaptionLanguage, cx: &mut Context<Self>) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let set = self.bardo.read(cx).set_caption_language(id, choice);
+        let languages = &mut self.highlight_form.languages;
+        languages.ask = None;
+        languages.problem = set.err().map(|error| {
+            tracing::warn!("a highlight's captions took no other language: {error}");
+            error.message()
+        });
+        self.load_languages(id, cx);
+        // The credit and the posts follow it.
+        self.reload_soon = true;
+        cx.notify();
+    }
+
+    fn translate_captions(
+        &mut self,
+        consent: BudgetConsent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let asked = self.bardo.read(cx).translate_captions(id, consent);
+        let languages = &mut self.highlight_form.languages;
+        languages.ask = None;
+        languages.problem = None;
+        match asked {
+            Ok(()) => {}
+            Err(HighlightError::OverBudget(estimate)) => languages.ask = Some(estimate),
+            Err(error) => {
+                tracing::info!("a highlight's captions were not translated: {error}");
+                languages.problem = Some(error.message());
+            }
+        }
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// The captions' other language, of a highlight that is cut.
+    fn languages_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let languages = &self.highlight_form.languages;
+        let view = languages.view.as_ref()?;
+        let standing = self.captions_standing(view, cx);
+        let bardo = self.bardo.read(cx);
+        let nobody = !view.said;
+        Some(
+            kit::card(cx)
+                .p_4()
+                .gap_4()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::section_heading(tr(bardo, Text::CaptionsTitle)))
+                        .child(kit::field_note(tr(bardo, Text::CaptionsHint), cx)),
+                )
+                .children((!nobody).then(|| languages.fields.clone()))
+                .children(
+                    languages
+                        .problem
+                        .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                )
+                .children(standing)
+                .into_any_element(),
+        )
+    }
+
+    /// How the translation stands, and the way on.
+    fn captions_standing(
+        &self,
+        view: &HighlightCaptions,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let languages = &self.highlight_form.languages;
+        let bardo = self.bardo.read(cx);
+        let note = |text: Text| Some(kit::field_note(tr(bardo, text), cx).into_any_element());
+        if !view.said {
+            return note(Text::CaptionsNobody);
+        }
+        let job = view.job.as_ref();
+        if let Some(job) = job.filter(|job| job.state().is_active()) {
+            let says = tr(bardo, how_it_goes(job, Text::CaptionsWorking));
+            return Some(self.at_work("captions", job, says, cx));
+        }
+        let target = view.choice.target()?;
+        if !view.shown {
+            return Some(
+                kit::notice(Tone::Neutral, tr(bardo, Text::CaptionsHidden), cx).into_any_element(),
+            );
+        }
+        let Some(plan) = languages.plan.as_ref().filter(|plan| plan.sentences > 0) else {
+            return note(if view.dubbed == Some(target) {
+                Text::CaptionsDubbed
+            } else {
+                Text::CaptionsReady
+            });
+        };
+        if let Some(estimate) = &languages.ask {
+            return Some(budget_question(
+                "captions-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.translate_captions(BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.highlight_form.languages.ask = None;
+                    cx.notify();
+                }),
+            ));
+        }
+        let ended = job.map(|job| {
+            let failure = job.failure().filter(|_| job.state() == JobState::Failed);
+            let (tone, says) = match failure {
+                Some(failure) => (
+                    Tone::Danger,
+                    format!(
+                        "{} {}",
+                        bardo.text(Text::CaptionsFailed),
+                        bardo.text(making_failure(failure))
+                    ),
+                ),
+                None if job.state() == JobState::Failed => {
+                    (Tone::Danger, bardo.text(Text::CaptionsFailed).into_owned())
+                }
+                None => (
+                    Tone::Neutral,
+                    bardo.text(Text::CaptionsStopped).into_owned(),
+                ),
+            };
+            let details = failure.map(|failure| {
+                kit::details(
+                    "captions-failure",
+                    tr(bardo, Text::Details),
+                    vec![SharedString::from(failure.detail.clone())],
+                )
+            });
+            v_flex()
+                .gap_1()
+                .child(kit::notice(tone, says, cx))
+                .children(details)
+        });
+        let sends = {
+            let _writing = bardo_app::writing_with(plan.writer.clone());
+            bardo.text_with(
+                Text::CaptionsSends,
+                &[("count", &plan.sentences.to_string())],
+            )
+        };
+        let (no_key, keys) = (plan.missing_key.is_some())
+            .then(|| {
+                let _writing = bardo_app::writing_with(plan.writer.clone());
+                (
+                    kit::notice(Tone::Warning, tr(bardo, Text::CaptionsNoKey), cx),
+                    open_keys("open-keys-to-translate", kit::Rank::Secondary, bardo),
+                )
+            })
+            .unzip();
+        let button = kit::button(
+            "translate-captions",
+            tr(bardo, Text::CaptionsTranslate),
+            kit::Rank::Secondary,
+        )
+        .disabled(plan.missing_key.is_some())
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.translate_captions(BudgetConsent::Ask, window, cx)
+        }));
+        Some(
+            v_flex()
+                .gap_2()
+                .children(ended)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::field_note(sends, cx))
+                        .children(estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)),
+                )
+                .children(no_key)
+                .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
+                .into_any_element(),
+        )
     }
 
     /// Whom the video credits: the source's credit, or one of its own.
@@ -1474,9 +1760,15 @@ fn order_name(bardo: &Bardo, view: &HighlightVoice, order: Option<&VoiceOrder>) 
     let Some(order) = order else {
         return bardo.text(Text::SoundVersionFilmed).into_owned();
     };
-    let name = match &order.change {
-        Some(new) => bardo.text_with(Text::SoundVersionChanged, &[("narrator", &new.narrator)]),
-        None => bardo.text(Text::SoundVersionClean).into_owned(),
+    let name = match (&order.change, &order.dub) {
+        (Some(new), _) => {
+            bardo.text_with(Text::SoundVersionChanged, &[("narrator", &new.narrator)])
+        }
+        (None, Some(dub)) => {
+            let language = bardo.text(Text::ContentLanguageName(dub.language));
+            bardo.text_with(Text::SoundVersionDubbed, &[("language", &language)])
+        }
+        (None, None) => bardo.text(Text::SoundVersionClean).into_owned(),
     };
     let person = order
         .speaker

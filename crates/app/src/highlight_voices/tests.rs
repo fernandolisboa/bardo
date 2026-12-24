@@ -6,8 +6,8 @@ use std::ops::Range;
 use std::sync::atomic::Ordering;
 
 use bardo_domain::{
-    BatchOptions, CostRepository, Edge, HighlightOptions, ItemRef, JobState, MakingGoal,
-    MakingHalt, MakingStep, Network, ProviderFailure, ProviderFailureKind, ReadingPart,
+    BatchOptions, ContentLanguage, CostRepository, Edge, HighlightOptions, ItemRef, JobState,
+    MakingGoal, MakingHalt, MakingStep, Network, ProviderFailure, ProviderFailureKind, ReadingPart,
     ReadingRepository, SoundOptions, SyntheticReason, TranscriptionExtras, VoiceChoice,
 };
 
@@ -24,6 +24,7 @@ const CLEAN: VoiceChoice = VoiceChoice {
     treatment: VoiceTreatment::Clean,
     narrator: None,
     speaker: None,
+    language: ContentLanguage::English,
 };
 
 /// A channel whose source is read: person 1 speaks, and person 2 in the ten
@@ -67,6 +68,7 @@ fn changed(s: &Setup, speaker: Option<u32>) -> VoiceChoice {
         treatment: VoiceTreatment::Change,
         narrator: Some(s.app.voice_narrators(None).unwrap()[0].id),
         speaker,
+        language: ContentLanguage::default(),
     }
 }
 

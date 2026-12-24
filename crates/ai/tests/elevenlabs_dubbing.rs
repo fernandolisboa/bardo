@@ -113,22 +113,30 @@ fn a_refused_order_says_why() {
 fn a_dub_is_looked_at_until_it_is_there() {
     let look = |free: &[&str]| dubber(&[], free).look(&key(), &dub()).unwrap();
     assert_eq!(
-        look(&["dub-language-queued", "dub-project-preparing"]),
+        look(&["dub-project-preparing", "dub-language-queued"]),
         DubStanding::Working
     );
-    assert_eq!(look(&["dub-language-processing"]), DubStanding::Working);
-    assert_eq!(look(&["dub-language-completed"]), DubStanding::Done);
+    assert_eq!(
+        look(&["dub-project-ready", "dub-language-processing"]),
+        DubStanding::Working
+    );
+    assert_eq!(
+        look(&["dub-project-ready", "dub-language-completed"]),
+        DubStanding::Done
+    );
     // What could not be prepared was given back.
-    let DubStanding::Refused(why) = look(&["dub-language-failed", "dub-project-failed"]) else {
+    let DubStanding::Refused(why) = look(&["dub-project-failed"]) else {
         panic!("the project failed");
     };
     assert!(why.contains("no_speech_detected"), "{why}");
     // What was prepared is made again for nothing.
-    let DubStanding::Failed { again, .. } = look(&["dub-language-failed", "dub-project-ready"])
+    let DubStanding::Failed { again, .. } = look(&["dub-project-ready", "dub-language-failed"])
     else {
         panic!("only the language failed");
     };
     assert!(again);
+    let gone = look(&["dub-project-gone"]);
+    assert!(matches!(gone, DubStanding::Failed { again: false, .. }));
     let adapter = dubber(&["dub-language-again"], &[]);
     let next = adapter
         .again(&key(), &dub(), ContentLanguage::Portuguese)

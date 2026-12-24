@@ -4435,6 +4435,7 @@ pub(crate) mod tests {
         /// Another voice for a highlight, and its own cleaned (#714).
         pub(crate) voice_changer: Arc<crate::captures::testing::FakeVoiceChanger>,
         pub(crate) voice_isolator: Arc<crate::captures::testing::FakeVoiceIsolator>,
+        pub(crate) dubber: Arc<crate::highlight_voices::testing::FakeDubber>,
         pub(crate) clips: Arc<FakeClips>,
         pub(crate) vision: Arc<crate::take_analysis::testing::FakeVision>,
         /// Video providers after the fake one.
@@ -4514,6 +4515,7 @@ pub(crate) mod tests {
                 music: Arc::default(),
                 voice_changer: Arc::default(),
                 voice_isolator: Arc::default(),
+                dubber: Arc::default(),
                 lyria: Arc::new(crate::testing::FakeMusic::google()),
                 clips: Arc::default(),
                 vision: Arc::default(),
@@ -4707,6 +4709,7 @@ pub(crate) mod tests {
                     .unwrap_or_else(crate::captures::testing::FakeTranscriber::both),
                 voice_changer: Arc::clone(&self.voice_changer) as _,
                 voice_isolator: Arc::clone(&self.voice_isolator) as _,
+                dubber: Arc::clone(&self.dubber) as _,
                 vision: Arc::clone(&self.vision) as _,
                 cutter: Arc::clone(&self.cutter) as _,
                 images: Arc::clone(&self.images) as _,

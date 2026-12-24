@@ -1433,6 +1433,30 @@ pub enum Text {
     SoundVoiceBusy,
     SoundNoKey,
     SoundVoiceGone,
+    CaptionsTitle,
+    CaptionsHint,
+    CaptionsShow,
+    CaptionsLanguage,
+    CaptionsSends,
+    CaptionsTranslate,
+    CaptionsWorking,
+    CaptionsFailed,
+    CaptionsStopped,
+    CaptionsReady,
+    CaptionsNobody,
+    CaptionsHidden,
+    CaptionsDubbed,
+    CaptionsBusy,
+    CaptionsNoKey,
+    SoundDubLanguage,
+    SoundApplyDub,
+    SoundVersionDubbed,
+    SoundUncovered,
+    SoundDubSends,
+    BatchDubsSend,
+    BatchCaptionsSend,
+    BatchCaptionsSendUnpriced,
+    BatchNoKeyForCaptions,
     PartTitle,
     PartHint,
     PartOpening,
@@ -1727,6 +1751,9 @@ pub enum Text {
     BatchFrame(HighlightFrame),
     TouchesOpeningChoice(OpeningLine),
     SoundTreatment(VoiceTreatment),
+    /// How the captions show their other language (#718).
+    CaptionsShown(bardo_domain::TranslationShown),
+    CaptionsShownHint(bardo_domain::TranslationShown),
     SoundTreatmentHint(VoiceTreatment),
     BatchGoalName(MakingGoal),
     BatchGoalHint(MakingGoal),
@@ -3163,6 +3190,8 @@ pub enum Text {
     EditorInspectorCaption,
     EditorCaptionText,
     EditorCaptionTextHint,
+    EditorCaptionTranslation,
+    EditorCaptionTranslationHint,
     EditorCaptionStyle,
     EditorCaptionStyleHint,
     EditorCaptionHighlight,
@@ -7316,6 +7345,7 @@ impl Text {
                 bardo_domain::SyntheticReason::DerivedClip => "synthetic.reason.derived",
                 bardo_domain::SyntheticReason::ChangedVoice => "synthetic.reason.changed_voice",
                 bardo_domain::SyntheticReason::NarratedPart => "synthetic.reason.narrated_part",
+                bardo_domain::SyntheticReason::Dub => "synthetic.reason.dub",
             },
             Text::FollowOnRefused(value) => match value {
                 bardo_domain::FrameRefusal::LicenceForbidsChanges => {
@@ -8024,6 +8054,30 @@ impl Text {
             Text::SoundVoiceBusy => "highlight.sound.busy",
             Text::SoundNoKey => "highlight.sound.no_key",
             Text::SoundVoiceGone => "highlight.sound.voice_gone",
+            Text::CaptionsTitle => "highlight.languages.title",
+            Text::CaptionsHint => "highlight.languages.hint",
+            Text::CaptionsShow => "highlight.languages.show",
+            Text::CaptionsLanguage => "highlight.languages.language",
+            Text::CaptionsSends => "highlight.languages.sends",
+            Text::CaptionsTranslate => "highlight.languages.translate",
+            Text::CaptionsWorking => "highlight.languages.working",
+            Text::CaptionsFailed => "highlight.languages.failed",
+            Text::CaptionsStopped => "highlight.languages.stopped",
+            Text::CaptionsReady => "highlight.languages.ready",
+            Text::CaptionsNobody => "highlight.languages.nobody",
+            Text::CaptionsHidden => "highlight.languages.hidden",
+            Text::CaptionsDubbed => "highlight.languages.dubbed",
+            Text::CaptionsBusy => "highlight.languages.busy",
+            Text::CaptionsNoKey => "highlight.languages.no_key",
+            Text::SoundDubLanguage => "highlight.sound.dub_language",
+            Text::SoundApplyDub => "highlight.sound.apply_dub",
+            Text::SoundVersionDubbed => "highlight.sound.version_dubbed",
+            Text::SoundUncovered => "highlight.sound.uncovered",
+            Text::SoundDubSends => "highlight.sound.dub_sends",
+            Text::BatchDubsSend => "highlight.batch.dubs_send",
+            Text::BatchCaptionsSend => "highlight.batch.captions_send",
+            Text::BatchCaptionsSendUnpriced => "highlight.batch.captions_send_unpriced",
+            Text::BatchNoKeyForCaptions => "highlight.batch.no_key_for_captions",
             Text::PartTitle => "highlight.part.title",
             Text::PartHint => "highlight.part.hint",
             Text::PartOpening => "highlight.part.opening",
@@ -8313,6 +8367,12 @@ impl Text {
             }
             Text::TouchesOpeningChoice(choice) => {
                 return format!("highlight.touches.opening.{}", choice.code()).into();
+            }
+            Text::CaptionsShown(shown) => {
+                return format!("highlight.languages.shown.{}", shown.code()).into();
+            }
+            Text::CaptionsShownHint(shown) => {
+                return format!("highlight.languages.shown_hint.{}", shown.code()).into();
             }
             Text::SoundTreatment(treatment) => {
                 return format!("highlight.sound.treatment.{}", treatment.code()).into();
@@ -10956,6 +11016,8 @@ impl Text {
             Text::EditorInspectorCaption => "editor.inspector.caption",
             Text::EditorCaptionText => "editor.captions.text",
             Text::EditorCaptionTextHint => "editor.captions.text_hint",
+            Text::EditorCaptionTranslation => "editor.captions.caption_translation",
+            Text::EditorCaptionTranslationHint => "editor.captions.caption_translation_hint",
             Text::EditorCaptionStyle => "editor.captions.style",
             Text::EditorCaptionStyleHint => "editor.captions.style_hint",
             Text::EditorCaptionHighlight => "editor.captions.highlight",
@@ -14529,6 +14591,30 @@ mod tests {
             Text::SoundVoiceBusy,
             Text::SoundNoKey,
             Text::SoundVoiceGone,
+            Text::CaptionsTitle,
+            Text::CaptionsHint,
+            Text::CaptionsShow,
+            Text::CaptionsLanguage,
+            Text::CaptionsSends,
+            Text::CaptionsTranslate,
+            Text::CaptionsWorking,
+            Text::CaptionsFailed,
+            Text::CaptionsStopped,
+            Text::CaptionsReady,
+            Text::CaptionsNobody,
+            Text::CaptionsHidden,
+            Text::CaptionsDubbed,
+            Text::CaptionsBusy,
+            Text::CaptionsNoKey,
+            Text::SoundDubLanguage,
+            Text::SoundApplyDub,
+            Text::SoundVersionDubbed,
+            Text::SoundUncovered,
+            Text::SoundDubSends,
+            Text::BatchDubsSend,
+            Text::BatchCaptionsSend,
+            Text::BatchCaptionsSendUnpriced,
+            Text::BatchNoKeyForCaptions,
             Text::PartTitle,
             Text::PartHint,
             Text::PartOpening,
@@ -16308,6 +16394,8 @@ mod tests {
             Text::EditorInspectorCaption,
             Text::EditorCaptionText,
             Text::EditorCaptionTextHint,
+            Text::EditorCaptionTranslation,
+            Text::EditorCaptionTranslationHint,
             Text::EditorCaptionStyle,
             Text::EditorCaptionStyleHint,
             Text::EditorCaptionHighlight,
@@ -16863,6 +16951,8 @@ mod tests {
         texts.extend(OpeningLine::ALL.map(Text::TouchesOpeningChoice));
         texts.extend(VoiceTreatment::ALL.map(Text::SoundTreatment));
         texts.extend(VoiceTreatment::ALL.map(Text::SoundTreatmentHint));
+        texts.extend(bardo_domain::TranslationShown::ALL.map(Text::CaptionsShown));
+        texts.extend(bardo_domain::TranslationShown::ALL.map(Text::CaptionsShownHint));
         texts.extend(PostingOrder::ALL.map(Text::PostingOrderName));
         texts.extend(PostBlock::OWN.map(Text::PostingBlock));
         texts.extend(MakingGoal::ALL.map(Text::BatchGoalName));

@@ -35,8 +35,8 @@ use std::time::{Duration, Instant};
 use bardo_app::bardo_domain::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, DUCK_RANGE, Decibels, Ducking, Edge,
     FPS, Finish, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind, Motion, MotionKind,
-    MotionStrength, PerformedSync, Track, Transition, TransitionKind, VideoProjectId, frame_time,
-    timecode,
+    MotionStrength, PerformedSync, Track, Transition, TransitionKind, TranslationShown,
+    VideoProjectId, frame_time, timecode,
 };
 use bardo_app::{
     Bardo, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor, EditorView,
@@ -153,10 +153,9 @@ pub struct EditorScreen {
     focus: FocusHandle,
     timeline: timeline::TimelineState,
     revision: u64,
-    /// The selected caption's text, as the user types it.
-    caption_input: Entity<InputState>,
-    /// The caption the field holds, by index, and its text when loaded.
-    caption_loaded: Option<(usize, String)>,
+    /// The selected caption, as the user types it: what is said and its
+    /// translation, by [`CaptionText`].
+    caption_fields: [CaptionField; 2],
     crop_drag: Option<framing::CropDrag>,
     /// Where the picture behind a crop window is drawn.
     framing_box: Rc<Cell<Bounds<Pixels>>>,
@@ -214,19 +213,27 @@ impl EditorScreen {
         });
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        let caption_input = cx.new(|cx| InputState::new(window, cx));
+        let caption_fields = CaptionText::ALL.map(|_| CaptionField {
+            input: cx.new(|cx| InputState::new(window, cx)),
+            loaded: None,
+        });
         let bridge_note = cx.new(|cx| InputState::new(window, cx));
         let touches = touches::TouchesForm::new(window, cx);
-        let mut subscriptions = vec![cx.subscribe_in(
-            &caption_input,
-            window,
-            |this, _, event: &InputEvent, window, cx| match event {
-                InputEvent::PressEnter { .. } | InputEvent::Blur => {
-                    this.apply_caption_text(window, cx)
-                }
-                _ => {}
-            },
-        )];
+        let mut subscriptions: Vec<Subscription> = CaptionText::ALL
+            .into_iter()
+            .map(|text| {
+                cx.subscribe_in(
+                    &caption_fields[text as usize].input,
+                    window,
+                    move |this, _, event: &InputEvent, window, cx| match event {
+                        InputEvent::PressEnter { .. } | InputEvent::Blur => {
+                            this.apply_caption_text(text, window, cx)
+                        }
+                        _ => {}
+                    },
+                )
+            })
+            .collect();
         subscriptions.extend(touches.subscribe(cx));
         let mut screen = Self {
             bardo,
@@ -237,8 +244,7 @@ impl EditorScreen {
             focus,
             timeline: timeline::TimelineState::default(),
             revision,
-            caption_input,
-            caption_loaded: None,
+            caption_fields,
             crop_drag: None,
             framing_box: Rc::default(),
             framing_stage: Rc::default(),
@@ -261,87 +267,112 @@ impl EditorScreen {
         screen
     }
 
-    /// The selected caption: its index and text.
-    fn selected_caption(&self) -> Option<(usize, String)> {
+    fn show_translation(&mut self, shown: TranslationShown, cx: &mut Context<Self>) {
+        let Self { bardo, editor, .. } = self;
+        let Some(editor) = editor.as_mut() else {
+            return;
+        };
+        self.error = (bardo.read(cx).show_translation(editor, shown))
+            .err()
+            .map(|error| error.message());
+        cx.notify();
+    }
+
+    /// What the selected caption says in `text`'s language, with its index;
+    /// `None` for a translation the captions do not have.
+    fn selected_caption(&self, text: CaptionText) -> Option<(usize, String)> {
         let editor = self.editor.as_ref()?;
         let item = editor
             .selection()
             .filter(|item| item.track == Track::Captions)?;
-        let caption = editor
-            .view()
-            .timeline
-            .as_ref()?
-            .captions()
-            .lines()
-            .get(item.index)?;
-        Some((item.index, caption.text.clone()))
+        self.caption_says(text, item.index)
+            .map(|says| (item.index, says))
     }
 
-    /// Saves what the caption field holds into the caption it was loaded
-    /// from, if that caption is still there unchanged; a text the caption
-    /// cannot take is put back as it was, and the banner says why.
-    fn apply_caption_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((index, loaded)) = self.caption_loaded.clone() else {
+    fn caption_says(&self, text: CaptionText, index: usize) -> Option<String> {
+        let captions = self.editor.as_ref()?.view().timeline.as_ref()?.captions();
+        let caption = captions.lines().get(index)?;
+        match text {
+            CaptionText::Said => Some(caption.text.clone()),
+            CaptionText::Translated => {
+                captions.target()?;
+                Some(caption.translation.clone().unwrap_or_default())
+            }
+        }
+    }
+
+    /// Saves what the field holds into the caption it was loaded from, if
+    /// that caption is still there unchanged; a text the caption cannot take
+    /// is put back as it was, and the banner says why.
+    fn apply_caption_text(
+        &mut self,
+        text: CaptionText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((index, loaded)) = self.caption_fields[text as usize].loaded.clone() else {
             return;
         };
-        let typed = self.caption_input.read(cx).value().to_string();
-        if typed == loaded {
+        let input = self.caption_fields[text as usize].input.clone();
+        let typed = input.read(cx).value().to_string();
+        if typed == loaded || self.caption_says(text, index).as_ref() != Some(&loaded) {
             return;
         }
         let Self { bardo, editor, .. } = self;
         let Some(editor) = editor.as_mut() else {
             return;
         };
-        let current = editor
-            .view()
-            .timeline
-            .as_ref()
-            .and_then(|timeline| timeline.captions().lines().get(index))
-            .map(|caption| caption.text.clone());
-        if current.as_ref() != Some(&loaded) {
-            return;
-        }
-        match bardo.read(cx).set_caption_text(editor, index, &typed) {
+        let bardo = bardo.read(cx);
+        let saved = match text {
+            CaptionText::Said => bardo.set_caption_text(editor, index, &typed),
+            CaptionText::Translated => bardo.set_translated_text(editor, index, &typed),
+        };
+        match saved {
             Ok(()) => self.error = None,
             Err(error) => {
                 self.error = Some(error.message());
-                self.caption_input
-                    .update(cx, |input, cx| input.set_value(loaded, window, cx));
+                input.update(cx, |input, cx| input.set_value(loaded, window, cx));
             }
         }
-        self.caption_loaded = None;
+        self.caption_fields[text as usize].loaded = None;
         cx.notify();
     }
 
     /// Loads the selected caption into the field when the selection or its
     /// text changes, after saving what was typed for the one before. What
     /// the user is typing stays while the field has focus.
-    fn sync_caption_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let selected = self.selected_caption();
-        if selected == self.caption_loaded {
+    fn sync_caption_input(
+        &mut self,
+        text: CaptionText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let selected = self.selected_caption(text);
+        let field = &self.caption_fields[text as usize];
+        if selected == field.loaded {
             return;
         }
         let same_caption = selected.as_ref().map(|(index, _)| index)
-            == self.caption_loaded.as_ref().map(|(index, _)| index);
-        let typing = self.caption_input.focus_handle(cx).is_focused(window);
+            == field.loaded.as_ref().map(|(index, _)| index);
+        let input = field.input.clone();
+        let typing = input.focus_handle(cx).is_focused(window);
         if same_caption && typing {
             return;
         }
         if !same_caption {
-            self.apply_caption_text(window, cx);
+            self.apply_caption_text(text, window, cx);
             // Clicks on the timeline keep the focus where it was; once
             // another item is picked, the keys go back to the editor.
             if typing {
                 window.focus(&self.focus, cx);
             }
         }
-        let selected = self.selected_caption();
-        let text = selected
+        let selected = self.selected_caption(text);
+        let says = selected
             .as_ref()
-            .map_or_else(String::new, |(_, text)| text.clone());
-        self.caption_input
-            .update(cx, |input, cx| input.set_value(text, window, cx));
-        self.caption_loaded = selected;
+            .map_or_else(String::new, |(_, says)| says.clone());
+        input.update(cx, |input, cx| input.set_value(says, window, cx));
+        self.caption_fields[text as usize].loaded = selected;
     }
 
     /// Reads the editor again when jobs moved (proxies, new scene media).
@@ -508,7 +539,9 @@ impl EditorScreen {
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &Window, cx: &mut Context<Self>) {
         // Keys typed into the caption's text are the text's.
-        if self.caption_input.focus_handle(cx).is_focused(window)
+        let in_a_caption = (self.caption_fields.iter())
+            .any(|field| field.input.focus_handle(cx).is_focused(window));
+        if in_a_caption
             || self.bridge_note.focus_handle(cx).is_focused(window)
             || self.touches.is_typing(window, cx)
         {
@@ -2007,6 +2040,49 @@ impl EditorScreen {
                 .child(tr(bardo, text))
         };
         let section = |text: Text| label(tr(bardo, text), TEXT_3);
+        let typed = |text: CaptionText| {
+            // The field keeps the focus a click gives it.
+            div()
+                .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                    cx.stop_propagation()
+                })
+                .child(
+                    // In the editor's dark look, not the app's.
+                    Input::new(&self.caption_fields[text as usize].input)
+                        .small()
+                        .bg(color(APP))
+                        .text_color(color(TEXT))
+                        .border_color(color(OUTLINE)),
+                )
+        };
+        // The other language they were translated into (#718).
+        let translation = captions.translation().map(|has| {
+            let language = bardo.text(Text::ContentLanguageName(has.language));
+            let named = bardo.text_with(Text::EditorCaptionTranslation, &[("language", &language)]);
+            v_flex()
+                .gap_1p5()
+                .when(captions.target().is_some(), |block| {
+                    block
+                        .child(label(SharedString::from(named), TEXT_3))
+                        .child(typed(CaptionText::Translated))
+                        .child(hint(Text::EditorCaptionTranslationHint))
+                })
+                .child(section(Text::CaptionsShow))
+                .child(
+                    h_flex().flex_wrap().gap_1().children(
+                        TranslationShown::ALL
+                            .into_iter()
+                            .enumerate()
+                            .map(|(ix, shown)| {
+                                tool_button(("caption-translation", ix), true, has.shown == shown)
+                                    .child(tr(bardo, Text::CaptionsShown(shown)))
+                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                        this.show_translation(shown, cx)
+                                    }))
+                            }),
+                    ),
+                )
+        });
         let highlight = captions.highlight();
         let swatches = h_flex().gap_2().children(CaptionStyle::ALL.map(|style| {
             let look = caption_look(style);
@@ -2107,23 +2183,10 @@ impl EditorScreen {
                 v_flex()
                     .gap_1()
                     .child(section(Text::EditorCaptionText))
-                    .child(
-                        // The field keeps the focus a click gives it.
-                        div()
-                            .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                                cx.stop_propagation()
-                            })
-                            .child(
-                                // In the editor's dark look, not the app's.
-                                Input::new(&self.caption_input)
-                                    .small()
-                                    .bg(color(APP))
-                                    .text_color(color(TEXT))
-                                    .border_color(color(OUTLINE)),
-                            ),
-                    )
+                    .child(typed(CaptionText::Said))
                     .child(hint(Text::EditorCaptionTextHint)),
             )
+            .children(translation)
             .children(span.map(|(at, duration)| {
                 v_flex()
                     .gap_1p5()
@@ -3104,10 +3167,31 @@ pub(crate) fn clip_name(bardo: &Bardo, clip: &ClipView) -> String {
     }
 }
 
+/// The two texts a caption can have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CaptionText {
+    Said,
+    /// The same in the captions' other language (#718).
+    Translated,
+}
+
+impl CaptionText {
+    const ALL: [Self; 2] = [Self::Said, Self::Translated];
+}
+
+/// One of them, as the user types it.
+struct CaptionField {
+    input: Entity<InputState>,
+    /// The caption the field holds, by index, and its text when loaded.
+    loaded: Option<(usize, String)>,
+}
+
 impl Render for EditorScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance(window, cx);
-        self.sync_caption_input(window, cx);
+        for text in CaptionText::ALL {
+            self.sync_caption_input(text, window, cx);
+        }
         self.sync_touches(window, cx);
         self.refresh_retention(cx);
         // A drag whose clip left the preview (playback moved on, the clip

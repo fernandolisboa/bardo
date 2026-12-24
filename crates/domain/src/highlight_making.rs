@@ -367,11 +367,11 @@ pub enum MakingStep {
     Cut,
     /// Its voice is cleaned or changed (#714).
     Voice,
-    /// Its captions are translated (#718): after the voice, because a dub
-    /// brings its own.
-    Captions,
     /// What a narrator says around it is written and read (#715).
     Narration,
+    /// Its captions are translated (#718): after the voice, because a dub
+    /// brings its own, and after the narrator, whose words are captions too.
+    Captions,
     Render,
     Posts,
 }
@@ -380,8 +380,8 @@ impl MakingStep {
     pub const ALL: [MakingStep; 6] = [
         MakingStep::Cut,
         MakingStep::Voice,
-        MakingStep::Captions,
         MakingStep::Narration,
+        MakingStep::Captions,
         MakingStep::Render,
         MakingStep::Posts,
     ];
@@ -458,8 +458,8 @@ pub fn next_move(goal: MakingGoal, standings: &StepStandings) -> NextMove {
     let steps = [
         (MakingStep::Cut, standings.cut, true),
         (MakingStep::Voice, standings.voice, true),
-        (MakingStep::Captions, standings.captions, true),
         (MakingStep::Narration, standings.narration, true),
+        (MakingStep::Captions, standings.captions, true),
         (MakingStep::Render, standings.render, goal.renders()),
         (MakingStep::Posts, standings.posts, goal.writes_posts()),
     ];
@@ -860,28 +860,33 @@ mod tests {
     }
 
     #[test]
-    fn captions_are_translated_after_the_voice_and_before_a_narrator_speaks() {
+    fn captions_are_translated_after_the_voice_and_after_a_narrator_speaks() {
         use StepStanding::{Done, NotStarted};
-        let next = |voice, captions| {
+        let next = |voice, narration, captions| {
             next_move(
                 MakingGoal::Edit,
                 &StepStandings {
                     cut: Done,
                     voice,
+                    narration,
                     captions,
                     ..StepStandings::default()
                 },
             )
         };
         assert_eq!(
-            next(NotStarted, NotStarted),
+            next(NotStarted, NotStarted, NotStarted),
             NextMove::Start(MakingStep::Voice)
         );
         assert_eq!(
-            next(Done, NotStarted),
+            next(Done, NotStarted, NotStarted),
+            NextMove::Start(MakingStep::Narration)
+        );
+        assert_eq!(
+            next(Done, Done, NotStarted),
             NextMove::Start(MakingStep::Captions)
         );
-        assert_eq!(next(Done, Done), NextMove::Start(MakingStep::Narration));
+        assert_eq!(next(Done, Done, Done), NextMove::Reached);
     }
 
     #[test]

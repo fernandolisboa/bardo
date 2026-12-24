@@ -39,6 +39,7 @@ fn steps(bardo: &Bardo) -> Vec<(JobId, JobState)> {
                 JobKind::HighlightMaking
                     | JobKind::HighlightVoice
                     | JobKind::NarratedPart
+                    | JobKind::CaptionTranslation
                     | JobKind::Render
                     | JobKind::Metadata
             )

@@ -90,11 +90,11 @@ fn told(error: &Value) -> String {
     }
 }
 
-fn project_standing(project: &Value) -> DubStanding {
-    match project["status"].as_str() {
-        Some("failed") => DubStanding::Refused(told(&project["error"])),
-        Some("rejected") => DubStanding::Refused("ElevenLabs rejected the speech".to_owned()),
-        _ => DubStanding::Working,
+fn accepted(response: HttpResponse) -> Result<HttpResponse, ProviderFailure> {
+    if (200..=299).contains(&response.status) {
+        Ok(response)
+    } else {
+        Err(failure(Provider::ElevenLabs, &response))
     }
 }
 
@@ -179,16 +179,15 @@ impl<T: Transport> ElevenLabsDubbing<T> {
         (&self.paid, &self.free)
     }
 
-    fn free(&self, key: &ApiKey, request: HttpRequest) -> Result<HttpResponse, ProviderFailure> {
+    fn answer(&self, key: &ApiKey, request: HttpRequest) -> Result<HttpResponse, ProviderFailure> {
         let request = request.header("xi-api-key", key.expose());
-        let response = self
-            .backoff
+        self.backoff
             .send(&self.free, &request, &self.sleep)
-            .map_err(|error| ProviderFailure::new(ProviderFailureKind::Unreachable, error.0))?;
-        if !(200..=299).contains(&response.status) {
-            return Err(failure(Provider::ElevenLabs, &response));
-        }
-        Ok(response)
+            .map_err(|error| ProviderFailure::new(ProviderFailureKind::Unreachable, error.0))
+    }
+
+    fn free(&self, key: &ApiKey, request: HttpRequest) -> Result<HttpResponse, ProviderFailure> {
+        accepted(self.answer(key, request)?)
     }
 
     fn read(&self, key: &ApiKey, url: String) -> Result<Value, ProviderFailure> {
@@ -252,25 +251,39 @@ impl<T: Transport> Dubber for ElevenLabsDubbing<T> {
     }
 
     fn look(&self, key: &ApiKey, dub: &DubHandle) -> Result<DubStanding, ProviderFailure> {
-        let project = format!("{DUBBING_URL}/{}", dub.project);
-        let Some(language) = self.language(key, dub)? else {
-            return Ok(project_standing(&self.read(key, project)?));
+        let url = format!("{DUBBING_URL}/{}", dub.project);
+        let response = self.answer(key, HttpRequest::get(&url))?;
+        // Removed there by hand, there is nothing to wait for.
+        if response.status == 404 {
+            return Ok(DubStanding::Failed {
+                detail: "the dub is no longer at ElevenLabs".to_owned(),
+                again: false,
+            });
+        }
+        let project = body(&accepted(response)?)?;
+        match project["status"].as_str() {
+            Some("failed") => return Ok(DubStanding::Refused(told(&project["error"]))),
+            Some("rejected") => {
+                let why = "ElevenLabs rejected the speech".to_owned();
+                return Ok(DubStanding::Refused(why));
+            }
+            _ => {}
+        }
+        let Some(language) = dub
+            .language
+            .clone()
+            .or_else(|| id(&project["language_ids"][0]))
+        else {
+            return Ok(DubStanding::Working);
         };
-        let target = self.read(key, format!("{project}/language/{language}"))?;
+        let target = self.read(key, format!("{url}/language/{language}"))?;
         Ok(match target["status"].as_str() {
             Some("completed" | "stale") => DubStanding::Done,
-            Some("failed") => {
-                let project = project_standing(&self.read(key, project)?);
-                if matches!(project, DubStanding::Refused(_)) {
-                    return Ok(project);
-                }
-                DubStanding::Failed {
-                    detail: told(&target["error"]),
-                    // Not told, it is worth trying: it costs nothing.
-                    again: target["error"]["retryable"].as_bool() != Some(false),
-                }
-            }
-            Some("queued") => project_standing(&self.read(key, project)?),
+            Some("failed") => DubStanding::Failed {
+                detail: told(&target["error"]),
+                // Not told, it is worth trying: it costs nothing.
+                again: target["error"]["retryable"].as_bool() != Some(false),
+            },
             _ => DubStanding::Working,
         })
     }
@@ -289,10 +302,7 @@ impl<T: Transport> Dubber for ElevenLabsDubbing<T> {
         let response = self
             .backoff
             .send_paid(&self.paid, &request, own_words, &self.sleep)?;
-        if !(200..=299).contains(&response.status) {
-            return Err(failure(Provider::ElevenLabs, &response));
-        }
-        let target = body(&response)?;
+        let target = body(&accepted(response)?)?;
         Ok(DubHandle {
             project: dub.project.clone(),
             language: Some(

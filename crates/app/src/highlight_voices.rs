@@ -12,17 +12,20 @@
 //! parts as long as it takes. Each answer is written beside the piece before
 //! its cost is recorded, so a job that stops in between does not pay for it
 //! again (ADR-0030).
+//!
+//! A dub (#718) is one more of these voices, in another language: what it
+//! takes beside the others is in [`dubs`].
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, CostPurpose, HighlightPiece, HighlightPieceRepository, HighlightVideo, Job, JobFailure,
-    JobFailureKind, JobKind, Metered, NewVoice, Persona, PieceVoice, PieceVoiceId, ProfileId,
-    Progress, ProjectFiles, ProjectId, Provider, ReadWord, RepositoryError, SecretStore,
-    SourceRange, VOICE_GAP, VideoProjectId, VoiceChangeRequest, VoiceChanger, VoiceChoice,
-    VoiceIsolator, VoiceOrder, VoicePart, VoiceTreatment, joined, voice_parts, voice_spans,
-    with_margin,
+    ApiKey, CostPurpose, DubOrder, Dubber, HighlightPiece, HighlightPieceRepository,
+    HighlightVideo, Job, JobFailure, JobFailureKind, JobKind, Metered, NewVoice, Persona,
+    PieceVoice, PieceVoiceId, ProfileId, Progress, ProjectFiles, ProjectId, Provider, ReadWord,
+    RepositoryError, SecretStore, SourceRange, SyntheticReason, VideoProjectId, VoiceChangeRequest,
+    VoiceChanger, VoiceChoice, VoiceIsolator, VoiceOrder, VoicePart, VoiceTreatment, dub_part,
+    dubbed_words, joined, masks_said, voice_parts, voice_spans, with_margin,
 };
 use bardo_media::MediaEngine;
 use bardo_media::voice::{self, VoiceSound};
@@ -36,6 +39,10 @@ use crate::jobs::{JobContext, JobHandler};
 use crate::library::usable_in;
 use crate::proxies::remove_media;
 use crate::{Bardo, KeyState};
+
+mod dubs;
+#[cfg(test)]
+pub(crate) mod testing;
 
 /// Who cleans and changes voices.
 pub(crate) const PROVIDER: Provider = Provider::ElevenLabs;
@@ -65,6 +72,10 @@ struct VoicePayload {
     /// the place of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     further: Option<String>,
+    /// The words the cut covers now, which a dub is made without: more than
+    /// its order's when some were covered since.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    masked: Vec<String>,
 }
 
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -109,6 +120,9 @@ impl VoicePayload {
 
 /// The parts `order` sends of what is said in `ranges`.
 fn parts_of(order: &VoiceOrder, words: &[ReadWord], ranges: &[SourceRange]) -> Vec<VoicePart> {
+    if order.dub.is_some() {
+        return dub_part(ranges, words).into_iter().collect();
+    }
     let longest = match order.treatment() {
         VoiceTreatment::Change => bardo_ai::elevenlabs::VOICE_CHANGER_MAX,
         _ => CLEANED_AT_ONCE,
@@ -132,6 +146,10 @@ fn billed_as(order: &VoiceOrder) -> (CostPurpose, &'static str) {
             CostPurpose::VoiceChange,
             bardo_ai::elevenlabs::VOICE_CHANGER_MODEL,
         ),
+        VoiceTreatment::Dub => (
+            CostPurpose::Dubbing,
+            bardo_ai::elevenlabs_dubbing::DUBBING_MODEL,
+        ),
         _ => (
             CostPurpose::VoiceIsolation,
             bardo_ai::elevenlabs::ISOLATION_MODEL,
@@ -148,11 +166,17 @@ pub(crate) fn voice_calls_ahead(
     (stretch, source_length): (SourceRange, Duration),
     unread: Duration,
 ) -> (Duration, Vec<PlannedCall>) {
-    let mut sounds: Vec<Duration> = parts_of(order, words, &[with_margin(stretch, source_length)])
-        .iter()
-        .map(sent)
-        .collect();
-    if order.speaker.is_some() && !unread.is_zero() {
+    let range = match &order.dub {
+        Some(_) => stretch,
+        None => with_margin(stretch, source_length),
+    };
+    let mut sounds: Vec<Duration> = parts_of(order, words, &[range]).iter().map(sent).collect();
+    if order.dub.is_some() {
+        // One dub of all of it, where anything may be said.
+        if sounds.is_empty() && !unread.is_zero() {
+            sounds.push(stretch.length().max(SHORTEST_SENT));
+        }
+    } else if order.speaker.is_some() && !unread.is_zero() {
         sounds.push(unread);
     }
     (
@@ -162,8 +186,12 @@ pub(crate) fn voice_calls_ahead(
 }
 
 /// The names of what a job writes on its way.
-fn part_audio(file: &str, index: usize) -> String {
-    format!("{}.part{:02}.mp3", stem(file), index + 1)
+fn part_audio(order: &VoiceOrder, file: &str, index: usize) -> String {
+    let kind = match order.dub {
+        Some(_) => "flac",
+        None => "mp3",
+    };
+    format!("{}.part{:02}.{kind}", stem(file), index + 1)
 }
 
 fn part_record(file: &str, index: usize) -> String {
@@ -178,6 +206,9 @@ fn stem(file: &str) -> &str {
 #[derive(Serialize, Deserialize)]
 struct PartRecord {
     model: String,
+    /// What a dub says in it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    lines: Vec<dubs::SaidLine>,
 }
 
 /// Runs voice jobs.
@@ -188,6 +219,7 @@ pub(crate) struct VoiceHandler {
     pub(crate) pieces: Arc<dyn HighlightPieceRepository>,
     pub(crate) changer: Arc<dyn VoiceChanger>,
     pub(crate) isolator: Arc<dyn VoiceIsolator>,
+    pub(crate) dubber: Arc<dyn Dubber>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
 }
@@ -234,15 +266,30 @@ impl JobHandler for VoiceHandler {
             None => filmed.clone(),
         };
         let file = piece.voice_file(id);
+        let filmed = match &order.dub {
+            Some(_) => dubs::silenced(&filmed, &piece.words, piece.length, &payload.masked),
+            None => filmed,
+        };
         let mut model = String::new();
+        let mut said = (further.iter())
+            .flat_map(|voice| voice.said.clone())
+            .collect::<Vec<_>>();
         for (index, part) in parts.iter().enumerate() {
             if cx.should_stop() {
                 return Ok(());
             }
             let asked = asked(&filmed, part);
-            let (answered, by) = self.part(project, &order, (&file, index), &asked, cx)?;
-            // An answer starts a little late, all of it by the same.
-            let late = voice::delay(&asked.samples, &answered);
+            let Some((answered, record)) =
+                self.part(project, &order, (&file, index), &asked, cx)?
+            else {
+                return Ok(());
+            };
+            // An answer starts a little late, all of it by the same. A dub
+            // is timed by its provider, and sounds like nothing sent.
+            let late = match order.dub {
+                Some(_) => 0,
+                None => voice::delay(&asked.samples, &answered),
+            };
             for (at, span) in part.places() {
                 whole.lay(
                     &(span.start..span.end),
@@ -251,7 +298,9 @@ impl JobHandler for VoiceHandler {
                     order.treatment() == VoiceTreatment::Change,
                 );
             }
-            model = by;
+            let lines: Vec<_> = record.lines.iter().map(Into::into).collect();
+            said.extend(dubbed_words(&lines, part));
+            model = record.model;
             let done = 900 * (index + 1) / parts.len();
             cx.save_checkpoint(
                 format!("{} of {} parts", index + 1, parts.len()),
@@ -264,6 +313,7 @@ impl JobHandler for VoiceHandler {
             .map_err(|error| self.media_failure(project, &error))?;
         let mut covered = ranges;
         covered.extend(further.iter().flat_map(|voice| &voice.covered));
+        said.sort_by_key(|word: &ReadWord| word.start);
         let voice = PieceVoice {
             id,
             piece: piece.id,
@@ -272,6 +322,7 @@ impl JobHandler for VoiceHandler {
             file: file.clone(),
             model,
             covered: joined(&covered),
+            said,
             made_at: SystemTime::now(),
         };
         let replaced = further.as_ref().map(|voice| voice.id);
@@ -301,7 +352,7 @@ fn asked(filmed: &VoiceSound, part: &VoicePart) -> VoiceSound {
         .iter()
         .map(|span| filmed.mono(&(span.start..span.end)))
         .collect();
-    voice::part(&stretches, VOICE_GAP, SHORTEST_SENT)
+    voice::part(&stretches, part.gap, SHORTEST_SENT)
 }
 
 impl VoiceHandler {
@@ -328,7 +379,8 @@ impl VoiceHandler {
     }
 
     /// Part `index` in the new voice, and the model that made it: what an
-    /// earlier run paid for, else asked for now.
+    /// earlier run paid for, else asked for now. `None` when the job was
+    /// stopped while it was made.
     fn part(
         &self,
         project: VideoProjectId,
@@ -336,16 +388,22 @@ impl VoiceHandler {
         (file, index): (&str, usize),
         asked: &VoiceSound,
         cx: &JobContext,
-    ) -> Result<(Vec<i16>, String), JobFailure> {
-        let (audio, record) = (part_audio(file, index), part_record(file, index));
+    ) -> Result<Option<(Vec<i16>, PartRecord)>, JobFailure> {
+        let (audio, record) = (part_audio(order, file, index), part_record(file, index));
         let kept = self
             .files
             .read(project, &record)
             .ok()
             .and_then(|record| serde_json::from_slice::<PartRecord>(&record).ok())
             .filter(|_| self.files.exists(project, &audio));
-        let model = match kept {
-            Some(record) => record.model,
+        let made = match kept {
+            Some(record) => record,
+            None if order.dub.is_some() => {
+                match self.dub(project, order, (file, index), asked, cx)? {
+                    Some(record) => record,
+                    None => return Ok(None),
+                }
+            }
             None => self.send(project, order, (&audio, &record), asked, cx)?,
         };
         let answered = self.read(project, &audio).map(|sound| {
@@ -355,7 +413,7 @@ impl VoiceHandler {
         let long = asked.duration();
         match answered {
             Ok(answered) if voice::length_of(answered.len()) + SHORT_BY + long / 50 >= long => {
-                Ok((answered, model))
+                Ok(Some((answered, made)))
             }
             unusable => {
                 // Asked again, it is sent again: this one is no use.
@@ -395,7 +453,7 @@ impl VoiceHandler {
         (audio, record): (&str, &str),
         asked: &VoiceSound,
         cx: &JobContext,
-    ) -> Result<String, JobFailure> {
+    ) -> Result<PartRecord, JobFailure> {
         let key = self.key()?;
         let wav = asked.wav();
         let request = VoiceChangeRequest {
@@ -416,14 +474,15 @@ impl VoiceHandler {
                 provider_failure(PROVIDER, failure)
             })?
         };
+        let made = PartRecord {
+            model: answer.model.clone(),
+            lines: Vec::new(),
+        };
         let kept = self
             .files
             .write(project, audio, &answer.audio)
             .and_then(|()| {
-                let said = PartRecord {
-                    model: answer.model.clone(),
-                };
-                let said = serde_json::to_vec(&said).expect("a record becomes JSON");
+                let said = serde_json::to_vec(&made).expect("a record becomes JSON");
                 self.files.write(project, record, &said)
             });
         self.costs.record_for_project(
@@ -438,17 +497,18 @@ impl VoiceHandler {
             project,
         );
         kept.map_err(unexpected)?;
-        Ok(answer.model)
+        Ok(made)
     }
 
     /// Removes the parts kept of any voice of the piece: one job at a time
     /// makes them, and it is over.
     fn clear_parts(&self, piece: &HighlightPiece) {
         let of_piece = format!("{}-voice-", stem(&piece.picture));
-        for name in self.files.list(piece.project).unwrap_or_default() {
-            if name.starts_with(&of_piece) && name.contains(".part") {
-                let _ = self.files.remove(piece.project, &name);
-            }
+        let mut names = self.files.list(piece.project).unwrap_or_default();
+        names.retain(|name| name.starts_with(&of_piece) && name.contains(".part"));
+        self.forget_orders(piece.project, &names);
+        for name in names {
+            let _ = self.files.remove(piece.project, &name);
         }
     }
 }
@@ -484,6 +544,8 @@ pub struct HighlightVoice {
     /// How much of the cut the voice in use lacks: it was lengthened, or
     /// something left out was put back.
     pub missing: Duration,
+    /// Words covered since the dub in use was made, which it still says.
+    pub uncovered: Vec<String>,
     /// Its latest voice job, while it is at work or did not end well.
     pub job: Option<Job>,
     /// What that job makes.
@@ -561,7 +623,7 @@ impl Bardo {
     ) -> Result<Option<VoiceOrder>, HighlightError> {
         let change = match choice.treatment {
             VoiceTreatment::AsFilmed => return Ok(None),
-            VoiceTreatment::Clean => None,
+            VoiceTreatment::Clean | VoiceTreatment::Dub => None,
             VoiceTreatment::Change => {
                 let narrator = self
                     .voice_narrators(project)?
@@ -577,7 +639,12 @@ impl Bardo {
         };
         let order = VoiceOrder {
             change,
-            speaker: choice.speaker,
+            // A dub is of everyone.
+            speaker: choice.speaker.filter(|_| choice.dub().is_none()),
+            dub: choice.dub().map(|language| DubOrder {
+                language,
+                masked: Vec::new(),
+            }),
         };
         // As it is stored, so the two compare equal.
         Ok(VoiceOrder::from_json(&order.to_json()))
@@ -604,6 +671,7 @@ impl Bardo {
             treatment: order.treatment(),
             narrator,
             speaker: order.speaker,
+            language: (order.dub.as_ref()).map_or_else(Default::default, |dub| dub.language),
         })
     }
 
@@ -634,6 +702,40 @@ impl Bardo {
             .map_or_else(|| vec![piece.stretch], |timeline| timeline.piece_played()))
     }
 
+    /// The words said in its piece the highlight's cut covers now.
+    fn covered_now(&self, piece: &HighlightPiece) -> Result<Vec<String>, HighlightError> {
+        let view = self
+            .editor_view(piece.project)
+            .map_err(|_| HighlightError::NotFound)?;
+        let masked = (view.timeline).and_then(|timeline| timeline.touches().masked.clone());
+        Ok(masks_said(&piece.words, &masked.unwrap_or_default()))
+    }
+
+    /// `order` for the cut as it is now: a dub is made without the words
+    /// that are covered in it.
+    pub(crate) fn order_for(
+        &self,
+        piece: &HighlightPiece,
+        mut order: VoiceOrder,
+    ) -> Result<VoiceOrder, HighlightError> {
+        if let Some(dub) = &mut order.dub {
+            dub.masked = self.covered_now(piece)?;
+        }
+        Ok(order)
+    }
+
+    /// What `choice` asks of the highlight's voice as its cut is now.
+    fn choice_for(
+        &self,
+        video: VideoProjectId,
+        choice: &VoiceChoice,
+    ) -> Result<Option<VoiceOrder>, HighlightError> {
+        match self.voice_order(choice, self.payer_of(video)?)? {
+            Some(order) => Ok(Some(self.order_for(&self.piece_of(video)?, order)?)),
+            None => Ok(None),
+        }
+    }
+
     pub(crate) fn piece_of(&self, video: VideoProjectId) -> Result<HighlightPiece, HighlightError> {
         self.highlight_pieces
             .highlight_piece(video)?
@@ -657,6 +759,14 @@ impl Bardo {
                 .map(SourceRange::length)
                 .sum(),
             None => Duration::ZERO,
+        };
+        let uncovered = match playing(&piece, &made).and_then(|voice| voice.order.dub.as_ref()) {
+            Some(dub) => {
+                let mut now = self.covered_now(&piece)?;
+                now.retain(|word| !dub.masked.contains(word));
+                now
+            }
+            None => Vec::new(),
         };
         let filmed = MadeVoice {
             id: None,
@@ -702,6 +812,7 @@ impl Bardo {
             voices,
             people: self.named(video, numbers)?,
             missing,
+            uncovered,
             job: last.map(|(job, _)| job),
             asked,
             again,
@@ -774,7 +885,10 @@ impl Bardo {
             None => joined(
                 &played
                     .iter()
-                    .map(|range| with_margin(*range, piece.length))
+                    .map(|range| match order.dub {
+                        Some(_) => *range,
+                        None => with_margin(*range, piece.length),
+                    })
                     .collect::<Vec<_>>(),
             ),
         };
@@ -793,6 +907,16 @@ impl Bardo {
                     .map(|range| (nanos(range.start), nanos(range.end)))
                     .collect(),
                 further: further.map(|voice| voice.id.to_string()),
+                masked: match &order.dub {
+                    Some(dub) => {
+                        let mut masked = dub.masked.clone();
+                        masked.extend(self.covered_now(piece)?);
+                        masked.sort();
+                        masked.dedup();
+                        masked
+                    }
+                    None => Vec::new(),
+                },
             }),
             sound: parts.iter().map(sent).sum(),
             calls: parts.iter().map(|part| call(order, sent(part))).collect(),
@@ -844,10 +968,7 @@ impl Bardo {
         video: VideoProjectId,
         choice: &VoiceChoice,
     ) -> Result<VoicePlan, HighlightError> {
-        self.plan_for(
-            video,
-            self.voice_order(choice, self.payer_of(video)?)?.as_ref(),
-        )
+        self.plan_for(video, self.choice_for(video, choice)?.as_ref())
     }
 
     /// What the voice in use takes to have all of the cut.
@@ -870,9 +991,15 @@ impl Bardo {
         choice: &VoiceChoice,
         consent: BudgetConsent,
     ) -> Result<(), HighlightError> {
-        match self.voice_order(choice, self.payer_of(video)?)? {
+        match self.choice_for(video, choice)? {
             None => self.use_voice(video, None),
-            Some(order) => self.make_voice(video, &order, consent),
+            Some(order) => {
+                self.make_voice(video, &order, consent)?;
+                if let Some(language) = choice.dub() {
+                    self.captions_follow(video, language)?;
+                }
+                Ok(())
+            }
         }
     }
 
@@ -961,9 +1088,10 @@ impl Bardo {
             .into_iter()
             .enumerate()
             .filter(|(index, _)| {
-                ![part_audio(&file, *index), part_record(&file, *index)]
+                let made = [part_audio(order, &file, *index), part_record(&file, *index)]
                     .iter()
-                    .all(|name| self.files.exists(piece.project, name))
+                    .all(|name| self.files.exists(piece.project, name));
+                !made && !dubs::is_ordered(self.files.as_ref(), piece.project, &file, *index)
             })
             .map(|(_, part)| part)
             .collect()
@@ -1040,7 +1168,11 @@ impl Bardo {
             .highlight_pieces
             .piece_voices(piece.id)?
             .iter()
-            .any(|voice| voice.order == *order)
+            .any(|voice| match (&voice.order.dub, &order.dub) {
+                // Whatever was covered since: that is another dub to ask for.
+                (Some(made), Some(asked)) => made.language == asked.language,
+                _ => voice.order == *order,
+            })
             || parts_of(
                 order,
                 &piece.words,
@@ -1049,15 +1181,22 @@ impl Bardo {
             .is_empty())
     }
 
-    /// Whether the people of the highlight speak in a voice that is not
-    /// theirs.
-    pub(crate) fn voice_is_changed(&self, video: VideoProjectId) -> Result<bool, RepositoryError> {
+    /// What makes the voice of the highlight synthetic, when it is not what
+    /// its people said.
+    pub(crate) fn synthetic_voice(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Option<SyntheticReason>, RepositoryError> {
         let Some(piece) = self.highlight_pieces.highlight_piece(video)? else {
-            return Ok(false);
+            return Ok(None);
         };
+        let made = self.highlight_pieces.piece_voices(piece.id)?;
         Ok(
-            playing(&piece, &self.highlight_pieces.piece_voices(piece.id)?)
-                .is_some_and(|voice| voice.order.treatment() == VoiceTreatment::Change),
+            playing(&piece, &made).and_then(|voice| match voice.order.treatment() {
+                VoiceTreatment::Change => Some(SyntheticReason::ChangedVoice),
+                VoiceTreatment::Dub => Some(SyntheticReason::Dub),
+                VoiceTreatment::AsFilmed | VoiceTreatment::Clean => None,
+            }),
         )
     }
 }

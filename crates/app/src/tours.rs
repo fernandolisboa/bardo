@@ -342,6 +342,9 @@ pub enum Control {
     /// Highlights: the voice and the soundtrack in the options of *Make N
     /// highlights…* (#714).
     BatchSound,
+    /// Highlights: the captions' other language, in the options of *Make N
+    /// highlights…* (#718).
+    BatchLanguages,
     /// Highlights: what a narrator says around each, in the options of
     /// *Make N highlights…* (#715).
     BatchParts,
@@ -359,6 +362,8 @@ pub enum Control {
     HighlightPlaces,
     /// Highlight: the highlight's voice and its soundtrack (#714).
     HighlightSound,
+    /// Highlight: its captions in another language (#718).
+    HighlightLanguages,
     /// Highlight: what a narrator says before it and after it (#715).
     HighlightParts,
     /// Products: the brief, what the product is and who it is for.

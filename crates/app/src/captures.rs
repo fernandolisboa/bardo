@@ -1668,7 +1668,7 @@ pub(crate) mod testing {
     }
 
     /// `wav` with each sample changed.
-    fn echo(wav: &[u8], change: fn(i16) -> i16) -> Vec<u8> {
+    pub(crate) fn echo(wav: &[u8], change: fn(i16) -> i16) -> Vec<u8> {
         let mut sound = crate::editor::testing::sound_of(wav);
         for sample in &mut sound.samples {
             *sample = change(*sample);
