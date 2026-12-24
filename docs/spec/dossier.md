@@ -133,7 +133,7 @@ Settled in the third slice (#437):
 
 ### Reviewing
 
-Each entry is confirmed, edited (an edited model entry becomes the user's, confirmed), rejected or deleted. *Confirm all waiting* asks first and skips facts and myths that hold a digit, which stay for one by one. The user adds entries by hand, with any mark, confirmed at once.
+Each entry is confirmed, edited (an edited model entry becomes the user's, confirmed), rejected or deleted. *Confirm all waiting* asks first and skips facts and myths that hold a digit, which stay for one by one, and entries the review by AI left a serious finding on (#794, `docs/spec/ai-reviews.md`). The user adds entries by hand, with any mark, confirmed at once.
 
 Settled in the first slice (#435):
 
@@ -302,7 +302,7 @@ Settled with the Entries tab's layout (#463), which changes no rule and nothing 
 
 - The first tab is **Research**: it is where the research, its questions, the story bible and the runs are. The title and the angle are one line at its top, with where they are changed beside them.
 - The stage's introduction is on the page only before a dossier exists; afterwards it is behind the ⓘ beside the stage's name, and the tabs stand on the name's line. A disabled *Start the dossier* says under itself what is missing (a mark).
-- The Entries card's title carries *Confirm all waiting* and *Add an entry* at its right. One row of filters, all the same control: the mark (while the video uses more than one), the kind, *Waiting only*.
+- The Entries card's title carries *Confirm all waiting* and *Add an entry* at its right. One row of filters, all the same control: the mark (while the video uses more than one), the kind, *Waiting only*, and *With AI notes* once the review by AI (#794) left some. Its card stands over the list, its notes on the rows.
 - An entry is a row, not a card: its kind, name and when with its state and warning chips; its statement; *Sources* with the links beside it, then who wrote it. At its right stands the one action its state calls for, and the rest is under its menu, *Delete* last and set apart. Waiting: *Confirm*; menu *Edit*, *Reject*, *Delete*. Rejected: *Confirm*; menu *Edit*, *Delete*. Confirmed: nothing, or *Save to World* for a fiction person or place that may be saved (*Save to global library* in a loose video; in a project's video that one is in the menu); menu *Edit*, *Reject*, *Delete*. What stands where is decided in `app` (`DossierView::entry_actions`).
 - *Delete* asks on the entry's own row. *Edit* opens the form in the entry's place while the filters show it, else over the list, where *Add an entry* opens it.
 

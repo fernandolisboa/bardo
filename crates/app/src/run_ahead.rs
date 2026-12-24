@@ -253,6 +253,9 @@ pub struct UnseenList {
     pub format: VideoFormat,
     /// The findings its AI review left open (#790).
     pub findings: usize,
+    /// Those the review of its dossier's entries left open on the entries
+    /// nobody looked at (#794).
+    pub entry_findings: usize,
 }
 
 impl UnseenList {
@@ -2176,6 +2179,10 @@ impl Bardo {
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
+        let entry_findings = match &dossier {
+            Some(dossier) => self.open_entry_findings(dossier)?,
+            None => 0,
+        };
         Ok(UnseenList {
             cut_warnings,
             cut_unopened: rendered && !self.themes.was_cut_opened(video)?,
@@ -2184,6 +2191,7 @@ impl Bardo {
             items,
             flags,
             findings,
+            entry_findings,
             format: self.video_format(&project)?,
         })
     }

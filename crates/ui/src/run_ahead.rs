@@ -1156,6 +1156,19 @@ impl RunAheadPanel {
                         };
                         part.child(kit::notice(Tone::Info, said, cx).text_caption())
                     })
+                    .when(
+                        stage == Stage::Dossier && self.unseen.entry_findings > 0,
+                        |part| {
+                            let said = match self.unseen.entry_findings {
+                                1 => tr(bardo, Text::DossierReviewUnseenOne),
+                                n => SharedString::from(bardo.text_with(
+                                    Text::DossierReviewUnseen,
+                                    &[("n", &n.to_string())],
+                                )),
+                            };
+                            part.child(kit::notice(Tone::Info, said, cx).text_caption())
+                        },
+                    )
                     .into_any_element(),
             );
         }

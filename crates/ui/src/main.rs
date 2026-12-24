@@ -19,6 +19,7 @@ mod costs;
 mod dossier;
 mod dossier_media;
 mod editor;
+mod findings;
 mod graphics;
 mod guide;
 mod guide_screen;

@@ -186,11 +186,18 @@ fn with_every_switch_off_a_script_costs_and_asks_for_what_it_did() {
     assert_eq!(app.script(video.id).unwrap().estimate, estimate);
     assert_eq!(
         app.review_switches(video.id).unwrap(),
-        [ReviewSwitchView {
-            kind: ReviewKind::Script,
-            own: Some(false),
-            followed: true,
-        }]
+        [
+            ReviewSwitchView {
+                kind: ReviewKind::Script,
+                own: Some(false),
+                followed: true,
+            },
+            ReviewSwitchView {
+                kind: ReviewKind::Dossier,
+                own: None,
+                followed: false,
+            }
+        ]
     );
 }
 
