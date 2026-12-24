@@ -127,6 +127,11 @@ impl DossierMediaPanel {
         }
     }
 
+    /// The pool of found media.
+    pub fn pool(&self) -> &Entity<MediaPoolPanel> {
+        &self.pool
+    }
+
     /// Shows the tab of `video` as it is stored now. Another video starts
     /// with nothing said and no form open.
     pub fn show(

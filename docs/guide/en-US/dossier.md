@@ -123,7 +123,7 @@ Over the list, **Check against the research** has the model of your [AI checks](
 <a id="run-ahead"></a>
 ## Leaving it to Bardo
 
-**Run ahead…**, in the header, can research the topic, write the story bible, confirm what they find and go on to the script by itself ([Run ahead](run-ahead.md)). It confirms only its own entries, those with numbers included, and each one is marked **Unseen** until you edit it or [mark it seen](run-ahead.md#unseen).
+**Run ahead…**, in the header, can research the topic, write the story bible, confirm what they find and go on to the script by itself ([Run ahead](run-ahead.md)). It confirms only its own entries, those with numbers included, and each one is marked **Unseen** until you edit it or [mark it seen](run-ahead.md#unseen). With [**Use found media**](run-ahead.md#found) it also searches the media banks and approves, by a strict rule, candidates the media review read.
 
 <a id="media"></a>
 ## Media
@@ -147,7 +147,7 @@ Each candidate is a card with a thumbnail, its title and author, one line for it
 <a id="media-review"></a>
 ## Reviewing the candidates
 
-**Review the candidates** has a model with vision look at the thumbnails of the candidates that wait and have not been reviewed, and write what to know before choosing. It is advice: you still approve each candidate. The button says how many it reads and, beside it, what the run costs at most (with every thumbnail at its largest and all the room to answer), before it starts; past a budget, Bardo asks first. It runs in [Jobs](jobs.md) as *Media review*, twelve thumbnails a call and at most 120 candidates a run (a later run reads the rest), and a run stopped and resumed never pays for a batch it already kept. It goes to the provider that does your [AI checks](ai-providers.md#checks) and needs its key, and uses that provider's quick model unless [Settings › Dossier](dossier-settings.md#media-review) picks the main one.
+**Review the candidates** has a model with vision look at the thumbnails of the candidates that wait and have not been reviewed, and write what to know before choosing. It is advice: you still approve each candidate, except in a [run ahead](run-ahead.md#found) you asked to use found media. The button says how many it reads and, beside it, what the run costs at most (with every thumbnail at its largest and all the room to answer), before it starts; past a budget, Bardo asks first. It runs in [Jobs](jobs.md) as *Media review*, twelve thumbnails a call and at most 120 candidates a run (a later run reads the rest), and a run stopped and resumed never pays for a batch it already kept. It goes to the provider that does your [AI checks](ai-providers.md#checks) and needs its key, and uses that provider's quick model unless [Settings › Dossier](dossier-settings.md#media-review) picks the main one.
 
 Each reviewed candidate then shows:
 
@@ -167,6 +167,8 @@ Reviewed candidates are listed by fit, best first, after the approved ones; thos
 - **Open its page** opens the result on the bank's site.
 - **Approve** downloads the file into the video's folder in the background (*Found media download* in [Jobs](jobs.md)), reads it, and keeps it as found media with its license record and credit line. A picture is a JPEG, PNG or WebP of at most 12,000 pixels on a side; footage is a file Bardo can play. A file that is not what its bank said is removed and the candidate waits again: **Approve** downloads it again. A download that fails otherwise shows **Download failed**, and **Download again** retries it. A file the project already holds is kept once.
 - **Reject** sets the candidate aside: a later search does not bring it back, and **Show _n_ rejected** lists it again. Rejecting a candidate while it downloads stops the download. A candidate whose file is in the project is not rejected.
+
+A card marked **Unseen** was approved by a [run ahead](run-ahead.md#unseen) and not looked at yet; **Mark seen** is under its **⋯** menu and on the run's list.
 
 ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [Settings › Dossier](dossier-settings.md#share-alike). A Pixabay picture can be approved only once the [media review](#media-review) has read it and saw no logo or trademark: until then it shows **Waits for the media review**, and after a review that saw one, **Shows a logo: cannot be approved**.
 

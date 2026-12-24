@@ -15,11 +15,12 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LookProblem, MAX_MEDIA_TERMS,
-    MediaTerm, VideoProjectId, Warning, is_https, on_a_network,
+    MediaTerm, UnseenThing, VideoProjectId, Warning, is_https, on_a_network,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaReviewError,
-    MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text, TourAnchor,
+    Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaPoolError,
+    MediaReviewError, MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text,
+    TourAnchor, UnseenList,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::InputState;
@@ -29,8 +30,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, Image, ImageFormat, ObjectFit, SharedString, Task,
-    Window, div, img,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, Image, ImageFormat, ObjectFit,
+    SharedString, Task, Window, div, img,
 };
 
 use crate::guide;
@@ -104,6 +105,10 @@ pub struct MediaPoolPanel {
     look_input: Entity<InputState>,
     preview: Option<(CandidateId, Preview)>,
     _preview_task: Option<Task<()>>,
+    /// What a run ahead approved and nobody looked at.
+    unseen: UnseenList,
+    /// The card the unseen list led to.
+    picked: Option<kit::Picked<CandidateId>>,
     /// Missing thumbnails being fetched, and what stops it.
     fetching: Option<(Task<()>, Arc<AtomicBool>)>,
     /// Thumbnails were fetched again since the pool last changed.
@@ -111,6 +116,12 @@ pub struct MediaPoolPanel {
     revision: u64,
     _poll: Task<()>,
 }
+
+/// The user decided on a candidate a run ahead had approved: it is no
+/// longer unseen (#512).
+pub struct UnseenDecided;
+
+impl EventEmitter<UnseenDecided> for MediaPoolPanel {}
 
 impl MediaPoolPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -153,6 +164,8 @@ impl MediaPoolPanel {
             look_input: cx.new(|cx| InputState::new(window, cx).placeholder(look_hint)),
             preview: None,
             _preview_task: None,
+            unseen: UnseenList::default(),
+            picked: None,
             fetching: None,
             fetched: false,
             revision: 0,
@@ -191,6 +204,12 @@ impl MediaPoolPanel {
         self.reload(cx);
     }
 
+    /// Draws one card as chosen and scrolls to it; `None`: no longer.
+    pub fn pick(&mut self, picked: Option<kit::Picked<CandidateId>>, cx: &mut Context<Self>) {
+        self.picked = picked;
+        cx.notify();
+    }
+
     fn reload(&mut self, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
         let Some(video) = self.video else {
@@ -223,6 +242,7 @@ impl MediaPoolPanel {
                 self.editing = None;
             }
         }
+        self.unseen = bardo.unseen_list(video).unwrap_or_default();
         match bardo.media_pool(video) {
             Ok(pool) => self.pool = Some(pool),
             Err(error) => {
@@ -398,13 +418,32 @@ impl MediaPoolPanel {
         self.reload(cx);
     }
 
+    /// Reads the pool again after the user decided on `candidate`.
+    fn decided(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
+        let was_unseen = self.unseen.is_unseen(UnseenThing::found(candidate));
+        self.reload(cx);
+        if was_unseen && !self.unseen.is_unseen(UnseenThing::found(candidate)) {
+            cx.emit(UnseenDecided);
+        }
+    }
+
     fn approve(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
         let Some(video) = self.video else { return };
         self.said = match self.bardo.read(cx).approve_candidate(video, candidate) {
             Ok(_) => Some(Said::Done(Text::PoolApproved)),
             Err(error) => Some(Said::Error(error.message())),
         };
-        self.reload(cx);
+        self.decided(candidate, cx);
+    }
+
+    /// *Mark seen*, on one a run ahead approved.
+    fn mark_seen(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
+        let Some(video) = self.video else { return };
+        let seen = [UnseenThing::found(candidate)];
+        if let Err(error) = self.bardo.read(cx).mark_seen(video, &seen) {
+            self.said = Some(Said::Error(MediaPoolError::from(error).message()));
+        }
+        self.decided(candidate, cx);
     }
 
     fn download(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
@@ -429,7 +468,7 @@ impl MediaPoolPanel {
         {
             self.preview = None;
         }
-        self.reload(cx);
+        self.decided(candidate, cx);
     }
 
     /// Starts *Review the candidates*; past a budget it asks first.
@@ -473,7 +512,7 @@ impl MediaPoolPanel {
             }
             Err(error) => Some(Said::Error(error.message())),
         };
-        self.reload(cx);
+        self.decided(candidate, cx);
     }
 
     /// Fetches `candidate`'s preview off the UI thread; nothing is kept.
@@ -1087,11 +1126,13 @@ impl MediaPoolPanel {
         let reviewed = candidate.review.is_some();
         // One look line is edited at a time.
         let look_busy = self.editing_look.is_some();
-        let (preview, open_page, edit_look) = (
+        let (preview, open_page, edit_look, mark_seen) = (
             tr(bardo, Text::PoolPreview),
             tr(bardo, Text::PoolOpenPage),
             tr(bardo, Text::ReviewLookEdit),
+            tr(bardo, Text::UnseenMark),
         );
+        let unseen = self.unseen.is_unseen(UnseenThing::found(id));
         let more = kit::icon_button(
             ("pool-more", ix),
             IconName::Ellipsis,
@@ -1099,7 +1140,7 @@ impl MediaPoolPanel {
             kit::Rank::Quiet,
         )
         .opening(move |menu, _, _| {
-            let (previewing, editing) = (panel.clone(), panel.clone());
+            let (previewing, editing, seeing) = (panel.clone(), panel.clone(), panel.clone());
             let mut menu = menu.item(kit::menu_item(preview.clone()).on_click(move |_, _, cx| {
                 previewing.update(cx, |this, cx| this.open_preview(id, cx));
             }));
@@ -1117,6 +1158,11 @@ impl MediaPoolPanel {
                             editing.update(cx, |this, cx| this.edit_look(id, window, cx));
                         }),
                 );
+            }
+            if unseen {
+                menu = menu.item(kit::menu_item(mark_seen.clone()).on_click(move |_, _, cx| {
+                    seeing.update(cx, |this, cx| this.mark_seen(id, cx));
+                }));
             }
             menu
         });
@@ -1194,6 +1240,12 @@ impl MediaPoolPanel {
             bardo.bank_name(candidate.bank),
             bardo.text(Text::LicenceName(candidate.licence)),
         );
+        let unseen = self.unseen.is_unseen(UnseenThing::found(candidate.id));
+        let reveal = self
+            .picked
+            .as_ref()
+            .and_then(|picked| picked.reveal(&candidate.id));
+        let chosen = kit::RowLook::on_screen(reveal.is_some(), false, cx);
         // The bank's restrictions have a line of their own.
         let warnings: Vec<AnyElement> = candidate
             .warnings()
@@ -1205,24 +1257,31 @@ impl MediaPoolPanel {
             })
             .collect();
         v_flex()
+            .relative()
             .flex_1()
             .min_w_0()
             .gap_2()
             .p_2()
             .rounded_md()
             .border_1()
-            .border_color(theme.border)
+            .border_color(chosen.edge.unwrap_or(theme.border))
+            .when_some(chosen.ground, |card, ground| card.bg(ground))
             .child(picture)
             .child(
                 v_flex()
                     .gap(kit::scaled(2.))
-                    .child(div().text_body().font_semibold().min_w_0().child(
-                        if candidate.title.is_empty() {
-                            bardo.text(Text::PoolUntitled).into_owned()
-                        } else {
-                            candidate.title.clone()
-                        },
-                    ))
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                            .child(div().text_body().font_semibold().min_w_0().child(
+                                if candidate.title.is_empty() {
+                                    bardo.text(Text::PoolUntitled).into_owned()
+                                } else {
+                                    candidate.title.clone()
+                                },
+                            )),
+                    )
                     .when(!candidate.author.is_empty(), |column| {
                         column.child(Self::small(
                             bardo.text_with(Text::PoolBy, &[("author", &candidate.author)]),
@@ -1231,8 +1290,16 @@ impl MediaPoolPanel {
                     })
                     .child(Self::small(source, cx)),
             )
-            .when(!warnings.is_empty(), |card| {
-                card.child(h_flex().flex_wrap().gap_1().children(warnings))
+            .when(unseen || !warnings.is_empty(), |card| {
+                card.child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .when(unseen, |row| {
+                            row.child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
+                        })
+                        .children(warnings),
+                )
             })
             .when(!candidate.restrictions.is_empty(), |card| {
                 card.child(Self::small(
@@ -1247,6 +1314,8 @@ impl MediaPoolPanel {
             // The foot sits at the card's bottom, whatever stands above.
             .child(div().flex_1())
             .child(actions)
+            // Over the card, so it lets every click through.
+            .children(reveal)
             .into_any_element()
     }
 

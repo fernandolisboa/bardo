@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #511 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)*, *As built (#510)* and *As built (#511)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #512 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)*, *As built (#510)*, *As built (#511)* and *As built (#512)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -56,7 +56,7 @@ The run form and the list are dialogs of the video, not places of their own: no 
 From top to bottom:
 
 1. **Last stage**: the video's stages after the one it is at, in order, Publish last; stages the video skips (Dossier when the video has none and no research is chosen, Brief) are not offered. It starts at Render the first time and at the channel's last choice after that.
-2. **Before the script** (shown on a narrated video that is not an ad, while its dossier holds no confirmed entry): *Research the topic first*, off unless ticked, with the marks (as *Start the dossier* asks them) and the research depth (the channel's, else the profile's); *Write the story bible* when *Fiction* is ticked. With neither, the run ahead starts at Script.
+2. **Before the script** (shown on a narrated video that is not an ad, while its dossier holds no confirmed entry): *Research the topic first*, off unless ticked, with the marks (as *Start the dossier* asks them) and the research depth (the channel's, else the profile's); *Write the story bible* when *Fiction* is ticked. Under the depth, while the research is ticked, *Use found media* (#512), off unless ticked. With neither, the run ahead starts at Script.
 3. **Checks**: *Halt when the script has flagged statements* (on unless unticked). On, open flags of the dossier check (or of an ad's claims check) on the script the run ahead wrote halt it before the narration; off, it goes on and lists them.
 4. **Money**: the video's spend cap (editable here, as on the video's settings), what the video has spent, and what the rest of the video would cost in its production mode (the whole-video estimate, plus the research ceiling and the post texts when they are in the run ahead). When the estimate passes the cap, the form says at which stage the run ahead would likely halt; it does not keep it from starting.
 4a. **Clip drafts** (shown when the video's channel asks for drafts first, #604): *Stop at drafts* (the default) or *Carry on to finals*. Stopping leaves each draft for the user to approve and finish; carrying on makes each accepted draft's final the way its model does (finish or upscale, never a new generation), priced in the estimate above. The form remembers the choice per channel.
@@ -120,7 +120,7 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 
 A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row. The first known is *Draw 3D scenes* (`docs/spec/3d-scenes.md`, *In a run ahead*).
 
-The dossier's first steps come before Script when the form asked for them and the dossier does not have them yet: a new dossier is started with the chosen marks, the research runs at the chosen depth with no instruction, then the bible with no wish. Their waiting entries then come up as the next step.
+The dossier's first steps come before Script when the form asked for them and the dossier does not have them yet: a new dossier is started with the chosen marks, the research runs at the chosen depth with no instruction, then the bible with no wish. Their waiting entries then come up as the next step. With *Use found media*, once those are confirmed and before the script, it searches the media banks, has what it found reviewed, and approves and downloads what the rule under *As built (#512)* lets through.
 
 ### What becomes unseen
 
@@ -129,6 +129,7 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 | Stage | Unseen | Seen when |
 | --- | --- | --- |
 | Dossier | each entry it confirmed (those holding a digit listed first) | the user edits it, re-marks it or marks it seen |
+| Dossier | each found media it approved (#512) | the user edits its look line, decides on it again where its file did not come, *Mark seen* |
 | Script | the script (and its check) | an edit, a new script the user accepts, *Mark seen* |
 | Narration | the narration | a new narration, *Mark seen* |
 | Scenes | the plan, each cast portrait, each scene's picture, each custom scene's page or the attempt that did not come out right | an edit of the plan, a new picture the user accepts, *Mark seen* |
@@ -204,7 +205,7 @@ Read on 2026-12-24, for any rule that a person act on each upload:
 - Change a setting of any kind: the profile's, a channel's (production mode, defaults, accounts), the video's settings other than the cap the user typed in the form, keys, budgets, prices, appearance.
 - Change a template, a persona, a product, a World item or anything in the Global library; save anything to the World; pick who appears; apply a learned style's suggestions.
 - Discard or replace what the user made or reviewed: no new script, narration, plan, picture or clip over one in use, no publication replaced, nothing deleted. Rendered files and export folders, made again for free from the cut and the texts, are the only things it makes over.
-- Approve a media candidate or declare an import (slice 7 adds one narrow exception, only when the user ticks it).
+- Approve a media candidate or declare an import, but for the one narrow case of *Use found media*, only when the user ticks it (*As built (#512)*).
 - Take a step that ADR-0039 to ADR-0046 leave to the user: confirm a brief, keep or drop changed claims, make a product check, acknowledge an ad review item, choose a commercial disclosure.
 - Use the scene chat, a clip edit, an AI bridge, a follow-on clip, a cut suggestion or *Draw again*.
 - Retry a failed paid job, send a lost call again, or answer a budget or cap question.
@@ -266,7 +267,7 @@ Each slice that draws updates the guide (a new *Run ahead* page under Production
 - Quality judged by a model before accepting (the picture check stays deferred, as the study says).
 - Choosing among several results (drawing two and keeping the better one).
 - Videos narrated by a performance capture.
-- Approving found media, beyond slice 7's narrow option.
+- Approving found media, beyond the narrow option of *As built (#512)*.
 
 ## Acceptance
 
@@ -328,7 +329,7 @@ Settled while building the third slice; where it differs from the sections above
 - **No step twice, file by file.** A render records which files it was for, each by its target and the fingerprint of its cut. The same file of the same cut is not rendered twice without *Continue*; a cut the user changed while it rendered is.
 - **Resuming.** Only a render the run ahead itself started is resumed, only after *Continue*, and only while every file left would come out as it was ordered. Otherwise (the cut, a preset or a credit changed, an account was added, or the stopped render was the user's) a new render makes the files that are missing or out of date.
 - **Drafts.** Going through Render, the choice reads *Keep the drafts* or *Carry on to finals*: with the first, the video is rendered with its drafts.
-- **Unseen.** A rendered file is known by its render, which keeps the job that made it and the warnings of its review. A new render of the network takes its place. The list shows a frame of the file and the warnings about that file with it; what goes for the whole cut (captions off, a silent mix, flagged values, a cut never opened in the editor, clips that are drafts) is said once above the files. A file's row opens Render on its network. Videos with a cut from before this slice count as opened, since nobody can tell. The reuse notice and licence claims come with the slice that lets a run ahead use found media (#512).
+- **Unseen.** A rendered file is known by its render, which keeps the job that made it and the warnings of its review. A new render of the network takes its place. The list shows a frame of the file and the warnings about that file with it; what goes for the whole cut (captions off, a silent mix, flagged values, a cut never opened in the editor, clips that are drafts) is said once above the files. A file's row opens Render on its network. Videos with a cut from before this slice count as opened, since nobody can tell. The reuse notice and the licence conditions come with found media (*As built (#512)*).
 - **On the stage.** An eye at what the network's row says of its file, away from the box that chooses it, and *Unseen* with *Mark seen* beside its name in the inspector, where the last file comes before the settings until it is seen.
 - **The risk statement** is unchanged: it says nothing of rendering, which is free and replaces only rendered files.
 
@@ -378,6 +379,24 @@ Settled while building the sixth slice.
 - **Closed, or refused.** With the form closed, the video stays, as after *Approve*, and *Run ahead…* in its header opens the form again. What refuses a run ahead is said on the form, as always. An idea that can no longer be approved says so on Themes, and nothing opens.
 - **Who appears.** The choice Themes shows under *Video started* is not part of this way: a run ahead never picks who appears. The button's tooltip says to use *Approve* first for a video that needs one. The form, from wherever it opens, says when nothing is picked, the World has something to pick, the scenes are not planned yet and the last stage is Scenes or later; the way to it is to stop at Narration, which opens Scenes, pick there and run ahead again.
 - **Where it is not.** *Start a video*, on an approved idea whose video was deleted, and *Approve and start the ad* keep their one button: the video's header has *Run ahead…*, and an ad starts at its brief, which is the user's to confirm.
+
+## As built (#512)
+
+Settled while building the seventh slice.
+
+- **On the form.** *Use found media* stands under the research depth and only while the research is ticked: without the research there are no media terms of its own to search with. It cannot be ticked while no media bank is on, and says where to switch one on. It is remembered for the channel with the other choices. Its hint states the whole rule.
+- **When.** Once the research (and the story bible, when asked for) is done and their entries are confirmed, before the script: the review reads candidates against the confirmed entries. Each of the search and the review runs once at most in a run ahead, *Continue* included.
+- **The search** uses every media term of the dossier in every bank that is on, as *Search the banks* does. No term, or no bank on by then, skips all of it, and so does a search that finds nothing: found media is something the video may use, never something it waits for.
+- **When none was used,** the strip says so once the run ahead is past these steps, going, halted or ended: nothing passed the review, or the search added nothing. It halts nothing, and says nothing while *Continue* may still use some, nor when a file it approved did not come, which its halt told.
+- **Only its own search's candidates** are reviewed and approved. One that was in the pool before, that the user searched for, or that the user decided on meanwhile stays the user's. The search's job keeps the ids it added; without that record nothing is approved.
+- **The review** is the stage's own, over those candidates alone and at most one run's worth. The estimate counts it at its ceiling, with the research, and the cap, the budgets and the price are asked before it as before any paid step.
+- **What may be approved unseen** (`may_approve_unseen`): a candidate that waits, that the review read, with no warning of any kind (its bank's restrictions included), under a licence offered at that moment, ShareAlike only while the user allows it, at a fit of 70 or more. Best fit first, at most 30 in a run ahead, counting those whose download failed. It is asked again as each one is approved.
+- **Approved, then downloaded**, through the stage's own call, each marked unseen before its download starts. A download that fails halts, as any failed job; *Continue* goes on without that file, and *Retry* in Jobs or *Download again* on its card is how to have it. The halt names the file by its title.
+- **The plan** may then use them by the rules of any found media, attribution included (`docs/spec/dossier.md`).
+- **Unseen.** Each one, under the dossier, with its picture, title, author and licence. A click opens its card on the dossier's Media tab, in view and drawn as chosen, where it says *Unseen* and has *Mark seen* under its ⋯ menu. Editing its look line or *Mark seen* takes it off, and so does approving or rejecting by hand one whose file did not come. *Open* on a stage's heading goes to the first thing of its list there, so an entry before a found media opens Entries; an entry's row opens it the same way, whatever the filters hid. One whose file is in the project cannot be rejected, as any found media: a scene that shows it is given another picture on Scenes. A version in another language keeps the state on its own copy.
+- **Over the rendered files** the unseen list adds the reuse notice, when the cut is above the reuse threshold, and the conditions of the licences the files show, whoever approved the media: one notice that says they are the user's to check, with a line for each. What a custom bank's description read a licence as stands apart, under the title it has on Publish.
+- **The risk statement** is version 3: with found media ticked it says that a picture or footage approved on an AI review can still be wrong, show a person or a logo, or carry a licence its bank got wrong. Ticking the option takes the acceptance off.
+- **The privacy policy** is unchanged: the search and the review send what the stage's own buttons send.
 
 ## Slices
 

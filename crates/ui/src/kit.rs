@@ -1042,6 +1042,30 @@ pub fn reveal_once(
     .size_full()
 }
 
+/// The one of a list that something elsewhere led to: drawn as chosen, and
+/// scrolled into view the first frame it is drawn.
+pub struct Picked<T> {
+    thing: T,
+    pending: Rc<std::cell::Cell<bool>>,
+    scroll: ScrollHandle,
+}
+
+impl<T: PartialEq> Picked<T> {
+    pub fn new(thing: T, scroll: ScrollHandle) -> Self {
+        Self {
+            thing,
+            pending: Rc::new(std::cell::Cell::new(true)),
+            scroll,
+        }
+    }
+
+    /// The layer over `thing` (see [`reveal_once`]) when it is the one.
+    pub fn reveal(&self, thing: &T) -> Option<AnyElement> {
+        (self.thing == *thing)
+            .then(|| reveal_once(Rc::clone(&self.pending), Some(&self.scroll)).into_any_element())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! Draws each stock control the kit builds and reads the height and

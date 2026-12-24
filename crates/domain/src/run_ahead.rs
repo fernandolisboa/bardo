@@ -15,9 +15,10 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    BlockedNetwork, ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId,
-    Network, NetworkAccountId, ProfileId, ProjectId, PublicationId, RenderId, RepositoryError,
-    ResearchDepth, ScenePlanId, Stage, StepKind, VideoProjectId, Visibility,
+    BlockedNetwork, CandidateId, CandidateState, ChannelId, DossierEntryId, GenerationId, JobId,
+    KeyOf, Marks, MediaCandidate, NarrationId, Network, NetworkAccountId, ProfileId, ProjectId,
+    PublicationId, RenderId, RepositoryError, ResearchDepth, ScenePlanId, Stage, StepKind,
+    VideoProjectId, Visibility,
 };
 
 uuid_id!(
@@ -28,7 +29,7 @@ uuid_id!(
 /// The version of the risk statement the run form shows. A tick is kept
 /// with it: a statement that says something else takes a new number, and
 /// asks again.
-pub const RISK_STATEMENT: u32 = 2;
+pub const RISK_STATEMENT: u32 = 3;
 
 /// The version of the posting statement, which has a tick of its own.
 pub const POSTING_STATEMENT: u32 = 1;
@@ -81,6 +82,9 @@ pub struct RunAheadChoices {
     pub depth: ResearchDepth,
     /// *Write the story bible*: only while the video uses *Fiction*.
     pub bible: bool,
+    /// *Use found media* (#512): only with a research, whose terms it
+    /// searches the media banks with.
+    pub found_media: bool,
     /// The marks a dossier it starts has.
     pub marks: Marks,
     /// *Halt when the script has flagged statements*.
@@ -163,6 +167,7 @@ impl Default for RunAheadChoices {
             research: false,
             depth: ResearchDepth::default(),
             bible: false,
+            found_media: false,
             marks: Marks::default(),
             halt_on_flags: true,
             finals: false,
@@ -181,6 +186,7 @@ struct StoredChoices {
     research: Option<bool>,
     depth: Option<String>,
     bible: Option<bool>,
+    found_media: Option<bool>,
     marks: Option<String>,
     halt_on_flags: Option<bool>,
     finals: Option<bool>,
@@ -222,6 +228,7 @@ impl RunAheadChoices {
             research: Some(self.research),
             depth: Some(self.depth.code().to_owned()),
             bible: Some(self.bible),
+            found_media: Some(self.found_media),
             marks: Some(self.marks.codes()),
             halt_on_flags: Some(self.halt_on_flags),
             finals: Some(self.finals),
@@ -257,6 +264,7 @@ impl RunAheadChoices {
                 .map(ResearchDepth::from_code_or_default)
                 .unwrap_or(first.depth),
             bible: stored.bible.unwrap_or(first.bible),
+            found_media: stored.found_media.unwrap_or(first.found_media),
             marks: stored
                 .marks
                 .as_deref()
@@ -386,6 +394,12 @@ pub enum RunStepKind {
     StoryBible,
     /// Confirm the entries its own jobs wrote.
     ConfirmEntries,
+    /// Search the media banks with the dossier's terms.
+    SearchMedia,
+    /// Review the candidates its own search added.
+    ReviewMedia,
+    /// Approve those that pass, and download their files.
+    ApproveMedia,
     WriteScript,
     /// Record the narration, with the video's narrator.
     RecordNarration,
@@ -415,10 +429,13 @@ pub enum RunStepKind {
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 17] = [
+    pub const ALL: [RunStepKind; 20] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
+        RunStepKind::SearchMedia,
+        RunStepKind::ReviewMedia,
+        RunStepKind::ApproveMedia,
         RunStepKind::WriteScript,
         RunStepKind::RecordNarration,
         RunStepKind::PlanScenes,
@@ -440,6 +457,9 @@ impl RunStepKind {
             RunStepKind::Research => "research",
             RunStepKind::StoryBible => "story_bible",
             RunStepKind::ConfirmEntries => "confirm_entries",
+            RunStepKind::SearchMedia => "search_media",
+            RunStepKind::ReviewMedia => "review_media",
+            RunStepKind::ApproveMedia => "approve_media",
             RunStepKind::WriteScript => "write_script",
             RunStepKind::RecordNarration => "record_narration",
             RunStepKind::PlanScenes => "plan_scenes",
@@ -464,9 +484,12 @@ impl RunStepKind {
     /// The stage it is taken in.
     pub fn stage(self) -> Stage {
         match self {
-            RunStepKind::Research | RunStepKind::StoryBible | RunStepKind::ConfirmEntries => {
-                Stage::Dossier
-            }
+            RunStepKind::Research
+            | RunStepKind::StoryBible
+            | RunStepKind::ConfirmEntries
+            | RunStepKind::SearchMedia
+            | RunStepKind::ReviewMedia
+            | RunStepKind::ApproveMedia => Stage::Dossier,
             RunStepKind::WriteScript => Stage::Script,
             RunStepKind::RecordNarration => Stage::Narration,
             RunStepKind::PlanScenes
@@ -539,6 +562,60 @@ pub struct ExportFacts {
     pub held: Option<ExportHold>,
 }
 
+/// The least fit a candidate the media review read has for a run ahead to
+/// approve it (#512).
+pub const FOUND_FIT_MIN: u8 = 70;
+
+/// The most candidates one run ahead approves.
+pub const FOUND_APPROVED_MAX: usize = 30;
+
+/// Whether a run ahead may approve `candidate` with nobody looking at it:
+/// still waiting, read by the media review, warned of nothing at all, under
+/// a licence Bardo offers, and a fit of at least [`FOUND_FIT_MIN`]. It asks
+/// more than [`MediaCandidate::approvable`], and never less.
+pub fn may_approve_unseen(candidate: &MediaCandidate, allow_share_alike: bool) -> bool {
+    candidate.state == CandidateState::Waiting
+        && candidate.approvable(allow_share_alike).is_ok()
+        && candidate.warnings().is_empty()
+        && candidate
+            .review
+            .as_ref()
+            .is_some_and(|review| review.warnings.is_empty() && review.fit >= FOUND_FIT_MIN)
+}
+
+/// The candidates of `pool` a run ahead approves, at most `room`: those
+/// with the best fit, and among equals the first found.
+pub fn found_to_approve<'a>(
+    pool: impl IntoIterator<Item = &'a MediaCandidate>,
+    allow_share_alike: bool,
+    room: usize,
+) -> Vec<CandidateId> {
+    let mut passing: Vec<&MediaCandidate> = pool
+        .into_iter()
+        .filter(|candidate| may_approve_unseen(candidate, allow_share_alike))
+        .collect();
+    passing.sort_by_key(|candidate| {
+        std::cmp::Reverse(candidate.review.as_ref().map(|review| review.fit))
+    });
+    passing
+        .into_iter()
+        .take(room.min(FOUND_APPROVED_MAX))
+        .map(|candidate| candidate.id)
+        .collect()
+}
+
+/// What a run ahead reads of the video's media pool, where the user chose
+/// *Use found media*.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FoundMediaFacts {
+    /// The dossier has media terms, and a bank is switched on.
+    pub can_search: bool,
+    /// The candidates its own search added that wait for the review.
+    pub to_review: Vec<CandidateId>,
+    /// Those of them to approve and download ([`found_to_approve`]).
+    pub to_approve: Vec<CandidateId>,
+}
+
 /// An account to post the video to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AccountToPost {
@@ -565,6 +642,9 @@ pub enum RunStep {
     Research,
     StoryBible,
     ConfirmEntries(Vec<DossierEntryId>),
+    SearchMedia,
+    ReviewMedia(Vec<CandidateId>),
+    ApproveMedia(Vec<CandidateId>),
     WriteScript,
     RecordNarration,
     PlanScenes,
@@ -591,6 +671,9 @@ impl RunStep {
             RunStep::Research => RunStepKind::Research,
             RunStep::StoryBible => RunStepKind::StoryBible,
             RunStep::ConfirmEntries(_) => RunStepKind::ConfirmEntries,
+            RunStep::SearchMedia => RunStepKind::SearchMedia,
+            RunStep::ReviewMedia(_) => RunStepKind::ReviewMedia,
+            RunStep::ApproveMedia(_) => RunStepKind::ApproveMedia,
             RunStep::WriteScript => RunStepKind::WriteScript,
             RunStep::RecordNarration => RunStepKind::RecordNarration,
             RunStep::PlanScenes => RunStepKind::PlanScenes,
@@ -613,6 +696,9 @@ impl RunStep {
     pub fn things(&self) -> String {
         let mut things: Vec<String> = match self {
             RunStep::ConfirmEntries(entries) => entries.iter().map(ToString::to_string).collect(),
+            RunStep::ReviewMedia(candidates) | RunStep::ApproveMedia(candidates) => {
+                candidates.iter().map(ToString::to_string).collect()
+            }
             RunStep::WriteCustomScenes(scenes)
             | RunStep::FilmScenes(scenes)
             | RunStep::DrawImages(scenes)
@@ -637,6 +723,7 @@ impl RunStep {
                 .collect(),
             RunStep::Research
             | RunStep::StoryBible
+            | RunStep::SearchMedia
             | RunStep::WritePosts
             | RunStep::WriteScript
             | RunStep::RecordNarration
@@ -716,6 +803,7 @@ pub struct RunFacts {
     pub own_waiting: Vec<DossierEntryId>,
     /// The waiting entries it did not write.
     pub others_waiting: usize,
+    pub found: FoundMediaFacts,
     /// Open flags of the check of the script, when this run ahead wrote it.
     pub flags: usize,
     /// The custom scenes with no page and no writing that stopped: those
@@ -756,6 +844,7 @@ impl RunFacts {
             next,
             own_waiting: Vec::new(),
             others_waiting: 0,
+            found: FoundMediaFacts::default(),
             flags: 0,
             to_write: Vec::new(),
             to_film: Vec::new(),
@@ -1108,6 +1197,19 @@ impl RunAheadChoices {
             if self.bible && !taken(RunStepKind::StoryBible) {
                 return RunMove::Take(RunStep::StoryBible);
             }
+            // After the entries are confirmed: the review reads their names.
+            if self.research && self.found_media {
+                if facts.found.can_search && !taken(RunStepKind::SearchMedia) {
+                    return RunMove::Take(RunStep::SearchMedia);
+                }
+                if !facts.found.to_review.is_empty() && !taken(RunStepKind::ReviewMedia) {
+                    return RunMove::Take(RunStep::ReviewMedia(facts.found.to_review.clone()));
+                }
+                if !facts.found.to_approve.is_empty() {
+                    return self
+                        .take_once(facts, RunStep::ApproveMedia(facts.found.to_approve.clone()));
+                }
+            }
         }
         // No stage says a draft waits for its final, so it is read here:
         // once every clip is made and accepted, before the video leaves
@@ -1303,6 +1405,8 @@ impl RunAheadChoices {
 pub enum UnseenKind {
     /// A dossier entry it confirmed.
     DossierEntry,
+    /// A found picture or footage it approved, by its candidate.
+    FoundMedia,
     /// A script it wrote, by the generation it came from.
     Script,
     /// A narration it recorded.
@@ -1327,8 +1431,9 @@ pub enum UnseenKind {
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 15] = [
+    pub const ALL: [UnseenKind; 16] = [
         UnseenKind::DossierEntry,
+        UnseenKind::FoundMedia,
         UnseenKind::Script,
         UnseenKind::Narration,
         UnseenKind::Plan,
@@ -1349,6 +1454,7 @@ impl UnseenKind {
     pub fn code(self) -> &'static str {
         match self {
             UnseenKind::DossierEntry => "dossier_entry",
+            UnseenKind::FoundMedia => "found_media",
             UnseenKind::Script => "script",
             UnseenKind::Narration => "narration",
             UnseenKind::Plan => "plan",
@@ -1375,7 +1481,7 @@ impl UnseenKind {
     /// The stage it is shown in.
     pub fn stage(self) -> Stage {
         match self {
-            UnseenKind::DossierEntry => Stage::Dossier,
+            UnseenKind::DossierEntry | UnseenKind::FoundMedia => Stage::Dossier,
             UnseenKind::Script => Stage::Script,
             UnseenKind::Narration => Stage::Narration,
             UnseenKind::Plan
@@ -1400,6 +1506,13 @@ impl UnseenThing {
     pub fn entry(id: DossierEntryId) -> Self {
         Self {
             kind: UnseenKind::DossierEntry,
+            id: id.as_uuid(),
+        }
+    }
+
+    pub fn found(id: CandidateId) -> Self {
+        Self {
+            kind: UnseenKind::FoundMedia,
             id: id.as_uuid(),
         }
     }
