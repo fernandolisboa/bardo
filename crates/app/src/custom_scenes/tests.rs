@@ -222,6 +222,13 @@ fn a_page_that_is_not_allowed_never_reaches_the_browser() {
         // The correction is asked for with the reasons and no frames.
         assert!(s.requests()[1].images.is_empty());
         assert!(s.requests()[1].prompt.contains("<faults>"));
+        if bad.contains("<script>") {
+            // The reason names the element, whatever it is.
+            let faults = s.requests()[1].prompt.clone();
+            let faults = faults.split_once("<faults>").unwrap().1;
+            let faults = faults.split_once("</faults>").unwrap().0;
+            assert!(faults.contains("script"), "{faults}");
+        }
         assert!(s.filmed().iter().all(|page| page.contains("Boa")));
         let scene = s.scene();
         assert_eq!(
@@ -595,7 +602,8 @@ fn slots_past_a_shorter_narration_are_filmed_with_its_last_word() {
     assert_eq!(last.words.len(), 2);
     renarrated(&s, |text, words| {
         // The scene keeps its first three words.
-        (text, words.into_iter().take(3).collect())
+        let words: Vec<WordTiming> = words.into_iter().take(3).collect();
+        (text[..words[2].text.end].to_owned(), words)
     });
     assert_eq!(s.state(), CustomState::WordsChanged);
     s.app.film_with_new_words(s.video, 0).unwrap();
@@ -691,4 +699,142 @@ fn a_number_with_no_origin_is_said_to_the_checker_and_left_on_the_scene() {
         "{:?}",
         used.findings
     );
+}
+
+/// The user turned a scene back after its writing failed, and the job is
+/// run again from Jobs: it is not written, and nothing is paid for it.
+#[test]
+fn a_retry_leaves_out_the_scenes_that_are_another_kind_by_now() {
+    let s = Set::new();
+    s.app.set_scene_custom(s.video, 1, SUBJECT).unwrap();
+    *s.filmer().no_browser.lock().unwrap() = true;
+    s.answers([written(&page("A sonda"))]);
+    let job = s.write();
+    assert_eq!(job.state(), JobState::Failed);
+    s.app.leave_custom(s.video, 1).unwrap();
+    *s.filmer().no_browser.lock().unwrap() = false;
+    s.answers([right()]);
+    s.app.retry_job(job.id()).unwrap();
+    assert_eq!(wait_done(&s.app, job.id()).state(), JobState::Done);
+    assert_eq!(s.requests().len(), 2);
+    assert_eq!(s.state(), CustomState::Ready);
+}
+
+/// The page is paid for and accepted: its clip needs no key and no yes,
+/// whatever the video spent.
+#[test]
+fn a_writing_with_its_clip_alone_left_asks_nobody() {
+    let mut s = Set::new();
+    s.answers([written(&page("A sonda")), right()]);
+    *s.filmer().no_browser_for_clips.lock().unwrap() = true;
+    assert_eq!(s.write().state(), JobState::Failed);
+    assert_eq!(s.state(), CustomState::Stopped);
+    *s.filmer().no_browser_for_clips.lock().unwrap() = false;
+    s.app.set_spend_cap(s.video, "0.01").unwrap();
+    s.app.remove_provider_key(Provider::Claude).unwrap();
+    assert_eq!(s.order(CustomOrder::GoOn).state(), JobState::Done);
+    assert_eq!(s.requests().len(), 2);
+    assert_eq!(s.state(), CustomState::Ready);
+}
+
+/// A yes to go past the cap, given as the job is run again, holds inside
+/// the job too.
+#[test]
+fn a_retry_past_the_cap_goes_on_once_agreed_to() {
+    let s = Set::new();
+    *s.filmer().no_browser.lock().unwrap() = true;
+    s.answers([written(&page("A sonda")), right()]);
+    let job = s.write();
+    *s.filmer().no_browser.lock().unwrap() = false;
+    s.app.set_spend_cap(s.video, "0.01").unwrap();
+    assert!(matches!(
+        s.app.retry_job(job.id()),
+        Err(JobActionError::OverBudget(_))
+    ));
+    s.app
+        .retry_job_with(job.id(), BudgetConsent::Confirmed)
+        .unwrap();
+    wait_until("the scene is ready", || s.state() == CustomState::Ready);
+    assert_eq!(s.requests().len(), 2);
+}
+
+/// A provider's budget is read against the highest figure as the cap is.
+#[test]
+fn a_scene_past_a_budget_asks_too() {
+    let s = Set::new();
+    s.app.set_budget(Provider::Claude, "0.01").unwrap();
+    assert!(matches!(
+        s.app.write_custom_scenes(s.video, BudgetConsent::Ask),
+        Err(CustomSceneError::Scene(SceneError::OverBudget(_)))
+    ));
+    assert!(s.requests().is_empty());
+}
+
+/// A page that was filmed and no longer is keeps its clip, and the user
+/// has a way on.
+#[test]
+fn a_page_that_no_longer_films_keeps_its_clip_and_can_be_kept() {
+    let s = Set::new();
+    s.answers([written(&two_words()), right()]);
+    s.write();
+    let clip = |s: &Set| {
+        s.scene()
+            .custom_scene()
+            .unwrap()
+            .clip()
+            .unwrap()
+            .file
+            .clone()
+    };
+    let before = clip(&s);
+    renarrated(&s, |text, mut words| {
+        words[6].start -= Duration::from_millis(1);
+        (text, words)
+    });
+    *s.filmer().slow_clip.lock().unwrap() = true;
+    let job = s.app.film_now(s.video, 0).unwrap();
+    assert_eq!(wait_done(&s.app, job).state(), JobState::Failed);
+    assert_eq!(clip(&s), before);
+    assert_eq!(s.app.custom_holds(s.video).unwrap().not_filmed, 1);
+    // Not over and over by itself.
+    s.app.film_after_jobs();
+    assert_eq!(
+        s.app.scenes(s.video).unwrap().custom.filming.unwrap().id(),
+        job
+    );
+    s.app.keep_custom_clip(s.video, 0).unwrap();
+    assert_eq!(s.state(), CustomState::Ready);
+}
+
+/// A change of the attempt of a scene that is drawn again: where it
+/// stands and what it costs are there, and it holds nothing.
+#[test]
+fn a_change_that_stopped_on_a_drawn_scene_can_go_on() {
+    let s = Set::new();
+    s.answers([
+        written(&page("Um")),
+        wrong("Fault one.", &page("Dois")),
+        wrong("Fault two.", &page("Três")),
+        wrong("Fault three.", ""),
+    ]);
+    s.write();
+    *s.filmer().no_browser.lock().unwrap() = true;
+    s.answers([written(&page("Quatro"))]);
+    let job = s.order(CustomOrder::Change {
+        of: bardo_domain::ChangeOf::Attempt,
+        note: "Only the probe".into(),
+    });
+    assert_eq!(job.state(), JobState::Failed);
+    let view = s.app.scenes(s.video).unwrap();
+    let scene = view.custom.scene(0).unwrap();
+    assert_eq!((scene.state, scene.hold), (CustomState::Stopped, None));
+    assert!(scene.estimate.is_some());
+    *s.filmer().no_browser.lock().unwrap() = false;
+    s.answers([right()]);
+    assert_eq!(s.order(CustomOrder::GoOn).state(), JobState::Done);
+    assert_eq!(s.state(), CustomState::Review);
+    assert_eq!(s.scene().kind(), SceneKind::Drawn);
+    s.app.use_new_page(s.video, 0).unwrap();
+    assert_eq!(s.scene().kind(), SceneKind::Custom);
+    assert_eq!(s.state(), CustomState::Ready);
 }

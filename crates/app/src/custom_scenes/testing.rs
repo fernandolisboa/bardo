@@ -6,13 +6,30 @@ use std::time::Duration;
 
 use bardo_media::ffmpeg::Monitor;
 use bardo_media::filmer::{
-    BrowserProgram, FilmError, Filmed, Finding, Scene, SinkMaker, Still, Stills, Undrawable,
+    BrowserFailure, BrowserProgram, FilmError, Filmed, Finding, Scene, SinkMaker, Step, Still,
+    Stills, Undrawable,
 };
 
 use super::{FilmRoom, PageFilmer};
 
 /// The browser it says it films with.
 pub(crate) const BROWSER: &str = "Edg/159.0.4012.5";
+
+fn edge() -> BrowserProgram {
+    BrowserProgram {
+        name: "Edge".to_owned(),
+        path: PathBuf::from("edge"),
+    }
+}
+
+/// The one browser there is does not start.
+fn no_browser() -> FilmError {
+    let failure = BrowserFailure {
+        step: Step::Start,
+        detail: "it did not start".to_owned(),
+    };
+    FilmError::CannotRun(vec![(edge(), failure)])
+}
 
 /// A page it was given: what a browser would have got.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +47,8 @@ pub(crate) struct FakeFilmer {
     pub filmed: Mutex<Vec<FilmedPage>>,
     /// No browser on the computer films.
     pub no_browser: Mutex<bool>,
+    /// One films the frames, and is gone for the clip.
+    pub no_browser_for_clips: Mutex<bool>,
     /// Frames come, and the clip is too slow for the computer.
     pub slow_clip: Mutex<bool>,
     /// What the free checks find.
@@ -41,8 +60,9 @@ impl FakeFilmer {
         if monitor.should_stop() {
             return Err(FilmError::Cancelled);
         }
-        if *self.no_browser.lock().unwrap() {
-            return Err(FilmError::CannotRun(Vec::new()));
+        let gone = clip && *self.no_browser_for_clips.lock().unwrap();
+        if gone || *self.no_browser.lock().unwrap() {
+            return Err(no_browser());
         }
         self.filmed.lock().unwrap().push(FilmedPage {
             page: scene.page.text(),
@@ -113,16 +133,13 @@ impl PageFilmer for FakeFilmer {
 
     fn test(&self, _: &Path, _: &dyn Monitor) -> Result<String, FilmError> {
         match *self.no_browser.lock().unwrap() {
-            true => Err(FilmError::CannotRun(Vec::new())),
+            true => Err(no_browser()),
             false => Ok(BROWSER.to_owned()),
         }
     }
 
     fn found(&self) -> Vec<BrowserProgram> {
-        vec![BrowserProgram {
-            name: "Edge".to_owned(),
-            path: PathBuf::from("edge"),
-        }]
+        vec![edge()]
     }
 }
 

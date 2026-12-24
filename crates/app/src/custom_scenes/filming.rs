@@ -206,8 +206,9 @@ impl FilmingHandler {
         findings.extend(numbers_found(
             &page,
             &used.numbers,
-            said,
             used.language().unwrap_or(facts.language),
+            said,
+            facts.language,
             &self.entries(facts),
         ));
         let clip = FilmedClip {
@@ -261,7 +262,7 @@ impl FilmingHandler {
             Some(custom) => custom.add_clip(page, clip, findings),
             None => Some(file.clone()),
         };
-        if let Err(error) = self.stage.plans.save_scene(&plan, index) {
+        if let Err(error) = self.stage.plans.save_custom_scene(&plan, index) {
             drop_clip();
             return Err(unexpected(error));
         }
@@ -296,7 +297,7 @@ impl FilmingHandler {
                 });
                 self.stage
                     .plans
-                    .save_scene(&plan, *index)
+                    .save_custom_scene(&plan, *index)
                     .map_err(unexpected)?;
             }
         }
@@ -338,8 +339,15 @@ impl FilmingWatch {
                         | JobKind::Capture
                 )
             })
-            // One the user stopped waits for *Film now*.
-            .filter(|job| job.kind() != JobKind::Filming || job.state() != JobState::Cancelled)
+            // One the user stopped, or that failed for no reason a scene
+            // keeps, waits for *Film now*: it would only end the same.
+            .filter(|job| {
+                job.kind() != JobKind::Filming
+                    || job.state() != JobState::Cancelled
+                        && job
+                            .failure()
+                            .is_none_or(|failure| failure.kind != JobFailureKind::Unexpected)
+            })
             .filter(|job| match at_work(job) {
                 // One run again is looked at again as it ends.
                 true => {

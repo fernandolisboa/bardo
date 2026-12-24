@@ -575,6 +575,7 @@ media = "ffmpeg could not read or write a media file. Check the file named, then
 missed = "The scheduled post's time passed without it, so nothing was posted. Choose what to do on the project's Publish stage."
 files = "A file couldn't be read or written. Check that the folder exists and the disk has room, then retry."
 folder_away = "The project's folder went away while this ran (a drive unplugged, a network share gone). Nothing was lost or drawn again: it goes on by itself once the folder is back."
+browser = "No browser on this computer could film the scene. Update Microsoft Edge or install Google Chrome, then retry."
 cut_short = "Bardo closed before it finished. Start it again."
 restored = "This was under way when the backup was made, so Bardo didn't resume it after the restore. Check the network: if the post isn't there, retry."
 checksum = "The downloaded file doesn't match its published checksum, so Bardo didn't keep it. Try again; if it happens again, report it."

@@ -8162,6 +8162,14 @@ pub(crate) mod tests {
                 self.inner.save_fitted_plan(plan)
             }
 
+            fn save_custom_scene(
+                &self,
+                plan: &ScenePlan,
+                index: usize,
+            ) -> Result<(), RepositoryError> {
+                self.inner.save_custom_scene(plan, index)
+            }
+
             fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
                 self.inner.save_scene(plan, index)
             }

@@ -5,12 +5,12 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, AspectRatio, Attempt, AttemptFrame, ChangeNote, ChangeOf, CodeAnswer, CodeAuthor,
-    CodeCall, CodeRequest, CodeWriting, CostPurpose, DossierEntry, FilmedClip, JobFailure,
-    JobFailureKind, LeftCode, PAGE_CONTRACT, PageNumber, PageVersion, Progress, Provider,
-    ProviderFailure, ProviderFailureKind, RepositoryError, SceneCode, SceneModels, ScenePlan,
-    ScenePlanId, SecretStore, SlotMap, TextGenerator, VideoProjectId, WritingEnd, WritingLog,
-    WritingMade, WritingStop,
+    ApiKey, AspectRatio, Attempt, AttemptFrame, ChangeBase, ChangeNote, ChangeOf, CodeAnswer,
+    CodeAuthor, CodeCall, CodeRequest, CodeWriting, CostPurpose, DossierEntry, FilmedClip,
+    JobFailure, JobFailureKind, LeftCode, PAGE_CONTRACT, PageNumber, PageVersion, Progress,
+    Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene, SceneCode, SceneModels,
+    ScenePlan, ScenePlanId, SecretStore, SlotMap, TextGenerator, VideoProjectId, WritingEnd,
+    WritingLog, WritingMade, WritingStop,
 };
 use bardo_media::ffmpeg::Monitor;
 use serde::{Deserialize, Serialize};
@@ -29,8 +29,10 @@ use crate::scenes::out_of_date;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Order {
-    /// Written from its subject.
+    /// Written from its subject, while it has no page.
     Write,
+    /// Written from its subject again, whatever page it has.
+    Rewrite,
     /// A writing that stopped goes on.
     GoOn,
     /// A page it has is changed.
@@ -41,6 +43,26 @@ pub(super) enum Order {
 pub(super) struct SceneOrder {
     pub scene: usize,
     pub order: Order,
+}
+
+impl SceneOrder {
+    /// Whether it is still to do on `scene`, which may have changed since
+    /// its job was started: turned into another kind, given a page, or
+    /// with nothing left to go on with. Only a change is made on a scene
+    /// that is another kind.
+    pub(super) fn stands(&self, scene: &Scene) -> bool {
+        let Some(custom) = scene.custom_scene() else {
+            return false;
+        };
+        match &self.order {
+            Order::Write => scene.is_custom_scene() && !custom.has_page(),
+            Order::Rewrite => scene.is_custom_scene(),
+            Order::GoOn => custom
+                .writing()
+                .is_some_and(|writing| scene.is_custom_scene() || writing.change().is_some()),
+            Order::Change { of, .. } => custom.version(*of).is_some(),
+        }
+    }
 }
 
 /// What a writing job works on.
@@ -179,28 +201,34 @@ impl WritingHandler {
         if plan.is_stale(narration.as_ref()) {
             return Err(out_of_date("custom scenes"));
         }
+        let asked = SceneOrder {
+            order: match place.started {
+                true => Order::GoOn,
+                false => order.order.clone(),
+            },
+            scene: at.scene,
+        };
+        if !asked.stands(plan.scene(at.scene).map_err(unexpected)?) {
+            // Done just before the job was cut, or no longer asked for: the
+            // scene is another kind by now, or a newer Bardo's.
+            return Ok(Written::Done);
+        }
         let Some(custom) = plan
             .scene_mut(at.scene, SystemTime::now())
             .map_err(unexpected)?
             .custom_scene_mut()
         else {
-            // Written by a newer Bardo, or gone with a plan edited since.
             return Ok(Written::Done);
         };
-        if place.started && custom.writing().is_none() {
-            // Taken in just before the job was cut.
-            return Ok(Written::Done);
-        }
-        let goes_on = place.started || order.order == Order::GoOn;
-        match &order.order {
-            _ if goes_on => match custom.writing_mut() {
+        match &asked.order {
+            Order::GoOn => match custom.writing_mut() {
                 // Nothing was charged for what stopped it: the job run
                 // again is the user's word, or the queue's.
                 Some(writing) if !place.started || !writing.lost_an_answer() => writing.go_on(),
                 Some(_) => {}
                 None => return Ok(Written::Done),
             },
-            Order::Write | Order::GoOn => custom.write(),
+            Order::Write | Order::Rewrite => custom.write(),
             Order::Change { of, note } => {
                 let changed = ChangeNote::new(note)
                     .ok()
@@ -217,7 +245,7 @@ impl WritingHandler {
         self.may_start(&writing, at.project, payload.consented)?;
         self.stage
             .plans
-            .save_scene(&plan, at.scene)
+            .save_custom_scene(&plan, at.scene)
             .map_err(unexpected)?;
         if !place.started {
             place.started = true;
@@ -233,7 +261,7 @@ impl WritingHandler {
         // A change keeps the frame its page was laid out for.
         let aspect = base.as_ref().map_or_else(
             || payload.aspect.parse().unwrap_or(AspectRatio::Vertical),
-            PageVersion::aspect,
+            ChangeBase::aspect,
         );
         let base = base.map(|base| base.slots);
         let facts = PageFacts {
@@ -330,11 +358,15 @@ impl WritingHandler {
         project: VideoProjectId,
         consented: bool,
     ) -> Result<(), JobFailure> {
-        self.key()?;
         let choice = &self.costs.route.choice;
-        drop(start_checking(choice, &*self.secrets, self.stage.owner)?);
         let apart = choice.checks_apart();
         let calls = writing_calls(Some(writing), writing.change().is_some(), apart).most;
+        if calls.is_empty() {
+            // Its clip alone is left to film, for free.
+            return Ok(());
+        }
+        self.key()?;
+        drop(start_checking(choice, &*self.secrets, self.stage.owner)?);
         plan_takes_pictures(
             &self.costs,
             &*self.secrets,
@@ -343,13 +375,14 @@ impl WritingHandler {
             project,
             "a custom scene is checked on its frames",
         )?;
-        if consented {
-            return Ok(());
-        }
         let settled: Vec<PlannedCall> = calls
             .iter()
             .flat_map(|call| self.costs.settled(call))
             .collect();
+        // A plan's calls are no part of the cap or a budget.
+        if consented || settled.is_empty() {
+            return Ok(());
+        }
         self.costs
             .may_pay_together(&settled, Some(project))
             .map_err(|why| {
@@ -416,7 +449,7 @@ impl WritingHandler {
             };
             custom.came_right(version).1
         };
-        if let Err(error) = self.stage.plans.save_scene(&plan, at.scene) {
+        if let Err(error) = self.stage.plans.save_custom_scene(&plan, at.scene) {
             // The record still says that the clip is next: it is filmed
             // again for free.
             drop_clip();
@@ -483,7 +516,7 @@ impl WritingHandler {
         if !stays {
             plan.leave_custom(at.scene, now).map_err(unexpected)?;
         }
-        if let Err(error) = self.stage.plans.save_scene(&plan, at.scene) {
+        if let Err(error) = self.stage.plans.save_custom_scene(&plan, at.scene) {
             self.stage.remove(at.project, new);
             return Err(unexpected(error));
         }
@@ -562,7 +595,7 @@ impl WritingLog for Record<'_> {
         custom.set_writing(writing.clone());
         self.stage
             .plans
-            .save_scene(&plan, self.at.scene)
+            .save_custom_scene(&plan, self.at.scene)
             .map_err(saved)?;
         let answered = u64::from(writing.answered()).min(CALLS);
         self.cx.report_progress(Progress::of(

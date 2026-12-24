@@ -66,11 +66,13 @@ impl PageNumber {
 
 /// The numbers on screen with no origin: not listed, said to come from the
 /// narration that does not hold them, or from an entry that does not.
-/// `shown` is every text of the page, `narration` the scene's, and
-/// `entry` gives the texts of a confirmed entry.
+/// `shown` is every text of the page, in the `page`'s language;
+/// `narration` is the scene's, in the `language` the video speaks and its
+/// dossier is written in; `entry` gives the texts of a confirmed entry.
 pub fn no_origin(
     shown: &[String],
     numbers: &[PageNumber],
+    page: ContentLanguage,
     narration: &str,
     language: ContentLanguage,
     entry: impl Fn(DossierEntryId) -> Option<Vec<String>>,
@@ -78,7 +80,7 @@ pub fn no_origin(
     let said = number_tokens(narration, language);
     let has_origin = |value: &NumberValue| {
         numbers.iter().any(|listed| {
-            number_tokens(&listed.number, language).contains(value)
+            number_tokens(&listed.number, page).contains(value)
                 && match &listed.origin {
                     NumberOrigin::Scale => true,
                     NumberOrigin::Narration => said.contains(value),
@@ -94,7 +96,7 @@ pub fn no_origin(
     };
     let mut missing: Vec<(NumberValue, String)> = Vec::new();
     for text in shown {
-        for (value, written) in crate::composition::written_numbers(text, language) {
+        for (value, written) in crate::composition::written_numbers(text, page) {
             if !has_origin(&value) && !missing.iter().any(|(seen, _)| *seen == value) {
                 missing.push((value, written));
             }
@@ -105,9 +107,11 @@ pub fn no_origin(
 
 /// The value check's flags on a page's numbers, by their place in
 /// `numbers`: every one that is not *scale*, against a dossier that uses
-/// *Real facts* and holds a confirmed entry ([`crate::check_values`]).
+/// *Real facts* and holds a confirmed entry ([`crate::check_values`]). The
+/// `page` may be in another language than the video's.
 pub fn check_page_numbers(
     numbers: &[PageNumber],
+    page: ContentLanguage,
     dossier: &Dossier,
     language: ContentLanguage,
 ) -> Vec<(usize, ValueFlag)> {
@@ -139,7 +143,7 @@ pub fn check_page_numbers(
                             .flatten()
                             .flat_map(|text| number_tokens(text, language))
                             .collect();
-                        let stated = number_tokens(&number.number, language);
+                        let stated = number_tokens(&number.number, page);
                         if !stated.is_empty() && stated.iter().all(|value| held.contains(value)) {
                             return None;
                         }

@@ -128,7 +128,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.08"
-text = "A video with a custom scene goes through a package, a backup, a move and a version in English: its clip plays in each before anything is filmed, the page is kept, and the version asks about its new words."
+text = "A video with a custom scene goes through a package, a backup and a move: its clip plays in each before anything is filmed, and the page is kept. A version of it in another language keeps the page, says that its words changed, and films nothing until told to."
 place = "Videos, Settings, Scenes"
 route = "journey"
 ticket = 535

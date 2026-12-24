@@ -73,7 +73,13 @@ impl Texts {
         if matches!(name.as_str(), "style" | "title") {
             return;
         }
-        let inline = INLINE.contains(&name.as_str());
+        // A `tspan` with a place of its own starts a line of its own.
+        let placed = name == "tspan"
+            && matches!(&node.data, NodeData::Element { attrs, .. }
+            if attrs.borrow().iter().any(|attribute| {
+                matches!(&*attribute.name.local, "x" | "y" | "dy")
+            }));
+        let inline = INLINE.contains(&name.as_str()) && !placed;
         if !inline {
             self.end();
         } else if self.part_ended {
@@ -104,12 +110,14 @@ impl Texts {
 
 /// `page` as a model wrote it with no comment left in it, HTML's or CSS's:
 /// a page Bardo refused was never written out again, and a comment is where
-/// words meant for the next reader would hide. At most `most` characters.
+/// words meant for the next reader would hide. HTML also reads `<!…>` and
+/// `<?…>` as comments, but for the document's type, and `</…>` with no name. At most `most`
+/// characters.
 pub fn without_comments(page: &str, most: usize) -> String {
     let mut text = page.to_owned();
     loop {
         // Taking one out may put another together.
-        let less = cut(&cut(&text, "<!--", "-->"), "/*", "*/");
+        let less = cut_marked(&cut(&cut(&text, "<!--", "-->"), "/*", "*/"));
         if less == text {
             break;
         }
@@ -127,6 +135,34 @@ fn cut(text: &str, open: &str, close: &str) -> String {
         rest = inside
             .find(close)
             .map_or("", |end| &inside[end + close.len()..]);
+    }
+    kept.push_str(rest);
+    kept
+}
+
+/// `text` without `<!…>`, `<?…>` and `</…>` that closes no element.
+fn cut_marked(text: &str) -> String {
+    const TYPE: &str = "<!doctype html>";
+    let mut kept = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('<') {
+        kept.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let mut next = rest.chars().skip(1);
+        let comment = match next.next() {
+            Some('!') => rest
+                .get(..TYPE.len())
+                .is_none_or(|start| !start.eq_ignore_ascii_case(TYPE)),
+            Some('?') => true,
+            Some('/') => next.next().is_none_or(|c| !c.is_ascii_alphabetic()),
+            _ => false,
+        };
+        rest = if comment {
+            rest.split_once('>').map_or("", |(_, after)| after)
+        } else {
+            kept.push('<');
+            &rest[1..]
+        };
     }
     kept.push_str(rest);
     kept

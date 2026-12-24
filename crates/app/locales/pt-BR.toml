@@ -575,6 +575,7 @@ media = "O ffmpeg não conseguiu ler ou gravar um arquivo de mídia. Confira o a
 missed = "O horário do post agendado passou sem ele, então nada foi postado. Escolha o que fazer na etapa Publicação do projeto."
 files = "Um arquivo não pôde ser lido ou gravado. Confira se a pasta existe e se há espaço no disco, e tente de novo."
 folder_away = "A pasta do projeto sumiu enquanto isto rodava (um disco desconectado, uma pasta de rede fora do ar). Nada foi perdido nem desenhado de novo: continua sozinho quando a pasta voltar."
+browser = "Nenhum navegador deste computador conseguiu filmar a cena. Atualize o Microsoft Edge ou instale o Google Chrome e tente de novo."
 cut_short = "O Bardo fechou antes de terminar. Comece de novo."
 restored = "Isto estava em andamento quando o backup foi feito, então o Bardo não retomou depois da restauração. Confira na rede: se o post não estiver lá, tente de novo."
 checksum = "O arquivo baixado não confere com o checksum publicado, então o Bardo não o guardou. Tente de novo; se acontecer outra vez, relate o problema."

@@ -1184,8 +1184,7 @@ impl ScenePlanRepository for Database {
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
                      camera_learns = ?42, image_references = ?43, pending_references = ?44,
                      motion_guide = ?45, shot_layout = ?46,
-                     extends_before = ?47, composition_proposed = ?48,
-                     custom = ?49
+                     extends_before = ?47, composition_proposed = ?48
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1239,7 +1238,6 @@ impl ScenePlanRepository for Database {
                     shot_layout_code(scene),
                     scene.extends_before(),
                     scene.is_composition_proposed(),
-                    scene.custom().map(StoredCustomScene::text),
                 ],
             )
             .map_err(boxed)?;
@@ -1247,6 +1245,37 @@ impl ScenePlanRepository for Database {
             return Err(invalid(format!("plan {id} has no scene {index}")));
         }
         write_clips(&tx, &id, position(index)?, scene)?;
+        tx.commit().map_err(boxed)
+    }
+
+    fn save_custom_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        let scene = plan
+            .scene(index)
+            .map_err(|error| invalid(error.to_string()))?;
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let id = plan.id.to_string();
+        tx.execute(
+            "UPDATE scene_plan SET updated_at = ?2 WHERE id = ?1",
+            params![id, to_unix_millis(plan.updated_at)],
+        )
+        .map_err(boxed)?;
+        let updated = tx
+            .execute(
+                "UPDATE scene SET kind = ?3, failure = ?4, custom = ?5
+                 WHERE plan_id = ?1 AND position = ?2",
+                params![
+                    id,
+                    position(index)?,
+                    scene.kind().code(),
+                    scene.failure().map(|kind| kind.code()),
+                    scene.custom().map(StoredCustomScene::text),
+                ],
+            )
+            .map_err(boxed)?;
+        if updated == 0 {
+            return Err(invalid(format!("plan {id} has no scene {index}")));
+        }
         tx.commit().map_err(boxed)
     }
 
@@ -2490,6 +2519,39 @@ mod tests {
                 })
                 .unwrap();
         assert_eq!(kept, newer);
+    }
+
+    /// A job that saves a scene's picture or clip and one that saves its
+    /// page may hold copies read at different times: neither writes over
+    /// what the other keeps.
+    #[test]
+    fn a_scene_and_its_custom_record_are_saved_apart() {
+        let s = setup();
+        let mut plan = plan(&s);
+        let at = time(1_800_000_012);
+        let subject = bardo_domain::SceneSubject::new("How the vault door locks").unwrap();
+        s.db.save_scene_plan(&plan).unwrap();
+        let mut older = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(plan.set_scene_custom(0, Some(&subject), at).unwrap());
+        s.db.save_custom_scene(&plan, 0).unwrap();
+
+        // The older copy knows nothing of the page's record.
+        older
+            .scene_mut(0, at)
+            .unwrap()
+            .add_image(image(&s, "one.png"));
+        s.db.save_scene(&older, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(
+            stored.scenes()[0].custom_scene().unwrap().subject(),
+            subject.as_str()
+        );
+        assert!(stored.scenes()[0].image().is_some());
+
+        // Nor does the record's own save know of the picture.
+        s.db.save_custom_scene(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(stored.scenes()[0].image().is_some());
     }
 
     #[test]

@@ -389,16 +389,28 @@ fn brings_a_page(asked: &CodeRequest<'_>) -> bool {
 
 fn lines(texts: impl Iterator<Item = String>) -> String {
     texts
-        .map(|text| format!("- {}", as_data(&data_line(&text, FAULT_MAX))))
+        .map(|text| format!("- {}", as_data(&sentence(&text))))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// `text` on one line, cut short. A tag in it stays, since it is most often
+/// what the sentence is about: *the element <script> is not allowed*.
+fn sentence(text: &str) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let shown = line.chars().filter(|c| !c.is_control());
+    shown
+        .take(FAULT_MAX)
+        .collect::<String>()
+        .trim_end()
+        .to_owned()
 }
 
 /// A model's sentences as they are kept: one line each, cut short.
 fn sentences(texts: impl IntoIterator<Item = String>) -> Vec<String> {
     texts
         .into_iter()
-        .map(|text| data_line(&text, FAULT_MAX))
+        .map(|text| sentence(&text))
         .filter(|text| !text.is_empty())
         .take(FAULTS_MAX)
         .collect()
@@ -516,6 +528,7 @@ mod tests {
         fold_word,
     };
     use bardo_media::filmer::read;
+    use std::collections::BTreeSet;
     use std::time::SystemTime;
 
     use super::*;
@@ -640,7 +653,13 @@ mod tests {
             };
             let contract = facts.contract();
             assert!(!contract.contains('{') && !contract.contains('}'));
-            assert!(contract.contains("in Portuguese"));
+            assert!(contract.contains("Portuguese"));
+            // Every element it is told it may use is one the reader takes.
+            let listed = contract.split_once("these elements only: ").unwrap().1;
+            let listed = listed.split_once(". ").unwrap().0;
+            let named: BTreeSet<&str> = (listed.split('`').skip(1).step_by(2)).collect();
+            let taken = (read::names::HTML.iter().chain(read::names::SVG)).copied();
+            assert_eq!(named, taken.collect());
             assert_eq!(read::MAX_CHARACTERS, 12_000);
             assert!(contract.contains("12,000 characters"));
             // A page that names each typeface it is told of is allowed.

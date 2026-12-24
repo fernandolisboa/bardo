@@ -133,7 +133,6 @@ fn one_that_does_not_come_out_right_is_drawn() {
     assert_eq!(h.images.prompts().len(), 3);
     let items = unseen(&app, video);
     assert_eq!((items.len(), items[0].scene), (1, Some(0)));
-    assert!(app.unseen_list(video).unwrap().custom_findings > 0);
 }
 
 /// A writing that stopped is the user's to go on with: *Continue* sends

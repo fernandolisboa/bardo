@@ -8,7 +8,7 @@
 //! property or function that is not known refuses the page and is named.
 
 mod css;
-mod names;
+pub mod names;
 mod refusal;
 mod shown;
 

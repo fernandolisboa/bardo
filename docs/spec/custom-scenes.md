@@ -341,7 +341,7 @@ The provider of *Scene writing* receives what the text provider does for other w
 
 What the slice settled, or does otherwise than the sections above:
 
-- **Two readings of `is_undrawn`.** It still says *no picture model touches it*. What costs nothing asks `Scene::is_free`, which a custom scene is not.
+- **`is_undrawn` still says only that no picture model touches a scene.** There is no second question beside it: the estimates of pictures and clips leave undrawn scenes out as before, and what writing the custom ones costs is counted on its own.
 - **`<` in a page stays.** Narration, subject, note and entries go with every `<` escaped. A page cannot, or it would not be one: only a `<page` or `</page` inside it is, so that nothing in it closes the block it stands in.
 - **The entries go only to who answers a page**: with the page, a correction, and the check of a writer that corrects. A check for the verdict alone, and one by a checker of its own, get none.
 - **What a writing asks for.** The scene keeps its record from before the first call, so a job that could not start for want of a key, a price or a budget leaves the scene as it was, and not *Stopped*.
@@ -352,7 +352,11 @@ What the slice settled, or does otherwise than the sections above:
 - **The pacing check** (#475) takes the time of each word a page waits for as an entrance half a second long, as an element of a composed scene is. What moves on a page without a word is not known to it, so it may list a page that moves on its own.
 - **What a writing made has an id of its own**, on its page or its attempt, with the job and the time: what a run ahead leaves unseen is known by it, and a version in another language carries it with the page. Anything the user does with the scene marks it seen.
 - **The spend cap in a run ahead's form** is read against the most the writing may cost, and the total it shows is the usual figure.
-- **Retry from Jobs** goes on with a writing that stopped, but not one whose answer was lost: only *Go on*, which says that it may be charged twice.
+- **Retry from Jobs** goes on with a writing that stopped, but not one whose answer was lost: only *Go on*, which says that it may be charged twice. It leaves out the scenes that are another kind by now, or got a page meanwhile.
+- **What a scene keeps as a custom scene is saved apart from the rest of it**, so that a job that saves its clip never writes over an answer that was paid for, nor the other way round.
+- **A restored backup** fails the writing jobs that were under way in it: what they had still to pay may have been paid after it was made. The scenes read *Stopped* or *To write*.
+- **A version in another language always asks about its words**, even when they fall on the same places or the page waits for none: its texts are in the source's language.
+- **Left to #742**, with the screens: *Written for this scene, never animated* on the Clips stage, which says of a custom scene what it says of a composed one until then.
 - **The files** of a custom scene are `filmed-<id>.mp4` and `attempt-<id>.jpg`, in the video's folder.
 - Nothing ran with a real key. The cost table stands as estimated until the comparison of the twenty briefs is approved and run (`Q741.09`).
 

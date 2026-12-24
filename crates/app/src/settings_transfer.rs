@@ -2981,6 +2981,7 @@ pub(crate) mod tests {
         app.create_channel(ChannelDraft {
             name: "Canal".into(),
             graphics: Some(chosen),
+            propose_custom: Some(true),
             ..ChannelDraft::default()
         })
         .unwrap();
@@ -2998,6 +2999,7 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!(channel.details.graphics(), chosen);
         assert!(channel.details.propose_composed(), "on, as in the source");
+        assert!(channel.details.propose_custom(), "on, as in the source");
     }
 
     #[test]
@@ -3059,7 +3061,8 @@ pub(crate) mod tests {
         assert!(!channel.details.propose_composed(), "off travels too");
         let old: ChannelEntry =
             serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
-        assert_eq!(old.draft(None).unwrap().propose_composed, None);
+        let old = old.draft(None).unwrap();
+        assert_eq!((old.propose_composed, old.propose_custom), (None, None));
     }
 
     #[test]

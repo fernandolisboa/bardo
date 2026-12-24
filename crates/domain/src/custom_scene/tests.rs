@@ -114,7 +114,8 @@ fn the_first_version_is_used_and_every_later_one_waits() {
     // One more takes the place of the one that waited.
     let note = ChangeNote::new("a larger Moon").unwrap();
     assert_eq!(custom.change(ChangeOf::Waiting, &note), Some(()));
-    assert_eq!(custom.base().unwrap().page, "two");
+    let slots = custom.version(ChangeOf::Waiting).unwrap().slots.clone();
+    assert_eq!(custom.base().unwrap().slots, slots);
     let (used, gone) = custom.came_right(look.filmed("three", &[1], "three.mp4"));
     assert!(!used);
     assert_eq!(gone, ["two.mp4"]);
@@ -299,6 +300,18 @@ fn a_versions_slots_move_as_cues_do_and_ask_first() {
     assert!(moved.on_the_words_now(&to).holds(&to));
     // The same narration in another channel needs no asking.
     assert!(map.moved(from.len(), &from).holds(&from));
+    // In another language even a page that waits for no word asks.
+    let look = Look::new("A Lua puxa o oceano");
+    let mut custom = CustomScene::new(&subject(), SceneKind::Drawn);
+    custom.write();
+    custom.came_right(look.filmed("one", &[], "one.mp4"));
+    let mut version = custom.clone().for_a_version(&HashMap::new(), true);
+    let same = custom.for_a_version(&HashMap::new(), false);
+    assert_eq!(same.state(&look.wants()), CustomState::ToFilm);
+    version = version.moved(look.words.len(), &look.words);
+    assert_eq!(version.state(&look.wants()), CustomState::WordsChanged);
+    assert!(version.film_with_new_words(&look.words));
+    assert_eq!(version.state(&look.wants()), CustomState::ToFilm);
 }
 
 #[test]
@@ -353,7 +366,7 @@ fn what_a_scene_keeps_reads_back_and_a_newer_one_is_not_touched() {
     let lost = custom.clone().with_entries(&HashMap::new());
     assert_eq!(lost.in_use().unwrap().numbers[0].entry(), None);
     // A version takes the page, and neither the clip nor the writing.
-    let version = custom.for_a_version(&HashMap::from([(entry, copy)]));
+    let version = custom.for_a_version(&HashMap::from([(entry, copy)]), false);
     assert_eq!(version.writing(), None);
     assert_eq!(version.in_use().unwrap().page, "one");
     assert_eq!(version.clip(), None);
@@ -405,6 +418,7 @@ fn a_number_needs_an_origin_that_holds_it() {
     let missing = no_origin(
         &shown,
         &numbers,
+        ContentLanguage::Portuguese,
         "São 1.250 quilômetros em 1977",
         ContentLanguage::Portuguese,
         |id| (id == entry).then(|| vec!["São 24,9 bilhões".into(), "1968".into()]),
@@ -487,7 +501,7 @@ mod on_a_scene {
         assert_eq!(plan.set_scene_custom(0, Some(&subject()), now), Ok(true));
         assert_eq!(plan.set_scene_custom(0, Some(&subject()), now), Ok(false));
         let scene = &plan.scenes()[0];
-        assert!(scene.is_custom_scene() && scene.is_undrawn() && !scene.is_free());
+        assert!(scene.is_custom_scene() && scene.is_undrawn());
         assert!(!scene.needs_drawing() && !scene.can_animate());
         assert_eq!(scene.picture(), None);
         assert_eq!(scene.failure(), None);
@@ -567,4 +581,25 @@ fn a_record_that_names_a_file_elsewhere_plays_and_deletes_nothing() {
         assert_eq!(stored.clip(), None);
         assert_eq!(stored.files().count(), 0);
     }
+}
+
+/// A page kept by a version in another language writes its numbers the way
+/// of the language it was written in; the narration beside it does not.
+#[test]
+fn a_page_in_another_language_is_read_in_its_own() {
+    let missing = |page| {
+        no_origin(
+            &["1.250 km".to_owned()],
+            &[PageNumber {
+                number: "1.250 km".into(),
+                origin: NumberOrigin::Narration,
+            }],
+            page,
+            "It is 1,250 kilometers away",
+            ContentLanguage::English,
+            |_| None,
+        )
+    };
+    assert!(missing(ContentLanguage::Portuguese).is_empty());
+    assert_eq!(missing(ContentLanguage::English).len(), 1);
 }

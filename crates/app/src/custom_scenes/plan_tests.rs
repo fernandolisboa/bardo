@@ -60,6 +60,7 @@ fn a_plan_asks_for_them_only_with_the_setting_on_and_a_browser_that_films() {
     // A browser that no longer films takes them away again.
     *h.filmer.no_browser.lock().unwrap() = true;
     app.custom.room.test_all(&());
+    assert_eq!(plan(&h, &app, video.id, plan_answer()), off);
     propose(&app, false);
     assert_eq!(plan(&h, &app, video.id, plan_answer()), off);
 }

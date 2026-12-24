@@ -1808,7 +1808,7 @@ impl Scene {
 
     /// Whether a text model writes it as a page that is filmed (#741): a
     /// scene of kind *custom*. Undrawn like a composed scene, but its
-    /// writing is paid ([`Scene::is_free`]).
+    /// writing is paid: estimates count it apart.
     pub fn is_custom_scene(&self) -> bool {
         self.kind == SceneKind::Custom && self.custom.is_some()
     }
@@ -1906,12 +1906,6 @@ impl Scene {
             || self.is_found()
             || self.is_composed_scene()
             || self.is_custom_scene()
-    }
-
-    /// Whether nothing is ever paid for its picture or clip: undrawn, and
-    /// not written by a text model. What an estimate asks.
-    pub fn is_free(&self) -> bool {
-        self.is_undrawn() && !self.is_custom_scene()
     }
 
     /// Whether, drawn next to a found scene, it is drawn with that
@@ -3997,6 +3991,12 @@ pub trait ScenePlanRepository: Send + Sync {
     /// no longer saved.
     fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError>;
 
+    /// Saves what scene `index` keeps as a custom scene (#741), with the
+    /// kind it is, and nothing else of it. [`Self::save_scene`] leaves
+    /// that out: a job that saves the scene's clip never writes over the
+    /// answer of a writing that was paid for meanwhile, nor this over it.
+    fn save_custom_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError>;
+
     /// Saves cast member `index` of the saved plan `plan` (description,
     /// portrait, failure) and its portrait's generation, leaving the rest
     /// as it is. Fails when the plan is no longer saved.
@@ -4032,6 +4032,10 @@ impl<T: ScenePlanRepository + ?Sized> ScenePlanRepository for Arc<T> {
 
     fn save_fitted_plan(&self, plan: &ScenePlan) -> Result<(), RepositoryError> {
         (**self).save_fitted_plan(plan)
+    }
+
+    fn save_custom_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        (**self).save_custom_scene(plan, index)
     }
 
     fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {

@@ -99,23 +99,32 @@ pub(super) fn findings_of(found: &[Finding]) -> Vec<CodeFinding> {
         .collect()
 }
 
-/// The numbers a page shows with no origin, as findings.
+/// The numbers a page `written_in` a language shows with no origin in the
+/// `narration`, of the video's `language`, as findings.
 pub(super) fn numbers_found(
     page: &Page,
     numbers: &[PageNumber],
+    written_in: bardo_domain::ContentLanguage,
     narration: &str,
     language: bardo_domain::ContentLanguage,
     entries: &[bardo_domain::DossierEntry],
 ) -> Vec<CodeFinding> {
-    no_origin(&page.texts(), numbers, narration, language, |id| {
-        entries.iter().find(|entry| entry.id == id).map(|entry| {
-            [Some(&entry.text), entry.when.as_ref()]
-                .into_iter()
-                .flatten()
-                .cloned()
-                .collect()
-        })
-    })
+    no_origin(
+        &page.texts(),
+        numbers,
+        written_in,
+        narration,
+        language,
+        |id| {
+            entries.iter().find(|entry| entry.id == id).map(|entry| {
+                [Some(&entry.text), entry.when.as_ref()]
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect()
+            })
+        },
+    )
     .into_iter()
     .map(|number| CodeFinding::NoOrigin { number })
     .collect()
@@ -211,6 +220,7 @@ impl SceneMaker for PageMaker<'_> {
         findings.extend(numbers_found(
             &read.page,
             &PageNumber::read(&code.beside),
+            self.facts.language,
             &self.facts.said.join(" "),
             self.facts.language,
             &self.facts.entries,
@@ -240,6 +250,7 @@ impl SceneMaker for PageMaker<'_> {
         findings.extend(numbers_found(
             &read.page,
             &PageNumber::read(&code.beside),
+            self.facts.language,
             &self.facts.said.join(" "),
             self.facts.language,
             &self.facts.entries,

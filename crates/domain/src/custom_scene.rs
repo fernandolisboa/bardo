@@ -202,7 +202,7 @@ impl SlotMap {
         let moved = self.mapped(to, |at| (2 * at.min(n - 1) * m + n) / (2 * n));
         Self {
             // The same words in their places are what it was written on.
-            unsettled: moved.slots != self.slots,
+            unsettled: self.unsettled || moved.slots != self.slots,
             ..moved
         }
     }
@@ -295,7 +295,10 @@ impl WritingMade {
     }
 
     pub fn at(&self) -> SystemTime {
-        UNIX_EPOCH + Duration::from_millis(self.at_ms)
+        // A record from a package may say anything.
+        UNIX_EPOCH
+            .checked_add(Duration::from_millis(self.at_ms))
+            .unwrap_or(UNIX_EPOCH)
     }
 }
 
@@ -442,6 +445,20 @@ pub struct Attempt {
     pub made: Option<WritingMade>,
 }
 
+/// What a change keeps of the page it starts from, beside its text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangeBase {
+    /// The frame it was laid out for, by its code.
+    shape: String,
+    pub slots: SlotMap,
+}
+
+impl ChangeBase {
+    pub fn aspect(&self) -> AspectRatio {
+        self.shape.parse().unwrap_or(AspectRatio::Vertical)
+    }
+}
+
 /// Everything a scene keeps of its custom scene. Kept while the scene is
 /// another kind.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -461,6 +478,10 @@ pub struct CustomScene {
     attempt: Option<Attempt>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     writing: Option<CodeWriting>,
+    /// How the page that writing changes was laid out: that page may be
+    /// replaced or let go while the writing is stopped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base: Option<ChangeBase>,
     /// The writing under way replaces nothing and was not a change: its
     /// version is used as soon as it is made.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -511,6 +532,7 @@ impl CustomScene {
             waiting: None,
             attempt: None,
             writing: None,
+            base: None,
             first: false,
         }
     }
@@ -617,13 +639,20 @@ impl CustomScene {
     pub fn write(&mut self) {
         self.first = self.in_use.is_none();
         self.writing = Some(CodeWriting::new(&self.subject));
+        self.base = None;
         self.proposed = false;
     }
 
     /// Starts a writing that changes `of` as `note` asks. Its result waits
     /// for review. `None` when there is no such page.
     pub fn change(&mut self, of: ChangeOf, note: &ChangeNote) -> Option<()> {
-        let base = self.version(of)?.code();
+        let version = self.version(of)?;
+        let base = version.code();
+        let laid_out = ChangeBase {
+            shape: version.shape.clone(),
+            slots: version.slots.clone(),
+        };
+        self.base = Some(laid_out);
         self.first = false;
         self.writing = Some(CodeWriting::changing(
             &self.subject,
@@ -635,6 +664,16 @@ impl CustomScene {
         Some(())
     }
 
+    /// Where what waits on it stands while the scene is another kind: a
+    /// change that stopped, or one to review. `None` with neither.
+    pub fn aside(&self) -> Option<CustomState> {
+        match (&self.writing, &self.waiting) {
+            (Some(_), _) => Some(CustomState::Stopped),
+            (None, Some(_)) => Some(CustomState::Review),
+            (None, None) => None,
+        }
+    }
+
     /// The version a change starts from.
     pub fn version(&self, of: ChangeOf) -> Option<&PageVersion> {
         match of {
@@ -644,13 +683,9 @@ impl CustomScene {
         }
     }
 
-    /// The page a writing under way starts from, by what it changes.
-    pub fn base(&self) -> Option<&PageVersion> {
-        let base = &self.writing.as_ref()?.change()?.base;
-        [ChangeOf::InUse, ChangeOf::Waiting, ChangeOf::Attempt]
-            .into_iter()
-            .filter_map(|of| self.version(of))
-            .find(|version| version.page == base.text)
+    /// The page a writing under way starts from, when it changes one.
+    pub fn base(&self) -> Option<&ChangeBase> {
+        self.base.as_ref()
     }
 
     /// The writing, for the job that runs it and for *Go on*.
@@ -666,6 +701,7 @@ impl CustomScene {
     /// goes.
     pub fn drop_writing(&mut self) -> Option<CodeWriting> {
         self.first = false;
+        self.base = None;
         self.writing.take()
     }
 
@@ -799,16 +835,26 @@ impl CustomScene {
     /// and the page in use, its entries renamed to their copies. Its clip
     /// is filmed again on the version's narration; a writing under way, a
     /// version that waits and an attempt stay with the video they were
-    /// made for.
-    pub fn for_a_version(self, entries: &HashMap<DossierEntryId, DossierEntryId>) -> Self {
+    /// made for. In another language nothing of it films before the user
+    /// looked at its words, even a page that waits for none.
+    pub fn for_a_version(
+        self,
+        entries: &HashMap<DossierEntryId, DossierEntryId>,
+        other_language: bool,
+    ) -> Self {
         Self {
             waiting: None,
             attempt: None,
             writing: None,
+            base: None,
             first: false,
             in_use: self.in_use.map(|version| PageVersion {
                 clip: None,
                 not_filmed: None,
+                slots: SlotMap {
+                    unsettled: version.slots.unsettled || other_language,
+                    ..version.slots
+                },
                 ..version
             }),
             ..self

@@ -763,6 +763,14 @@ impl Bardo {
         if let Some(queued) = self.retry_with_paid(id, at) {
             return queued;
         }
+        // A writing of custom scenes (#741) reads the cap again before each
+        // scene: the yes just given goes with it.
+        if consent == BudgetConsent::Confirmed
+            && let Some(job) = (self.jobs().iter()).find(|job| job.id() == id && job.can_retry())
+            && let Some(queued) = self.retry_agreed_writing(job)
+        {
+            return Ok(queued?);
+        }
         self.jobs.retry_at(id, at)
     }
 
