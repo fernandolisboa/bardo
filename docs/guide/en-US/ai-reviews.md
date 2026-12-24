@@ -39,7 +39,7 @@ The price and the model that will check are under the button. The check reads th
 - two scenes in a row that would look the same;
 - a character, a thing or a place described two ways;
 - a prompt that asks for text, or for something image models do badly;
-- one picture kept for too long while the narration moves on.
+- one picture kept for too long while the narration moves on. Once the editor's [pacing check](editor.md#pacing) lists that scene, only that check says so.
 
 It reads words, not pictures: what comes out of a good prompt can still be wrong, and that is what the [picture check](#pictures) is for. Composed scenes and found media have no prompt to check.
 

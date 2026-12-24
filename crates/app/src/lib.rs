@@ -26,13 +26,13 @@ mod command_palette;
 mod composed_form;
 mod composed_plan;
 mod composed_scenes;
-mod custom_scenes;
 mod connections;
 mod content_review;
 mod control_videos;
 mod cost_lines;
 mod costs;
 mod custom_banks;
+mod custom_scenes;
 mod cut_suggestions;
 mod decision_engines;
 mod declared_imports;
@@ -89,6 +89,7 @@ mod network_accounts;
 mod openai_route;
 mod originality;
 mod overview;
+mod pacing;
 mod packages;
 mod performed_takes;
 mod persona_looks;
@@ -239,10 +240,6 @@ pub use composed_form::{
     FormProblem,
 };
 pub use composed_scenes::{ComposedPreview, ComposedScenesView, EntryChoice, PreviewFrame};
-pub use custom_scenes::{
-    BrowserTested, CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView,
-    FilmRoom, PageFilmer, WritingEstimate,
-};
 pub use connections::{
     AccountChoice, AppCredentialsStatus, CONSENT_TIMEOUT, ConnectAttempt, ConnectResult,
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
@@ -263,6 +260,10 @@ pub use costs::{
 };
 pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
+pub use custom_scenes::{
+    BrowserTested, CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView,
+    FilmRoom, PageFilmer, WritingEstimate,
 };
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
@@ -373,6 +374,7 @@ pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
     StepRank, VideoInProgress, VideoListed, VideoProgress, VideoStanding, next_step,
 };
+pub use pacing::{PacingBasis, PacingNotice};
 pub use packages::{
     FolderOpened, OpenFolderError, PackageChoice, PackageOffer, PackageProblem, package_text,
 };

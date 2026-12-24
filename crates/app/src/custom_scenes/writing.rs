@@ -75,13 +75,15 @@ pub(super) fn orders_left(payload: &str, checkpoint: Option<&str>) -> Option<Vec
             .into_iter()
             .enumerate()
             .skip(place.next)
-            .map(|(index, order)| match index == place.next && place.started {
-                true => SceneOrder {
-                    order: Order::GoOn,
-                    ..order
+            .map(
+                |(index, order)| match index == place.next && place.started {
+                    true => SceneOrder {
+                        order: Order::GoOn,
+                        ..order
+                    },
+                    false => order,
                 },
-                false => order,
-            })
+            )
             .collect(),
     )
 }
@@ -229,9 +231,10 @@ impl WritingHandler {
         let scene = plan.scene(at.scene).map_err(unexpected)?;
         let words = scene_words(narration.as_ref(), scene);
         // A change keeps the frame its page was laid out for.
-        let aspect = base
-            .as_ref()
-            .map_or_else(|| payload.aspect.parse().unwrap_or(AspectRatio::Vertical), PageVersion::aspect);
+        let aspect = base.as_ref().map_or_else(
+            || payload.aspect.parse().unwrap_or(AspectRatio::Vertical),
+            PageVersion::aspect,
+        );
         let base = base.map(|base| base.slots);
         let facts = PageFacts {
             language: video.language,
@@ -294,9 +297,7 @@ impl WritingHandler {
                 };
                 self.came_right(at, version, &clip)
             }
-            WritingEnd::NotRight(left) => {
-                self.came_wrong(at, &maker, &writing, left, None)
-            }
+            WritingEnd::NotRight(left) => self.came_wrong(at, &maker, &writing, left, None),
             WritingEnd::Cannot { reason, left } => {
                 self.came_wrong(at, &maker, &writing, left, Some(reason))
             }
@@ -457,7 +458,11 @@ impl WritingHandler {
                 });
             }
         }
-        let new: Vec<String> = attempt.frames.iter().map(|kept| kept.file.clone()).collect();
+        let new: Vec<String> = attempt
+            .frames
+            .iter()
+            .map(|kept| kept.file.clone())
+            .collect();
         let Some(mut plan) = self.plan_now(at)? else {
             self.stage.remove(at.project, new);
             return Ok(Written::Stopped);
@@ -532,7 +537,10 @@ const CALLS: u64 = 6;
 impl WritingLog for Record<'_> {
     fn save(&mut self, writing: &CodeWriting) -> Result<(), String> {
         let saved = |error: RepositoryError| error.to_string();
-        let plan = self.stage.plan(self.at.project, self.at.plan).map_err(saved)?;
+        let plan = self
+            .stage
+            .plan(self.at.project, self.at.plan)
+            .map_err(saved)?;
         let Some(mut plan) = plan else {
             self.gone = true;
             return Err("the scene plan is gone".to_owned());
@@ -694,6 +702,3 @@ impl SceneModels for Models<'_> {
         ))
     }
 }
-
-/// How long a scene is, for a test's page.
-#[cfg(test)]

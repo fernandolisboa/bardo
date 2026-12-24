@@ -516,9 +516,9 @@ impl EditorScreen {
                                 .line_clamp(4)
                                 .text_ellipsis(),
                         )
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.seek(at, cx)),
-                        ),
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.seek_into_view(at, cx)
+                        })),
                 )
                 .child(
                     tool_button(("closer-remove", ix), true, false)

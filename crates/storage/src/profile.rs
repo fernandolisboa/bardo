@@ -2,7 +2,7 @@ use bardo_domain::{
     Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, HelpModel, InterfaceSize,
     MetricsSyncOnStart, PrivacyConsent, ProfileId, ProfileRepository, RepositoryError,
     ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, Score, SidebarMode, StartScreen,
-    UiLanguage, UiStyle, UiThemePreference, UserProfile,
+    StillLimit, StillLimits, UiLanguage, UiStyle, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -30,7 +30,8 @@ impl ProfileRepository for Database {
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
                         index_papers_on, index_government_on, narration_model,
                         models_per_video, variety_threshold, variety_look_back,
-                        checker, picture_review_model, scene_writing
+                        checker, picture_review_model,
+                        still_limit_short, still_limit_long, scene_writing
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -104,7 +105,8 @@ impl ProfileRepository for Database {
                             row.get::<_, Option<String>>(56)?,
                             row.get::<_, String>(57)?,
                         ),
-                        row.get::<_, Option<String>>(58)?,
+                        (row.get::<_, i64>(58)?, row.get::<_, i64>(59)?),
+                        row.get::<_, Option<String>>(60)?,
                     ))
                 },
             )
@@ -158,6 +160,7 @@ impl ProfileRepository for Database {
             (index_papers_on, index_government_on),
             (narration_model, models_per_video),
             (variety_threshold, variety_look_back, checker, picture_review_model),
+            (still_limit_short, still_limit_long),
             scene_writing,
         )) = row
         else {
@@ -192,6 +195,10 @@ impl ProfileRepository for Database {
             reuse_threshold: ReuseThreshold::new(reuse_threshold),
             variety_threshold: bardo_domain::VarietyThreshold::new(variety_threshold),
             variety_look_back: bardo_domain::LookBack::new(variety_look_back),
+            still_limits: StillLimits {
+                short: StillLimit::new(still_limit_short),
+                long: StillLimit::new(still_limit_long),
+            },
             claude_code_path: claude_code_path.map(std::path::PathBuf::from),
             claude_route: bardo_domain::ClaudeRoute::from_code(&claude_route),
             claude_switches: bardo_domain::ClaudeRouteSwitches {
@@ -276,11 +283,14 @@ impl ProfileRepository for Database {
                                            index_government_on, narration_model,
                                            models_per_video, variety_threshold,
                                            variety_look_back, checker,
-                                           picture_review_model, scene_writing)
+                                           picture_review_model,
+                                           still_limit_short, still_limit_long,
+                                           scene_writing)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58, ?59)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58,
+                         ?59, ?60, ?61)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -339,6 +349,8 @@ impl ProfileRepository for Database {
                      variety_look_back = excluded.variety_look_back,
                      checker = excluded.checker,
                      picture_review_model = excluded.picture_review_model,
+                     still_limit_short = excluded.still_limit_short,
+                     still_limit_long = excluded.still_limit_long,
                      scene_writing = excluded.scene_writing",
                 params![
                     profile.id.to_string(),
@@ -417,6 +429,8 @@ impl ProfileRepository for Database {
                     i64::try_from(profile.variety_look_back.videos()).map_err(boxed)?,
                     profile.checker.model().map(ToString::to_string),
                     profile.picture_review_model.code(),
+                    profile.still_limits.short.seconds(),
+                    profile.still_limits.long.seconds(),
                     profile.scene_writing.as_ref().map(ToString::to_string),
                 ],
             )
@@ -601,6 +615,21 @@ mod tests {
         assert_eq!(loaded.variety_look_back, LookBack::DEFAULT);
         profile.variety_threshold = VarietyThreshold::new(85);
         profile.variety_look_back = LookBack::new(8);
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_pacing_limits_are_kept_and_start_on_the_rule_of_thumb() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.still_limits, StillLimits::default());
+        profile.still_limits = StillLimits {
+            short: StillLimit::new(3),
+            long: StillLimit::new(14),
+        };
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
     }

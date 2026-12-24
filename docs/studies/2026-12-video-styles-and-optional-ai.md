@@ -163,6 +163,15 @@ Maps and charts over time are left out of the first catalog; the description's f
 
 A quality gate (`domain/src/render.rs` holds the others) measured from the cut: the longest stretches where the picture does not change (no cut, no element entering, no motion), listed with their times in the Edit stage and the render review. The limit comes from the video's format (a default per Short and Long) or, with a learned style in use, from that style's measured median shot. A warning, never a block. A composed scene's cues count as changes.
 
+As built (#475), what the slice settled:
+
+- **The limits.** 5 seconds in a Short and 10 in a long video, each from 2 to 30 in Settings › Dossier. No network publishes a number: both are Bardo's rule of thumb, stated as such.
+- **A learned style's limit** is the middle one of the median shots measured in its reference files, kept between 2 and 30 seconds. A link is never measured, so a style of links alone leaves the format's limit, and so does a style whose *Pacing* the user switched off for the video. A style with nothing written on pacing has no such switch, and its numbers still apply.
+- **What stands still.** A still with no motion, a clip past its end, a held frame, a composed clip between its elements' entrances and after the last one, and the black left when the sound outlasts the pictures. A playing clip counts as a change all along: Bardo does not look inside it.
+- **One stretch or two.** Two pieces of the same picture side by side are one stretch, unless the framing or the finish changes between them.
+- **Left out.** Scenes with no media, which another gate names, and end cards, which stand still to be read.
+- **Where.** A line above the editor's timeline says how many and the longest; the list is in the inspector while nothing is selected. The render review lists them under its warning, and each opens the editor there. Lengths compare as they are shown, to the tenth of a second. The warning is kept with the rendered file, as the others are, and a run ahead does not halt on it.
+
 ### C. Variety notice
 
 A local comparison of a video with the channel's last videos on what Bardo already stores: template and its version, script length and scene count, visual style, opening words of the script and of the title, thumbnail look, share of composed, drawn, found and animated scenes, music prompt. Where most of them repeat across the channel's recent videos, the Overview and the upload review say which, beside the reuse notice. Bardo's own rule of thumb, stated as such, as the reuse threshold is. No model, no cost, never a block.

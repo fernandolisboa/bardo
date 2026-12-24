@@ -19,6 +19,7 @@
 
 mod bridge;
 mod framing;
+mod pacing;
 mod retention;
 mod suggestions;
 
@@ -173,6 +174,7 @@ pub struct EditorScreen {
     retention: retention::RetentionState,
     /// The inspector's body, so a tour can scroll a control into view.
     inspector_scroll: ScrollHandle,
+    pacing_list: pacing::PacingList,
     /// The scene picked to cover a performed clip with, by the clip's
     /// index: else the scene the playhead is over.
     cover_scene: Option<(usize, usize)>,
@@ -256,6 +258,7 @@ impl EditorScreen {
             cuts: suggestions::CutsState::default(),
             retention: retention::RetentionState::default(),
             inspector_scroll: ScrollHandle::new(),
+            pacing_list: pacing::PacingList::default(),
             cover_scene: None,
             cover_length: COVER_LENGTH,
             bridge: bridge::BridgeForm::default(),
@@ -491,6 +494,13 @@ impl EditorScreen {
 
     pub(crate) fn seek(&mut self, time: Duration, cx: &mut Context<Self>) {
         self.with_editor(cx, |editor| editor.seek(time));
+    }
+
+    /// [`Self::seek`] from a list or a button outside the timeline, which
+    /// scrolls to show the playhead there.
+    pub(crate) fn seek_into_view(&mut self, time: Duration, cx: &mut Context<Self>) {
+        self.timeline.reveal(time);
+        self.seek(time, cx);
     }
 
     pub(crate) fn select(&mut self, item: Option<ItemRef>, cx: &mut Context<Self>) {
@@ -1101,7 +1111,7 @@ impl EditorScreen {
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             if let Some(at) = at {
-                                this.seek(at, cx);
+                                this.seek_into_view(at, cx);
                             }
                             this.select(clip.map(ItemRef::video), cx);
                         }))
@@ -1811,6 +1821,10 @@ impl EditorScreen {
                 .into_any_element(),
             (None, None, None, None) => v_flex()
                 .flex_1()
+                .children(
+                    self.render_pacing_list(cx)
+                        .map(|list| div().p_3().pb_0().child(list)),
+                )
                 .children(
                     self.render_finish_controls(cx)
                         .map(|finish| div().p_3().child(finish)),
@@ -2904,7 +2918,14 @@ impl EditorScreen {
                     .border_color(color(HAIRLINE))
                     .child(notice)
             });
-        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset && reuse.is_none() {
+        let pacing = self.render_pacing_banner(cx);
+        if problems.is_empty()
+            && !view.stale
+            && error.is_none()
+            && !cut_reset
+            && reuse.is_none()
+            && pacing.is_none()
+        {
             return None;
         }
         let can_retry = problems
@@ -2972,6 +2993,7 @@ impl EditorScreen {
                 .flex_none()
                 .children(problem_banner)
                 .children(notes)
+                .children(pacing)
                 .children(reuse)
                 .into_any_element(),
         )

@@ -199,12 +199,10 @@ impl SceneMaker for PageMaker<'_> {
         let read = self.read(code, kept)?;
         let shown = read.page.text();
         let times = check_times(self.facts.length);
-        let taken = self.camera.room.stills(
-            &self.scene(&read),
-            &times,
-            FRAME_SIDE,
-            self.camera.monitor,
-        );
+        let taken =
+            self.camera
+                .room
+                .stills(&self.scene(&read), &times, FRAME_SIDE, self.camera.monitor);
         let taken = match taken {
             Ok(taken) => taken,
             Err(error) => return Err(self.failed(&error, shown)),

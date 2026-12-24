@@ -252,6 +252,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Cada nome leva aonde isso muda. O Bardo compara o que já guarda, sem IA
   e sem custo, e não bloqueia nada; o limite e quantos vídeos entram na
   comparação ficam em **Configurações › Dossiê**.
+- **Uma checagem do ritmo do corte** (#475): o editor e a revisão do
+  render listam onde a imagem fica igual por tempo demais, com o início e
+  a duração de cada trecho; um clique leva o cursor de reprodução até
+  lá. Clipes tocando, movimento nas imagens fixas, transições e os
+  elementos de uma cena composta contam como mudança. O limite é de 5
+  segundos em um Short e 10 em um vídeo longo, os dois em
+  **Configurações › Dossiê**, ou a mediana dos planos do estilo aprendido
+  em uso. Roda neste computador, não custa nada e não bloqueia nada.
 
 ### Anúncios
 

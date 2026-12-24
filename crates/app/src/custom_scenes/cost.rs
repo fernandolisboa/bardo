@@ -46,7 +46,11 @@ fn planned(calls: &SizedCalls) -> Vec<PlannedCall> {
     [false, true]
         .into_iter()
         .filter_map(|checks| {
-            let of_side = || calls.iter().filter(move |(call, _)| call.is_a_check() == checks);
+            let of_side = || {
+                calls
+                    .iter()
+                    .filter(move |(call, _)| call.is_a_check() == checks)
+            };
             let (mut input, mut output) = (0.0, 0.0);
             for (call, count) in of_side() {
                 let (each_in, each_out) = size(*call);

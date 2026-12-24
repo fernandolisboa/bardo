@@ -1659,8 +1659,7 @@ impl CostBook {
         calls: &[PlannedCall],
         project: Option<VideoProjectId>,
     ) -> Result<(), String> {
-        let payer =
-            |provider| crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
+        let payer = |provider| crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
         let unknown = |error: RepositoryError| format!("its price could not be checked ({error})");
         let estimate = self.estimate_of(calls, &payer).map_err(unknown)?;
         if estimate.is_partial() {

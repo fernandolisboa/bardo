@@ -629,3 +629,31 @@ fn a_cue_picked_on_a_word_holds_until_the_word_moves() {
     };
     assert!(!view.composed.holds(0, &moved));
 }
+
+#[test]
+fn a_composed_scene_stands_still_only_once_its_elements_are_in() {
+    let h = Harness::new();
+    *h.speech.length.lock().unwrap() = std::time::Duration::from_secs(20);
+    let mut app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    app.set_still_limit(bardo_domain::VideoFormat::Long, 2)
+        .unwrap();
+    compose(&app, &project, 1, title());
+    add_clip(&app, &project, 1, "made".into());
+    let mut editor = app.open_editor(project.id).unwrap();
+    app.edit(&mut editor, crate::EditAction::MotionEverywhere(None))
+        .unwrap();
+    let view = app.editor_view(project.id).unwrap();
+    let pacing = view.pacing.unwrap();
+    let clip = &view.clips[1];
+    let end = clip.at + clip.duration;
+    let within = |at: std::time::Duration| at >= clip.at && at < end;
+    let own: Vec<_> = (pacing.stretches.iter())
+        .filter(|stretch| within(stretch.at))
+        .collect();
+    // Its title comes in with the scene, then nothing moves to its end.
+    let entrance = bardo_domain::ElementMotion::Entrance.length();
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].at, clip.at + entrance);
+    assert_eq!(own[0].end(), end);
+}

@@ -282,10 +282,12 @@ impl Bardo {
             .enumerate()
             .filter(|(_, scene)| {
                 scene.is_custom_scene()
-                    && scene.custom_scene().is_some_and(|custom| match custom.writing() {
-                        Some(_) => stopped,
-                        None => !custom.has_page(),
-                    })
+                    && scene
+                        .custom_scene()
+                        .is_some_and(|custom| match custom.writing() {
+                            Some(_) => stopped,
+                            None => !custom.has_page(),
+                        })
             })
             .map(|(index, _)| index)
             .collect()
@@ -516,7 +518,11 @@ impl Bardo {
         change: impl FnOnce(&mut ScenePlan) -> Result<Vec<String>, CustomSceneError>,
     ) -> Result<ScenePlan, CustomSceneError> {
         let mut plan = self.plan_to_change(project)?;
-        if plan.scene(index)?.custom().is_some_and(|kept| kept.scene().is_none()) {
+        if plan
+            .scene(index)?
+            .custom()
+            .is_some_and(|kept| kept.scene().is_none())
+        {
             return Err(CustomSceneError::Newer);
         }
         let gone = change(&mut plan)?;

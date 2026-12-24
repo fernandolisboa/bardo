@@ -5695,6 +5695,41 @@ pub enum Text {
     SettingsVarietyLookBackLess,
     SettingsVarietyLookBackMore,
     SettingsVarietyNotSaved,
+    /// Placeholders: `{n}`, `{longest}`, `{limit}` (#475).
+    GateStillStretches,
+    /// The list of the pacing check in the editor (#475).
+    PacingTitle,
+    /// Shows that list.
+    PacingShow,
+    /// Shows the stretches past the first ones, and hides them again.
+    PacingShowAll,
+    PacingShowFewer,
+    /// What counts as a change, and that nothing is blocked.
+    PacingHint,
+    /// Placeholder: `{limit}`.
+    PacingBasisShort,
+    /// Placeholder: `{limit}`.
+    PacingBasisLong,
+    /// Placeholders: `{limit}`, `{style}`.
+    PacingBasisStyle,
+    /// Placeholders: `{at}`, `{length}`.
+    PacingStretch,
+    /// What a stretch's row does in the editor.
+    PacingGoTo,
+    /// What a stretch's row does in the render review.
+    PacingOpen,
+    /// Settings › Dossier (#475).
+    SettingsPacing,
+    SettingsPacingHint,
+    SettingsPacingShort,
+    SettingsPacingShortLess,
+    SettingsPacingShortMore,
+    SettingsPacingLong,
+    SettingsPacingLongLess,
+    SettingsPacingLongMore,
+    /// Placeholder: `{n}`, whole seconds.
+    SettingsPacingValue,
+    SettingsPacingNotSaved,
     /// Why the synthetic-content disclosure starts on (#444).
     SyntheticReasonsTitle,
     /// Settings › Dossier (#444).
@@ -13405,6 +13440,28 @@ impl Text {
             Text::SettingsVarietyLookBackLess => "variety.settings.look_back_less",
             Text::SettingsVarietyLookBackMore => "variety.settings.look_back_more",
             Text::SettingsVarietyNotSaved => "variety.settings.not_saved",
+            Text::GateStillStretches => "render.gate.still_stretches",
+            Text::PacingTitle => "pacing.title",
+            Text::PacingShow => "pacing.show",
+            Text::PacingShowAll => "pacing.show_all",
+            Text::PacingShowFewer => "pacing.show_fewer",
+            Text::PacingHint => "pacing.hint",
+            Text::PacingBasisShort => "pacing.basis_short",
+            Text::PacingBasisLong => "pacing.basis_long",
+            Text::PacingBasisStyle => "pacing.basis_style",
+            Text::PacingStretch => "pacing.stretch",
+            Text::PacingGoTo => "pacing.go_to",
+            Text::PacingOpen => "pacing.open",
+            Text::SettingsPacing => "pacing.settings.title",
+            Text::SettingsPacingHint => "pacing.settings.hint",
+            Text::SettingsPacingShort => "pacing.settings.short",
+            Text::SettingsPacingShortLess => "pacing.settings.short_less",
+            Text::SettingsPacingShortMore => "pacing.settings.short_more",
+            Text::SettingsPacingLong => "pacing.settings.long",
+            Text::SettingsPacingLongLess => "pacing.settings.long_less",
+            Text::SettingsPacingLongMore => "pacing.settings.long_more",
+            Text::SettingsPacingValue => "pacing.settings.value",
+            Text::SettingsPacingNotSaved => "pacing.settings.not_saved",
             Text::SyntheticReasonsTitle => "synthetic.reasons_title",
             Text::SettingsReuseThreshold => "settings.reuse_threshold",
             Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
@@ -18521,6 +18578,26 @@ mod tests {
             Text::SettingsVarietyLookBackLess,
             Text::SettingsVarietyLookBackMore,
             Text::SettingsVarietyNotSaved,
+            Text::GateStillStretches,
+            Text::PacingTitle,
+            Text::PacingShow,
+            Text::PacingHint,
+            Text::PacingBasisShort,
+            Text::PacingBasisLong,
+            Text::PacingBasisStyle,
+            Text::PacingStretch,
+            Text::PacingGoTo,
+            Text::PacingOpen,
+            Text::SettingsPacing,
+            Text::SettingsPacingHint,
+            Text::SettingsPacingShort,
+            Text::SettingsPacingShortLess,
+            Text::SettingsPacingShortMore,
+            Text::SettingsPacingLong,
+            Text::SettingsPacingLongLess,
+            Text::SettingsPacingLongMore,
+            Text::SettingsPacingValue,
+            Text::SettingsPacingNotSaved,
         ]);
         texts.extend(bardo_domain::VarietyAspect::ALL.map(Text::VarietyAspectName));
         texts.push(Text::SyntheticReasonsTitle);

@@ -399,7 +399,10 @@ impl Shell {
                 &projects,
                 window,
                 |this, _, event: &OpenEditor, window, cx| {
-                    this.open_editor(event.0, window, cx);
+                    this.open_editor(event.project, window, cx);
+                    if let (Some(at), Some((editor, _))) = (event.still_at, &this.editor) {
+                        editor.update(cx, |editor, cx| editor.show_pacing(Some(at), cx));
+                    }
                 },
             ),
             // A highlight's source, and the video a highlight became.

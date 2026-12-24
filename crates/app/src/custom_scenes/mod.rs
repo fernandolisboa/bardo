@@ -39,7 +39,9 @@ use bardo_domain::{
 };
 use bardo_media::MediaEngine;
 
-pub use actions::{CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView, WritingEstimate};
+pub use actions::{
+    CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView, WritingEstimate,
+};
 pub(crate) use cost::writing_calls;
 pub(crate) use filming::{FilmingHandler, FilmingWatch};
 pub use room::{BrowserTested, FilmRoom, PageFilmer};
@@ -158,8 +160,7 @@ impl CustomStage {
     }
 
     pub(crate) fn facts_of(&self, video: VideoProject) -> Result<VideoFacts, RepositoryError> {
-        let graphics =
-            crate::composed_scenes::graphics_of(&*self.themes, &*self.channels, &video)?;
+        let graphics = crate::composed_scenes::graphics_of(&*self.themes, &*self.channels, &video)?;
         let language = crate::loose::details_of(&*self.themes, &*self.channels, &video)?
             .map(|details| details.language())
             .unwrap_or_default();
@@ -202,7 +203,11 @@ pub(crate) fn states(
 pub(crate) fn scene_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCalls> {
     let custom = scene.custom_scene().filter(|_| scene.is_custom_scene())?;
     match custom.writing() {
-        Some(writing) => Some(writing_calls(Some(writing), writing.change().is_some(), apart)),
+        Some(writing) => Some(writing_calls(
+            Some(writing),
+            writing.change().is_some(),
+            apart,
+        )),
         None if !custom.has_page() => Some(writing_calls(None, false, apart)),
         None => None,
     }

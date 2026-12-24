@@ -379,6 +379,9 @@ pub struct EditorView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// Where the picture does not change for longer than the video's limit
+    /// (#475); `None` when nowhere.
+    pub pacing: Option<crate::PacingNotice>,
     /// The highlight the video is, whose source the preview credits over
     /// the picture as the render does (#709), and in which language.
     pub highlight: Option<(HighlightVideo, ContentLanguage)>,
@@ -2786,6 +2789,12 @@ impl Bardo {
             Some(timeline) if !project.is_highlight() => self.reuse_of(project.id, timeline)?,
             _ => None,
         };
+        let pacing = match &timeline {
+            Some(timeline) => {
+                self.pacing_of(&project, timeline, plan.as_ref(), narration.as_ref())?
+            }
+            None => None,
+        };
         let faces = match &piece {
             Some(piece) => {
                 let kept = self.highlight_pieces.piece_faces(piece.id)?;
@@ -2804,6 +2813,7 @@ impl Bardo {
         };
         Ok(EditorView {
             reuse,
+            pacing,
             graphics: match highlight {
                 Some(_) => self.video_graphics(&project)?,
                 None => Graphics::default(),

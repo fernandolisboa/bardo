@@ -10,8 +10,8 @@ use std::sync::PoisonError;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    CodeFinding, FilmedClip, FrameShape, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    JobState,    Narration, NotFilmed, NotFilmedWhy, PageVersion, RepositoryError, ScenePlanId, VideoProjectId,
+    CodeFinding, FilmedClip, FrameShape, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState,
+    Narration, NotFilmed, NotFilmedWhy, PageVersion, RepositoryError, ScenePlanId, VideoProjectId,
 };
 use bardo_media::filmer::read::{self, Words};
 use bardo_media::filmer::{FilmError, Scene};
@@ -138,7 +138,11 @@ impl JobHandler for FilmingHandler {
                     }
                     failed.get_or_insert(JobFailure::new(
                         failure.kind,
-                        format!("scene {} could not be filmed: {}", index + 1, failure.detail),
+                        format!(
+                            "scene {} could not be filmed: {}",
+                            index + 1,
+                            failure.detail
+                        ),
                     ));
                 }
             }
@@ -353,7 +357,10 @@ impl Bardo {
     /// Films what the jobs that ended since the last call left waiting:
     /// free, in the background. Call it whenever a job ends.
     pub fn film_after_jobs(&self) {
-        for video in self.filming_watch.moved(&self.jobs(), |job| self.at_work(job)) {
+        for video in self
+            .filming_watch
+            .moved(&self.jobs(), |job| self.at_work(job))
+        {
             self.film_waiting_quietly(video);
         }
     }
@@ -389,7 +396,10 @@ impl Bardo {
         if plan.is_stale(narration.as_ref()) {
             return Ok(None);
         }
-        if self.scenes_to_film(&plan, narration.as_ref(), again)?.is_empty() {
+        if self
+            .scenes_to_film(&plan, narration.as_ref(), again)?
+            .is_empty()
+        {
             return Ok(None);
         }
         let payload = FilmingPayload {

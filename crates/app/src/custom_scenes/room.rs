@@ -138,20 +138,12 @@ impl FilmRoom {
     }
 
     fn read<T>(&self, read: impl FnOnce(&Browsers) -> T) -> T {
-        read(
-            &self
-                .browsers
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner),
-        )
+        read(&self.browsers.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Changes what is kept, and writes it down when it changed.
     fn learn(&self, change: impl FnOnce(&mut Browsers)) {
-        let mut browsers = self
-            .browsers
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut browsers = self.browsers.lock().unwrap_or_else(PoisonError::into_inner);
         let before = browsers.clone();
         change(&mut browsers);
         if *browsers == before {

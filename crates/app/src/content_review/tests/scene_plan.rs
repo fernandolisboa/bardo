@@ -1,13 +1,13 @@
 //! The AI review of a scene plan (#793).
 
 use bardo_domain::{
-    EntryDraft, EntryKind, JobFailureKind, Mark, Marks, ReviewedThing, ScenePlan, StyleChoice,
-    VisualStyle,
+    EntryDraft, EntryKind, FindingKind, JobFailureKind, Mark, Marks, ReviewedThing, ScenePlan,
+    StyleChoice, VideoFormat, VisualStyle,
 };
 
 use super::*;
 use crate::scenes::tests::{cast_project, plan_answer};
-use crate::{MadeReviews, SceneError};
+use crate::{EditAction, MadeReviews, SceneError};
 
 fn on(scene: i64, other: i64, kind: &str, weight: &str, what: &str) -> serde_json::Value {
     serde_json::json!({
@@ -202,6 +202,49 @@ fn an_edited_scene_loses_its_notes_and_is_the_only_one_read_again() {
     let request = h.text.review_requests().pop().unwrap();
     assert_eq!(numbers(&request).0, [1, 2, 3]);
     assert_eq!(notes(&app, &video), [Some(0); 3]);
+}
+
+#[test]
+fn a_long_still_the_pacing_check_lists_is_said_only_there() {
+    let h = Harness::new();
+    *h.speech.length.lock().unwrap() = Duration::from_secs(20);
+    let mut app = h.start();
+    app.set_still_limit(VideoFormat::Long, 30).unwrap();
+    let (video, _) = h.drawn_project(&app);
+    let mut editor = app.open_editor(video.id).unwrap();
+    app.edit(&mut editor, EditAction::MotionEverywhere(None))
+        .unwrap();
+    answer(
+        &h.text,
+        &[
+            on(1, 0, "long_still", "serious", "It stays."),
+            on(1, 0, "hard_to_draw", "minor", "It asks for text."),
+        ],
+    );
+    check(&app, &video);
+    // Nothing is over the limit: the model's word stands alone.
+    let open = |app: &Bardo| {
+        let view = said(app, &video);
+        let kinds: Vec<_> = (view.scenes[0][0].review.as_ref().unwrap().open.iter())
+            .map(|finding| finding.kind.unwrap())
+            .collect();
+        assert_eq!(app.open_plan_findings(video.id).unwrap(), kinds.len());
+        kinds
+    };
+    let both = [FindingKind::LongStill, FindingKind::HardToDraw];
+    assert_eq!(open(&app), both);
+    app.set_still_limit(VideoFormat::Long, 2).unwrap();
+    assert!(app.editor_view(video.id).unwrap().pacing.is_some());
+    assert_eq!(open(&app), [FindingKind::HardToDraw]);
+    // The scene is still read, and nothing is asked for again.
+    assert_eq!(said(&app, &video).scenes[0].len(), 1);
+    // With its picture moving, the cut has nothing to say of it.
+    app.edit(
+        &mut editor,
+        EditAction::VaryMotion(bardo_domain::MotionStrength::Subtle),
+    )
+    .unwrap();
+    assert_eq!(open(&app), both);
 }
 
 #[test]

@@ -62,7 +62,12 @@ impl FakeFilmer {
 
     /// How many clips it filmed.
     pub(crate) fn clips(&self) -> usize {
-        self.filmed.lock().unwrap().iter().filter(|page| page.clip).count()
+        self.filmed
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|page| page.clip)
+            .count()
     }
 }
 

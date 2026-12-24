@@ -2916,6 +2916,7 @@ loudness = "Mix loudness"
 captions = "Captions"
 
 [render.gate]
+still_stretches = "Long still stretches: {n}. The longest lasts {longest}, and the limit is {limit}."
 values_flagged = "Values of the composed scenes not backed by the dossier as shown: {n}. Check them on Scenes."
 too_long = "Longer than this network takes ({limit}). Shorten the cut or raise the length limit in this video's settings."
 no_encoder = "No {codec} encoder works on this computer. Pick another codec in this video's settings."
@@ -4376,7 +4377,7 @@ body = "Bardo scores points where a sentence ends, the narrator pauses or the sc
 
 [tour.editor-more.render]
 title = "Review and render"
-body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself."
+body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself. If the picture stays the same for too long somewhere, a line above the timeline says so, and Show them lists where."
 
 [tour.render]
 name = "Render tour"
@@ -7895,8 +7896,8 @@ title = "Licenses of found media"
 body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
 
 [tour.dossier-settings.variety]
-title = "Variety notice"
-body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Bardo's rule of thumb; it never blocks."
+title = "Variety notice and pacing check"
+body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Under it, the pacing check: how long one picture may stay the same before the editor and the render review list it. Both are Bardo's rule of thumb and never block."
 
 [tour.dossier-settings.review-model]
 title = "Media review model"
@@ -8380,6 +8381,31 @@ look_back_value = "the last {n} videos"
 look_back_less = "Compare with fewer videos"
 look_back_more = "Compare with more videos"
 not_saved = "Could not save the variety notice's settings."
+
+[pacing]
+title = "Long still stretches"
+show = "Show them"
+show_all = "Show all ({n})"
+show_fewer = "Show fewer"
+hint = "The picture changes at a cut, while a clip plays or a still moves, in a transition and when an element of a composed scene comes in. Nothing is blocked."
+basis_short = "The limit is {limit}, the one for Shorts in Settings › Dossier."
+basis_long = "The limit is {limit}, the one for long videos in Settings › Dossier."
+basis_style = "The limit is {limit}, the median shot measured in the references of the style \"{style}\"."
+stretch = "At {at}, for {length}"
+go_to = "Move the playhead here"
+open = "Open the editor here"
+
+[pacing.settings]
+title = "Pacing check"
+hint = "The editor and the render review list where the picture stays the same for longer than this. A video with a learned style goes by the median shot measured in the style's references instead. Both numbers are Bardo's rule of thumb. The check never blocks."
+short = "In a Short, list above"
+short_less = "Lower the limit for Shorts"
+short_more = "Raise the limit for Shorts"
+long = "In a long video, list above"
+long_less = "Lower the limit for long videos"
+long_more = "Raise the limit for long videos"
+value = "{n} s"
+not_saved = "Could not save the pacing check's limits."
 
 [synthetic]
 reasons_title = "The synthetic-content disclosure starts on because this real-facts cut shows:"

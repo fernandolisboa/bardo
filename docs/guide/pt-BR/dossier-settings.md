@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Configurações do dossiê
 
-[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter, qual modelo revisa os candidatos e quando o Bardo avisa de material de terceiros e de vídeos parecidos demais. [Mostre a aba](bardo:tour/dossier-settings).
+[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter, qual modelo revisa os candidatos e quando o Bardo avisa de material de terceiros, de vídeos parecidos demais e de uma imagem que fica igual por tempo demais. [Mostre a aba](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -81,3 +81,13 @@ O [aviso de variedade](uploading.md#variety) diz quando um vídeo repete a maior
 - **Comparar com**: quantos dos últimos vídeos do canal entram na comparação, de 3 a 10. Começa em 5. Um canal com menos vídeos feitos não mostra aviso.
 
 Os dois são a regra prática do Bardo, não um número de alguma rede, e o aviso nunca bloqueia. Valem para todos os canais e vão junto no [arquivo de configurações](backup.md#settings-file).
+
+<a id="pacing"></a>
+## Checagem de ritmo
+
+A [checagem de ritmo](editor.md#pacing) lista, no editor e na revisão do render, onde a imagem fica igual por mais tempo do que um limite. Cada formato tem o seu, de 2 a 30 segundos:
+
+- **Em um Short, listar acima de**: começa em 5 segundos.
+- **Em um vídeo longo, listar acima de**: começa em 10 segundos.
+
+Um vídeo que usa um [estilo aprendido](styles.md) com arquivos de referência medidos segue a mediana dos planos desses arquivos. Os dois números são a regra prática do Bardo, e a checagem nunca bloqueia. Valem para todos os canais e vão junto no [arquivo de configurações](backup.md#settings-file).
