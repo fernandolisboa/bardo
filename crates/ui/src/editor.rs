@@ -2202,9 +2202,11 @@ impl EditorScreen {
         h_flex()
             .justify_between()
             .gap_2()
-            .child(label(name, TEXT_3))
+            // A long name takes a second line before the buttons go.
+            .child(label(name, TEXT_3).min_w_0().whitespace_normal())
             .child(
                 h_flex()
+                    .flex_none()
                     .gap_1()
                     .items_center()
                     .child(button(0, IconName::Minus, less))

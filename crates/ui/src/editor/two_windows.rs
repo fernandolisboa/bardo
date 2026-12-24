@@ -22,8 +22,8 @@ use crate::shell::tr;
 const BESIDE: f32 = 12.;
 /// The most of the stage's width that frame takes.
 const FRAME_SHARE: f32 = 0.4;
-/// A window narrower than this on screen says no name: it would hide what
-/// the window shows.
+/// A window narrower than this on screen says no name, and a picture less
+/// than two of them wide no numbers: they would hide what is in it.
 const NAMED_FROM: f32 = 80.;
 
 /// Where the whole picture, `ratio` wide, and the 9:16 frame beside it go in
@@ -292,7 +292,7 @@ impl EditorScreen {
             .faces
             .iter()
             .enumerate()
-            .filter(|_| two.windows.kind == TwoKind::People)
+            .filter(|_| two.windows.kind == TwoKind::People && whole.0 >= 2. * NAMED_FROM)
             .map(|(n, face)| {
                 tag((n + 1).to_string())
                     .left(relative(face.x - face.width / 2.))
