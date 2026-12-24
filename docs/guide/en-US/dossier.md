@@ -8,7 +8,7 @@ tour: dossier
 
 # Dossier
 
-The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) and a [story bible](#story-bible) are paid. [Show me the stage](bardo:tour/dossier), [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions, the story bible and the runs, or [part 3](bardo:tour/dossier-media) for the Media tab.
+The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research), a [story bible](#story-bible), a [check of the entries](#check) and a [media review](#media-review) are paid. [Show me the stage](bardo:tour/dossier), [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions, the story bible, the runs and the check of the entries, or [part 3](bardo:tour/dossier-media) for the Media tab.
 
 <a id="start"></a>
 ## Starting the dossier
@@ -108,12 +108,17 @@ An entry you type is confirmed at once. Typing one with a mark the video does no
 
 Each entry is one row: its kind, name and when, with its state (**Confirmed**, **Waiting** or **Rejected**) and its warnings beside them; what it says; and its sources beside **Sources**, with who wrote it. A source opens in the browser on click, and only `http` and `https` addresses do. At the right of the row stands the one action its state calls for: **Confirm** on a waiting or a rejected entry, and on a confirmed fiction person or place [**Save to World**](#save-to-the-world), with **Save to global library** under the menu in a project's video. **Edit**, **Reject** and **Delete** are under the row's **⋯** menu. **Edit** opens the form where the entry is; editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, on the row, then removes it for good; a later research run may bring it back.
 
-One row of filters stands over the list: the mark, when the video uses more than one, the kind, and **Waiting only**. **Add an entry** and **Confirm all waiting** stand beside the list's title.
+One row of filters stands over the list: the mark, when the video uses more than one, the kind, **Waiting only**, and **With AI notes** when a [check](#check) left some. **Add an entry** and **Confirm all waiting** stand beside the list's title.
 
 <a id="review"></a>
 ## Confirming the waiting entries
 
-Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
+Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. It also passes over the entries a [check](#check) left a serious AI note on, and says how many. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
+
+<a id="check"></a>
+## Checking the entries against the research
+
+Over the list, **Check against the research** has the model of your [AI checks](ai-providers.md#checks) read each waiting entry beside the research notes it came from, and leaves an AI note on the rows where the two part. It is paid, runs when you ask or [by itself](ai-reviews.md#by-itself) where you switch it on, and confirms nothing. See [the check of a dossier's entries](ai-reviews.md#dossier).
 
 <a id="run-ahead"></a>
 ## Leaving it to Bardo
@@ -215,4 +220,4 @@ A person marked fact or myth is a **real person**. A real person is never named 
 <a id="travel"></a>
 ## Versions, packages and backups
 
-A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their license records, the candidates, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them. Thumbnails stay on this computer.
+A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their license records, the candidates, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them. Thumbnails stay on this computer, and so do the notes a research kept: the copy's entries cannot be [checked against them](#check).

@@ -3520,7 +3520,7 @@ over_mode = "Animated scenes use {model}, picked for this video, instead of the 
 
 [checker]
 label = "AI checks"
-hint = "Reads scripts and checks them against the dossier, ads against their claims, found media and motion guides."
+hint = "Reads scripts and checks them against the dossier, the entries of a research against its notes, ads against their claims, found media and motion guides."
 about = "The model that checks what another wrote. Same as the writer has the text model check its own work. A model from another company may catch what the writer missed. A check points things out; it never rewrites. A motion guide it finds wrong goes back once to the model that wrote it. Settings has the default, a channel can pick its own, and a video too. It also does the checks that run by themselves, where you turn them on."
 writer = "Same as the writer"
 per_check = "about {price} to check a script"
@@ -5818,6 +5818,10 @@ body = "With Fiction ticked, one Claude call invents the story's characters, pla
 title = "Runs"
 body = "Each research run and story bible, what it added and what it cost."
 
+[tour.dossier-research.check]
+title = "Check the entries"
+body = "The model of your AI checks reads each entry a research wrote beside the research notes it came from, and leaves an AI note where they part. It confirms and rejects nothing."
+
 [tour.dossier.add]
 title = "Add an entry"
 body = "Type an event, a person, a place, a work, a thing or a point. An entry you type is confirmed at once."
@@ -5959,6 +5963,36 @@ held_title = "The check that follows the script by itself did not start:"
 unseen = "{n} notes from the script check are open."
 unseen_one = "1 note from the script check is open."
 
+[dossier.review]
+title = "Check against the research"
+info = "The model of your AI checks reads each entry a research wrote beside the research notes it came from, and says where they part: nothing in the research notes holds it, they say less or something else, a number, a date or a name is not theirs, two entries cannot both be so, or a myth is marked as fact. It is one more opinion: it confirms, rejects and changes nothing."
+notes_only = "It reads the research notes, not the pages: if the research misread a page, this check does not see it."
+not_yet = "None of the {n} entries was read by this check yet."
+not_yet_one = "The entry was not read by this check yet."
+some_read = "Read: {read} of {n}"
+open = "{n} entries with AI notes"
+open_one = "1 entry with AI notes"
+serious = "{n} serious"
+serious_one = "1 serious"
+clean = "Nothing to point out"
+no_notes = "The research notes of {n} entries are not on this computer, so those cannot be checked. Open their sources instead."
+no_notes_one = "The research notes of 1 entry are not on this computer, so it cannot be checked. Open its sources instead."
+no_notes_all = "These entries cannot be checked here: the research notes they came from are not on this computer. Those notes stay where the research ran, and a package or a version in another language goes without them. Open the sources of each entry instead."
+no_notes_again = "These entries cannot be checked again here: the research notes they came from are not on this computer. What the check said stays. Open the sources of each entry to look further."
+check = "Check the entries"
+check_new = "Check the entries not read yet ({n})"
+check_again = "Check them all again"
+running = "Reading the entries beside the research notes…"
+stopped = "The check of the entries stopped. What it had read stays, and the entries are as they were:"
+held_title = "The check that follows the research by itself did not start:"
+nothing = "No entry waits with the research notes it came from."
+included = "with the check of its entries"
+filter = "With AI notes"
+held = "Matches the research"
+against = "The other entry: {entry}"
+unseen = "{n} AI notes on the entries are open."
+unseen_one = "1 AI note on the entries is open."
+
 [ai_check.held]
 cap = "it would pass this video's spending cap."
 budget = "it would pass the month's budget of the provider that does the AI checks."
@@ -5969,10 +6003,16 @@ gone = "the model picked for the AI checks is no longer offered."
 [ai_check.switches]
 label = "Checks that run by themselves"
 hint = "Each starts when the work it reads ends, and its price joins that work's estimate. Off, it runs only when you ask."
+info = "Each check has the model of your AI checks read one thing Bardo made and leave notes on it. It is one more opinion: it changes nothing and holds nothing back."
 script = "Check each new script"
+dossier = "Check the entries of each research"
 on = "On"
 off = "Off"
 not_saved = "The choice could not be saved. Try again."
+
+[ai_check.switches.short]
+script = "Each new script"
+dossier = "Entries of each research"
 
 [ai_check.kind]
 opening = "Opening"
@@ -5986,6 +6026,11 @@ machine_made = "Sounds machine-made"
 meaning_changed = "Meaning changed"
 idiom = "Idiom word by word"
 left_as_was = "Left as it was"
+not_in_notes = "Not in the research notes"
+notes_differ = "The research notes say otherwise"
+detail_differs = "Number, date or name differs"
+contradiction = "Contradicts another entry"
+myth_as_fact = "Myth marked as fact"
 
 [narration.dossier]
 open = "The dossier check flags {n} statements of the script. They are listed on the Script stage; nothing is held back."
@@ -7446,7 +7491,11 @@ confirm_all_yes = "Confirm them"
 confirm_all_no = "Not now"
 confirm_all_done = "Confirmed: {confirmed}. Still waiting for you to check their numbers: {skipped}."
 confirm_all_done_all = "Confirmed: {confirmed}."
-confirm_all_info = "Confirms every waiting entry at once, but facts and myths that hold a number, which wait for you to check them against their source."
+confirm_all_info = "Confirms every waiting entry at once, but facts and myths that hold a number, which wait for you to check them against their source, and those with a serious AI note open."
+confirm_all_flagged = "With a serious AI note open, left for you to look at: {n}."
+confirm_all_ask_flagged = "So do those with a serious AI note open ({n})."
+confirm_all_ask_minor = "{n} with only minor AI notes will be confirmed."
+confirm_all_ask_minor_one = "1 with only a minor AI note will be confirmed."
 check_numbers = "Check the numbers against the source"
 sources = "Sources"
 no_source = "No source"

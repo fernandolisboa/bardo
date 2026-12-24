@@ -241,7 +241,10 @@ pub use connections::{
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
     Disconnection, TokenConnect, TokenConnectResult, TokenConnected, YouTubeUpkeep,
 };
-pub use content_review::{FindingView, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews};
+pub use content_review::{
+    DossierReview, EntryFindingView, EntryReviewView, FindingView, ReviewSwitchView, ReviewView,
+    ScriptReview, ScriptReviews,
+};
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
 };
@@ -1559,6 +1562,8 @@ impl Bardo {
             owner: profile.id,
             reviews: Arc::clone(&reviews),
             scripts: Arc::clone(&scripts),
+            dossiers: Arc::clone(&dossiers),
+            runs_ahead: Arc::clone(&runs_ahead),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -3141,7 +3146,7 @@ pub(crate) mod testing {
             } else if review {
                 let mut reviews = self.reviews.lock().unwrap();
                 if reviews.is_empty() {
-                    r#"{"findings":[]}"#.to_owned()
+                    crate::content_review::nothing_to_say(request)
                 } else {
                     reviews.remove(0)
                 }
