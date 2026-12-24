@@ -2844,6 +2844,19 @@ impl ProjectsScreen {
         notices
     }
 
+    /// Opens the run form over `video`, the one on screen (#511).
+    pub fn open_run_form(
+        &mut self,
+        video: VideoProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.project == Some(video) {
+            self.run_ahead
+                .update(cx, |panel, cx| panel.open_form(window, cx));
+        }
+    }
+
     /// Goes where something the open video repeats is changed (#476).
     pub fn open_variety_place(
         &mut self,

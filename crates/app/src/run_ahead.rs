@@ -172,6 +172,9 @@ pub struct RunForm {
     /// Whether it asks what becomes of the drafts: the video's clips start
     /// as drafts (#604).
     pub drafts: bool,
+    /// Its scenes are still to be planned with nothing picked under *Who
+    /// appears*, though the world has something to pick (#511).
+    pub nobody_picked: bool,
     /// The accounts it may post to (#510): none without a channel.
     pub post_rows: Vec<RunPostRow>,
     /// The channel's networks that stay the user's to post on.
@@ -180,6 +183,25 @@ pub struct RunForm {
     pub only_posting: bool,
     pub spent: Money,
     pub cap: Option<Money>,
+}
+
+impl RunForm {
+    /// What to say about who appears in the video when the run ahead goes
+    /// through `last`; `None` when there is nothing to say.
+    pub fn who_appears_note(&self, last: Stage) -> Option<Text> {
+        let plans = matches!(
+            last,
+            Stage::Scenes | Stage::Clips | Stage::Edit | Stage::Render | Stage::Publish
+        );
+        (self.nobody_picked && plans).then(|| {
+            // Scenes, where it is picked, opens once there is a narration.
+            if self.last_stages.contains(&Stage::Narration) {
+                Text::RunAheadNobodyPicked
+            } else {
+                Text::RunAheadNobodyPickedNow
+            }
+        })
+    }
 }
 
 /// What a run ahead would spend, and where it would likely halt.
@@ -722,6 +744,11 @@ impl Bardo {
         {
             choices.last = *last;
         }
+        let nobody_picked = last_stages.contains(&Stage::Scenes)
+            && self.scene_plans.scene_plan(video.id)?.is_none()
+            && self
+                .who_appears(video.id)
+                .is_ok_and(|who| who.picked.is_empty() && !who.available.is_empty());
         Ok(RunForm {
             project: video.id,
             refusal,
@@ -731,6 +758,7 @@ impl Bardo {
             waiting: dossier.as_ref().map_or(0, Dossier::waiting),
             choices,
             drafts,
+            nobody_picked,
             post_rows,
             by_hand,
             only_posting: matches!(

@@ -2161,7 +2161,7 @@ pub(crate) mod tests {
 
     /// Rosa, as Claude names and describes her in its own words, in the
     /// first and the last scene.
-    fn rosa_answer() -> String {
+    pub(crate) fn rosa_answer() -> String {
         serde_json::json!({
             "cast": [{"name": "Rosa", "description": "An old lady with a shawl"}],
             "scenes": [

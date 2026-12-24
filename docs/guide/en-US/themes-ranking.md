@@ -59,6 +59,7 @@ Priority weighs fit 40%, trend 35% and the room competition leaves 25%. Past per
 ## Approve, edit or discard
 
 - **Approve** starts a video project from the idea, under the channel. The idea stays in the list, marked approved.
+- **Approve and run ahead…** starts the same video and opens it with the [run ahead form](run-ahead.md#start) over it, to choose how far Bardo takes it by itself. Nothing runs until you press **Start** there. Closing the form keeps the video. To pick [who appears](scenes.md#who-appears) in it first, use **Approve**, pick under **Video started**, and then **Run ahead…** on the video. After this button, stop at Narration, pick on Scenes and run ahead again.
 - **Edit** changes the title or the angle. An edited idea loses its ranking, since the reasons were about the old text; use **Rank again**.
 - **Discard** takes the idea out of the list. The list counts how many were discarded.
 

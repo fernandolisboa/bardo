@@ -331,6 +331,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   upload is never sent again by itself. TikTok gets a draft to finish in
   its app. X stays with you, since it asks apps to show you each post
   first. The posts are listed as **Unseen** with their links.
+- **Approve a theme and run ahead** (#511): **Approve and run ahead…**,
+  beside **Approve** on Themes, starts the idea's video and opens it with
+  the run ahead form. Nothing runs until you press **Start**; closing
+  the form keeps the video.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or
