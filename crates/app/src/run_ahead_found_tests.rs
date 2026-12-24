@@ -5,7 +5,8 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use bardo_domain::{
-    BankCode, BankError, CandidateState, FOUND_APPROVED_MAX, Mark, MediaCandidate, ResearchDepth,
+    BankCode, BankError, CandidateState, FOUND_APPROVED_MAX, Mark, MediaCandidate, ProviderFailure,
+    ProviderFailureKind, ResearchDepth,
 };
 
 use super::tests::{halt, halted_at, of_run, order, priced, state, through_script, to_the_end};
@@ -131,6 +132,11 @@ fn steps(app: &Bardo, video: &VideoProject) -> Vec<RunStepKind> {
         .collect()
 }
 
+/// What its strip says of having used none.
+fn found_none(app: &Bardo, video: &VideoProject) -> Option<Text> {
+    app.run_ahead(video.id).unwrap().unwrap().found_none
+}
+
 #[test]
 fn it_searches_reviews_approves_what_passes_and_writes_the_script_after() {
     let (h, bank, app, video) = with_bank(BankCode::Commons);
@@ -149,6 +155,7 @@ fn it_searches_reviews_approves_what_passes_and_writes_the_script_after() {
     h.answer(SCRIPT.into());
     app.start_run_ahead(video.id, &with_found_media()).unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(found_none(&app, &video), None);
 
     assert_eq!(
         steps(&app, &video),
@@ -274,6 +281,7 @@ fn without_the_choice_nothing_is_searched_and_it_needs_a_research() {
     asked.choices.found_media = false;
     app.start_run_ahead(video.id, &asked).unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(found_none(&app, &video), None, "nobody asked for any");
     assert!(bank.searches().is_empty());
 
     let other = project(&app);
@@ -308,6 +316,7 @@ fn with_no_bank_on_it_goes_on_without_and_the_form_says_so() {
     h.answer(SCRIPT.into());
     app.start_run_ahead(video.id, &with_found_media()).unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(found_none(&app, &video), Some(Text::RunAheadFoundNoneAdded));
     assert!(bank.searches().is_empty());
 }
 
@@ -319,6 +328,7 @@ fn a_bank_that_does_not_answer_halts_nothing() {
     h.answer(SCRIPT.into());
     app.start_run_ahead(video.id, &with_found_media()).unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(found_none(&app, &video), Some(Text::RunAheadFoundNoneAdded));
     assert!(!kinds(&app).contains(&JobKind::MediaReview));
 }
 
@@ -338,6 +348,11 @@ fn the_review_is_held_to_the_cap_before_it_is_paid_for() {
     );
     assert!(!kinds(&app).contains(&JobKind::MediaReview));
     assert!(approved(&app, &video).is_empty());
+    assert_eq!(
+        found_none(&app, &video),
+        None,
+        "Continue may still use some"
+    );
 
     app.set_spend_cap(video.id, "20").unwrap();
     review_answer(&h, &[(80, &[])]);
@@ -391,6 +406,11 @@ fn a_file_that_does_not_come_halts_it_and_continue_goes_on_without_it() {
         RunHalt::at(HaltReason::JobFailed, RunStepKind::ApproveMedia)
     );
     assert!(app.run_halt_advice(&halted).contains("without that file"));
+    let view = app.run_ahead(video.id).unwrap().unwrap();
+    assert_eq!(
+        app.run_halt_title(&halted, view.job.as_deref()),
+        "“Moon 1” could not be downloaded"
+    );
     for job in of_run(&app) {
         crate::scenes::tests::wait_done(&app, job.id());
     }
@@ -534,5 +554,48 @@ fn the_estimate_holds_the_whole_review_and_asks_for_its_key() {
     assert_eq!(
         halt.halt,
         Some(RunHalt::at(HaltReason::SpendCap, RunStepKind::ReviewMedia))
+    );
+}
+
+#[test]
+fn it_says_when_nothing_it_found_passed() {
+    let (h, bank, app, video) = with_bank(BankCode::Commons);
+    research_answers(&h);
+    finds(&h, &bank, &["cc-by-4.0"; 2]);
+    review_answer(&h, &[(69, &[]), (95, &["person"])]);
+    h.answer(SCRIPT.into());
+    app.start_run_ahead(video.id, &with_found_media()).unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert!(approved(&app, &video).is_empty());
+    assert_eq!(
+        found_none(&app, &video),
+        Some(Text::RunAheadFoundNonePassed)
+    );
+}
+
+#[test]
+fn it_says_it_used_none_when_the_script_halts_it() {
+    let (h, bank, app, video) = with_bank(BankCode::Commons);
+    research_answers(&h);
+    finds(&h, &bank, &["cc-by-4.0"]);
+    h.answer("not json".into());
+    app.start_run_ahead(video.id, &with_found_media()).unwrap();
+    assert_eq!(
+        to_the_end(&app, video.id),
+        halted_at(HaltReason::JobFailed, RunStepKind::ReviewMedia)
+    );
+    assert_eq!(found_none(&app, &video), None, "it is not past them");
+    *h.text.failure.lock().unwrap() = Some(ProviderFailure::new(
+        ProviderFailureKind::Rejected,
+        "the request was refused",
+    ));
+    app.continue_run_ahead(video.id).unwrap();
+    assert_eq!(
+        halt(to_the_end(&app, video.id)).at,
+        Some(RunStepKind::WriteScript)
+    );
+    assert_eq!(
+        found_none(&app, &video),
+        Some(Text::RunAheadFoundNonePassed)
     );
 }

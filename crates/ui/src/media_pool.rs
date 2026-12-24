@@ -107,6 +107,8 @@ pub struct MediaPoolPanel {
     _preview_task: Option<Task<()>>,
     /// What a run ahead approved and nobody looked at.
     unseen: UnseenList,
+    /// The card the unseen list led to.
+    picked: Option<kit::Picked<CandidateId>>,
     /// Missing thumbnails being fetched, and what stops it.
     fetching: Option<(Task<()>, Arc<AtomicBool>)>,
     /// Thumbnails were fetched again since the pool last changed.
@@ -163,6 +165,7 @@ impl MediaPoolPanel {
             preview: None,
             _preview_task: None,
             unseen: UnseenList::default(),
+            picked: None,
             fetching: None,
             fetched: false,
             revision: 0,
@@ -199,6 +202,12 @@ impl MediaPoolPanel {
             }
         }
         self.reload(cx);
+    }
+
+    /// Draws one card as chosen and scrolls to it; `None`: no longer.
+    pub fn pick(&mut self, picked: Option<kit::Picked<CandidateId>>, cx: &mut Context<Self>) {
+        self.picked = picked;
+        cx.notify();
     }
 
     fn reload(&mut self, cx: &mut Context<Self>) {
@@ -1232,6 +1241,11 @@ impl MediaPoolPanel {
             bardo.text(Text::LicenceName(candidate.licence)),
         );
         let unseen = self.unseen.is_unseen(UnseenThing::found(candidate.id));
+        let reveal = self
+            .picked
+            .as_ref()
+            .and_then(|picked| picked.reveal(&candidate.id));
+        let chosen = kit::RowLook::on_screen(reveal.is_some(), false, cx);
         // The bank's restrictions have a line of their own.
         let warnings: Vec<AnyElement> = candidate
             .warnings()
@@ -1243,24 +1257,31 @@ impl MediaPoolPanel {
             })
             .collect();
         v_flex()
+            .relative()
             .flex_1()
             .min_w_0()
             .gap_2()
             .p_2()
             .rounded_md()
             .border_1()
-            .border_color(theme.border)
+            .border_color(chosen.edge.unwrap_or(theme.border))
+            .when_some(chosen.ground, |card, ground| card.bg(ground))
             .child(picture)
             .child(
                 v_flex()
                     .gap(kit::scaled(2.))
-                    .child(div().text_body().font_semibold().min_w_0().child(
-                        if candidate.title.is_empty() {
-                            bardo.text(Text::PoolUntitled).into_owned()
-                        } else {
-                            candidate.title.clone()
-                        },
-                    ))
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                            .child(div().text_body().font_semibold().min_w_0().child(
+                                if candidate.title.is_empty() {
+                                    bardo.text(Text::PoolUntitled).into_owned()
+                                } else {
+                                    candidate.title.clone()
+                                },
+                            )),
+                    )
                     .when(!candidate.author.is_empty(), |column| {
                         column.child(Self::small(
                             bardo.text_with(Text::PoolBy, &[("author", &candidate.author)]),
@@ -1293,6 +1314,8 @@ impl MediaPoolPanel {
             // The foot sits at the card's bottom, whatever stands above.
             .child(div().flex_1())
             .child(actions)
+            // Over the card, so it lets every click through.
+            .children(reveal)
             .into_any_element()
     }
 

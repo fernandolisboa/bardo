@@ -14,7 +14,7 @@ use std::time::SystemTime;
 use bardo_domain::{
     CandidateId, CandidateState, Dossier, FOUND_APPROVED_MAX, FoundMediaFacts, HaltReason, Job,
     JobId, KeyOf, MediaCandidate, MediaPoolRepository, Provider, REVIEW_RUN_MAX, RepositoryError,
-    RunAhead, RunAheadRepository, RunStepKind, SeenHow, StepOutcome, Unseen, UnseenKind,
+    RunAhead, RunAheadRepository, RunState, RunStepKind, SeenHow, StepOutcome, Unseen, UnseenKind,
     UnseenThing, VideoProject, VideoProjectId, found_to_approve, may_approve_unseen, read_claim,
 };
 
@@ -22,14 +22,22 @@ use super::{Taken, UnseenItem, asked, checker_halt};
 use crate::costs::{BudgetConsent, PlannedCall};
 use crate::export::{LicenceClaim, licences_shown};
 use crate::jobs::running_ahead;
-use crate::media_pool::{candidate_of_download, search_added};
+use crate::media_pool::{download_of, search_added};
 use crate::media_review::ReviewBrief;
 use crate::publications::whole_millis;
-use crate::{Bardo, MediaPoolError, MediaReviewError, ReuseNotice, Text};
+use crate::{Bardo, MediaPoolError, MediaReviewError, ReuseNotice, Stage, Text};
+
+/// What a review before posting says of rendered files, over all of them.
+#[derive(Default)]
+pub(super) struct FilesSay {
+    pub reuse: Option<ReuseNotice>,
+    pub licences: Vec<String>,
+    pub licence_claims: Vec<String>,
+}
 
 /// The candidate the download `job` is for, where its step was not noted.
 pub(super) fn thing_of(job: &Job) -> Option<String> {
-    candidate_of_download(job).map(|candidate| candidate.to_string())
+    download_of(job).map(|(_, candidate)| candidate.to_string())
 }
 
 /// Gives a version what nobody looked at yet of the found media it carries:
@@ -149,6 +157,52 @@ impl Bardo {
                 .collect(),
             to_approve,
         })
+    }
+
+    /// Why a run ahead that was to use found media went on with none, once it
+    /// is past them; `None` while it may still approve some, or did.
+    pub(super) fn found_none(
+        &self,
+        run: &RunAhead,
+        jobs: &[Job],
+    ) -> Result<Option<Text>, RepositoryError> {
+        if !run.choices.found_media {
+            return Ok(None);
+        }
+        let taken: Vec<RunStepKind> = self
+            .runs_ahead
+            .run_steps(run.id)?
+            .iter()
+            .map(|step| step.kind)
+            .collect();
+        // They come last of what it does on the dossier.
+        let after = |step: RunStepKind| step.stage() != Stage::Dossier;
+        let past = match &run.state {
+            RunState::Reached => true,
+            RunState::Halted(halt) if halt.at.is_some_and(after) => true,
+            _ => taken.iter().copied().any(after),
+        };
+        if !past || taken.contains(&RunStepKind::ApproveMedia) {
+            return Ok(None);
+        }
+        // The review tells it added some, once the search's own record is gone.
+        let added = taken.contains(&RunStepKind::ReviewMedia)
+            || self
+                .own_jobs(run, jobs)?
+                .into_iter()
+                .any(|job| !search_added(job).is_empty());
+        Ok(Some(if added {
+            Text::RunAheadFoundNonePassed
+        } else {
+            Text::RunAheadFoundNoneAdded
+        }))
+    }
+
+    /// The title of the found media the download `job` is for.
+    pub(super) fn title_of_download(&self, job: &Job) -> Option<String> {
+        let (video, candidate) = download_of(job)?;
+        let candidate = self.pool_candidate(video, candidate).ok()?;
+        (!candidate.title.is_empty()).then_some(candidate.title)
     }
 
     /// The calls a review of what its search may add makes at most, for a
@@ -307,13 +361,14 @@ impl Bardo {
     }
 
     /// What a review before posting says of the rendered files among
-    /// `items`: how much of the cut someone else made, and what the
-    /// licences of what they show ask for.
+    /// `items`: how much of the cut someone else made, what the licences of
+    /// what they show ask for, and what a custom bank's description read them
+    /// as.
     pub(super) fn reuse_and_licences(
         &self,
         video: &VideoProject,
         items: &[UnseenItem],
-    ) -> Result<(Option<ReuseNotice>, Vec<String>), RepositoryError> {
+    ) -> Result<FilesSay, RepositoryError> {
         let mut shown: Vec<String> = self
             .renders
             .renders(video.id)?
@@ -334,13 +389,20 @@ impl Bardo {
                 self.text(Text::LicenceConditionText(condition))
                     .into_owned()
             })
-            .chain(claims.iter().map(|claim| self.licence_claim(claim)))
+            .collect();
+        let licence_claims = claims
+            .iter()
+            .map(|claim| self.licence_claim(claim))
             .collect();
         // A video without a cut has no file to look at either.
         let reuse = self
             .render_review(video.id)
             .ok()
             .and_then(|review| review.reuse);
-        Ok((reuse, licences))
+        Ok(FilesSay {
+            reuse,
+            licences,
+            licence_claims,
+        })
     }
 }

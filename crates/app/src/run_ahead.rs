@@ -266,6 +266,8 @@ pub struct RunView {
     pub cap: Option<Money>,
     /// The step that failed or was stopped, for what it says.
     pub job: Option<Box<Job>>,
+    /// It was to use found media and got past them with none: why.
+    pub found_none: Option<Text>,
 }
 
 /// A thing nobody looked at since a run ahead made or confirmed it.
@@ -311,9 +313,11 @@ pub struct UnseenList {
     /// How much of that cut someone else made; `None` without a rendered
     /// file among them.
     pub reuse: Option<ReuseNotice>,
-    /// What the licences of what the files show ask for, and what a custom
-    /// bank's description read each as.
+    /// What the licences of what the files show ask for, for the user to see
+    /// to: Bardo checks none of it.
     pub licences: Vec<String>,
+    /// What a custom bank's description read their licences as.
+    pub licence_claims: Vec<String>,
     /// Those files show a cut the user never opened in the editor.
     pub cut_unopened: bool,
     /// Those files show clips that are drafts.
@@ -2538,9 +2542,13 @@ impl Bardo {
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
-        let (reuse, licences) = match rendered {
+        let found::FilesSay {
+            reuse,
+            licences,
+            licence_claims,
+        } = match rendered {
             true => self.reuse_and_licences(&project, &items)?,
-            false => (None, Vec::new()),
+            false => Default::default(),
         };
         let entry_findings = match &dossier {
             Some(dossier) => self.open_entry_findings(dossier)?,
@@ -2550,6 +2558,7 @@ impl Bardo {
             cut_warnings,
             reuse,
             licences,
+            licence_claims,
             cut_unopened: rendered && !self.themes.was_cut_opened(video)?,
             shows_drafts: rendered && self.has_draft_clips(video)?,
             left_out: self.still_left_out(video)?,
@@ -2669,11 +2678,11 @@ impl Bardo {
                 .iter()
                 .filter_map(|step| step.job),
         );
-        // Of uploads that went together, the one that failed.
+        // Of uploads or downloads that went together, the one that failed.
         let latest = || jobs.iter().rev().filter(|job| own.contains(&job.id()));
         let latest = latest()
             .find(|job| job.state() == JobState::Failed)
-            .filter(|job| job.kind() == JobKind::Upload)
+            .filter(|job| matches!(job.kind(), JobKind::Upload | JobKind::MediaDownload))
             .or_else(|| latest().next());
         let job = match &run.state {
             RunState::Halted(halt) if halt.reason == HaltReason::JobFailed => {
@@ -2687,6 +2696,7 @@ impl Bardo {
             run_spent: self.spent_by(video, &own)?,
             cap: project.spend_cap.amount(self.video_format(&project)?),
             job,
+            found_none: self.found_none(&run, &jobs)?,
             run,
         }))
     }
@@ -2823,8 +2833,14 @@ impl Bardo {
         }
     }
 
-    /// The same with the network its post failed on, when `job` still tells.
+    /// The same with the network its post failed on, or the found file that did
+    /// not come, when `job` still tells.
     pub fn run_halt_title(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        if halt.reason == HaltReason::JobFailed
+            && let Some(title) = job.and_then(|job| self.title_of_download(job))
+        {
+            return self.text_with(Text::RunHaltDownloadFailed, &[("title", &title)]);
+        }
         match job.and_then(|job| self.network_of_post(job)) {
             Some(network) if halt.reason == HaltReason::JobFailed => self.text_with(
                 Text::RunHaltPostFailed,

@@ -17,9 +17,10 @@
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    ConfirmedAll, Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind,
-    EntryOrigin, EntryState, FindingWeight, Finish, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark,
-    Marks, Money, ResearchDepth, ResearchLimits, UnseenThing, VideoProjectId,
+    CandidateId, ConfirmedAll, Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError,
+    EntryKind, EntryOrigin, EntryState, FindingWeight, Finish, JobId, JobState,
+    MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth, ResearchLimits, UnseenThing,
+    VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierReview,
@@ -35,8 +36,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Anchor, AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task,
-    Window, div,
+    Anchor, AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::dossier_media::DossierMediaPanel;
@@ -156,6 +157,8 @@ pub struct DossierPanel {
     /// The marks *Start the dossier* starts with.
     start_marks: Marks,
     filter: Filter,
+    /// The entry the unseen list led to.
+    picked: Option<kit::Picked<DossierEntryId>>,
     form: Option<Form>,
     form_mark: Mark,
     form_kind: EntryKind,
@@ -258,6 +261,7 @@ impl DossierPanel {
             guided: None,
             start_marks: Marks::default(),
             filter: Filter::default(),
+            picked: None,
             form: None,
             form_mark: Mark::Fact,
             form_kind: EntryKind::Event,
@@ -314,6 +318,7 @@ impl DossierPanel {
                 DossierTab::Research
             };
             self.filter = Filter::default();
+            self.leave_picked(cx);
             self.notice = None;
             self.asking_delete = None;
             self.asking_confirm_all = false;
@@ -722,10 +727,37 @@ impl DossierPanel {
         out
     }
 
-    /// *Open*, on found media nobody looked at: the tab it is in.
-    pub fn show_found(&mut self, cx: &mut Context<Self>) {
-        self.tab = DossierTab::Media;
+    /// *Open*, on an entry nobody looked at: its row, whatever the filters
+    /// hid. `scroll` is the page's.
+    pub fn show_entry(
+        &mut self,
+        entry: DossierEntryId,
+        scroll: ScrollHandle,
+        cx: &mut Context<Self>,
+    ) {
+        self.leave_picked(cx);
+        self.tab = DossierTab::Entries;
+        self.filter = Filter::default();
+        self.picked = Some(kit::Picked::new(entry, scroll));
         cx.notify();
+    }
+
+    /// The same on found media: its card on the Media tab.
+    pub fn show_found(&mut self, found: CandidateId, scroll: ScrollHandle, cx: &mut Context<Self>) {
+        self.leave_picked(cx);
+        self.tab = DossierTab::Media;
+        let pool = self.media.read(cx).pool().clone();
+        pool.update(cx, |pool, cx| {
+            pool.pick(Some(kit::Picked::new(found, scroll)), cx)
+        });
+        cx.notify();
+    }
+
+    /// What *Open* led to is no longer drawn as chosen.
+    fn leave_picked(&mut self, cx: &mut Context<Self>) {
+        self.picked = None;
+        let pool = self.media.read(cx).pool().clone();
+        pool.update(cx, |pool, cx| pool.pick(None, cx));
     }
 
     /// A tour step or a pointer that lights a control of the Media tab
@@ -2004,6 +2036,8 @@ impl DossierPanel {
         };
         let in_world = view.in_world.contains(&id);
         let offered = view.entry_actions(entry);
+        let reveal = self.picked.as_ref().and_then(|picked| picked.reveal(&id));
+        let chosen = kit::RowLook::on_screen(reveal.is_some(), false, cx);
         let faint = |text: SharedString| {
             div()
                 .text_caption()
@@ -2029,6 +2063,7 @@ impl DossierPanel {
             .gap_x_2()
             .gap_y_1()
             .items_center()
+            .children(chosen.marked.then(|| kit::chosen_mark(cx)))
             .child(faint(SharedString::from(heading)).font_semibold())
             .child(kit::chip(
                 state_tone,
@@ -2222,12 +2257,22 @@ impl DossierPanel {
             .children(actions);
         // The notes run under the row's button too: words need the width.
         v_flex()
+            .relative()
             .gap_1()
             .py_2()
             .border_t_1()
             .border_color(theme.border)
+            .when_some(chosen.ground, |entry, ground| {
+                entry
+                    .px_2()
+                    .border_1()
+                    .border_color(chosen.edge.unwrap_or(theme.border))
+                    .rounded_md()
+                    .bg(ground)
+            })
             .child(row)
             .children(notes.into_iter().flatten())
+            .children(reveal)
             .into_any_element()
     }
 
@@ -2963,6 +3008,7 @@ impl Render for DossierPanel {
                         2 => DossierTab::Media,
                         _ => DossierTab::Research,
                     };
+                    this.leave_picked(cx);
                     cx.notify();
                 }),
                 cx,

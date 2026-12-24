@@ -6,8 +6,9 @@
 mod posting;
 
 use bardo_app::bardo_domain::{
-    GenerationId, HaltReason, Mark, Marks, Network, POSTING_STATEMENT, RISK_STATEMENT, RenderId,
-    ResearchDepth, RunAheadChoices, RunState, UnseenKind, UnseenThing, VideoProjectId,
+    CandidateId, DossierEntryId, GenerationId, HaltReason, Mark, Marks, Network, POSTING_STATEMENT,
+    RISK_STATEMENT, RenderId, ResearchDepth, RunAheadChoices, RunState, UnseenKind, UnseenThing,
+    VideoProjectId,
 };
 use bardo_app::{
     Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
@@ -49,8 +50,10 @@ pub enum UnseenPick {
     File(RenderId),
     /// The network this post is for.
     Post(Network),
-    /// The Media tab of the dossier.
-    Found,
+    /// An entry of the dossier, on its own tab.
+    Entry(DossierEntryId),
+    /// Found media, on the dossier's Media tab.
+    Found(CandidateId),
 }
 
 impl UnseenPick {
@@ -59,7 +62,8 @@ impl UnseenPick {
             UnseenKind::Render => Some(Self::File(item.thing.id.into())),
             UnseenKind::PostText(network) => Some(Self::Post(network)),
             UnseenKind::Post => item.network.map(Self::Post),
-            UnseenKind::FoundMedia => Some(Self::Found),
+            UnseenKind::DossierEntry => Some(Self::Entry(item.thing.id.into())),
+            UnseenKind::FoundMedia => Some(Self::Found(item.thing.id.into())),
             _ => item.scene.map(Self::Scene),
         }
     }
@@ -665,10 +669,12 @@ impl RunAheadPanel {
                             .child(SharedString::from(spend)),
                     ),
             )
-            // The networks it left without a file and the accounts it
-            // left without a post, under how it ended.
+            // The found media it did without, the networks it left without
+            // a file and the accounts it left without a post, under how it
+            // goes or ended.
             .children(
                 std::iter::once(detail)
+                    .chain(view.found_none.map(|why| bardo.text(why).into_owned()))
                     .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
                     .chain(bardo.run_left_out(&view.run))
                     .chain(bardo.run_posts_left_out(&view.run))
@@ -1381,13 +1387,36 @@ impl RunAheadPanel {
                     .into_any_element()
             })
             .chain(reuse_notice(bardo, self.unseen.reuse.as_ref(), cx))
-            // What the licences ask for is no warning: it is there to read.
-            .chain(self.unseen.licences.iter().map(|line| {
-                kit::notice(Tone::Info, SharedString::from(line.clone()), cx)
-                    .text_caption()
-                    .into_any_element()
-            }))
+            .chain(self.render_licences(cx))
             .collect()
+    }
+
+    /// What the licences ask for is no warning: it is there to read, and the
+    /// user's to see to. What a custom bank's description read them as is no
+    /// condition, and stands apart under its own title.
+    fn render_licences(&self, cx: &App) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        [
+            (Text::UnseenLicences, &self.unseen.licences),
+            (Text::CreditsClaimsTitle, &self.unseen.licence_claims),
+        ]
+        .into_iter()
+        .filter(|(_, lines)| !lines.is_empty())
+        .map(|(title, lines)| {
+            v_flex()
+                .gap_1()
+                .child(kit::notice(Tone::Info, tr(bardo, title), cx).text_caption())
+                .children(lines.iter().map(|line| {
+                    // Under the notice's words, not its icon.
+                    div()
+                        .pl_5()
+                        .text_caption()
+                        .text_color(look(cx).tokens.text2)
+                        .child(SharedString::from(format!("• {line}")))
+                }))
+                .into_any_element()
+        })
+        .collect()
     }
 
     fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {

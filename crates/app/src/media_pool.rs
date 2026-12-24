@@ -493,14 +493,15 @@ pub(crate) fn search_added(job: &Job) -> Vec<CandidateId> {
         .collect()
 }
 
-/// The candidate whose file the download `job` asks for.
-pub(crate) fn candidate_of_download(job: &Job) -> Option<CandidateId> {
+/// The candidate whose file the download `job` asks for, and its video.
+pub(crate) fn download_of(job: &Job) -> Option<(VideoProjectId, CandidateId)> {
     if job.kind() != JobKind::MediaDownload {
         return None;
     }
     let payload: DownloadPayload = serde_json::from_str(job.payload()).ok()?;
+    let video = uuid::Uuid::parse_str(&payload.project).ok()?;
     let candidate = uuid::Uuid::parse_str(&payload.candidate).ok()?;
-    Some(candidate.into())
+    Some((video.into(), candidate.into()))
 }
 
 /// A download's payload.

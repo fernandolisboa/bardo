@@ -403,7 +403,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q512.02"
-text = "With the stand-in banks and review, a run ahead through Script with **Use found media**: Jobs shows, marked **Run ahead**, one media search, one media review and one download for each approved candidate, all before the script. Among candidates with a warning, a bank's restriction, a ShareAlike license while those are off, a fit of 69 and a fit of 70, only the last is approved; a candidate that was waiting before the run is neither read nor approved."
+text = "With the stand-in banks and review, a run ahead through Script with **Use found media**: Jobs shows, marked **Run ahead**, one media search, one media review and one download for each approved candidate, all before the script. Among candidates with a warning, a bank's restriction, a ShareAlike license while those are off, a fit of 69 and a fit of 70, only the last is approved; a candidate that was waiting before the run is neither read nor approved. A run whose review passes none, and one whose search adds none, reach Script and say under the stages that no found media was used, and why."
 place = "Videos, Jobs, Dossier"
 route = "journey"
 ticket = 535
@@ -411,7 +411,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q512.03"
-text = "After Q512.02 the unseen list shows each approved candidate under Dossier with its picture, title, author and license; a click opens the Media tab, where its card says **Unseen**, and **Mark seen**, or editing its look, takes it off. A download made to fail halts the run with what to do, and **Continue** goes on to the script without that file."
+text = "After Q512.02 the unseen list shows each approved candidate under Dossier with its picture, title, author and license; a click opens the Media tab with that card in view and drawn as chosen, also far down a long list at 640 x 600, where it says **Unseen**, and **Mark seen**, or editing its look, takes it off. With entries unseen too, **Open** on Dossier goes to the first item of the list: Entries for an entry, Media for a found media. A download made to fail halts the run with the file's title and what to do, and **Continue** goes on to the script without that file."
 place = "Videos, Dossier"
 route = "journey"
 ticket = 535
