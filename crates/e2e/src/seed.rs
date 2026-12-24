@@ -755,6 +755,70 @@ fn dossier(
     Ok(())
 }
 
+/// What the AI check of the scene plan said (#793): a note on the first
+/// scene's prompt, one that holds the second against it, and nothing on the
+/// others'.
+fn plan_notes(
+    db: &Database,
+    project: &VideoProject,
+    plan: &ScenePlan,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let note = |scene, other, kind, weight, what: &str, why: &str, mend: &str| SceneFinding {
+        scene,
+        other,
+        finding: Finding {
+            place: other,
+            kind: Some(kind),
+            weight,
+            what: what.into(),
+            why: why.into(),
+            mend: mend.into(),
+            heard: None,
+            dismissed: false,
+        },
+    };
+    let found = [
+        note(
+            0,
+            None,
+            FindingKind::HardToDraw,
+            FindingWeight::Minor,
+            "\u{201c}1977\u{201d} at the end of the prompt may be drawn as text.",
+            "Drawn letters often come out wrong.",
+            "Leave the year out: the narration says it.",
+        ),
+        note(
+            1,
+            Some(0),
+            FindingKind::LooksAlike,
+            FindingWeight::Serious,
+            "A second wide view of the whole probe, right after the first.",
+            "Two like pictures in a row read as a cut that did nothing.",
+            "Come closer: Mars small behind its antenna.",
+        ),
+    ];
+    let read: Vec<ReadScene> = (0..plan.scenes().len())
+        .filter_map(|index| plan.read_scene(index))
+        .collect();
+    let reviews = plan_reviews(
+        &found,
+        &read,
+        &[],
+        plan.id,
+        &ContentReview {
+            thing: ReviewedThing::scene(project.id, plan.id, 0),
+            subject: String::new(),
+            findings: Vec::new(),
+            reviewed_at: at,
+            model: "claude-fixture".into(),
+            job: None,
+        },
+    );
+    ContentReviewRepository::save_reviews(db, &reviews)?;
+    Ok(())
+}
+
 /// What the AI check of the pictures said (#791): notes on the fourth
 /// scene's picture and on the new one the third waits with, nothing on the
 /// second's, and the rest not read yet.
@@ -1883,6 +1947,7 @@ fn render_ready(
         });
     }
     db.save_scene_plan(&plan)?;
+    plan_notes(db, &project, &plan, now)?;
     picture_notes(db, &project, &plan, now)?;
     clip_notes(db, &project, &plan, now)?;
 

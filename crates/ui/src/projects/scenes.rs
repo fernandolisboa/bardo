@@ -268,7 +268,7 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn edit_scene(
+    pub(super) fn edit_scene(
         &mut self,
         index: usize,
         field: ScenePromptField,
@@ -407,13 +407,13 @@ impl ProjectsScreen {
         if stage == Stage::Scenes {
             parts
                 .notices
-                .extend(self.render_made_check(Made::Pictures, cx));
+                .extend(self.render_made_checks(&[Made::Plan, Made::Pictures], cx));
             parts.scroll = Some(self.made_review.over.clone());
         }
         if stage == Stage::Clips {
             parts
                 .notices
-                .extend(self.render_made_check(Made::Clips, cx));
+                .extend(self.render_made_checks(&[Made::Clips], cx));
             parts.scroll = Some(self.made_review.over.clone());
         }
         // Who appears is picked before the plan: one line until it is
@@ -460,6 +460,23 @@ impl ProjectsScreen {
         (0..states.len())
             .filter(|index| !self.pending_only || states[*index].is_pending())
             .collect()
+    }
+
+    /// Shows scene `index` in the inspector, on screen in the list even when
+    /// it has nothing left to do.
+    pub(super) fn pick_scene(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.selected_scene = Some(index);
+        self.follow_scene_chat(index, cx);
+        // From its number on, wherever the last scene was left.
+        self.inspector_scroll.set_offset(Default::default());
+        let shown = self.scenes.as_ref().map(|view| {
+            let states = scene_states(view, Stage::Scenes);
+            self.shown_scenes(&states)
+        });
+        if let Some(row) = shown.and_then(|shown| shown.iter().position(|shown| *shown == index)) {
+            self.scene_scroll.scroll_to_item(row);
+        }
+        cx.notify();
     }
 
     /// ↑/↓ over the scenes: the inspector follows the selection.
@@ -706,10 +723,13 @@ impl ProjectsScreen {
             .unwrap_or_default();
         // A clip starts from its picture: the ones with a serious note open
         // are named where animating them is priced (#791).
-        if stage == Stage::Clips
-            && !tools.actions.is_empty()
-            && let Some(said) = self.serious_before_clips(cx)
-        {
+        // And before that, a picture is drawn from its prompt (#793).
+        let serious = match stage {
+            Stage::Clips if !tools.actions.is_empty() => self.serious_before_clips(cx),
+            Stage::Scenes if !view.is_busy() => self.serious_before_drawing(cx),
+            _ => None,
+        };
+        if let Some(said) = serious {
             under.push(
                 // It wraps: with many scenes, every number has to show.
                 kit::notice(Tone::Warning, said, cx)
@@ -792,10 +812,14 @@ impl ProjectsScreen {
             None
         }
         .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
-        let checked = view.reviews.follows && !plans_first;
+        let (checked, included) = if plans_first {
+            (view.plan_reviews.follows, Text::PlanReviewIncluded)
+        } else {
+            (view.reviews.follows, Text::PictureReviewIncluded)
+        };
         let cost = estimate
             .as_ref()
-            .map(|line| cost_with(bardo, line, checked, Text::PictureReviewIncluded));
+            .map(|line| cost_with(bardo, line, checked, included));
         let plan_action = can_plan.then(|| {
             Action::on(
                 "plan-scenes",
@@ -1583,8 +1607,11 @@ impl ProjectsScreen {
                 // A scene with nothing left to do may still show an older
                 // face, or be found media shown as it is (#444): said as
                 // its state.
-                let noted = view.reviews.to_look_at(index);
-                let serious = view.reviews.serious_to_look_at(index);
+                // What is said of the prompt and of the picture drawn from
+                // it is one count.
+                let noted = view.reviews.to_look_at(index) + view.plan_reviews.to_look_at(index);
+                let serious = view.reviews.serious_to_look_at(index)
+                    + view.plan_reviews.serious_to_look_at(index);
                 let clip_noted = view.clip_reviews.to_look_at(index);
                 let clip_serious = view.clip_reviews.serious_to_look_at(index);
                 // On its own stage each says how many.
@@ -2215,8 +2242,11 @@ impl ProjectsScreen {
             .chain(Some(media))
             .chain(self.made_note_sections(Made::Pictures, index, cx))
             .collect();
-        let rest = Some(prompt)
+        // What the check says of the prompt stands right over it.
+        let rest = self
+            .made_note_sections(Made::Plan, index, cx)
             .into_iter()
+            .chain(Some(prompt))
             .chain(kind.map(|kind| InspectorSection::of([kind]).ruled()))
             .chain(found.map(|found| InspectorSection::of([found]).ruled()))
             .chain(place)
@@ -3665,7 +3695,14 @@ impl ProjectsScreen {
         let real_person = self.real_person_note(&typed, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
+        // A note's *Edit prompt* opens it under the notes: it shows itself,
+        // in the scroll of the view it stands in.
+        let scroll = match crate::layout::scenes_form(cx) {
+            ScenesForm::Reading => &self.scene_scroll,
+            ScenesForm::Table | ScenesForm::Gallery => &self.inspector_scroll,
+        };
         v_flex()
+            .relative()
             .gap_1()
             .child(kit::text_area(&self.scene_editor))
             .children(real_person)
@@ -3707,6 +3744,10 @@ impl ProjectsScreen {
                         )),
                     ),
             )
+            .child(kit::reveal_once(
+                Rc::clone(&self.made_review.reveal),
+                Some(scroll),
+            ))
             .into_any_element()
     }
 

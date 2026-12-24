@@ -167,6 +167,7 @@ mod scene;
 mod scene_chat;
 mod scene_guide;
 mod scene_kind;
+mod scene_plan_review;
 mod scene_plan_size;
 mod schedule;
 mod script;
@@ -721,6 +722,9 @@ pub use scene_guide::{
 };
 pub use scene_kind::{
     ComposedClip, ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
+};
+pub use scene_plan_review::{
+    ReadScene, SceneFinding, StandingReview, plan_review_schema, plan_reviews, read_plan_review,
 };
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{

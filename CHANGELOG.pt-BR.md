@@ -492,6 +492,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   no orçamento não começa, e diz por quê.
 - A política de privacidade diz o que a revisão do roteiro envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#790).
+- **O plano de cenas pode ser revisado antes de você pagar pelas imagens**
+  (#793): **Revisão do plano de cenas**, acima das cenas, faz o modelo da
+  sua revisão por IA ler cada prompt de imagem ao lado do que a cena diz, e
+  procurar prompt que mostra outra coisa, duas cenas seguidas que ficariam
+  iguais, pessoa ou lugar descrito de dois jeitos, texto ou outra coisa que
+  os modelos de imagem fazem mal, e uma mesma imagem por tempo demais. As
+  notas ficam acima do prompt, e **Editar prompt** o abre; nada é
+  reescrito.
+- **Só as cenas que você muda são lidas de novo** (#793): editar uma cena
+  apaga as notas dela e de nenhuma outra, e uma revisão que parou continua
+  com o que falta. **Pedir revisão da IA para cada plano de cenas novo**
+  roda sozinha depois do planejamento, com o preço no que você vê antes de
+  começar. Desligada até você ligar.
+- A política de privacidade diz o que a revisão do plano de cenas envia,
+  então o Bardo pede que você a aceite de novo antes de usar o YouTube
+  (#793).
 - **As imagens desenhadas podem ser revisadas por IA** (#791): **Revisão
   das imagens**, acima das cenas, faz o modelo da sua revisão por IA olhar
   cada imagem ao lado do que a cena diz, do prompt e dos retratos usados

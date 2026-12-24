@@ -1,6 +1,6 @@
 # AI reviews
 
-What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #792 the clips, #794 the dossier, #795 the narration and #796 the post texts. #793 adds the scene plan.
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #792 the clips, #794 the dossier, #795 the narration, #796 the post texts and #793 the scene plan.
 
 On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
 
@@ -16,7 +16,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 **On request**, always, from a button with its price and who will do it.
 
-**By itself**, where its switch is on. The switch is on the channel (or on what a loose video holds), and a video may answer for itself. All start off. All seven are stored, and the screen shows those this version does (`ReviewKind::BUILT`).
+**By itself**, where its switch is on. The switch is on the channel (or on what a loose video holds), and a video may answer for itself. All start off. The screen shows those this version does (`ReviewKind::BUILT`): all seven.
 
 - The review's price joins the estimate, the cap and the budgets of the work it follows. It does not join while the checker could not do it, and that never holds the work.
 - Starting the work notes a **due review**, with whether the user confirmed an estimate past a limit. Once the work's job is done, the review starts: `Bardo::start_due_reviews`, called when Bardo opens and whenever a job moves.
@@ -31,13 +31,13 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The clips' (`ReviewPayload.clips`) does the same. The narration's keeps each part it hears in the heard file instead. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's and the scene plan's hold them all in the payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The clips' (`ReviewPayload.clips`) does the same. The narration's keeps each part it hears in the heard file instead. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
 
 ## What is kept
 
 | Where | What |
 | --- | --- |
-| `content_review` | One row for each thing reviewed: video, kind, the thing's name within the kind, subject, findings, when, model, job. The seven kinds share it, so a new one needs no migration. |
+| `content_review` | One row for each thing reviewed: video, kind, the thing's name within the kind, subject, findings, when, model, job. The kinds share it, so a new one needs no migration. |
 | `content_review_due` | The reviews noted to follow a job, and why one was held |
 | `<audio>.heard.json`, beside a narration's audio | The words heard in it, part by part, with where each part ends and the model that heard it |
 | `channel.reviews`, `video_settings.reviews` | The switches, by their codes |
@@ -66,6 +66,41 @@ It reads the script as numbered sentences, with the video's title, angle, target
 | Gemini 4 Neon | US$ 0.06 |
 | Claude Opus 5.6 | US$ 0.07 |
 | GPT-6.3 Astra | US$ 0.15 |
+
+## The scene plan
+
+It reads the image prompts of a plan before they are drawn, each beside what is said while its picture is on screen and for how long, with its place, who and what comes back in it, its camera and whether it continues the shot before. With them go the video's title and angle, the line of its style, the descriptions of the cast and of the places, and up to 80 names the dossier confirmed. The kinds: not the scene, looks alike, two ways, hard to draw, long still. The notes are in the language of the interface.
+
+**Which scenes.** Those a model draws, an ad's product in use among them (nothing is said of how its prompt describes the product, ADR-0042). Composed scenes, found media, product photos and the end card have no prompt to judge: they go along only beside their neighbours.
+
+**The thing is the scene in its plan**: the plan's id and the scene's place, for scenes are never split nor put in another order. Its subject is a line of all that was read of it: the narration, the prompt, the camera, the place and the cast with their descriptions. So
+
+- an edited scene loses its notes, and no other scene loses its own;
+- a description of the cast or of a place, changed, clears the notes of the scenes that show it;
+- a scene whose time alone moved keeps its notes;
+- a new plan has another id and starts with none.
+
+There is no *out of date* here, as with the dossier: a note on words that are gone helps nobody. A finding that compares two scenes is kept once, on the scene that was read, with the other scene's line in the subject: it lapses when either changes, and links to the other.
+
+**Batches.** A plan is made in one answer, so the review does not follow parts of it: up to 40 scenes go in a request, each kept before the next is sent. The scene before and the one after a batch go beside it, unless a later request reads them, so two scenes in a row are compared once. Beyond that, a request knows the rest of the plan only by the cast and the places: a thing described two ways in scenes far apart, that is neither, is not seen. An answer that cannot be read, or is refused, fails the job after the other requests went.
+
+Asked for, it reads the scenes not read as they are now and, once all were, all of them again.
+
+**Before the drawing.** *Edit prompt* on a note opens the scene's prompt field, in view and with the cursor in it; nothing is rewritten. The scenes to draw whose prompt has a serious finding open are named under the estimate of the drawing, as before animating, and nothing is held back. The estimate of *Generate images* is what it was: the check's price is its own, or the plan's when it follows it. Once every scene is drawn a plan never read is no longer offered, since the notes would come after what they save.
+
+**One picture for long.** The pacing check (#475) will find long stretches by a local rule. Where both see the same one, only the local one shows; until it is built, the review's *long still* stands alone.
+
+**By itself** it follows the planning of the scenes. Its price joins the estimate of *Plan scenes*, the budget and the cap, and a run ahead's. In a run ahead the pictures are drawn without waiting for it, and its open notes are listed under Scenes while the plan is unseen.
+
+**Cost.** Forty scenes, guessed at 8,500 tokens in and 3,000 out until past reviews say better. By the providers' pages of 2026-12-24:
+
+| Model | Forty scenes |
+| --- | ---: |
+| Gemini Helium | US$ 0.04 |
+| GPT-6.2 Sol | US$ 0.05 |
+| Gemini 4 Neon | US$ 0.07 |
+| Claude Opus 5.6 | US$ 0.09 |
+| GPT-6.3 Astra | US$ 0.19 |
 
 ## The pictures
 
@@ -228,9 +263,9 @@ One card of notes under the thing (the script's, `script_review.rs`) fits what i
 
 The dossier's stand under each entry, in its row, where the decision is taken; a card over the list says what was read, what it costs and when it cannot be done, and a filter lists the entries with notes. On screen they are *AI notes*, for the *research notes* stand in the same card.
 
-One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' and the clips' are so (`made_review.rs`), with the note itself shared (`note_well` in `findings.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
+One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The three are so (`made_review.rs`), with the note itself shared (`note_well` in `findings.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name. The notes on a prompt stand right over it, and the row counts them with the picture's.
 
-A stage with a second check (the scene plan's on Scenes) gets no second card: one card over the list, *AI checks*, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
+A stage with a second check (the scene plan's on Scenes) gets no second card: one card over the list, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
 
 ## Adding a review
 
@@ -243,4 +278,4 @@ A stage with a second check (the scene plan's on Scenes) gets no second card: on
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q792.01` to `Q792.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q792.01` to `Q792.10`, `Q793.01` to `Q793.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.

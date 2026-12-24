@@ -46,13 +46,14 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found;
 - the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
+- the [scene plan check](ai-reviews.md#scene-plan), which reads the image prompts before they are drawn, likewise;
 - the [picture check](ai-reviews.md#pictures), which looks at the scenes' drawn pictures, when you ask or where you switch it on;
 - the [clip check](ai-reviews.md#clips), which looks at five frames of each clip, likewise;
 - the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the [post texts check](ai-reviews.md#post-texts), which reads titles, descriptions, tags, thumbnail and chapters, the same way;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 
-Scene plans and narration are not checked by AI.
+No text model reads the narration: the [narration check](ai-reviews.md#narration) is done by who does your **Transcription**.
 
 **Same as the writer**, the default, has the text model check its own work. Any other model of the list can check instead, and a model from another company may catch what the writer missed; it is never required. The menu shows what checking one script costs with each. A model whose provider's key is not saved is listed and can't be picked: it says which key to save.
 

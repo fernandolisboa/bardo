@@ -8,7 +8,7 @@ group: production
 
 O Bardo pode revisar o que foi feito para um vídeo e dizer o que deixaria aquilo melhor. É mais uma opinião: ela não muda nada, não trava nada e não começa nada pago. Você lê cada nota e decide.
 
-Hoje ela revisa seis coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes), os **clipes** delas, na etapa [Clipes](bardo:go/videos/clips), as **entradas que uma pesquisa escreveu** em um [dossiê](bardo:go/videos/dossier), e os **textos do post**, na etapa [Publicar](bardo:go/videos/publish), lidos pelo modelo da sua [revisão por IA](ai-providers.md#checks); e a **narração**, na etapa [Narração](bardo:go/videos/narration), comparada com o roteiro palavra por palavra. O que o roteiro afirma é conferido por outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
+Ela revisa sete coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), o **plano de cenas** e as **imagens** desenhadas a partir dele, na etapa [Cenas](bardo:go/videos/scenes), os **clipes** delas, na etapa [Clipes](bardo:go/videos/clips), as **entradas que uma pesquisa escreveu** em um [dossiê](bardo:go/videos/dossier), e os **textos do post**, na etapa [Publicar](bardo:go/videos/publish), lidos pelo modelo da sua [revisão por IA](ai-providers.md#checks); e a **narração**, na etapa [Narração](bardo:go/videos/narration), comparada com o roteiro palavra por palavra. O que o roteiro afirma é conferido por outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
 
 <a id="script"></a>
 ## A revisão do roteiro
@@ -29,6 +29,25 @@ Hoje ela revisa seis coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/s
 Uma [versão em outro idioma](script.md#versions) é lida ao lado do roteiro de onde foi adaptada, e o modelo procura também sentido perdido ou trocado, expressões traduzidas ao pé da letra, e unidades, datas ou nomes que ficaram como estavam.
 
 O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro como está salvo, então salve as edições antes. Ela roda como uma tarefa própria ([Tarefas](jobs.md)), uma por vez em cada vídeo: se falhar ou se você cancelar, o roteiro e a tarefa dele ficam como estavam.
+
+<a id="scene-plan"></a>
+## A revisão do plano de cenas
+
+**Pedir revisão da IA**, na linha **Revisão do plano de cenas** acima das cenas ([mostrar](bardo:show/videos/scenes#scene-plan-check)), lê os prompts de imagem antes de qualquer desenho, quando um erro custa uma frase e não uma imagem. Cada um vai com o que a cena diz e por quanto tempo, o lugar, quem aparece e como ela é filmada; junto vão o [estilo](scenes.md#style) do vídeo, as descrições das pessoas e dos lugares que voltam e os nomes que o seu [dossiê](dossier.md) confirmou. O modelo procura:
+
+- prompt que não mostra o que a cena diz;
+- duas cenas seguidas que ficariam iguais;
+- personagem, coisa ou lugar descrito de dois jeitos;
+- prompt que pede texto, ou algo que os modelos de imagem fazem mal;
+- uma mesma imagem por tempo demais enquanto a narração segue adiante.
+
+Ela lê palavras, não imagens: o que sai de um prompt bom ainda pode vir errado, e para isso existe a [revisão das imagens](#pictures). Cenas compostas e mídia encontrada não têm prompt para revisar.
+
+**As notas ficam com a cena**, logo acima do prompt de imagem; a linha e o cartão dela dizem quantas são e quantas são graves. Uma nota que compara duas cenas fica em uma delas e tem **Ver a cena N** para a outra. **Editar prompt** abre o prompt para você mudar: nada é reescrito por você.
+
+**Editar uma cena apaga as notas dela**, e as notas que comparavam outra cena com ela. Mudar a descrição de alguém ou de um lugar apaga as das cenas em que aparecem. As outras cenas mantêm as suas, e **Revisar o que falta** lê só os que você mudou. **Pedir outra revisão de todos**, quando todos já foram lidos, envia todos. Um plano novo começa sem notas.
+
+Um plano longo vai de 40 em 40 cenas, e cada resposta é guardada antes de pedir a próxima: uma revisão que para no meio continua com o que falta. O preço de **Gerar imagens** não muda; a revisão tem o dela. As cenas a desenhar cujo prompt tem uma nota grave aberta aparecem embaixo dele, e você pode desenhar mesmo assim. Quando toda cena já tem imagem, um plano que nunca foi revisado não recebe mais a oferta.
 
 <a id="pictures"></a>
 ## A revisão das imagens
@@ -79,7 +98,7 @@ O seu computador tira os quadros, sem custo, quando os clipes estão para ser en
 <a id="notes"></a>
 ## As notas
 
-Uma nota do roteiro cita a frase de que trata, e uma nota de imagem ou de clipe fica embaixo dele. Cada uma diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
+Uma nota do roteiro cita a frase de que trata, uma nota de prompt fica acima dele, e uma nota de imagem ou de clipe fica embaixo. Cada uma diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
 
 Com mais de cinco abertas, as notas leves ficam recolhidas em uma linha sob as graves; selecione a linha para ler.
 
@@ -156,11 +175,11 @@ Para um lote de cortes, um botão só revisa os textos de todos: veja [Agendar o
 <a id="by-itself"></a>
 ## Revisões que começam sozinhas
 
-Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo**, **Pedir revisão da IA para cada imagem nova** ou **Pedir revisão da IA para cada clipe novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, cada imagem, quando o desenho termina, e cada clipe, com as pontes, quando a tarefa dele termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve, **Comparar cada narração nova com o roteiro** quando uma narração é gerada, importada ou tirada de uma captura, e **Pedir revisão da IA para cada novo conjunto de textos do post** quando o Bardo escreve os metadados de um vídeo. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
+Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo**, **Pedir revisão da IA para cada plano de cenas novo**, **Pedir revisão da IA para cada imagem nova** ou **Pedir revisão da IA para cada clipe novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, cada plano de cenas, quando o planejamento termina, cada imagem, quando o desenho termina, e cada clipe, com as pontes, quando a tarefa dele termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve, **Comparar cada narração nova com o roteiro** quando uma narração é gerada, importada ou tirada de uma captura, e **Pedir revisão da IA para cada novo conjunto de textos do post** quando o Bardo escreve os metadados de um vídeo. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
 
-- O preço entra na estimativa do roteiro, das imagens, dos clipes, da pesquisa, da narração ou dos metadados, então você vê os dois antes de começar.
+- O preço entra na estimativa do roteiro, do plano de cenas, das imagens, dos clipes, da pesquisa, da narração ou dos metadados, então você vê os dois antes de começar.
 - Ela só começa quando esse trabalho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o lugar das notas diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.
-- Editar ou aceitar um roteiro, escolher entre duas imagens ou dois clipes, editar ou confirmar uma entrada, ou editar um post, uma miniatura ou um capítulo, não começa nada.
+- Editar ou aceitar um roteiro, editar uma cena, escolher entre duas imagens ou dois clipes, editar ou confirmar uma entrada, ou editar um post, uma miniatura ou um capítulo, não começa nada.
 - Um vídeo que o Bardo [adianta](run-ahead.md) também é revisado. Ele não espera pela revisão nem para nas notas: a lista do que você não viu diz quantas estão abertas.
 
 As opções vão com o canal no [arquivo de configurações](backup.md#settings-file), e as revisões de um vídeo com o backup e o pacote dele. Uma versão em outro idioma começa sem nenhuma.

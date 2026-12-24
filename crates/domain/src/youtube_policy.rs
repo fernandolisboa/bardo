@@ -127,7 +127,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 40: the policy says that dubbing a highlight sends its sound to
 /// ElevenLabs, and that translating its captions sends what is said to the
 /// provider that writes (#718).
-pub const PRIVACY_POLICY_VERSION: u32 = 40;
+/// Version 41: the policy says that the scene plan check sends the image
+/// prompts, with the narration, the characters and the names the dossier
+/// confirmed, to the provider of the AI checks (#793).
+pub const PRIVACY_POLICY_VERSION: u32 = 41;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
