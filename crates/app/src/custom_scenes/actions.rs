@@ -1,0 +1,780 @@
+//! What the user does with a custom scene, and what the Scenes stage knows
+//! of a video's.
+
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+use bardo_domain::{
+    ChangeNote, ChangeOf, CustomError, CustomScene, CustomState, Job, JobId, JobKind, Money,
+    NoSuchScene, Provider, RepositoryError, Scene, ScenePlan, SceneSubject, SubjectError,
+    TextProvider, ValueFlag, VideoProject, VideoProjectId, check_page_numbers,
+};
+
+use super::cost::{WritingCalls, writing_calls};
+use super::writing::{Order, SceneOrder, WritingPayload, orders_left};
+use super::{Wanted, scene_calls, to_film};
+use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::scenes::to_json;
+use crate::text_choice::{offered, writing_now};
+use crate::{Bardo, KeyState, SceneError};
+
+/// Why something of a custom scene was not done.
+#[derive(Debug, thiserror::Error)]
+pub enum CustomSceneError {
+    /// An ad has no custom scenes.
+    #[error("an ad has no custom scenes")]
+    InAnAd,
+    #[error(transparent)]
+    Subject(#[from] SubjectError),
+    /// There is nothing of that kind to do it with: no subject, no page,
+    /// no writing that stopped.
+    #[error("the scene has nothing to do it with")]
+    Nothing,
+    /// Its page was made by a newer Bardo.
+    #[error("the scene was made by a newer Bardo")]
+    Newer,
+    /// The model *Scene writing* names is no longer offered.
+    #[error("the model of {0} picked for scene writing is no longer offered")]
+    WriterGone(TextProvider),
+    #[error(transparent)]
+    Scene(#[from] SceneError),
+}
+
+impl From<RepositoryError> for CustomSceneError {
+    fn from(error: RepositoryError) -> Self {
+        Self::Scene(SceneError::Repository(error))
+    }
+}
+
+impl From<NoSuchScene> for CustomSceneError {
+    fn from(error: NoSuchScene) -> Self {
+        Self::Scene(SceneError::SceneNotFound(error))
+    }
+}
+
+impl From<CustomError> for CustomSceneError {
+    fn from(error: CustomError) -> Self {
+        match error {
+            CustomError::NoSuchScene(index) => NoSuchScene(index).into(),
+            CustomError::NoSubject => Self::Nothing,
+            CustomError::Newer => Self::Newer,
+        }
+    }
+}
+
+/// A writing the user asks for, of one scene.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CustomOrder {
+    /// *Write it*, or *Write from scratch*.
+    Write,
+    /// *Go on*, with what is left of the estimate.
+    GoOn,
+    /// *Ask for a change*.
+    Change { of: ChangeOf, note: String },
+}
+
+/// What a writing costs, as every place says it: *About US$ 0.32, at most
+/// US$ 0.50*.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WritingEstimate {
+    pub usual: Money,
+    /// The highest, by provider, with the budgets it would reach.
+    pub most: SpendEstimate,
+    /// How many of its scenes lost an answer, and may be charged twice for
+    /// it.
+    pub lost: usize,
+}
+
+/// Where one custom scene stands.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CustomSceneView {
+    pub state: CustomState,
+    /// Whether the job at work now writes it, or will.
+    pub being_written: bool,
+    /// The value check's flags on the numbers of its page in use, by their
+    /// place in it.
+    pub flags: Vec<(usize, ValueFlag)>,
+    /// What *Write it* or *Go on* costs, when one of them is there.
+    pub estimate: Option<WritingEstimate>,
+    /// Its page was laid out for another frame than the video's: its clip
+    /// plays whole, with bars.
+    pub other_frame: bool,
+    /// Its page names other typefaces than the video's graphics now.
+    pub other_faces: bool,
+    /// The texts of its page are in another language than the video's.
+    pub other_language: bool,
+}
+
+/// What the Scenes stage knows of its custom scenes.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CustomScenesView {
+    /// Each scene's, by its place in the plan; `None` for another kind.
+    pub scenes: Vec<Option<CustomSceneView>>,
+    /// The scenes *Write custom scenes (n)* writes: those *To write* and
+    /// those that stopped.
+    pub to_write: Vec<usize>,
+    /// What it costs, when there is one.
+    pub estimate: Option<WritingEstimate>,
+    /// The latest writing job of the video, and its latest filming job.
+    pub writing: Option<Job>,
+    pub filming: Option<Job>,
+}
+
+impl CustomScenesView {
+    /// How many numbers the value check flags, in every scene.
+    pub fn flagged(&self) -> usize {
+        self.scenes
+            .iter()
+            .flatten()
+            .map(|scene| scene.flags.len())
+            .sum()
+    }
+}
+
+/// How many scenes of `scenes` lost an answer.
+fn lost<'a>(scenes: impl IntoIterator<Item = &'a Scene>) -> usize {
+    scenes
+        .into_iter()
+        .filter_map(|scene| scene.custom_scene()?.writing())
+        .filter(|writing| writing.lost_an_answer())
+        .count()
+}
+
+impl Bardo {
+    /// Whether another model than the writer of scenes checks them, for
+    /// the video this thread works for.
+    pub(crate) fn scenes_checked_apart(&self) -> bool {
+        let _scenes = self.claude_route.choice.writing_scenes();
+        self.claude_route.choice.checks_apart()
+    }
+
+    fn writing_estimate(
+        &self,
+        project: VideoProjectId,
+        calls: &WritingCalls,
+        lost: usize,
+    ) -> Result<WritingEstimate, RepositoryError> {
+        Ok(WritingEstimate {
+            usual: self.cost_book.price(&calls.usual)?.0,
+            most: self.estimate_for(self.payer_of(project)?, &calls.most)?,
+            lost,
+        })
+    }
+
+    /// Whether *Scene writing* and who checks its frames can answer now
+    /// with the keys of `project`'s payer: said before anything is sent.
+    pub(crate) fn scene_writing_ready(
+        &self,
+        project: VideoProjectId,
+        calls: &[PlannedCall],
+    ) -> Result<(), CustomSceneError> {
+        let payer = self.payer_of(project)?;
+        let _scenes = self.claude_route.choice.writing_scenes();
+        if let Some(model) = writing_now()
+            && offered(&model).is_none()
+        {
+            return Err(CustomSceneError::WriterGone(model.provider()));
+        }
+        if self.key_state_for(payer, Provider::Claude) == KeyState::NotSet {
+            return Err(SceneError::MissingKey(self.claude_route.choice.text().provider()).into());
+        }
+        self.checks_ready(payer, calls)
+            .map_err(SceneError::from)
+            .map_err(Into::into)
+    }
+
+    /// What the Scenes stage knows of `plan`'s custom scenes.
+    pub(crate) fn custom_scenes_view(
+        &self,
+        video: &VideoProject,
+        plan: Option<&ScenePlan>,
+    ) -> Result<CustomScenesView, RepositoryError> {
+        let Some(plan) = plan.filter(|plan| plan.scenes().iter().any(|s| s.custom().is_some()))
+        else {
+            return Ok(CustomScenesView::default());
+        };
+        let _writing = self.writing_for(video.id);
+        let apart = self.scenes_checked_apart();
+        let facts = self.custom.facts_of(video.clone())?;
+        let aspect = self.video_format(video)?.aspect();
+        let narration = self.narrations.narration(video.id)?;
+        let dossier = match video.is_ad() {
+            true => None,
+            false => self.dossiers.dossier(video.id)?,
+        };
+        let job = |kind: JobKind| {
+            let of_video = |job: &&Job| {
+                job.kind() == kind
+                    && crate::video_models::video_of_payload(job.payload()) == Some(video.id)
+            };
+            let jobs = self.jobs();
+            jobs.iter()
+                .rev()
+                .filter(of_video)
+                .find(|job| job.state().is_active())
+                .or_else(|| jobs.iter().rev().find(of_video))
+                .cloned()
+        };
+        let writing = job(JobKind::SceneWriting);
+        let being_written: Vec<usize> = writing
+            .as_ref()
+            .filter(|job| self.at_work(job))
+            .and_then(|job| orders_left(job.payload(), job.checkpoint()))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|order| order.scene)
+            .collect();
+        let scenes = plan
+            .scenes()
+            .iter()
+            .enumerate()
+            .map(|(index, scene)| {
+                let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
+                let Some(state) = scene.custom_state(&wanted.wants()) else {
+                    return Ok(None);
+                };
+                let used = scene.custom_scene().and_then(CustomScene::in_use);
+                let flags = match (used, &dossier) {
+                    (Some(used), Some(dossier)) => {
+                        check_page_numbers(&used.numbers, dossier, facts.language)
+                    }
+                    _ => Vec::new(),
+                };
+                let estimate = scene_calls(scene, apart)
+                    .map(|calls| self.writing_estimate(video.id, &calls, lost([scene])))
+                    .transpose()?;
+                Ok(Some(CustomSceneView {
+                    state,
+                    being_written: being_written.contains(&index),
+                    flags,
+                    estimate,
+                    other_frame: used.is_some_and(|used| used.aspect() != aspect),
+                    other_faces: used.is_some_and(|used| used.type_pair() != facts.faces),
+                    other_language: used.is_some_and(|used| {
+                        used.language()
+                            .is_some_and(|language| language != facts.language)
+                    }),
+                }))
+            })
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let to_write = self.scenes_to_write(plan, true);
+        let estimate = match to_write.is_empty() {
+            true => None,
+            false => {
+                let of: Vec<&Scene> = to_write.iter().map(|&i| &plan.scenes()[i]).collect();
+                Some(self.writing_estimate(video.id, &calls_of(&of, apart), lost(of))?)
+            }
+        };
+        Ok(CustomScenesView {
+            scenes,
+            to_write,
+            estimate,
+            writing,
+            filming: job(JobKind::Filming),
+        })
+    }
+
+    /// The scenes of `plan` a page is written for next: those *To write*,
+    /// and with `stopped` those whose writing stopped.
+    pub(crate) fn scenes_to_write(&self, plan: &ScenePlan, stopped: bool) -> Vec<usize> {
+        plan.scenes()
+            .iter()
+            .enumerate()
+            .filter(|(_, scene)| {
+                scene.is_custom_scene()
+                    && scene.custom_scene().is_some_and(|custom| match custom.writing() {
+                        Some(_) => stopped,
+                        None => !custom.has_page(),
+                    })
+            })
+            .map(|(index, _)| index)
+            .collect()
+    }
+
+    /// The plan of `project`, while nothing else saves its scenes.
+    fn plan_to_change(&self, project: VideoProjectId) -> Result<ScenePlan, CustomSceneError> {
+        self.scenes_idle(project)?;
+        if self.clips_running(project) {
+            return Err(SceneError::Busy.into());
+        }
+        Ok(self.own_plan(project)?)
+    }
+
+    /// Makes scene `index` a custom scene that must show `subject`, free:
+    /// what it had stays on it. One that is custom already takes the new
+    /// subject for its next writing.
+    pub fn set_scene_custom(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        subject: &str,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        let subject = SceneSubject::new(subject)?;
+        self.make_custom(project, index, Some(&subject))
+    }
+
+    /// Turns scene `index` custom again, as it was left.
+    pub fn turn_custom(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.make_custom(project, index, None)
+    }
+
+    fn make_custom(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        subject: Option<&SceneSubject>,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        if self.scenes_project(project)?.is_ad() {
+            return Err(CustomSceneError::InAnAd);
+        }
+        let mut plan = self.plan_to_change(project)?;
+        if plan.set_scene_custom(index, subject, SystemTime::now())? {
+            self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
+            self.film_waiting_quietly(project);
+        }
+        Ok(plan)
+    }
+
+    /// Turns custom scene `index` back into what it was before. Its page,
+    /// clip and attempt stay on it, and it costs nothing.
+    pub fn leave_custom(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        let mut plan = self.plan_to_change(project)?;
+        if plan.leave_custom(index, SystemTime::now())? {
+            self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
+            self.compose_waiting_quietly(project);
+        }
+        Ok(plan)
+    }
+
+    /// Writes every custom scene of `project` *To write* and goes on with
+    /// every one that stopped, one after the other. Past the video's cap
+    /// or a budget, by the highest figure, it needs `consent`.
+    pub fn write_custom_scenes(
+        &self,
+        project: VideoProjectId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.own_plan(project)?;
+        let scenes = self.scenes_to_write(&plan, true);
+        self.queue_writing(&plan, orders_of(&plan, &scenes), consent)
+    }
+
+    /// [`Self::write_custom_scenes`] for the scenes *To write* alone: what
+    /// a run ahead writes, which never goes on with a stopped one.
+    pub(crate) fn write_new_custom_scenes(
+        &self,
+        project: VideoProjectId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.own_plan(project)?;
+        let scenes = self.scenes_to_write(&plan, false);
+        self.queue_writing(&plan, orders_of(&plan, &scenes), consent)
+    }
+
+    /// Does what the user asks of one scene.
+    pub fn write_custom_scene(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        order: CustomOrder,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.own_plan(project)?;
+        let order = checked(plan.scene(index)?, order)?;
+        self.queue_writing(
+            &plan,
+            vec![SceneOrder {
+                scene: index,
+                order,
+            }],
+            consent,
+        )
+    }
+
+    /// What `order` on scene `index` costs, before the user says so.
+    pub fn custom_order_estimate(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        order: &CustomOrder,
+    ) -> Result<WritingEstimate, CustomSceneError> {
+        let _writing = self.writing_for(project);
+        let plan = self.own_plan(project)?;
+        let scene = plan.scene(index)?;
+        let apart = self.scenes_checked_apart();
+        let writing = match order {
+            CustomOrder::GoOn => scene.custom_scene().and_then(CustomScene::writing),
+            CustomOrder::Write | CustomOrder::Change { .. } => None,
+        };
+        let changes = match writing {
+            Some(writing) => writing.change().is_some(),
+            None => matches!(order, CustomOrder::Change { .. }),
+        };
+        let lost = usize::from(writing.is_some_and(|writing| writing.lost_an_answer()));
+        Ok(self.writing_estimate(project, &writing_calls(writing, changes, apart), lost)?)
+    }
+
+    fn queue_writing(
+        &self,
+        plan: &ScenePlan,
+        orders: Vec<SceneOrder>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let project = plan.project;
+        let _writing = self.writing_for(project);
+        let video = self.scenes_project(project)?;
+        if video.is_ad() {
+            return Err(CustomSceneError::InAnAd);
+        }
+        if orders.is_empty() {
+            return Err(CustomSceneError::Nothing);
+        }
+        self.scenes_idle(project)?;
+        if self.clips_running(project) {
+            return Err(SceneError::Busy.into());
+        }
+        self.scenes_current(plan)?;
+        let calls = self.order_calls(plan, &orders);
+        self.scene_writing_ready(project, &calls)?;
+        self.check_video_budget(project, &calls, consent)?
+            .map_err(SceneError::OverBudget)?;
+        let payload = WritingPayload {
+            project: project.to_string(),
+            plan: plan.id.to_string(),
+            aspect: self.video_format(&video)?.aspect().code().to_owned(),
+            orders,
+            consented: consent == BudgetConsent::Confirmed,
+        };
+        let job = Job::new(self.profile.id, JobKind::SceneWriting, to_json(&payload));
+        Ok(self.jobs.enqueue(job)?)
+    }
+
+    /// The most `orders` can pay for.
+    fn order_calls(&self, plan: &ScenePlan, orders: &[SceneOrder]) -> Vec<PlannedCall> {
+        let apart = self.scenes_checked_apart();
+        orders
+            .iter()
+            .flat_map(|order| {
+                let writing = plan
+                    .scenes()
+                    .get(order.scene)
+                    .and_then(Scene::custom_scene)
+                    .and_then(CustomScene::writing)
+                    .filter(|_| order.order == Order::GoOn);
+                let changes = match writing {
+                    Some(writing) => writing.change().is_some(),
+                    None => matches!(order.order, Order::Change { .. }),
+                };
+                writing_calls(writing, changes, apart).most
+            })
+            .collect()
+    }
+
+    /// The calls a writing job still has to pay for when it runs again.
+    pub(crate) fn writing_calls_left(
+        &self,
+        job: &Job,
+    ) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+        if job.kind() != JobKind::SceneWriting {
+            return None;
+        }
+        let project = crate::video_models::video_of_payload(job.payload())?;
+        let plan = self.scene_plans.scene_plan(project).ok().flatten()?;
+        let orders = orders_left(job.payload(), job.checkpoint())?;
+        let calls = self.order_calls(&plan, &orders);
+        (!calls.is_empty()).then_some((project, calls))
+    }
+
+    /// Whether running `job` again would send again a call whose answer
+    /// was lost: only the user's *Go on*, which says so, does.
+    pub(crate) fn writing_lost_an_answer(&self, job: &Job, project: VideoProjectId) -> bool {
+        let plan = self.scene_plans.scene_plan(project).ok().flatten();
+        let left = orders_left(job.payload(), job.checkpoint()).unwrap_or_default();
+        plan.zip(left.first()).is_some_and(|(plan, order)| {
+            plan.scenes()
+                .get(order.scene)
+                .is_some_and(|scene| lost([scene]) > 0)
+        })
+    }
+
+    /// Changes what scene `index` keeps as a custom scene, and removes the
+    /// files that go.
+    fn change_custom(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        change: impl FnOnce(&mut ScenePlan) -> Result<Vec<String>, CustomSceneError>,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        let mut plan = self.plan_to_change(project)?;
+        if plan.scene(index)?.custom().is_some_and(|kept| kept.scene().is_none()) {
+            return Err(CustomSceneError::Newer);
+        }
+        let gone = change(&mut plan)?;
+        self.scene_plans.save_scene(&plan, index)?;
+        self.saw_plan(&plan)?;
+        self.custom.remove(project, gone);
+        self.film_waiting_quietly(project);
+        Ok(plan)
+    }
+
+    /// *Discard the change*, of a writing that stopped: a scene with no
+    /// page of its own goes back to what it was.
+    pub fn discard_writing(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.change_custom(project, index, |plan| {
+            let custom = kept(plan, index)?;
+            custom.drop_writing().ok_or(CustomSceneError::Nothing)?;
+            if !custom.has_page() {
+                plan.leave_custom(index, SystemTime::now())?;
+            }
+            Ok(Vec::new())
+        })
+    }
+
+    /// *Use new*. On a scene that is another kind now, it turns custom.
+    pub fn use_new_page(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.change_custom(project, index, |plan| {
+            let gone = kept(plan, index)?
+                .use_waiting()
+                .ok_or(CustomSceneError::Nothing)?;
+            plan.set_scene_custom(index, None, SystemTime::now())?;
+            Ok(gone)
+        })
+    }
+
+    /// *Keep current*.
+    pub fn keep_current_page(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.change_custom(project, index, |plan| {
+            kept(plan, index)?
+                .keep_current()
+                .ok_or(CustomSceneError::Nothing)
+        })
+    }
+
+    /// *Use it anyway*: the attempt's page is the scene's, and it is
+    /// filmed.
+    pub fn use_attempt(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.change_custom(project, index, |plan| {
+            let gone = kept(plan, index)?
+                .use_attempt()
+                .ok_or(CustomSceneError::Nothing)?;
+            plan.set_scene_custom(index, None, SystemTime::now())?;
+            Ok(gone)
+        })
+    }
+
+    /// *Discard*, an attempt.
+    pub fn discard_attempt(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        self.change_custom(project, index, |plan| {
+            Ok(kept(plan, index)?.discard_attempt())
+        })
+    }
+
+    /// *Film it with the new words*.
+    pub fn film_with_new_words(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        let narration = self.narrations.narration(project)?;
+        self.change_custom(project, index, |plan| {
+            let words = crate::composed_scenes::scene_words(narration.as_ref(), plan.scene(index)?);
+            match kept(plan, index)?.film_with_new_words(&words) {
+                true => Ok(Vec::new()),
+                false => Err(CustomSceneError::Nothing),
+            }
+        })
+    }
+
+    /// *Keep this clip*: it is taken as it is for what the scene wants
+    /// now.
+    pub fn keep_custom_clip(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, CustomSceneError> {
+        let video = self.scenes_project(project)?;
+        let facts = self.custom.facts_of(video)?;
+        let narration = self.narrations.narration(project)?;
+        self.change_custom(project, index, |plan| {
+            let wanted = Wanted::of(plan.scene(index)?, narration.as_ref(), facts.colours);
+            match kept(plan, index)?.keep_clip(&wanted.wants()) {
+                true => Ok(Vec::new()),
+                false => Err(CustomSceneError::Nothing),
+            }
+        })
+    }
+
+    /// *Film now*: free. Scene `index` is tried though it would not film
+    /// before.
+    pub fn film_now(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.plan_to_change(project)?;
+        plan.scene(index)?;
+        self.scenes_current(&plan)?;
+        self.film_waiting(project, &[index])?
+            .ok_or(CustomSceneError::Nothing)
+    }
+
+    /// Where the frames of scene `index`'s attempt are, in order.
+    pub fn attempt_frames(&self, project: VideoProjectId, scene: &Scene) -> Vec<PathBuf> {
+        scene
+            .custom_scene()
+            .and_then(CustomScene::attempt)
+            .map(|attempt| {
+                attempt
+                    .frames
+                    .iter()
+                    .map(|frame| self.files.path(project, &frame.file))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The custom scenes of `project` that hold its render, by why.
+    pub(crate) fn custom_holds(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<CustomHolds, RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(project)? else {
+            return Ok(CustomHolds::default());
+        };
+        if !plan.scenes().iter().any(|scene| scene.is_custom_scene()) {
+            return Ok(CustomHolds::default());
+        }
+        let Some(facts) = self.custom.facts(project)? else {
+            return Ok(CustomHolds::default());
+        };
+        let narration = self.narrations.narration(project)?;
+        let mut holds = CustomHolds::default();
+        for scene in plan.scenes().iter().filter(|scene| scene.is_custom_scene()) {
+            let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
+            if !super::holds(scene, &wanted) {
+                continue;
+            }
+            match scene.custom_state(&wanted.wants()) {
+                Some(CustomState::ToWrite) => holds.to_write += 1,
+                Some(CustomState::Stopped) => holds.stopped += 1,
+                Some(CustomState::WordsChanged) => holds.words_changed += 1,
+                Some(CustomState::ToFilm) => match to_film(scene, &wanted, false) {
+                    Some(_) => holds.to_film += 1,
+                    None => holds.not_filmed += 1,
+                },
+                _ => {}
+            }
+        }
+        Ok(holds)
+    }
+}
+
+/// How many custom scenes hold a video's Scenes stage and its render, by
+/// why.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CustomHolds {
+    pub to_write: usize,
+    /// Stopped with no page to stay with.
+    pub stopped: usize,
+    pub words_changed: usize,
+    /// Filmed by itself, for free.
+    pub to_film: usize,
+    /// It would not film: *Film now* or *Keep this clip*.
+    pub not_filmed: usize,
+}
+
+impl CustomHolds {
+    pub fn all(self) -> usize {
+        self.to_write + self.stopped + self.words_changed + self.to_film + self.not_filmed
+    }
+
+    /// Those only the user clears.
+    pub fn yours(self) -> usize {
+        self.stopped + self.words_changed + self.not_filmed
+    }
+}
+
+/// What scene `index` keeps as a custom scene, to change.
+fn kept(plan: &mut ScenePlan, index: usize) -> Result<&mut CustomScene, CustomSceneError> {
+    plan.scene_mut(index, SystemTime::now())?
+        .custom_scene_mut()
+        .ok_or(CustomSceneError::Nothing)
+}
+
+/// `order` on `scene`, once the scene has what it needs.
+fn checked(scene: &Scene, order: CustomOrder) -> Result<Order, CustomSceneError> {
+    let stored = scene.custom().ok_or(CustomSceneError::Nothing)?;
+    let custom = stored.scene().ok_or(CustomSceneError::Newer)?;
+    match order {
+        CustomOrder::Write if scene.is_custom_scene() => Ok(Order::Write),
+        CustomOrder::GoOn if custom.writing().is_some() => Ok(Order::GoOn),
+        CustomOrder::Change { of, note } if custom.version(of).is_some() => {
+            let note = ChangeNote::new(&note)?;
+            Ok(Order::Change {
+                of,
+                note: note.as_str().to_owned(),
+            })
+        }
+        _ => Err(CustomSceneError::Nothing),
+    }
+}
+
+/// The orders that write `scenes`: from the subject, or from where a
+/// writing stopped.
+fn orders_of(plan: &ScenePlan, scenes: &[usize]) -> Vec<SceneOrder> {
+    scenes
+        .iter()
+        .map(|&scene| SceneOrder {
+            scene,
+            order: match plan.scenes()[scene]
+                .custom_scene()
+                .and_then(CustomScene::writing)
+            {
+                Some(_) => Order::GoOn,
+                None => Order::Write,
+            },
+        })
+        .collect()
+}
+
+fn calls_of(scenes: &[&Scene], apart: bool) -> WritingCalls {
+    let mut all = WritingCalls {
+        usual: Vec::new(),
+        most: Vec::new(),
+    };
+    for calls in scenes.iter().filter_map(|scene| scene_calls(scene, apart)) {
+        all.usual.extend(calls.usual);
+        all.most.extend(calls.most);
+    }
+    all
+}

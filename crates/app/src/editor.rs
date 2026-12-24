@@ -3433,6 +3433,8 @@ pub(crate) mod testing {
         pub(crate) board_stills: Mutex<Vec<(PathBuf, Duration, u32)>>,
         /// The composed clips made (#503), in order.
         pub(crate) composed: Arc<Mutex<Vec<ComposedCall>>>,
+        /// The filmed clips written (#741), in order.
+        pub(crate) filmed: Arc<Mutex<Vec<FilmedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
         /// The videos joined (#645): the stretches, the size and the rate.
@@ -3503,6 +3505,31 @@ pub(crate) mod testing {
             self.call.frames += 1;
             self.call.last.clear();
             self.call.last.extend_from_slice(frame);
+            Ok(())
+        }
+
+        fn finish(self: Box<Self>) -> Result<(), MediaError> {
+            self.calls.lock().unwrap().push(self.call);
+            Ok(())
+        }
+    }
+
+    /// One filmed clip written (#741).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) struct FilmedCall {
+        pub(crate) destination: PathBuf,
+        pub(crate) encoder: VideoEncoder,
+        pub(crate) frames: usize,
+    }
+
+    struct FakeFilmedClip {
+        call: FilmedCall,
+        calls: Arc<Mutex<Vec<FilmedCall>>>,
+    }
+
+    impl FrameSink for FakeFilmedClip {
+        fn write(&mut self, _: &[u8]) -> Result<(), MediaError> {
+            self.call.frames += 1;
             Ok(())
         }
 
@@ -4220,6 +4247,29 @@ pub(crate) mod testing {
                 hold: Arc::clone(&self.composed_hold),
                 calls: Arc::clone(&self.guides),
                 files: self.files.clone(),
+            }))
+        }
+
+        /// Writes a filmed clip's file once finished.
+        fn filmed_writer(
+            &self,
+            destination: &Path,
+            encoder: VideoEncoder,
+        ) -> Result<Box<dyn FrameSink>, MediaError> {
+            if self.composed_failing.load(Ordering::SeqCst) {
+                return Err(MediaError::Failed {
+                    program: "ffmpeg".into(),
+                    status: "exit status: 1".into(),
+                    log: "the encoder refused".into(),
+                });
+            }
+            Ok(Box::new(FakeFilmedClip {
+                call: FilmedCall {
+                    destination: destination.to_owned(),
+                    encoder,
+                    frames: 0,
+                },
+                calls: Arc::clone(&self.filmed),
             }))
         }
 

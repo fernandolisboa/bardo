@@ -12,7 +12,7 @@ pub struct BrowserProgram {
 
 impl BrowserProgram {
     /// The browser at `path`, by the name it is known by or its file's.
-    pub(super) fn at(path: &Path) -> BrowserProgram {
+    pub fn at(path: &Path) -> BrowserProgram {
         found()
             .into_iter()
             .find(|known| known.path == path)

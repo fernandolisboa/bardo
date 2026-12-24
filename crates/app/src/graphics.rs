@@ -61,6 +61,8 @@ pub struct OwnGraphics {
     pub graphics: Graphics,
     /// Whether the scene planner may propose composed scenes.
     pub propose_composed: bool,
+    /// And custom scenes (#741).
+    pub propose_custom: bool,
 }
 
 /// How many scenes of `plan` Bardo composes: composed, with a composition
@@ -275,6 +277,7 @@ impl Bardo {
             own: own.map(|own| OwnGraphics {
                 graphics: own.details.graphics(),
                 propose_composed: own.details.propose_composed(),
+                propose_custom: own.details.propose_custom(),
             }),
             pinned: pinned.is_some(),
             composed,
@@ -306,6 +309,7 @@ impl Bardo {
         let mut draft = ChannelDraft::from(&held.details);
         draft.graphics = Some(own.graphics);
         draft.propose_composed = Some(own.propose_composed);
+        draft.propose_custom = Some(own.propose_custom);
         let details = ChannelDetails::validate(draft)
             .map_err(|errors| RepositoryError(format!("{errors:?}").into()))?;
         if details == held.details {

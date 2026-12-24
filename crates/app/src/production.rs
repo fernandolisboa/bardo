@@ -379,8 +379,12 @@ impl Bardo {
                 let proposes = self
                     .video_details(project)?
                     .is_some_and(|details| details.propose_composed());
+                let custom = self.may_propose_custom(project)?;
                 let longest = self.cost_book.longest_answer();
-                let proposing = |size: ScenePlanSize| size.proposing_within(proposes, longest);
+                let proposing = |size: ScenePlanSize| {
+                    size.proposing_within(proposes, longest)
+                        .proposing_custom_within(custom, longest)
+                };
                 calls.push(crate::scenes::sized_plan_call(
                     match (&narration, project.is_ad()) {
                         (Some(narration), false) => proposing(ScenePlanSize::of(narration)),

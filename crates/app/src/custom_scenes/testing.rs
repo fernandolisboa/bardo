@@ -1,0 +1,122 @@
+//! A filmer with no browser, for tests.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use bardo_media::ffmpeg::Monitor;
+use bardo_media::filmer::{
+    BrowserProgram, FilmError, Filmed, Finding, Scene, SinkMaker, Still, Stills, Undrawable,
+};
+
+use super::PageFilmer;
+
+/// The browser it says it films with.
+pub(crate) const BROWSER: &str = "Edg/159.0.4012.5";
+
+/// A page it was given: what a browser would have got.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct FilmedPage {
+    pub page: String,
+    pub words: Vec<(u32, Duration)>,
+    pub length: Duration,
+    pub accent: String,
+    /// The whole clip, not its frames.
+    pub clip: bool,
+}
+
+#[derive(Default)]
+pub(crate) struct FakeFilmer {
+    pub filmed: Mutex<Vec<FilmedPage>>,
+    /// No browser on the computer films.
+    pub no_browser: Mutex<bool>,
+    /// Frames come, and the clip is too slow for the computer.
+    pub slow_clip: Mutex<bool>,
+    /// What the free checks find.
+    pub findings: Mutex<Vec<Finding>>,
+}
+
+impl FakeFilmer {
+    fn take(&self, scene: &Scene<'_>, clip: bool, monitor: &dyn Monitor) -> Result<(), FilmError> {
+        if monitor.should_stop() {
+            return Err(FilmError::Cancelled);
+        }
+        if *self.no_browser.lock().unwrap() {
+            return Err(FilmError::CannotRun(Vec::new()));
+        }
+        self.filmed.lock().unwrap().push(FilmedPage {
+            page: scene.page.text(),
+            words: scene.words.iter().map(|(slot, at)| (*slot, *at)).collect(),
+            length: scene.length,
+            accent: scene.colours.accent.to_string(),
+            clip,
+        });
+        if clip && *self.slow_clip.lock().unwrap() {
+            return Err(FilmError::CannotBeDrawn(Undrawable::TooSlow {
+                would_take: Duration::from_secs(900),
+                limit: Duration::from_secs(300),
+            }));
+        }
+        Ok(())
+    }
+
+    /// How many clips it filmed.
+    pub(crate) fn clips(&self) -> usize {
+        self.filmed.lock().unwrap().iter().filter(|page| page.clip).count()
+    }
+}
+
+impl PageFilmer for FakeFilmer {
+    fn stills(
+        &self,
+        _: Option<&Path>,
+        scene: &Scene<'_>,
+        times: &[Duration],
+        _: u32,
+        monitor: &dyn Monitor,
+    ) -> Result<Stills, FilmError> {
+        self.take(scene, false, monitor)?;
+        Ok(Stills {
+            stills: times
+                .iter()
+                .map(|at| Still {
+                    at: *at,
+                    jpeg: format!("a frame at {} ms", at.as_millis()).into_bytes(),
+                })
+                .collect(),
+            findings: self.findings.lock().unwrap().clone(),
+            browser: BROWSER.to_owned(),
+        })
+    }
+
+    fn clip(
+        &self,
+        _: Option<&Path>,
+        scene: &Scene<'_>,
+        sink: SinkMaker<'_>,
+        monitor: &dyn Monitor,
+    ) -> Result<Filmed, FilmError> {
+        self.take(scene, true, monitor)?;
+        let mut sink = sink()?;
+        sink.write(b"a whole frame")?;
+        sink.finish()?;
+        Ok(Filmed {
+            findings: self.findings.lock().unwrap().clone(),
+            browser: BROWSER.to_owned(),
+        })
+    }
+
+    fn test(&self, _: &Path, _: &dyn Monitor) -> Result<String, FilmError> {
+        match *self.no_browser.lock().unwrap() {
+            true => Err(FilmError::CannotRun(Vec::new())),
+            false => Ok(BROWSER.to_owned()),
+        }
+    }
+
+    fn found(&self) -> Vec<BrowserProgram> {
+        vec![BrowserProgram {
+            name: "Edge".to_owned(),
+            path: PathBuf::from("edge"),
+        }]
+    }
+}

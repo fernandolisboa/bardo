@@ -1028,6 +1028,11 @@ struct ChannelEntry {
     /// as those channels' plans had none; one already here keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     propose_composed: Option<bool>,
+    /// Whether it may propose custom scenes (#741). Missing from files
+    /// made before them: off for a new channel, as for every channel; one
+    /// already here keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    propose_custom: Option<bool>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -1260,6 +1265,7 @@ impl ChannelEntry {
                 .as_deref()
                 .and_then(bardo_domain::Graphics::from_json),
             propose_composed: self.propose_composed,
+            propose_custom: self.propose_custom,
         })
     }
 
@@ -1787,6 +1793,7 @@ impl Bardo {
                 finish: Some(details.finish().code().to_owned()),
                 graphics: Some(details.graphics().to_json()),
                 propose_composed: Some(details.propose_composed()),
+                propose_custom: Some(details.propose_custom()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
                 highlight_options: self

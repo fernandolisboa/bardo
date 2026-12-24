@@ -318,10 +318,19 @@ pub enum JobKind {
     /// Each paid answer is kept before the next step, so a resumed job
     /// pays for none twice.
     SceneGuide,
+    /// Writes custom scenes with the *Scene writing* model, has their
+    /// frames checked and films them (#741, ADR-0066), one scene after the
+    /// other. What was paid for is kept on each scene, so a resumed job
+    /// goes on from the last answer.
+    SceneWriting,
+    /// Films the pages of a video's custom scenes that wait for their clip
+    /// (#741) with a browser on the computer: free; a stopped clip starts
+    /// over.
+    Filming,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 67] = [
+    pub const ALL: [JobKind; 69] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -382,6 +391,8 @@ impl JobKind {
         JobKind::MediaReview,
         JobKind::MotionGuide,
         JobKind::SceneGuide,
+        JobKind::SceneWriting,
+        JobKind::Filming,
         JobKind::SourceReading,
         JobKind::HighlightFinding,
         JobKind::HighlightMaking,
@@ -461,6 +472,8 @@ impl JobKind {
             JobKind::MediaReview => "media_review",
             JobKind::MotionGuide => "motion_guide",
             JobKind::SceneGuide => "scene_guide",
+            JobKind::SceneWriting => "scene_writing",
+            JobKind::Filming => "filming",
         }
     }
 }
@@ -713,10 +726,13 @@ pub enum JobFailureKind {
     /// The cutout model found no product in the photo (#300): the photo
     /// stays a card, and another run would find the same.
     NothingToCut,
+    /// No browser on this computer films custom scenes (#741): nothing was
+    /// paid for it. The user picks or updates one in Settings.
+    Browser,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 37] = [
+    pub const ALL: [JobFailureKind; 38] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -754,6 +770,7 @@ impl JobFailureKind {
         JobFailureKind::LowMemory,
         JobFailureKind::ModelDownload,
         JobFailureKind::NothingToCut,
+        JobFailureKind::Browser,
     ];
 
     /// Stable name stored in the database.
@@ -782,6 +799,7 @@ impl JobFailureKind {
             JobFailureKind::LowMemory => "low_memory",
             JobFailureKind::ModelDownload => "model_download",
             JobFailureKind::NothingToCut => "nothing_to_cut",
+            JobFailureKind::Browser => "browser",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -827,6 +845,7 @@ impl JobFailureKind {
             | JobFailureKind::LowMemory
             | JobFailureKind::ModelDownload
             | JobFailureKind::NothingToCut
+            | JobFailureKind::Browser
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson

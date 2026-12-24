@@ -223,6 +223,9 @@ pub struct AiChoice {
     pub settings_text: Option<(TextProvider, String)>,
     /// Who does the AI checks where no video or channel says (#787).
     pub checker: Checker,
+    /// Who writes the pages of custom scenes (#741); `None` is the video's
+    /// text model.
+    pub scene_writing: Option<TextModelRef>,
 }
 
 impl AiChoice {
@@ -239,6 +242,7 @@ impl AiChoice {
             channel_only: !profile.models_per_video,
             settings_text: None,
             checker: profile.checker.clone(),
+            scene_writing: profile.scene_writing.clone(),
         }
     }
 
@@ -285,6 +289,27 @@ impl AiChoiceHandle {
             || self.0.read().unwrap_or_else(|e| e.into_inner()).text,
             |model| model.provider(),
         )
+    }
+
+    /// Has *Scene writing*'s model stand as who writes until the guard is
+    /// dropped (#741), and so as who checks where the writer does. Does
+    /// nothing while it is *Same as text*, or while a checker of its own
+    /// stands.
+    pub(crate) fn writing_scenes(&self) -> Writing {
+        let now = WORKING.with(|working| working.borrow().clone());
+        let chosen = self
+            .0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .scene_writing
+            .clone();
+        stand(match chosen {
+            Some(model) if !now.checks => Working {
+                writes: Some(model),
+                ..now
+            },
+            _ => now,
+        })
     }
 
     /// Has the checker of the video this thread works for stand as who

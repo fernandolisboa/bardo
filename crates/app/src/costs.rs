@@ -618,6 +618,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A guide of a few shots and shapes, written or checked on its
         // contact sheet (#625).
         CostPurpose::MotionGuide => tokens(3_000, 6_000),
+        // A call of a custom scene's writing (#741): a page, or a verdict
+        // on six frames of it. Each call says its own size.
+        CostPurpose::CustomScenes => tokens(13_000, 5_000),
         // The guide's excerpts, its map, the places and the situation in,
         // a short answer with a little thought out (Ask Bardo, #421). Its
         // estimate is computed from the request instead: this is only what
@@ -901,6 +904,8 @@ impl CostBook {
         if call.provider != Provider::Claude {
             return call;
         }
+        // The pages of custom scenes have a writer of their own (#741).
+        let _scenes = self.scenes_written(&call);
         let _checking = (call.role == Role::Checks).then(|| self.route.choice.checking());
         let choice = self.route.choice.now();
         if call.on_the_web {
@@ -953,8 +958,15 @@ impl CostBook {
         call: &PlannedCall,
         provider: bardo_domain::TextProvider,
     ) -> bool {
+        let _scenes = self.scenes_written(call);
         let _checking = (call.role == Role::Checks).then(|| self.route.choice.checking());
         self.route.choice.text() == provider
+    }
+
+    /// Has *Scene writing*'s model stand for a call that writes or checks
+    /// the page of a custom scene.
+    fn scenes_written(&self, call: &PlannedCall) -> Option<crate::text_choice::Writing> {
+        (call.purpose == CostPurpose::CustomScenes).then(|| self.route.choice.writing_scenes())
     }
 
     /// Who researches on the web now (#570).
@@ -1637,17 +1649,27 @@ impl CostBook {
         call: PlannedCall,
         project: Option<VideoProjectId>,
     ) -> Result<(), String> {
-        let provider = call.provider;
-        let payer = crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
+        self.may_pay_together(&[call], project)
+    }
+
+    /// [`Self::may_pay`] for calls, already settled on their providers,
+    /// that go one after the other for the same thing.
+    pub(crate) fn may_pay_together(
+        &self,
+        calls: &[PlannedCall],
+        project: Option<VideoProjectId>,
+    ) -> Result<(), String> {
+        let payer =
+            |provider| crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
         let unknown = |error: RepositoryError| format!("its price could not be checked ({error})");
-        let estimate = self.estimate_of(&[call], &|_| payer).map_err(unknown)?;
+        let estimate = self.estimate_of(calls, &payer).map_err(unknown)?;
         if estimate.is_partial() {
             return Err("it has no price in the rate table".to_owned());
         }
-        if estimate.level() == BudgetLevel::Reached {
+        if let Some(reached) = estimate.over_budget().next() {
             return Err(format!(
                 "it would reach {}'s budget this month",
-                match provider {
+                match reached.provider {
                     Provider::OpenAi => "OpenAI",
                     Provider::Gemini => "Gemini",
                     _ => "Claude",

@@ -13517,6 +13517,7 @@ impl Text {
                 SceneKind::EndCard => "scenes.kind.name.end_card",
                 SceneKind::Found => "scenes.kind.name.found",
                 SceneKind::Composed => "scenes.kind.name.composed",
+                SceneKind::Custom => "scenes.kind.name.custom",
             },
             Text::SceneCardToCompose => "scenes.card.to_compose",
             Text::SceneNoComposition => "scenes.composed.no_composition",

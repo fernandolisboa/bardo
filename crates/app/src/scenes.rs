@@ -472,6 +472,24 @@ struct PlanExtras {
     reconstructions: bool,
     /// What it may propose composed scenes with (#474).
     proposals: Option<crate::composed_plan::Proposals>,
+    /// Whether it may propose custom scenes (#741).
+    custom: bool,
+}
+
+impl PlanExtras {
+    fn proposes(&self) -> Proposes {
+        Proposes {
+            composed: self.proposals.is_some(),
+            custom: self.custom,
+        }
+    }
+}
+
+/// The kinds of scene a plan may propose besides drawn ones.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Proposes {
+    composed: bool,
+    custom: bool,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -483,13 +501,15 @@ pub(crate) fn sized_plan_call(size: ScenePlanSize) -> PlannedCall {
 }
 
 /// The size of the plan of `narration`: an ad's has a scene for every
-/// sentence (#278), and one that `proposes` composed scenes leaves room
-/// for them (#474).
-fn plan_size(narration: &Narration, ad: bool, proposes: bool) -> ScenePlanSize {
+/// sentence (#278), and one that `proposes` composed (#474) or custom
+/// scenes (#741) leaves room for them.
+fn plan_size(narration: &Narration, ad: bool, proposes: Proposes) -> ScenePlanSize {
     if ad {
         ScenePlanSize::of_ad(narration)
     } else {
-        ScenePlanSize::of(narration).proposing(proposes)
+        ScenePlanSize::of(narration)
+            .proposing(proposes.composed)
+            .proposing_custom(proposes.custom)
     }
 }
 
@@ -499,7 +519,7 @@ fn plan_call(
     rendered: &RenderedPrompt,
     narration: &Narration,
     ad: bool,
-    proposes: bool,
+    proposes: Proposes,
 ) -> PlannedCall {
     sized_plan_call(plan_size(narration, ad, proposes))
         .with_prompt(&rendered.instructions, &rendered.prompt)
@@ -508,9 +528,10 @@ fn plan_call(
 /// Whether a plan of `narration` is too large to ask for: its room passes
 /// `longest`, what the text provider can be asked to leave for one
 /// answer. A plan cut at the model's limit is paid for and lost. Composed
-/// scenes do not count: a plan too long with them is asked for without.
+/// and custom scenes do not count: a plan too long with them is asked for
+/// without.
 fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
-    plan_size(narration, ad, false).answer_tokens_at_most() > longest
+    plan_size(narration, ad, Proposes::default()).answer_tokens_at_most() > longest
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
@@ -745,6 +766,10 @@ struct PlannedScene {
     /// The composition it proposes (#474); null for every other scene.
     #[serde(default)]
     composed: Option<serde_json::Value>,
+    /// The custom scene it proposes (#741); null for every other scene.
+    /// Read as any JSON value: one of another shape draws the scene.
+    #[serde(default)]
+    custom: Option<serde_json::Value>,
 }
 
 /// How a planned scene is shot (#605).
@@ -809,6 +834,18 @@ struct PlanPayload {
     /// one that may not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     composed: Option<crate::composed_plan::PlanComposed>,
+    /// Whether the plan may propose custom scenes (#741).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    custom: bool,
+}
+
+impl PlanPayload {
+    fn proposes(&self) -> Proposes {
+        Proposes {
+            composed: self.composed.is_some(),
+            custom: self.custom,
+        }
+    }
 }
 
 /// A character of the fixed cast, or a fixed place, as the plan's request
@@ -1613,6 +1650,10 @@ impl SceneHandler {
                     reconstruction: payload.reconstructions && scene.reconstruction,
                     continues: scene.continues,
                     composed: scene.composed,
+                    custom: scene
+                        .custom
+                        .as_ref()
+                        .and_then(crate::custom_scenes::plan::subject),
                     camera: scene
                         .camera
                         .map(|camera| {
@@ -1679,6 +1720,7 @@ impl SceneHandler {
             product: ad.as_ref().map(AdPlan::pictures),
             // The found media by the request's numbers (#444).
             // The compositions, read against the request's entries (#474).
+            custom: payload.custom,
             composed: self
                 .planned_compositions(project, payload.composed.as_ref())
                 .map_err(unexpected)?,
@@ -1750,7 +1792,7 @@ impl SceneHandler {
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
         let job = cx.id();
-        let size = plan_size(narration, payload.ad.is_some(), payload.composed.is_some());
+        let size = plan_size(narration, payload.ad.is_some(), payload.proposes());
         let request = TextRequest {
             model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
@@ -1759,13 +1801,16 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::composed_plan::plan_schema(
-                    crate::found_scenes::plan_schema(
-                        crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
-                        !payload.found.is_empty(),
-                        payload.reconstructions,
+                schema: crate::custom_scenes::plan::plan_schema(
+                    crate::composed_plan::plan_schema(
+                        crate::found_scenes::plan_schema(
+                            crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                            !payload.found.is_empty(),
+                            payload.reconstructions,
+                        ),
+                        payload.composed.is_some(),
                     ),
-                    payload.composed.is_some(),
+                    payload.custom,
                 ),
             },
         };
@@ -3266,7 +3311,7 @@ impl Bardo {
                 let extras = self.plan_extras(&project, narration)?;
                 let (rendered, ad) =
                     self.render_plan_with(&project, narration, &template, &extras)?;
-                let proposes = extras.proposals.is_some();
+                let proposes = extras.proposes();
                 // With the review that follows it by itself, when there is
                 // one (#793). What drawing costs never holds it.
                 let mut calls = vec![plan_call(&rendered, narration, ad.is_some(), proposes)];
@@ -3441,10 +3486,12 @@ impl Bardo {
         }
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
+        let proposals = self.proposals(project, narration)?;
         Ok(PlanExtras {
             found,
             reconstructions: self.plans_reconstructions(project.id)?,
-            proposals: self.proposals(project, narration)?,
+            custom: self.proposes_custom(project, narration, proposals.is_some())?,
+            proposals,
         })
     }
 
@@ -3561,8 +3608,10 @@ impl Bardo {
             &extras.found,
             extras.reconstructions,
         );
-        // And the rules for composed scenes (#474), last.
+        // And the rules for composed scenes (#474) and custom ones (#741),
+        // last.
         crate::composed_plan::add_to_request(&mut rendered.prompt, extras.proposals.as_ref());
+        crate::custom_scenes::plan::add_to_request(&mut rendered.prompt, extras.custom);
         Ok((rendered, ad))
     }
 
@@ -3616,7 +3665,7 @@ impl Bardo {
         let template = self.scene_plan_template(&project)?;
         let extras = self.plan_extras(&project, &narration)?;
         let (rendered, ad) = self.render_plan_with(&project, &narration, &template, &extras)?;
-        let proposes = extras.proposals.is_some();
+        let proposes = extras.proposes();
         let mut calls = vec![plan_call(&rendered, &narration, ad.is_some(), proposes)];
         let size = plan_size(&narration, ad.is_some(), proposes);
         calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
@@ -3624,6 +3673,7 @@ impl Bardo {
             found,
             reconstructions,
             proposals,
+            custom,
         } = extras;
         let found_stretch = match found.is_empty() {
             true => None,
@@ -3678,6 +3728,7 @@ impl Bardo {
             composed: proposals
                 .as_ref()
                 .map(crate::composed_plan::PlanComposed::of),
+            custom,
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -4875,6 +4926,7 @@ pub(crate) mod tests {
                 // Planned without composed scenes (#474), which
                 // `composed_plan`'s tests turn on.
                 propose_composed: Some(false),
+                propose_custom: None,
                 ..ChannelDraft::default()
             })
             .unwrap();

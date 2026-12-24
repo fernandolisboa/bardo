@@ -169,7 +169,7 @@ struct About {
 fn shown_as(kind: SceneKind) -> &'static str {
     match kind {
         SceneKind::Found => "a picture or footage that was found",
-        SceneKind::Composed => "a graphic made on the computer",
+        SceneKind::Composed | SceneKind::Custom => "a graphic made on the computer",
         SceneKind::ProductShot => "the photo of the product",
         SceneKind::EndCard => "the photo of the product, over the call to action",
         SceneKind::Drawn | SceneKind::ProductInUse => "a picture",

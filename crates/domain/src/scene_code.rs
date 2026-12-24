@@ -235,6 +235,8 @@ pub enum AskFailed {
     /// The answer was lost, or given up while the call was out: it may
     /// have been charged.
     Lost,
+    /// The job was told to stop before the call was sent.
+    Stopped,
 }
 
 /// The models of a writing.
@@ -509,6 +511,9 @@ impl CodeWriting {
                 }
                 Err(AskFailed::Lost) => {
                     return self.stop_for(WritingStop::AnswerLost, log);
+                }
+                Err(AskFailed::Stopped) => {
+                    return self.stop_for(WritingStop::Interrupted, log);
                 }
             };
             match call {

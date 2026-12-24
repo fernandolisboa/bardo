@@ -379,10 +379,10 @@ impl SceneHandler {
 
 /// Asks a running job whether to stop, and shows it the frames written
 /// as a share of the step it is on (`done` of `total`).
-struct JobMonitor<'a> {
-    cx: Option<&'a JobContext>,
-    done: usize,
-    total: usize,
+pub(crate) struct JobMonitor<'a> {
+    pub cx: Option<&'a JobContext>,
+    pub done: usize,
+    pub total: usize,
 }
 
 impl Monitor for JobMonitor<'_> {
