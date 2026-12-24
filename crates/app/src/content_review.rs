@@ -8,19 +8,19 @@
 //! switches that have a review start when that work ends
 //! ([`Bardo::start_due_reviews`]), and what became of one that did not
 //! start. What each review reads and asks is in its own module: the
-//! script's in [`script`], the pictures' in [`pictures`], a dossier's
-//! entries' in [`dossier`], the narration's in [`narration`], the post
-//! texts' in [`posts`].
+//! script's in [`script`], the pictures' in [`pictures`], the clips' in
+//! [`clips`], a dossier's entries' in [`dossier`], the narration's in
+//! [`narration`], the post texts' in [`posts`].
 
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ContentReview, ContentReviewRepository, CostPurpose, DossierRepository, DueReview,
-    ExportRepository, Finding, FindingKind, FindingWeight, GeneratedText, HeardAt, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, JobState, NarrationRepository, OwnReviewSwitches, ProfileId,
-    ProjectFiles, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches,
+    BridgeRepository, ContentReview, ContentReviewRepository, CostPurpose, DossierRepository,
+    DueReview, ExportRepository, Finding, FindingKind, FindingWeight, GeneratedText, HeardAt, Job,
+    JobFailure, JobFailureKind, JobId, JobKind, JobState, NarrationRepository, OwnReviewSwitches,
+    ProfileId, ProjectFiles, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches,
     RunAheadRepository, ScenePlanRepository, ScriptRepository, SecretStore, SpeechTranscriber,
     Stop, TextGenerator, TextRequest, VideoProject, VideoProjectId,
 };
@@ -32,17 +32,19 @@ use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate
 use crate::jobs::{JobContext, JobHandler};
 use crate::{Bardo, Text};
 
+mod clips;
 mod dossier;
+mod made;
 mod narration;
 mod pictures;
 mod posts;
 mod script;
 
 pub use dossier::{DossierReview, EntryFindingView, EntryReviewView};
+pub use made::{MadeReview, MadeReviews};
 pub use narration::{Hearing, NarrationCheck};
 pub(crate) use narration::{heard_file, keep_heard, kept_words, words_from};
 pub(crate) use pictures::settle_picture_reviews;
-pub use pictures::{PictureReview, PictureReviews};
 pub use posts::{PostTextsBatch, PostTextsReview};
 pub(crate) use script::{ScriptNotes, call_ahead, settle_script_reviews, source_chars};
 pub use script::{ScriptReview, ScriptReviews};
@@ -89,6 +91,9 @@ pub(crate) struct ReviewPayload {
     /// The pictures it reads, for a review of pictures (#791).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pictures: Option<pictures::PicturesAsked>,
+    /// The clips it reads, for a review of clips (#792).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    clips: Option<clips::ClipsAsked>,
 }
 
 /// One request of a review sent in several.
@@ -153,9 +158,10 @@ pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
         ReviewKind::Script => Some(CostPurpose::ScriptReview),
         ReviewKind::Pictures => Some(CostPurpose::PictureReview),
         ReviewKind::Dossier => Some(CostPurpose::DossierReview),
+        ReviewKind::Clips => Some(CostPurpose::ClipReview),
         ReviewKind::Narration => Some(CostPurpose::NarrationReview),
         ReviewKind::PostTexts => Some(CostPurpose::PostTextsReview),
-        ReviewKind::Clips | ReviewKind::ScenePlan => None,
+        ReviewKind::ScenePlan => None,
     }
 }
 
@@ -173,13 +179,14 @@ pub(crate) struct ReviewHandler {
     pub(crate) reviews: Arc<dyn ContentReviewRepository>,
     pub(crate) scripts: Arc<dyn ScriptRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
+    pub(crate) bridges: Arc<dyn BridgeRepository>,
+    pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) folders: Arc<crate::folders::FolderWatch>,
     pub(crate) dossiers: Arc<dyn DossierRepository>,
     /// What a run ahead confirmed and nobody looked at yet.
     pub(crate) runs_ahead: Arc<dyn RunAheadRepository>,
     pub(crate) narrations: Arc<dyn NarrationRepository>,
-    pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     pub(crate) exports: Arc<dyn ExportRepository>,
     /// A job for several videos works with each one's models.
@@ -195,6 +202,7 @@ impl JobHandler for ReviewHandler {
         match payload.kind()? {
             ReviewKind::Script => self.review_script(&payload, cx.id(), &cx.stop()),
             ReviewKind::Pictures => self.review_pictures(&payload, cx),
+            ReviewKind::Clips => self.review_clips(&payload, cx),
             ReviewKind::Dossier => self.review_dossier(&payload, cx),
             ReviewKind::Narration => self.review_narration(&payload, cx),
             ReviewKind::PostTexts => self.review_posts(&payload, cx),
@@ -271,6 +279,7 @@ pub(crate) fn is_review(request: &bardo_domain::TextRequest) -> bool {
     script::is_review(request)
         || dossier::is_review(request)
         || pictures::is_picture_review(request)
+        || clips::is_clip_review(request)
         || posts::is_review(request)
 }
 
@@ -496,7 +505,7 @@ impl Bardo {
     /// Notes that a review of `kind` is due once job `after` ends, when its
     /// switch is on. It takes the place of the video's earlier note of
     /// that kind: of any for a script, of one that did not start for
-    /// pictures.
+    /// pictures and clips.
     pub(crate) fn note_due_review(
         &self,
         video: &VideoProject,
@@ -505,8 +514,8 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<(), RepositoryError> {
         // Another script takes the place of the one before, while pictures
-        // drawn apart are read apart.
-        if kind == ReviewKind::Pictures {
+        // and clips made apart are read apart.
+        if matches!(kind, ReviewKind::Pictures | ReviewKind::Clips) {
             self.forget_held_reviews(video.id, kind)?;
         } else {
             self.forget_due_reviews(video.id, kind)?;
@@ -648,6 +657,7 @@ impl Bardo {
                 .map(|(payload, call)| (payload, vec![call])),
             ReviewKind::Dossier => self.dossier_review_after(&video, due.after)?,
             ReviewKind::Pictures => self.picture_review_after(&video, due.after)?,
+            ReviewKind::Clips => self.clip_review_after(&video, due.after)?,
             ReviewKind::Narration => self.narration_review_after(&video, due.after)?,
             ReviewKind::PostTexts => self
                 .posts_review_after(&video, due.after)?
@@ -707,6 +717,7 @@ impl Bardo {
         match kind {
             Some(ReviewKind::Script) => Text::ScriptReviewTitle,
             Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
+            Some(ReviewKind::Clips) => Text::ClipReviewTitle,
             Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
             Some(ReviewKind::Narration) => Text::NarrationCheckTitle,
             Some(ReviewKind::PostTexts) => Text::PostReviewTitle,
@@ -722,6 +733,7 @@ impl Bardo {
             ReviewKind::Script => vec![self.script_review_left(&payload, project, job.id())?],
             ReviewKind::Dossier => self.dossier_review_left(&payload, project, job.id())?,
             ReviewKind::Pictures => self.picture_review_left(&payload, project, job.id())?,
+            ReviewKind::Clips => self.clip_review_left(&payload, project, job.id())?,
             ReviewKind::Narration => self.narration_review_left(&payload, project)?,
             ReviewKind::PostTexts => vec![self.posts_review_left(job)?.pop()?.1],
             _ => return None,

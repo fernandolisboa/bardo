@@ -16,9 +16,9 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
-use super::script_review::{dismissed_said, folded, folded_said, status};
+use super::script_review::status;
 use super::{ProjectsScreen, clock, muted};
-use crate::findings::{fold, note_head};
+use crate::findings::{dismissed_said, fold, folded, folded_said, note_head};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};

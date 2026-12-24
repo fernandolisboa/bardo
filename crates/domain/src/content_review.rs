@@ -13,8 +13,8 @@ use std::fmt;
 use std::time::SystemTime;
 
 use crate::{
-    CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, Network, RepositoryError,
-    VideoProjectId,
+    BridgeId, CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, Network,
+    RepositoryError, VideoProjectId,
 };
 
 /// What a review reads.
@@ -42,9 +42,10 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 5] = [
+    pub const BUILT: [ReviewKind; 6] = [
         ReviewKind::Script,
         ReviewKind::Pictures,
+        ReviewKind::Clips,
         ReviewKind::Dossier,
         ReviewKind::Narration,
         ReviewKind::PostTexts,
@@ -205,6 +206,15 @@ pub enum FindingKind {
     UnlikePortrait,
     /// A picture out of place for the time or the place of the story.
     OutOfPlace,
+    /// A clip where a face, a body or a thing is another one from one frame
+    /// to the next.
+    ChangesOnTheWay,
+    /// A clip where things appear, vanish or merge.
+    ComesAndGoes,
+    /// A clip that moves otherwise than it was asked to.
+    WrongMotion,
+    /// A clip with a frame that breaks from the picture it started from.
+    LeavesPicture,
     /// A dossier entry: the notes say less than it does, or something
     /// else.
     NotesDiffer,
@@ -286,6 +296,15 @@ impl FindingKind {
         FindingKind::OutOfPlace,
     ];
 
+    /// What the review of a clip looks for (#792).
+    pub const CLIP: [FindingKind; 5] = [
+        FindingKind::ChangesOnTheWay,
+        FindingKind::ComesAndGoes,
+        FindingKind::WrongMotion,
+        FindingKind::LeavesPicture,
+        FindingKind::BrokenText,
+    ];
+
     /// Where a narration parts from its script (#795).
     pub const NARRATION: [FindingKind; 6] = [
         FindingKind::Skipped,
@@ -323,6 +342,12 @@ impl FindingKind {
         Self::VERSION
             .into_iter()
             .chain(Self::PICTURE)
+            // Broken text is a picture's kind too.
+            .chain(
+                Self::CLIP
+                    .into_iter()
+                    .filter(|kind| !Self::PICTURE.contains(kind)),
+            )
             .chain(Self::DOSSIER)
             .chain(Self::NARRATION)
             // Of the posts', a script can break its promise too.
@@ -354,6 +379,10 @@ impl FindingKind {
             FindingKind::Watermark => "watermark",
             FindingKind::UnlikePortrait => "unlike_portrait",
             FindingKind::OutOfPlace => "out_of_place",
+            FindingKind::ChangesOnTheWay => "changes_on_the_way",
+            FindingKind::ComesAndGoes => "comes_and_goes",
+            FindingKind::WrongMotion => "wrong_motion",
+            FindingKind::LeavesPicture => "leaves_picture",
             FindingKind::NotesDiffer => "notes_differ",
             FindingKind::NotInNotes => "not_in_notes",
             FindingKind::DetailDiffers => "detail_differs",
@@ -440,9 +469,10 @@ pub struct ReviewedThing {
     pub project: VideoProjectId,
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
-    /// for its scripts, the generation that drew it for a picture, the id of a
-    /// dossier's entry, a [`PostPart`] for its post texts. A review sent in
-    /// batches keeps each thing's answer under a name of its own.
+    /// for its scripts, the generation that made it for a picture or a clip,
+    /// the id of a bridge or of a dossier's entry, a [`PostPart`] for its
+    /// post texts. A review sent in batches keeps each thing's answer under a
+    /// name of its own.
     pub name: String,
 }
 
@@ -463,6 +493,24 @@ impl ReviewedThing {
             project,
             kind: ReviewKind::Pictures,
             name: drawn.to_string(),
+        }
+    }
+
+    /// The clip `made` made for a scene: as a picture, it never changes.
+    pub fn clip(project: VideoProjectId, made: GenerationId) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Clips,
+            name: made.to_string(),
+        }
+    }
+
+    /// A bridge over a cut, read as a clip.
+    pub fn bridge(project: VideoProjectId, bridge: BridgeId) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Clips,
+            name: bridge.to_string(),
         }
     }
 

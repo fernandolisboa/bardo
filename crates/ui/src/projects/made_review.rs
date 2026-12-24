@@ -1,0 +1,588 @@
+//! The AI reviews of the scenes' pictures (#791) and of their clips
+//! (#792): one line over the scenes, each on its own stage, with what there
+//! is to look at and what has them read, and the notes in the inspector,
+//! beside the picture or the clip they are on. On screen each is a check,
+//! as every AI check is (docs/CONTEXT.md).
+
+use std::collections::HashSet;
+
+use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, FindingView, MadeReview, MadeReviews, ReviewView, SceneError,
+    ScenesView, SpendEstimate, Text, TourAnchor,
+};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Div, ScrollAnchor, ScrollHandle, SharedString, Window, div,
+};
+
+use super::ProjectsScreen;
+use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
+use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
+use crate::guide;
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::parts::InspectorSection;
+use crate::shell::tr;
+use crate::spend::{budget_question, check_note, check_refusal};
+
+/// What a check looks at: each on the stage that makes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Made {
+    Pictures,
+    Clips,
+}
+
+impl Made {
+    fn reviews(self, view: &ScenesView) -> &MadeReviews {
+        match self {
+            Made::Pictures => &view.reviews,
+            Made::Clips => &view.clip_reviews,
+        }
+    }
+
+    /// What its parts are named with.
+    fn id(self) -> &'static str {
+        match self {
+            Made::Pictures => "picture",
+            Made::Clips => "clip",
+        }
+    }
+
+    fn pick(self, pictures: Text, clips: Text) -> Text {
+        match self {
+            Made::Pictures => pictures,
+            Made::Clips => clips,
+        }
+    }
+}
+
+/// What the Scenes and Clips stages hold besides the reviews themselves.
+pub(super) struct MadePanel {
+    /// The check held back at a budget, for the user's word on its cost.
+    ask: Option<(Made, SpendEstimate)>,
+    /// Why it did not start, said under its button.
+    refused: Option<(Made, Text)>,
+    /// Those whose dismissed notes are on show.
+    dismissed: HashSet<String>,
+    /// Those whose folded notes are on show.
+    unfolded: HashSet<String>,
+    /// The scroll of what stands over the list, short in a small window.
+    pub(super) over: ScrollHandle,
+    /// Where the question or the refusal shows in it.
+    answer: ScrollAnchor,
+}
+
+impl Default for MadePanel {
+    fn default() -> Self {
+        let over = ScrollHandle::new();
+        Self {
+            ask: None,
+            refused: None,
+            dismissed: HashSet::new(),
+            unfolded: HashSet::new(),
+            answer: ScrollAnchor::for_handle(over.clone()),
+            over,
+        }
+    }
+}
+
+/// Shows what `id` stands for, or hides it again.
+fn flip(shown: &mut HashSet<String>, id: String) {
+    if !shown.remove(&id) {
+        shown.insert(id);
+    }
+}
+
+/// How they stand, over all the scenes; `None` before any is read.
+fn totals(bardo: &Bardo, reviews: &MadeReviews, cx: &App) -> Option<Div> {
+    if reviews.unread() == reviews.count() {
+        return None;
+    }
+    let scenes = reviews.scenes_to_look_at();
+    // Those of the bridges are said apart: they are read in the editor.
+    if scenes == 0 && reviews.bridges_to_look_at() > 0 {
+        return None;
+    }
+    if scenes > 0 {
+        let (tone, text) = match reviews.scenes_serious() {
+            0 => (Tone::Info, Text::PictureReviewScenes),
+            _ => (Tone::Warning, Text::PictureReviewScenesSerious),
+        };
+        let said = bardo.text_with(
+            text,
+            &[
+                ("n", &scenes.to_string()),
+                ("s", &reviews.scenes_serious().to_string()),
+            ],
+        );
+        return Some(kit::chip(tone, SharedString::from(said), cx));
+    }
+    let aside = reviews
+        .scenes
+        .iter()
+        .flatten()
+        .chain(&reviews.bridges)
+        .filter_map(|made| made.review.as_ref())
+        .any(|review| !review.dismissed.is_empty() || !review.open.is_empty());
+    Some(if aside {
+        kit::chip(Tone::Neutral, tr(bardo, Text::ScriptReviewNoOpen), cx)
+    } else {
+        kit::chip(Tone::Success, tr(bardo, Text::ScriptReviewClean), cx)
+    })
+}
+
+impl ProjectsScreen {
+    fn check_made(
+        &mut self,
+        of: Made,
+        consent: BudgetConsent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        self.made_review.ask = None;
+        self.made_review.refused = None;
+        let bardo = self.bardo.read(cx);
+        let started = match of {
+            Made::Pictures => bardo.review_pictures(id, consent),
+            Made::Clips => bardo.review_clips(id, consent),
+        };
+        match started {
+            Ok(_) => {}
+            Err(SceneError::OverBudget(estimate)) => self.made_review.ask = Some((of, estimate)),
+            Err(error) => self.made_review.refused = Some((of, error.message())),
+        }
+        if self.made_review.ask.is_some() || self.made_review.refused.is_some() {
+            // Once it is drawn: it may open under the edge of a short window.
+            cx.on_next_frame(window, |_, window, cx| {
+                cx.on_next_frame(window, |this, window, cx| {
+                    this.made_review.answer.scroll_to(window, cx);
+                    cx.on_next_frame(window, |_, _, cx| cx.notify());
+                });
+            });
+        }
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// Opens the scene's chat with what a note says written in it, for the
+    /// user to change and send.
+    fn change_made(
+        &mut self,
+        of: Made,
+        index: usize,
+        finding: &FindingView,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let said = [finding.what.trim(), finding.mend.trim()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let target = match of {
+            Made::Pictures => ChatTarget::Image,
+            Made::Clips => ChatTarget::Clip,
+        };
+        self.open_scene_chat_with(index, target, said, window, cx);
+    }
+
+    /// The line over the scenes: how many have something to look at, what
+    /// was not read yet, and what has them read, with its price. Nothing
+    /// before there is one to read.
+    pub(super) fn render_made_check(&self, of: Made, cx: &Context<Self>) -> Option<AnyElement> {
+        let reviews = of.reviews(self.scenes.as_ref()?);
+        let bardo = self.bardo.read(cx);
+        let job = reviews.job.as_ref();
+        let at_work = job.is_some_and(|job| job.state().is_active());
+        if reviews.count() == 0 && !at_work && reviews.held.is_none() {
+            return None;
+        }
+        let faint = cx.theme().muted_foreground;
+        let unread = reviews.unread();
+        let act = reviews.estimate.as_ref().filter(|_| !at_work).map(|_| {
+            let label = if unread == 0 {
+                of.pick(Text::PictureReviewCheckAgain, Text::ClipReviewCheckAgain)
+            } else if unread < reviews.count() {
+                of.pick(Text::PictureReviewCheckNew, Text::ClipReviewCheckNew)
+            } else {
+                of.pick(Text::PictureReviewCheck, Text::ClipReviewCheck)
+            };
+            kit::button(
+                SharedString::from(format!("check-{}s", of.id())),
+                tr(bardo, label),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.check_made(of, BudgetConsent::Ask, window, cx)
+            }))
+        });
+        let price = reviews
+            .estimate
+            .as_ref()
+            .filter(|_| !at_work)
+            .and_then(|estimate| check_note(bardo, estimate, self.picture_checker_name(cx), cx));
+        // The bridges are read with the clips, and their notes are in the
+        // editor, where each waits on its cut.
+        let bridges = Some(reviews.bridges_to_look_at())
+            .filter(|bridges| *bridges > 0)
+            .map(|bridges| {
+                let serious = reviews.bridges_serious();
+                let (tone, text) = match serious {
+                    0 => (Tone::Info, Text::ClipReviewBridges),
+                    _ => (Tone::Warning, Text::ClipReviewBridgesSerious),
+                };
+                let said = bardo.text_with(
+                    text,
+                    &[("n", &bridges.to_string()), ("s", &serious.to_string())],
+                );
+                kit::chip(tone, SharedString::from(said), cx)
+            });
+        let line = h_flex()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .child(div().font_semibold().child(tr(
+                bardo,
+                of.pick(Text::PictureReviewTitle, Text::ClipReviewTitle),
+            )))
+            .children(totals(bardo, reviews, cx))
+            .children((unread > 0).then(|| {
+                div()
+                    .text_caption()
+                    .text_color(faint)
+                    .child(SharedString::from(bardo.text_with(
+                        of.pick(Text::PictureReviewUnread, Text::ClipReviewUnread),
+                        &[("n", &unread.to_string())],
+                    )))
+            }))
+            .children(bridges)
+            .child(guide::info(
+                bardo,
+                SharedString::from(format!("{}-check-info", of.id())),
+                tr(
+                    bardo,
+                    of.pick(Text::PictureReviewInfo, Text::ClipReviewInfo),
+                ),
+                match of {
+                    Made::Pictures => guide::refs::AI_REVIEWS_PICTURES,
+                    Made::Clips => guide::refs::AI_REVIEWS_CLIPS,
+                },
+            ))
+            .children(at_work.then(|| {
+                running(
+                    bardo,
+                    of.pick(Text::PictureReviewRunning, Text::ClipReviewRunning),
+                )
+            }))
+            // Together, so the price never wraps away from its button.
+            .children(act.map(|act| {
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .flex_wrap()
+                    .child(act)
+                    .children(price)
+            }));
+        let held = reviews.held.filter(|_| !at_work).map(|held| {
+            let title = of.pick(Text::PictureReviewHeldTitle, Text::ClipReviewHeldTitle);
+            held_notice(bardo, title, held, cx)
+        });
+        // What frames cannot show is said where the notes are counted: no
+        // note on a clip is no promise that it plays well.
+        let frames_only = (of == Made::Clips).then(|| {
+            div()
+                .text_caption()
+                .text_color(faint)
+                .child(tr(bardo, Text::ClipReviewFramesOnly))
+        });
+        let stopped = job
+            .filter(|job| job.state() == JobState::Failed)
+            .and_then(|job| job.failure())
+            .map(|failure| {
+                stopped_notice(
+                    bardo,
+                    match of {
+                        Made::Pictures => "picture-review-failure",
+                        Made::Clips => "clip-review-failure",
+                    },
+                    of.pick(Text::PictureReviewStopped, Text::ClipReviewStopped),
+                    failure,
+                    cx,
+                )
+            });
+        let ask = self
+            .made_review
+            .ask
+            .as_ref()
+            .filter(|(asked, _)| *asked == of);
+        let ask = ask.map(|(_, estimate)| {
+            budget_question(
+                "made-review-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.check_made(of, BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.made_review.ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        let refused = self
+            .made_review
+            .refused
+            .filter(|(asked, _)| *asked == of)
+            .map(|(_, why)| check_refusal(bardo, why, cx));
+        Some(
+            kit::anchor(
+                match of {
+                    Made::Pictures => TourAnchor::Control(Control::PictureCheck),
+                    Made::Clips => TourAnchor::Control(Control::ClipCheck),
+                },
+                kit::card(cx)
+                    .px_3()
+                    .py_2()
+                    .gap_2()
+                    .child(line)
+                    .children(frames_only)
+                    .children(held)
+                    .children(stopped)
+                    // Nothing asked or refused takes no room.
+                    .children((refused.is_some() || ask.is_some()).then(|| {
+                        v_flex()
+                            .id("made-review-answer")
+                            .anchor_scroll(Some(self.made_review.answer.clone()))
+                            .gap_2()
+                            .children(refused)
+                            .children(ask)
+                    })),
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// One note on a picture or a clip of scene `index`.
+    fn render_made_note(
+        &self,
+        (of, index): (Made, usize),
+        made: &MadeReview,
+        review: &ReviewView,
+        finding: &FindingView,
+        dismissed: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let (thing, at, note) = (made.thing.clone(), review.reviewed_at, finding.index);
+        let id = &made.thing.name;
+        let turn = kit::button(
+            SharedString::from(format!("{}-note-{id}-{note}", of.id())),
+            tr(
+                bardo,
+                if dismissed {
+                    Text::ScriptReviewRestore
+                } else {
+                    Text::ScriptReviewDismiss
+                },
+            ),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.scene_action(window, cx, |bardo, _| {
+                bardo.dismiss_made_finding(&thing, at, note, !dismissed)
+            });
+        }));
+        // The chat changes the one in use, never the one waiting; and
+        // a prompt being typed would be written over by its edit.
+        let change = (!dismissed && !made.pending && self.editing_scene.is_none()).then(|| {
+            let finding = finding.clone();
+            h_flex().child(
+                kit::button(
+                    SharedString::from(format!("change-{}-{id}-{note}", of.id())),
+                    tr(
+                        bardo,
+                        of.pick(Text::PictureReviewChange, Text::ClipReviewChange),
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .tooltip(tr(
+                    bardo,
+                    of.pick(Text::PictureReviewChangeHint, Text::ClipReviewChangeHint),
+                ))
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.change_made(of, index, &finding, window, cx)
+                })),
+            )
+        });
+        let note = Note {
+            kind: finding.kind,
+            weight: finding.weight,
+            what: &finding.what,
+            why: &finding.why,
+            mend: &finding.mend,
+        };
+        note_well(bardo, &note, None, turn, cx)
+            .children(change)
+            .into_any_element()
+    }
+
+    /// The clip scene `index` has in use.
+    fn scene_clip(&self, index: usize) -> Option<&SceneClip> {
+        let plan = self.scenes.as_ref()?.plan.as_ref()?;
+        plan.scenes().get(index)?.clip()
+    }
+
+    /// The notes on each picture or clip of scene `index` that was read, the
+    /// one waiting for the user first.
+    pub(super) fn made_note_sections(
+        &self,
+        of: Made,
+        index: usize,
+        cx: &Context<Self>,
+    ) -> Vec<InspectorSection> {
+        let bardo = self.bardo.read(cx);
+        let made = self
+            .scenes
+            .as_ref()
+            .and_then(|view| of.reviews(view).scenes.get(index))
+            .map_or(&[][..], Vec::as_slice);
+        // A draft and the final that waits beside it share their notes: they
+        // are said once, on the final.
+        let mut said: HashSet<&str> = HashSet::new();
+        made.iter()
+            .filter(|made| said.insert(&made.thing.name))
+            .filter_map(|made| {
+                let review = made.review.as_ref()?;
+                let id = made.thing.name.clone();
+                let note = |finding: &FindingView, dismissed: bool| {
+                    self.render_made_note((of, index), made, review, finding, dismissed, cx)
+                };
+                let (stand, behind) = folded(review);
+                let unfolded = self.made_review.unfolded.contains(&id);
+                let shown = self.made_review.dismissed.contains(&id);
+                let line = (!behind.is_empty()).then(|| {
+                    fold(
+                        format!("{}-notes-folded-{id}", of.id()),
+                        folded_said(bardo, &stand, behind.len()),
+                        unfolded,
+                        cx.listener({
+                            let id = id.clone();
+                            move |this, _: &ClickEvent, _, cx| {
+                                flip(&mut this.made_review.unfolded, id.clone());
+                                cx.notify();
+                            }
+                        }),
+                    )
+                });
+                let toggle = (!review.dismissed.is_empty()).then(|| {
+                    fold(
+                        format!("{}-notes-dismissed-{id}", of.id()),
+                        dismissed_said(bardo, review.dismissed.len()),
+                        shown,
+                        cx.listener({
+                            let id = id.clone();
+                            move |this, _: &ClickEvent, _, cx| {
+                                flip(&mut this.made_review.dismissed, id.clone());
+                                cx.notify();
+                            }
+                        }),
+                    )
+                });
+                let title = if made.pending {
+                    of.pick(Text::PictureReviewPending, Text::ClipReviewPending)
+                } else {
+                    of.pick(Text::PictureReviewCurrent, Text::ClipReviewCurrent)
+                };
+                let on_draft = made.on_draft.then(|| {
+                    div()
+                        .text_caption()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(tr(bardo, Text::ClipReviewOnDraft))
+                });
+                // The chat changes the clip in use, so the one waiting has
+                // no way there; its *Play* stands right above.
+                let first =
+                    (of == Made::Clips && made.pending && !review.open.is_empty()).then(|| {
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(tr(bardo, Text::ClipReviewUseFirst))
+                    });
+                let play =
+                    (of == Made::Clips && !made.pending)
+                        .then(|| self.scene_clip(index).cloned())
+                        .flatten()
+                        .map(|clip| {
+                            kit::button(
+                                SharedString::from(format!("play-noted-{id}")),
+                                tr(bardo, Text::PlayClip),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.play_clip(&clip, cx),
+                            ))
+                        });
+                let notes = v_flex()
+                    .gap_2()
+                    .children(stand.iter().map(|finding| note(finding, false)))
+                    .children(line)
+                    .when(unfolded, |notes| {
+                        notes.children(behind.iter().map(|finding| note(finding, false)))
+                    })
+                    .children(toggle)
+                    .when(shown, |notes| {
+                        notes.children(review.dismissed.iter().map(|finding| note(finding, true)))
+                    })
+                    .children(first)
+                    .children(on_draft)
+                    .child(checked_at(bardo, review, cx));
+                let section = InspectorSection::new(tr(bardo, title))
+                    .beside(status(bardo, review, cx))
+                    .body(notes);
+                Some(match play {
+                    Some(play) => section.action(play),
+                    None => section,
+                })
+            })
+            .collect()
+    }
+
+    /// The model that looks at pictures and clips, by name: the checker's own, or
+    /// its provider's quick one.
+    fn picture_checker_name(&self, cx: &App) -> Option<String> {
+        let checker = self.checker()?;
+        Some(self.bardo.read(cx).picture_checker_name(checker))
+    }
+
+    /// Said beside what animating costs: the scenes to animate whose
+    /// picture has a serious note open. It holds nothing back.
+    pub(super) fn serious_before_clips(&self, cx: &App) -> Option<SharedString> {
+        let view = self.scenes.as_ref()?;
+        let scenes: Vec<String> = view
+            .reviews
+            .serious()
+            .into_iter()
+            .filter(|index| view.clips.missing.contains(index))
+            .map(|index| (index + 1).to_string())
+            .collect();
+        (!scenes.is_empty()).then(|| {
+            SharedString::from(self.bardo.read(cx).text_with(
+                if scenes.len() == 1 {
+                    Text::PictureReviewBeforeClipsOne
+                } else {
+                    Text::PictureReviewBeforeClips
+                },
+                &[
+                    ("n", &scenes.len().to_string()),
+                    ("scenes", &scenes.join(", ")),
+                ],
+            ))
+        })
+    }
+}

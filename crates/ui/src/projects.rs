@@ -75,11 +75,11 @@ pub(crate) mod found_scenes;
 mod highlight;
 mod list;
 mod loose;
+mod made_review;
 mod models;
 mod music;
 mod narration_ask;
 mod narration_check;
-mod picture_review;
 mod placements;
 mod post_review;
 mod render;
@@ -354,8 +354,8 @@ pub struct ProjectsScreen {
     guide_refused: Option<(usize, Text)>,
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
+    made_review: made_review::MadePanel,
     narration_check: narration_check::CheckPanel,
-    picture_review: picture_review::PicturePanel,
     /// What is said on the AI review of the post texts (#796).
     post_review: post_review::PostReviewPanel,
     /// Which reviews run by themselves on the open video.
@@ -910,8 +910,8 @@ impl ProjectsScreen {
             claims_ask: None,
             dossier_check_ask: None,
             script_review: Default::default(),
+            made_review: Default::default(),
             narration_check: Default::default(),
-            picture_review: Default::default(),
             post_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
@@ -1253,8 +1253,8 @@ impl ProjectsScreen {
         self.check_refused = None;
         self.guide_refused = None;
         self.script_review = Default::default();
+        self.made_review = Default::default();
         self.narration_check = Default::default();
-        self.picture_review = Default::default();
         self.post_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
@@ -1364,8 +1364,8 @@ impl ProjectsScreen {
                 self.check_refused = None;
                 self.guide_refused = None;
                 self.script_review = Default::default();
+                self.made_review = Default::default();
                 self.narration_check = Default::default();
-                self.picture_review = Default::default();
                 self.post_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;

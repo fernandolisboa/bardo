@@ -690,6 +690,9 @@ pub enum CostPurpose {
     /// The model that does the AI checks reading a batch of a video's
     /// drawn pictures (#791), under the video.
     PictureReview,
+    /// The model that does the AI checks reading frames of a batch of a
+    /// video's clips (#792), under the video.
+    ClipReview,
     /// The model that does the AI checks reading the entries a research
     /// wrote beside its notes (#794), under the video.
     DossierReview,
@@ -763,7 +766,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 56] = [
+    pub const ALL: [CostPurpose; 57] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -811,6 +814,7 @@ impl CostPurpose {
         CostPurpose::DossierCheck,
         CostPurpose::ScriptReview,
         CostPurpose::PictureReview,
+        CostPurpose::ClipReview,
         CostPurpose::DossierReview,
         CostPurpose::NarrationReview,
         CostPurpose::PostTextsReview,
@@ -877,6 +881,7 @@ impl CostPurpose {
             CostPurpose::DossierCheck => "dossier_check",
             CostPurpose::ScriptReview => "script_review",
             CostPurpose::PictureReview => "picture_review",
+            CostPurpose::ClipReview => "clip_review",
             CostPurpose::DossierReview => "dossier_review",
             CostPurpose::NarrationReview => "narration_review",
             CostPurpose::PostTextsReview => "post_texts_review",

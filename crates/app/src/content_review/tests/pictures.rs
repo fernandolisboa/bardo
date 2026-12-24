@@ -1,10 +1,10 @@
 //! The AI review of the scenes' pictures (#791).
 
-use bardo_domain::{GenerationId, JobFailureKind, ReviewModel, ScenePlan};
+use bardo_domain::{GenerationId, JobFailureKind, ReviewModel, ReviewedThing, ScenePlan};
 
 use super::*;
 use crate::scenes::tests::cast_project;
-use crate::{PictureReviews, SceneError};
+use crate::{MadeReviews, SceneError};
 
 fn on(picture: i64, kind: &str, weight: &str, what: &str) -> serde_json::Value {
     serde_json::json!({
@@ -13,7 +13,7 @@ fn on(picture: i64, kind: &str, weight: &str, what: &str) -> serde_json::Value {
     })
 }
 
-fn pictures(app: &Bardo, video: &VideoProject) -> PictureReviews {
+fn pictures(app: &Bardo, video: &VideoProject) -> MadeReviews {
     app.scenes(video.id).unwrap().reviews
 }
 
@@ -100,7 +100,7 @@ fn the_pictures_are_read_with_their_scenes_and_the_portraits_they_were_drawn_wit
     ));
     draw(&app, &video);
     let before = pictures(&app, &video);
-    assert_eq!((before.pictures(), before.unread()), (3, 3));
+    assert_eq!((before.count(), before.unread()), (3, 3));
     assert!(before.estimate.is_some());
     assert!(!before.follows);
     assert!(h.text.review_requests().is_empty(), "nothing by itself");
@@ -225,7 +225,7 @@ fn a_picture_drawn_again_is_the_only_one_read_again_and_takes_no_notes_along() {
     app.accept_scene_image(video.id, 0).unwrap();
     let view = pictures(&app, &video);
     assert_eq!(view.scenes[0].len(), 1);
-    assert_ne!(view.scenes[0][0].picture, first);
+    assert_ne!(view.scenes[0][0].thing.name, first.to_string());
     let review = view.scenes[0][0].review.as_ref().unwrap();
     assert_eq!(review.open[0].what, "A logo.");
     assert!(view.serious().is_empty());
@@ -249,8 +249,13 @@ fn a_note_put_aside_stays_aside_and_can_come_back() {
     look_over(&app, &video);
     let review = pictures(&app, &video).scenes[1][0].review.clone().unwrap();
     let put = |aside| {
-        app.dismiss_picture_finding(video.id, in_use(&plan, 1), review.reviewed_at, 0, aside)
-            .unwrap()
+        app.dismiss_made_finding(
+            &ReviewedThing::picture(video.id, in_use(&plan, 1)),
+            review.reviewed_at,
+            0,
+            aside,
+        )
+        .unwrap()
     };
     assert!(put(true));
     let view = pictures(&app, &video);
