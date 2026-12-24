@@ -308,16 +308,8 @@ impl Bardo {
                 None => (length.as_secs() * CHARS_PER_SECOND) as usize,
             };
             // The provider of the narrator's voice reads it (#575).
-            let provider = self
-                .narrator(project)?
-                .map_or(Provider::ElevenLabs, |persona| {
-                    persona.details.voice().provider()
-                });
-            calls.extend(crate::narrations::narration_calls(
-                provider,
-                self.profile.narration_model,
-                characters,
-            ));
+            let narrator = self.narrator(project)?;
+            calls.extend(self.narration_calls_by(project, narrator.as_ref(), characters)?);
         }
         let (scenes, portraits) = match &plan {
             Some(plan) => {

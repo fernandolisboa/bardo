@@ -38,7 +38,7 @@ use crate::{Bardo, KeyState, Text};
 /// that stops may look through again.
 const SHOTS_AT_A_TIME: Duration = Duration::from_secs(10 * 60);
 /// How far before the longest part's end a pause is looked for.
-const PAUSE_WINDOW: Duration = Duration::from_secs(2 * 60);
+pub(crate) const PAUSE_WINDOW: Duration = Duration::from_secs(2 * 60);
 /// The share of the job that is hearing, out of 1000; finding shots is the
 /// rest.
 pub(crate) const HEARING_SHARE: f64 = 700.0;
@@ -716,7 +716,7 @@ fn file_away() -> JobFailure {
 
 /// A failure of the media tools. Their words name the file, and where the
 /// user's files are stays out of what is kept and logged.
-fn media_failed(error: &MediaError, path: &Path) -> Unfinished {
+pub(crate) fn media_failed(error: &MediaError, path: &Path) -> Unfinished {
     match error {
         MediaError::Cancelled => Unfinished::Stopped,
         error => JobFailure::new(

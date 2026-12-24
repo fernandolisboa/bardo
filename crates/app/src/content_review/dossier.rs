@@ -428,6 +428,8 @@ fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload
         subject: String::new(),
         version: false,
         prompt: String::new(),
+        transcription: None,
+        language: None,
         batches,
         posts: Vec::new(),
         after: None,

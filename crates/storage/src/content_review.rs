@@ -1,11 +1,11 @@
 //! The AI reviews of what was made (#789, #790): every kind's in one
 //! table, and the reviews that wait for their work to end.
 
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ContentReview, ContentReviewRepository, DueReview, Finding, FindingKind, FindingWeight, JobId,
-    RepositoryError, ReviewHeld, ReviewKind, ReviewedThing, VideoProjectId,
+    ContentReview, ContentReviewRepository, DueReview, Finding, FindingKind, FindingWeight,
+    HeardAt, JobId, RepositoryError, ReviewHeld, ReviewKind, ReviewedThing, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -26,6 +26,17 @@ struct StoredFinding {
     mend: String,
     #[serde(default)]
     dismissed: bool,
+    /// What was heard there, for a narration's (#795).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    heard: Option<StoredHeard>,
+}
+
+/// Where in the audio, in microseconds, and the words heard.
+#[derive(Serialize, Deserialize)]
+struct StoredHeard {
+    from: u64,
+    to: u64,
+    words: String,
 }
 
 fn to_json(findings: &[Finding]) -> Result<String, RepositoryError> {
@@ -39,6 +50,11 @@ fn to_json(findings: &[Finding]) -> Result<String, RepositoryError> {
             why: finding.why.clone(),
             mend: finding.mend.clone(),
             dismissed: finding.dismissed,
+            heard: finding.heard.as_ref().map(|heard| StoredHeard {
+                from: heard.from.as_micros() as u64,
+                to: heard.to.as_micros() as u64,
+                words: heard.words.clone(),
+            }),
         })
         .collect();
     serde_json::to_string(&stored).map_err(boxed)
@@ -58,6 +74,11 @@ fn from_json(findings: &str) -> Result<Vec<Finding>, RepositoryError> {
             why: finding.why,
             mend: finding.mend,
             dismissed: finding.dismissed,
+            heard: finding.heard.map(|heard| HeardAt {
+                from: Duration::from_micros(heard.from),
+                to: Duration::from_micros(heard.to),
+                words: heard.words,
+            }),
         })
         .collect())
 }
@@ -336,6 +357,7 @@ mod tests {
             why: "Viewers leave.".to_owned(),
             mend: "Cut it.".to_owned(),
             dismissed: false,
+            heard: None,
         }
     }
 
@@ -403,6 +425,31 @@ mod tests {
         let more = [entry(project), entry(VideoProjectId::new())];
         assert!(db.save_reviews(&more).is_err());
         assert_eq!(db.reviews(project).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_narrations_finding_keeps_when_and_what_was_heard() {
+        let (db, project) = started_video();
+        let heard = Finding {
+            kind: Some(FindingKind::SaidOtherwise),
+            heard: Some(HeardAt {
+                from: Duration::from_micros(3_600_250),
+                to: Duration::from_millis(3_870),
+                words: "silver".to_owned(),
+            }),
+            ..finding(Some(1), "golden")
+        };
+        let saved = ContentReview {
+            thing: ReviewedThing::narration(project),
+            findings: vec![heard, finding(None, "It drags.")],
+            ..review(project, CheckedScript::Current, "1 2 3\nOne.")
+        };
+        db.save_review(&saved).unwrap();
+        db.dismiss_finding(&saved.thing, saved.reviewed_at, 0, true)
+            .unwrap();
+        db.dismiss_finding(&saved.thing, saved.reviewed_at, 0, false)
+            .unwrap();
+        assert_eq!(db.review(&saved.thing).unwrap(), Some(saved));
     }
 
     #[test]

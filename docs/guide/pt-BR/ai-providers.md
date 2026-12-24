@@ -104,7 +104,7 @@ Uma cena que escolheu o seu modelo de vídeo fica com ele nos dois casos.
 <a id="transcription"></a>
 ## Transcrição
 
-**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem [lê um vídeo de origem](highlights.md#reading):
+**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem ouve uma narração para a [revisão da narração](ai-reviews.md#narration), e quem [lê um vídeo de origem](highlights.md#reading):
 
 - **ElevenLabs**, o padrão, com a sua chave da ElevenLabs. Em um vídeo de origem, também diz quem fala, e risadas, aplausos e outros sons.
 - **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.

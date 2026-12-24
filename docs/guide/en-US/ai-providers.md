@@ -104,7 +104,7 @@ A scene that picked its own video model keeps it either way.
 <a id="transcription"></a>
 ## Transcription
 
-**Transcription** ([show me](bardo:show/settings/keys#transcription-provider)) picks who writes down what a [capture](capture.md) says, word by word with each word's time, to check it follows the script before its voice is paid for. It also picks who [reads a source video](highlights.md#reading):
+**Transcription** ([show me](bardo:show/settings/keys#transcription-provider)) picks who writes down what a [capture](capture.md) says, word by word with each word's time, to check it follows the script before its voice is paid for. It also picks who hears a narration for the [narration check](ai-reviews.md#narration), and who [reads a source video](highlights.md#reading):
 
 - **ElevenLabs**, the default, with your ElevenLabs key. In a source video it also tells who speaks, and laughter, applause and other sounds.
 - **Google**, with Gemini Transcribe on your Gemini key (about US$ 0.19 an hour of sound). It can be picked once the Gemini key is saved. In a source video it also tells who speaks, and not the sounds.
