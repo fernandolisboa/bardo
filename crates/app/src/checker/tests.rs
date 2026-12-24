@@ -25,6 +25,8 @@ use crate::testing::FakeTextGenerator;
 use crate::text_choice::{AiChoice, OtherProviders, TextWriter, main_models, stand_in};
 use crate::{ModelFrom, RunOrder, ScriptError, VideoModelsError};
 
+mod guides;
+
 const OPENAI_KEY: &str = "sk-proj-test-checker-0001";
 
 /// Every ordered pair of two providers: who writes and who checks.

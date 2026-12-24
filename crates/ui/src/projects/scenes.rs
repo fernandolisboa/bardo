@@ -47,7 +47,7 @@ use crate::parts::{
 };
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
-use crate::spend::{budget_question_about, estimate_note};
+use crate::spend::{budget_question_about, check_refusal, estimate_note, written_and_checked_note};
 
 /// A scene action that starts a paid job.
 #[derive(Clone, Copy)]
@@ -3633,9 +3633,11 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// Runs a motion guide action (#625) and shows what went wrong.
+    /// Runs a motion guide action (#625) of scene `index` and shows what
+    /// went wrong.
     fn guide_action<T>(
         &mut self,
+        index: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
         action: impl FnOnce(&bardo_app::Bardo, VideoProjectId) -> Result<T, SceneGuideError>,
@@ -3644,7 +3646,16 @@ impl ProjectsScreen {
             return;
         };
         let result = action(self.bardo.read(cx), id);
-        self.scenes_error = result.as_ref().err().map(SceneGuideError::message);
+        // Who was to check cannot: said at the scene's own button.
+        self.guide_refused = match &result {
+            Err(SceneGuideError::Checker(error)) => Some((index, error.message())),
+            _ => None,
+        };
+        self.scenes_error = result
+            .as_ref()
+            .err()
+            .filter(|_| self.guide_refused.is_none())
+            .map(SceneGuideError::message);
         self.load(window, cx);
         cx.notify();
     }
@@ -3707,6 +3718,7 @@ impl ProjectsScreen {
                 drawable,
                 refused,
                 estimate,
+                usual,
                 ..
             } if !making => {
                 let again = view.guide.is_some();
@@ -3737,7 +3749,7 @@ impl ProjectsScreen {
                             kit::Rank::Secondary,
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.guide_action(window, cx, |bardo, project| {
+                            this.guide_action(index, window, cx, |bardo, project| {
                                 bardo.make_scene_guide(project, index, id, BudgetConsent::Ask)
                             });
                         }))
@@ -3770,7 +3782,19 @@ impl ProjectsScreen {
                                 })
                                 .children(buttons),
                         )
-                        .children(estimate_note(bardo, estimate, Text::MotionGuideCost, cx))
+                        .children(written_and_checked_note(
+                            bardo,
+                            estimate,
+                            *usual,
+                            Text::MotionGuideCost,
+                            self.checker_name(),
+                            cx,
+                        ))
+                        .children(
+                            self.guide_refused
+                                .filter(|(at, _)| *at == index)
+                                .map(|(_, why)| check_refusal(bardo, why, cx)),
+                        )
                         .into_any_element(),
                 )
             }
@@ -3852,7 +3876,7 @@ impl ProjectsScreen {
                     kit::Rank::Secondary,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.guide_action(window, cx, |bardo, project| {
+                    this.guide_action(index, window, cx, |bardo, project| {
                         bardo.approve_scene_guide(project, index)
                     });
                 }))
@@ -3864,7 +3888,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.guide_action(window, cx, |bardo, project| {
+                    this.guide_action(index, window, cx, |bardo, project| {
                         bardo.remove_scene_guide(project, index)
                     });
                 }))

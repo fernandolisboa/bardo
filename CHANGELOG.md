@@ -370,8 +370,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   halts there too, and says it is the model that checks.
 - **Each check says which model made it** (#787), beside its date, the
   media review and the check of post texts included.
-- The privacy policy says what a second provider is sent, so Bardo asks
-  you to accept it again before using YouTube (#787).
+- **Motion guides are checked by the same model** (#788): with another
+  model under **AI checks**, it looks at the guide's contact sheet and says
+  what is wrong, and the model that wrote the guide corrects it, once. The
+  line under **Make a motion guide** says the usual cost, the most it can
+  cost and who checks. With **Same as the writer** nothing changes.
+- **A motion guide stopped midway pays only for what is missing** (#788),
+  also when its first answer was not a valid guide, and running it again
+  says what is left to pay.
+- The privacy policy says what a second provider is sent, a motion guide
+  included, so Bardo asks you to accept it again before using YouTube
+  (#787, #788).
 
 ## 0.9.0
 

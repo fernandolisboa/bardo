@@ -1,8 +1,8 @@
 //! A scene's motion guide (#625, slice E of #608, docs/spec/motion-guides.md,
 //! ADR-0062): the text model writes the guide from the scene's shot, Bardo
-//! draws it with the renderer the user picked, the text model checks the
-//! contact sheet against its shot list once, and the guide waits in the
-//! scene for the user's approval. Only an approved guide goes with the
+//! draws it with the renderer the user picked, the contact sheet is checked
+//! against the scene once, and the guide waits in the scene for the user's
+//! approval. Only an approved guide goes with the
 //! scene's clip (`crate::clips`), to a model that takes reference videos.
 //!
 //! One job (`scene_guide`) does the three steps; each paid answer and the
@@ -10,23 +10,33 @@
 //! pays for no answer twice. No renderer stands in for another: the C++
 //! engine draws 1920 × 1080 only, and a tall video asks the user to pick
 //! the Rust port for its guide.
+//!
+//! Who checks (#788): the text model that wrote the guide answers in one
+//! call whether it fits and the guide fixed. A checker of its own (*AI
+//! checks*, #787) only judges, and a guide it finds wrong goes back to the
+//! writer once, with what was found. The corrected guide is drawn and not
+//! checked again.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA,
+    ApiKey, ClaudeRoute, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS,
+    GUIDE_CHECK_SCHEMA, GUIDE_FINDINGS_MAX, GUIDE_REVIEW_INSTRUCTIONS, GUIDE_REVIEW_SCHEMA,
     GeneratedText, GuideCheck, GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, MOTION_GUIDE_PROMPT, MotionGuide, ProfileId,
-    ProjectFiles, Provider, RepositoryError, SceneGuide, ScenePlan, ScenePlanId,
-    ScenePlanRepository, SecretStore, ShapeNotDrawn, ShotFix, ShotModel, TextEffort, TextFormat,
-    TextGenerator, TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task,
-    guide_retry_task, guide_shape, json_object, renderer_draws,
+    JobFailure, JobFailureKind, JobId, JobKind, LimitReason, MOTION_GUIDE_PROMPT, Money,
+    MotionGuide, ProfileId, ProjectFiles, Provider, RepositoryError, SceneGuide, ScenePlan,
+    ScenePlanId, ScenePlanRepository, SecretStore, ShapeNotDrawn, ShotFix, ShotModel, TextEffort,
+    TextFormat, TextGenerator, TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task,
+    guide_correction_task, guide_retry_task, guide_review_task, guide_shape, json_object,
+    renderer_draws,
 };
 use bardo_media::motion_guide::{GuideDevice, sheet_size};
 use serde::{Deserialize, Serialize};
 
+use crate::checker::{CheckHeld, CheckerError, start_checking};
+use crate::claude_route::{StopReason, StoppedBy, note_stopped_by};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::motion_guides::{Drawn, GuidePayload, MotionGuideHandler};
@@ -64,8 +74,12 @@ pub enum GuideOffer {
         refused: Vec<ShapeNotDrawn>,
         /// The shape the guide is drawn at: the scene picture's.
         shape: FrameShape,
-        /// What writing and checking the guide costs at most.
+        /// What writing and checking the guide costs: with a checker
+        /// apart from the writer, at most (#788).
         estimate: SpendEstimate,
+        /// What it usually costs, when a checker apart may ask for a
+        /// correction.
+        usual: Option<Money>,
     },
 }
 
@@ -121,6 +135,9 @@ pub enum SceneGuideError {
     Busy,
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The model picked for the AI checks cannot check (#788).
+    #[error(transparent)]
+    Checker(#[from] CheckerError),
     #[error("over budget")]
     OverBudget(SpendEstimate),
     #[error("the scene has no motion guide")]
@@ -139,10 +156,20 @@ impl SceneGuideError {
             SceneGuideError::Shape(_) => Text::MotionGuideCppTall,
             SceneGuideError::OverBudget(_) => Text::BudgetReachedTitle,
             SceneGuideError::MissingKey(provider) => SceneError::MissingKey(*provider).message(),
+            SceneGuideError::Checker(error) => error.message(),
             SceneGuideError::Scene(error) => error.message(),
             SceneGuideError::RendererOff(_) | SceneGuideError::Busy | SceneGuideError::NoGuide => {
                 Text::MotionGuideNotMade
             }
+        }
+    }
+}
+
+impl From<CheckHeld> for SceneGuideError {
+    fn from(held: CheckHeld) -> Self {
+        match held {
+            CheckHeld::WriterKey => Self::MissingKey(Provider::Claude),
+            CheckHeld::Checker(error) => Self::Checker(error),
         }
     }
 }
@@ -153,10 +180,58 @@ impl From<RepositoryError> for SceneGuideError {
     }
 }
 
-/// The paid calls of a guide: the writing and the check. A retry of an
-/// invalid answer is one more, which the estimate leaves out.
-pub(crate) fn guide_calls() -> PlannedCall {
-    PlannedCall::new(Provider::Claude, CostPurpose::MotionGuide, 2)
+/// Output tokens a verdict on a guide usually takes, with its reasoning.
+const REVIEW_TOKENS: u64 = 1_500;
+
+/// `calls` answers of the model that writes the guide.
+fn writer_calls(calls: u64) -> PlannedCall {
+    PlannedCall::new(Provider::Claude, CostPurpose::MotionGuide, calls)
+}
+
+/// The verdict of a checker apart from the writer.
+fn review_call() -> PlannedCall {
+    writer_calls(1)
+        .by_the_checker()
+        .pictured()
+        .with_output_tokens(REVIEW_TOKENS)
+}
+
+/// The writer's correction after that verdict.
+fn correction_call() -> PlannedCall {
+    writer_calls(1).pictured()
+}
+
+/// The paid calls of a guide.
+#[derive(Debug, Clone)]
+pub(crate) struct GuideCalls {
+    /// What is priced and asked about: with one model, the writing and the
+    /// check (a retry of an invalid answer is one more, left out as
+    /// always); with a checker apart, every call the job can make.
+    pub(crate) most: Vec<PlannedCall>,
+    /// What a guide usually takes, when that is less.
+    pub(crate) usual: Option<Vec<PlannedCall>>,
+}
+
+/// The calls of a whole guide, with the check done by a model `apart` from
+/// the writer or by the writer.
+pub(crate) fn guide_calls(apart: bool) -> GuideCalls {
+    GuideCalls {
+        most: GuideSteps::default().calls_left(apart),
+        usual: apart.then(|| vec![writer_calls(1), review_call()]),
+    }
+}
+
+/// The calls left of a guide job whose checkpoint is `checkpoint`.
+#[cfg(test)]
+pub(crate) fn calls_left_of(checkpoint: Option<&str>, apart: bool) -> Vec<PlannedCall> {
+    GuideSteps::read(checkpoint).calls_left(apart)
+}
+
+/// What a guide costs, as its button says it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct GuidePrice {
+    pub(crate) estimate: SpendEstimate,
+    pub(crate) usual: Option<Money>,
 }
 
 /// What a scene guide job works on.
@@ -175,6 +250,10 @@ pub(crate) struct SceneGuidePayload {
 /// What a scene guide job has done so far, kept on the job.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct GuideSteps {
+    /// The first answer, when it was no valid guide and its retry has yet
+    /// to be answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    refused: Option<RefusedGuide>,
     /// The guide the text model wrote, checked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     written: Option<String>,
@@ -184,6 +263,16 @@ struct GuideSteps {
     /// The check, once answered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     checked: Option<CheckedGuide>,
+    /// The writer's correction after a checker apart found the guide
+    /// wrong, once answered (#788).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    corrected: Option<CorrectedGuide>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct RefusedGuide {
+    answer: String,
+    problem: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -201,13 +290,62 @@ struct CheckedGuide {
     /// fix passes the format's checks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     revised: Option<String>,
+    /// Whether a checker apart from the writer said the guide does not
+    /// fit: the writer corrects it (#788).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    misfit: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct CorrectedGuide {
+    /// The corrected guide; `None` when the answer was no valid guide or
+    /// changed nothing, and the first one stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    guide: Option<String>,
 }
 
 impl GuideSteps {
     fn of(cx: &JobContext) -> Self {
-        cx.checkpoint()
+        Self::read(cx.checkpoint())
+    }
+
+    fn read(checkpoint: Option<&str>) -> Self {
+        checkpoint
             .and_then(|text| serde_json::from_str(text).ok())
             .unwrap_or_default()
+    }
+
+    /// Whether the writer still owes the correction a checker asked for.
+    fn owes_correction(&self) -> bool {
+        self.corrected.is_none() && self.checked.as_ref().is_some_and(|checked| checked.misfit)
+    }
+
+    /// The calls a run going on from here can still make, with the check
+    /// done by a model `apart` from the writer or by the writer.
+    fn calls_left(&self, apart: bool) -> Vec<PlannedCall> {
+        let write = u64::from(self.written.is_none());
+        let check = self.checked.is_none();
+        if !apart {
+            // The writer's own check answers with the guide fixed.
+            let mut calls = vec![writer_calls(write + u64::from(check))];
+            if self.owes_correction() {
+                calls.push(correction_call());
+            }
+            calls.retain(|call| call.calls > 0);
+            return calls;
+        }
+        let mut calls = Vec::new();
+        if write > 0 {
+            let retry = u64::from(self.refused.is_none());
+            calls.push(writer_calls(write + retry));
+        }
+        if check {
+            calls.push(review_call());
+        }
+        if check || self.owes_correction() {
+            calls.push(correction_call());
+        }
+        calls
     }
 
     fn save(&self, cx: &mut JobContext) -> Result<(), JobFailure> {
@@ -248,6 +386,7 @@ impl JobHandler for SceneGuideHandler {
 }
 
 impl SceneGuideHandler {
+    /// The key the writer is paid with.
     fn key(&self) -> Result<ApiKey, JobFailure> {
         self.secrets
             .get(self.owner, Provider::Claude)
@@ -260,29 +399,101 @@ impl SceneGuideHandler {
             })
     }
 
-    /// Sends `request`, records what it cost and returns the answer; `None`
-    /// when the job was told to stop before anything was sent.
+    /// Refuses, before anything is paid, a job with a call to Google that
+    /// carries the contact sheet while Google writes on the Google AI
+    /// plan, which takes no pictures, and that would not move to the
+    /// Gemini key (#788): the rule such a request follows when it is sent
+    /// (#578), applied before the guide is written.
+    fn plan_takes(&self, calls: &[PlannedCall], project: VideoProjectId) -> Result<(), JobFailure> {
+        let route = &self.costs.route.google;
+        if route.now() != ClaudeRoute::Plan {
+            return Ok(());
+        }
+        for call in calls.iter().filter(|call| call.pictured) {
+            let sent = self.costs.routed(call);
+            let why = match sent.provider {
+                Provider::GooglePlan => None,
+                Provider::Gemini => {
+                    let key = crate::text_choice::key_as_saved(
+                        &*self.secrets,
+                        self.owner,
+                        Provider::Gemini,
+                    )
+                    .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?;
+                    let may = match key {
+                        Some(_) => self.costs.may_pay(sent, Some(project)),
+                        None => Err("no gemini key is saved".to_owned()),
+                    };
+                    match may {
+                        Ok(()) => continue,
+                        Err(why) => Some(why),
+                    }
+                }
+                _ => continue,
+            };
+            let mut detail = "the Google AI plan takes text only, and the check of a motion guide \
+                              carries its contact sheet; nothing was sent"
+                .to_owned();
+            if let Some(why) = why {
+                detail.push_str(&format!(" (not moved to the Gemini key: {why})"));
+            }
+            note_stopped_by(Some(StoppedBy {
+                reason: StopReason::Google(LimitReason::PlanCannotTake),
+                detail: detail.clone(),
+            }));
+            return Err(JobFailure::new(JobFailureKind::LimitReached, detail));
+        }
+        Ok(())
+    }
+
+    /// Sends the writer `request`.
     fn ask(
         &self,
         request: &TextRequest,
         project: VideoProjectId,
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
-        let key = self.key()?;
+        let call = PlannedCall::text(CostPurpose::MotionGuide, request);
+        self.send(self.key()?, &call, request, project, cx)
+    }
+
+    /// Sends the checker `request`, with its own key and under its own
+    /// name.
+    fn ask_checker(
+        &self,
+        request: &TextRequest,
+        project: VideoProjectId,
+        cx: &mut JobContext,
+    ) -> Result<Option<GeneratedText>, JobFailure> {
+        let (_checking, key) =
+            start_checking(&self.costs.route.choice, &*self.secrets, self.owner)?;
+        let call = PlannedCall::text(CostPurpose::MotionGuide, request)
+            .by_the_checker()
+            .with_output_tokens(REVIEW_TOKENS);
+        self.send(key, &call, request, project, cx)
+    }
+
+    /// Sends `request`, records what it cost and returns the answer; `None`
+    /// when the job was told to stop before anything was sent.
+    fn send(
+        &self,
+        key: ApiKey,
+        paid_call: &PlannedCall,
+        request: &TextRequest,
+        project: VideoProjectId,
+        cx: &mut JobContext,
+    ) -> Result<Option<GeneratedText>, JobFailure> {
         if cx.should_stop() {
             return Ok(None);
         }
-        let paid_call = PlannedCall::text(CostPurpose::MotionGuide, request);
         let generated = {
-            let _paying = self
-                .costs
-                .paying_for_project(cx.id(), &paid_call, project)?;
+            let _paying = self.costs.paying_for_project(cx.id(), paid_call, project)?;
             self.text
                 .generate_until(&key, request, &cx.stop())
                 .map_err(|failure| {
                     self.costs.record_failed_for_project(
                         &failure,
-                        &paid_call,
+                        paid_call,
                         Some(cx.id()),
                         project,
                     );
@@ -325,32 +536,51 @@ impl SceneGuideHandler {
     }
 
     /// Writes the guide: once, and once more with the check's message when
-    /// the first answer is not a valid guide. `None` when stopped.
+    /// the first answer is not a valid guide. The first answer is kept
+    /// before the second is asked for, so a job stopped between the two
+    /// does not pay it again. `None` when stopped.
     fn write(
         &self,
         payload: &SceneGuidePayload,
+        steps: &mut GuideSteps,
         project: VideoProjectId,
         cx: &mut JobContext,
     ) -> Result<Option<String>, JobFailure> {
-        let Some(first) = self.ask(&Self::writing(payload.task.clone()), project, cx)? else {
-            return Ok(None);
+        let refused = match steps.refused.clone() {
+            Some(refused) => refused,
+            None => {
+                let writing = Self::writing(payload.task.clone());
+                let Some(first) = self.ask(&writing, project, cx)? else {
+                    return Ok(None);
+                };
+                let refused = match Self::read_guide(&first.text) {
+                    Ok(guide) => return Ok(Some(guide.to_json())),
+                    Err(problem) => RefusedGuide {
+                        answer: first.text,
+                        problem,
+                    },
+                };
+                steps.refused = Some(refused.clone());
+                steps.save(cx)?;
+                refused
+            }
         };
-        let problem = match Self::read_guide(&first.text) {
-            Ok(guide) => return Ok(Some(guide.to_json())),
-            Err(problem) => problem,
-        };
-        let retry = guide_retry_task(&payload.task, &first.text, &problem);
+        let retry = guide_retry_task(&payload.task, &refused.answer, &refused.problem);
         let Some(second) = self.ask(&Self::writing(retry), project, cx)? else {
             return Ok(None);
         };
-        Self::read_guide(&second.text)
-            .map(|guide| Some(guide.to_json()))
-            .map_err(|problem| {
-                JobFailure::new(
+        // Answered either way: a job the user runs again starts over.
+        steps.refused = None;
+        match Self::read_guide(&second.text) {
+            Ok(guide) => Ok(Some(guide.to_json())),
+            Err(problem) => {
+                steps.save(cx)?;
+                Err(JobFailure::new(
                     JobFailureKind::Unexpected,
                     format!("the text model wrote no valid motion guide: {problem}"),
-                )
-            })
+                ))
+            }
+        }
     }
 
     /// Draws `guide` into the files of try `n`; `None` when stopped.
@@ -391,8 +621,88 @@ impl SceneGuideHandler {
         }))
     }
 
-    /// Has the text model check the drawn guide on its contact sheet. An
-    /// answer that cannot be read counts as one that found nothing.
+    /// The drawn guide's contact sheet, as a request carries it.
+    fn sheet(
+        &self,
+        project: VideoProjectId,
+        drawn: &DrawnGuide,
+    ) -> Result<Vec<TextImage>, JobFailure> {
+        let bytes = self
+            .files
+            .read(project, &drawn.sheet)
+            .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
+        Ok(vec![TextImage {
+            bytes,
+            format: ImageFormat::Png,
+            label: None,
+        }])
+    }
+
+    /// Has the checker, a model apart from the writer, say whether the
+    /// drawn guide fits its scene (#788). It writes no guide. An answer
+    /// that cannot be read counts as one that found nothing.
+    fn review(
+        &self,
+        payload: &SceneGuidePayload,
+        project: VideoProjectId,
+        drawn: &DrawnGuide,
+        cx: &mut JobContext,
+    ) -> Result<Option<CheckedGuide>, JobFailure> {
+        let guide = MotionGuide::parse(&drawn.guide).map_err(unexpected)?;
+        let request = TextRequest {
+            model: TextModel::Main,
+            effort: TextEffort::Everyday,
+            answer_tokens: Some(REVIEW_TOKENS),
+            instructions: GUIDE_REVIEW_INSTRUCTIONS.to_owned(),
+            prompt: guide_review_task(&payload.task, &guide),
+            images: self.sheet(project, drawn)?,
+            format: TextFormat::Json {
+                schema: GUIDE_REVIEW_SCHEMA.to_owned(),
+            },
+        };
+        let Some(answer) = self.ask_checker(&request, project, cx)? else {
+            return Ok(None);
+        };
+        let check = GuideCheck::parse(&answer.text);
+        Ok(Some(CheckedGuide {
+            misfit: check.as_ref().is_some_and(|check| !check.fits),
+            note: check
+                .map(|check| check.note.trim().chars().take(GUIDE_FINDINGS_MAX).collect())
+                .unwrap_or_default(),
+            revised: None,
+        }))
+    }
+
+    /// Has the writer correct its guide from what the checker found. An
+    /// answer that is no valid guide keeps the first one: nothing more is
+    /// asked for.
+    fn correct(
+        &self,
+        payload: &SceneGuidePayload,
+        project: VideoProjectId,
+        drawn: &DrawnGuide,
+        findings: &str,
+        cx: &mut JobContext,
+    ) -> Result<Option<CorrectedGuide>, JobFailure> {
+        let guide = MotionGuide::parse(&drawn.guide).map_err(unexpected)?;
+        let request = TextRequest {
+            images: self.sheet(project, drawn)?,
+            ..Self::writing(guide_correction_task(&payload.task, &guide, findings))
+        };
+        let Some(answer) = self.ask(&request, project, cx)? else {
+            return Ok(None);
+        };
+        Ok(Some(CorrectedGuide {
+            guide: Self::read_guide(&answer.text)
+                .ok()
+                .map(|guide| guide.to_json())
+                .filter(|corrected| *corrected != drawn.guide),
+        }))
+    }
+
+    /// Has the text model that wrote the drawn guide check it on its
+    /// contact sheet, and fix it in the same answer. An answer that cannot
+    /// be read counts as one that found nothing.
     fn check(
         &self,
         payload: &SceneGuidePayload,
@@ -401,21 +711,13 @@ impl SceneGuideHandler {
         cx: &mut JobContext,
     ) -> Result<Option<CheckedGuide>, JobFailure> {
         let guide = MotionGuide::parse(&drawn.guide).map_err(unexpected)?;
-        let sheet = self
-            .files
-            .read(project, &drawn.sheet)
-            .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
         let request = TextRequest {
             model: TextModel::Main,
             effort: TextEffort::Everyday,
             answer_tokens: Some(6_000),
             instructions: GUIDE_CHECK_INSTRUCTIONS.to_owned(),
             prompt: guide_check_task(&payload.task, &guide),
-            images: vec![TextImage {
-                bytes: sheet,
-                format: ImageFormat::Png,
-                label: None,
-            }],
+            images: self.sheet(project, drawn)?,
             format: TextFormat::Json {
                 schema: GUIDE_CHECK_SCHEMA.to_owned(),
             },
@@ -427,6 +729,7 @@ impl SceneGuideHandler {
             return Ok(Some(CheckedGuide {
                 note: String::new(),
                 revised: None,
+                misfit: false,
             }));
         };
         let revised = match check.fits {
@@ -439,6 +742,7 @@ impl SceneGuideHandler {
         Ok(Some(CheckedGuide {
             note: check.note,
             revised,
+            misfit: false,
         }))
     }
 
@@ -452,8 +756,12 @@ impl SceneGuideHandler {
             VideoProjectId::from(uuid::Uuid::parse_str(&payload.project).map_err(unexpected)?);
         let plan_id = ScenePlanId::from(uuid::Uuid::parse_str(&payload.plan).map_err(unexpected)?);
         let mut steps = GuideSteps::of(cx);
+        let apart = self.costs.route.choice.checks_apart();
+        if apart {
+            self.plan_takes(&steps.calls_left(apart), project)?;
+        }
         if steps.written.is_none() {
-            let Some(written) = self.write(payload, project, cx)? else {
+            let Some(written) = self.write(payload, &mut steps, project, cx)? else {
                 return Ok(());
             };
             steps.written = Some(written);
@@ -469,14 +777,28 @@ impl SceneGuideHandler {
         }
         if steps.checked.is_none() {
             let drawn = steps.drawn.clone().expect("drawn above");
-            let Some(checked) = self.check(payload, project, &drawn, cx)? else {
+            let checked = match apart {
+                true => self.review(payload, project, &drawn, cx)?,
+                false => self.check(payload, project, &drawn, cx)?,
+            };
+            let Some(checked) = checked else {
                 return Ok(());
             };
             steps.checked = Some(checked);
             steps.save(cx)?;
         }
         let checked = steps.checked.clone().expect("checked above");
-        if let Some(revised) = &checked.revised {
+        // Owed whoever checks now: the writer corrects what was found.
+        if steps.owes_correction() {
+            let drawn = steps.drawn.clone().expect("drawn above");
+            let Some(corrected) = self.correct(payload, project, &drawn, &checked.note, cx)? else {
+                return Ok(());
+            };
+            steps.corrected = Some(corrected);
+            steps.save(cx)?;
+        }
+        let corrected = steps.corrected.as_ref().and_then(|step| step.guide.clone());
+        if let Some(revised) = checked.revised.as_ref().or(corrected.as_ref()) {
             let first = steps.drawn.clone().expect("drawn above");
             if first.guide != *revised {
                 let Some(redrawn) = self.draw(payload, revised, 2, cx)? else {
@@ -578,6 +900,7 @@ impl Bardo {
             .into_iter()
             .map(|id| (id, renderer_draws(id, shape)))
             .partition(|(_, draws)| draws.is_ok());
+        let GuidePrice { estimate, usual } = self.guide_price()?;
         Ok(GuideOffer::Ready {
             renderer,
             drawable: drawable.into_iter().map(|(id, _)| id).collect(),
@@ -586,8 +909,40 @@ impl Bardo {
                 .filter_map(|(_, draws)| draws.err())
                 .collect(),
             shape,
-            estimate: self.estimate(&[guide_calls()])?,
+            estimate,
+            usual,
         })
+    }
+
+    /// The calls of a guide made now, for the video this thread works for.
+    fn guide_calls_now(&self) -> GuideCalls {
+        guide_calls(self.claude_route.choice.checks_apart())
+    }
+
+    /// What a guide made now costs, for the video this thread works for.
+    pub(crate) fn guide_price(&self) -> Result<GuidePrice, RepositoryError> {
+        let calls = self.guide_calls_now();
+        let usual = match &calls.usual {
+            Some(usual) => Some(self.cost_book.price(usual)?.0),
+            None => None,
+        };
+        Ok(GuidePrice {
+            estimate: self.estimate(&calls.most)?,
+            usual,
+        })
+    }
+
+    /// The calls a stopped guide job still has to pay for when it runs
+    /// again: what it answered is kept on it.
+    pub(crate) fn guide_calls_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+        if job.kind() != JobKind::SceneGuide {
+            return None;
+        }
+        let payload: SceneGuidePayload = serde_json::from_str(job.payload()).ok()?;
+        let project = VideoProjectId::from(uuid::Uuid::parse_str(&payload.project).ok()?);
+        let calls =
+            GuideSteps::read(job.checkpoint()).calls_left(self.claude_route.choice.checks_apart());
+        (!calls.is_empty()).then_some((project, calls))
     }
 
     /// The shots of scene `index`'s guide (#645), each with whether it can
@@ -788,7 +1143,9 @@ impl Bardo {
         if self.work_key_state(Provider::Claude) == KeyState::NotSet {
             return Err(SceneGuideError::MissingKey(Provider::Claude));
         }
-        if let Err(estimate) = self.check_video_budget(project, &[guide_calls()], consent)? {
+        let calls = self.guide_calls_now().most;
+        self.checks_ready(self.payer_of(project)?, &calls)?;
+        if let Err(estimate) = self.check_video_budget(project, &calls, consent)? {
             return Err(SceneGuideError::OverBudget(estimate));
         }
         let scene = plan.scene(index).map_err(SceneError::from)?;

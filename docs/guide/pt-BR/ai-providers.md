@@ -40,13 +40,14 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 <a id="checks"></a>
 ## Revisão por IA
 
-**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para três conferências:
+**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para quatro conferências:
 
 - a [checagem do dossiê](script.md#dossier-check) de um roteiro;
 - a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
-- a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas.
+- a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas;
+- a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
-Um guia de movimento ainda é conferido pelo modelo que o escreve. Nada mais é conferido por IA.
+Nada mais é conferido por IA.
 
 **O mesmo que escreve**, o padrão, faz o modelo de texto conferir o próprio trabalho. Qualquer outro modelo da lista pode conferir no lugar dele, e um modelo de outra empresa pode achar o que quem escreveu deixou passar; isso nunca é obrigatório. O menu mostra quanto custa conferir um roteiro com cada um. Um modelo cujo provedor está sem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar.
 
@@ -57,6 +58,7 @@ O que muda quando outro modelo confere:
 - **Dois provedores em uma tarefa.** O roteiro e a conferência viram dois pedidos a dois provedores, cada um pago com a sua chave ou o seu plano e contado no seu orçamento. A estimativa é a soma, e [Custos](costs.md) tem uma linha para cada. Cada provedor mantém a sua rota: passar o texto do Claude de uma tarefa para o seu plano deixa o da OpenAI onde estava.
 - **As duas chaves são pedidas antes.** Se falta a chave de quem confere, nada é enviado: salve a chave, ou deixe **Revisão por IA** em **O mesmo que escreve**. Nenhum outro modelo confere no lugar dele.
 - **Uma conferência que falha mantém o roteiro.** Rodar a tarefa de novo em [Tarefas](jobs.md) paga só a conferência.
+- **Um guia de movimento achado errado volta para quem o escreveu.** O modelo que confere diz o que está errado e não escreve guia nenhum; o que escreveu corrige uma vez. O preço ao lado do botão diz quanto um guia costuma custar e o máximo que pode custar. O [plano Google AI](google-plan.md) não recebe imagens, então um guia que precise dele para a conferência ou a correção passa para a chave do Gemini quando você permite, ou para antes de escrever qualquer coisa.
 - **Cada conferência diz quem a fez**, ao lado da data. Mudar esta escolha não deixa nenhuma desatualizada; conferir de novo usa o modelo novo.
 
 A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review).

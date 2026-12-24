@@ -86,6 +86,12 @@ impl GoogleRouteHandle {
         self.read().switches
     }
 
+    /// Whether a request the plan refuses moves to the Gemini key by the
+    /// user's switch: not in a job already settled on a route.
+    pub(crate) fn moves_to_key(&self) -> bool {
+        settled(TextProvider::Google).is_none() && self.switches().to_key
+    }
+
     pub(crate) fn set_switches(&self, switches: ClaudeRouteSwitches) {
         self.write().switches = switches;
     }

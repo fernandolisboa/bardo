@@ -56,6 +56,29 @@ pub(crate) fn check_note(
     Some(cost_said(bardo, &line, said, cx))
 }
 
+/// The cost line of work that writes and then checks (#788): the usual
+/// and the most when a model apart from the writer checks, with its name;
+/// one amount, as `estimate_note`, when the writer checks.
+pub(crate) fn written_and_checked_note(
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
+    usual: Option<Money>,
+    label: Text,
+    checker: Option<String>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let Some(usual) = usual else {
+        return estimate_note(bardo, estimate, label, cx);
+    };
+    let line = estimate.ceiling_line(label, Some(usual))?;
+    let mut said = bardo.cost_line_text(&line);
+    if let Some(checker) = checker {
+        let by = bardo.text_with(Text::MotionGuideCheckedBy, &[("model", &checker)]);
+        said = format!("{said} · {by}");
+    }
+    Some(cost_said(bardo, &line, said, cx))
+}
+
 /// Why a check asked for by hand did not start, under its button.
 pub(crate) fn check_refusal(bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
     kit::notice(kit::Tone::Danger, tr(bardo, why), cx)

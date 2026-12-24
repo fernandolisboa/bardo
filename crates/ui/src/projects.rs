@@ -344,6 +344,9 @@ pub struct ProjectsScreen {
     /// Why the check asked for by hand did not start, said beside its
     /// button (#787): a stage shows one check at most.
     check_refused: Option<Text>,
+    /// The scene whose motion guide was not made because the model picked
+    /// for the AI checks cannot check it, and why (#788).
+    guide_refused: Option<(usize, Text)>,
     /// Versions in other languages, at the Script stage.
     versions: Option<bardo_app::VersionsView>,
     versions_error: Option<Text>,
@@ -886,6 +889,7 @@ impl ProjectsScreen {
             claims_ask: None,
             dossier_check_ask: None,
             check_refused: None,
+            guide_refused: None,
             versions: None,
             versions_error: None,
             version_ask: None,
@@ -1221,6 +1225,7 @@ impl ProjectsScreen {
         self.claims_ask = None;
         self.dossier_check_ask = None;
         self.check_refused = None;
+        self.guide_refused = None;
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1327,6 +1332,7 @@ impl ProjectsScreen {
                 self.claims_ask = None;
                 self.dossier_check_ask = None;
                 self.check_refused = None;
+                self.guide_refused = None;
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;
