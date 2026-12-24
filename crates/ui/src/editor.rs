@@ -19,6 +19,7 @@
 
 mod bridge;
 mod framing;
+mod pacing;
 mod retention;
 mod suggestions;
 
@@ -1812,6 +1813,10 @@ impl EditorScreen {
             (None, None, None, None) => v_flex()
                 .flex_1()
                 .children(
+                    self.render_pacing_list(cx)
+                        .map(|list| div().p_3().pb_0().child(list)),
+                )
+                .children(
                     self.render_finish_controls(cx)
                         .map(|finish| div().p_3().child(finish)),
                 )
@@ -2904,7 +2909,14 @@ impl EditorScreen {
                     .border_color(color(HAIRLINE))
                     .child(notice)
             });
-        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset && reuse.is_none() {
+        let pacing = self.render_pacing_banner(cx);
+        if problems.is_empty()
+            && !view.stale
+            && error.is_none()
+            && !cut_reset
+            && reuse.is_none()
+            && pacing.is_none()
+        {
             return None;
         }
         let can_retry = problems
@@ -2972,6 +2984,7 @@ impl EditorScreen {
                 .flex_none()
                 .children(problem_banner)
                 .children(notes)
+                .children(pacing)
                 .children(reuse)
                 .into_any_element(),
         )

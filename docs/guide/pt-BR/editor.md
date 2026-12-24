@@ -83,6 +83,17 @@ Uma ponte cujo corte encosta em mídia encontrada (uma [cena encontrada](scenes.
 
 Quando o corte mostra mídia encontrada, clipes feitos a partir dela ou [importações declaradas](dossier.md#declared-imports) que não são suas, a Edição, a [revisão do render](render.md), a [revisão do envio](uploading.md) e a [revisão da exportação](exporting.md) mostram a parte do tempo de imagem do corte que eles ocupam: **Material de terceiros: N% da imagem**. Acima do limite em [Configurações › Dossiê](dossier-settings.md#reuse-threshold) (40% se você não mudar), um aviso diz que a política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico, e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é material de terceiros. A sua narração, a sua edição e a variedade entre os seus vídeos são o que os faz seus. O aviso nunca bloqueia nada.
 
+<a id="pacing"></a>
+## Checagem de ritmo
+
+O Bardo procura os trechos do corte em que a imagem fica igual por tempo demais. Quando há algum, uma linha acima da linha do tempo diz quantos são e quanto dura o mais longo. **Ver quais** lista os trechos no inspetor, que é onde eles ficam sempre que nada está selecionado: cada um mostra quando começa e quanto dura, e um clique leva o cursor de reprodução até lá. A [revisão do render](render.md#gates) também os lista, e um clique ali abre o editor naquele trecho.
+
+- **O que muda a imagem**: um corte para outra imagem, um clipe enquanto toca, [movimento numa imagem fixa](#motion), uma transição e um elemento de uma [cena composta](scenes.md#composed) entrando. Uma imagem fixa dividida em duas, sem nada diferente entre as metades, é um trecho só, e um clipe que acabou segura o último quadro.
+- **O limite**: 5 segundos em um Short e 10 em um vídeo longo, até você mudar em [Configurações › Dossiê](dossier-settings.md#pacing). Com um [estilo aprendido](styles.md) em uso cujos arquivos de referência foram medidos, o limite é a mediana dos planos desses arquivos, entre 2 e 30 segundos, a não ser que você tenha desligado o **Ritmo** do estilo no vídeo.
+- **O que fica de fora**: uma cena sem mídia, que tem o próprio aviso, e os cartões finais, que ficam parados para serem lidos.
+
+Um trecho some quando você corta para outra imagem, dá movimento à imagem fixa ou a apara. Um trecho longo também pode ser o que a cena pede: a checagem é a regra prática do Bardo e nunca bloqueia nada. Ela roda neste computador e não custa nada.
+
 <a id="snapping"></a>
 ## Encaixar nas palavras
 

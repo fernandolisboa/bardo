@@ -465,3 +465,28 @@ fn text_and_rhythm_go_around_it() {
     let plain = touched.with_touches(Touches::default());
     assert_eq!(plain.video(), timeline.video());
 }
+
+#[test]
+fn a_part_over_one_frame_stands_still_for_the_pacing_check() {
+    let piece = piece();
+    let limit = Duration::from_secs(4);
+    let still = |part: NarratedPart| {
+        let timeline = cut(&piece, &[part]);
+        let part = timeline.video()[0].duration;
+        (timeline.still_stretches(limit, |_| None), part)
+    };
+    let (stretches, length) = still(opening(&piece));
+    assert_eq!(
+        stretches,
+        [StillStretch {
+            at: Duration::ZERO,
+            length,
+        }]
+    );
+    // With the source playing on, silent, it moves.
+    let muted = NarratedPart {
+        backdrop: PartBackdrop::Muted,
+        ..opening(&piece)
+    };
+    assert_eq!(still(muted).0, []);
+}

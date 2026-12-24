@@ -190,8 +190,13 @@ enum PromptShown {
     Metadata,
 }
 
-/// Asks the window to open a project in the editor.
-pub struct OpenEditor(pub VideoProjectId);
+/// Asks the window to open a project in the editor, on the list of the
+/// pacing check with the playhead at a stretch's start (#475) when one is
+/// given.
+pub struct OpenEditor {
+    pub project: VideoProjectId,
+    pub still_at: Option<Duration>,
+}
 
 impl EventEmitter<OpenEditor> for ProjectsScreen {}
 
@@ -1349,7 +1354,10 @@ impl ProjectsScreen {
         if stage == Stage::Edit {
             if let Some(id) = self.project {
                 self.pause_control();
-                cx.emit(OpenEditor(id));
+                cx.emit(OpenEditor {
+                    project: id,
+                    still_at: None,
+                });
             }
         } else if stage.is_page() {
             if self.stage != stage {

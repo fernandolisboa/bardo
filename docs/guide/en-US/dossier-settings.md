@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have, which model reviews its candidates, and when Bardo warns of reused material and of videos too much alike. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have, which model reviews its candidates, and when Bardo warns of reused material, of videos too much alike and of a picture that stays the same for too long. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -81,3 +81,13 @@ The [variety notice](uploading.md#variety) says when a video repeats most of wha
 - **Compared with**: how many of the channel's last videos it looks back on, from 3 to 10. It starts at 5. A channel with fewer made videos shows no notice.
 
 Both are Bardo's rule of thumb, not a network's number, and the notice never blocks. They apply to every channel and travel in the [settings file](backup.md#settings-file).
+
+<a id="pacing"></a>
+## Pacing check
+
+The [pacing check](editor.md#pacing) lists, in the editor and in the render review, where the picture stays the same for longer than a limit. Each format has its own, from 2 to 30 seconds:
+
+- **In a Short, list above**: it starts at 5 seconds.
+- **In a long video, list above**: it starts at 10 seconds.
+
+A video that uses a [learned style](styles.md) with measured reference files goes by the median shot of those files instead. Both numbers are Bardo's rule of thumb, and the check never blocks. They apply to every channel and travel in the [settings file](backup.md#settings-file).

@@ -1,0 +1,73 @@
+# The stretches of a cut where the picture does not change. Guarded by
+# `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q475"
+title = "Pacing check"
+built = true
+issues = [475]
+why = "Bardo measures its own cut: nothing is sent, so nothing here needs a key or a person."
+
+[[check]]
+id = "Q475.01"
+text = "A long video of stills with their motion taken off, two scenes over 10 seconds: a line above the timeline says two stretches and how long the longest is. **Show them** lists both in the inspector with their start and length, and a click on each puts the playhead on it and marks its row. No job starts and Costs does not move."
+place = "Editor, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.02"
+text = "With the list open, one of those stills gets a zoom and the other is split and its second half swapped for another picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.03"
+text = "**Show them** with a clip selected, with **Retention** on and with the cut suggestions open: the list takes the inspector each time, from its top."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q475.04"
+text = "The render review of the same video lists the stretches under its warning, and a click on the second one opens the editor with the playhead there and the list in the inspector. The render is offered as before, runs, and its file keeps the warning."
+place = "Render, Editor"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.05"
+text = "A composed scene of 20 seconds whose last element comes in at 8: the stretch listed starts when that element has settled, not at the scene's start."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.06"
+text = "A learned style with two measured reference files put on the video: the list says the limit is the median shot of that style, by name, and lists by it. With the style's **Pacing** switched off for the video, and with a style whose references are links, the format's limit is back."
+place = "Editor, Video settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.07"
+text = "**Pacing check** in Settings › Dossier: each limit goes from 2 to 30 seconds and its buttons stop at the ends, a Short follows the first and a long video the second the next time each is opened, and both are kept after closing and opening Bardo, in a backup and in the settings file."
+place = "Settings, Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q475.08"
+text = "The line and a list of twelve stretches in the editor and in the render review, and the group in Settings, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every row reads whole and the list scrolls to its end."
+place = "Editor, Render, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

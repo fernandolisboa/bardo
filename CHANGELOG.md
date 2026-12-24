@@ -245,6 +245,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   changed. Bardo compares what it already holds, with no AI and no cost,
   and blocks nothing; the limit and how many videos it looks back on are
   in **Settings › Dossier**.
+- **A pacing check of the cut** (#475): the editor and the render review
+  list where the picture stays the same for too long, with when each
+  stretch starts and how long it lasts; a click puts the playhead there.
+  Clips that play, motion on stills, transitions and the elements of a
+  composed scene count as changes. The limit is 5 seconds in a Short and
+  10 in a long video, both in **Settings › Dossier**, or the median shot
+  of the learned style in use. It runs on this computer, costs nothing
+  and blocks nothing.
 
 ### Ads
 

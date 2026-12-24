@@ -128,6 +128,9 @@ mod network;
 mod network_account;
 mod own_cut;
 mod owner_metrics;
+mod pacing;
+#[cfg(test)]
+mod pacing_tests;
 mod package;
 mod part_cut;
 #[cfg(test)]
@@ -562,6 +565,7 @@ pub use owner_metrics::{
     OwnerMetrics, OwnerReading, ReportPeriod, RetentionCurve, RetentionPoint, Share, VideoReport,
     dollars, read_owner_metrics, rpm, whole,
 };
+pub use pacing::{StillLimit, StillLimits, StillStretch, style_still_limit};
 pub use package::{
     FolderImport, PACKAGE_EXTENSION, PACKAGE_FORMAT, PROJECT_RECORDS, PackageContents,
     PackageError, PackageExport, PackageImport, PackageImported, PackageManifest, ProjectPackages,

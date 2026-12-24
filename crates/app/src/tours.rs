@@ -161,6 +161,8 @@ pub enum Control {
     SettingsReviewModel,
     /// Settings › Dossier: the variety notice (#476).
     SettingsVariety,
+    /// Settings › Dossier: the pacing check's limits (#475).
+    SettingsPacing,
     /// Settings › Media banks: each bank, its switch and *Test search*
     /// (#440).
     SettingsMediaBanks,
@@ -460,6 +462,8 @@ pub enum Control {
     EditorSuggestions,
     /// Editor: the YouTube video's retention over the cut.
     EditorRetention,
+    /// The editor: what the pacing check says of the cut (#475).
+    EditorPacing,
     /// Editor: Review & render.
     EditorRender,
     /// Render: the picked target's checks.
@@ -1613,14 +1617,14 @@ pub const EDITOR: Tour = {
 };
 
 /// The editor, part two: the mix, captions, framing, motion on stills,
-/// performed clips, cut suggestions and leaving to render. Offered once part one is
+/// performed clips, cut suggestions, the pacing check and leaving to render. Offered once part one is
 /// completed or dismissed.
 pub const EDITOR_MORE: Tour = {
     const AT: Stage = Stage::Edit;
     const PAGE: &str = "editor";
     Tour {
         id: TourId::EditorMore,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "mix", control(Control::EditorMix)).learn(PAGE, "mix"),
@@ -1637,6 +1641,10 @@ pub const EDITOR_MORE: Tour = {
                 .learn(PAGE, "performed"),
             at_stage(AT, "suggestions", control(Control::EditorSuggestions))
                 .learn(PAGE, "suggestions"),
+            // Only a cut that stands still for too long shows it.
+            at_stage(AT, "pacing", control(Control::EditorPacing))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "pacing"),
             // Hidden while the cut is empty.
             at_stage(AT, "render", control(Control::EditorRender))
                 .missing(WhenMissing::Skip)
@@ -2192,14 +2200,15 @@ pub const DOSSIER_RESEARCH: Tour = {
 
 /// Settings › Dossier: the default research depth, the channels with a
 /// depth of their own, what a research sends, the licences of found media
-/// (#439), the media review model (#441) and the variety notice (#476).
+/// (#439), the media review model (#441), the variety notice (#476) and
+/// the pacing check (#475).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 5,
+        version: 6,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -2230,6 +2239,10 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "variety"),
+            TourStep::at("pacing", control(Control::SettingsPacing))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "pacing"),
         ],
     }
 };

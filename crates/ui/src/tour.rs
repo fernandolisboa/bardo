@@ -745,6 +745,7 @@ mod tests {
         include_str!("editor/framing.rs"),
         include_str!("editor/timeline.rs"),
         include_str!("editor/suggestions.rs"),
+        include_str!("editor/pacing.rs"),
         include_str!("editor/retention.rs"),
         include_str!("metrics.rs"),
         include_str!("personas.rs"),

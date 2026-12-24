@@ -22,8 +22,8 @@ use bardo_app::bardo_domain::{
     HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, LookBack,
     MetricsSyncOnStart, ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider,
     ResearchDepth, ResearchProvider, ReuseThreshold, ReviewModel, ScenesView, SidebarMode,
-    StartScreen, TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider, UiLanguage, UiStyle,
-    UiTheme, VarietyThreshold, VideoAnalysisProvider,
+    StartScreen, StillLimit, TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider,
+    UiLanguage, UiStyle, UiTheme, VarietyThreshold, VideoAnalysisProvider, VideoFormat,
 };
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, AppError, Bardo, ClaudeCodePick,
@@ -281,6 +281,7 @@ pub struct SettingsScreen {
     /// Why the reuse threshold could not be saved (#444).
     reuse_threshold_error: Option<Text>,
     variety_error: Option<Text>,
+    pacing_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -512,6 +513,7 @@ impl SettingsScreen {
             picture_check_error: None,
             reuse_threshold_error: None,
             variety_error: None,
+            pacing_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -4326,6 +4328,7 @@ impl SettingsScreen {
         let review = self.review_model_group(cx);
         let reuse = self.reuse_threshold_group(cx);
         let variety = self.variety_group(cx);
+        let pacing = self.pacing_group(cx);
         let bardo = self.bardo.read(cx);
         let current = bardo.research_depth();
         // What a mark beside a title or a choice said, under it, with the
@@ -4429,7 +4432,7 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
         self.tab_form(
             vec![
-                research, channels, sent, leads, licences, review, reuse, variety,
+                research, channels, sent, leads, licences, review, reuse, variety, pacing,
             ],
             cx,
         )
@@ -4658,6 +4661,75 @@ impl SettingsScreen {
                     .failed(self.variety_error.map(|error| tr(bardo, error))),
             )
             .anchor(TourAnchor::Control(Control::SettingsVariety))
+    }
+
+    fn set_still_limit(&mut self, format: VideoFormat, seconds: i64, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_still_limit(format, seconds);
+            cx.notify();
+            saved
+        });
+        self.pacing_error = saved.err().map(|_| Text::SettingsPacingNotSaved);
+        cx.notify();
+    }
+
+    /// Settings › Dossier: how long one picture may stay unchanged in each
+    /// format before the pacing check lists it (#475).
+    fn pacing_group(&self, cx: &mut Context<Self>) -> FormGroup {
+        let bardo = self.bardo.read(cx);
+        let stepper = |format: VideoFormat, ids: [&'static str; 2], names: [Text; 2]| {
+            let limit = bardo.still_limits().of(format);
+            let seconds = i64::from(limit.seconds());
+            let button = |id, icon, name, to: i64, last: bool| {
+                kit::icon_button(id, icon, tr(bardo, name), kit::Rank::Secondary)
+                    .disabled(last)
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.set_still_limit(format, to, cx)
+                    }))
+            };
+            let value = bardo.text_with(Text::SettingsPacingValue, &[("n", &seconds.to_string())]);
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(button(
+                    ids[0],
+                    IconName::Minus,
+                    names[0],
+                    seconds - 1,
+                    limit.seconds() <= StillLimit::MIN,
+                ))
+                .child(div().font_semibold().child(SharedString::from(value)))
+                .child(button(
+                    ids[1],
+                    IconName::Plus,
+                    names[1],
+                    seconds + 1,
+                    limit.seconds() >= StillLimit::MAX,
+                ))
+        };
+        let short = stepper(
+            VideoFormat::Short,
+            ["still-limit-short-less", "still-limit-short-more"],
+            [Text::SettingsPacingShortLess, Text::SettingsPacingShortMore],
+        );
+        let long = stepper(
+            VideoFormat::Long,
+            ["still-limit-long-less", "still-limit-long-more"],
+            [Text::SettingsPacingLongLess, Text::SettingsPacingLongMore],
+        );
+        FormGroup::new(tr(bardo, Text::SettingsPacing))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsPacingHint),
+                guide::refs::DOSSIER_SETTINGS_PACING,
+                true,
+            ))
+            .field(FormField::new(tr(bardo, Text::SettingsPacingShort), short))
+            .field(
+                FormField::new(tr(bardo, Text::SettingsPacingLong), long)
+                    .failed(self.pacing_error.map(|error| tr(bardo, error))),
+            )
+            .anchor(TourAnchor::Control(Control::SettingsPacing))
     }
 
     /// Settings › Dossier: which model the media review reads thumbnails
