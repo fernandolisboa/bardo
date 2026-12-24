@@ -119,7 +119,7 @@ Todo corte começa e termina em uma pausa entre palavras que foram ditas, nunca 
 
 O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). **Parar** guarda as respostas já recebidas, e **Continuar** pede só o resto. Uma resposta que ainda estava sendo escrita quando você parou é abandonada, e o que já tinha sido escrito dela é cobrado.
 
-**Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas.
+**Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas, se vieram do mesmo lugar: o que é dito ou [o que aparece](#seen).
 
 <a id="seen"></a>
 ## Encontrar o que aparece

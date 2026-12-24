@@ -119,7 +119,7 @@ Every highlight starts and ends at a pause between words that were said, never i
 
 The whole part you chose has to be read first. Finding is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. **Stop** keeps the answers already received, and **Continue** asks only for the rest. An answer that was still being written when you stopped is given up, and what was written of it is charged.
 
-**Find again…** takes another look, with the same choices or others, and is paid for again. What you kept, marked, changed or discarded stays as it is and is not suggested again. The suggestions you did not touch give way to the new ones.
+**Find again…** takes another look, with the same choices or others, and is paid for again. What you kept, marked, changed or discarded stays as it is and is not suggested again. The suggestions you did not touch give way to the new ones, if they came from the same place: what is said, or [what is seen](#seen).
 
 <a id="seen"></a>
 ## Find what is seen

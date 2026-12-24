@@ -209,6 +209,11 @@ fn the_file_waits_while_the_link_is_watched() {
         s.app.take_matched_file(&held),
         Err(SourceVideoError::BeingSearched)
     ));
+    // One chosen now is told at once.
+    assert!(matches!(
+        s.app.match_source_file(s.id, s.file(HOUR), None),
+        Err(SourceVideoError::BeingSearched)
+    ));
     s.app.cancel_job(job).unwrap();
     s.h.analyst
         .held
@@ -265,10 +270,24 @@ fn a_link_to_another_video_asks_before_the_highlights_leave() {
     form.set_link(LINK);
     assert!(matches!(
         s.app.save_source_video(&form),
-        Err(SourceVideoError::AnotherVideo)
+        Err(SourceVideoError::AnotherVideo {
+            highlights: 1,
+            kept: 0
+        })
     ));
     assert_eq!(s.starts(), [5]);
     form.accept_another_video();
     s.app.save_source_video(&form).unwrap();
     assert!(s.starts().is_empty());
+}
+
+#[test]
+fn a_highlight_the_file_holds_in_part_is_told() {
+    let s = setup();
+    s.found(&[5, 120]);
+    let mut held = s.held(HOUR);
+    assert_eq!(held.cut_short(), 0);
+    // The first one started ten seconds before the file does.
+    held.later = 15_000;
+    assert_eq!((held.cut_short(), held.left_out()), (1, (0, 2)));
 }

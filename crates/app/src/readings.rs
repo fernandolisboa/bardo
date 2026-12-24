@@ -126,6 +126,8 @@ pub struct ReadingPlan {
     pub tells: TranscriptionExtras,
     /// Some of the range is read already.
     pub extends: bool,
+    /// The file has no sound: only its shots are to be found.
+    pub silent: bool,
     /// The provider's key is not saved.
     pub missing_key: Option<TranscriptionProvider>,
 }
@@ -836,7 +838,8 @@ impl Bardo {
                 sound,
                 provider: provider.provider(),
                 tells: self.transcription_tells(provider),
-                extends: state == ReadingState::Partly,
+                extends: state == ReadingState::Partly && !source.file.is_silent(),
+                silent: source.file.is_silent(),
                 missing_key,
             }),
         })

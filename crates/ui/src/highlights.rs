@@ -176,7 +176,7 @@ pub struct HighlightsScreen {
     confirm_remove: bool,
     /// The link leads to another video now, and highlights were found at
     /// the old one: waiting for the user's answer.
-    other_link: bool,
+    other_link: Option<(usize, usize)>,
     /// The file dialog, or the file being read after it.
     dialog: Option<Task<()>>,
     reading: bool,
@@ -287,7 +287,7 @@ impl HighlightsScreen {
             notice: None,
             another: None,
             confirm_remove: false,
-            other_link: false,
+            other_link: None,
             dialog: None,
             reading: false,
             checking: Vec::new(),
@@ -500,7 +500,7 @@ impl HighlightsScreen {
         self.notice = None;
         self.another = None;
         self.confirm_remove = false;
-        self.other_link = false;
+        self.other_link = None;
         self.drop_held(window, cx);
         self.dialog = None;
         self.reading = false;
@@ -554,7 +554,7 @@ impl HighlightsScreen {
         }
         self.notice = None;
         self.confirm_remove = false;
-        self.other_link = false;
+        self.other_link = None;
         cx.notify();
     }
 
@@ -879,9 +879,9 @@ impl HighlightsScreen {
                     Text::SourceSaved
                 }));
             }
-            Err(SourceVideoError::AnotherVideo) => {
+            Err(SourceVideoError::AnotherVideo { highlights, kept }) => {
                 self.notice = None;
-                self.other_link = true;
+                self.other_link = Some((highlights, kept));
             }
             Err(error) => {
                 tracing::info!("the source was not saved: {error}");
@@ -1251,12 +1251,20 @@ impl HighlightsScreen {
 
     /// Before a link to another video takes the highlights of the old one.
     fn ask_other_link(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.other_link {
-            return None;
-        }
+        let (highlights, kept) = self.other_link?;
         let bardo = self.bardo.read(cx);
         let title = bardo.text(Text::SourceOtherLinkTitle).into_owned();
-        let text = bardo.text(Text::SourceOtherLinkAsk).into_owned();
+        let ask = if highlights == 1 {
+            Text::SourceOtherLinkAskOne
+        } else {
+            Text::SourceOtherLinkAsk
+        };
+        let mut said = vec![bardo.text_with(ask, &[("total", &highlights.to_string())])];
+        if kept > 0 {
+            said.push(bardo.text_with(Text::SourceOtherLinkKept, &[("kept", &kept.to_string())]));
+        }
+        said.push(bardo.text(Text::SourceOtherLinkPaid).into_owned());
+        let text = said.join(" ");
         let answers = [
             kit::button(
                 "use-another-link",
@@ -1264,7 +1272,7 @@ impl HighlightsScreen {
                 kit::Rank::Secondary,
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.other_link = false;
+                this.other_link = None;
                 this.form.accept_another_video();
                 this.save(window, cx);
             }))
@@ -1275,7 +1283,7 @@ impl HighlightsScreen {
                 kit::Rank::Quiet,
             )
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.other_link = false;
+                this.other_link = None;
                 cx.notify();
             }))
             .into_any_element(),
@@ -1456,7 +1464,7 @@ impl HighlightsScreen {
             "save-source",
             tr(bardo, action),
             kit::lead_if(
-                changed && (self.form.file().is_some() || awaited),
+                changed && (self.form.file().is_some() || awaited) && self.other_link.is_none(),
                 kit::Lead::Decision,
             ),
         )

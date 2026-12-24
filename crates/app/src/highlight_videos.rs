@@ -301,6 +301,8 @@ pub struct HighlightStage {
     pub source: Option<SourceVideoId>,
     /// The source is in Bardo, in whichever project.
     pub source_there: bool,
+    /// The source is there and its file has no sound.
+    pub silent: bool,
     /// The source is there and its file is not: nothing can be cut of it
     /// until it is found.
     pub file_away: bool,
@@ -731,6 +733,9 @@ impl Bardo {
             waits_for_text: self.waits_for_text(id)?,
             touches: self.highlight_touches(id)?.choice(),
             source_there: source.is_some(),
+            silent: source
+                .as_ref()
+                .is_some_and(|source| source.file.is_silent()),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),
             source: source
                 .filter(|source| source.owner_project == open)

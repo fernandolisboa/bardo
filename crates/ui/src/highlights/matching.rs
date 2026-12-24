@@ -432,6 +432,16 @@ impl HighlightsScreen {
             );
             kit::notice(Tone::Warning, SharedString::from(said), cx)
         });
+        let cut = found.cut_short();
+        let cut = (cut > 0).then(|| {
+            let text = if cut == 1 {
+                Text::SourceMatchCutOne
+            } else {
+                Text::SourceMatchCutMany
+            };
+            let said = bardo.text_with(text, &[("count", &cut.to_string())]);
+            kit::notice(Tone::Warning, SharedString::from(said), cx)
+        });
         let silent = (held.player.as_ref())
             .and_then(|player| player.player.error().copied())
             .map(|error| {
@@ -513,6 +523,7 @@ impl HighlightsScreen {
         .into_iter()
         .chain(outside.map(IntoElement::into_any_element))
         .chain(left.map(IntoElement::into_any_element))
+        .chain(cut.map(IntoElement::into_any_element))
         .collect();
         let mut inspector = Inspector::new(Vec::new());
         inspector.body = said;

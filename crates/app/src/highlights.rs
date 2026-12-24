@@ -315,6 +315,8 @@ pub struct HighlightsView {
     pub finding: FindingState,
     /// The video at the source's link, while its file is not given yet.
     pub at_link: Option<YouTubeVideo>,
+    /// The source's file has no sound.
+    pub silent: bool,
     /// How far the source's range is read: all of it is needed to find
     /// what is said.
     pub reading: ReadingState,
@@ -1529,6 +1531,7 @@ impl Bardo {
             finding,
             made: self.made_highlights(id)?,
             at_link: source.file.awaited_video(),
+            silent: source.file.is_silent(),
         })
     }
 

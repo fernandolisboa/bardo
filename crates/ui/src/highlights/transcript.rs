@@ -1320,7 +1320,9 @@ impl HighlightsScreen {
                 )
             }
         });
-        let sends = if plan.sound.is_zero() {
+        let sends = if plan.silent {
+            bardo.text(Text::ReadingSilent).into_owned()
+        } else if plan.sound.is_zero() {
             bardo.text(Text::ReadingSendsNothing).into_owned()
         } else {
             bardo.text_with(
@@ -1339,7 +1341,9 @@ impl HighlightsScreen {
         .filter(|(missing, _)| *missing && !plan.sound.is_zero())
         .map(|(_, text)| bardo.text_with(text, &[("provider", &provider)]));
         // With words there already, one line, and the rest behind its mark.
-        let (hint, said): (Option<AnyElement>, Vec<AnyElement>) = if plan.extends {
+        let (hint, said): (Option<AnyElement>, Vec<AnyElement>) = if plan.silent {
+            (None, vec![kit::field_note(sends, cx).into_any_element()])
+        } else if plan.extends {
             let line = if plan.sound.is_zero() {
                 sends.clone()
             } else {
@@ -1395,7 +1399,7 @@ impl HighlightsScreen {
             "read-source",
             tr(bardo, label),
             kit::lead_if(
-                held.is_none() && self.transcript.ask.is_none(),
+                held.is_none() && self.transcript.ask.is_none() && !plan.silent,
                 kit::Lead::Decision,
             ),
         )

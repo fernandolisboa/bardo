@@ -672,3 +672,22 @@ fn a_miniature_is_a_frame_past_the_opening() {
     assert_eq!(miniature_at(secs(600)), secs(60));
     assert_eq!(miniature_at(secs(4 * HOUR)), secs(300));
 }
+
+#[test]
+fn a_source_with_no_sound_is_listed_and_read_with_nothing_sent() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    project(&app, "Space");
+    let path = files.file(&h, "launch.mp4", "a launch", HOUR);
+    files.known(&h, &path, |info| info.audio = None, HOUR);
+    let mut form = app.new_source_video();
+    form.set_file(app.source_worker().inspect(&path).unwrap());
+    let id = app.save_source_video(&form).unwrap();
+
+    let rows = app.source_videos().unwrap();
+    assert_eq!(rows.len(), 1);
+    let plan = app.reading_status(id).unwrap().plan.unwrap();
+    assert!(plan.silent && plan.sound.is_zero() && plan.missing_key.is_none());
+    assert!(app.source_highlights(id).unwrap().silent);
+}

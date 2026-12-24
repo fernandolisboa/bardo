@@ -125,6 +125,18 @@ impl SourceMatch {
             .count();
         (out, self.others.len())
     }
+
+    /// How many highlights the file holds only a part of: its start or its
+    /// end cuts them.
+    pub fn cut_short(&self) -> usize {
+        self.others
+            .iter()
+            .filter(|stretch| {
+                moved_to_file(**stretch, self.later, self.file.facts.length)
+                    .is_some_and(|moved| moved.length() < stretch.length())
+            })
+            .count()
+    }
 }
 
 impl Bardo {
@@ -143,6 +155,11 @@ impl Bardo {
             .file
             .awaited_video()
             .ok_or(SourceVideoError::HasFile)?;
+        // What is on its way is timed on the link: said now, not once the
+        // user has lined the file up.
+        if self.work_busy(&Work::Highlights(id.to_string())) {
+            return Err(SourceVideoError::BeingSearched);
+        }
         let mut highlights = self.highlights.highlights(id)?;
         highlights.sort_by_key(|highlight| highlight.stretch.start);
         let moment = highlights

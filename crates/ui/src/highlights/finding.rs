@@ -1013,6 +1013,7 @@ impl HighlightsScreen {
         )
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             this.finding.asking = true;
+            this.finding.file_needed = false;
             this.close_batch(cx);
             this.close_posting(cx);
             this.form_scroll.set_offset(Default::default());
@@ -1306,14 +1307,26 @@ impl HighlightsScreen {
                 guide::note(
                     bardo,
                     "highlights-hint",
-                    tr(bardo, Text::HighlightHint),
+                    tr(
+                        bardo,
+                        // The transcript takes the file.
+                        if view.at_link.is_some() {
+                            Text::HighlightHintLink
+                        } else {
+                            Text::HighlightHint
+                        },
+                    ),
                     guide::refs::HIGHLIGHTS_FIND,
                     cx,
                 )
                 .into_any_element(),
             );
         } else {
-            said.push(kit::field_note(tr(bardo, Text::HighlightKeeps), cx).into_any_element());
+            let keeps = match tab.found_in {
+                FoundIn::Speech => Text::HighlightKeeps,
+                FoundIn::Picture => Text::HighlightKeepsSeen,
+            };
+            said.push(kit::field_note(tr(bardo, keeps), cx).into_any_element());
         }
         let sends = plan.map(|plan| {
             let scores = if plan.scores {
@@ -1323,25 +1336,21 @@ impl HighlightsScreen {
             };
             let sends = match (tab.found_in, &view.at_link) {
                 (FoundIn::Speech, _) => bardo.text(Text::HighlightSends),
+                (FoundIn::Picture, None) if view.silent => bardo.text(Text::HighlightSendsSilent),
                 (FoundIn::Picture, None) => bardo.text(Text::HighlightSendsPicture),
                 (FoundIn::Picture, Some(_)) => bardo.text(Text::HighlightSendsLink),
             };
-            // How long a video at a link is, is not known: which part of it
-            // is watched is said.
-            let watches = view.at_link.as_ref().map(|_| {
-                let [from, to] =
-                    [plan.range.start, plan.range.end].map(|at| bardo.clock(at.as_secs()));
-                bardo.text_with(Text::HighlightWatches, &[("from", &from), ("to", &to)])
-            });
-            [
-                watches,
-                Some(sends.into_owned()),
-                Some(bardo.text_with(scores, &[("provider", &engine)])),
-            ]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" ")
+            format!(
+                "{sends} {}",
+                bardo.text_with(scores, &[("provider", &engine)])
+            )
+        });
+        // How long a video at a link is, is not known: which part of it is
+        // watched is said, and where to change it.
+        let watches = plan.filter(|_| view.at_link.is_some()).map(|plan| {
+            let [from, to] = [plan.range.start, plan.range.end].map(|at| bardo.clock(at.as_secs()));
+            let text = bardo.text_with(Text::HighlightWatches, &[("from", &from), ("to", &to)]);
+            div().text_body().child(SharedString::from(text))
         });
         said.extend(sends.map(|text| kit::field_note(text, cx).into_any_element()));
         let missing = plan.and_then(|plan| plan.missing_key);
@@ -1389,6 +1398,7 @@ impl HighlightsScreen {
             v_flex()
                 .gap_2()
                 .children(held)
+                .children(watches)
                 .children(said)
                 .into_any_element(),
         ]

@@ -15,9 +15,10 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, FINDING_WINDOW, LookupError,
-    ProjectId, RepositoryError, SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange,
-    SourceRefusal, SourceVideo, SourceVideoId, YouTubeVideo, check_link_range,
+    ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, FINDING_WINDOW,
+    HighlightState, LookupError, ProjectId, RepositoryError, SourceCredit, SourceFacts, SourceFile,
+    SourceLink, SourceRange, SourceRefusal, SourceVideo, SourceVideoId, YouTubeVideo,
+    check_link_range,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
@@ -61,7 +62,12 @@ pub enum SourceVideoError {
     /// The link of a source with no file yet leads to another video now,
     /// and highlights were found at the old one.
     #[error("another video")]
-    AnotherVideo,
+    AnotherVideo {
+        /// How many highlights leave with the old one, and how many of
+        /// them the user kept.
+        highlights: usize,
+        kept: usize,
+    },
     /// The source was given its file meanwhile.
     #[error("the source has a file already")]
     HasFile,
@@ -103,7 +109,7 @@ impl SourceVideoError {
             Self::Link => Text::SourceLinkUnreadable,
             Self::ChannelNotFound => Text::SourceChannelNotFound,
             Self::AnotherFile => Text::SourceAnotherFile,
-            Self::AnotherVideo => Text::SourceOtherLinkTitle,
+            Self::AnotherVideo { .. } => Text::SourceOtherLinkTitle,
             Self::HasFile => Text::SourceHasFile,
             Self::BeingSearched => Text::SourceMatchBusy,
             Self::Repository(_) => Text::SourceNotSaved,
@@ -629,9 +635,18 @@ impl Bardo {
             && file.is_awaited()
             && file.fingerprint != source.file.fingerprint
             && !form.another_video
-            && !self.highlights.highlights(source.id)?.is_empty()
         {
-            return Err(SourceVideoError::AnotherVideo);
+            let held = self.highlights.highlights(source.id)?;
+            let kept = held
+                .iter()
+                .filter(|highlight| highlight.state == HighlightState::Kept)
+                .count();
+            if !held.is_empty() {
+                return Err(SourceVideoError::AnotherVideo {
+                    highlights: held.len(),
+                    kept,
+                });
+            }
         }
         if source.file.is_awaited() && !file.is_awaited() {
             self.give_file(source.id, file.clone(), 0)?;
