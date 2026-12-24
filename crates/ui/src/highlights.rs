@@ -14,7 +14,7 @@ pub(crate) mod posting;
 mod transcript;
 
 pub(crate) use finding::{Choice, Picker};
-pub(crate) use transcript::{called, how_it_goes, open_keys};
+pub(crate) use transcript::{Player, called, how_it_goes, in_sight, open_keys, reveal};
 
 use std::collections::HashSet;
 use std::path::PathBuf;

@@ -1517,7 +1517,7 @@ impl Bardo {
         let source = self.own_source(id)?;
         let mut highlights = self.highlights.highlights(id)?;
         order_highlights(&mut highlights);
-        let read = self.read_so_far(&source)?;
+        let read = self.read_so_far(&(&source).into())?;
         let range = source.stretch();
         // One about the file it had before says nothing about this one.
         let latest = self.latest_finding(id).filter(|job| {
@@ -1620,7 +1620,7 @@ impl Bardo {
             if source.file.is_awaited() {
                 return Err(HighlightError::NoFileYet);
             }
-            let read = self.read_so_far(source)?;
+            let read = self.read_so_far(&source.into())?;
             if !read.missing_words(range).is_empty() {
                 return Err(HighlightError::NotRead);
             }

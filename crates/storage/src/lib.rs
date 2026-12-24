@@ -25,6 +25,7 @@ mod export;
 mod export_files;
 mod files;
 mod folders;
+mod footage;
 mod graphics;
 mod help_question;
 mod highlight;

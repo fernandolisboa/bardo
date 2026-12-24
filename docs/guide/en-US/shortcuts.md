@@ -68,6 +68,16 @@ Keys are named as they are printed on the keyboard. The help menu, behind the **
 | F1 | Opens the guide over the editor; Back to the editor returns to it |
 | Shift+F1 | Starts the editor's tour |
 
+<a id="footage"></a>
+## Footage map
+
+| Keys | Does |
+| --- | --- |
+| Space | Play or pause the footage |
+| I | The stretch starts here |
+| O | The stretch ends here |
+| Esc | Clear what is marked; with nothing marked, close the map |
+
 <a id="suggestions"></a>
 ## Cut suggestions in the editor
 

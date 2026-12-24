@@ -34,7 +34,7 @@ O corte corre da esquerda para a direita em cinco faixas:
 
 Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas.
 
-O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)).
+O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)).
 
 <a id="cuts"></a>
 ## Cortar
@@ -82,6 +82,30 @@ Uma ponte cujo corte encosta em mídia encontrada (uma [cena encontrada](scenes.
 ## Material de terceiros
 
 Quando o corte mostra mídia encontrada, clipes feitos a partir dela ou [importações declaradas](dossier.md#declared-imports) que não são suas, a Edição, a [revisão do render](render.md), a [revisão do envio](uploading.md) e a [revisão da exportação](exporting.md) mostram a parte do tempo de imagem do corte que eles ocupam: **Material de terceiros: N% da imagem**. Acima do limite em [Configurações › Dossiê](dossier-settings.md#reuse-threshold) (40% se você não mudar), um aviso diz que a política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico, e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é material de terceiros. A sua narração, a sua edição e a variedade entre os seus vídeos são o que os faz seus. O aviso nunca bloqueia nada.
+
+<a id="footage-map"></a>
+## Mapa da gravação
+
+Achar os 20 segundos que importam em 40 minutos de gravação é mais rápido lendo do que arrastando o cursor. Cada arquivo de vídeo da aba **Mídia** que você importou, e cada [importação declarada](dossier.md#declared-imports), tem um **mapa da gravação**: o arquivo como uma lista de **momentos**, cada um com o tempo, uma imagem e o que é dito nele. Um momento novo começa em cada corte de câmera e em cada nova passagem de fala. Selecione **Abrir o mapa** embaixo do arquivo; o mapa ocupa o lugar da prévia e do inspetor até você selecionar **Fechar o mapa** ou apertar **Esc**.
+
+Uma narração tirada da sua própria [gravação](capture.md) mostra essa gravação no alto da aba, como **Sua gravação**. **Trazer para a mídia** faz dela uma gravação do vídeo, com um mapa como as outras.
+
+**Quanto custa.** Abrir o mapa, reproduzir o arquivo e marcar um trecho não custam nada e não enviam nada. A leitura tem duas opções:
+
+- **Ler falas e cortes de câmera** envia o som do arquivo ao provedor escolhido em [Transcrição](ai-providers.md#transcription) e acha os cortes de câmera no seu computador. O preço aparece acima do botão antes de você clicar, e acima de um orçamento o Bardo pergunta antes. A imagem nunca é enviada.
+- **Só achar os cortes de câmera, grátis** roda no seu computador e não envia nada. Um arquivo sem som só tem esta. Dá para ler as falas depois.
+
+A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em partes, guardadas assim que ficam prontas, então parar, fechar o Bardo ou uma falha nunca paga a mesma parte duas vezes. O que foi lido fica guardado com o arquivo: está lá quando você abre o Bardo de novo, serve ao mesmo arquivo em outro vídeo ou em [Cortes](highlights.md#reading), vai junto no pacote do vídeo e sai quando nada mais usa o arquivo. Se você colocar outro arquivo no lugar dele, o mapa percebe ao abrir e começa sem leitura.
+
+**Achar e marcar.** Digite palavras no campo de busca para percorrer os lugares em que elas são ditas. Depois marque um trecho de um destes três jeitos:
+
+- Clique na imagem de um momento; com **Shift**, clique em outra para ir até ela.
+- Arraste sobre as palavras, para pegar só elas. Clicar em uma palavra reproduz a partir dela.
+- Reproduza o arquivo e clique em **O trecho começa aqui** e **O trecho termina aqui**, ao lado do tempo, ou aperte **I** e **O**. Funciona sem nada lido.
+
+**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer [clipe que você adiciona](#timeline), a duração do corte segue a faixa de vídeo.
+
+O mapa não muda nada no que pode entrar num vídeo: ele lê os seus arquivos e as importações que você declarou. Mídia [encontrada](scenes.md#found) num acervo e clipes feitos por um modelo não têm mapa.
 
 <a id="pacing"></a>
 ## Checagem de ritmo
