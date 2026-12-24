@@ -12,7 +12,7 @@ use bardo_app::{MiniatureSlots, Side, TourAnchor};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, div};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, SharedString, div};
 
 use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
@@ -217,6 +217,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             title,
             text,
             state,
+            noted,
             unseen,
             failed,
             attention,
@@ -327,8 +328,11 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                 row.child(
                     cell(STATE_WIDTH)
                         .flex()
+                        .flex_col()
+                        .items_start()
                         .overflow_hidden()
-                        .children(state.map(|state| kit::state(&state, cx))),
+                        .children(state.map(|state| kit::state(&state, cx)))
+                        .children(noted.map(|noted| note_line(noted, cx))),
                 )
             })
             .on_click(move |event, window, cx| on_click(event, window, cx))
@@ -441,6 +445,7 @@ pub fn reading(
             title,
             text,
             state,
+            noted,
             unseen,
             failed,
             attention,
@@ -515,6 +520,7 @@ pub fn reading(
                         .max_w(kit::scaled(STATE_WIDTH))
                         .overflow_hidden()
                         .child(kit::state(&state, cx))
+                        .children(noted.map(|noted| note_line(noted, cx)))
                 }))
                 .child(slot(picture, slot_width, slot_height, edge, cx))
                 .on_click({
@@ -701,6 +707,21 @@ fn slot(picture: Option<AnyElement>, width: f32, height: f32, edge: Hsla, cx: &A
         })
 }
 
+/// What a check noted on an item, under its state: the ink of a warning
+/// for a serious note, the quieter one otherwise. The words say it too.
+fn note_line((tone, said): (kit::Tone, SharedString), cx: &App) -> Div {
+    let quiet = look(cx).tokens.text2;
+    div()
+        .max_w_full()
+        .truncate()
+        .text_caption()
+        .text_color(match tone {
+            kit::Tone::Warning => tone.ink(cx),
+            _ => quiet,
+        })
+        .child(said)
+}
+
 /// The edge that marks the selected row.
 fn selection_bar(color: Hsla) -> Div {
     div()
@@ -827,6 +848,10 @@ fn card(tile: Tile, upright: bool, focus: Option<&FocusHandle>, cx: &App) -> Any
         .cursor_pointer()
         .child(picture)
         .child(caption)
+        .children(
+            tile.noted
+                .map(|noted| h_flex().justify_end().child(note_line(noted, cx))),
+        )
         .children(
             tile.title
                 .map(|title| div().text_body().font_semibold().truncate().child(title)),

@@ -45,7 +45,7 @@ O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro
 
 Cenas compostas, mídia encontrada e o que você importa não são enviados. Nada é dito sobre a aparência do produto de um anúncio: [essa conferência é sua](scenes.md#product-check).
 
-**As notas ficam com a cena.** A linha e o cartão dela dizem **Para olhar**, e a linha acima das cenas conta quantas são. Escolha a cena para ler as notas embaixo da imagem. Uma nota da imagem em uso tem **Mudar esta imagem**, que abre o [chat da cena](scenes.md#chat) com a nota escrita: mude as palavras e envie se concordar. [Desenhar de novo](scenes.md#redraw) está onde sempre esteve. Nenhum dos dois começa sozinho.
+**As notas ficam com a cena.** A linha e o cartão dela dizem **Para olhar**, com quantas notas são e quantas são graves, e a linha acima das cenas conta quantas são. Escolha a cena para ler as notas embaixo da imagem. Uma imagem nova que espera por você continua com **Revisar**: essa escolha é sua. Uma nota da imagem em uso tem **Mudar esta imagem**, que abre o [chat da cena](scenes.md#chat) com a nota escrita: mude as palavras e envie se concordar. Aperte em outra nota para pedir as duas em uma mudança só. [Desenhar de novo](scenes.md#redraw) está onde sempre esteve. Nenhum dos dois começa sozinho.
 
 **Cada imagem é paga uma vez.** As notas pertencem àquela imagem: uma desenhada de novo começa sem nenhuma, e é a única que **Pedir revisão das imagens novas** envia. Uma revisão que para no meio guarda as notas já feitas, e rodar de novo lê só o que falta. **Pedir outra revisão de todas**, quando todas já foram lidas, envia todas.
 

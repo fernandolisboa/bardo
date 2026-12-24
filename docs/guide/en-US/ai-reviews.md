@@ -45,7 +45,7 @@ The price and the model that will check are under the button. The check reads th
 
 Composed scenes, found media and what you import are not sent. Nothing is said of how an ad's product looks: [that check is yours](scenes.md#product-check).
 
-**The notes stand with their scene.** Its row and its card say **To look at**, and the line over the scenes counts them. Pick the scene to read the notes under its picture. A note on the picture in use has **Change this picture**, which opens the [scene's chat](scenes.md#chat) with the note written in it: change the words, and send it if you agree. [Draw again](scenes.md#redraw) is where it always was. Neither starts by itself.
+**The notes stand with their scene.** Its row and its card say **To look at**, with how many notes and how many are serious, and the line over the scenes counts them. Pick the scene to read the notes under its picture. A new picture that waits for you still says **Review**: that choice is yours. A note on the picture in use has **Change this picture**, which opens the [scene's chat](scenes.md#chat) with the note written in it: change the words, and send it if you agree. Press it on a second note to ask for both in one change. [Draw again](scenes.md#redraw) is where it always was. Neither starts by itself.
 
 **Each picture is paid for once.** The notes belong to that picture: one drawn again starts with none, and is the only one **Check the new pictures** sends. A check that stops midway keeps the notes it made, and running it again reads only what is left. **Check them all again**, once every picture was read, sends all of them.
 

@@ -98,7 +98,9 @@ Forty pictures, guessed at 52,000 tokens in and 10,000 out: Gemini Helium US$ 0.
 
 One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the dossier, the narration and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
 
-It does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' is so (`picture_review.rs`), with the note itself shared (`finding_well` in `script_review.rs`). The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
+It does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' is so (`picture_review.rs`), with the note itself shared (`finding_well` in `script_review.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
+
+A stage with a second check (the scene plan's on Scenes, the clips' on Clips) gets no second card: one card over the list, *AI checks*, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
 
 ## Adding a review
 

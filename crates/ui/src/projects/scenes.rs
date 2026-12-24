@@ -404,6 +404,7 @@ impl ProjectsScreen {
         parts.notices.extend(under);
         if stage == Stage::Scenes {
             parts.notices.extend(self.render_picture_check(cx));
+            parts.scroll = Some(self.picture_review.over.clone());
         }
         // Who appears is picked before the plan: one line until it is
         // opened, so the scenes keep the room.
@@ -700,12 +701,10 @@ impl ProjectsScreen {
             && let Some(said) = self.serious_before_clips(cx)
         {
             under.push(
-                kit::notice_line(
-                    "clips-pictures-to-look-at",
-                    NoticeLine::new(Tone::Warning, said),
-                    cx,
-                )
-                .into_any_element(),
+                // It wraps: with many scenes, every number has to show.
+                kit::notice(Tone::Warning, said, cx)
+                    .text_caption()
+                    .into_any_element(),
             );
         }
         // Nothing to animate under the economy mode: said where the
@@ -1570,12 +1569,16 @@ impl ProjectsScreen {
                 // A scene with nothing left to do may still show an older
                 // face, or be found media shown as it is (#444): said as
                 // its state.
-                let noted = view.reviews.to_look_at(index) > 0;
-                let state_said = if noted
-                    && stage == Stage::Scenes
-                    && matches!(state, SceneState::Done | SceneState::Review)
+                let noted = view.reviews.to_look_at(index);
+                let serious = view.reviews.serious_to_look_at(index);
+                if noted > 0 && stage == Stage::Scenes {
+                    tile.noted = Some(notes_said(bardo, noted, serious));
+                }
+                // A picture that waits for the user still says so: the
+                // notes stand beside that, never in its place.
+                let state_said = if noted > 0 && stage == Stage::Scenes && state == SceneState::Done
                 {
-                    Some(to_look_at(bardo))
+                    Some(to_look_at(bardo, serious > 0))
                 } else {
                     scene_state(bardo, state, composes(scene))
                 };
@@ -1621,8 +1624,8 @@ impl ProjectsScreen {
                         label: tr(bardo, Text::SceneColumnImage),
                         // The table's image column says it at any stage.
                         value: match image_states[index] {
-                            SceneState::Done | SceneState::Review if noted => {
-                                kit::state(&to_look_at(bardo), cx).into_any_element()
+                            SceneState::Done if noted > 0 => {
+                                kit::state(&to_look_at(bardo, serious > 0), cx).into_any_element()
                             }
                             SceneState::Done if view.old_portraits.contains(&index) => kit::state(
                                 &State::toned(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait)),
@@ -5100,8 +5103,31 @@ fn composes(scene: &Scene) -> bool {
 }
 
 /// The state of a scene whose picture has notes of its check open (#791).
-fn to_look_at(bardo: &Bardo) -> State {
-    State::toned(Tone::Warning, tr(bardo, Text::PictureReviewToLookAt))
+fn to_look_at(bardo: &Bardo, serious: bool) -> State {
+    let tone = if serious { Tone::Warning } else { Tone::Info };
+    State::toned(tone, tr(bardo, Text::PictureReviewToLookAt))
+}
+
+/// How many notes are `open` on a picture and how many are `serious`, in
+/// the few words a scene's row has room for (#791).
+fn notes_said(bardo: &Bardo, open: usize, serious: usize) -> (Tone, SharedString) {
+    let text = match (open, serious) {
+        (1, 0) => Text::ScriptReviewOpenOne,
+        (_, 0) => Text::ScriptReviewOpen,
+        (1, _) => Text::PictureReviewNotesSeriousOne,
+        (open, serious) if open == serious => Text::PictureReviewNotesSerious,
+        _ => Text::PictureReviewNotesSome,
+    };
+    let said = bardo.text_with(
+        text,
+        &[("n", &open.to_string()), ("s", &serious.to_string())],
+    );
+    let tone = if serious > 0 {
+        Tone::Warning
+    } else {
+        Tone::Info
+    };
+    (tone, SharedString::from(said))
 }
 
 /// A scene's state at a stage in a word, "Ready" when nothing is left.

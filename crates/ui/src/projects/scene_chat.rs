@@ -1065,6 +1065,21 @@ impl ProjectsScreen {
                                         |line| bardo.cost_line_text(&line.bare()),
                                     )
                             });
+                            // The check that follows a drawing by itself is
+                            // in the price, and said (#791).
+                            let checked = matches!(
+                                choice.kind,
+                                ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip
+                            ) && self
+                                .scenes
+                                .as_ref()
+                                .is_some_and(|view| view.reviews.follows);
+                            let price = price.map(|price| match checked {
+                                true => {
+                                    format!("{price} · {}", bardo.text(Text::PictureReviewIncluded))
+                                }
+                                false => price,
+                            });
                             let label = match &price {
                                 Some(price) => {
                                     bardo.text_with(Text::SceneChatApply, &[("price", price)])

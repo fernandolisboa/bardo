@@ -292,7 +292,7 @@ calls = ["Pictures of scenes looked over: Claude, OpenAI, Gemini, each by its ma
 
 [[check]]
 id = "Q791.01"
-text = "On recordings, a video of eight drawn scenes, one with a new picture waiting: *Check the pictures* shows its price and who checks, and sends nine pictures in two requests, each with its narration, its prompt and the portraits it was drawn with. Scenes with a note read *To look at* in the table and in the gallery, the line over the scenes counts them, and each note stands under its own picture, the new one's apart from the current one's. Costs has the line under the video, as an AI check."
+text = "On recordings, a video of eight drawn scenes, one with a new picture waiting: *Check the pictures* shows its price and who checks, and sends nine pictures in two requests, each with its narration, its prompt and the portraits it was drawn with. Scenes with a note read *To look at* in the table and in the gallery, with how many and how many are serious, the one with a new picture waiting still reads *Review*, the line over the scenes counts them, and each note stands under its own picture, the new one's apart from the current one's. Costs has the line under the video, as an AI check."
 place = "Scenes, Costs, Jobs"
 route = "journey"
 ticket = 535

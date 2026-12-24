@@ -577,14 +577,20 @@ impl PictureReview {
         self.review.as_ref().map_or(0, |review| review.open.len())
     }
 
-    /// Whether one of them is serious.
-    pub fn is_serious(&self) -> bool {
-        self.review.as_ref().is_some_and(|review| {
+    /// How many of them are serious.
+    pub fn serious(&self) -> usize {
+        self.review.as_ref().map_or(0, |review| {
             review
                 .open
                 .iter()
-                .any(|finding| finding.weight == FindingWeight::Serious)
+                .filter(|finding| finding.weight == FindingWeight::Serious)
+                .count()
         })
+    }
+
+    /// Whether one of them is serious.
+    pub fn is_serious(&self) -> bool {
+        self.serious() > 0
     }
 }
 
@@ -636,6 +642,21 @@ impl PictureReviews {
             .get(index)
             .and_then(|pictures| pictures.first())
             .map_or(0, PictureReview::open)
+    }
+
+    /// How many of those notes are serious.
+    pub fn serious_to_look_at(&self, index: usize) -> usize {
+        self.scenes
+            .get(index)
+            .and_then(|pictures| pictures.first())
+            .map_or(0, PictureReview::serious)
+    }
+
+    /// How many scenes have a serious note to look at.
+    pub fn scenes_serious(&self) -> usize {
+        (0..self.scenes.len())
+            .filter(|&index| self.serious_to_look_at(index) > 0)
+            .count()
     }
 
     /// How many scenes have something to look at.

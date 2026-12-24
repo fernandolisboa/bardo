@@ -12,7 +12,9 @@ use bardo_app::{
 };
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Div, ScrollAnchor, ScrollHandle, SharedString, Window, div,
+};
 
 use super::ProjectsScreen;
 use super::script_review::{
@@ -27,7 +29,6 @@ use crate::shell::tr;
 use crate::spend::{budget_question, check_note, check_refusal};
 
 /// What the Scenes stage holds besides the reviews themselves.
-#[derive(Default)]
 pub(super) struct PicturePanel {
     /// Held back at a budget, for the user's word on its cost.
     ask: Option<SpendEstimate>,
@@ -37,6 +38,24 @@ pub(super) struct PicturePanel {
     dismissed: HashSet<GenerationId>,
     /// The pictures whose folded notes are on show.
     unfolded: HashSet<GenerationId>,
+    /// The scroll of what stands over the list, short in a small window.
+    pub(super) over: ScrollHandle,
+    /// Where the question or the refusal shows in it.
+    answer: ScrollAnchor,
+}
+
+impl Default for PicturePanel {
+    fn default() -> Self {
+        let over = ScrollHandle::new();
+        Self {
+            ask: None,
+            refused: None,
+            dismissed: HashSet::new(),
+            unfolded: HashSet::new(),
+            answer: ScrollAnchor::for_handle(over.clone()),
+            over,
+        }
+    }
 }
 
 /// Shows what `id` stands for, or hides it again.
@@ -53,17 +72,17 @@ fn totals(bardo: &Bardo, reviews: &PictureReviews, cx: &App) -> Option<Div> {
     }
     let scenes = reviews.scenes_to_look_at();
     if scenes > 0 {
-        let tone = if reviews
-            .scenes
-            .iter()
-            .filter_map(|pictures| pictures.first())
-            .any(PictureReview::is_serious)
-        {
-            Tone::Warning
-        } else {
-            Tone::Info
+        let (tone, text) = match reviews.scenes_serious() {
+            0 => (Tone::Info, Text::PictureReviewScenes),
+            _ => (Tone::Warning, Text::PictureReviewScenesSerious),
         };
-        let said = bardo.text_with(Text::PictureReviewScenes, &[("n", &scenes.to_string())]);
+        let said = bardo.text_with(
+            text,
+            &[
+                ("n", &scenes.to_string()),
+                ("s", &reviews.scenes_serious().to_string()),
+            ],
+        );
         return Some(kit::chip(tone, SharedString::from(said), cx));
     }
     let aside = reviews
@@ -95,6 +114,15 @@ impl ProjectsScreen {
             Ok(_) => {}
             Err(SceneError::OverBudget(estimate)) => self.picture_review.ask = Some(estimate),
             Err(error) => self.picture_review.refused = Some(error.message()),
+        }
+        if self.picture_review.ask.is_some() || self.picture_review.refused.is_some() {
+            // Once it is drawn: it may open under the edge of a short window.
+            cx.on_next_frame(window, |_, window, cx| {
+                cx.on_next_frame(window, |this, window, cx| {
+                    this.picture_review.answer.scroll_to(window, cx);
+                    cx.on_next_frame(window, |_, _, cx| cx.notify());
+                });
+            });
         }
         self.load(window, cx);
         cx.notify();
@@ -229,8 +257,15 @@ impl ProjectsScreen {
                     .child(line)
                     .children(held)
                     .children(stopped)
-                    .children(refused)
-                    .children(ask),
+                    // Nothing asked or refused takes no room.
+                    .children((refused.is_some() || ask.is_some()).then(|| {
+                        v_flex()
+                            .id("picture-review-answer")
+                            .anchor_scroll(Some(self.picture_review.answer.clone()))
+                            .gap_2()
+                            .children(refused)
+                            .children(ask)
+                    })),
             )
             .into_any_element(),
         )
@@ -378,8 +413,15 @@ impl ProjectsScreen {
             .collect();
         (!scenes.is_empty()).then(|| {
             SharedString::from(self.bardo.read(cx).text_with(
-                Text::PictureReviewBeforeClips,
-                &[("scenes", &scenes.join(", "))],
+                if scenes.len() == 1 {
+                    Text::PictureReviewBeforeClipsOne
+                } else {
+                    Text::PictureReviewBeforeClips
+                },
+                &[
+                    ("n", &scenes.len().to_string()),
+                    ("scenes", &scenes.join(", ")),
+                ],
             ))
         })
     }

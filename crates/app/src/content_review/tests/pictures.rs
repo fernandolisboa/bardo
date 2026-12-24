@@ -145,6 +145,11 @@ fn the_pictures_are_read_with_their_scenes_and_the_portraits_they_were_drawn_wit
     );
     assert_eq!(view.serious(), [2]);
     assert_eq!(view.scenes_to_look_at(), 2);
+    assert_eq!(view.scenes_serious(), 1);
+    assert_eq!(
+        (view.serious_to_look_at(2), view.serious_to_look_at(5)),
+        (1, 0)
+    );
     let note = &view.scenes[2][0].review.as_ref().unwrap().open[0];
     assert_eq!(note.what, "The chef has <six> fingers.");
     assert_eq!(note.kind, Some(FindingKind::WrongCount));
