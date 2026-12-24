@@ -263,6 +263,8 @@ pub struct UnseenList {
     pub entry_findings: usize,
     /// Those the review of a narration nobody heard left open (#795).
     pub narration_findings: usize,
+    /// Those the review of its post texts left open (#796).
+    pub post_findings: usize,
 }
 
 impl UnseenList {
@@ -361,7 +363,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft => RunStepKind::AnimateClips,
-        CostPurpose::Metadata => RunStepKind::WritePosts,
+        CostPurpose::Metadata | CostPurpose::PostTextsReview => RunStepKind::WritePosts,
         _ => RunStepKind::RecordNarration,
     }
 }
@@ -2266,6 +2268,14 @@ impl Bardo {
         } else {
             0
         };
+        let post_findings = if items
+            .iter()
+            .any(|item| matches!(item.thing.kind, UnseenKind::PostText(_)))
+        {
+            self.open_posts_findings(&project)?
+        } else {
+            0
+        };
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
@@ -2286,6 +2296,7 @@ impl Bardo {
             picture_findings,
             entry_findings,
             narration_findings,
+            post_findings,
             format: self.video_format(&project)?,
         })
     }

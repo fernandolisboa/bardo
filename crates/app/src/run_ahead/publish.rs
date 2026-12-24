@@ -138,6 +138,8 @@ impl Bardo {
         if video.is_ad() {
             calls.push(check_call_ahead());
         }
+        let networks = self.target_accounts(video)?.len();
+        calls.extend(self.posts_review_ahead(video, networks, Some(self.said_ahead(video)?))?);
         Ok(calls)
     }
 

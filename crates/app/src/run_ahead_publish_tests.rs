@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use bardo_domain::{
-    ExportHold, Network, NetworkAccountDraft, ProductionMode, VideoCodec, VideoMetadataDraft,
+    ExportHold, Network, NetworkAccountDraft, ProductionMode, ReviewKind, VideoCodec,
+    VideoMetadataDraft,
 };
 use bardo_media::ffmpeg::{Encoders, VideoEncoder};
 use bardo_storage::MemoryExportFiles;
@@ -152,6 +153,44 @@ fn a_text_the_stage_does_not_show_is_not_listed() {
         posts_unseen(app, video),
         ["Post text for YouTube: The probe nobody found"]
     );
+}
+
+#[test]
+fn the_check_of_the_texts_is_counted_not_waited_for_and_its_notes_listed() {
+    let s = to_write();
+    let (app, video) = (&s.app, s.project.id);
+    let without = app
+        .run_ahead_estimate(video, &to_publish().choices, "")
+        .unwrap();
+    app.set_video_review(video, ReviewKind::PostTexts, Some(true))
+        .unwrap();
+    let with = app
+        .run_ahead_estimate(video, &to_publish().choices, "")
+        .unwrap();
+    assert!(with.estimate.total() > without.estimate.total());
+
+    s.h.answer(youtube_and_tiktok());
+    app.start_run_ahead(video, &to_publish()).unwrap();
+    assert_eq!(to_the_end(app, video), RunState::Reached);
+    s.h.text.reviews.lock().unwrap().push(
+        serde_json::json!({ "findings": [{
+            "text": 1, "kind": "broken_promise", "weight": "serious",
+            "what": "It was found.", "why": "Viewers feel cheated.", "mend": "Say so.",
+        }] })
+        .to_string(),
+    );
+    assert!(app.start_due_reviews());
+    let review = app.export_view(video).unwrap().texts_review.unwrap();
+    done(app, review.job.unwrap().id());
+    assert_eq!(app.unseen_list(video).unwrap().post_findings, 1);
+    let posts: Vec<_> = app
+        .unseen_list(video)
+        .unwrap()
+        .at(Stage::Publish)
+        .map(|item| item.thing)
+        .collect();
+    app.mark_seen(video, &posts).unwrap();
+    assert_eq!(app.unseen_list(video).unwrap().post_findings, 0);
 }
 
 #[test]

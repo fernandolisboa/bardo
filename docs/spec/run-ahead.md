@@ -334,6 +334,7 @@ Settled while building the fourth slice; where it differs from the sections abov
 - **Reached Publish** says on the strip that the files are exported and nothing was posted.
 - **On the stage.** An eye by the network's name in its row, whose last line is about the export and not the text, *Unseen* with *Mark seen* beside its name, and a line above the networks and in the upload review that says how many things of the video are unseen, with *See the list*. Neither waits for it. The review of a batch of highlights' posts shows every text whole, and counts nothing.
 - **The estimate** counts the post texts from the script when there is one, and as post texts usually cost before that. A video past its clips is estimated without what its scenes lack, which a run ahead no longer makes there; with nothing left to pay it reads *Free*.
+- **The check of the post texts** (#796), where it is on, is counted in the estimate with their writing. The export does not wait for it, and its open notes are counted under Publish in the unseen list while a post text is unseen.
 - **The risk statement** is unchanged: exporting replaces only export folders.
 
 ## Slices

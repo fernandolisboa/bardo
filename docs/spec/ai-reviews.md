@@ -180,7 +180,7 @@ A new review reads all the texts again: one request costs little, and the notes 
 
 **By itself** it follows the writing of the metadata alone. Writing the thumbnail or the chapters does not start it, or the same texts would be paid for three times.
 
-**A run ahead** halts before Publish and writes no post texts, so it has none of these findings to list.
+**A run ahead** through Publish (#509) counts it in its estimate with the writing it follows, does not wait for it, and lists how many notes are open under Publish while a post text is unseen.
 
 **A batch of highlights** (#712) is one job with one estimate and one request a video, each priced and paid by that video's checker. Videos reviewed as they read now are left out. Each answer is kept before the next request, and a run again pays for the rest, less any checked on its own meanwhile. The whole is held against the budgets, and each video against its own cap. A video's own review and the batch do not run at once: the same texts would be paid for twice.
 

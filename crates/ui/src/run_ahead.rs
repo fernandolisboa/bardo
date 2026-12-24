@@ -121,6 +121,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<Shared
             Text::PictureReviewUnseenOne,
             Text::PictureReviewUnseen,
         ),
+        Stage::Publish => (
+            unseen.post_findings,
+            Text::PostReviewUnseenOne,
+            Text::PostReviewUnseen,
+        ),
         _ => return None,
     };
     match n {

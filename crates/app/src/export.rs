@@ -1153,7 +1153,9 @@ impl Bardo {
         }
         let template = self.metadata_template(project)?;
         let (rendered, brief) = self.render_metadata_prompt(project, &accounts, &template)?;
-        Ok(Self::metadata_calls(&rendered, brief.as_ref()))
+        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        calls.extend(self.posts_review_ahead(project, accounts.len(), None)?);
+        Ok(calls)
     }
 
     /// Whether posts of the project need a synthetic-content disclosure:

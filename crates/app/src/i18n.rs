@@ -5394,6 +5394,9 @@ pub enum Text {
     PostReviewUpload,
     PostReviewUploadOne,
     /// Placeholder: `{n}`.
+    PostReviewUnseen,
+    PostReviewUnseenOne,
+    /// Placeholder: `{n}`.
     PostReviewBatch,
     PostReviewBatchOne,
     PostReviewBatchReads,
@@ -12962,6 +12965,8 @@ impl Text {
             Text::PostReviewOpenByNetwork => "post_review.open_by_network",
             Text::PostReviewUpload => "post_review.upload",
             Text::PostReviewUploadOne => "post_review.upload_one",
+            Text::PostReviewUnseen => "post_review.unseen",
+            Text::PostReviewUnseenOne => "post_review.unseen_one",
             Text::PostReviewBatch => "post_review.batch",
             Text::PostReviewBatchOne => "post_review.batch_one",
             Text::PostReviewBatchReads => "post_review.batch_reads",
@@ -17960,6 +17965,8 @@ mod tests {
             Text::PostReviewOpenByNetwork,
             Text::PostReviewUpload,
             Text::PostReviewUploadOne,
+            Text::PostReviewUnseen,
+            Text::PostReviewUnseenOne,
             Text::PostReviewBatch,
             Text::PostReviewBatchOne,
             Text::PostReviewBatchReads,

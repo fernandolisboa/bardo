@@ -270,7 +270,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q509.07"
-text = "After Q509.01 each post text is **Unseen**: the eye at its network's row, the mark beside its name and the list agree, and a click in the list opens that network. Saving a change to one text takes only that one off. The line above the networks and the one in the upload review of a connected account (a stand-in) give the same number, **See the list** opens it, and the upload can be confirmed all the same."
+text = "After Q509.01 each post text is **Unseen**: the eye at its network's row, the mark beside its name and the list agree, and a click in the list opens that network. Saving a change to one text takes only that one off. The line above the networks and the one in the upload review of a connected account (a stand-in) give the same number, **See the list** opens it, and the upload can be confirmed all the same. With the post texts check on, the list says under Publish how many of its notes are open."
 place = "Publish"
 route = "journey"
 ticket = 535
