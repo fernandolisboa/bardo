@@ -2233,6 +2233,7 @@ impl ProjectsScreen {
     }
 
     fn toggle_playback(&mut self, cx: &mut Context<Self>) {
+        self.narration_check.playing = None;
         let result = self.player(cx).map(|player| player.toggle());
         self.after_playback(result, cx);
     }
@@ -2253,6 +2254,7 @@ impl ProjectsScreen {
 
     /// Plays from word `index`.
     fn play_from(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.narration_check.playing = None;
         let result = self.player(cx).map(|player| {
             player.seek_to_word(index)?;
             if !player.is_playing() {

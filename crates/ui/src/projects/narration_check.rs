@@ -31,6 +31,12 @@ pub(super) struct CheckPanel {
     ask: Option<SpendEstimate>,
     /// Why it did not start, said under its button.
     refused: Option<Text>,
+    /// The note the narration plays from, until it is paused or started
+    /// from another place.
+    pub(super) playing: Option<usize>,
+    /// Why the note of this index could not be played or put aside, said
+    /// under it.
+    failed: Option<(usize, Text)>,
     /// Whether the dismissed notes are on show.
     dismissed: bool,
     /// Whether the folded notes are on show.
@@ -109,19 +115,40 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.narration_error = self
+        self.narration_check.failed = self
             .bardo
             .read(cx)
             .dismiss_narration_finding(id, review, index, dismissed)
             .err()
-            .map(|error| error.message());
+            .map(|error| (index, error.message()));
         self.load(window, cx);
         cx.notify();
     }
 
-    fn play_narration_at(&mut self, at: Duration, cx: &mut Context<Self>) {
-        let played = self.player(cx).map(|player| player.play_at(at));
-        self.after_playback(played, cx);
+    /// Plays the narration from note `index`, at `at`, or pauses it when it
+    /// plays from there. What fails is said under the note: the player may
+    /// be out of sight.
+    fn play_note(&mut self, index: usize, at: Duration, cx: &mut Context<Self>) {
+        let pause = self.plays_note(index);
+        let done = self.player(cx).map(|player| {
+            if pause {
+                player.toggle()
+            } else {
+                player.play_at(at)
+            }
+        });
+        self.after_playback(done, cx);
+        let failed = self.narration_error.take();
+        self.narration_check.playing = (!pause && failed.is_none()).then_some(index);
+        self.narration_check.failed = failed.map(|why| (index, why));
+    }
+
+    fn plays_note(&self, index: usize) -> bool {
+        self.narration_check.playing == Some(index)
+            && self
+                .player
+                .as_ref()
+                .is_some_and(|player| player.is_playing())
     }
 
     /// One note: the sentence it is in, what the script says there and what
@@ -141,15 +168,27 @@ impl ProjectsScreen {
             .as_ref()
             .filter(|_| !review.outdated)
             .map(|heard| heard.from);
+        let playing = self.plays_note(index);
         let play = from.map(|from| {
             kit::button_with_icon(
                 SharedString::from(format!("play-narration-note-{index}")),
-                IconName::Play,
-                tr(bardo, Text::NarrationCheckPlay),
+                if playing {
+                    IconName::Pause
+                } else {
+                    IconName::Play
+                },
+                tr(
+                    bardo,
+                    if playing {
+                        Text::NarrationPause
+                    } else {
+                        Text::NarrationCheckPlay
+                    },
+                ),
                 kit::Rank::Quiet,
             )
             .on_click(
-                cx.listener(move |this, _: &ClickEvent, _, cx| this.play_narration_at(from, cx)),
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.play_note(index, from, cx)),
             )
         });
         let turn = kit::button(
@@ -181,6 +220,9 @@ impl ProjectsScreen {
                 )
             } else if heard.words.is_empty() {
                 bardo.text(Text::NarrationCheckNothing).into_owned()
+            } else if finding.kind == Some(FindingKind::Repeated) {
+                // Once more than the script has it.
+                format!("“{} … {}”", heard.words, finding.what)
             } else {
                 format!("“{}”", heard.words)
             }
@@ -191,7 +233,30 @@ impl ProjectsScreen {
             .sentence
             .as_ref()
             .filter(|(_, sentence)| *sentence != finding.what)
-            .map(|(_, sentence)| faint(cx, format!("“{sentence}”")));
+            .map(|(_, sentence)| {
+                // For words the script does not have, it is only where
+                // they were heard.
+                let near = finding
+                    .what
+                    .is_empty()
+                    .then(|| faint(cx, tr(bardo, Text::NarrationCheckNear)).text_body());
+                h_flex()
+                    .gap_2()
+                    .items_start()
+                    .children(near.map(|near| near.flex_none()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_body()
+                            .child(SharedString::from(format!("“{sentence}”"))),
+                    )
+            });
+        let failed = self
+            .narration_check
+            .failed
+            .filter(|(at, _)| *at == index)
+            .map(|(_, why)| check_refusal(bardo, why, cx));
         kit::well(cx)
             .py_2()
             .flex()
@@ -208,6 +273,7 @@ impl ProjectsScreen {
             })
             .children(heard.map(|heard| side(bardo, Text::NarrationCheckHeard, &heard, cx)))
             .children(sentence)
+            .children(failed)
             .into_any_element()
     }
 
@@ -471,8 +537,16 @@ impl ProjectsScreen {
             ));
         let outdated = check.review.as_ref().is_some_and(|review| review.outdated);
         let findings = match &check.review {
-            Some(review) => self.render_heard_findings(review, cx),
-            None => muted(cx, tr(bardo, Text::NarrationCheckNotYet)),
+            Some(review) => Some(self.render_heard_findings(review, cx)),
+            // One at work says so itself.
+            None if check
+                .job
+                .as_ref()
+                .is_some_and(|job| job.state().is_active()) =>
+            {
+                None
+            }
+            None => Some(muted(cx, tr(bardo, Text::NarrationCheckNotYet))),
         };
         Some(
             kit::card(cx)
@@ -484,7 +558,7 @@ impl ProjectsScreen {
                     card.child(faint(cx, tr(bardo, Text::NarrationCheckStale)))
                 })
                 .children(self.render_narration_check_job(check, cx))
-                .child(findings)
+                .children(findings)
                 .children(self.render_narration_check_act(check, cx))
                 .into_any_element(),
         )

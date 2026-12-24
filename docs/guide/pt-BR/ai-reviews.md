@@ -54,7 +54,7 @@ O cartão **Revisão da narração**, sob o player da etapa [Narração](bardo:g
 - uma frase **cortada**;
 - um **silêncio longo** dentro de uma frase.
 
-Cada nota traz o tempo, o que o roteiro diz e o que se ouviu. **Tocar daqui** começa um segundo antes, para você julgar de ouvido: quem transcreve também ouve errado. Um número, uma abreviação ou uma palavra com hífen escritos de um jeito e falados de outro ("1943", "US$ 5", "Dr.") não viram nota, e um nome escrito de outra forma é só **Leve**.
+Cada nota traz o tempo, o que o roteiro diz e o que se ouviu. **Tocar daqui** começa um segundo antes, e o mesmo botão pausa, para você julgar de ouvido: quem transcreve também ouve errado. Um número, uma abreviação ou uma palavra com hífen escritos de um jeito e falados de outro ("1943", "US$ 5", "Dr.") não viram nota, e um nome escrito de outra forma é só **Leve**.
 
 **Quanto custa.** Uma narração lida por uma voz do Google já foi ouvida, quando o tempo das palavras foi marcado: nada é enviado. Uma feita antes de esta revisão existir, uma lida pela ElevenLabs, uma importada ou uma captura é ouvida uma vez, cobrada pela duração, com o preço e o provedor sob o botão. Uma narração longa vai em partes, e cada parte ouvida fica guardada: uma revisão que para no meio continua dali, e nada é pago duas vezes.
 

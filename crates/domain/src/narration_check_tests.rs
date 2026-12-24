@@ -243,7 +243,12 @@ fn a_long_silence_counts_only_inside_a_sentence() {
     let found = check_narration(script, &words, length, EN);
     assert_eq!(
         brief(&found),
-        [(FindingKind::Silence, FindingWeight::Minor, "carried a", "")]
+        [(
+            FindingKind::Silence,
+            FindingWeight::Minor,
+            "carried … a",
+            ""
+        )]
     );
     let at = found[0].heard.as_ref().unwrap();
     assert_eq!(at.to - at.from, Duration::from_millis(2_630));

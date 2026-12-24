@@ -1457,7 +1457,7 @@ fn narration_check(
                     place("Engineers"),
                     FindingKind::Silence,
                     FindingWeight::Minor,
-                    "night for",
+                    "night … for",
                     at_word("night", 2_400, ""),
                 ),
                 Finding {

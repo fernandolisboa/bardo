@@ -134,18 +134,23 @@ pub(super) fn note_head(
                 .gap_2()
                 .items_center()
                 .child(kit::chip(tone, tr(bardo, weight), cx))
-                .children(finding.kind.map(|kind| {
-                    div()
+                // The kind and its time go to the next line together.
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .items_center()
                         .text_caption()
-                        .font_semibold()
-                        .child(tr(bardo, Text::FindingKindName(kind)))
-                }))
-                .children(when.map(|when| {
-                    div()
-                        .text_caption()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(when)
-                })),
+                        .children(finding.kind.map(|kind| {
+                            div()
+                                .font_semibold()
+                                .child(tr(bardo, Text::FindingKindName(kind)))
+                        }))
+                        .children(
+                            when.map(|when| {
+                                div().text_color(cx.theme().muted_foreground).child(when)
+                            }),
+                        ),
+                ),
         )
         .child(acts)
 }

@@ -5283,6 +5283,7 @@ pub enum Text {
     NarrationCheckScript,
     NarrationCheckHeard,
     NarrationCheckNothing,
+    NarrationCheckNear,
     /// Placeholder: `{seconds}`.
     NarrationCheckSilence,
     NarrationCheckPlay,
@@ -12716,6 +12717,7 @@ impl Text {
             Text::NarrationCheckScript => "narration.check.script",
             Text::NarrationCheckHeard => "narration.check.heard",
             Text::NarrationCheckNothing => "narration.check.nothing",
+            Text::NarrationCheckNear => "narration.check.near",
             Text::NarrationCheckSilence => "narration.check.silence",
             Text::NarrationCheckPlay => "narration.check.play",
             Text::NarrationCheckMend => "narration.check.mend",
@@ -17561,6 +17563,7 @@ mod tests {
             Text::NarrationCheckScript,
             Text::NarrationCheckHeard,
             Text::NarrationCheckNothing,
+            Text::NarrationCheckNear,
             Text::NarrationCheckSilence,
             Text::NarrationCheckPlay,
             Text::NarrationCheckMend,

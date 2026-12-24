@@ -54,7 +54,7 @@ The **Narration check** card, under the player of the [Narration](bardo:go/video
 - a sentence **cut short**;
 - a **long silence** inside a sentence.
 
-Each note has its time, what the script says and what was heard. **Play from here** starts a second before, so you can judge by ear: a transcriber mishears too. A number, an abbreviation or a hyphenated word written in another way than it is said ("1943", "US$ 5", "Dr.") gives no note, and a name written otherwise is only **Minor**.
+Each note has its time, what the script says and what was heard. **Play from here** starts a second before, and the same button pauses it, so you can judge by ear: a transcriber mishears too. A number, an abbreviation or a hyphenated word written in another way than it is said ("1943", "US$ 5", "Dr.") gives no note, and a name written otherwise is only **Minor**.
 
 **What it costs.** A narration read by a Google voice was already heard, when its words were timed: nothing is sent. One made before this check existed, one read by ElevenLabs, an import or a capture is heard once, billed by its length, with the price and the provider under the button. A long one goes in parts, and each part heard is kept, so a check that stops half way goes on from there, and nothing is paid for twice.
 

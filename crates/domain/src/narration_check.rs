@@ -420,7 +420,12 @@ impl<'a> Sides<'a> {
                     place: Some(place),
                     kind: Some(FindingKind::Silence),
                     weight: serious_if(silence >= BREAK),
-                    what: cut(self.written(&(before..after + 1))),
+                    // The silence is where the dots are.
+                    what: cut(format!(
+                        "{} … {}",
+                        self.written(&(before..before + 1)),
+                        self.written(&(after..after + 1))
+                    )),
                     why: String::new(),
                     mend: String::new(),
                     dismissed: false,
