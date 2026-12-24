@@ -482,7 +482,7 @@ impl Bardo {
         for (index, item) in timeline.video().iter().enumerate() {
             let scene = match item.picture {
                 Picture::Scene(scene) => plan.and_then(|plan| plan.scene(scene).ok()),
-                Picture::Footage(_) | Picture::Piece => None,
+                Picture::Footage(_) | Picture::Piece | Picture::Narrated(_) => None,
             };
             if scene.is_some_and(|scene| scene.is_end_card()) && card_at.is_none() {
                 card_at = Some(item.at);
@@ -549,7 +549,7 @@ impl Bardo {
                     .iter()
                     .find(|(name, _)| name == file)
                     .map(|(_, size)| *size),
-                Picture::Scene(_) | Picture::Piece => None,
+                Picture::Scene(_) | Picture::Piece | Picture::Narrated(_) => None,
             }
             .or_else(|| {
                 let path = shown.and_then(|shown| shown.thumbnail.as_ref())?;
@@ -568,7 +568,7 @@ impl Bardo {
                 index,
                 scene: match item.picture {
                     Picture::Scene(scene) => Some(scene),
-                    Picture::Footage(_) | Picture::Piece => None,
+                    Picture::Footage(_) | Picture::Piece | Picture::Narrated(_) => None,
                 },
                 thumbnail,
                 source,

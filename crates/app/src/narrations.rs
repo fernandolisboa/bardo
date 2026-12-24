@@ -398,12 +398,49 @@ pub(crate) fn audio_file(narration: NarrationId) -> String {
     format!("narration-{narration}.mp3")
 }
 
-fn part_audio(narration: NarrationId, index: usize) -> String {
-    format!("narration-{narration}.part{:03}.mp3", index + 1)
+/// The audio of part `index` of what is read into `file`, and its record.
+fn part_audio(file: &str, index: usize) -> String {
+    format!("{}.part{:03}.mp3", stem(file), index + 1)
 }
 
-fn part_record(narration: NarrationId, index: usize) -> String {
-    format!("narration-{narration}.part{:03}.json", index + 1)
+fn part_record(file: &str, index: usize) -> String {
+    format!("{}.part{:03}.json", stem(file), index + 1)
+}
+
+fn stem(file: &str) -> &str {
+    file.strip_suffix(".mp3").unwrap_or(file)
+}
+
+/// A text to read aloud into a file of a video.
+pub(crate) struct ToRead<'a> {
+    pub project: VideoProjectId,
+    /// The file it is read into; its parts are named after it.
+    pub file: &'a str,
+    pub text: &'a str,
+    pub voice: &'a VoiceRef,
+    pub model: NarrationModel,
+    pub presets: GenerationPresets,
+}
+
+/// A text read aloud, in its file.
+pub(crate) struct ReadAloud {
+    pub duration: Duration,
+    /// Its words, timed in the file.
+    pub words: WordTimings,
+    /// The model that read it.
+    pub model: String,
+    pub billed_characters: u64,
+}
+
+/// Reads texts aloud: the narration of a video (#31), and what a narrator
+/// says around a highlight (#715). Each part is kept as soon as it is paid
+/// for, so what runs again reads only the rest.
+pub(crate) struct Reader<'a> {
+    pub owner: ProfileId,
+    pub files: &'a dyn ProjectFiles,
+    pub speech: &'a crate::speakers::Speakers,
+    pub secrets: &'a dyn SecretStore,
+    pub costs: &'a CostBook,
 }
 
 /// Runs narration jobs.
@@ -416,27 +453,6 @@ pub(crate) struct NarrationHandler {
     pub(crate) speech: crate::speakers::Speakers,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
-}
-
-impl NarrationHandler {
-    fn key(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
-        self.secrets
-            .get(self.owner, provider)
-            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| {
-                JobFailure::new(
-                    JobFailureKind::MissingKey,
-                    format!("no {provider} key is saved"),
-                )
-            })
-    }
-
-    /// The part saved by an earlier attempt, if it was saved whole (its
-    /// record is written after its audio).
-    fn saved_part(&self, project: VideoProjectId, narration: NarrationId, index: usize) -> bool {
-        self.files.exists(project, &part_record(narration, index))
-            && self.files.exists(project, &part_audio(narration, index))
-    }
 }
 
 impl JobHandler for NarrationHandler {
@@ -452,7 +468,7 @@ impl NarrationHandler {
         &self,
         payload: &str,
         job: JobId,
-        mut cx: Option<&mut JobContext>,
+        cx: Option<&mut JobContext>,
     ) -> Result<(), JobFailure> {
         let reading = Reading::from_payload(&NarrationPayload::parse(payload)?)?;
         let (project, id) = (reading.project, reading.id);
@@ -474,8 +490,116 @@ impl NarrationHandler {
             )
             .map_err(unexpected);
         }
-        let text = reading.text.as_str();
-        let provider = reading.voice.provider();
+        let file = audio_file(id);
+        let reader = Reader {
+            owner: self.owner,
+            files: &*self.files,
+            speech: &self.speech,
+            secrets: &*self.secrets,
+            costs: &self.costs,
+        };
+        let to_read = ToRead {
+            project,
+            file: &file,
+            text: reading.text.as_str(),
+            voice: &reading.voice,
+            model: reading.model,
+            presets: reading.presets,
+        };
+        let Some(read) = reader.read(&to_read, job, cx)? else {
+            return Ok(());
+        };
+        let narration = Narration {
+            id,
+            project,
+            owner: self.owner,
+            source: NarrationSource::Generated {
+                voice: reading.voice,
+                presets: reading.presets,
+                model: read.model,
+                billed_characters: read.billed_characters,
+            },
+            text: reading.text,
+            audio_file: file,
+            duration: read.duration,
+            words: read.words,
+            generated_at: SystemTime::now(),
+            job: Some(job),
+        };
+        let previous = self.narrations.narration(project).map_err(unexpected)?;
+        self.narrations
+            .save_narration(&narration)
+            .map_err(unexpected)?;
+        crate::captures::forget_capture(
+            &*self.captures,
+            &*self.staging,
+            &*self.files,
+            project,
+            narration.id,
+        )
+        .map_err(unexpected)?;
+        // Leftovers only cost disk space: a file that will not go (open in
+        // a player) stays rather than failing a finished narration.
+        reader.clear_parts(project, &narration.audio_file);
+        if let Some(previous) = previous.filter(|p| p.audio_file != narration.audio_file) {
+            crate::proxies::remove_media(self.files.as_ref(), project, &previous.audio_file);
+        }
+        Ok(())
+    }
+}
+
+/// How many of the calls that read a one-part text into `file` are paid for
+/// already, by what an earlier attempt left there.
+pub(crate) fn calls_made(
+    files: &dyn ProjectFiles,
+    project: VideoProjectId,
+    file: &str,
+    provider: Provider,
+) -> usize {
+    if !files.exists(project, &part_audio(file, 0)) {
+        0
+    } else if files.exists(project, &part_record(file, 0)) {
+        usize::MAX
+    } else {
+        // Read, and not heard yet: only a Google voice is.
+        usize::from(provider == Provider::Gemini)
+    }
+}
+
+impl Reader<'_> {
+    fn key(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
+        self.secrets
+            .get(self.owner, provider)
+            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    format!("no {provider} key is saved"),
+                )
+            })
+    }
+
+    /// The part saved by an earlier attempt, if it was saved whole (its
+    /// record is written after its audio).
+    fn saved_part(&self, asked: &ToRead<'_>, index: usize) -> bool {
+        self.files
+            .exists(asked.project, &part_record(asked.file, index))
+            && self
+                .files
+                .exists(asked.project, &part_audio(asked.file, index))
+    }
+
+    /// Reads `asked` into its file, for `job`; `None` when it was told to
+    /// stop on the way. The parts stay until [`Reader::clear_parts`], once
+    /// what was read is saved.
+    pub(crate) fn read(
+        &self,
+        asked: &ToRead<'_>,
+        job: JobId,
+        mut cx: Option<&mut JobContext>,
+    ) -> Result<Option<ReadAloud>, JobFailure> {
+        let (project, text) = (asked.project, asked.text);
+        let provider = asked.voice.provider();
         let speaker = self.speech.of(provider).ok_or_else(|| {
             JobFailure::new(
                 JobFailureKind::NotAllowed,
@@ -490,25 +614,25 @@ impl NarrationHandler {
 
         let mut key = None;
         for index in 0..parts.len() {
-            if self.saved_part(project, id, index) {
+            if self.saved_part(asked, index) {
                 continue;
             }
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
-                return Ok(());
+                return Ok(None);
             }
             let key = match &key {
                 Some(key) => key,
                 None => key.insert(self.key(provider)?),
             };
             let request = SpeechRequest {
-                voice: reading.voice.clone(),
-                model: reading.model,
-                presets: reading.presets,
+                voice: asked.voice.clone(),
+                model: asked.model,
+                presets: asked.presets,
                 text: piece(index).unwrap_or_default(),
                 previous_text: index.checked_sub(1).and_then(piece),
                 next_text: piece(index + 1),
             };
-            let calls = narration_calls(provider, reading.model, request.text.chars().count());
+            let calls = narration_calls(provider, asked.model, request.text.chars().count());
             let fail = |call: &PlannedCall, failure: ProviderFailure| {
                 // A reading that was lost or cannot be used may still have
                 // been billed, by its characters or tokens.
@@ -557,7 +681,7 @@ impl NarrationHandler {
                     // Two paid calls, each under its own note. The reading
                     // is kept before it is heard, so an attempt that runs
                     // again after the hearing failed only hears it again.
-                    let audio_file = part_audio(id, index);
+                    let audio_file = part_audio(asked.file, index);
                     let audio = if self.files.exists(project, &audio_file) {
                         self.files.read(project, &audio_file).map_err(unexpected)?
                     } else {
@@ -589,11 +713,11 @@ impl NarrationHandler {
             let record = serde_json::to_vec(&record).map_err(unexpected)?;
             if let Some(audio) = audio {
                 self.files
-                    .write(project, &part_audio(id, index), &audio)
+                    .write(project, &part_audio(asked.file, index), &audio)
                     .map_err(unexpected)?;
             }
             self.files
-                .write(project, &part_record(id, index), &record)
+                .write(project, &part_record(asked.file, index), &record)
                 .map_err(unexpected)?;
             // Joining is quick; the parts are most of the work.
             if let Some(cx) = cx.as_mut() {
@@ -605,54 +729,37 @@ impl NarrationHandler {
                 .map_err(unexpected)?;
             }
         }
-
-        let narration = self.join(reading, parts.len(), job)?;
-        let previous = self.narrations.narration(project).map_err(unexpected)?;
-        self.narrations
-            .save_narration(&narration)
-            .map_err(unexpected)?;
-        crate::captures::forget_capture(
-            &*self.captures,
-            &*self.staging,
-            &*self.files,
-            project,
-            narration.id,
-        )
-        .map_err(unexpected)?;
-        // Leftovers only cost disk space: a file that will not go (open in
-        // a player) stays rather than failing a finished narration.
-        for index in 0..parts.len() {
-            let _ = self.files.remove(project, &part_audio(id, index));
-            let _ = self.files.remove(project, &part_record(id, index));
-        }
-        if let Some(previous) = previous.filter(|p| p.audio_file != narration.audio_file) {
-            crate::proxies::remove_media(self.files.as_ref(), project, &previous.audio_file);
-        }
-        Ok(())
+        self.join(asked, parts.len()).map(Some)
     }
 
-    /// Joins the saved parts into the narration's audio file and maps their
-    /// timings onto the script's words.
-    fn join(&self, reading: Reading, parts: usize, job: JobId) -> Result<Narration, JobFailure> {
-        let Reading {
-            project,
-            id,
-            text,
-            voice,
-            model: _,
-            presets,
-        } = reading;
+    /// Removes the parts read into `file`. Leftovers only cost disk space:
+    /// one that will not go (open in a player) stays.
+    pub(crate) fn clear_parts(&self, project: VideoProjectId, file: &str) {
+        for index in 0.. {
+            let (audio, record) = (part_audio(file, index), part_record(file, index));
+            if !self.files.exists(project, &audio) && !self.files.exists(project, &record) {
+                break;
+            }
+            let _ = self.files.remove(project, &audio);
+            let _ = self.files.remove(project, &record);
+        }
+    }
+
+    /// Joins the saved parts into the file and maps their timings onto the
+    /// text's words.
+    fn join(&self, asked: &ToRead<'_>, parts: usize) -> Result<ReadAloud, JobFailure> {
+        let project = asked.project;
         let mut audio = Vec::with_capacity(parts);
         let mut records = Vec::with_capacity(parts);
         for index in 0..parts {
             audio.push(
                 self.files
-                    .read(project, &part_audio(id, index))
+                    .read(project, &part_audio(asked.file, index))
                     .map_err(unexpected)?,
             );
             let record = self
                 .files
-                .read(project, &part_record(id, index))
+                .read(project, &part_record(asked.file, index))
                 .map_err(unexpected)?;
             records.push(serde_json::from_slice::<PartRecord>(&record).map_err(unexpected)?);
         }
@@ -662,7 +769,7 @@ impl NarrationHandler {
                 JobFailureKind::UnexpectedAnswer,
                 format!(
                     "{}: the audio is not usable ({error})",
-                    voice_provider_name(voice.provider())
+                    voice_provider_name(asked.voice.provider())
                 ),
             )
         })?;
@@ -670,30 +777,18 @@ impl NarrationHandler {
         for (record, start) in records.iter().zip(&joined.starts) {
             alignment.append(&record.alignment(), *start);
         }
-        let words = WordTimings::from_alignment(text.as_str(), &alignment);
-        let file = audio_file(id);
+        let words = WordTimings::from_alignment(asked.text, &alignment);
         self.files
-            .write(project, &file, &joined.bytes)
+            .write(project, asked.file, &joined.bytes)
             .map_err(unexpected)?;
-        Ok(Narration {
-            id,
-            project,
-            owner: self.owner,
-            text,
-            source: NarrationSource::Generated {
-                voice,
-                presets,
-                model: records
-                    .first()
-                    .map(|record| record.model.clone())
-                    .unwrap_or_default(),
-                billed_characters: records.iter().map(|r| r.billed_characters).sum(),
-            },
-            audio_file: file,
+        Ok(ReadAloud {
             duration: joined.duration,
             words,
-            generated_at: SystemTime::now(),
-            job: Some(job),
+            model: records
+                .first()
+                .map(|record| record.model.clone())
+                .unwrap_or_default(),
+            billed_characters: records.iter().map(|r| r.billed_characters).sum(),
         })
     }
 }
@@ -1667,10 +1762,13 @@ pub(crate) mod tests {
             mp3::frames(PART_AUDIO).unwrap().frames.len() * 2
         );
         for index in 0..2 {
-            assert!(!h.files.exists(project.id, &part_audio(narration.id, index)));
             assert!(
                 !h.files
-                    .exists(project.id, &part_record(narration.id, index))
+                    .exists(project.id, &part_audio(&narration.audio_file, index))
+            );
+            assert!(
+                !h.files
+                    .exists(project.id, &part_record(&narration.audio_file, index))
             );
         }
     }

@@ -8,7 +8,7 @@ tour: highlight
 
 # Corte: um vídeo tirado de outro mais longo
 
-Um corte que virou vídeo é um vídeo comum com um caminho curto: **Corte**, **Edição**, **Render** e **Publicação**. Não há roteiro, narração nem cena para fazer, porque a imagem e a voz são do vídeo de origem. Esta primeira etapa diz de onde o vídeo foi cortado, como o corte está indo, como ele soa e a quem ele dá crédito. Criar um começa em [Cortes](highlights.md#make). A etapa fica em [Corte](bardo:go/videos/highlight); enquanto outro tipo de vídeo está aberto, esse link abre o seu corte mais novo. [Mostre a etapa para mim](bardo:tour/highlight).
+Um corte que virou vídeo é um vídeo comum com um caminho curto: **Corte**, **Edição**, **Render** e **Publicação**. Não há roteiro, narração nem cena para fazer, porque a imagem e a voz são do vídeo de origem. Esta primeira etapa diz de onde o vídeo foi cortado, como o corte está indo, o que o seu canal diz em volta dele, como ele soa e a quem ele dá crédito. Criar um começa em [Cortes](highlights.md#make). A etapa fica em [Corte](bardo:go/videos/highlight); enquanto outro tipo de vídeo está aberto, esse link abre o seu corte mais novo. [Mostre a etapa para mim](bardo:tour/highlight).
 
 <a id="cut"></a>
 ## O trecho cortado
@@ -33,6 +33,20 @@ Com o trecho cortado, o Bardo procura os rostos nele e quem está falando, para 
 
 - Quando nenhum rosto é encontrado, o quadro fica no centro.
 - **Parar** deixa o vídeo pronto, com o quadro no centro. **Procurar quem fala** começa a busca de novo. O mesmo botão aparece quando a busca falhou, e nos vídeos feitos antes de o Bardo fazer isso.
+
+<a id="narrated"></a>
+## A abertura e o fechamento narrados
+
+O cartão **Abertura e fechamento narrados** faz o seu narrador dizer uma ou duas frases **Antes do corte** e **Depois do corte**. [O que o seu canal acrescenta](highlights.md#narrated) diz o que cada escolha faz e o que as redes pedem de vídeos reaproveitados.
+
+- Clique em **Escrever…**, escolha **Contexto**, **Uma pergunta** ou **A opinião do canal** e clique em **Escrever**; ou clique em **Digitar eu mesmo**. Um texto tem até 320 caracteres.
+- O que foi escrito espera em **O que o narrador diz**. A linha embaixo diz em que ele se apoia: a frase do corte, ou que é a opinião do canal. Quando ele cita algo que o corte não diz, o Bardo avisa. Confira, ou mude o texto e clique em **Salvar o texto**.
+- **Ler em voz alta** manda o narrador ler, depois de mostrar quem lê e quanto custa. A montagem passa a começar ou a terminar com isso, com as legendas.
+- Mude o texto e o vídeo continua tocando o antigo até você clicar em **Ler de novo**. **Escrever de novo** pede outro texto, que também espera por você.
+- **Imagem por trás** muda de graça. Outro **Narrador** precisa de uma nova leitura, e até lá o cartão diz quem o vídeo ainda toca.
+- **Remover** tira o texto e o som dele, e o vídeo fica como era sem os dois. Ele pergunta antes quando o texto já foi lido, porque ler de novo é pago outra vez. No [editor](editor.md) ele é um clipe só, que se move inteiro. Quando você o tira de lá, o cartão oferece **Pôr de volta**.
+
+A trilha toca por baixo do narrador também, e abaixa como em qualquer voz. O vídeo muda, então um arquivo já renderizado fica desatualizado até você renderizar de novo.
 
 <a id="sound"></a>
 ## O som

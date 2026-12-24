@@ -34,11 +34,14 @@ const TICK: Duration = Duration::from_millis(250);
 /// How long it plays on with nobody seeing it.
 const UNSEEN: Duration = Duration::from_secs(2);
 
-fn picker<T: Clone + PartialEq + 'static>(window: &mut Window, cx: &mut App) -> Picker<T> {
+pub(crate) fn picker<T: Clone + PartialEq + 'static>(
+    window: &mut Window,
+    cx: &mut App,
+) -> Picker<T> {
     cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx))
 }
 
-fn fill<T: Clone + PartialEq + 'static>(
+pub(crate) fn fill<T: Clone + PartialEq + 'static>(
     picker: &Picker<T>,
     choices: Vec<Choice<T>>,
     chosen: Option<&T>,

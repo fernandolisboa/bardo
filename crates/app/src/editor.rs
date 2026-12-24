@@ -54,12 +54,12 @@ use bardo_domain::{
     CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing,
     Generation, Graphics, HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState,
     LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
-    MotionStrength, MotionView, Narration, NarrationRepository, PerformedClip, PerformedPlace,
-    PerformedSync, Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region,
-    RepositoryError, Scene, ScenePlanRepository, Shift, ShotWindow, ThemeRepository, Timeline,
-    TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
-    VideoSource, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
-    source_on_end_card,
+    MotionStrength, MotionView, NarratedPart, Narration, NarrationRepository, PartPlace,
+    PerformedClip, PerformedPlace, PerformedSync, Picture, PictureSize, PieceFaces,
+    PlayedTransition, ProjectFiles, Region, RepositoryError, Scene, ScenePlanRepository, Shift,
+    ShotWindow, ThemeRepository, Timeline, TimelineRepository, Track, Transition, VideoFormat,
+    VideoItem, VideoProject, VideoProjectId, VideoSource, frame_at, frame_time, min_length,
+    nearest_frame, position_on, snap, source_on_end_card,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
@@ -167,6 +167,9 @@ pub enum ClipShows {
     Footage(String),
     /// A stretch of the highlight's piece, with its own voice (#708).
     Piece,
+    /// The highlight behind what a narrator says before it or after it
+    /// (#715).
+    Narrated(PartPlace),
 }
 
 impl ClipShows {
@@ -174,7 +177,7 @@ impl ClipShows {
     pub fn scene(&self) -> Option<usize> {
         match self {
             ClipShows::Scene(scene) => Some(*scene),
-            ClipShows::Footage(_) | ClipShows::Piece => None,
+            ClipShows::Footage(_) | ClipShows::Piece | ClipShows::Narrated(_) => None,
         }
     }
 }
@@ -306,6 +309,9 @@ pub struct NarrationTrack {
     /// Peaks of its waveform, once built; `peaks_per_second` of them, over
     /// the file's own time.
     pub peaks: Option<(u32, Vec<f32>)>,
+    /// The same of each other file it plays: what a narrator says around a
+    /// highlight (#715).
+    pub parts: Vec<(String, (u32, Vec<f32>))>,
 }
 
 /// A clip that needs the user: what the banner names.
@@ -1645,7 +1651,11 @@ pub(crate) fn timeline_plan(
             });
             let source = match shown {
                 // Its picture and its voice are one clock.
-                Some((ProxyKind::Clip, path)) if item.is_piece() => ClipSource::Piece(path),
+                Some((ProxyKind::Clip, path)) if timeline.holds_still(index) => ClipSource::Held {
+                    path,
+                    blurred: timeline.is_blurred(index),
+                },
+                Some((ProxyKind::Clip, path)) if item.shows_piece() => ClipSource::Piece(path),
                 Some((ProxyKind::Clip, path)) => ClipSource::Video(path),
                 Some((_, path)) => ClipSource::Still(path),
                 None => ClipSource::Black,
@@ -1682,7 +1692,22 @@ pub(crate) fn timeline_plan(
                 start: item.source_start(),
                 duration: item.duration,
                 framing: match (item.framing_in(aspect), &view.faces) {
-                    (Framing::Follow, Some(faces)) if item.is_piece() => {
+                    // One frame is looked at from where the window is on it.
+                    (Framing::Follow, Some(faces)) if timeline.holds_still(index) => {
+                        let at = item.source_start();
+                        let windows = timeline.windows();
+                        let path = faces.window_path(
+                            at,
+                            at + min_length(),
+                            windows,
+                            AspectRatio::Vertical,
+                        );
+                        media_framing(
+                            path.first()
+                                .map_or(Framing::Follow, |point| Framing::Crop(point.position)),
+                        )
+                    }
+                    (Framing::Follow, Some(faces)) if item.shows_piece() => {
                         let start = item.source_start();
                         followed_framing(
                             faces,
@@ -2023,12 +2048,14 @@ impl NewCut {
 fn highlight_cut(
     project: &VideoProject,
     channel: Option<&bardo_domain::ChannelDetails>,
-    (piece, video): (&HighlightPiece, Option<&HighlightVideo>),
+    (piece, video, parts): (&HighlightPiece, Option<&HighlightVideo>, &[NarratedPart]),
     saved: Option<&bardo_domain::SavedTimeline>,
     assets: &[MediaAsset],
     music: Option<&MediaAsset>,
 ) -> (Timeline, bool) {
-    if let Some(cut) = saved.and_then(|saved| Timeline::restore_highlight(saved, piece, assets)) {
+    if let Some(cut) =
+        saved.and_then(|saved| Timeline::restore_highlight(saved, piece, parts, assets))
+    {
         return (cut, true);
     }
     let new = NewCut::of(project, channel, saved);
@@ -2039,7 +2066,7 @@ fn highlight_cut(
             .with_captions_shown(video.captions);
         cut = cut.with_touches(video.touches.clone());
     }
-    let cut = new.start(cut, None);
+    let cut = new.start(cut.with_parts(parts), None);
     let laid = music.and_then(|music| cut.lay_soundtrack(None, Some(music)).ok());
     (laid.unwrap_or(cut), false)
 }
@@ -2206,6 +2233,10 @@ impl Bardo {
             Some(_) => self.highlight_videos.highlight_video(project.id)?,
             None => None,
         };
+        let parts = match &piece {
+            Some(_) => self.narrated_parts.narrated_parts(project.id)?,
+            None => Vec::new(),
+        };
         // A highlight's music is the soundtrack it was given (#714).
         let music = match &made_as {
             Some(video) => assets
@@ -2219,7 +2250,7 @@ impl Bardo {
                 let (timeline, restored) = highlight_cut(
                     &project,
                     channel.as_ref(),
-                    (piece, made_as.as_ref()),
+                    (piece, made_as.as_ref(), &parts),
                     saved.as_ref(),
                     &assets,
                     music.as_ref(),
@@ -2262,12 +2293,20 @@ impl Bardo {
                             .map_or_else(|| file.clone(), |asset| asset.name.clone()),
                     ),
                     Picture::Piece => ClipShows::Piece,
+                    Picture::Narrated(place) => ClipShows::Narrated(*place),
                 };
                 // A stretch of a piece whose voice is gone would play mute.
                 let mute = piece
                     .as_ref()
                     .filter(|piece| item.is_piece() && !has(&piece.voice))
-                    .map(|piece| piece.voice.as_str());
+                    .map(|piece| piece.voice.as_str())
+                    // So would a narrator with nothing read.
+                    .or_else(|| {
+                        let place = item.narrated()?;
+                        let part = parts.iter().find(|part| part.place == place)?;
+                        let file = part.read.as_ref()?.file.as_str();
+                        (!has(file)).then_some(file)
+                    });
                 let media = match (item.source.file(), ProxyKind::of(&item.source)) {
                     (Some(file), Some(kind)) if has(file) && mute.is_none() => {
                         if has(&proxy_name(file, kind)) {
@@ -2423,6 +2462,7 @@ impl Bardo {
             .collect();
         // The voice of the cut and what it says: a highlight's own words
         // are read as a narration's (#708).
+        let narrated: Vec<_> = parts.iter().flat_map(NarratedPart::cut_words).collect();
         let voice = match (&piece, &narration) {
             (Some(piece), _) => Some(Voice {
                 file: &piece.voice,
@@ -2430,6 +2470,7 @@ impl Bardo {
                 said: piece
                     .words
                     .iter()
+                    .chain(&narrated)
                     .map(|word| (word.text.as_str(), word.start, word.end))
                     .collect(),
             }),
@@ -2468,6 +2509,11 @@ impl Bardo {
                 duration: voice.duration,
                 words,
                 peaks: peaks(voice.file),
+                parts: (timeline.iter())
+                    .flat_map(|timeline| timeline.narration())
+                    .filter(|item| item.file != voice.file)
+                    .filter_map(|item| Some((item.file.clone(), peaks(&item.file)?)))
+                    .collect(),
             }
         });
         let words = || {

@@ -10,9 +10,9 @@
 use std::sync::Arc;
 
 use crate::{
-    CreditField, HighlightFrame, HighlightId, HighlightMaking, ProfileId, RepositoryError,
-    SoundtrackId, SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject, VideoProjectId,
-    VideoSettings, VoiceOrder,
+    CreditField, HighlightFrame, HighlightId, HighlightMaking, NarratedPart, ProfileId,
+    RepositoryError, SoundtrackId, SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject,
+    VideoProjectId, VideoSettings, VoiceOrder,
 };
 
 /// Whom a highlight's video credits, as text; empty where nothing is said.
@@ -160,7 +160,8 @@ pub trait HighlightVideoRepository: Send + Sync {
 
     /// Creates `project` and what it holds of its highlight, both or
     /// neither. A loose video comes with its settings and the folder its
-    /// own goes in, and one of a batch with what the batch remembers of it.
+    /// own goes in, one of a batch with what the batch remembers of it, and
+    /// `parts` with what a narrator is to say around it.
     /// Refused when the highlight has a video already.
     fn start_highlight_video(
         &self,
@@ -168,6 +169,7 @@ pub trait HighlightVideoRepository: Send + Sync {
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
         making: Option<&HighlightMaking>,
+        parts: &[NarratedPart],
     ) -> Result<bool, RepositoryError>;
 
     /// Saves the credit and its places, and nothing else: a source's credit
@@ -205,8 +207,9 @@ impl<T: HighlightVideoRepository + ?Sized> HighlightVideoRepository for Arc<T> {
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
         making: Option<&HighlightMaking>,
+        parts: &[NarratedPart],
     ) -> Result<bool, RepositoryError> {
-        (**self).start_highlight_video(project, loose, video, making)
+        (**self).start_highlight_video(project, loose, video, making, parts)
     }
 
     fn save_highlight_credit(&self, video: &HighlightVideo) -> Result<(), RepositoryError> {

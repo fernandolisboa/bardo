@@ -953,3 +953,68 @@ fn another_voice_laid_over_a_pieces_keeps_every_word_in_its_place() {
     assert_ne!(kept.samples, sound.samples);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A picture held before the piece (#715) is one frame of it for as long as
+/// the narrator speaks, sharp or blurred, with the piece's sound silent
+/// under it; the piece then starts where it should.
+#[test]
+fn a_held_frame_stands_still_and_silent_before_the_piece() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("held-frame");
+    let path = dir.join("held.mp4");
+    let picture = ["-c:v", "libopenh264", "-b:v", "1M", "-g", "250"];
+    sample(&ffmpeg, &path, "", &picture, 0.0, &["-c:a", "aac"]);
+    // A piece's sound is a FLAC.
+    let sound = dir.join("held.flac");
+    let made = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-nostdin", "-i"])
+        .arg(&path)
+        .arg(&sound)
+        .status();
+    assert!(made.unwrap().success());
+    let edge = |blurred| {
+        // The frame held is in the middle of the flash at 7.3 s.
+        let mut held = plan(&path, &sound, secs(10.0), 6.0);
+        held.audio[0].clips[0].at = secs(2.0);
+        let piece = held.video[0].clone();
+        held.video.insert(
+            0,
+            VideoClip {
+                source: ClipSource::Held {
+                    path: path.clone(),
+                    blurred,
+                },
+                start: secs(7.5),
+                duration: secs(2.0),
+                ..piece
+            },
+        );
+        let size = FrameSize::new(320, 192);
+        let frames: Vec<_> = ffmpeg
+            .preview(&held, Duration::ZERO, size, (30, 1))
+            .unwrap()
+            .map(|frame| frame.bgra)
+            .collect();
+        assert!((239..=241).contains(&frames.len()), "{}", frames.len());
+        let still = &frames[0];
+        assert!(
+            frames[1..59].iter().all(|frame| {
+                let far = frame.iter().zip(still.iter());
+                far.map(|(a, b)| a.abs_diff(*b)).max().unwrap() < 6
+            }),
+            "the held frame moved"
+        );
+        let (_, heard) = seen_and_heard(&ffmpeg, &held);
+        // 14.6 s of the source, 10 s in, 2 s later.
+        assert_eq!(heard.len(), 1, "{heard:?}");
+        assert!((heard[0] - 6.6).abs() < 0.1, "{heard:?}");
+        let light = |x: u32| i32::from(still[((320 * 96 + x) * 4) as usize]);
+        assert!(light(160) > light(10) + 60, "the flash is not there");
+        // Across the patch's left edge.
+        light(126) - light(114)
+    };
+    let (sharp, soft) = (edge(false), edge(true));
+    assert!(sharp > 120, "{sharp}");
+    assert!(soft < sharp / 2, "{soft} of {sharp}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
