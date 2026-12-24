@@ -5575,10 +5575,7 @@ pub(crate) mod testing {
             dubber: Arc::new(crate::highlight_voices::testing::FakeDubber::default()),
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
-            filming: FilmRoom::new(
-                Arc::new(crate::custom_scenes::testing::FakeFilmer::default()),
-                None,
-            ),
+            filming: crate::custom_scenes::testing::room(&Arc::default()),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],

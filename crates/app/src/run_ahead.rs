@@ -615,7 +615,7 @@ impl Bardo {
 
     /// The video's next step, as the Overview shows it; `None` when its
     /// stages do not read.
-    fn next_of(&self, video: VideoProjectId) -> Option<NextStep> {
+    pub(crate) fn next_of(&self, video: VideoProjectId) -> Option<NextStep> {
         let (stages, estimates) = self.stages_of(video)?;
         let posts = Posts::of(&self.publications.publications(video).ok()?);
         Some(next_step(&stages, posts, &estimates))

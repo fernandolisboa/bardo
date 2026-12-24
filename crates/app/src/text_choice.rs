@@ -842,6 +842,7 @@ mod tests {
             channel_only: false,
             settings_text: None,
             checker: Checker::SameAsWriter,
+            scene_writing: None,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),

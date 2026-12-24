@@ -1,7 +1,7 @@
 //! A filmer with no browser, for tests.
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bardo_media::ffmpeg::Monitor;
@@ -9,7 +9,7 @@ use bardo_media::filmer::{
     BrowserProgram, FilmError, Filmed, Finding, Scene, SinkMaker, Still, Stills, Undrawable,
 };
 
-use super::PageFilmer;
+use super::{FilmRoom, PageFilmer};
 
 /// The browser it says it films with.
 pub(crate) const BROWSER: &str = "Edg/159.0.4012.5";
@@ -124,4 +124,9 @@ impl PageFilmer for FakeFilmer {
             path: PathBuf::from("edge"),
         }]
     }
+}
+
+/// A room with `filmer` in it and nothing kept of the browsers.
+pub(crate) fn room(filmer: &Arc<FakeFilmer>) -> FilmRoom {
+    FilmRoom::new(Arc::clone(filmer) as _, None)
 }

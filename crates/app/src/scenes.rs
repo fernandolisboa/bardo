@@ -4635,6 +4635,8 @@ pub(crate) mod tests {
         /// The cutout model (#300), kept across starts.
         pub(crate) models: Arc<dyn bardo_domain::InstallerStore>,
         pub(crate) cutter: Arc<crate::product_cutouts::testing::FakeCutter>,
+        /// The browser custom scenes are filmed with (#741).
+        pub(crate) filmer: Arc<crate::custom_scenes::testing::FakeFilmer>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
@@ -4675,6 +4677,7 @@ pub(crate) mod tests {
                 clips: Arc::default(),
                 vision: Arc::default(),
                 cutter: Arc::default(),
+                filmer: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4880,6 +4883,7 @@ pub(crate) mod tests {
                 claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
+                filming: crate::custom_scenes::testing::room(&self.filmer),
                 uploaders: vec![
                     Arc::clone(&self.uploader) as _,
                     Arc::clone(&self.reels) as _,
@@ -5270,6 +5274,7 @@ pub(crate) mod tests {
             found_stretch: None,
             reconstructions: false,
             composed: None,
+            custom: false,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());
