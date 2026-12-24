@@ -396,6 +396,11 @@ fn it_waits_for_the_check_of_its_cut_which_is_asked_once() {
     let mut editor = app.open_editor(video.id).unwrap();
     app.edit(&mut editor, EditAction::ShowCaptions(false))
         .unwrap();
+    // The editor makes the cut's proxies, and no check is asked for while a
+    // job of the video is at work.
+    for job in app.jobs() {
+        wait_done(&app, job.id());
+    }
     assert!(!app.run_checked(video.id, found));
     assert!(app.render_job(video.id).is_none());
     let again = app.take_run_check().expect("the new cut is to be checked");

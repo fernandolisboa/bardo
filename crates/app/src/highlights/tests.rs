@@ -11,6 +11,8 @@ use crate::scenes::tests::Harness;
 use crate::source_videos::tests::{HOUR, Videos, add, project, secs};
 use crate::testing::arriving;
 
+mod watching;
+
 struct Setup {
     h: Harness,
     app: Bardo,
@@ -226,6 +228,7 @@ fn a_request_quotes_numbered_sentences_and_what_was_asked_for() {
     s.app.name_speaker(id, 1, "Ana").unwrap();
     s.answers(answer(&[]));
     let request = FindRequest {
+        found_in: FoundIn::Speech,
         count: Some(4),
         length: HighlightLength::OFFERED[0],
         looking_for: "stories\nabout money".into(),

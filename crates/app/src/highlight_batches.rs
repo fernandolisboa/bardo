@@ -491,6 +491,9 @@ impl Bardo {
             return Err(HighlightError::NothingKept);
         }
         let source = self.own_source(source)?;
+        if source.file.is_awaited() {
+            return Err(HighlightError::NoFileYet);
+        }
         if !has_file(&source) {
             return Err(HighlightError::FileMissing);
         }

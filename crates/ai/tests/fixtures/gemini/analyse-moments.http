@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"moments\": [{\"start_second\": 612, \"end_second\": 651, \"title\": \"The volley from outside the box\", \"opening_line\": \"Watch his left foot\", \"reason\": \"The ball drops over his shoulder and he hits it first time into the top corner.\", \"kind\": \"action\"}, {\"start_second\": 1490.5, \"end_second\": 1522, \"title\": \"The bench before the penalty\", \"opening_line\": \"Nobody can look\", \"reason\": \"Players hide their faces, then run onto the pitch as the keeper saves it.\", \"kind\": \"reaction\"}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 175302,
+    "candidatesTokenCount": 268,
+    "totalTokenCount": 177410,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 702
+      },
+      {
+        "modality": "VIDEO",
+        "tokenCount": 117000
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 57600
+      }
+    ],
+    "thoughtsTokenCount": 1840
+  },
+  "modelVersion": "gemini-helium",
+  "responseId": "m1"
+}

@@ -162,7 +162,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0158_checker.sql"),
     include_str!("../migrations/0159_narrated_part.sql"),
     include_str!("../migrations/0160_ai_reviews.sql"),
-    include_str!("../migrations/0161_run_ahead_render.sql"),
+    include_str!("../migrations/0161_moments_seen.sql"),
+    include_str!("../migrations/0162_run_ahead_render.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

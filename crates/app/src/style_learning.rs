@@ -70,14 +70,14 @@ use writing::{planned_writing, writing_call, writing_request};
 /// every field at its cap is about 5,000.
 pub(crate) const ANALYSIS_ANSWER_TOKENS: u64 = 8_000;
 /// What an analysis copy is.
-const COPY_MIME: &str = "video/mp4";
+pub(crate) const COPY_MIME: &str = "video/mp4";
 /// A folder of analysis copies a run left behind (Bardo was killed) goes
 /// once it is this old: no learning job runs that long.
 const LEFT_BEHIND: Duration = Duration::from_secs(24 * 60 * 60);
 pub(crate) const COPY_FOLDER_PREFIX: &str = "bardo-analysis-";
 
 /// How the names of the folders of `job`'s analysis copies start.
-fn copy_folder_prefix(job: JobId) -> String {
+pub(crate) fn copy_folder_prefix(job: JobId) -> String {
     format!("{COPY_FOLDER_PREFIX}{job}-")
 }
 
@@ -529,7 +529,7 @@ const GEMINI_SAYS: &str = "Gemini: ";
 
 /// A failed call as the job reports it. A call that failed after it was
 /// billed is not one the queue makes again by itself.
-fn call_failed(failure: &ProviderFailure) -> JobFailure {
+pub(crate) fn call_failed(failure: &ProviderFailure) -> JobFailure {
     let mut kind = JobFailureKind::from(failure.kind);
     if failure.billed.is_some() && kind.is_transient() {
         kind = JobFailureKind::RequestFailed;

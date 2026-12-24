@@ -84,8 +84,8 @@ calls = ["An opening and a closing written: Claude, OpenAI, Gemini", "An opening
 id = "Q716"
 title = "Moments seen, not said"
 issues = [716]
-built = false
-calls = ["Moments of a file: Gemini, OpenAI where offered", "Moments of a YouTube address: Gemini"]
+built = true
+calls = ["Moments of a file: Gemini", "Moments of a YouTube address: Gemini"]
 
 [[line]]
 id = "Q717"
@@ -918,7 +918,7 @@ evidence = ["file"]
 
 [[check]]
 id = "Q716.01"
-text = "Moments seen in a file join the suggestions with their times and are ranked with them; the copy sent is gone from the provider afterwards. A source with no sound is accepted now."
+text = "On a source nobody read, Highlights with *What is seen* picked says that a small copy with its sound goes to Google and what it costs. *Find highlights* brings moments with their times and a score among the suggestions, of the kinds *Action* and *Reaction* too, and the copy sent is gone from the provider afterwards."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -926,7 +926,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q716.02"
-text = "From a YouTube link with no file: moments are suggested and Bardo fetched no video; making one asks for the file, shows the first against it and takes a difference in seconds."
+text = "Under a new source with a public YouTube link and no file, *Add the source* works and the list says *Only the link*. The search says that the address goes to Google and which hour is watched; its suggestions open YouTube at their moment, and Bardo asked for nothing of the video itself."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -934,7 +934,47 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q716.03"
-text = "On a real match or demonstration without speech, at least two of three moments show what their reason says."
+text = "*Make video* on a kept highlight of that source asks for the file, then shows that highlight in it. Moved to where it starts, by the buttons or typed, *Use this file* moves every highlight by the same difference, the ones outside the file are counted before and gone after, and the video made plays the right moment."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q716.04"
+text = "A private or removed YouTube video fails the search with Google's words under Details; what was found before stays, and another source is searched as usual."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q716.05"
+text = "Bardo is closed while the second hour of a source is being watched, and opened again: the search goes on from there, Costs has each part once and no copy is left at the provider."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q716.06"
+text = "A video with no sound is accepted as a source, *What is seen* is picked by itself, and a highlight of it is cut, edited and rendered with silence for its voice."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q716.07"
+text = "The choice under *Look in*, a source with only its link, and the file being lined up, in the three interface styles, in 640 × 600 and in a light and a dark theme: nothing is cut off and the buttons stay in sight."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q716.08"
+text = "On a real match or demonstration without speech, from its file and from its YouTube address, at least two of three moments show what their reason says, at the time given."
 place = "Highlights"
 route = "live-judgment"
 ticket = 540
