@@ -16,7 +16,7 @@ As redes listadas são as contas do canal e toda rede sem conta que já tem um a
 <a id="export"></a>
 ## Exportar
 
-**Exportar (n)** roda uma tarefa para as redes escolhidas, com o progresso na etapa e em Tarefas, para você continuar trabalhando. **Cancelar** para a tarefa; **Retomar** exporta as redes que faltam e mantém as prontas. Uma exportação só começa depois que o render do projeto termina, porque o render reescreve os arquivos que ela copia. Quando o vídeo é muito parecido com os últimos do canal, um [aviso de variedade](uploading.md#variety) diz o que se repete; a exportação segue do mesmo jeito.
+**Exportar (n)** roda uma tarefa para as redes escolhidas, com o progresso na etapa e em Tarefas, para você continuar trabalhando. **Cancelar** para a tarefa; **Retomar** exporta as redes que faltam e mantém as prontas. Uma exportação só começa depois que o render do projeto termina, porque o render reescreve os arquivos que ela copia. Quando o vídeo é muito parecido com os últimos do canal, um [aviso de variedade](uploading.md#variety) diz o que se repete; a exportação segue do mesmo jeito. O mesmo vale para o que ficou não visto ao [adiantar](run-ahead.md#unseen), que uma linha acima das redes conta.
 
 <a id="folder"></a>
 ## A pasta

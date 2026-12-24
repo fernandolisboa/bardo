@@ -294,15 +294,28 @@ fn a_posted_video_and_a_performance_capture_are_refused() {
 }
 
 #[test]
-fn a_video_past_its_render_has_nothing_to_run_ahead_to() {
+fn a_video_past_its_stages_has_nothing_to_run_ahead_to() {
     let (h, app, _) = ready();
     let (video, _) = h.drawn_project(&app);
     app.set_project_production(video.id, Some(bardo_domain::ProductionMode::Economy))
         .unwrap();
     // The cut is built by itself, so its render is all that is left.
     let form = app.run_ahead_form(video.id).unwrap();
-    assert_eq!(form.last_stages, [Stage::Render]);
+    assert_eq!(form.last_stages, [Stage::Render, Stage::Publish]);
     crate::render::tests::render_all(&app, video.id);
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(form.last_stages, [Stage::Publish]);
+    assert_eq!(form.choices.last, Stage::Publish);
+    assert!(app.run_ahead_offered(video.id));
+    // Written and exported: what is left is to post it.
+    h.answer(crate::export::tests::for_every_network());
+    done(
+        &app,
+        app.generate_metadata(video.id, BudgetConsent::Ask).unwrap(),
+    );
+    let view = app.export_view(video.id).unwrap();
+    done(&app, app.start_export(&view, &view.exportable()).unwrap());
+    assert!(!app.run_ahead_offered(video.id));
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(form.refusal, Some(RunRefusal::NothingAhead));
     assert!(form.last_stages.is_empty());
@@ -357,7 +370,8 @@ fn the_form_offers_what_the_video_has_a_place_for() {
             Stage::Narration,
             Stage::Scenes,
             Stage::Clips,
-            Stage::Render
+            Stage::Render,
+            Stage::Publish
         ]
     );
     assert_eq!(form.marks, Some(Marks::of(&[Mark::Fact])));

@@ -787,6 +787,7 @@ impl ProjectsScreen {
                     match *pick {
                         Some(UnseenPick::Scene(scene)) => this.selected_scene = Some(scene),
                         Some(UnseenPick::File(render)) => this.pick_render(render, window, cx),
+                        Some(UnseenPick::Post(network)) => this.pick_post(network, window, cx),
                         None => {}
                     }
                     this.pick_stage(*stage, cx);

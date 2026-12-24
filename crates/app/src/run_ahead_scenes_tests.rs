@@ -171,7 +171,7 @@ fn it_stops_at_the_stage_asked_for() {
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(
         form.last_stages,
-        [Stage::Scenes, Stage::Clips, Stage::Render]
+        [Stage::Scenes, Stage::Clips, Stage::Render, Stage::Publish]
     );
     app.start_run_ahead(video.id, &through(Stage::Scenes))
         .unwrap();

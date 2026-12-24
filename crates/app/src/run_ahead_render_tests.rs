@@ -466,20 +466,21 @@ fn drafts_kept_on_the_way_are_what_it_renders() {
 }
 
 #[test]
-fn a_highlight_runs_ahead_to_its_render_and_no_other_stage() {
+fn a_highlight_runs_ahead_to_its_render() {
     let s = crate::highlight_videos::tests::in_a_channel();
     s.marked();
     let video = s.make();
     s.wait(video);
     let form = s.app.run_ahead_form(video).unwrap();
     assert_eq!(form.refusal, None);
-    assert_eq!(form.last_stages, [Stage::Render]);
+    assert_eq!(form.last_stages, [Stage::Render, Stage::Publish]);
     assert!(!form.before_script && !form.drafts);
     let ahead = s
         .app
         .run_ahead_estimate(video, &to_render().choices, "")
         .unwrap();
     assert_eq!(ahead.estimate.total(), Money::ZERO);
+    assert!(ahead.free);
     s.app.start_run_ahead(video, &to_render()).unwrap();
     assert_eq!(to_the_end(&s.app, video), RunState::Reached);
     assert!(!s.app.renders(video).unwrap().is_empty());

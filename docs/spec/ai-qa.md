@@ -145,6 +145,7 @@ What is open today and what each will bring:
 | Run ahead | #506 | `run-ahead.toml`: journeys through the script on recordings, with its refusals, a halt of each kind and Bardo closed in the middle; no new call and nothing for a person |
 | Run ahead | #507 | `run-ahead.toml`: on from the script to the clips on the same recordings the stages use, with scenes declined, clips that waited, drafts and finals, and Bardo closed in the middle; no new call and nothing for a person |
 | Run ahead | #508 | `run-ahead.toml`: on from the clips to the render, on the real ffmpeg: networks left out, missing media, a render stopped and continued, and Bardo closed in the middle; no new call and nothing for a person |
+| Run ahead | #509 | `run-ahead.toml`: on from the render to the export on the recordings of the post texts: a text over a limit, an ad's review, an export stopped and continued, and the counts before an upload; nothing is posted and nothing is for a person |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |

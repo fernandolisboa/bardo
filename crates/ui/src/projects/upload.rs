@@ -888,6 +888,9 @@ impl ProjectsScreen {
         choices: UploadChoices,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.unseen_notice("upload-unseen", cx));
         let bardo = self.bardo.read(cx);
         let reel = review.is_reel();
         let draft = review.is_draft();
@@ -919,7 +922,8 @@ impl ProjectsScreen {
                 div()
                     .font_semibold()
                     .child(SharedString::from(with_network(Text::UploadReviewTitle))),
-            );
+            )
+            .children(unseen);
         if let Some(render) = &review.render {
             let (width, height) = render.preset.dimensions();
             card = card.child(row(

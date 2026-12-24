@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506, #507 and #508 are built: what they settled is under *As built (#506)*, *As built (#507)* and *As built (#508)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #509 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)* and *As built (#509)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -316,6 +316,26 @@ Settled while building the third slice; where it differs from the sections above
 - **Unseen.** A rendered file is known by its render, which keeps the job that made it and the warnings of its review. A new render of the network takes its place. The list shows a frame of the file and the warnings about that file with it; what goes for the whole cut (captions off, a silent mix, flagged values, a cut never opened in the editor, clips that are drafts) is said once above the files. A file's row opens Render on its network. Videos with a cut from before this slice count as opened, since nobody can tell. The reuse notice and licence claims come with the slice that lets a run ahead use found media (#512).
 - **On the stage.** An eye at what the network's row says of its file, away from the box that chooses it, and *Unseen* with *Mark seen* beside its name in the inspector, where the last file comes before the settings until it is seen.
 - **The risk statement** is unchanged: it says nothing of rendering, which is free and replaces only rendered files.
+
+## As built (#509)
+
+Settled while building the fourth slice; where it differs from the sections above, this holds.
+
+- **How far.** The form offers Publish too, and still starts at Render the first time. With Publish chosen, the line under the stages says that the post texts are written, every network is exported and nothing is posted. A video whose next step is to post it has nothing left to run ahead to; one whose export is at work has, and the run ahead waits for it.
+- **Highlights** are offered Render and Publish. Their post texts are the only thing a run ahead of one pays for, and the estimate counts them.
+- **The texts are written once.** Only when the video has no post text of any network: writing replaces them all, the user's edits included. An ad's texts for an ad manager and the check of its post texts come from the same job. When a network alone has none (its answer left it out, or its account came later), the others are exported and the run ahead halts, naming it.
+- **Which networks.** Those whose file shows the cut as it is and whose last export is not of that file and post. One a render gate left without a current file is not exported, and does not keep the others from going on to Publish.
+- **What stands in the way comes last.** The networks nothing blocks are exported first, then the run ahead halts with the reason and the networks: no text, a text that breaks a rule of its network, credits that fit neither the text nor the file (ADR-0056). Fixed and continued, only those are exported.
+- **The ad review** (ADR-0045) halts it before anything is exported: the review is of the whole ad, and a run ahead passes no acknowledgement to the export, however it was asked to go. The user reviews and exports on the stage; *Continue* then ends as reached. An ad whose review asks nothing is exported as from the stage. The *Export for ads* is not a network's export and stays the user's.
+- **Chapters and the thumbnail** go with the export when they are saved. A run ahead writes no chapters and draws no thumbnail.
+- **A stopped export** is not resumed: *Continue* starts one for the networks that are not exported as they are now, which is the same work, for free.
+- **No step twice.** An export records its networks, each with the fingerprint of its file and post, so the same post of the same file is not exported twice without *Continue*, and one the user edited meanwhile is.
+- **Unseen.** Each network's post text, by the network and the generation all of them came from, so one is seen without the others. A change of its text saved by the user marks it seen. A post text is not carried to a version in another language, which gets its own. Only the posts of networks the stage shows are listed: a text left behind by an account that was removed has no row to be looked at on.
+- **Reached Publish** says on the strip that the files are exported and nothing was posted.
+- **On the stage.** An eye by the network's name in its row, whose last line is about the export and not the text, *Unseen* with *Mark seen* beside its name, and a line above the networks and in the upload review that says how many things of the video are unseen, with *See the list*. Neither waits for it. The review of a batch of highlights' posts shows every text whole, and counts nothing.
+- **The estimate** counts the post texts from the script when there is one, and as post texts usually cost before that. A video past its clips is estimated without what its scenes lack, which a run ahead no longer makes there; with nothing left to pay it reads *Free*.
+- **The check of the post texts** (#796), where it is on, is counted in the estimate with their writing. The export does not wait for it, and its open notes are counted under Publish in the unseen list while a post text is unseen.
+- **The risk statement** is unchanged: exporting replaces only export folders.
 
 ## Slices
 

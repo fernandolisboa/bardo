@@ -6,7 +6,7 @@ group: production
 
 # Adiantar
 
-**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele vai do [Dossiê](dossier.md), passando por [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md) e [Clipes](clips.md), até [Render](render.md); os posts e a exportação ainda são seus.
+**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele vai do [Dossiê](dossier.md), passando por [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md) e [Render](render.md), até [Publicação](uploading.md), onde escreve os textos dos posts e exporta; postar ainda é com você.
 
 <a id="start"></a>
 ## Começar
@@ -16,12 +16,12 @@ group: production
 - **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.
 - **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto. Só aparece enquanto o roteiro ainda vai ser escrito.
-- **Rascunhos dos clipes**: quando o modelo do vídeo faz [rascunhos primeiro](clips.md#drafts), se ele para nos rascunhos ou segue e faz a versão final de cada rascunho que fez. Indo até o Render, a primeira opção mantém os rascunhos e renderiza o vídeo com eles.
+- **Rascunhos dos clipes**: quando o modelo do vídeo faz [rascunhos primeiro](clips.md#drafts), se ele para nos rascunhos ou segue e faz a versão final de cada rascunho que fez. Indo além dos clipes, a primeira opção mantém os rascunhos e renderiza o vídeo com eles.
 - **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
 
 Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca a caixa.
 
-Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou que já passou dessas etapas, não oferece o botão. Um [corte](highlight.md) só pode ser adiantado até o render dele.
+Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou que já passou dessas etapas, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.
 
 <a id="strip"></a>
 ## Enquanto adianta
@@ -40,6 +40,13 @@ Ele só segue com o Bardo aberto. Feche o Bardo e ele retoma quando você abrir 
 ## No render
 
 No Render, ele primeiro confere o corte e os codificadores deste computador, por alguns segundos, e depois renderiza um arquivo para cada conta do canal que não tem um ou tem um desatualizado; um vídeo sem nenhuma conta ganha um arquivo para cada rede. Uma rede que uma verificação [bloqueia](render.md#gates) fica sem arquivo, e o Bardo diz qual; a lista do que você não viu e a etapa Render dizem por quê. Renderizar é grátis e só substitui o último arquivo de cada rede. Se você nunca abriu o corte no [editor](editor.md), a lista do que você não viu avisa.
+
+<a id="publish"></a>
+## Nos posts e na exportação
+
+Na Publicação, ele escreve o [texto do post](uploading.md#metadata) de cada rede quando o vídeo não tem nenhum, e [exporta](exporting.md) uma pasta para cada rede, com o arquivo, o texto, e os capítulos e a miniatura que você salvou. Textos que o vídeo já tem são usados como estão: escrever de novo trocaria todos, então o Bardo deixa isso com você. Um texto que quebra uma regra da rede, ou em que os créditos não cabem, deixa só essa rede de fora: as outras são exportadas, e então ele para.
+
+Ele nunca posta, e nunca confirma por você um item da [revisão de um anúncio](uploading.md#ad-review): em um anúncio com algo a confirmar, ele escreve os textos, checa e para antes da exportação.
 
 <a id="halts"></a>
 ## Quando ele para
@@ -62,18 +69,21 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | O corte mostra clipes cujo arquivo sumiu | Eles sairiam pretos: traga os arquivos de volta ou faça esses clipes de novo |
 | Nenhuma rede pode ter o arquivo renderizado | Mude o corte, ou os [ajustes](render.md#settings) da rede, na etapa Render |
 | O produto, o cartão final ou uma cena composta espera por algo | Confira ou componha em [Cenas](scenes.md) |
+| A revisão de um anúncio espera por você | Revise e exporte na etapa Publicação |
+| Uma rede não tem texto de post e outras têm | Gere de novo por lá, o que troca todos, ou siga sem ela |
+| Um texto de post quebra uma regra da rede, ou os créditos não cabem nele | Corrija ou encurte por lá; o que podia ser exportado já foi |
 | O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, uma imagem nova ou um clipe que espera por você, escolher um narrador, uma narração em que as cenas não foram planejadas |
 | O vídeo foi arquivado, movido ou postado | Nada: esta vez termina aqui |
 
-**Continuar** segue dali, com as mesmas escolhas. Depois de um passo que falhou, ele dá o passo de novo, e paga de novo, a menos que você tenha tentado de novo em Tarefas antes; uma pesquisa ou bíblia da história que falhou não é refeita pelo Bardo, e ele segue sem ela. Quando algumas imagens ou clipes de um passo falharam, os outros ficam, e continuar faz só o que ainda falta. Um render que parou segue com os arquivos que faltam, de graça, ou recomeça se você mudou o corte. Uma resposta perdida pode ter sido cobrada, por isso o Bardo nunca a envia outra vez sozinho.
+**Continuar** segue dali, com as mesmas escolhas. Depois de um passo que falhou, ele dá o passo de novo, e paga de novo, a menos que você tenha tentado de novo em Tarefas antes; uma pesquisa ou bíblia da história que falhou não é refeita pelo Bardo, e ele segue sem ela. Quando algumas imagens ou clipes de um passo falharam, os outros ficam, e continuar faz só o que ainda falta. Um render que parou segue com os arquivos que faltam, de graça, ou recomeça se você mudou o corte, e uma exportação que parou segue com as redes que faltam. Uma resposta perdida pode ter sido cobrada, por isso o Bardo nunca a envia outra vez sozinho.
 
 O preço de um provedor só é conhecido depois da chamada, então o vídeo pode terminar um pouco acima do teto.
 
 <a id="unseen"></a>
 ## O que você não viu
 
-Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena, cada clipe e cada arquivo renderizado. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo, e as notas abertas da [revisão do roteiro](ai-reviews.md#by-itself) e da [revisão das imagens](ai-reviews.md#pictures), que nunca param o que está adiantando, sob o roteiro e as cenas, as da [revisão das entradas do dossiê](ai-reviews.md#dossier) sob o dossiê, e as da [revisão da narração](ai-reviews.md#narration) sob a narração. Os arquivos renderizados vêm com os avisos das verificações deles.
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena, cada clipe, cada arquivo renderizado e o texto do post de cada rede. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo, e as notas abertas da [revisão do roteiro](ai-reviews.md#by-itself) e da [revisão das imagens](ai-reviews.md#pictures), que nunca param o que está adiantando, sob o roteiro e as cenas, as da [revisão das entradas do dossiê](ai-reviews.md#dossier) sob o dossiê, as da [revisão da narração](ai-reviews.md#narration) sob a narração, e as da [revisão dos textos do post](ai-reviews.md#post-texts) sob a Publicação. Os arquivos renderizados vêm com os avisos das verificações deles.
 
-**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena ou em um arquivo da lista abre o que você clicou. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro ou o plano de cenas também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
+**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena, em um arquivo ou em um texto de post da lista abre o que você clicou. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro, o plano de cenas ou um texto de post também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto: a etapa Publicação e a revisão do envio só dizem quantos são, com um caminho para a lista.
 
 As marcas ficam com o vídeo: uma cópia em outro idioma, um [backup](backup.md) e um vídeo compartilhado as mantêm. Um backup traz de volta parado o que estava adiantando, nunca em andamento.

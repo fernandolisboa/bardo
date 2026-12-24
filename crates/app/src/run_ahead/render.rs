@@ -10,7 +10,7 @@
 use bardo_domain::{
     BlockedNetwork, FileToRender, Gate, HaltReason, Job, JobState, NetworkAccountId, RenderFacts,
     RenderHold, RepositoryError, RunAhead, RunAheadStep, RunHalt, RunState, RunStep, RunStepKind,
-    SceneClip, StepKind, VideoProject, VideoProjectId,
+    SceneClip, Stage, StepKind, VideoProject, VideoProjectId,
 };
 
 use super::Taken;
@@ -188,6 +188,11 @@ impl Bardo {
         let left_out = run.map(|run| &*run.left_out).unwrap_or_default();
         let mut facts = RenderFacts {
             held: held(&review),
+            current: review
+                .targets
+                .iter()
+                .filter(|target| target.last_current)
+                .count(),
             ..RenderFacts::default()
         };
         let mut out = Vec::new();
@@ -304,6 +309,12 @@ impl Bardo {
         }
         self.leave_out(run, left_out)?;
         if files.is_empty() {
+            // Those there are go on without what a gate blocks.
+            if run.choices.last == Stage::Publish
+                && review.targets.iter().any(|target| target.last_current)
+            {
+                return Ok(Taken::Yes);
+            }
             return halted(HaltReason::RenderHeld {
                 by: RenderHold::EveryFile,
             });

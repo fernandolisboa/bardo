@@ -983,6 +983,20 @@ impl Bardo {
             .sum())
     }
 
+    /// How many findings of the review of `video`'s post texts are open, for
+    /// the list of what is unseen.
+    pub(crate) fn open_posts_findings(
+        &self,
+        video: &VideoProject,
+    ) -> Result<usize, RepositoryError> {
+        match self.posts_review_of(video) {
+            Ok(Some((read, ..))) => self.open_post_findings(video.id, &read),
+            Ok(None) => Ok(0),
+            Err(ExportError::Repository(error)) => Err(error),
+            Err(error) => Err(RepositoryError(Box::new(error))),
+        }
+    }
+
     /// Starts a job that has the model that does the AI checks review the
     /// video's post texts, in one call. The new review takes the earlier
     /// one's place. Past the checker's budget it needs `consent`.

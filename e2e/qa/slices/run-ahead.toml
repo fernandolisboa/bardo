@@ -212,3 +212,74 @@ place = "Videos, Render"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q509"
+title = "Run ahead through the post texts and the export"
+built = true
+issues = [509]
+why = "The post texts are answered by the recordings the Publish stage uses, and the export is files on this disk: nothing here posts, needs a key or a person."
+
+[[check]]
+id = "Q509.01"
+text = "A video with a YouTube and a TikTok account, **Run ahead…** with **Publish** as last stage, started at the script: after the render the line says it is writing the post texts, then exporting, each a job marked **Run ahead** in Jobs. It ends as reached with a folder for each network holding its file and its text, nothing is posted or scheduled, and the video's next step is to post it."
+place = "Videos, Publish, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.02"
+text = "A video that has post texts, one of them edited by hand: the form says **Free**, no text is written again, and the export holds the texts as they were."
+place = "Videos, Publish, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.03"
+text = "The recorded answer gives one network a text over its limit, and in another video leaves a network out: the other networks are exported, the run halts and names that one. With the text shortened, **Continue** exports only that network and asks for no text."
+place = "Videos, Publish, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.04"
+text = "An ad with a statement no claim backs in its post texts: the texts are written and checked, the run halts at the ad's review, no box of it is ticked and no folder is written, however often **Continue** is pressed. Reviewed and exported by hand, **Continue** ends it as reached."
+place = "Videos, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.05"
+text = "The export is cancelled in Jobs after its first network: the run halts, and nothing is exported however long Bardo stays open or after it is opened again. **Continue** exports the networks left."
+place = "Videos, Publish, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.06"
+text = "Bardo is closed by ending its process while the post texts are asked for: on opening, the run halts at the lost answer, the texts are not asked for again until **Continue**, and Costs has the lost call."
+place = "Videos, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.07"
+text = "After Q509.01 each post text is **Unseen**: the eye at its network's row, the mark beside its name and the list agree, and a click in the list opens that network. Saving a change to one text takes only that one off. The line above the networks and the one in the upload review of a connected account (a stand-in) give the same number, **See the list** opens it, and the upload can be confirmed all the same. With the post texts check on, the list says under Publish how many of its notes are open."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q509.08"
+text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+place = "Videos, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

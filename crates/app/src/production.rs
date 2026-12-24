@@ -29,6 +29,17 @@ use crate::{Bardo, KeyState, ScriptError};
 /// narration exists.
 const CHARS_PER_SECOND: u64 = bardo_domain::NARRATION_CHARS_PER_SECOND;
 
+impl Bardo {
+    /// About how many characters are said in a video with no script yet.
+    pub(crate) fn said_ahead(&self, video: &VideoProject) -> Result<usize, RepositoryError> {
+        let format = self.video_format(video)?;
+        let length = video
+            .length
+            .map_or_else(|| typical_length(format), VideoLength::duration);
+        Ok((length.as_secs() * CHARS_PER_SECOND) as usize)
+    }
+}
+
 /// How many people a plan not made yet is counted with: one portrait.
 const TYPICAL_CAST: usize = 1;
 

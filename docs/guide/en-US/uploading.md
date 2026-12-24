@@ -128,7 +128,8 @@ A connected account offers **Review upload**. The button stays off, with the rea
 - on X, what X bills for the post, and a question first when it would reach X's budget;
 - where the [credits](#credits) go: at the end of the text, or on the card the video ends on;
 - when it goes (see [below](#schedule));
-- if the project already has a post on that network, a box to replace it in Bardo (the post itself stays on the network).
+- if the project already has a post on that network, a box to replace it in Bardo (the post itself stays on the network);
+- how many things a [run ahead](run-ahead.md#unseen) made that you have not looked at, with a way to the list. It keeps nothing from going.
 
 Confirming starts the upload as a job, with its progress here and in Jobs. YouTube sets the thumbnail once it has the video; if it refuses, the video stays up and the post says why. Most often the channel is not verified for custom thumbnails: verify it at youtube.com/verify. Either way you can set the picture in YouTube Studio from the exported file. If the render, the cut, the metadata or the thumbnail changes while the review is open, Bardo closes it and asks you to review again. Each network's guide has the details: [YouTube](connect-youtube.md#upload), [Instagram](connect-instagram.md#upload), [TikTok](connect-tiktok.md#draft), [X](connect-x.md#upload).
 
