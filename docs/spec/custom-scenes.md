@@ -366,13 +366,13 @@ What the screens settled, or do otherwise than the sections above:
 - **The field is called *What it must show*** (*O que deve mostrar*). *What it shows* is already the name of the row that picks the scene's kind, right above it.
 - **Picking *Custom* changes nothing yet.** The scene becomes custom with *Write it*, or with *Save for later*, which leaves it *To write* for *Write custom scenes (n)*. *Cancel* closes the field. A scene that was custom before comes back at once with what it had, whatever the browsers do.
 - **The browser is a tab of its own in Settings**, *Custom scenes*, with a tour and a guide page. *Scene writing* stays beside *AI checks* on *API keys*.
-- **The test starts by itself**, once each time Bardo runs: when that tab opens, or the Scenes stage of a video that may have a custom scene shows its plan, or *Propose custom scenes* is switched on. It is hidden and free. What it found is kept in memory; between runs only which version of which browser passed is.
+- **The test starts by itself**, once each time Bardo runs: when that tab opens, or the Scenes stage of a video that may have a custom scene shows its plan, or *Propose custom scenes* is switched on; and again when the browser picked was not in that test. One that ends with no answer is not repeated by itself. It is hidden and free. What it found is kept in memory; between runs only which version of which browser passed is.
 - **Without a browser that passes, what is paid is off**, with the reason and the way to that tab: *Write it*, *Write the change*, *Go on* and *Write custom scenes (n)*. While the first test runs they are off too, and say so. What is free stays: turning the scene to another kind, *Save for later*, *Use new*, *Discard*, *Keep this clip*.
 - **A state for a clip that could not be made**, *Not filmed*, apart from *To film*: it says why, and offers *Film now* and, where there is a clip, *Keep this clip*.
 - **What a writing leaves on a scene that is another kind by now** shows under that kind's own sections, and in the grid as *Custom version to review*, *stopped* or *not right*. Turning a scene to another kind marks what a run ahead left unseen there as seen.
 - **A clip shows by one of its frames**, from four fifths of its length, where what it draws has arrived. *Play* opens the clip in the computer's player, as for a composed scene.
 - **The price beside *Propose custom scenes*** is the most one scene may cost with the text model and the checker of that channel or video; without a price (a plan), the line says that it is told before writing.
-- **The two figures come in the cost line of every paid step**, *about X, at most Y*, with who checks when that is another model.
+- **The two figures come in the cost line of every paid step**, *about X, at most Y*, with who checks when that is another model. That of *Write custom scenes (n)* stands in full right under the stage's bar, not beside the button.
 
 ## Not in this feature
 
