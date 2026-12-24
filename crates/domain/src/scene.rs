@@ -19,11 +19,12 @@ use std::time::{Duration, SystemTime};
 
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
-    ContentLanguage, DrawnReference, FoundShot, Generation, GenerationId, Graphics, JobFailureKind,
-    KindChange, MediaAssetId, Narration, NarrationId, ProductImage, ProductImageId, ProductLayout,
-    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, SceneWords,
-    ShotBackdropDrawing, ShotLook, StoredComposition, StretchLimit, VideoLook, VideoProjectId,
-    WorldItemId, spoken_words,
+    ContentLanguage, CustomScene, CustomState, DrawnReference, FoundShot, Generation, GenerationId,
+    Graphics, JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId, PageWants,
+    ProductImage, ProductImageId, ProductLayout, ProductPictures, ProfileId, RepositoryError,
+    SceneKind, SceneKindError, SceneSubject, SceneWords, ShotBackdropDrawing, ShotLook,
+    StoredComposition, StoredCustomScene, StretchLimit, VideoLook, VideoProjectId, WorldItemId,
+    spoken_words,
 };
 
 uuid_id!(
@@ -1200,6 +1201,9 @@ pub struct Scene {
     pending_references: Vec<DrawnReference>,
     /// Its motion guide (#625), once one is drawn.
     motion_guide: Option<crate::SceneGuide>,
+    /// What it keeps as a custom scene (#741), kept while the scene is
+    /// another kind.
+    custom: Option<StoredCustomScene>,
 }
 
 /// The longest text of one camera field (#605), in characters.
@@ -1434,6 +1438,7 @@ impl Scene {
             image_references: Vec::new(),
             pending_references: Vec::new(),
             motion_guide: None,
+            custom: None,
         }
     }
 
@@ -1621,6 +1626,7 @@ impl Scene {
             image_references: Vec::new(),
             pending_references: Vec::new(),
             motion_guide: None,
+            custom: None,
         }
     }
 
@@ -1638,7 +1644,9 @@ impl Scene {
         // A composed scene keeps the product shot it showed before, unused,
         // for when it turns back. Adapters give the composition after the
         // kind, so the kind alone decides here.
-        self.shot = shot.filter(|_| self.shows_composed_shot() || kind == SceneKind::Composed);
+        self.shot = shot.filter(|_| {
+            self.shows_composed_shot() || matches!(kind, SceneKind::Composed | SceneKind::Custom)
+        });
         self
     }
 
@@ -1771,6 +1779,60 @@ impl Scene {
             }
     }
 
+    /// The scene with what it keeps as a custom scene (#741), as an
+    /// adapter rebuilds it. A custom scene with nothing kept reads as a
+    /// drawn scene.
+    pub fn with_custom(mut self, custom: Option<StoredCustomScene>) -> Self {
+        if custom.is_none() && self.kind == SceneKind::Custom {
+            self.kind = SceneKind::Drawn;
+            self.shot = None;
+        }
+        self.custom = custom;
+        self
+    }
+
+    /// What it keeps as a custom scene, whatever kind it is now.
+    pub fn custom(&self) -> Option<&StoredCustomScene> {
+        self.custom.as_ref()
+    }
+
+    /// What it keeps as a custom scene, when this Bardo reads it.
+    pub fn custom_scene(&self) -> Option<&CustomScene> {
+        self.custom.as_ref()?.scene()
+    }
+
+    /// The same, for the jobs and forms that change it.
+    pub fn custom_scene_mut(&mut self) -> Option<&mut CustomScene> {
+        self.custom.as_mut()?.scene_mut()
+    }
+
+    /// Whether a text model writes it as a page that is filmed (#741): a
+    /// scene of kind *custom*. Undrawn like a composed scene, but its
+    /// writing is paid ([`Scene::is_free`]).
+    pub fn is_custom_scene(&self) -> bool {
+        self.kind == SceneKind::Custom && self.custom.is_some()
+    }
+
+    /// Where a custom scene stands, for what it wants now: `None` for
+    /// every other kind.
+    pub fn custom_state(&self, wants: &PageWants<'_>) -> Option<CustomState> {
+        let custom = self.custom.as_ref().filter(|_| self.is_custom_scene())?;
+        Some(match custom.scene() {
+            Some(scene) => scene.state(wants),
+            None => CustomState::Newer,
+        })
+    }
+
+    /// The clip that plays for a scene that has one of its own making, by
+    /// its file: a composed scene's or a custom scene's.
+    pub fn own_clip(&self) -> Option<&str> {
+        if self.is_composed_scene() {
+            return self.composed_clip.as_ref().map(|clip| clip.file.as_str());
+        }
+        let custom = self.custom.as_ref().filter(|_| self.is_custom_scene())?;
+        custom.clip().map(|clip| clip.file.as_str())
+    }
+
     /// The scene with whether it matches a found neighbour's look and is a
     /// reconstruction (#444), as an adapter rebuilds it.
     pub fn with_found_marks(mut self, matches_neighbour: bool, reconstruction: bool) -> Self {
@@ -1832,14 +1894,24 @@ impl Scene {
         self.kind == SceneKind::Found && self.found.is_some()
     }
 
-    /// Whether its picture is one no model drew: a composed picture (a
-    /// product shot or an end card), a composed scene (#472) or found
-    /// media. Such a scene is free in every estimate, is never animated,
+    /// Whether its picture is one no image model drew: a composed picture
+    /// (a product shot or an end card), a composed scene (#472), found
+    /// media or a custom scene (#741). Such a scene is never animated,
     /// never drawn again for a new look and never a reference for another
     /// scene, a thumbnail or a place (ADR-0040 point 9, ADR-0056 point 9,
-    /// ADR-0057).
+    /// ADR-0057, ADR-0066). It says nothing of what the scene costs:
+    /// [`Scene::is_free`] does.
     pub fn is_undrawn(&self) -> bool {
-        self.shows_composed_shot() || self.is_found() || self.is_composed_scene()
+        self.shows_composed_shot()
+            || self.is_found()
+            || self.is_composed_scene()
+            || self.is_custom_scene()
+    }
+
+    /// Whether nothing is ever paid for its picture or clip: undrawn, and
+    /// not written by a text model. What an estimate asks.
+    pub fn is_free(&self) -> bool {
+        self.is_undrawn() && !self.is_custom_scene()
     }
 
     /// Whether, drawn next to a found scene, it is drawn with that
@@ -2044,9 +2116,11 @@ impl Scene {
         match self.kind {
             SceneKind::ProductShot => self.product_image.is_some(),
             SceneKind::EndCard => true,
-            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => {
-                false
-            }
+            SceneKind::Drawn
+            | SceneKind::ProductInUse
+            | SceneKind::Found
+            | SceneKind::Composed
+            | SceneKind::Custom => false,
         }
     }
 
@@ -2117,9 +2191,9 @@ impl Scene {
     /// replaced), for a found scene its picture (none for footage), the
     /// drawn image for every other.
     pub fn picture(&self) -> Option<&str> {
-        // A composed scene is a clip: it shows no still, and never the
-        // drawing it keeps for when it turns back.
-        if self.is_composed_scene() {
+        // A composed or custom scene is a clip: it shows no still, and
+        // never the drawing it keeps for when it turns back.
+        if self.is_composed_scene() || self.is_custom_scene() {
             return None;
         }
         if self.is_found() {
@@ -2402,6 +2476,7 @@ impl Scene {
             )
             .chain(self.shot.iter().map(|shot| shot.file.as_str()))
             .chain(self.composed_clip.iter().map(|clip| clip.file.as_str()))
+            .chain(self.custom.iter().flat_map(StoredCustomScene::files))
     }
 }
 
@@ -2439,6 +2514,11 @@ pub struct SceneDraft {
     /// only when the plan takes proposals ([`PlanDraft::composed`]), and
     /// one Bardo cannot show as written makes a drawn scene.
     pub composed: Option<serde_json::Value>,
+    /// What it must show as a custom scene (#741), as the answer wrote it:
+    /// read only when the plan takes proposals ([`PlanDraft::custom`]) and
+    /// it proposes no composition. One that is empty or too long makes a
+    /// drawn scene.
+    pub custom: Option<String>,
 }
 
 /// A whole plan as the planner proposed it.
@@ -2460,6 +2540,9 @@ pub struct PlanDraft {
     /// numbers, quotations and entries are read against. `None` for every
     /// other plan, whose answer makes no composed scene.
     pub composed: Option<PlannedCompositions>,
+    /// Whether the plan was asked to propose custom scenes (#741): the
+    /// answer of every other plan makes none, whatever it says.
+    pub custom: bool,
 }
 
 /// What the compositions of a plan's answer are taken in with (#474).
@@ -2481,6 +2564,19 @@ pub struct NoScenes;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the plan has no scene {0}")]
 pub struct NoSuchScene(pub usize);
+
+/// Why a scene is not made a custom scene (#741).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum CustomError {
+    #[error("the plan has no scene {0}")]
+    NoSuchScene(usize),
+    /// It never was one, and nothing says what it must show.
+    #[error("the scene has nothing to show as a custom scene")]
+    NoSubject,
+    /// A newer Bardo made it: nothing of it is edited.
+    #[error("the scene was made by a newer Bardo")]
+    Newer,
+}
 
 /// A scene cannot be made composed that way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -2560,6 +2656,7 @@ struct PlannedStart {
     continues: bool,
     camera: SceneCamera,
     composed: Option<serde_json::Value>,
+    custom: Option<String>,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -2586,7 +2683,11 @@ fn planned_kind(
         SceneKind::ProductShot | SceneKind::EndCard => image
             .and_then(|position| pictures.at(position))
             .or_else(|| pictures.first()),
-        SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => None,
+        SceneKind::Drawn
+        | SceneKind::ProductInUse
+        | SceneKind::Found
+        | SceneKind::Composed
+        | SceneKind::Custom => None,
     };
     (kind, image)
 }
@@ -2614,7 +2715,10 @@ impl ScenePlan {
             product,
             found,
             composed,
+            custom,
         } = draft;
+        // Nor are any of an ad's custom (ADR-0066).
+        let custom = custom && product.is_none();
         // An ad's scenes are never composed by its planner (ADR-0057).
         let composed = composed.filter(|_| product.is_none());
         let sentences = sentences(narration);
@@ -2642,6 +2746,7 @@ impl ScenePlan {
                     continues: draft.continues,
                     camera: draft.camera,
                     composed: draft.composed,
+                    custom: draft.custom,
                 });
             }
         }
@@ -2819,6 +2924,17 @@ impl ScenePlan {
                     scene.composition = Some(StoredComposition::of(composition));
                     scene.composition_proposed = true;
                 }
+                // What a page must show, *To write* (#741): the plan wrote
+                // no page and paid for none. A design comes first.
+                let subject = start
+                    .custom
+                    .as_deref()
+                    .filter(|_| custom && start.composed.is_none())
+                    .and_then(|subject| SceneSubject::new(subject).ok());
+                if let Some(subject) = subject {
+                    scene.kind = SceneKind::Custom;
+                    scene.custom = Some(StoredCustomScene::of(CustomScene::proposed(&subject)));
+                }
                 scene
             })
             .collect();
@@ -2853,6 +2969,7 @@ impl ScenePlan {
                 product: None,
                 found: Vec::new(),
                 composed: None,
+                custom: false,
             },
             now,
         )
@@ -3393,9 +3510,11 @@ impl ScenePlan {
                     .filter(|image| pictures.has(*image))
                     .or_else(|| pictures.first()),
             },
-            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => {
-                None
-            }
+            SceneKind::Drawn
+            | SceneKind::ProductInUse
+            | SceneKind::Found
+            | SceneKind::Composed
+            | SceneKind::Custom => None,
         };
         if scene.kind == kind && scene.product_image == image {
             return Ok(KindChange::Same);
@@ -3475,13 +3594,17 @@ impl ScenePlan {
         Ok(true)
     }
 
-    /// Makes found or composed scene `index` drawn again (#444, #472): it
-    /// goes back to the drawing it had, and keeps its found media or its
-    /// composition and clip for when it turns back. Returns whether it changed; a scene that is not found stays
-    /// as it is.
+    /// Makes found, composed or custom scene `index` drawn again (#444,
+    /// #472, #741): it goes back to the drawing it had, and keeps its found
+    /// media, its composition or its page, with their clips, for when it
+    /// turns back. Returns whether it changed; a scene of another kind
+    /// stays as it is.
     pub fn set_scene_drawn(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
         let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
-        if !matches!(scene.kind, SceneKind::Found | SceneKind::Composed) {
+        if !matches!(
+            scene.kind,
+            SceneKind::Found | SceneKind::Composed | SceneKind::Custom
+        ) {
             return Ok(false);
         }
         scene.kind = SceneKind::Drawn;
@@ -3549,6 +3672,83 @@ impl ScenePlan {
         scene.failure = None;
         self.updated_at = now;
         Ok(true)
+    }
+
+    /// Makes scene `index` a custom scene (#741) that must show `subject`,
+    /// or with `None` turns it back into the one it was, page and clip
+    /// included. What it was before stays on it, unused, and is what it
+    /// goes back to. Returns whether it changed.
+    pub fn set_scene_custom(
+        &mut self,
+        index: usize,
+        subject: Option<&SceneSubject>,
+        now: SystemTime,
+    ) -> Result<bool, CustomError> {
+        let scene = self
+            .scenes
+            .get_mut(index)
+            .ok_or(CustomError::NoSuchScene(index))?;
+        let before = (scene.kind, scene.custom.clone());
+        let former = scene.kind;
+        match (&mut scene.custom, subject) {
+            (Some(StoredCustomScene::Newer { .. }), Some(_)) => return Err(CustomError::Newer),
+            (Some(stored), subject) => {
+                if let Some(custom) = stored.scene_mut() {
+                    if let Some(subject) = subject {
+                        custom.set_subject(subject);
+                    }
+                    custom.came_from(former);
+                }
+            }
+            (None, Some(subject)) => {
+                scene.custom = Some(StoredCustomScene::of(CustomScene::new(subject, former)));
+            }
+            (None, None) => return Err(CustomError::NoSubject),
+        }
+        scene.kind = SceneKind::Custom;
+        if before == (scene.kind, scene.custom.clone()) {
+            return Ok(false);
+        }
+        // A failure was about the picture it showed before.
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Turns custom scene `index` back into what it was before: its former
+    /// kind while what that kind shows is still there, else drawn. Returns
+    /// whether it changed.
+    pub fn leave_custom(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
+        let last = index + 1 == self.scenes.len();
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.kind != SceneKind::Custom {
+            return Ok(false);
+        }
+        let former = scene
+            .custom_scene()
+            .map_or(SceneKind::Drawn, CustomScene::former);
+        scene.kind = match former {
+            SceneKind::Found if scene.found.is_none() => SceneKind::Drawn,
+            SceneKind::Composed if scene.composition.is_none() => SceneKind::Drawn,
+            SceneKind::EndCard if !last => SceneKind::Drawn,
+            former => former,
+        };
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// How many scenes hold something of a custom scene that was paid for:
+    /// what planning the scenes again would lose with them.
+    pub fn paid_custom_scenes(&self) -> usize {
+        self.scenes
+            .iter()
+            .filter(|scene| match scene.custom() {
+                Some(StoredCustomScene::Readable(custom)) => custom.was_paid(),
+                Some(StoredCustomScene::Newer { .. }) => true,
+                None => false,
+            })
+            .count()
     }
 
     /// Makes `clip` composed scene `index`'s clip (#472). Returns the clip
@@ -3747,6 +3947,10 @@ impl ScenePlan {
                     .composed_clip
                     .as_ref()
                     .is_some_and(|clip| clip.file == file)
+                || scene
+                    .custom
+                    .as_ref()
+                    .is_some_and(|custom| custom.files().any(|kept| kept == file))
         })
     }
 
@@ -5006,6 +5210,7 @@ mod tests {
                 ],
                 found: Vec::new(),
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5083,6 +5288,7 @@ mod tests {
                     .map(|index| placed(index, "A room.", Some(index)))
                     .collect(),
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5119,6 +5325,7 @@ mod tests {
                     .map(|index| placed(index, "A room.", Some(index.min(last))))
                     .collect(),
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5323,6 +5530,7 @@ mod tests {
                     ..cast_draft(0, "The chef plates a dish in the kitchen.", vec![0])
                 }],
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5455,6 +5663,7 @@ mod tests {
                     },
                 ],
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5736,6 +5945,7 @@ mod tests {
                     },
                 ],
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5794,6 +6004,7 @@ mod tests {
                     ..placed(0, "The chef plates a dish in the kitchen.", Some(0))
                 }],
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -7017,6 +7228,7 @@ mod tests {
                     })
                     .collect(),
                 composed: None,
+                custom: false,
             },
             SystemTime::UNIX_EPOCH,
         )

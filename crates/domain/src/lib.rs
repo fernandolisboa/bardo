@@ -69,6 +69,7 @@ mod connection;
 mod content_review;
 mod control_video;
 mod cost;
+mod custom_scene;
 mod cut_retention;
 mod cut_suggestion;
 mod cutout;
@@ -165,6 +166,7 @@ mod run_ahead;
 mod runner;
 mod scene;
 mod scene_chat;
+mod scene_code;
 mod scene_guide;
 mod scene_kind;
 mod scene_plan_review;
@@ -352,6 +354,12 @@ pub use cost::{
     Cost, CostPurpose, CostRecord, CostRecordId, CostRepository, Meter, Metered, Money, MoneyError,
     Rate, RateFieldError, RateTable, Spend, UnknownCostPurpose, UnknownMeter, X_POST,
     X_POST_WITH_LINK, x_post_model,
+};
+pub use custom_scene::{
+    Attempt, AttemptFrame, CUSTOM_SCENE_FORMAT, ChangeNote, ChangeOf, CustomScene, CustomState,
+    FilmedClip, MAX_CHANGE_NOTE, MAX_SUBJECT, NotFilmed, NotFilmedWhy, NumberOrigin, PAGE_CONTRACT,
+    PageNumber, PageSlot, PageVersion, PageWants, SceneSubject, SlotMap, StoredCustomScene,
+    SubjectError, check_page_numbers, no_origin, page_fingerprint,
 };
 pub use cut_retention::{
     MAX_DROPS, MIN_STEP_LOSS, PlacedDrop, RenderedCut, RetentionDrop, STEEP_TIMES, cut_timing,
@@ -697,12 +705,12 @@ pub use runner::{
 };
 pub use scene::{
     CameraField, CastDraft, CastKind, CastMember, CastRecord, CastSheet, ClipDraftOf, ComposeError,
-    ComposedMarks, MAX_CAMERA_CHARS, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS,
-    MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip,
-    NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,
-    PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
-    PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks, Scene,
-    SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
+    ComposedMarks, CustomError, MAX_CAMERA_CHARS, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES,
+    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD,
+    NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft,
+    PlaceRecord, PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks,
+    Scene, SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
     ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting,
     Sentence, scene_image_prompt, sentences,
 };
@@ -710,6 +718,12 @@ pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
+};
+pub use scene_code::{
+    AskFailed, CodeAnswer, CodeAuthor, CodeCall, CodeChange, CodeFault, CodeFinding, CodeFrame,
+    CodeRequest, CodeWriting, DrawnCode, FaultSource, LeftCode, MAX_CORRECTIONS, MakerFailure,
+    NotSaved, SceneCode, SceneMaker, SceneModels, SizedCall, SizedCalls, WritingEnd, WritingLeft,
+    WritingLog, WritingStep, WritingStop, calls_left,
 };
 pub use scene_guide::{
     GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA, GUIDE_FINDINGS_MAX, GUIDE_PROMPT_LINE,
