@@ -483,47 +483,41 @@ impl ProjectsScreen {
         // a prompt being typed would be written over by its edit.
         let change = (!dismissed && !made.pending && self.editing_scene.is_none()).then(|| {
             let finding = finding.clone();
-            h_flex().child(
-                kit::button(
-                    SharedString::from(format!("change-{}-{id}-{note}", of.id())),
-                    tr(
-                        bardo,
-                        of.pick(
-                            Text::EditScenePrompt,
-                            Text::PictureReviewChange,
-                            Text::ClipReviewChange,
-                        ),
-                    ),
-                    kit::Rank::Secondary,
-                )
-                .tooltip(tr(
+            kit::button(
+                SharedString::from(format!("change-{}-{id}-{note}", of.id())),
+                tr(
                     bardo,
                     of.pick(
-                        Text::PlanReviewEditHint,
-                        Text::PictureReviewChangeHint,
-                        Text::ClipReviewChangeHint,
+                        Text::EditScenePrompt,
+                        Text::PictureReviewChange,
+                        Text::ClipReviewChange,
                     ),
-                ))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.change_made(of, index, &finding, window, cx)
-                })),
+                ),
+                kit::Rank::Secondary,
             )
+            .tooltip(tr(
+                bardo,
+                of.pick(
+                    Text::PlanReviewEditHint,
+                    Text::PictureReviewChangeHint,
+                    Text::ClipReviewChangeHint,
+                ),
+            ))
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.change_made(of, index, &finding, window, cx)
+            }))
         });
         // The scene a note on a prompt holds it against, and the way there.
         let other = finding.place.filter(|_| of == Made::Plan).map(|other| {
-            div().child(
-                kit::button(
-                    SharedString::from(format!("noted-beside-{id}-{note}")),
-                    SharedString::from(bardo.text_with(
-                        Text::PlanReviewOtherScene,
-                        &[("n", &(other + 1).to_string())],
-                    )),
-                    kit::Rank::Quiet,
-                )
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_scene(other, cx)),
-                ),
+            kit::button(
+                SharedString::from(format!("noted-beside-{id}-{note}")),
+                SharedString::from(bardo.text_with(
+                    Text::PlanReviewOtherScene,
+                    &[("n", &(other + 1).to_string())],
+                )),
+                kit::Rank::Quiet,
             )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_scene(other, cx)))
         });
         let note = Note {
             kind: finding.kind,
@@ -532,8 +526,15 @@ impl ProjectsScreen {
             why: &finding.why,
             mend: &finding.mend,
         };
-        note_well(bardo, &note, other, turn, cx)
-            .children(change)
+        note_well(bardo, &note, None, turn, cx)
+            .children((change.is_some() || other.is_some()).then(|| {
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .flex_wrap()
+                    .children(change)
+                    .children(other)
+            }))
             .into_any_element()
     }
 

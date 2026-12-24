@@ -21,8 +21,8 @@ use bardo_domain::{
     AspectRatio, CastKind, ContentReview, ContentReviewRepository, CostPurpose, FindingKind,
     GenerationId, ImageFormat, JobFailure, JobFailureKind, JobId, Progress, Provider,
     RepositoryError, ReviewKind, ReviewModel, ReviewedThing, Scene, SceneImage, ScenePlan,
-    ScenePlanRepository, TemplateVariable, TextEffort, TextFormat, TextImage, TextRequest,
-    UiLanguage, VideoProject, VideoProjectId, findings_schema_by, review_findings_by,
+    ScenePlanRepository, TextEffort, TextFormat, TextImage, TextRequest, UiLanguage, VideoProject,
+    VideoProjectId, findings_schema_by, review_findings_by,
 };
 use serde::{Deserialize, Serialize};
 
@@ -595,22 +595,10 @@ impl Bardo {
 
     /// What the reviewer is told of the video.
     pub(super) fn pictured_video(&self, video: &VideoProject) -> Result<String, SceneError> {
-        let values = self.script_values(video).map_err(|error| match error {
-            crate::ScriptError::Repository(error) => SceneError::Repository(error),
-            _ => SceneError::ProjectNotFound,
-        })?;
-        let value = |variable: TemplateVariable| {
-            as_data(
-                values
-                    .get(&variable)
-                    .map(String::as_str)
-                    .unwrap_or_default(),
-            )
-        };
         Ok(format!(
             "The video:\n<video>\nTitle: {}\nAngle: {}\n</video>",
-            value(TemplateVariable::ThemeTitle),
-            value(TemplateVariable::ThemeAngle),
+            as_data(&video.title),
+            as_data(&crate::scripts::or_not_set(&self.video_angle(video)?)),
         ))
     }
 
