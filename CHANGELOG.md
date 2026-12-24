@@ -266,6 +266,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   drafts first, choose whether to stop at the drafts or carry on to the
   finals. The unseen list shows small pictures and takes a whole stage
   off at once.
+- **Run ahead now goes up to the render** (#508): after the clips, Bardo
+  checks the cut and renders a file for every account of the channel, or
+  for every network when the video has none. A network that a check
+  blocks is left without a file, and Bardo says which and why; it halts
+  when all of them are blocked or when the cut shows clips whose file is
+  missing. A render that stopped goes on only when you press
+  **Continue**. The files are listed as **Unseen** with what their checks
+  warned of, and the list says when you never opened the cut in the
+  editor. A highlight can run ahead to its render too.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or
@@ -428,6 +437,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or the budget does not start, and says why.
 - The privacy policy says what the script check sends, so Bardo asks you
   to accept it again before using YouTube (#790).
+- **The drawn pictures can be looked over by AI** (#791): **Picture
+  check**, over the scenes, has the model of your AI checks look at each
+  picture beside what its scene says, its prompt and the portraits it was
+  drawn with, for the wrong scene, extra fingers, deformed faces, broken
+  text, watermarks, a character unlike the portrait and things out of
+  their time. A scene with a note reads **To look at**, and the notes
+  stand under its picture. **Change this picture** opens the scene's chat
+  with the note written in it; nothing is sent until you send it.
+- **Each picture is paid for once** (#791): a check that stopped goes on
+  with the pictures left, and one drawn again is the only one read again.
+  **Check each new picture** runs it by itself after each drawing, with
+  the price in the same estimate. Off until you turn it on.
+- **Before animating, serious notes are named** (#791) beside the price of
+  the clips. You can animate anyway.
+- **Who checks the pictures** (#791), under **AI checks** in Settings › API
+  keys, picks the main or the quick model of the provider that checks.
+- The privacy policy says what the picture check sends, so Bardo asks you
+  to accept it again before using YouTube (#791).
 - **The post texts can be read before they are posted** (#796): **Check the
   post texts**, on the Publish stage, has the model of your AI checks read
   every network's title, description and tags, the thumbnail and the

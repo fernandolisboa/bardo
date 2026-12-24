@@ -12,7 +12,9 @@
 use std::fmt;
 use std::time::SystemTime;
 
-use crate::{CheckedScript, DossierEntryId, JobId, Network, RepositoryError, VideoProjectId};
+use crate::{
+    CheckedScript, DossierEntryId, GenerationId, JobId, Network, RepositoryError, VideoProjectId,
+};
 
 /// What a review reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,8 +41,9 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 3] = [
+    pub const BUILT: [ReviewKind; 4] = [
         ReviewKind::Script,
+        ReviewKind::Pictures,
         ReviewKind::Dossier,
         ReviewKind::PostTexts,
     ];
@@ -186,6 +189,20 @@ pub enum FindingKind {
     Idiom,
     /// A version: a unit, a name or a format left as the source had it.
     LeftAsWas,
+    /// A picture that does not show what its scene says.
+    NotTheScene,
+    /// A picture with the wrong number of people, limbs or things.
+    WrongCount,
+    /// A picture with a deformed face, hand or object.
+    Deformed,
+    /// A picture with broken or stray text.
+    BrokenText,
+    /// A picture with a watermark or a logo.
+    Watermark,
+    /// A character unlike the portrait the picture was drawn with.
+    UnlikePortrait,
+    /// A picture out of place for the time or the place of the story.
+    OutOfPlace,
     /// A dossier entry: the notes say less than it does, or something
     /// else.
     NotesDiffer,
@@ -244,6 +261,17 @@ impl FindingKind {
         FindingKind::MachineMade,
     ];
 
+    /// What the review of a scene's picture looks for (#791).
+    pub const PICTURE: [FindingKind; 7] = [
+        FindingKind::NotTheScene,
+        FindingKind::WrongCount,
+        FindingKind::Deformed,
+        FindingKind::BrokenText,
+        FindingKind::Watermark,
+        FindingKind::UnlikePortrait,
+        FindingKind::OutOfPlace,
+    ];
+
     /// What the review of a dossier's entries looks for (#794).
     pub const DOSSIER: [FindingKind; 5] = [
         FindingKind::NotInNotes,
@@ -270,6 +298,7 @@ impl FindingKind {
         // A version is looked at for all a script is.
         Self::VERSION
             .into_iter()
+            .chain(Self::PICTURE)
             .chain(Self::DOSSIER)
             // Of the posts', a script can break its promise too.
             .chain(
@@ -293,6 +322,13 @@ impl FindingKind {
             FindingKind::MeaningChanged => "meaning_changed",
             FindingKind::Idiom => "idiom",
             FindingKind::LeftAsWas => "left_as_was",
+            FindingKind::NotTheScene => "not_the_scene",
+            FindingKind::WrongCount => "wrong_count",
+            FindingKind::Deformed => "deformed",
+            FindingKind::BrokenText => "broken_text",
+            FindingKind::Watermark => "watermark",
+            FindingKind::UnlikePortrait => "unlike_portrait",
+            FindingKind::OutOfPlace => "out_of_place",
             FindingKind::NotesDiffer => "notes_differ",
             FindingKind::NotInNotes => "not_in_notes",
             FindingKind::DetailDiffers => "detail_differs",
@@ -370,9 +406,9 @@ pub struct ReviewedThing {
     pub project: VideoProjectId,
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
-    /// for its scripts, the id of a dossier's entry, a [`PostPart`] for its
-    /// post texts. A review sent in batches keeps each batch's answer under
-    /// names of its own.
+    /// for its scripts, the generation that drew it for a picture, the id of a
+    /// dossier's entry, a [`PostPart`] for its post texts. A review sent in
+    /// batches keeps each thing's answer under a name of its own.
     pub name: String,
 }
 
@@ -382,6 +418,17 @@ impl ReviewedThing {
             project,
             kind: ReviewKind::Script,
             name: of.code().to_owned(),
+        }
+    }
+
+    /// The picture `drawn` made. A picture never changes once it is drawn,
+    /// so its generation names it wherever it goes: from waiting to in use,
+    /// and never to the picture that takes its place.
+    pub fn picture(project: VideoProjectId, drawn: GenerationId) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Pictures,
+            name: drawn.to_string(),
         }
     }
 
@@ -496,6 +543,12 @@ impl ContentReview {
             .filter(|(_, finding)| !finding.dismissed)
     }
 
+    /// Whether a finding the user has not put aside is serious.
+    pub fn is_serious(&self) -> bool {
+        self.open()
+            .any(|(_, finding)| finding.weight == FindingWeight::Serious)
+    }
+
     /// The sentence of the script it read that `finding` is about; `None`
     /// for a review of anything else.
     pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
@@ -512,10 +565,14 @@ impl ContentReview {
 /// whole), its kind out of `kinds`, its weight and its three texts. The
 /// place is a script's `sentence`; see [`findings_schema_by`] for others.
 pub fn findings_schema(kinds: &[FindingKind]) -> String {
-    findings_schema_by("sentence", kinds)
+    findings_schema_by(SENTENCE, kinds)
 }
 
-/// [`findings_schema`] with the place under the name `place`.
+/// The field a script's finding names its place in.
+const SENTENCE: &str = "sentence";
+
+/// [`findings_schema`] for a review whose findings name their place in the
+/// field `place`: a `picture` of several.
 pub fn findings_schema_by(place: &str, kinds: &[FindingKind]) -> String {
     let kinds: Vec<&str> = kinds.iter().map(|kind| kind.code()).collect();
     serde_json::json!({
@@ -611,13 +668,14 @@ pub(crate) fn finding_in(item: &serde_json::Value) -> Result<Option<Finding>, Re
 /// the list keeps them without a kind, and as minor. One that says nothing
 /// is left out. Past [`ContentReview::MAX_FINDINGS`] the serious ones stay.
 pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, ReviewAnswerError> {
-    review_findings_by(answer, "sentence", places)
+    review_findings_by(SENTENCE, answer, places)
 }
 
-/// [`review_findings`] of an answer in the shape of [`findings_schema_by`].
+/// [`review_findings`] of an answer asked for with [`findings_schema_by`]
+/// the same `place`.
 pub fn review_findings_by(
-    answer: &str,
     place: &str,
+    answer: &str,
     places: usize,
 ) -> Result<Vec<Finding>, ReviewAnswerError> {
     let root: serde_json::Value =

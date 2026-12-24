@@ -178,6 +178,8 @@ In the cut, the card shows from the first word of the call to action until 1.5 s
 
 **Draw again** makes a new image from the scene's prompt, its place, its people and the other images of the video as they are now. The new image waits beside the current one: **Use new image** replaces it, **Keep current** throws the new one away. Until you choose, the scene reads **Review** and the stage says how many wait.
 
+The [picture check](ai-reviews.md#pictures) has the model of your AI checks look over the drawn pictures. A scene with a note reads **To look at**, and the notes stand under its picture. It is one more opinion: it draws nothing and changes nothing.
+
 <a id="chat"></a>
 ## Adjusting with AI
 

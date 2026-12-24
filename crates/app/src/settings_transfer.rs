@@ -473,6 +473,11 @@ struct PreferencesEntry {
     /// value this copy does not know reads as the quick model.
     #[serde(default)]
     media_review_model: Option<String>,
+    /// Which model reads the scenes' pictures in their AI check (#791).
+    /// Missing from older files, or not known here: the current setting
+    /// stays.
+    #[serde(default)]
+    picture_review_model: Option<String>,
     /// Who writes text, with which main model, and who researches on the
     /// web (#570), by code. Missing from older files: the current choice
     /// stays. Brought after the keys; a provider whose key is not here
@@ -1608,6 +1613,7 @@ impl Bardo {
                         .collect(),
                 ),
                 media_review_model: Some(profile.media_review_model.code().to_owned()),
+                picture_review_model: Some(profile.picture_review_model.code().to_owned()),
                 text_provider: Some(profile.text_provider.code().to_owned()),
                 text_model: Some(profile.text_model.clone()),
                 research_provider: Some(profile.research_provider.code().to_owned()),
@@ -2366,6 +2372,13 @@ impl Bardo {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
                 .map_err(failed)?;
         }
+        if let Some(model) = entry
+            .picture_review_model
+            .as_ref()
+            .and_then(|code| code.parse().ok())
+        {
+            self.set_picture_review_model(model).map_err(failed)?;
+        }
         // Custom banks come in switched off and untested, to be tried
         // again before use (#443); one this copy does not read is skipped,
         // and one that cannot be added (its name is another bank's here)
@@ -2832,6 +2845,8 @@ pub(crate) mod tests {
         app.set_guide_renderer_on(GuideRendererId::Rust, false)
             .unwrap();
         app.set_media_review_model(bardo_domain::ReviewModel::Main)
+            .unwrap();
+        app.set_picture_review_model(bardo_domain::ReviewModel::Quick)
             .unwrap();
         // The index leads' switches (#672).
         app.set_index_lead(bardo_domain::IndexKind::Government, false)
@@ -3334,6 +3349,10 @@ pub(crate) mod tests {
             bardo_domain::GuidePick::Use(GuideRendererId::Cpp)
         );
         assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
+        assert_eq!(
+            other.picture_review_model(),
+            bardo_domain::ReviewModel::Quick
+        );
         assert!(other.index_leads().papers && !other.index_leads().government);
         let banks = other.media_banks().unwrap();
         let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();

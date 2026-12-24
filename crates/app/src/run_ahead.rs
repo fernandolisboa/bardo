@@ -14,13 +14,13 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AcceptedRisks, CastMember, CostPurpose, Dossier, DossierEntryId, EntryState, Generation,
-    GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind, JobState, KeyOf, LAST_STAGES,
-    Mark, Marks, Money, MoneyError, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
-    RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
-    RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, Script,
-    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat,
-    VideoProject, VideoProjectId, last_stages_from,
+    AcceptedRisks, AspectRatio, CastMember, CostPurpose, Dossier, DossierEntryId, EntryState, Gate,
+    Generation, GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind, JobState, KeyOf,
+    LAST_STAGES, Mark, Marks, Money, MoneyError, Network, Provider, RISK_STATEMENT,
+    RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep,
+    RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip,
+    ScenePlan, SceneToMake, Script, SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind,
+    UnseenThing, VideoFormat, VideoProject, VideoProjectId, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -36,6 +36,11 @@ use crate::publications::whole_millis;
 use crate::readings::reading_failure;
 use crate::scenes::clock;
 use crate::video_models::video_of_payload;
+mod render;
+
+pub use render::RunCheck;
+pub(crate) use render::RunChecking;
+
 use crate::{
     Bardo, CheckerError, DossierError, KeyState, LocalizationError, NarrationError, Pictured,
     PicturesConsent, SceneError, ScriptError, Text,
@@ -179,6 +184,8 @@ pub struct RunOrder {
 pub enum RunNow {
     /// A step of its own is at work.
     Step(RunStepKind, Box<Job>),
+    /// The cut is checked before its files are rendered.
+    Checking,
     /// Another job of the video is: it waits.
     Waiting,
     /// Its project's folder cannot be found, or its project is archived:
@@ -209,6 +216,9 @@ pub struct UnseenItem {
     pub label: String,
     /// The picture that stands for it.
     pub picture: Option<Pictured>,
+    /// The shape of that picture where it may not be the video's: a
+    /// rendered file has its network's.
+    pub shape: Option<VideoFormat>,
     /// The scene it is of.
     pub scene: Option<usize>,
     /// A fact or a myth with a digit in it: *Confirm all waiting* would have
@@ -216,8 +226,12 @@ pub struct UnseenItem {
     pub numbers: bool,
     pub made_at: SystemTime,
     /// What the job that made it cost; `None` for one that came with
-    /// others: an entry, a portrait, a picture, a clip.
+    /// others (an entry, a portrait, a picture, a clip) and for a rendered
+    /// file, which is free.
     pub cost: Option<Money>,
+    /// What a rendered file was warned of, but for what goes for the whole
+    /// cut.
+    pub warnings: Vec<String>,
 }
 
 /// A video's unseen list.
@@ -227,10 +241,20 @@ pub struct UnseenList {
     pub items: Vec<UnseenItem>,
     /// The flags the check of a script nobody looked at left open.
     pub flags: usize,
+    /// What the cut of the rendered files among them was warned of.
+    pub cut_warnings: Vec<String>,
+    /// Those files show a cut the user never opened in the editor.
+    pub cut_unopened: bool,
+    /// Those files show clips that are drafts.
+    pub shows_drafts: bool,
+    /// The networks a gate left without a file, one line each.
+    pub left_out: Vec<String>,
     /// The video's, which its pictures have the shape of.
     pub format: VideoFormat,
     /// The findings its AI review left open (#790).
     pub findings: usize,
+    /// Those the AI check of the scenes' pictures left open (#791).
+    pub picture_findings: usize,
     /// Those the review of its dossier's entries left open on the entries
     /// nobody looked at (#794).
     pub entry_findings: usize,
@@ -256,6 +280,16 @@ enum Taken {
     Halted(RunHalt),
 }
 
+/// The stages a video's run ahead may be asked to go through, with its
+/// next step at `stage`. A highlight has no steps before its render that
+/// Bardo takes: which stretch it cuts is the user's to say.
+fn last_stages_of(video: &VideoProject, stage: Stage, dossier: bool) -> Vec<Stage> {
+    last_stages_from(stage, dossier)
+        .into_iter()
+        .filter(|last| !video.is_highlight() || *last == Stage::Render)
+        .collect()
+}
+
 /// Whether a video at `next` has a stage Bardo can run it ahead to: what
 /// shows *Run ahead…* beside its stages.
 pub fn can_run_ahead(next: &NextStep) -> bool {
@@ -275,6 +309,7 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::SceneImages => Some(RunStepKind::DrawImages),
         JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
         JobKind::SceneClips => Some(RunStepKind::AnimateClips),
+        JobKind::Render => Some(RunStepKind::Render),
         JobKind::DossierResearch => Bardo::dossier_job_wrote(job).map(|(bible, _)| {
             if bible {
                 RunStepKind::StoryBible
@@ -314,7 +349,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         | CostPurpose::ClaimsCheck
         | CostPurpose::DossierCheck => RunStepKind::WriteScript,
         CostPurpose::ScenePlan => RunStepKind::PlanScenes,
-        CostPurpose::SceneImage => RunStepKind::DrawImages,
+        CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft => RunStepKind::AnimateClips,
         _ => RunStepKind::RecordNarration,
@@ -370,6 +405,12 @@ enum MadeLabel {
         index: usize,
         text: String,
         draft: bool,
+    },
+    /// A rendered file, and what its review warned of.
+    File {
+        network: Network,
+        aspect: AspectRatio,
+        warned: Vec<Gate>,
     },
 }
 
@@ -559,7 +600,7 @@ impl Bardo {
         // A job at a stage may leave the video there or take it on.
         let stage = next.as_ref().and_then(NextStep::stage);
         let last_stages = stage
-            .map(|stage| last_stages_from(stage, before_script))
+            .map(|stage| last_stages_of(&video, stage, before_script))
             .unwrap_or_default();
         let refusal = self
             .run_refusal(&video, next.as_ref())?
@@ -584,7 +625,7 @@ impl Bardo {
             choices.marks = choices.marks.with(Mark::Fact, true);
         }
         choices = self.asked_of(before_script, choices);
-        let drafts = self.channel_clip_drafts(&video)?;
+        let drafts = !video.is_highlight() && self.channel_clip_drafts(&video)?;
         // Through Dossier there is nothing to do without one of them.
         if choices.last == Stage::Dossier
             && !choices.research
@@ -626,6 +667,10 @@ impl Bardo {
         choices: &RunAheadChoices,
     ) -> Result<Vec<(RunStepKind, Vec<PlannedCall>)>, RunAheadError> {
         let mut steps = Vec::new();
+        // What a highlight still pays for is the user's to start.
+        if video.is_highlight() {
+            return Ok(steps);
+        }
         if choices.research || choices.bible {
             let dossier = match self.dossiers.dossier(video.id)? {
                 Some(dossier) => dossier,
@@ -881,6 +926,7 @@ impl Bardo {
                 statement: RISK_STATEMENT,
             },
             state: RunState::Going,
+            left_out: Vec::new(),
             started_at: now,
             continued_at: None,
             ended_at: None,
@@ -912,7 +958,7 @@ impl Bardo {
         }
         tracing::info!(last = choices.last.code(), "started a run ahead");
         let id = run.id;
-        self.advance_run(run);
+        self.advance_run(run, None);
         Ok(id)
     }
 
@@ -992,11 +1038,13 @@ impl Bardo {
             .collect();
         self.runs_ahead.settle_run_steps(run.id, &steps)?;
         run.state = RunState::Going;
+        // An encoder may work by now: it is looked at again.
+        run.left_out = Vec::new();
         run.continued_at = Some(whole_millis(SystemTime::now()));
         run.ended_at = None;
         run.closed = false;
         self.runs_ahead.save_run(&run)?;
-        self.advance_run(run);
+        self.advance_run(run, None);
         Ok(())
     }
 
@@ -1022,7 +1070,8 @@ impl Bardo {
 
     /// Takes every run ahead as far as it goes now: call it when Bardo
     /// opens, whenever a job starts, ends or is stopped, and when a video
-    /// changes. Whether one of them moved.
+    /// changes. Whether one of them moved. One about to render may ask for
+    /// its cut to be checked first ([`Self::take_run_check`]).
     pub fn advance_runs_ahead(&self) -> bool {
         let runs = match self.runs_ahead.runs_going(self.profile.id) {
             Ok(runs) => runs,
@@ -1033,7 +1082,7 @@ impl Bardo {
         };
         let mut moved = false;
         for run in runs {
-            moved |= self.advance_run(run);
+            moved |= self.advance_run(run, None);
         }
         moved
     }
@@ -1052,11 +1101,12 @@ impl Bardo {
         })
     }
 
-    /// Takes one run ahead on until it waits or ends. Whether it moved.
-    fn advance_run(&self, run: RunAhead) -> bool {
+    /// Takes one run ahead on until it waits or ends, with what a check of
+    /// its cut found. Whether it moved.
+    fn advance_run(&self, mut run: RunAhead, mut found: Option<render::Checked>) -> bool {
         let mut moved = false;
         for _ in 0..STEPS_AT_ONCE {
-            let (state, stepped) = match self.advance_once(&run) {
+            let (state, stepped) = match self.advance_once(&mut run, &mut found) {
                 Ok(step) => step,
                 Err(error) => {
                     // Nothing was decided: it is read again next time.
@@ -1081,11 +1131,19 @@ impl Bardo {
     /// Decides once: the state it ends in, if it does, and whether it took
     /// a step. The keys are those of the project that pays for the video,
     /// whichever is open.
-    fn advance_once(&self, run: &RunAhead) -> Result<(Option<RunState>, bool), RepositoryError> {
-        asking_for(run.owner_project, || self.advance_now(run))
+    fn advance_once(
+        &self,
+        run: &mut RunAhead,
+        found: &mut Option<render::Checked>,
+    ) -> Result<(Option<RunState>, bool), RepositoryError> {
+        asking_for(run.owner_project, || self.advance_now(run, found))
     }
 
-    fn advance_now(&self, run: &RunAhead) -> Result<(Option<RunState>, bool), RepositoryError> {
+    fn advance_now(
+        &self,
+        run: &mut RunAhead,
+        found: &mut Option<render::Checked>,
+    ) -> Result<(Option<RunState>, bool), RepositoryError> {
         let jobs = self.jobs();
         self.adopt_jobs(run, &jobs)?;
         self.note_made(run.project)?;
@@ -1127,6 +1185,17 @@ impl Bardo {
             }
             next => RunFacts::at(next),
         };
+        let facts = match next {
+            RunNext::Do { step, .. } if render::renders(step) => {
+                let (of_render, left_out) = self.render_facts(Some(run), &video, &jobs)?;
+                self.leave_out(run, left_out)?;
+                RunFacts {
+                    render: of_render,
+                    ..facts
+                }
+            }
+            _ => facts,
+        };
         let facts = RunFacts {
             gone,
             busy,
@@ -1141,7 +1210,11 @@ impl Bardo {
             RunMove::Wait => (None, false),
             RunMove::Reached => (Some(RunState::Reached), false),
             RunMove::Halt(halt) => (Some(RunState::Halted(halt)), false),
-            RunMove::Take(taking) => match self.take(run, &video, &taking, step)? {
+            RunMove::Take(taking) => match match &taking {
+                RunStep::Render(_) => self.take_render(run, &video, &jobs, found.take())?,
+                RunStep::ResumeRender(_) => self.take_resumed_render(run, &video, &taking)?,
+                _ => self.take(run, &video, &taking, step)?,
+            } {
                 Taken::Yes => (None, true),
                 Taken::Later => (None, false),
                 Taken::Halted(halt) => (Some(RunState::Halted(halt)), false),
@@ -1187,6 +1260,9 @@ impl Bardo {
                 None => facts.others_clips = waiting,
             },
             _ => {}
+        }
+        if run.is_none() && render::renders(step) {
+            facts.render = self.render_facts(None, video, jobs)?.0;
         }
         if let Some(run) = run.filter(|run| run.choices.finals && !within(stage, Stage::Clips)) {
             (facts.drafts, facts.lost_drafts) = self.own_drafts(run, video, jobs)?;
@@ -1448,6 +1524,8 @@ impl Bardo {
     ) -> Result<Taken, RepositoryError> {
         let kind = step.kind();
         let queued = match step {
+            // Taken by `take_render` and `take_resumed_render`.
+            RunStep::Render(_) | RunStep::ResumeRender(_) => return Ok(Taken::Later),
             RunStep::ConfirmEntries(entries) => {
                 return self.confirm_entries(run, entries, step.things());
             }
@@ -1777,6 +1855,24 @@ impl Bardo {
                 },
             });
         }
+        for render in self.renders.renders(video)? {
+            // A second in: a file may open on black.
+            let frame = Duration::from_secs(1).min(render.duration / 2);
+            made.push(Made {
+                thing: UnseenThing::render(render.id),
+                job: render.job,
+                at: render.rendered_at,
+                item: MadeItem {
+                    picture: Some((self.files.path(video, &render.file), Some(frame))),
+                    label: MadeLabel::File {
+                        network: render.network,
+                        aspect: render.preset.aspect,
+                        warned: render.warnings,
+                    },
+                    scene: None,
+                },
+            });
+        }
         let Some(plan) = self.scene_plans.scene_plan(video)? else {
             return Ok(made);
         };
@@ -1994,6 +2090,7 @@ impl Bardo {
         let dossier = self.dossiers.dossier(video)?;
         let mut items = Vec::new();
         let (mut flags, mut findings) = (0, 0);
+        let mut cut_warnings = Vec::new();
         for one in unseen {
             match one.thing.kind {
                 UnseenKind::DossierEntry => {
@@ -2011,10 +2108,12 @@ impl Bardo {
                                 None => entry.text.clone(),
                             },
                             picture: None,
+                            shape: None,
                             scene: None,
                             numbers: entry.checks_numbers(),
                             made_at: one.made_at,
                             cost: None,
+                            warnings: Vec::new(),
                         });
                     }
                 }
@@ -2029,6 +2128,26 @@ impl Bardo {
                             findings = self.open_script_findings(video, &script)?;
                         }
                     }
+                    let warnings = match &made.item.label {
+                        MadeLabel::File { warned, .. } => {
+                            let (cut, file): (Vec<&Gate>, Vec<&Gate>) =
+                                warned.iter().partition(|gate| gate.of_the_cut());
+                            for gate in cut {
+                                let says = self.gate_text(gate);
+                                if !cut_warnings.contains(&says) {
+                                    cut_warnings.push(says);
+                                }
+                            }
+                            file.into_iter().map(|gate| self.gate_text(gate)).collect()
+                        }
+                        _ => Vec::new(),
+                    };
+                    let shape = match &made.item.label {
+                        MadeLabel::File { aspect, .. } => VideoFormat::ALL
+                            .into_iter()
+                            .find(|format| format.aspect() == *aspect),
+                        _ => None,
+                    };
                     let alone = matches!(
                         kind,
                         UnseenKind::Script | UnseenKind::Narration | UnseenKind::Plan
@@ -2037,6 +2156,7 @@ impl Bardo {
                         thing: one.thing,
                         label: self.made_text(made.item.label),
                         picture: made.item.picture,
+                        shape,
                         scene: made.item.scene,
                         numbers: false,
                         made_at: one.made_at,
@@ -2044,6 +2164,7 @@ impl Bardo {
                             Some(job) => Some(self.spent_by(video, &HashSet::from([job]))?),
                             None => None,
                         },
+                        warnings,
                     });
                 }
             }
@@ -2057,14 +2178,32 @@ impl Bardo {
                 .position(|one| *one == item.thing.kind);
             (place, !item.numbers, kind, item.scene)
         });
+        let picture_findings = if items
+            .iter()
+            .any(|item| item.thing.kind == UnseenKind::Picture)
+        {
+            self.open_picture_findings(video)?
+        } else {
+            0
+        };
+        let rendered = items
+            .iter()
+            .any(|item| item.thing.kind == UnseenKind::Render);
         let entry_findings = match &dossier {
             Some(dossier) => self.open_entry_findings(dossier)?,
             None => 0,
         };
         Ok(UnseenList {
+            cut_warnings,
+            cut_unopened: rendered && !self.themes.was_cut_opened(video)?,
+            shows_drafts: rendered && self.has_draft_clips(video)?,
+            left_out: self.still_left_out(video)?,
             items,
             flags,
             findings,
+            // Of pictures that are on the list, so that a note always has
+            // something under it.
+            picture_findings,
             entry_findings,
             format: self.video_format(&project)?,
         })
@@ -2077,6 +2216,10 @@ impl Bardo {
             MadeLabel::Narration(length) => {
                 self.text_with(Text::UnseenNarration, &[("length", &clock(length))])
             }
+            MadeLabel::File { network, .. } => self.text_with(
+                Text::UnseenRender,
+                &[("network", &self.text(Text::NetworkName(network)))],
+            ),
             MadeLabel::Plan(1) => self.text(Text::UnseenPlanOne).into_owned(),
             MadeLabel::Plan(scenes) => {
                 self.text_with(Text::UnseenPlan, &[("n", &scenes.to_string())])
@@ -2172,6 +2315,7 @@ impl Bardo {
         match step.and_then(|job| Some((step_of(job)?, job))) {
             Some((kind, job)) => RunNow::Step(kind, Box::new(job.clone())),
             None if self.folder_book.watch.holds_video(run.project) => RunNow::Held,
+            None if self.run_checks(run.project) => RunNow::Checking,
             None => RunNow::Waiting,
         }
     }
@@ -2232,6 +2376,7 @@ impl Bardo {
     fn run_now_text(&self, now: &RunNow) -> String {
         self.text(match now {
             RunNow::Step(kind, _) => Text::RunAheadStep(*kind),
+            RunNow::Checking => Text::RunAheadChecking,
             RunNow::Waiting => Text::RunAheadWaiting,
             RunNow::Held => Text::RunAheadHeld,
         })
@@ -2273,6 +2418,7 @@ impl Bardo {
             HaltReason::DraftsLost { drafts } => {
                 self.text_with(Text::RunHaltDraftsLost, &[("n", &drafts.to_string())])
             }
+            HaltReason::RenderHeld { by } => self.render_hold_text(*by),
             HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
@@ -2292,6 +2438,9 @@ impl Bardo {
         let advice = match (&halt.reason, halt.at) {
             (HaltReason::JobFailed, Some(RunStepKind::Research | RunStepKind::StoryBible)) => {
                 self.text(Text::RunAdviceFailedBeforeKnown).into_owned()
+            }
+            (HaltReason::JobFailed, Some(RunStepKind::Render)) => {
+                self.text(Text::RunAdviceFailedRender).into_owned()
             }
             (HaltReason::JobFailed, _) => self.text(Text::RunAdviceFailedKnown).into_owned(),
             _ => self.run_halt_advice(halt),
@@ -2314,6 +2463,7 @@ impl Bardo {
                 Some(RunStepKind::Research | RunStepKind::StoryBible) => {
                     Text::RunAdviceFailedBefore
                 }
+                Some(RunStepKind::Render) => Text::RunAdviceFailedRender,
                 _ => Text::RunAdviceFailed,
             },
             HaltReason::Stopped => Text::RunAdviceStopped,
@@ -2321,6 +2471,7 @@ impl Bardo {
             HaltReason::Yours { .. } => Text::RunAdviceYours,
             HaltReason::WorldPictures => Text::RunAdviceWorld,
             HaltReason::DraftsLost { .. } => Text::RunAdviceDraftsLost,
+            HaltReason::RenderHeld { by } => Self::render_hold_advice(*by),
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,
         })
@@ -2360,3 +2511,7 @@ mod tests;
 #[cfg(test)]
 #[path = "run_ahead_scenes_tests.rs"]
 mod scenes_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_render_tests.rs"]
+mod render_tests;

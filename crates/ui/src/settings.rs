@@ -276,6 +276,8 @@ pub struct SettingsScreen {
     index_lead_error: Option<Text>,
     /// Why the media review model was not saved (#441).
     review_model_error: Option<Text>,
+    /// Why the model that checks the pictures was not kept.
+    picture_check_error: Option<Text>,
     /// Why the reuse threshold could not be saved (#444).
     reuse_threshold_error: Option<Text>,
     variety_error: Option<Text>,
@@ -507,6 +509,7 @@ impl SettingsScreen {
             share_alike_error: None,
             index_lead_error: None,
             review_model_error: None,
+            picture_check_error: None,
             reuse_threshold_error: None,
             variety_error: None,
             decision_engine,
@@ -2690,6 +2693,48 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::AiChecks))
     }
 
+    /// Which of the checker's models looks at the scenes' pictures (#791).
+    fn picture_checker_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.picture_review_model();
+        let segments = kit::segmented(
+            "picture-check-model",
+            ReviewModel::ALL.map(|choice| tr(bardo, Text::ReviewModelName(choice))),
+            ReviewModel::ALL
+                .into_iter()
+                .position(|choice| choice == chosen),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(choice) = ReviewModel::ALL.get(*picked) {
+                    let choice = *choice;
+                    let saved = this.bardo.update(cx, |bardo, cx| {
+                        let saved = bardo.set_picture_review_model(choice);
+                        cx.notify();
+                        saved
+                    });
+                    this.picture_check_error = saved.err().map(|_| Text::ReviewModelNotSaved);
+                    cx.notify();
+                }
+            }),
+            cx,
+        );
+        FormField::new(
+            tr(bardo, Text::PictureReviewModelTitle),
+            h_flex().flex_wrap().child(segments),
+        )
+        .info(guide::info(
+            bardo,
+            "settings-picture-check-model-info",
+            tr(bardo, Text::PictureReviewModelHint),
+            guide::refs::AI_REVIEWS_PICTURES,
+        ))
+        .failed(self.picture_check_error.map(|error| tr(bardo, error)))
+        .hint(FieldHint::always(tr(
+            bardo,
+            Text::PictureReviewModelDescription(chosen),
+        )))
+        .anchor(TourAnchor::Control(Control::PictureCheckModel))
+    }
+
     /// Who researches on the web (#570): its own setting, unchanged by
     /// the text provider's. Gemini is listed and cannot be picked.
     fn research_provider_field(&self, cx: &mut Context<Self>) -> FormField {
@@ -3298,6 +3343,7 @@ impl SettingsScreen {
             work = work.field(model);
         }
         work = work.field(self.checker_field(cx));
+        work = work.field(self.picture_checker_field(cx));
         work = work.field(self.research_provider_field(cx));
         work = work.field(self.picture_model_field(cx));
         work = work.field(self.models_per_video_field(cx));

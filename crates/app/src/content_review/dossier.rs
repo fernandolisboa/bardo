@@ -255,7 +255,7 @@ impl ReviewHandler {
         cx: &JobContext,
     ) -> Result<(), JobFailure> {
         let request = request(batch.prompt.clone());
-        let generated = self.ask(&request, call(batch), project, cx.id(), &cx.stop())?;
+        let generated = self.ask(&request, &call(batch), project, cx.id(), &cx.stop())?;
         let given: Vec<ReadEntry> = batch
             .things
             .iter()
@@ -431,6 +431,7 @@ fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload
         batches,
         posts: Vec::new(),
         after: None,
+        pictures: None,
     }
 }
 

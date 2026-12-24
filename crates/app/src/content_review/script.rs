@@ -245,7 +245,7 @@ impl ReviewHandler {
         }
         let request = request(payload.prompt.clone(), payload.version);
         let call = PlannedCall::text(CostPurpose::ScriptReview, &request);
-        let generated = self.ask(&request, call, project, job, stop)?;
+        let generated = self.ask(&request, &call, project, job, stop)?;
         let mut findings = review_findings(&generated.text, text.sentences().len())
             .map_err(|error| unreadable(generated.provider, &error))?;
         // The script went in with its `<` written as data; a finding quotes
@@ -415,6 +415,7 @@ impl Bardo {
                 batches: Vec::new(),
                 posts: Vec::new(),
                 after: None,
+                pictures: None,
             },
             call(prompt, version.is_some()),
         ))

@@ -226,8 +226,8 @@ pub struct ScreenParts {
     pub sections: Option<Sections>,
     /// The scroll that holds the content, when the screen moves it itself
     /// (the guide goes to a section); the arrangement tracks it on the scroll
-    /// it draws a page's content in, or a list's beside it. Grids and
-    /// forms do not take it.
+    /// it draws a page's content in, or a list's beside it, or what stands over a grid. Forms
+    /// do not take it.
     pub scroll: Option<ScrollHandle>,
     /// A dock under the whole screen, as wide as it: the scene chat at the
     /// bottom (#371). Every style puts it there.
@@ -725,10 +725,14 @@ pub struct Tile {
     /// Its state in a word (#401): a table's state column, and what a
     /// gallery says in place of the time while the item waits on the user.
     pub state: Option<State>,
+    /// What an AI check noted on it, in few words under its state, in its
+    /// tone (#791).
+    pub noted: Option<(crate::kit::Tone, SharedString)>,
     /// Small state marks: image and clip icons.
     pub marks: Vec<AnyElement>,
     /// A run ahead made something of it that nobody looked at yet (#507):
-    /// an eye at its number, whose tooltip says this.
+    /// an eye at its number, or on a row's last line, whose tooltip says
+    /// this.
     pub unseen: Option<SharedString>,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,
@@ -762,6 +766,7 @@ impl Tile {
             attention: false,
             failed: false,
             detail: None,
+            noted: None,
             facts: Vec::new(),
             on_click,
         }

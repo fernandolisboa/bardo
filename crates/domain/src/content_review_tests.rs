@@ -218,10 +218,57 @@ fn a_review_of_other_things_than_a_script_names_the_place_its_own_way() {
         "text": 2, "kind": "off_topic", "weight": "minor",
         "what": "Not about it.", "why": "", "mend": "",
     }]));
-    let findings = review_findings_by(&answer, "text", 2).unwrap();
+    let findings = review_findings_by("text", &answer, 2).unwrap();
     assert_eq!(findings[0].place, Some(1));
     assert_eq!(findings[0].kind, Some(FindingKind::OffTopic));
     let mut of_posts = review("One. Two.", findings.clone());
     of_posts.thing = ReviewedThing::post_part(VideoProjectId::new(), PostPart::Thumbnail);
     assert_eq!(of_posts.sentence_of(&findings[0]), None);
+}
+
+#[test]
+fn the_findings_of_pictures_name_their_picture() {
+    let schema: serde_json::Value =
+        serde_json::from_str(&findings_schema_by("picture", &FindingKind::PICTURE)).unwrap();
+    let item = &schema["properties"]["findings"]["items"];
+    assert_eq!(item["required"][0], "picture");
+    assert!(item["properties"].get("sentence").is_none());
+    let answer = answer(serde_json::json!([
+        {"picture": 2, "kind": "wrong_count", "weight": "serious",
+         "what": "Six fingers.", "why": "It looks made by a machine.", "mend": "Draw it again."},
+        {"picture": 9, "kind": "opening", "weight": "minor", "what": "Odd.", "why": "", "mend": ""},
+    ]));
+    let found = review_findings_by("picture", &answer, 2).unwrap();
+    let places: Vec<_> = found.iter().map(|finding| finding.place).collect();
+    // One that names no picture there is keeps its words and no place.
+    assert_eq!(places, [None, Some(1)]);
+    assert_eq!(found[1].kind, Some(FindingKind::WrongCount));
+}
+
+#[test]
+fn a_picture_is_named_by_what_drew_it_and_has_no_sentences() {
+    let project = VideoProjectId::new();
+    let (first, next) = (GenerationId::new(), GenerationId::new());
+    assert_ne!(
+        ReviewedThing::picture(project, first),
+        ReviewedThing::picture(project, next)
+    );
+    let mut serious = review_findings(
+        &answer(serde_json::json!([item(
+            1,
+            "deformed",
+            "serious",
+            "Three hands."
+        )])),
+        1,
+    )
+    .unwrap();
+    assert_eq!(serious[0].kind, Some(FindingKind::Deformed));
+    let mut kept = review("a. b.", serious.clone());
+    kept.thing = ReviewedThing::picture(project, first);
+    assert_eq!(kept.sentence_of(&kept.findings[0]), None);
+    assert!(kept.is_serious());
+    serious[0].dismissed = true;
+    kept.findings = serious;
+    assert!(!kept.is_serious());
 }

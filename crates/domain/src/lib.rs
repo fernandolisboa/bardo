@@ -655,7 +655,7 @@ pub use removal::{
 pub use render::{
     CutFacts, Gate, GateLevel, LOUDNESS_GAIN_WARNING, LOUDNESS_TOLERANCE, MeasuredLoudness, Render,
     RenderId, RenderRepository, RenderedCredits, SILENCE, TRUE_PEAK_CEILING, cut_gates,
-    output_gates, output_gates_with_card,
+    output_gates, output_gates_with_card, warnings_from_json, warnings_json,
 };
 pub use repository::RepositoryError;
 pub use research::{
@@ -664,10 +664,10 @@ pub use research::{
 };
 pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
 pub use run_ahead::{
-    AcceptedRisks, HaltReason, LAST_STAGES, RISK_STATEMENT, RunAhead, RunAheadChoices, RunAheadId,
-    RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
-    RunStepKind, SceneToMake, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing,
-    last_stages_from,
+    AcceptedRisks, FileToRender, HaltReason, LAST_STAGES, RISK_STATEMENT, RenderFacts, RenderHold,
+    RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt,
+    RunMove, RunNext, RunState, RunStep, RunStepKind, SceneToMake, SeenHow, StepOutcome, Unseen,
+    UnseenKind, UnseenThing, last_stages_from,
 };
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,

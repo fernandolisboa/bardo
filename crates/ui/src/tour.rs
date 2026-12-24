@@ -723,7 +723,7 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every style alike.
-    const SCREENS: [&str; 64] = [
+    const SCREENS: [&str; 65] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
@@ -737,6 +737,7 @@ mod tests {
         include_str!("projects/music.rs"),
         include_str!("projects/capture.rs"),
         include_str!("projects/scenes.rs"),
+        include_str!("projects/picture_review.rs"),
         include_str!("projects/scene_chat.rs"),
         include_str!("projects/found_scenes.rs"),
         include_str!("projects/render.rs"),

@@ -148,6 +148,9 @@ pub struct UserProfile {
     /// (#441): the quick one until the user picks the main one in
     /// Settings › Dossier.
     pub media_review_model: crate::ReviewModel,
+    /// Which model reads the drawn pictures of the scenes in their AI
+    /// review (#791): the main one until the user picks the quick one.
+    pub picture_review_model: crate::ReviewModel,
     /// The reuse share above which a video shows the reuse notice (#444):
     /// 40% until the user changes it in Settings › Dossier.
     pub reuse_threshold: crate::ReuseThreshold,
@@ -263,6 +266,7 @@ impl UserProfile {
             research_depth: crate::ResearchDepth::default(),
             allow_share_alike: false,
             media_review_model: crate::ReviewModel::default(),
+            picture_review_model: crate::ReviewModel::Main,
             reuse_threshold: crate::ReuseThreshold::default(),
             variety_threshold: crate::VarietyThreshold::default(),
             variety_look_back: crate::LookBack::default(),

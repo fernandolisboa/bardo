@@ -1,6 +1,6 @@
 # AI reviews
 
-What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #796 the review of the post texts. #791 to #795 add the pictures, the clips, the scene plan, the dossier and the narration.
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #794 the dossier and #796 the post texts. #792, #793 and #795 add the clips, the scene plan and the narration.
 
 On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
 
@@ -31,7 +31,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests holds them all in its payload (`ReviewPayload.batches`), so what the estimate priced is what is sent. It keeps each answer before it sends the next, and a run again skips the batches the job already saved. The post texts of a batch of highlights do the same, with a request for each video (`ReviewPayload.posts`, #796).
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
 
 ## What is kept
 
@@ -65,6 +65,34 @@ It reads the script as numbered sentences, with the video's title, angle, target
 | Gemini 4 Neon | US$ 0.06 |
 | Claude Opus 5.6 | US$ 0.07 |
 | GPT-6.3 Astra | US$ 0.15 |
+
+## The pictures
+
+It reads every drawn picture of a plan, the one in use and one waiting for the user alike. Composed scenes, found media and imports are not read. Six pictures go in a request, encoded again as JPEG with 1,024 pixels at most on the longer side, each after its number. With them go the video's title and angle and, for each picture, the narration, the prompt it was drawn from, the place, and the name and description of who and what appears. The kinds: not the scene, wrong count, deformed, broken text, watermark, unlike the portrait, out of place. The notes are in the language of the interface, not of the video: they are for the user.
+
+**The thing is the picture.** The review's name is the picture's generation id, so there is one row for each picture and no subject to go out of date: another picture in its place has another id and starts with none. Accepting or rejecting a picture drops the review of the one that went. The review of a picture keeps the answer's findings on it; one that names no picture of the request is dropped, unless the request had a single picture.
+
+**Paid once.** Asked for, it reads the pictures no review was kept of and, once all were read, all of them again. After a drawing it reads those that job drew. Each request's findings are saved before the next is sent, and before each request the job looks at the plan and at what was saved, so a run stopped halfway, or a picture replaced meanwhile, costs nothing twice. An answer that cannot be read, or is refused, fails the job after the other requests went; so does a picture whose file is gone. A project folder that is away waits for it.
+
+**Portraits** go beside the pictures drawn with them, once for each request, and only when the portrait is still the member's: a portrait drawn again since is another likeness, and the picture already says so. **A picture edited in the scene's chat** and waiting for the user is held against the prompt with the edit in it. **An ad's product in use** is drawn from a photo, and its likeness is the user's to check (ADR-0042): the request says to say nothing of it, and the product's photo is not sent.
+
+**By itself**, it follows every job that draws scenes: drawing what is missing, drawing again, and an edit in the chat. A drawing that failed on some scenes is not done, so its check waits until it is run again; the button reads what there is meanwhile. Pictures of two jobs are two due reviews, one after the other.
+
+**Main or quick.** `user_profile.picture_review_model`, the main model until changed, in Settings › API keys under *AI checks*.
+
+**The Google AI plan** takes no pictures. The rule of any request with pictures applies before the first is sent: the job moves to the Gemini key where the user let it, or stops (ADR-0062).
+
+**Before animating**, the scenes to animate whose picture in use has a serious finding open are named beside the estimate of the clips and by the scene's own *Animate*. Nothing is blocked.
+
+**Cost.** The size of a picture gives its tokens, by the providers' pages of 2026-12-24, for a width and a height in pixels:
+
+| Provider | Tokens of a picture | 1,024 × 576 |
+| --- | --- | ---: |
+| Claude | ⌈w/28⌉ × ⌈h/28⌉ | 777 |
+| OpenAI | 1.2 × ⌈w/32⌉ × ⌈h/32⌉ | 692 |
+| Gemini | 258 for each tile, whose side is the shorter one over 1.5, from 256 to 768; one tile up to 384 × 384 | 1,548 |
+
+Forty pictures, guessed at 52,000 tokens in and 10,000 out: Gemini Helium US$ 0.15, GPT-6.2 Sol 0.20, Gemini 4 Neon 0.31, Claude Opus 5.6 0.41, GPT-6.3 Astra 0.82.
 
 ## The dossier
 
@@ -144,7 +172,9 @@ One card of notes under the thing (the script's, `script_review.rs`) fits what i
 
 The dossier's stand under each entry, in its row, where the decision is taken; a card over the list says what was read, what it costs and when it cannot be done, and a filter lists the entries with notes. On screen they are *AI notes*, for the *research notes* stand in the same card.
 
-One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote.
+One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' is so (`picture_review.rs`), with the note itself shared (`note_well` in `findings.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
+
+A stage with a second check (the scene plan's on Scenes, the clips' on Clips) gets no second card: one card over the list, *AI checks*, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
 
 ## Adding a review
 
@@ -157,4 +187,4 @@ One card does not fit the pictures, the clips or the scene plan. Forty scenes wi
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10`, `Q794.01` to `Q794.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q794.01` to `Q794.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.

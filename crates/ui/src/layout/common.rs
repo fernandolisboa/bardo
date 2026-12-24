@@ -16,8 +16,8 @@ use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
-    KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, SharedString, TextRun, Window, div,
-    relative,
+    KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, ScrollHandle, SharedString, TextRun,
+    Window, div, relative,
 };
 
 use super::Room;
@@ -664,12 +664,12 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 })
                 .into_any_element()
         }
-        collection @ Some(_) => {
-            main_with_inspector(fit, bar, lead, notices, collection, content, inspector, cx)
-        }
-        None if inspector.is_some() => {
-            main_with_inspector(fit, bar, lead, notices, None, content, inspector, cx)
-        }
+        collection @ Some(_) => main_with_inspector(
+            fit, bar, lead, notices, collection, content, inspector, scroll, cx,
+        ),
+        None if inspector.is_some() => main_with_inspector(
+            fit, bar, lead, notices, None, content, inspector, scroll, cx,
+        ),
         None => v_flex()
             .id("screen-page")
             .flex_1()
@@ -914,6 +914,7 @@ fn main_with_inspector(
     collection: Option<Collection>,
     content: Vec<AnyElement>,
     inspector: Option<Inspector>,
+    scroll: Option<ScrollHandle>,
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
@@ -952,6 +953,7 @@ fn main_with_inspector(
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .overflow_y_scroll()
+                            .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px_4()
                             .py_3()
                             .gap_2()
@@ -1003,6 +1005,7 @@ fn main_with_inspector(
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .overflow_y_scroll()
+                            .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px_4()
                             .py_3()
                             .gap_2()
@@ -1050,6 +1053,7 @@ fn main_with_inspector(
                         .flex_1()
                         .min_h_0()
                         .overflow_y_scroll()
+                        .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
                         .px_4()
                         .pb_4()
                         .pt_3()
@@ -1691,10 +1695,16 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 line.child(text)
             }
         }))
-        .children(
-            tile.time
-                .map(|time| div().text_caption().text_color(t.text2).child(time)),
-        );
+        .children((tile.time.is_some() || tile.unseen.is_some()).then(|| {
+            h_flex()
+                .gap_1()
+                .items_center()
+                .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
+                .children(
+                    tile.time
+                        .map(|time| div().text_caption().text_color(t.text2).child(time)),
+                )
+        }));
     kit::row(tile.id, chosen, cx)
         // The chosen row shows the keyboard's focus while the list holds
         // it: a ring of its own, outside the selection's edge.

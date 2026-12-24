@@ -54,7 +54,7 @@ use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
-use crate::run_ahead::{RunAheadEvent, RunAheadPanel};
+use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -78,6 +78,7 @@ mod loose;
 mod models;
 mod music;
 mod narration_ask;
+mod picture_review;
 mod placements;
 mod post_review;
 mod render;
@@ -352,6 +353,7 @@ pub struct ProjectsScreen {
     guide_refused: Option<(usize, Text)>,
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
+    picture_review: picture_review::PicturePanel,
     /// What is said on the AI review of the post texts (#796).
     post_review: post_review::PostReviewPanel,
     /// Which reviews run by themselves on the open video.
@@ -779,9 +781,11 @@ impl ProjectsScreen {
                     this.load(window, cx);
                     cx.notify();
                 }
-                RunAheadEvent::Open(stage, scene) => {
-                    if scene.is_some() {
-                        this.selected_scene = *scene;
+                RunAheadEvent::Open(stage, pick) => {
+                    match *pick {
+                        Some(UnseenPick::Scene(scene)) => this.selected_scene = Some(scene),
+                        Some(UnseenPick::File(render)) => this.pick_render(render, window, cx),
+                        None => {}
                     }
                     this.pick_stage(*stage, cx);
                 }
@@ -903,6 +907,7 @@ impl ProjectsScreen {
             claims_ask: None,
             dossier_check_ask: None,
             script_review: Default::default(),
+            picture_review: Default::default(),
             post_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
@@ -1244,6 +1249,7 @@ impl ProjectsScreen {
         self.check_refused = None;
         self.guide_refused = None;
         self.script_review = Default::default();
+        self.picture_review = Default::default();
         self.post_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
@@ -1353,6 +1359,7 @@ impl ProjectsScreen {
                 self.check_refused = None;
                 self.guide_refused = None;
                 self.script_review = Default::default();
+                self.picture_review = Default::default();
                 self.post_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;

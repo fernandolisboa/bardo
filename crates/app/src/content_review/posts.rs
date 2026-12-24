@@ -297,9 +297,9 @@ impl ReviewHandler {
         };
         let planned = call(&order.prompt, picture.is_some());
         let request = request(order.prompt.clone(), picture);
-        let generated = self.ask(&request, planned, project, cx.id(), &cx.stop())?;
+        let generated = self.ask(&request, &planned, project, cx.id(), &cx.stop())?;
         let numbered = order.numbered();
-        let mut found = review_findings_by(&generated.text, PLACE, numbered.len())
+        let mut found = review_findings_by(PLACE, &generated.text, numbered.len())
             .map_err(|error| unreadable(generated.provider, &error))?;
         let mut by_part: HashMap<&str, Vec<bardo_domain::Finding>> = HashMap::new();
         for finding in &mut found {
@@ -815,6 +815,7 @@ impl Bardo {
             prompt: String::new(),
             posts: orders,
             batches: Vec::new(),
+            pictures: None,
             after: None,
         }
     }

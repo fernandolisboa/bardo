@@ -13,13 +13,13 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, ExportError, FindingView, PostTextsReview, ReviewView,
     SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Div, SharedString, Window, div};
 
 use super::script_review::{
-    checked_at, dismissed_line, folded, folded_line, note, status, turn_button,
+    checked_at, dismissed_line, folded, folded_line, held_notice, note, running, status,
+    stopped_notice, turn_button,
 };
 use super::{ProjectsScreen, muted};
 use crate::guide;
@@ -491,46 +491,21 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let job = review.job.as_ref();
         if job.is_some_and(|job| job.state().is_active()) {
-            return Some(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(Spinner::new().small())
-                    .child(div().text_body().child(tr(bardo, Text::PostReviewRunning)))
-                    .into_any_element(),
-            );
+            return Some(running(bardo, Text::PostReviewRunning).into_any_element());
         }
         if let Some(held) = review.held {
-            let said = format!(
-                "{} {}",
-                bardo.text(Text::PostReviewHeldTitle),
-                bardo.text(Text::ReviewHeldWhy(held))
-            );
-            return Some(
-                kit::notice(Tone::Warning, SharedString::from(said), cx)
-                    .text_caption()
-                    .into_any_element(),
-            );
+            return Some(held_notice(bardo, Text::PostReviewHeldTitle, held, cx));
         }
         let failure = job
             .filter(|job| job.state() == JobState::Failed)?
             .failure()?;
-        Some(
-            v_flex()
-                .gap_1()
-                .child(kit::notice(
-                    Tone::Danger,
-                    tr(bardo, Text::PostReviewStopped),
-                    cx,
-                ))
-                .child(kit::failure(
-                    "post-review-failure",
-                    tr(bardo, Text::JobFailureKindName(failure.kind)),
-                    tr(bardo, Text::Details),
-                    failure.detail.clone(),
-                ))
-                .into_any_element(),
-        )
+        Some(stopped_notice(
+            bardo,
+            "post-review-failure",
+            Text::PostReviewStopped,
+            failure,
+            cx,
+        ))
     }
 
     /// The notes left open on each part of the texts, said once over the

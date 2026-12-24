@@ -4,7 +4,9 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{Checker, ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
+use bardo_app::bardo_domain::{
+    Checker, ClipModelRef, GuideRendererId, ModelName, TextModelRef, VideoProjectId,
+};
 use bardo_app::{
     Bardo, CheckerError, ClipOption, ModelFrom, ReviewSwitchView, Text, VideoModelsError,
     VideoModelsView, Writing, model_name, working_with,
@@ -43,9 +45,13 @@ impl ProjectsScreen {
 
     /// The model that checks what is written for the video, by name.
     pub(super) fn checker_name(&self) -> Option<String> {
+        Some(model_name(self.checker()?.model()).to_owned())
+    }
+
+    /// The model that does the video's AI checks.
+    pub(super) fn checker(&self) -> Option<&TextModelRef> {
         let view = self.models.as_ref()?;
-        let model = view.checker.model().unwrap_or(&view.text);
-        Some(model_name(model.model()).to_owned())
+        Some(view.checker.model().unwrap_or(&view.text))
     }
 
     /// Changes one of the video's models and re-reads what it changes: its

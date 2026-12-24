@@ -273,6 +273,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   escolha se ele para nos rascunhos ou segue até as versões finais. A
   lista do que não foi visto mostra miniaturas e tira uma etapa inteira
   de uma vez.
+- **Adiantar agora vai até o render** (#508): depois dos clipes, o Bardo
+  confere o corte e renderiza um arquivo para cada conta do canal, ou
+  para cada rede quando o vídeo não tem nenhuma. Uma rede que uma
+  verificação bloqueia fica sem arquivo, e o Bardo diz qual e por quê; ele
+  para quando todas estão bloqueadas ou quando o corte mostra clipes cujo
+  arquivo sumiu. Um render que parou só segue quando você aperta
+  **Continuar**. Os arquivos ficam na lista como **Não visto** com os
+  avisos das verificações deles, e a lista avisa quando você nunca abriu
+  o corte no editor. Um corte feito dos Destaques também pode ser
+  adiantado até o render dele.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,
@@ -440,6 +450,25 @@ as versões anteriores estão só no `CHANGELOG.md`.
   no orçamento não começa, e diz por quê.
 - A política de privacidade diz o que a revisão do roteiro envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#790).
+- **As imagens desenhadas podem ser revisadas por IA** (#791): **Revisão
+  das imagens**, acima das cenas, faz o modelo da sua revisão por IA olhar
+  cada imagem ao lado do que a cena diz, do prompt e dos retratos usados
+  no desenho, e procurar cena errada, dedos a mais, rostos deformados,
+  texto quebrado, marcas d'água, personagem diferente do retrato e coisas
+  fora do seu tempo. Uma cena com nota mostra **Para olhar**, e as notas
+  ficam embaixo da imagem. **Mudar esta imagem** abre o chat da cena com a
+  nota escrita; nada é enviado até você enviar.
+- **Cada imagem é paga uma vez** (#791): uma revisão que parou continua com
+  as imagens que faltam, e uma desenhada de novo é a única lida de novo.
+  **Pedir revisão da IA para cada imagem nova** roda sozinha depois de cada
+  desenho, com o preço na mesma estimativa. Desligada até você ligar.
+- **Antes de animar, as notas graves são lembradas** (#791) ao lado do
+  preço dos clipes. Você pode animar mesmo assim.
+- **Quem revisa as imagens** (#791), embaixo de **Revisão por IA** em
+  Configurações › Chaves de API, escolhe o modelo principal ou o rápido do
+  provedor que revisa.
+- A política de privacidade diz o que a revisão das imagens envia, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube (#791).
 - **Os textos do post podem ser lidos antes de publicar** (#796): **Pedir
   revisão da IA**, na etapa Publicar, faz o modelo da sua revisão por IA ler
   o título, a descrição e as tags de cada rede, a miniatura e os capítulos
