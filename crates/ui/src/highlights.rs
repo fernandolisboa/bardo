@@ -9,6 +9,7 @@
 
 mod batch;
 mod finding;
+mod matching;
 mod posting;
 mod transcript;
 
@@ -32,7 +33,7 @@ use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -41,6 +42,7 @@ use gpui_kit::{
 };
 
 use crate::batches::BatchesMoved;
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
@@ -53,6 +55,7 @@ use crate::shell::tr;
 use crate::{guide, layout};
 use batch::Batch;
 use finding::Finding;
+use matching::Matching;
 use posting::Posting;
 use transcript::{SourceTab, Transcript};
 
@@ -171,6 +174,9 @@ pub struct HighlightsScreen {
     /// answer.
     another: Option<SourceFile>,
     confirm_remove: bool,
+    /// The link leads to another video now, and highlights were found at
+    /// the old one: waiting for the user's answer.
+    other_link: bool,
     /// The file dialog, or the file being read after it.
     dialog: Option<Task<()>>,
     reading: bool,
@@ -183,6 +189,7 @@ pub struct HighlightsScreen {
     tab: SourceTab,
     transcript: Transcript,
     finding: Finding,
+    matching: Matching,
     batch: Batch,
     posting: Posting,
     _poll: Task<()>,
@@ -280,6 +287,7 @@ impl HighlightsScreen {
             notice: None,
             another: None,
             confirm_remove: false,
+            other_link: false,
             dialog: None,
             reading: false,
             checking: Vec::new(),
@@ -288,6 +296,7 @@ impl HighlightsScreen {
             tab: SourceTab::default(),
             transcript,
             finding,
+            matching: Matching::default(),
             batch,
             posting,
             _poll: poll,
@@ -373,12 +382,14 @@ impl HighlightsScreen {
             .want_frames(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
         let worker = bardo.read(cx).source_worker();
         self.missing
-            .retain(|id| self.rows.iter().any(|row| row.id == *id));
+            .retain(|id| (self.rows.iter()).any(|row| row.id == *id && !row.awaits_file));
         // Each on its own: one on a disk that does not answer holds back
         // no other.
         self.checking = self
             .rows
             .iter()
+            // One that was never given a file has none to look for.
+            .filter(|row| !row.awaits_file)
             .map(|row| {
                 let (id, path, worker) = (row.id, row.path.clone(), worker.clone());
                 cx.spawn(async move |this, cx| {
@@ -489,6 +500,8 @@ impl HighlightsScreen {
         self.notice = None;
         self.another = None;
         self.confirm_remove = false;
+        self.other_link = false;
+        self.drop_held(window, cx);
         self.dialog = None;
         self.reading = false;
         self.form_scroll.set_offset(Default::default());
@@ -541,6 +554,7 @@ impl HighlightsScreen {
         }
         self.notice = None;
         self.confirm_remove = false;
+        self.other_link = false;
         cx.notify();
     }
 
@@ -673,6 +687,7 @@ impl HighlightsScreen {
             prompt: Some(tr(self.bardo.read(cx), Text::SourceDialog)),
         });
         self.touched(Some(SourceField::File), cx);
+        self.matching.forget_asker();
         self.dialog = Some(cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = chosen.await else {
                 return;
@@ -729,33 +744,39 @@ impl HighlightsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let untouched = !self.changed(cx);
+        if self.awaits_file() {
+            match self.hold_file(&file, window, cx) {
+                // The user lines it up first.
+                Ok(true) => return,
+                Ok(false) => {}
+                Err(error) => {
+                    self.fail(error);
+                    cx.notify();
+                    return;
+                }
+            }
+            let given = self.bardo.update(cx, |bardo, _| {
+                bardo.locate_source_video(id, file.clone(), false)
+            });
+            match given {
+                Ok(_) => self.file_given(file, Text::SourceFileGiven, window, cx),
+                Err(error) => self.fail(error),
+            }
+            cx.notify();
+            return;
+        }
         let located = self.bardo.update(cx, |bardo, _| {
             bardo.locate_source_video(id, file.clone(), accepts)
         });
         match located {
             Ok(located) => {
-                self.error = None;
                 self.missing.remove(&id);
-                self.notice = Some(Notice::Done(match (accepts, located.range_changed) {
+                let said = match (accepts, located.range_changed) {
                     (false, _) => Text::SourceLocated,
                     (true, false) => Text::SourceReplaced,
                     (true, true) => Text::SourceReplacedRange,
-                }));
-                self.reload_list(cx);
-                if let Ok(saved) = self.bardo.read(cx).source_video_form(id) {
-                    if untouched {
-                        self.fill(saved, window, cx);
-                    } else {
-                        // What was being typed stays, over the new file.
-                        self.pristine = saved;
-                        self.form.set_file(file);
-                        self.show_form(window, cx);
-                    }
-                }
-                // The player has the file it was opened with.
-                self.close_player(window, cx);
-                self.show_tabs(window, cx);
+                };
+                self.file_given(file, said, window, cx);
             }
             Err(SourceVideoError::AnotherFile) => self.another = Some(file),
             Err(error) => self.fail(error),
@@ -763,8 +784,37 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// The open source has `file` now: its form and its tabs show it.
+    fn file_given(
+        &mut self,
+        file: SourceFile,
+        said: Text,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let untouched = !self.changed(cx);
+        self.error = None;
+        self.notice = Some(Notice::Done(said));
+        self.reload_list(cx);
+        if let Some(id) = self.form.id()
+            && let Ok(saved) = self.bardo.read(cx).source_video_form(id)
+        {
+            if untouched {
+                self.fill(saved, window, cx);
+            } else {
+                // What was being typed stays, over the new file.
+                self.pristine = saved;
+                self.form.set_file(file);
+                self.show_form(window, cx);
+            }
+        }
+        // The player has the file it was opened with.
+        self.close_player(window, cx);
+        self.show_tabs(window, cx);
+    }
+
     /// Files dropped on the screen: one starts a new source, or is the
-    /// file of the one being added.
+    /// file of the one being added, or of one that has only its link.
     fn dropped(&mut self, paths: &ExternalPaths, window: &mut Window, cx: &mut Context<Self>) {
         if self.no_place {
             return;
@@ -775,7 +825,11 @@ impl HighlightsScreen {
             return;
         };
         let path = path.clone();
-        if self.form.id().is_some() {
+        if self.awaits_file() {
+            // What comes of it shows there.
+            self.pick_tab(SourceTab::Details, window, cx);
+            self.matching.forget_asker();
+        } else if self.form.id().is_some() {
             self.start_new(window, cx);
         }
         self.read(path, window, cx);
@@ -824,6 +878,10 @@ impl HighlightsScreen {
                 } else {
                     Text::SourceSaved
                 }));
+            }
+            Err(SourceVideoError::AnotherVideo) => {
+                self.notice = None;
+                self.other_link = true;
             }
             Err(error) => {
                 tracing::info!("the source was not saved: {error}");
@@ -876,7 +934,7 @@ impl HighlightsScreen {
                 tile.selected = self.form.id() == Some(id);
                 tile.title_one_line = true;
                 tile.title = Some(row.title.clone().into());
-                tile.time = Some(bardo.clock(row.length.as_secs()).into());
+                tile.time = (!row.awaits_file).then(|| bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {
                     row.author.clone().into()
                 } else if row.credited {
@@ -893,11 +951,26 @@ impl HighlightsScreen {
                             .size_full()
                             .object_fit(ObjectFit::Cover)
                             .into_any_element()
+                    })
+                    .or_else(|| {
+                        // Bardo takes no picture of a video at a link.
+                        row.awaits_file.then(|| {
+                            h_flex()
+                                .size_full()
+                                .items_center()
+                                .justify_center()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(Icon::new(Lucide::Link))
+                                .into_any_element()
+                        })
                     });
                 let (tone, state) = if missing {
                     (Tone::Warning, tr(bardo, Text::SourceStateMissing))
                 } else {
                     match row.reading {
+                        _ if row.awaits_file => {
+                            (Tone::Neutral, tr(bardo, Text::SourceStateAwaiting))
+                        }
                         SourceReadingState::NotRead => {
                             (Tone::Neutral, tr(bardo, Text::SourceStateNotRead))
                         }
@@ -965,6 +1038,7 @@ impl HighlightsScreen {
     fn file_field(&self, cx: &mut Context<Self>) -> FormField {
         let bardo = self.bardo.read(cx);
         let missing = self.is_missing();
+        let awaited = self.form.awaited_video().is_some();
         let choose = match (self.form.file(), missing) {
             (None, _) => Text::SourceChoose,
             (Some(_), true) => Text::SourceLocate,
@@ -973,7 +1047,11 @@ impl HighlightsScreen {
         let button = kit::button(
             "choose-source-file",
             tr(bardo, choose),
-            kit::lead_if(self.form.file().is_none() || missing, kit::Lead::Decision),
+            // A link stands for it: there is no hurry.
+            kit::lead_if(
+                (self.form.file().is_none() && !awaited) || missing,
+                kit::Lead::Decision,
+            ),
         )
         .loading(self.reading)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.choose(window, cx)));
@@ -1036,12 +1114,12 @@ impl HighlightsScreen {
         .wide()
         .anchor(TourAnchor::Control(Control::SourceFile));
         if self.form.file().is_none() {
-            field = field.hint(guide::hint(
-                bardo,
-                tr(bardo, Text::SourceFileHint),
-                guide::refs::HIGHLIGHTS_FILE,
-                true,
-            ));
+            let (text, section) = if awaited {
+                (Text::SourceFileAwaited, guide::refs::HIGHLIGHTS_FROM_LINK)
+            } else {
+                (Text::SourceFileHint, guide::refs::HIGHLIGHTS_FILE)
+            };
+            field = field.hint(guide::hint(bardo, tr(bardo, text), section, true));
         }
         field
     }
@@ -1171,6 +1249,40 @@ impl HighlightsScreen {
         Some(self.question(cx.theme().warning, title, text, answers, cx))
     }
 
+    /// Before a link to another video takes the highlights of the old one.
+    fn ask_other_link(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.other_link {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let title = bardo.text(Text::SourceOtherLinkTitle).into_owned();
+        let text = bardo.text(Text::SourceOtherLinkAsk).into_owned();
+        let answers = [
+            kit::button(
+                "use-another-link",
+                tr(bardo, Text::SourceOtherLinkUse),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.other_link = false;
+                this.form.accept_another_video();
+                this.save(window, cx);
+            }))
+            .into_any_element(),
+            kit::button(
+                "keep-source-link",
+                tr(bardo, Text::SourceCancel),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.other_link = false;
+                cx.notify();
+            }))
+            .into_any_element(),
+        ];
+        Some(self.question(cx.theme().warning, title, text, answers, cx))
+    }
+
     fn ask_remove(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.confirm_remove {
             return None;
@@ -1237,6 +1349,7 @@ impl HighlightsScreen {
         let asks: Vec<AnyElement> = self
             .ask_another(cx)
             .into_iter()
+            .chain(self.ask_other_link(cx))
             .chain(self.ask_remove(cx))
             .collect();
         let file = self.file_field(cx);
@@ -1298,22 +1411,37 @@ impl HighlightsScreen {
             .field(title)
             .field(address.wide())
             .anchor(TourAnchor::Control(Control::SourceCredit));
-        let range = FormGroup::new(tr(bardo, Text::SourceRangeGroup))
+        // Of a video at a link a part is watched, not read, and nobody
+        // knows how long it is.
+        let awaited = self.form.awaited_video().is_some();
+        let [part, from, until, hint] = if awaited {
+            [
+                Text::SourceRangeLink,
+                Text::SourceRangeLinkStart,
+                Text::SourceRangeLinkEnd,
+                Text::SourceRangeLinkHint,
+            ]
+        } else {
+            [
+                Text::SourceRangeGroup,
+                Text::SourceRangeStart,
+                Text::SourceRangeEnd,
+                Text::SourceRangeHint,
+            ]
+        };
+        let range = FormGroup::new(tr(bardo, part))
             .field(
-                FormField::new(
-                    tr(bardo, Text::SourceRangeStart),
-                    kit::input(&self.range_start),
-                )
-                .error(self.error_in(SourceField::Range, bardo))
-                .hint(guide::hint(
-                    bardo,
-                    tr(bardo, Text::SourceRangeHint),
-                    guide::refs::HIGHLIGHTS_RANGE,
-                    on_range,
-                )),
+                FormField::new(tr(bardo, from), kit::input(&self.range_start))
+                    .error(self.error_in(SourceField::Range, bardo))
+                    .hint(guide::hint(
+                        bardo,
+                        tr(bardo, hint),
+                        guide::refs::HIGHLIGHTS_RANGE,
+                        on_range,
+                    )),
             )
             .field(FormField::new(
-                tr(bardo, Text::SourceRangeEnd),
+                tr(bardo, until),
                 kit::input(&self.range_end),
             ));
         let notice = self.notice.as_ref().map(|notice| {
@@ -1327,7 +1455,10 @@ impl HighlightsScreen {
         let save = kit::button(
             "save-source",
             tr(bardo, action),
-            kit::lead_if(changed && self.form.file().is_some(), kit::Lead::Decision),
+            kit::lead_if(
+                changed && (self.form.file().is_some() || awaited),
+                kit::Lead::Decision,
+            ),
         )
         .disabled(self.reading)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
@@ -1361,9 +1492,13 @@ impl Render for HighlightsScreen {
         let mut inspector = match tab {
             SourceTab::Highlights => self.highlights_inspector(window, cx),
             SourceTab::Transcript => self.transcript_inspector(window, cx),
-            SourceTab::Details => match self.form(window, cx) {
-                Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
-                None => Inspector::new(Vec::new()),
+            // A file being lined up takes the form's place.
+            SourceTab::Details => match self.match_inspector(window, cx) {
+                Some(inspector) => inspector,
+                None => match self.form(window, cx) {
+                    Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
+                    None => Inspector::new(Vec::new()),
+                },
             },
         };
         inspector.title = tabs;

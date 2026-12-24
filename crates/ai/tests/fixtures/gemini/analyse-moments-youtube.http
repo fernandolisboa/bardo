@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"moments\": [{\"start_second\": 95, \"end_second\": 131, \"title\": \"The tower comes down in one piece\", \"opening_line\": \"It should not fall like this\", \"reason\": \"The whole chimney tilts, holds for a second and drops beside the road.\", \"kind\": \"action\"}, {\"start_second\": 840, \"end_second\": 846, \"title\": \"A short one\", \"opening_line\": \"\", \"reason\": \"Too short to be used.\", \"kind\": \"action\"}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 349898,
+    "candidatesTokenCount": 196,
+    "totalTokenCount": 352304,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 698
+      },
+      {
+        "modality": "VIDEO",
+        "tokenCount": 234000
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 115200
+      }
+    ],
+    "thoughtsTokenCount": 2210
+  },
+  "modelVersion": "gemini-helium",
+  "responseId": "m2"
+}

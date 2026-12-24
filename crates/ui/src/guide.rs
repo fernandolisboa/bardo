@@ -280,6 +280,9 @@ pub mod refs {
     pub const HIGHLIGHTS_READING: GuideRef = at("highlights", "reading");
     pub const HIGHLIGHTS_SPEAKERS: GuideRef = at("highlights", "speakers");
     pub const HIGHLIGHTS_FIND: GuideRef = at("highlights", "find");
+    pub const HIGHLIGHTS_SEEN: GuideRef = at("highlights", "seen");
+    pub const HIGHLIGHTS_FROM_LINK: GuideRef = at("highlights", "from-link");
+    pub const HIGHLIGHTS_MATCH: GuideRef = at("highlights", "match");
     pub const HIGHLIGHTS_REVIEW: GuideRef = at("highlights", "review");
     pub const HIGHLIGHTS_MARK: GuideRef = at("highlights", "mark");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
@@ -410,7 +413,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 225] = [
+    pub const ALL: [GuideRef; 228] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -421,6 +424,9 @@ pub mod refs {
         HIGHLIGHTS_READING,
         HIGHLIGHTS_SPEAKERS,
         HIGHLIGHTS_FIND,
+        HIGHLIGHTS_SEEN,
+        HIGHLIGHTS_FROM_LINK,
+        HIGHLIGHTS_MATCH,
         HIGHLIGHTS_REVIEW,
         HIGHLIGHTS_MARK,
         RESEARCH_SEEDS,

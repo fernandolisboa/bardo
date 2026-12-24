@@ -168,6 +168,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   guide says what YouTube, Instagram and TikTok ask of reused videos, and
   why this is the option that answers them. The privacy policy (version
   30) says what is sent.
+- **Highlights in what is seen, and from a YouTube link** (#716): besides
+  what is said, Bardo can look for highlights in the picture, such as a
+  goal, a fall or a reaction. Google's Gemini watches a small copy of the
+  video, which is removed afterwards, and its moments join the other
+  suggestions with a score. Nothing has to be read first, so a video
+  where nobody speaks, or with no sound, now works too. Paste the link of
+  a public YouTube video and the suggestions come before you have the
+  file: Bardo downloads nothing, and making a video asks for the file and
+  plays one moment in it, so that you can set how far its times are from
+  the link's. The privacy policy (version 32) says what is sent.
 
 ### Captions
 

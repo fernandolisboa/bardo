@@ -8281,7 +8281,7 @@ rights = "You answer for the right to use this video."
 file = "Video file"
 choose = "Choose the file…"
 choose_another = "Choose another…"
-file_hint = "A video file on your computer, with sound, 1 minute long or more. It is not copied or changed."
+file_hint = "A video file on your computer, 1 minute long or more. It is not copied or changed. With a YouTube link, the file can come later."
 file_facts = "{length} · {width} × {height} · {size}"
 file_reading = "Reading the file…"
 file_missing = "File not found"
@@ -8302,7 +8302,7 @@ range_end = "Read until"
 range_hint = "As h:mm:ss. Leave both empty for the whole video. At most 4 hours are read."
 link = "Link to the original (optional)"
 link_placeholder = "https://"
-link_hint = "It fills in the credit, nothing else. Bardo asks YouTube, TikTok, X or Vimeo who made the video and never downloads it."
+link_hint = "It fills in the credit: Bardo asks YouTube, TikTok, X or Vimeo who made the video and never downloads it. From a public YouTube video, highlights can be found before you have the file."
 link_asking = "Asking {network} who made it…"
 link_answered = "Credit filled in from {network}."
 link_partly = "{network} did not give every field. Type what is missing."
@@ -8329,6 +8329,26 @@ cancel = "Cancel"
 add_credit = "No credit yet"
 one_at_a_time = "Drop one video at a time."
 dialog = "Choose a video"
+file_awaited = "No file yet. Highlights can be found at the link, and making one into a video asks for the file."
+file_given = "File added."
+range_link = "Part to watch"
+range_link_start = "Watch from"
+range_link_end = "Watch until"
+range_link_hint = "As h:mm:ss. Leave both empty for the first hour. At most 4 hours are watched."
+watch_link = "Watch on YouTube"
+other_link_title = "This link is to another video"
+other_link_ask = "The highlights found at the old link leave with it."
+other_link_use = "Use this link"
+
+[source_video.match]
+title = "Line the file up with the link"
+text = "The highlights are timed on the video at the link, and your file may start earlier or later. Play this moment in the file. If it does not start there, move it until it does: every highlight moves with it."
+moment = "At {at} in the video at the link"
+starts = "In your file it starts at"
+not_in_file = "The file does not hold this moment as it is set. Check that it is the same video, or set where the moment starts."
+left_out_one = "{count} of {total} highlights is outside this file and will be removed."
+left_out_many = "{count} of {total} highlights are outside this file and will be removed."
+done = "File added. The highlights are timed on it now."
 
 [source_video.origin]
 link = "From the link"
@@ -8339,16 +8359,16 @@ typed = "Typed"
 [source_video.state]
 not_read = "Not read"
 missing = "No file"
+awaiting = "Only the link"
 
 [source_video.error]
 not_found = "This source is no longer there."
 no_project = "Open a project, or No project, first."
-no_file = "Choose the video file."
+no_file = "Choose the video file, or paste a YouTube link."
 unreadable = "The file could not be opened."
 not_a_video = "This file is not a video Bardo can read."
 no_media_tools = "The media tools are missing from this copy of Bardo."
 no_picture = "This file has sound and no picture."
-no_sound = "This video has no sound, and highlights are found in what is said."
 too_short = "The video is shorter than 1 minute."
 range_needed = "The video is longer than 4 hours. Choose a part of at most 4 hours."
 range_backwards = "The part ends before it starts."
@@ -8360,6 +8380,11 @@ link = "This is not a web address. Fix it or clear it."
 channel = "This channel is no longer in the project."
 another_file = "This is another file."
 not_saved = "Could not save the source. Try again."
+needs_file = "This source has only its link so far. Choose its video file first."
+has_file = "This source already has its file."
+match_busy = "Highlights are being looked for at the link. Wait for the search to end, or stop it, then add the file."
+match_time = "Write the time as m:ss or h:mm:ss, such as 12:30."
+match_outside = "The file ends before that."
 
 [reading]
 tab_details = "Details"
@@ -8407,6 +8432,7 @@ music = "music"
 cheering = "cheering"
 cough = "coughing"
 sigh = "sighs"
+needs_file = "The transcript is made from the video file, and this source has only its link so far. What is seen in the video can be searched without it."
 
 [reading.state]
 reading = "Reading {percent}"
@@ -8441,7 +8467,7 @@ length_from = "Shortest"
 length_to = "Longest"
 length_hint = "As m:ss, from 0:10 to 10:00."
 looking = "What to look for (optional)"
-looking_placeholder = "Such as stories about money, or funny moments"
+looking_placeholder = "Such as goals, or stories about money"
 sends = "Sends what is said, as text, to {text_provider}. Sound and picture stay on this computer."
 scores = "{provider} then scores each one."
 no_scores = "With no {provider} key they come without a score, in the order of the video."
@@ -8496,6 +8522,16 @@ make_without = "Make without captions"
 open_video = "Open the video"
 is_video = "Video made"
 made_hint = "This highlight is a video now. What it says and how it is cut are changed there."
+sends_picture = "Sends a small copy of the video, with its sound, to Google. It is removed from there when the search ends."
+sends_link = "Sends the YouTube address to Google, and its model watches the video there. The video has to be public. Bardo itself downloads nothing."
+watches = "Watches from {from} to {to}."
+find_in = "Look in"
+find_in_hint = "What is seen finds moments with little or no talk, such as a goal, a fall or a reaction. It needs no transcript."
+make_needs_file = "Videos are cut from the file, and this source has only its link so far. Choose the file, and Bardo shows a moment in it for you to check the times."
+
+[highlight.found_in]
+speech = "What is said"
+picture = "What is seen"
 
 [highlight.post]
 button = "Schedule…"
@@ -8996,9 +9032,9 @@ finding = "Finding highlights…"
 
 [highlight.error]
 not_found = "This highlight is no longer there."
-not_read = "Highlights are found in what is said. Read the video first."
-partly_read = "Part of the video is not read yet. Read what is missing, or choose a shorter part."
-nothing_said = "Nobody speaks in this part of the video, so there is nothing to find. You can still mark a highlight with the player."
+not_read = "To find highlights in what is said, read the video first. What is seen can be searched without reading."
+partly_read = "Part of the video is not read yet. Read what is missing, choose a shorter part, or look in what is seen."
+nothing_said = "Nobody speaks in this part of the video. Look for highlights in what is seen, or mark one with the player."
 missing_key = "Save a {text_provider} key in Settings › API keys to find highlights. Marking one by hand needs no key."
 busy = "Highlights are already being looked for in this video."
 stretch = "A highlight takes from 10 seconds to 10 minutes."
@@ -9016,6 +9052,7 @@ no_channel = "Choose the source's channel first: its highlights become videos of
 file_away = "The source's video file is not where it was. Find it in the source, then try again."
 other_file = "The source has another file now, so this highlight cannot be cut from it."
 ends_before = "The video file ends before this highlight does."
+missing_gemini = "Save a Gemini key in Settings › API keys to look for highlights in what is seen."
 
 [highlight.kind]
 story = "Story"
@@ -9025,6 +9062,8 @@ funny = "Funny"
 emotional = "Emotional"
 argument = "Argument"
 explanation = "Explanation"
+action = "Action"
+reaction = "Reaction"
 
 [highlight.part]
 title = "Narrated opening and closing"
@@ -9139,7 +9178,7 @@ body = "Long videos to take highlights from: a podcast, a talk, a stream. Each r
 
 [tour.highlights.file]
 title = "The file"
-body = "Choose a video file on your computer. Bardo reads what it holds in a moment and copies nothing. If the file moves, this source says so and Locate… finds it again. The times limit what is read of a long video."
+body = "Choose a video file on your computer. Bardo reads what it holds in a moment and copies nothing. If the file moves, this source says so and Locate… finds it again. With a public YouTube link, the file can come later. The times limit what is read of a long video."
 
 [tour.highlights.credit]
 title = "The credit"
@@ -9151,7 +9190,7 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 
 [tour.highlights.find]
 title = "Find highlights"
-body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. You can also mark one yourself with the player's buttons, for free. Make video turns one you kept into a video of its own."
+body = "Bardo suggests the best moments here: in what is said, once the video is read, or in what is seen, with no reading. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. You can also mark one yourself with the player's buttons, for free. Make video turns one you kept into a video of its own."
 
 [tour.highlights.batch]
 title = "Make them all at once"

@@ -145,6 +145,16 @@ pub struct ReadStretches {
 }
 
 impl ReadStretches {
+    /// What is read of a file with no sound: there is nothing in it left
+    /// to hear.
+    pub fn of_silence(mut self) -> Self {
+        self.words = vec![SourceRange {
+            start: Duration::ZERO,
+            end: Duration::MAX,
+        }];
+        self
+    }
+
     /// What of `range` is still to be heard.
     pub fn missing_words(&self, range: SourceRange) -> Vec<SourceRange> {
         uncovered(range, &self.words)

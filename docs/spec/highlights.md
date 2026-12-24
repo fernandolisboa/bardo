@@ -50,9 +50,9 @@ In Portuguese *corte* also names the point where the editor cuts. The two never 
 
 ## A source video
 
-- **Adding one.** The form takes a **file** (required to make anything), an optional **link** to the original, and the **channel** its videos are for (none under *No project*). One line says that the user answers for the right to use the video. There is no checkbox.
+- **Adding one.** The form takes a **file** (required to make anything; a public YouTube link stands for it until then, see *Moments seen, not said*), an optional **link** to the original, and the **channel** its videos are for (none under *No project*). One line says that the user answers for the right to use the video. There is no checkbox.
 - **The file stays where it is.** Sources are large; Bardo records the path, the size and a fingerprint (made from the size and samples of the file, so a 20 GB file is known in a moment), and copies nothing. A file that moved shows *No file* in the list, and *File not found* with **Locate…** where it is opened, which accepts a file of the same fingerprint, or another file after saying that what was read leaves with the old one. Highlights already made have their own piece and never need the source again.
-- **What is accepted.** Whatever the bundled ffmpeg reads, with picture and sound, from 1 minute to 4 hours. A picture without sound is accepted once *Moments seen* lands. A longer video is read in part: the user picks a range of at most 4 hours.
+- **What is accepted.** Whatever the bundled ffmpeg reads, with picture and sound, from 1 minute to 4 hours. A picture without sound is accepted (#716): it has nothing to read, and its highlights are found in the picture. A longer video is read in part: the user picks a range of at most 4 hours.
 - **The channel** is picked from the open project's; a project with one channel starts with it. A channel moved to another project since reads as none.
 - **Dropping** one file on the place starts a new source with it; several at once are refused with a line that says so. The same file may be added twice: two sources of it may differ in range, credit and channel.
 - **Range.** The user may limit the reading to a range (skip an intro, read only the second hour), which lowers the cost.
@@ -313,6 +313,16 @@ Later, for what words do not show (a play in a match, a reaction, a game): the v
 
 - **From a file**: the small analysis copy, uploaded, read and removed, as for learned styles.
 - **From a YouTube link**: Gemini reads the public video from its address, so highlights can be suggested **before the file is there**. They are kept as suggestions only. Making them asks for the file, and the first one is shown against it so the user can see that the times match, or set by how much they differ.
+
+As built (#716):
+
+- **Two kinds of search, one tab.** *Look in* picks *what is said* or *what is seen*. Both are the same job kind, one at a time per source. Each highlight remembers which kind found it: a search replaces only the untouched suggestions of its own kind, and takes those of the other for chosen already, so it does not propose them again. With no words to go by (a link alone, a source where nobody speaks) the picture is what is picked at first.
+- **Who watches.** Always Google's Gemini, whatever is picked under *Video analysis* for learned styles: the OpenAI route looks at a few stills on a small allowance, which cannot go through an hour, and it cannot read an address. The rules it is given are Bardo's own, not a template. Two kinds of moment are added, *action* and *reaction*.
+- **In parts.** An hour each, with three minutes shared, one paid request a part, kept as soon as it is answered. Of a file each part is a copy of its own (360 lines, two frames a second, with sound), listed for removal before it is watched and removed right after. The estimate counts a request at its most.
+- **Checks.** Times are seconds of the part, inside it, in order and of the length asked; an end inside a word that was read moves out of it. A moment that fails is dropped. The decision engine scores what is left from the title, the reason and any words read there.
+- **A link alone.** Only YouTube, and only as an address rebuilt from the video's id. How long the video is nobody says, and asking YouTube's API would take another key: an empty range is the first hour, and one typed is at most 4 hours. A later part that Google refuses, unbilled, after an earlier one was answered means that the video ended: what was found stands. A first part refused fails the search with Google's words. A link changed to another video asks before the highlights found at the old one leave.
+- **The file comes.** *Make video* and *Make N highlights* ask for it. The highlight that asked, or else the first not discarded, plays in the file from where the link has it; the user moves it by half a second or 5 seconds, or types where it starts. Every highlight moves by that difference in one step with the file. Those that would not be whole in the file are counted before and leave. With nothing found yet the file is simply taken. While a search is on its way the file waits.
+- **No sound.** Such a source reads as heard with nothing said; its piece gets a silent voice, so the editor and the render need nothing new.
 
 ## What the networks say
 

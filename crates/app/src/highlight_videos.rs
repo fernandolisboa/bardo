@@ -367,6 +367,9 @@ impl Bardo {
         if highlight.state != HighlightState::Kept {
             return Err(HighlightError::NotKept);
         }
+        if source.file.is_awaited() {
+            return Err(HighlightError::NoFileYet);
+        }
         Ok((highlight, source))
     }
 
@@ -395,9 +398,7 @@ impl Bardo {
         stretch: SourceRange,
         provider: TranscriptionProvider,
     ) -> Result<(Duration, Vec<PlannedCall>), RepositoryError> {
-        let missing = self
-            .read_so_far(&source.file.fingerprint)?
-            .missing_words(stretch);
+        let missing = self.read_so_far(source)?.missing_words(stretch);
         Ok((
             missing.iter().map(SourceRange::length).sum(),
             hearing_calls(&missing, provider),

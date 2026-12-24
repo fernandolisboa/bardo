@@ -15,9 +15,9 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, LookupError, ProjectId,
-    RepositoryError, SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange, SourceRefusal,
-    SourceVideo, SourceVideoId,
+    ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, FINDING_WINDOW, LookupError,
+    ProjectId, RepositoryError, SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange,
+    SourceRefusal, SourceVideo, SourceVideoId, YouTubeVideo, check_link_range,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
@@ -58,6 +58,16 @@ pub enum SourceVideoError {
     /// *Locate…* found a file that is not the one the source had.
     #[error("another file")]
     AnotherFile,
+    /// The link of a source with no file yet leads to another video now,
+    /// and highlights were found at the old one.
+    #[error("another video")]
+    AnotherVideo,
+    /// The source was given its file meanwhile.
+    #[error("the source has a file already")]
+    HasFile,
+    /// Highlights are being looked for in the video at its link.
+    #[error("highlights are being looked for")]
+    BeingSearched,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -82,7 +92,6 @@ impl SourceVideoError {
             Self::NoMediaTools => Text::SourceNoMediaTools,
             Self::Refused(refusal) => match refusal {
                 SourceRefusal::NoPicture => Text::SourceNoPicture,
-                SourceRefusal::NoSound => Text::SourceNoSound,
                 SourceRefusal::TooShort => Text::SourceTooShort,
                 SourceRefusal::RangeNeeded => Text::SourceRangeNeeded,
                 SourceRefusal::RangeBackwards => Text::SourceRangeBackwards,
@@ -94,6 +103,9 @@ impl SourceVideoError {
             Self::Link => Text::SourceLinkUnreadable,
             Self::ChannelNotFound => Text::SourceChannelNotFound,
             Self::AnotherFile => Text::SourceAnotherFile,
+            Self::AnotherVideo => Text::SourceOtherLinkTitle,
+            Self::HasFile => Text::SourceHasFile,
+            Self::BeingSearched => Text::SourceMatchBusy,
             Self::Repository(_) => Text::SourceNotSaved,
         }
     }
@@ -106,9 +118,9 @@ impl SourceVideoError {
             | Self::Unreadable(_)
             | Self::NotAVideo(_)
             | Self::NoMediaTools
-            | Self::Refused(
-                SourceRefusal::NoPicture | SourceRefusal::NoSound | SourceRefusal::TooShort,
-            ) => Some(SourceField::File),
+            | Self::Refused(SourceRefusal::NoPicture | SourceRefusal::TooShort) => {
+                Some(SourceField::File)
+            }
             Self::Refused(_) | Self::RangeTimes => Some(SourceField::Range),
             Self::Link => Some(SourceField::Link),
             Self::ChannelNotFound => Some(SourceField::Channel),
@@ -180,16 +192,20 @@ impl SourceWorker {
         if info.duration.is_zero() {
             return Err(SourceVideoError::NotAVideo("no moving picture".into()));
         }
-        let audio = info.audio.ok_or(SourceRefusal::NoSound)?;
+        // With no sound its moments are found by the picture (#716).
+        let (audio_codec, sample_rate, audio_channels) = info
+            .audio
+            .map(|audio| (audio.codec, audio.sample_rate, audio.channels))
+            .unwrap_or_default();
         let facts = SourceFacts {
             length: info.duration,
             width: video.width,
             height: video.height,
             frame_rate: video.frame_rate,
             video_codec: video.codec,
-            audio_codec: audio.codec,
-            sample_rate: audio.sample_rate,
-            audio_channels: audio.channels,
+            audio_codec,
+            sample_rate,
+            audio_channels,
         };
         facts.check()?;
         let known = bardo_media::fingerprint(path).map_err(unreadable)?;
@@ -237,6 +253,9 @@ pub struct SourceVideoRow {
     /// Whether the credit says anything at all.
     pub credited: bool,
     pub length: Duration,
+    /// It only has a link so far: its length is not known, and making a
+    /// highlight asks for the file.
+    pub awaits_file: bool,
     /// Where the file was last known to be.
     pub path: Option<PathBuf>,
     /// How far its range is read (#706).
@@ -272,6 +291,8 @@ pub struct SourceVideoForm {
     link_text: String,
     link: Option<SourceLink>,
     credit: SourceCredit,
+    /// The user was told that the highlights found at the old link leave.
+    another_video: bool,
 }
 
 impl SourceVideoForm {
@@ -279,7 +300,7 @@ impl SourceVideoForm {
         let (range_start, range_end) = range_text(source.range);
         Self {
             id: Some(source.id),
-            file: Some(source.file),
+            file: Some(source.file).filter(|file| !file.is_awaited()),
             channel: source.channel,
             range_start,
             range_end,
@@ -290,7 +311,14 @@ impl SourceVideoForm {
                 .unwrap_or_default(),
             link: source.link,
             credit: source.credit,
+            another_video: false,
         }
+    }
+
+    /// Saves it although its link leads to another video now: the
+    /// highlights found at the old one leave.
+    pub fn accept_another_video(&mut self) {
+        self.another_video = true;
     }
 
     /// The source it changes; `None` for a new one.
@@ -369,10 +397,23 @@ impl SourceVideoForm {
         self.credit.type_in(field, text);
     }
 
-    /// The range to read; `None` for the whole video.
-    fn range(&self, facts: &SourceFacts) -> Result<Option<SourceRange>, SourceVideoError> {
-        let range = parse_range(&self.range_start, &self.range_end, facts)?;
-        facts.check_range(range)?;
+    /// The YouTube video that can stand for the file: its link's, while no
+    /// file is chosen.
+    pub fn awaited_video(&self) -> Option<YouTubeVideo> {
+        if self.file.is_some() {
+            return None;
+        }
+        YouTubeVideo::parse(self.link.as_ref()?.address())
+    }
+
+    /// The range to read of `file`; `None` for the whole video, or for the
+    /// first hour of one at a link.
+    fn range(&self, file: &SourceFile) -> Result<Option<SourceRange>, SourceVideoError> {
+        if file.is_awaited() {
+            return parse_link_range(&self.range_start, &self.range_end);
+        }
+        let range = parse_range(&self.range_start, &self.range_end, &file.facts)?;
+        file.facts.check_range(range)?;
         Ok(range)
     }
 }
@@ -427,6 +468,24 @@ fn parse_range(
     Ok(until(end))
 }
 
+/// The part of a video at a link typed in the form's two fields. Its length
+/// is not known: an empty end is an hour after the start.
+fn parse_link_range(start: &str, end: &str) -> Result<Option<SourceRange>, SourceVideoError> {
+    if start.trim().is_empty() && end.trim().is_empty() {
+        return Ok(None);
+    }
+    let time = |text: &str| excerpt_start(text).ok_or(SourceVideoError::RangeTimes);
+    let start = time(start)?;
+    let end = if end.trim().is_empty() {
+        start + FINDING_WINDOW
+    } else {
+        time(end)?
+    };
+    let range = SourceRange { start, end };
+    check_link_range(range)?;
+    Ok(Some(range))
+}
+
 /// What *Locate…* did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Located {
@@ -474,6 +533,7 @@ impl Bardo {
                 author: source.credit.text(CreditField::Author).to_owned(),
                 credited: !source.credit.is_empty(),
                 length: source.file.facts.length,
+                awaits_file: source.file.is_awaited(),
                 path: source.file.path,
                 reading,
                 finding: searched.contains(&source.id.to_string()),
@@ -524,16 +584,23 @@ impl Bardo {
 
     /// Saves what the form holds: a new source in the open project or
     /// *No project*, or the one it changes. Asks no network anything, and
-    /// never touches the file.
+    /// never touches the file. A YouTube link stands for the file while
+    /// there is none. A source that had only its link takes the form's file
+    /// as one that starts where the link does: with highlights to move,
+    /// hold it against the link first ([`Bardo::match_source_file`]).
     pub fn save_source_video(
         &mut self,
         form: &SourceVideoForm,
     ) -> Result<SourceVideoId, SourceVideoError> {
-        let file = form.file.clone().ok_or(SourceVideoError::NoFile)?;
         if form.link_unreadable() {
             return Err(SourceVideoError::Link);
         }
-        let range = form.range(&file.facts)?;
+        let file = form
+            .file
+            .clone()
+            .or_else(|| Some(SourceFile::awaited(&form.awaited_video()?)))
+            .ok_or(SourceVideoError::NoFile)?;
+        let range = form.range(&file)?;
         let now = SystemTime::now();
         let mut source = match form.id {
             Some(id) => self.own_source(id)?,
@@ -557,6 +624,18 @@ impl Bardo {
                 .is_some_and(|channel| Some(channel.project) == source.owner_project)
         {
             return Err(SourceVideoError::ChannelNotFound);
+        }
+        if source.file.is_awaited()
+            && file.is_awaited()
+            && file.fingerprint != source.file.fingerprint
+            && !form.another_video
+            && !self.highlights.highlights(source.id)?.is_empty()
+        {
+            return Err(SourceVideoError::AnotherVideo);
+        }
+        if source.file.is_awaited() && !file.is_awaited() {
+            self.give_file(source.id, file.clone(), 0)?;
+            source = self.own_source(source.id)?;
         }
         let before = std::mem::replace(&mut source.file, file).fingerprint;
         source.channel = form.channel;
@@ -610,6 +689,12 @@ impl Bardo {
         accepts: bool,
     ) -> Result<Located, SourceVideoError> {
         let mut source = self.own_source(id)?;
+        if source.file.is_awaited() {
+            self.give_file(id, file, 0)?;
+            return Ok(Located {
+                range_changed: false,
+            });
+        }
         let before = source.file.fingerprint.clone();
         let range_changed = if file.fingerprint == source.file.fingerprint {
             source.file.path = file.path;

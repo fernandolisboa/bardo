@@ -8280,7 +8280,7 @@ rights = "Você responde pelo direito de usar este vídeo."
 file = "Arquivo de vídeo"
 choose = "Escolher o arquivo…"
 choose_another = "Escolher outro…"
-file_hint = "Um arquivo de vídeo no seu computador, com som e pelo menos 1 minuto. Ele não é copiado nem alterado."
+file_hint = "Um arquivo de vídeo no seu computador, com pelo menos 1 minuto. Ele não é copiado nem alterado. Com um link do YouTube, o arquivo pode vir depois."
 file_facts = "{length} · {width} × {height} · {size}"
 file_reading = "Lendo o arquivo…"
 file_missing = "Arquivo não encontrado"
@@ -8301,7 +8301,7 @@ range_end = "Ler até"
 range_hint = "No formato h:mm:ss. Deixe os dois vazios para o vídeo inteiro. São lidas no máximo 4 horas."
 link = "Link do original (opcional)"
 link_placeholder = "https://"
-link_hint = "Ele só preenche os créditos. O Bardo pergunta ao YouTube, TikTok, X ou Vimeo quem fez o vídeo e nunca o baixa."
+link_hint = "Ele preenche os créditos: o Bardo pergunta ao YouTube, TikTok, X ou Vimeo quem fez o vídeo e nunca o baixa. De um vídeo público do YouTube, dá para encontrar cortes antes de ter o arquivo."
 link_asking = "Perguntando ao {network} quem fez o vídeo…"
 link_answered = "Créditos preenchidos com o que o {network} informou."
 link_partly = "O {network} não informou todos os campos. Digite o que falta."
@@ -8328,6 +8328,26 @@ cancel = "Cancelar"
 add_credit = "Sem créditos ainda"
 one_at_a_time = "Solte um vídeo por vez."
 dialog = "Escolha um vídeo"
+file_awaited = "Ainda sem arquivo. Os cortes podem ser encontrados pelo link, e transformar um em vídeo pede o arquivo."
+file_given = "Arquivo adicionado."
+range_link = "Trecho a ver"
+range_link_start = "Ver a partir de"
+range_link_end = "Ver até"
+range_link_hint = "No formato h:mm:ss. Deixe os dois vazios para a primeira hora. São vistas no máximo 4 horas."
+watch_link = "Ver no YouTube"
+other_link_title = "Este link é de outro vídeo"
+other_link_ask = "Os cortes encontrados pelo link antigo saem junto com ele."
+other_link_use = "Usar este link"
+
+[source_video.match]
+title = "Alinhar o arquivo com o link"
+text = "Os cortes têm os tempos do vídeo do link, e o seu arquivo pode começar antes ou depois. Reproduza este momento no arquivo. Se ele não começar ali, mova até começar: todos os cortes andam junto."
+moment = "Aos {at} no vídeo do link"
+starts = "No seu arquivo ele começa em"
+not_in_file = "O arquivo não tem este momento como está definido. Confira se é o mesmo vídeo ou defina onde o momento começa."
+left_out_one = "{count} de {total} cortes está fora deste arquivo e será removido."
+left_out_many = "{count} de {total} cortes estão fora deste arquivo e serão removidos."
+done = "Arquivo adicionado. Os cortes agora têm os tempos dele."
 
 [source_video.origin]
 link = "Do link"
@@ -8338,16 +8358,16 @@ typed = "Digitado"
 [source_video.state]
 not_read = "Não lido"
 missing = "Sem arquivo"
+awaiting = "Só o link"
 
 [source_video.error]
 not_found = "Este vídeo de origem não existe mais."
 no_project = "Abra antes um projeto, ou Sem projeto."
-no_file = "Escolha o arquivo do vídeo."
+no_file = "Escolha o arquivo do vídeo ou cole um link do YouTube."
 unreadable = "Não foi possível abrir o arquivo."
 not_a_video = "Este arquivo não é um vídeo que o Bardo consiga ler."
 no_media_tools = "As ferramentas de mídia faltam nesta cópia do Bardo."
 no_picture = "Este arquivo tem som e não tem imagem."
-no_sound = "Este vídeo não tem som, e os cortes são encontrados no que é dito."
 too_short = "O vídeo tem menos de 1 minuto."
 range_needed = "O vídeo tem mais de 4 horas. Escolha um trecho de no máximo 4 horas."
 range_backwards = "O trecho termina antes de começar."
@@ -8359,6 +8379,11 @@ link = "Isto não é um endereço da web. Corrija ou apague."
 channel = "Este canal não está mais no projeto."
 another_file = "Este é outro arquivo."
 not_saved = "Não foi possível salvar o vídeo de origem. Tente de novo."
+needs_file = "Este vídeo de origem só tem o link por enquanto. Escolha antes o arquivo do vídeo."
+has_file = "Este vídeo de origem já tem o arquivo."
+match_busy = "Os cortes estão sendo procurados pelo link. Espere a busca terminar, ou pare a busca, e depois adicione o arquivo."
+match_time = "Escreva o tempo como m:ss ou h:mm:ss, por exemplo 12:30."
+match_outside = "O arquivo termina antes disso."
 
 [reading]
 tab_details = "Detalhes"
@@ -8406,6 +8431,7 @@ music = "música"
 cheering = "gritos de torcida"
 cough = "tosse"
 sigh = "suspiro"
+needs_file = "A transcrição é feita com o arquivo do vídeo, e este vídeo de origem só tem o link por enquanto. O que aparece no vídeo pode ser procurado sem ele."
 
 [reading.state]
 reading = "Lendo {percent}"
@@ -8440,7 +8466,7 @@ length_from = "Mais curto"
 length_to = "Mais longo"
 length_hint = "Como m:ss, de 0:10 a 10:00."
 looking = "O que procurar (opcional)"
-looking_placeholder = "Como histórias sobre dinheiro ou momentos engraçados"
+looking_placeholder = "Como gols ou histórias sobre dinheiro"
 sends = "Envia o que é dito, em texto, para {text_provider}. O som e a imagem ficam neste computador."
 scores = "Depois, {provider} dá uma nota a cada um."
 no_scores = "Sem uma chave da {provider}, eles vêm sem nota, na ordem do vídeo."
@@ -8495,6 +8521,16 @@ make_without = "Criar sem legendas"
 open_video = "Abrir o vídeo"
 is_video = "Vídeo criado"
 made_hint = "Este corte já é um vídeo. Agora o texto e o corte são alterados no vídeo."
+sends_picture = "Envia uma cópia pequena do vídeo, com o som, ao Google. Ela é removida de lá quando a busca termina."
+sends_link = "Envia o endereço do YouTube ao Google, e o modelo dele vê o vídeo por lá. O vídeo precisa ser público. O próprio Bardo não baixa nada."
+watches = "Vê de {from} a {to}."
+find_in = "Procurar"
+find_in_hint = "O que aparece encontra momentos com pouca ou nenhuma fala, como um gol, uma queda ou uma reação. Não precisa de transcrição."
+make_needs_file = "Os vídeos são cortados do arquivo, e este vídeo de origem só tem o link por enquanto. Escolha o arquivo, e o Bardo mostra um momento nele para você conferir os tempos."
+
+[highlight.found_in]
+speech = "No que é dito"
+picture = "No que aparece"
 
 [highlight.post]
 button = "Agendar…"
@@ -8995,9 +9031,9 @@ finding = "Encontrando cortes…"
 
 [highlight.error]
 not_found = "Este corte não existe mais."
-not_read = "Os cortes são encontrados no que é dito. Leia o vídeo primeiro."
-partly_read = "Uma parte do vídeo ainda não foi lida. Leia o que falta ou escolha uma parte menor."
-nothing_said = "Ninguém fala nesta parte do vídeo, então não há o que encontrar. Você ainda pode marcar um corte pelo player."
+not_read = "Para encontrar cortes no que é dito, leia o vídeo primeiro. O que aparece pode ser procurado sem leitura."
+partly_read = "Uma parte do vídeo ainda não foi lida. Leia o que falta, escolha uma parte menor ou procure no que aparece."
+nothing_said = "Ninguém fala nesta parte do vídeo. Procure cortes no que aparece ou marque um pelo player."
 missing_key = "Salve uma chave do {text_provider} em Configurações › Chaves de API para encontrar cortes. Marcar um à mão não precisa de chave."
 busy = "Os cortes deste vídeo já estão sendo procurados."
 stretch = "Um corte tem de 10 segundos a 10 minutos."
@@ -9015,6 +9051,7 @@ no_channel = "Escolha antes o canal do vídeo de origem: os cortes viram vídeos
 file_away = "O arquivo do vídeo de origem não está onde estava. Localize-o no vídeo de origem e tente de novo."
 other_file = "O vídeo de origem tem outro arquivo agora, então este corte não pode ser tirado dele."
 ends_before = "O arquivo do vídeo termina antes deste corte."
+missing_gemini = "Salve uma chave do Gemini em Configurações › Chaves de API para procurar cortes no que aparece."
 
 [highlight.kind]
 story = "História"
@@ -9024,6 +9061,8 @@ funny = "Engraçado"
 emotional = "Emocionante"
 argument = "Discussão"
 explanation = "Explicação"
+action = "Ação"
+reaction = "Reação"
 
 [highlight.part]
 title = "Abertura e fechamento narrados"
@@ -9138,7 +9177,7 @@ body = "Vídeos longos de onde saem os cortes: um podcast, uma palestra, uma liv
 
 [tour.highlights.file]
 title = "O arquivo"
-body = "Escolha um arquivo de vídeo no seu computador. O Bardo lê o que ele tem em um instante e não copia nada. Se o arquivo mudar de lugar, o vídeo de origem avisa e Localizar… o encontra de novo. Os tempos limitam o que é lido de um vídeo longo."
+body = "Escolha um arquivo de vídeo no seu computador. O Bardo lê o que ele tem em um instante e não copia nada. Se o arquivo mudar de lugar, o vídeo de origem avisa e Localizar… o encontra de novo. Com um link público do YouTube, o arquivo pode vir depois. Os tempos limitam o que é lido de um vídeo longo."
 
 [tour.highlights.credit]
 title = "Os créditos"
@@ -9150,7 +9189,7 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 
 [tour.highlights.find]
 title = "Encontrar cortes"
-body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Você também pode marcar um à mão com os botões do player, sem custo. Criar vídeo transforma um que você manteve em um vídeo próprio."
+body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o vídeo é lido, ou no que aparece, sem leitura. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Você também pode marcar um à mão com os botões do player, sem custo. Criar vídeo transforma um que você manteve em um vídeo próprio."
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"

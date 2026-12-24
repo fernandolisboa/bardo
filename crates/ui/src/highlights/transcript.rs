@@ -131,9 +131,39 @@ impl SourceTab {
     }
 }
 
-struct Player {
-    player: ControlPlayer,
-    frame: Option<Arc<RenderImage>>,
+pub(super) struct Player {
+    pub(super) player: ControlPlayer,
+    pub(super) frame: Option<Arc<RenderImage>>,
+}
+
+impl Player {
+    pub(super) fn new(player: ControlPlayer) -> Self {
+        Self {
+            player,
+            frame: None,
+        }
+    }
+
+    /// Moves it on, and swaps in a new picture when one is due.
+    pub(super) fn advance(&mut self, window: &mut Window, cx: &mut App) {
+        if let Some(frame) = self.player.tick(Instant::now()) {
+            let size = frame.size;
+            // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
+            if let Some(buffer) = image::RgbaImage::from_raw(size.width, size.height, frame.bgra) {
+                let next = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
+                if let Some(old) = self.frame.replace(next) {
+                    cx.drop_image(old, Some(window));
+                }
+            }
+        }
+    }
+
+    /// Frees it with its picture, and stops its sound.
+    pub(super) fn free(self, window: &mut Window, cx: &mut App) {
+        if let Some(frame) = self.frame {
+            cx.drop_image(frame, Some(window));
+        }
+    }
 }
 
 /// The line under the player's buttons that shows and sets where it is.
@@ -651,10 +681,8 @@ impl HighlightsScreen {
 
     /// Frees the player with its picture, and stops its sound.
     pub(super) fn close_player(&mut self, window: &mut Window, cx: &mut App) {
-        if let Some(player) = self.transcript.player.take()
-            && let Some(frame) = player.frame
-        {
-            cx.drop_image(frame, Some(window));
+        if let Some(player) = self.transcript.player.take() {
+            player.free(window, cx);
         }
         self.transcript.heard = None;
         self.transcript.until = None;
@@ -664,6 +692,7 @@ impl HighlightsScreen {
     /// Stops the sound when nobody sees the player any more.
     pub fn stop_playing(&mut self, cx: &mut App) {
         self.stop_results();
+        self.stop_held();
         self.batch.stop_soundtrack(cx);
         if let Some(player) = self.transcript.player.as_mut() {
             player.player.stop();
@@ -671,6 +700,10 @@ impl HighlightsScreen {
     }
 
     pub fn is_playing(&self) -> bool {
+        self.plays_source() || self.plays_held()
+    }
+
+    fn plays_source(&self) -> bool {
         self.transcript
             .player
             .as_ref()
@@ -685,10 +718,7 @@ impl HighlightsScreen {
         if self.transcript.player.is_none() {
             match self.bardo.read(cx).source_player(source) {
                 Ok(player) => {
-                    self.transcript.player = Some(Player {
-                        player,
-                        frame: None,
-                    });
+                    self.transcript.player = Some(Player::new(player));
                 }
                 Err(error) => {
                     self.transcript.problem = Some(error.message());
@@ -757,7 +787,7 @@ impl HighlightsScreen {
     }
 
     fn plays_stretch(&self, highlight: Option<HighlightId>) -> bool {
-        self.is_playing()
+        self.plays_source()
             && self
                 .transcript
                 .until
@@ -909,16 +939,7 @@ impl HighlightsScreen {
         if !player.player.needs_ticks() {
             return;
         }
-        if let Some(frame) = player.player.tick(Instant::now()) {
-            let size = frame.size;
-            // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
-            if let Some(buffer) = image::RgbaImage::from_raw(size.width, size.height, frame.bgra) {
-                let next = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
-                if let Some(old) = player.frame.replace(next) {
-                    cx.drop_image(old, Some(window));
-                }
-            }
-        }
+        player.advance(window, cx);
         let tab = &mut self.transcript;
         if let (Some(player), Some(until)) = (tab.player.as_mut(), tab.until)
             && player.player.is_playing()
@@ -1015,6 +1036,11 @@ impl HighlightsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Inspector {
+        // There is nothing to hear, nor a player to mark with.
+        if self.awaits_file() {
+            let needs = self.needs_file("choose-to-read", Text::ReadingNeedsFile, None, cx);
+            return Inspector::new(vec![needs.into_any_element()]);
+        }
         self.advance_player(window, cx);
         let has_text = self.transcript.has_text();
         let search = has_text.then(|| self.search_row(cx));

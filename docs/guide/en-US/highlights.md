@@ -8,7 +8,7 @@ tour: highlights
 
 # Highlights: the best moments of a long video
 
-**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place, by itself or [all of them at once](#batch), and then you [schedule their posts](#posting) from one review. Reading a source and finding its highlights cost money, and so do the posts when you have them written. [Show me the screen](bardo:tour/highlights).
+**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own, in what is said or in [what is seen](#seen). You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place, by itself or [all of them at once](#batch), and then you [schedule their posts](#posting) from one review. Reading a source and finding its highlights cost money, and so do the posts when you have them written. [Show me the screen](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Your source videos
@@ -18,6 +18,7 @@ The list holds the sources of the open project, or those added under **No projec
 - **Not read**: the file is there, and nothing has been read from it yet.
 - **Reading**, with how far it is; **Stopping…**, while the last answer comes in; **Partly read**, when some of it is still missing; and **Read**.
 - **Finding highlights…**, while Bardo looks for them, and then how many are **suggested** and wait for you to keep or discard them.
+- **Only the link**: the source came as a YouTube link and has no file yet. See [Start from a YouTube link](#from-link).
 - **No file**: the file is not where it was. See [Find a file again](#locate).
 - **No credit yet**: nobody is credited. This is a reminder and stops nothing.
 
@@ -28,7 +29,9 @@ The list holds the sources of the open project, or those added under **No projec
 
 Press **Choose the file…** and pick a video file on your computer. Bardo reads what the file holds and a few samples of it, so a file of many gigabytes is ready in moments. The file stays where it is: Bardo does not copy it, move it or change it.
 
-A source needs a picture and sound, and lasts 1 minute or more. Highlights are found in what is said, so a video with no sound is not accepted yet.
+A source needs a picture and lasts 1 minute or more. With no sound there is nothing to read, and its highlights are found in [what is seen](#seen).
+
+With the link of a public YouTube video you can add the source now and [bring the file later](#from-link).
 
 You answer for the right to use the video. Bardo asks for no proof and holds nothing back because of it.
 
@@ -45,13 +48,13 @@ The channel whose videos the highlights will be. A project with one channel star
 <a id="link"></a>
 ## The original's link
 
-The link is optional, and it is for the credit only: the video itself always comes from your file. Paste the address of a video on YouTube, TikTok, X or Vimeo, and Bardo asks that network who made it:
+The link is optional when you have the file. Paste the address of a video on YouTube, TikTok, X or Vimeo, and Bardo asks that network who made it:
 
 - **YouTube** and **Vimeo** give the title and the author.
 - **X** gives the author and no title.
 - **TikTok** gives neither at the moment, so the author is the `@name` in the link. A short link, such as one from `vm.tiktok.com`, does not hold the name: open it in your browser and copy the full address.
 
-Bardo asks only when you put a link there, and only that network. It downloads no video, page or picture. An address on another site is kept as the credit's address, and nothing is asked.
+Bardo asks only when you put a link there, and only that network. It downloads no video, page or picture. With a public YouTube link, highlights can also be found [before you have the file](#from-link), and that is asked for apart. An address on another site is kept as the credit's address, and nothing is asked.
 
 When the video is private, the network does not answer or you are offline, the form says so and the fields are yours to type. Nothing waits for it. What is sent is in [Privacy](privacy.md).
 
@@ -103,8 +106,9 @@ The provider tells voices apart within one stretch of sound at a time: about an 
 <a id="find"></a>
 ## Find highlights
 
-Once a source is read, open its **Highlights** tab. Choose:
+Open the **Highlights** tab of a source. Choose:
 
+- **Look in**: **What is said**, once the source is read, or [**What is seen**](#seen), which needs no reading. The rest of this part is about what is said.
 - **How many**: **Automatic** asks for about one per six minutes of talk, from 3 to 30. A number is the most you get: Bardo suggests fewer when fewer are good.
 - **Length**: how short and how long each one may be. **Another range** takes your own, from 10 seconds to 10 minutes.
 - **What to look for**, if you have something in mind: a subject, a mood, a person.
@@ -116,6 +120,31 @@ Every highlight starts and ends at a pause between words that were said, never i
 The whole part you chose has to be read first. Finding is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. **Stop** keeps the answers already received, and **Continue** asks only for the rest. An answer that was still being written when you stopped is given up, and what was written of it is charged.
 
 **Find again…** takes another look, with the same choices or others, and is paid for again. What you kept, marked, changed or discarded stays as it is and is not suggested again. The suggestions you did not touch give way to the new ones.
+
+<a id="seen"></a>
+## Find what is seen
+
+Some moments have few words or none: a goal, a trick, a fall, a face that reacts. Under **Look in**, pick **What is seen**, and Google's Gemini watches the video in place of reading its words. It needs a Gemini key in [Settings › API keys](bardo:go/settings/keys) and no transcript, so it also works for a video where nobody speaks.
+
+- **What is sent**: a small copy of the part you chose, with its sound, about an hour at a time. Bardo asks Google to remove each copy as soon as it was watched. The screen says so, with the cost, before you press **Find highlights**.
+- **What comes back** joins the list, with a score as the others. **How many** and **Length** count here too; the model answers in whole seconds, so play each one and adjust its ends.
+- The two kinds of search stand side by side. Searching again in one replaces only the suggestions of that kind you did not touch, and neither suggests again what the other found.
+
+<a id="from-link"></a>
+## Start from a YouTube link
+
+You can look for highlights before you have the video's file. In a new source, paste the link of a **public** YouTube video, leave the file empty and press **Add the source**. The list shows **Only the link**.
+
+1. In **Highlights**, press **Find highlights**. Bardo sends the address to Google, whose model watches the video there. Bardo itself downloads nothing. Nobody tells Bardo how long the video is, so with **Watch from** and **Watch until** empty it is the first hour that is watched. Set them in **Details** for another part, of up to 4 hours.
+2. Keep or discard what is suggested. The button beside each one opens YouTube at that moment.
+3. To make videos, choose the file: with **Choose the file…** in **Details**, in a kept highlight, or by dropping it on the screen.
+
+<a id="match"></a>
+## Line the file up with the link
+
+The file may start earlier or later than the video on YouTube, for example with an opening cut off. So Bardo shows one of the moments in your file: play it, and if it does not start there, move it with the buttons or type where it starts. Every highlight moves by the same difference. Highlights that would be outside the file are counted before you confirm, and removed when you do.
+
+When a video is private, unlisted, blocked or gone, the search fails, and **Details** beside it shows what Google said. The rest of Bardo goes on as before, and with the file you can still look in it.
 
 <a id="review"></a>
 ## Review the highlights
@@ -141,7 +170,7 @@ What is marked shows over the player, where you can play it. Press **Mark as a h
 <a id="make"></a>
 ## Make a video of a highlight
 
-Every highlight under **Kept** has **Make video**. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, framed on [who speaks](highlight.md#who-speaks), with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
+Every highlight under **Kept** has **Make video**. A source with only a link [asks for its file](#match) first. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, framed on [who speaks](highlight.md#who-speaks), with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
 
 - When what is said in it was already read, making the video costs nothing.
 - When it was not, as with a highlight marked before the video was read, the open highlight says how much sound goes to the transcription provider and what it costs. **Make video** has it heard for the captions, and **Make without captions** sends nothing.

@@ -403,13 +403,14 @@ pub use help_question::{
     KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,
 };
 pub use highlight::{
-    EndMove, EndStep, FINDING_OVERLAP, FINDING_WINDOW, Highlight, HighlightAnswer, HighlightEnd,
-    HighlightId, HighlightKind, HighlightLength, HighlightOrigin, HighlightRanking,
+    EndMove, EndStep, FINDING_OVERLAP, FINDING_WINDOW, FoundIn, Highlight, HighlightAnswer,
+    HighlightEnd, HighlightId, HighlightKind, HighlightLength, HighlightOrigin, HighlightRanking,
     HighlightRepository, HighlightState, LONGEST_HIGHLIGHT, LengthRefusal, MAX_HIGHLIGHT_REASON,
-    MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MOST_HIGHLIGHTS, ProposalRefusal,
-    ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_proposal, choose_proposals,
-    finding_window, highlights_wanted, may_be_highlight, moved_end, moves_by_words,
-    order_highlights, room_for_words, same_highlight, stretch_of_words,
+    MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MOST_HIGHLIGHTS, MomentAnswer,
+    ProposalRefusal, ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_moment,
+    check_proposal, choose_proposals, finding_window, highlights_wanted, may_be_highlight,
+    moved_end, moved_to_file, moves_by_words, order_highlights, room_for_words, same_highlight,
+    shifted, stretch_of_words, watching_windows,
 };
 pub use highlight_making::{
     BatchOptions, BlockedNetwork, HighlightFrame, HighlightMaking, HighlightMakingRepository,
@@ -713,7 +714,7 @@ pub use source_link::{CreditLookup, LinkNetwork, LookupError, SourceLink};
 pub use source_video::{
     CreditField, CreditFound, CreditOrigin, CreditText, LONGEST_SOURCE_RANGE, MAX_CREDIT_CHARS,
     MAX_LINK_CHARS, SHORTEST_SOURCE, SourceCredit, SourceFacts, SourceFile, SourceRange,
-    SourceRefusal, SourceVideo, SourceVideoId, SourceVideoRepository,
+    SourceRefusal, SourceVideo, SourceVideoId, SourceVideoRepository, check_link_range,
 };
 pub use speech::{
     AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, HeardSound, ReadSpeech,
