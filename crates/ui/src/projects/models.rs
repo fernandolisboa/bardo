@@ -287,7 +287,7 @@ impl ProjectsScreen {
                         .child(guide::info(
                             bardo,
                             "video-reviews-info",
-                            tr(bardo, Text::ScriptReviewInfo),
+                            tr(bardo, Text::ReviewSwitchesInfo),
                             guide::refs::AI_REVIEWS_BY_ITSELF,
                         )),
                 )

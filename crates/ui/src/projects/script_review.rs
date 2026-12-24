@@ -48,7 +48,7 @@ const SHOWN: usize = 5;
 
 /// The open notes of `review` that stand on their own, and those folded
 /// behind a line: the minor ones, or past the first when none is serious.
-fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
+pub(super) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
     if review.open.len() <= SHOWN {
         return (review.open.iter().collect(), Vec::new());
     }
@@ -65,7 +65,7 @@ fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
 
 /// A line that shows and hides the notes behind it, in line with the notes'
 /// edge.
-fn fold(
+pub(super) fn fold(
     id: String,
     said: SharedString,
     open: bool,
@@ -87,7 +87,7 @@ fn fold(
 }
 
 /// Where a review stands: out of date, or how many notes are open.
-fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
+pub(super) fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
     if review.outdated {
         return kit::chip(Tone::Warning, tr(bardo, Text::ScriptReviewOutdated), cx);
     }
@@ -108,6 +108,142 @@ fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
             cx,
         ),
     }
+}
+
+/// What puts a note aside, or brings it back.
+pub(super) fn turn_button(
+    bardo: &Bardo,
+    id: String,
+    dismissed: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let label = if dismissed {
+        Text::ScriptReviewRestore
+    } else {
+        Text::ScriptReviewDismiss
+    };
+    kit::button(SharedString::from(id), tr(bardo, label), kit::Rank::Quiet)
+        .on_click(on_click)
+        .into_any_element()
+}
+
+/// The line that shows and hides the notes put aside; nothing with none.
+pub(super) fn dismissed_line(
+    bardo: &Bardo,
+    id: String,
+    review: &ReviewView,
+    shown: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Option<Div> {
+    let said = match review.dismissed.len() {
+        0 => return None,
+        1 => tr(bardo, Text::ScriptReviewDismissedOne),
+        n => SharedString::from(
+            bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
+        ),
+    };
+    Some(fold(id, said, shown, on_click))
+}
+
+/// The line that shows and hides the notes `behind` those that `stand` on
+/// their own ([`folded`]); nothing with none.
+pub(super) fn folded_line(
+    bardo: &Bardo,
+    id: String,
+    stand: &[&FindingView],
+    behind: &[&FindingView],
+    unfolded: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Option<Div> {
+    let n = behind.len();
+    let said = if n == 0 {
+        return None;
+    } else if stand
+        .iter()
+        .all(|finding| finding.weight == FindingWeight::Minor)
+    {
+        Text::ScriptReviewFolded
+    } else if n == 1 {
+        Text::ScriptReviewFoldedMinorOne
+    } else {
+        Text::ScriptReviewFoldedMinor
+    };
+    let said = SharedString::from(bardo.text_with(said, &[("n", &n.to_string())]));
+    Some(fold(id, said, unfolded, on_click))
+}
+
+/// When a review was made, and by which model.
+pub(super) fn checked_at(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
+    div()
+        .text_caption()
+        .text_color(cx.theme().muted_foreground)
+        .child(SharedString::from(bardo.text_with(
+            Text::ScriptReviewCheckedAt,
+            &[
+                ("when", &bardo.time_ago(review.reviewed_at)),
+                ("model", bardo_app::model_name(&review.model)),
+            ],
+        )))
+}
+
+/// One note of a review: what it is about (`place`), what is wrong there,
+/// why that matters and what would mend it, with `acts` on its first line.
+pub(super) fn note(
+    bardo: &Bardo,
+    finding: &FindingView,
+    place: Option<Div>,
+    acts: impl IntoElement,
+    cx: &App,
+) -> AnyElement {
+    let faint = cx.theme().muted_foreground;
+    let weight = match finding.weight {
+        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
+        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
+    };
+    let line = |label: Text, text: &str| {
+        (!text.trim().is_empty()).then(|| {
+            div()
+                .text_caption()
+                .text_color(faint)
+                .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
+        })
+    };
+    kit::well(cx)
+        .py_2()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
+                        .children(finding.kind.map(|kind| {
+                            div()
+                                .text_caption()
+                                .font_semibold()
+                                .child(tr(bardo, Text::FindingKindName(kind)))
+                        })),
+                )
+                .child(acts),
+        )
+        .children(place)
+        .child(
+            div()
+                .text_body()
+                .font_semibold()
+                .child(SharedString::from(finding.what.clone())),
+        )
+        .children(line(Text::ScriptReviewWhy, &finding.why))
+        .children(line(Text::ScriptReviewMend, &finding.mend))
+        .into_any_element()
 }
 
 fn running(bardo: &Bardo) -> Div {
@@ -195,78 +331,25 @@ impl ProjectsScreen {
         cx: &Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let faint = cx.theme().muted_foreground;
         let (at, index) = (review.reviewed_at, finding.index);
-        let turn = kit::button(
-            SharedString::from(format!("script-note-{}-{index}", slot(of))),
-            tr(
-                bardo,
-                if dismissed {
-                    Text::ScriptReviewRestore
-                } else {
-                    Text::ScriptReviewDismiss
-                },
-            ),
-            kit::Rank::Quiet,
-        )
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            this.dismiss_finding(of, at, index, !dismissed, window, cx)
-        }));
-        let weight = match finding.weight {
-            FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
-            FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
+        let turn = turn_button(
+            bardo,
+            format!("script-note-{}-{index}", slot(of)),
+            dismissed,
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.dismiss_finding(of, at, index, !dismissed, window, cx)
+            }),
+        );
+        let place = match &finding.sentence {
+            Some((_, sentence)) => div()
+                .text_body()
+                .child(SharedString::from(format!("“{sentence}”"))),
+            None => div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::ScriptReviewWhole)),
         };
-        let line = |label: Text, text: &str| {
-            (!text.trim().is_empty()).then(|| {
-                div()
-                    .text_caption()
-                    .text_color(faint)
-                    .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
-            })
-        };
-        let sentence = match &finding.sentence {
-            Some((_, sentence)) => SharedString::from(format!("“{sentence}”")),
-            None => tr(bardo, Text::ScriptReviewWhole),
-        };
-        kit::well(cx)
-            .py_2()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        h_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
-                            .children(finding.kind.map(|kind| {
-                                div()
-                                    .text_caption()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::FindingKindName(kind)))
-                            })),
-                    )
-                    .child(turn),
-            )
-            .child(match &finding.sentence {
-                Some(_) => div().text_body().child(sentence),
-                None => div().text_caption().text_color(faint).child(sentence),
-            })
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(SharedString::from(finding.what.clone())),
-            )
-            .children(line(Text::ScriptReviewWhy, &finding.why))
-            .children(line(Text::ScriptReviewMend, &finding.mend))
-            .into_any_element()
+        note(bardo, finding, Some(place), turn, cx)
     }
 
     fn render_findings(
@@ -277,55 +360,30 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let shown = self.script_review.dismissed == Some(of);
-        let toggle = (!review.dismissed.is_empty()).then(|| {
-            let said = match review.dismissed.len() {
-                1 => tr(bardo, Text::ScriptReviewDismissedOne),
-                n => SharedString::from(
-                    bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
-                ),
-            };
-            fold(
-                format!("script-notes-dismissed-{}", slot(of)),
-                said,
-                shown,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let panel = &mut this.script_review;
-                    panel.dismissed = (panel.dismissed != Some(of)).then_some(of);
-                    cx.notify();
-                }),
-            )
-        });
+        let toggle = dismissed_line(
+            bardo,
+            format!("script-notes-dismissed-{}", slot(of)),
+            review,
+            shown,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                let panel = &mut this.script_review;
+                panel.dismissed = (panel.dismissed != Some(of)).then_some(of);
+                cx.notify();
+            }),
+        );
         let (stand, behind) = folded(review);
         let unfolded = self.script_review.unfolded == Some(of);
-        let line = (!behind.is_empty()).then(|| {
-            let n = behind.len();
-            let said = if stand
-                .iter()
-                .all(|finding| finding.weight == FindingWeight::Minor)
-            {
-                Text::ScriptReviewFolded
-            } else if n == 1 {
-                Text::ScriptReviewFoldedMinorOne
-            } else {
-                Text::ScriptReviewFoldedMinor
-            };
-            fold(
-                format!("script-notes-folded-{}", slot(of)),
-                SharedString::from(bardo.text_with(said, &[("n", &n.to_string())])),
-                unfolded,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let panel = &mut this.script_review;
-                    panel.unfolded = (panel.unfolded != Some(of)).then_some(of);
-                    cx.notify();
-                }),
-            )
-        });
-        let checked = bardo.text_with(
-            Text::ScriptReviewCheckedAt,
-            &[
-                ("when", &bardo.time_ago(review.reviewed_at)),
-                ("model", bardo_app::model_name(&review.model)),
-            ],
+        let line = folded_line(
+            bardo,
+            format!("script-notes-folded-{}", slot(of)),
+            &stand,
+            &behind,
+            unfolded,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                let panel = &mut this.script_review;
+                panel.unfolded = (panel.unfolded != Some(of)).then_some(of);
+                cx.notify();
+            }),
         );
         v_flex()
             .gap_2()
@@ -357,12 +415,7 @@ impl ProjectsScreen {
                         .map(|finding| self.render_finding(of, review, finding, true, cx)),
                 )
             })
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(checked)),
-            )
+            .child(checked_at(bardo, review, cx))
             .into_any_element()
     }
 

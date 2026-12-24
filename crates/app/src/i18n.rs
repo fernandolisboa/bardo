@@ -5222,9 +5222,44 @@ pub enum Text {
     ScriptReviewHeldTitle,
     ScriptReviewUnseen,
     ScriptReviewUnseenOne,
+    // The AI review of a video's post texts (#796).
+    PostReviewTitle,
+    PostReviewInfo,
+    PostReviewNotYet,
+    PostReviewOutdatedHint,
+    PostReviewWhole,
+    PostReviewThumbnail,
+    PostReviewChapters,
+    /// Placeholder: `{n}`.
+    PostReviewChapter,
+    PostReviewCheck,
+    /// What one check reads. Placeholder: `{what}`.
+    PostReviewReads,
+    PostReviewEdit,
+    PostReviewIncluded,
+    PostReviewWithoutPicture,
+    PostReviewSaveFirst,
+    PostReviewRunning,
+    PostReviewStopped,
+    PostReviewHeldTitle,
+    PostReviewBusy,
+    /// Placeholder: `{what}`, each network with its number.
+    PostReviewOpenByNetwork,
+    /// Placeholder: `{n}`.
+    PostReviewUpload,
+    PostReviewUploadOne,
+    /// Placeholder: `{n}`.
+    PostReviewBatch,
+    PostReviewBatchOne,
+    PostReviewBatchCurrent,
+    /// Placeholder: `{n}`.
+    PostReviewBatchOpen,
+    PostReviewBatchOpenOne,
     ReviewHeldWhy(bardo_domain::ReviewHeld),
     ReviewSwitchesLabel,
     ReviewSwitchesHint,
+    /// What the checks of the user's work are, beside their switches.
+    ReviewSwitchesInfo,
     /// The switch of one review, by what it reads.
     ReviewSwitchName(bardo_domain::ReviewKind),
     ReviewSwitchesOn,
@@ -12580,11 +12615,38 @@ impl Text {
             Text::ScriptReviewHeldTitle => "script.review.held_title",
             Text::ScriptReviewUnseen => "script.review.unseen",
             Text::ScriptReviewUnseenOne => "script.review.unseen_one",
+            Text::PostReviewTitle => "post_review.title",
+            Text::PostReviewInfo => "post_review.info",
+            Text::PostReviewNotYet => "post_review.not_yet",
+            Text::PostReviewOutdatedHint => "post_review.outdated_hint",
+            Text::PostReviewWhole => "post_review.whole",
+            Text::PostReviewThumbnail => "post_review.thumbnail",
+            Text::PostReviewChapters => "post_review.chapters",
+            Text::PostReviewChapter => "post_review.chapter",
+            Text::PostReviewCheck => "post_review.check",
+            Text::PostReviewReads => "post_review.reads",
+            Text::PostReviewEdit => "post_review.edit",
+            Text::PostReviewIncluded => "post_review.included",
+            Text::PostReviewWithoutPicture => "post_review.without_picture",
+            Text::PostReviewSaveFirst => "post_review.save_first",
+            Text::PostReviewRunning => "post_review.running",
+            Text::PostReviewStopped => "post_review.stopped",
+            Text::PostReviewHeldTitle => "post_review.held_title",
+            Text::PostReviewBusy => "post_review.busy",
+            Text::PostReviewOpenByNetwork => "post_review.open_by_network",
+            Text::PostReviewUpload => "post_review.upload",
+            Text::PostReviewUploadOne => "post_review.upload_one",
+            Text::PostReviewBatch => "post_review.batch",
+            Text::PostReviewBatchOne => "post_review.batch_one",
+            Text::PostReviewBatchCurrent => "post_review.batch_current",
+            Text::PostReviewBatchOpen => "post_review.batch_open",
+            Text::PostReviewBatchOpenOne => "post_review.batch_open_one",
             Text::ReviewHeldWhy(it) => {
                 return format!("ai_check.held.{}", it.code()).into();
             }
             Text::ReviewSwitchesLabel => "ai_check.switches.label",
             Text::ReviewSwitchesHint => "ai_check.switches.hint",
+            Text::ReviewSwitchesInfo => "ai_check.switches.info",
             Text::ReviewSwitchName(kind) => {
                 return format!("ai_check.switches.{}", kind.code()).into();
             }
@@ -16679,7 +16741,7 @@ mod tests {
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerMissingKey));
         texts.extend(bardo_domain::ReviewKind::BUILT.map(Text::ReviewSwitchName));
         texts.extend(bardo_domain::ReviewHeld::ALL.map(Text::ReviewHeldWhy));
-        texts.extend(bardo_domain::FindingKind::VERSION.map(Text::FindingKindName));
+        texts.extend(bardo_domain::FindingKind::ALL.map(Text::FindingKindName));
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerGone));
         texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
         texts.extend(
@@ -17356,6 +17418,33 @@ mod tests {
             Text::ScriptReviewHeldTitle,
             Text::ScriptReviewUnseen,
             Text::ScriptReviewUnseenOne,
+            Text::PostReviewTitle,
+            Text::PostReviewInfo,
+            Text::PostReviewNotYet,
+            Text::PostReviewOutdatedHint,
+            Text::PostReviewWhole,
+            Text::PostReviewThumbnail,
+            Text::PostReviewChapters,
+            Text::PostReviewChapter,
+            Text::PostReviewCheck,
+            Text::PostReviewReads,
+            Text::PostReviewEdit,
+            Text::PostReviewIncluded,
+            Text::PostReviewWithoutPicture,
+            Text::PostReviewSaveFirst,
+            Text::PostReviewRunning,
+            Text::PostReviewStopped,
+            Text::PostReviewHeldTitle,
+            Text::PostReviewBusy,
+            Text::PostReviewOpenByNetwork,
+            Text::PostReviewUpload,
+            Text::PostReviewUploadOne,
+            Text::PostReviewBatch,
+            Text::PostReviewBatchOne,
+            Text::PostReviewBatchCurrent,
+            Text::PostReviewBatchOpen,
+            Text::PostReviewBatchOpenOne,
+            Text::ReviewSwitchesInfo,
             Text::ReviewSwitchesLabel,
             Text::ReviewSwitchesHint,
             Text::ReviewSwitchesOn,

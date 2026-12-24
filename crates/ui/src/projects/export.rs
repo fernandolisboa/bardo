@@ -34,7 +34,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::budget_question;
 use crate::{guide, metrics};
 
 fn is_running(job: Option<&Job>) -> bool {
@@ -823,8 +823,9 @@ impl ProjectsScreen {
             && !is_running(view.metadata_job.as_ref())
         {
             notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
-            notices.extend(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx));
+            notices.extend(self.metadata_estimate(&view.estimate, cx));
         }
+        notices.extend(self.open_post_notes(cx));
         if view.targets.is_empty() {
             notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
         }
@@ -864,7 +865,7 @@ impl ProjectsScreen {
                     .text_color(t.text2)
                     .child(tr(bardo, Text::PlacementTextsReplaced))
             }))
-            .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
+            .children(self.metadata_estimate(&view.estimate, cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -1239,6 +1240,7 @@ impl ProjectsScreen {
             )
             .into_any_element(),
         );
+        body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.
         if network == Network::YouTube {

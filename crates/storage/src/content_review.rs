@@ -153,8 +153,14 @@ impl ContentReviewRepository for Database {
     }
 
     fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
+        self.save_reviews(std::slice::from_ref(review))
+    }
+
+    fn save_reviews(&self, reviews: &[ContentReview]) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        for review in reviews {
+            tx.execute(
                 "INSERT OR REPLACE INTO content_review
                     (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -170,7 +176,8 @@ impl ContentReviewRepository for Database {
                 ],
             )
             .map_err(boxed)?;
-        Ok(())
+        }
+        tx.commit().map_err(boxed)
     }
 
     fn drop_review(&self, thing: &ReviewedThing) -> Result<(), RepositoryError> {
@@ -316,7 +323,7 @@ impl ContentReviewRepository for Database {
 mod tests {
     use std::time::Duration;
 
-    use bardo_domain::CheckedScript;
+    use bardo_domain::{CheckedScript, Network, PostPart};
 
     use super::*;
     fn started_video() -> (Database, VideoProjectId) {
@@ -378,6 +385,29 @@ mod tests {
         assert_eq!(db.review(&first.thing).unwrap().unwrap().subject, "Three.");
         db.drop_review(&first.thing).unwrap();
         assert!(db.reviews(project).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_reviews_of_one_answer_are_saved_together_or_not_at_all() {
+        let (db, project) = started_video();
+        let of = |project, part| ContentReview {
+            thing: ReviewedThing::post_part(project, part),
+            ..review(project, CheckedScript::Current, "One.")
+        };
+        let both = [
+            of(project, PostPart::Network(Network::TikTok)),
+            of(project, PostPart::Thumbnail),
+        ];
+        db.save_reviews(&both).unwrap();
+        assert_eq!(db.review(&both[0].thing).unwrap().as_ref(), Some(&both[0]));
+        assert_eq!(db.review(&both[1].thing).unwrap().as_ref(), Some(&both[1]));
+        // The second is of a video that is gone.
+        let torn = [
+            of(project, PostPart::Chapters),
+            of(VideoProjectId::new(), PostPart::Chapters),
+        ];
+        assert!(db.save_reviews(&torn).is_err());
+        assert_eq!(db.reviews(project).unwrap().len(), 2);
     }
 
     #[test]

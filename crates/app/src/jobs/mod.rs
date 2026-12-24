@@ -788,6 +788,12 @@ impl Bardo {
         }) else {
             return Ok(None);
         };
+        // A review of several videos holds each to its own cap.
+        if let Some(left) = self.reviews_of_videos_left(&job) {
+            return Ok(self
+                .check_videos_budget(job.origin().project, &left, consent)?
+                .err());
+        }
         let _writing = self.writing_for_job(&job);
         Ok(match self.retry_calls_left(&job) {
             Some((PaidAgainst::Budget(project), calls)) => {
@@ -832,6 +838,11 @@ impl Bardo {
             return Some((PaidAgainst::Budget(None), calls));
         }
         if let Some(calls) = self.concept_calls_left(job) {
+            return Some((PaidAgainst::Budget(project), calls));
+        }
+        // Nor does a review of several videos at once (#796).
+        if let Some(left) = self.reviews_of_videos_left(job) {
+            let calls = left.into_iter().map(|(_, call)| call).collect();
             return Some((PaidAgainst::Budget(project), calls));
         }
         let (project, calls) = self

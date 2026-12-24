@@ -250,6 +250,9 @@ pub struct UploadReview {
     pub conditions: Vec<bardo_domain::LicenceCondition>,
     /// What a custom bank's description read each licence as (#443).
     pub claims: Vec<crate::LicenceClaim>,
+    /// How many findings of the AI review are open on the texts that go,
+    /// as they read now (#796). They never block and need no tick.
+    pub open_notes: usize,
 }
 
 /// What the user picked in an ad's upload review (#282), beside
@@ -2576,6 +2579,10 @@ impl Bardo {
             credits: target.credits,
             conditions: target.conditions,
             claims: target.claims,
+            open_notes: view
+                .texts_review
+                .as_ref()
+                .map_or(0, |review| review.open_on(network)),
         })
     }
 

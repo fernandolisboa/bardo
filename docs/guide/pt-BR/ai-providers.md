@@ -40,12 +40,13 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 <a id="checks"></a>
 ## Revisão por IA
 
-**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para cinco conferências:
+**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para seis conferências:
 
 - a [checagem do dossiê](script.md#dossier-check) de um roteiro;
 - a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
 - a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas;
 - a [revisão do roteiro](ai-reviews.md), que lê como um roteiro se sustenta, quando você pede ou onde você liga;
+- a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
 Imagens, clipes, planos de cenas e narração não são conferidos por IA.

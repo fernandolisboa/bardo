@@ -153,6 +153,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // *New ad…* beside *New loose video* (ADR-0064): the Videos tour
     // holds its seven steps, and its loose videos step names it.
     (GuidePlace::Screen(Destination::Videos), Control::LooseNewAd),
+    // The check of the post texts (#796): the Publish tour holds its seven
+    // steps, and its metadata step names it.
+    (
+        GuidePlace::Stage(Stage::Publish),
+        Control::PublishTextsCheck,
+    ),
     // Who does the AI work (#570), named by pointers on its own too.
     (
         GuidePlace::Settings(SettingsTab::Keys),
@@ -498,7 +504,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 282] = [
+    pub const ALL: [Control; 283] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -690,6 +696,7 @@ impl Control {
         Control::CredentialsAudits,
         Control::CredentialsState,
         Control::PublishMetadata,
+        Control::PublishTextsCheck,
         Control::PublishDisclosure,
         Control::PublishCredits,
         Control::PublishThumbnail,
@@ -979,6 +986,7 @@ impl Control {
             Control::CredentialsAudits => "credentials-audits",
             Control::CredentialsState => "credentials-state",
             Control::PublishMetadata => "publish-metadata",
+            Control::PublishTextsCheck => "publish-texts-check",
             Control::PublishDisclosure => "publish-disclosure",
             Control::PublishCredits => "publish-credits",
             Control::PublishThumbnail => "publish-thumbnail",

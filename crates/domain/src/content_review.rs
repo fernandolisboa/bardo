@@ -12,7 +12,7 @@
 use std::fmt;
 use std::time::SystemTime;
 
-use crate::{CheckedScript, JobId, RepositoryError, VideoProjectId};
+use crate::{CheckedScript, JobId, Network, RepositoryError, VideoProjectId};
 
 /// What a review reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,7 +39,7 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 1] = [ReviewKind::Script];
+    pub const BUILT: [ReviewKind; 2] = [ReviewKind::Script, ReviewKind::PostTexts];
 
     /// The stable code it is stored under.
     pub fn code(self) -> &'static str {
@@ -182,6 +182,21 @@ pub enum FindingKind {
     Idiom,
     /// A version: a unit, a name or a format left as the source had it.
     LeftAsWas,
+    /// A post: the title and the thumbnail say the same thing.
+    SameThing,
+    /// A post: the first line, which the network shows before *more*, says
+    /// nothing.
+    WastedLine,
+    /// A post: a tag that is not about the video.
+    OffTopic,
+    /// A post: a chapter named for something else than what is said there.
+    WrongChapter,
+    /// A post: it does not sound like the network it goes to.
+    NetworkTone,
+    /// A post: a slip in the language.
+    LanguageSlip,
+    /// A post: the thumbnail's text is hard to read small.
+    HardToRead,
 }
 
 impl FindingKind {
@@ -213,6 +228,40 @@ impl FindingKind {
         FindingKind::MachineMade,
     ];
 
+    /// What the review of the post texts looks for (#796).
+    pub const POSTS: [FindingKind; 8] = [
+        FindingKind::BrokenPromise,
+        FindingKind::SameThing,
+        FindingKind::WastedLine,
+        FindingKind::OffTopic,
+        FindingKind::WrongChapter,
+        FindingKind::NetworkTone,
+        FindingKind::LanguageSlip,
+        FindingKind::HardToRead,
+    ];
+
+    /// Every kind, each once.
+    pub const ALL: [FindingKind; 18] = [
+        FindingKind::Opening,
+        FindingKind::Order,
+        FindingKind::Repetition,
+        FindingKind::Drags,
+        FindingKind::HardToSay,
+        FindingKind::BrokenPromise,
+        FindingKind::Ending,
+        FindingKind::MachineMade,
+        FindingKind::MeaningChanged,
+        FindingKind::Idiom,
+        FindingKind::LeftAsWas,
+        FindingKind::SameThing,
+        FindingKind::WastedLine,
+        FindingKind::OffTopic,
+        FindingKind::WrongChapter,
+        FindingKind::NetworkTone,
+        FindingKind::LanguageSlip,
+        FindingKind::HardToRead,
+    ];
+
     /// The stable code it is stored and asked under.
     pub fn code(self) -> &'static str {
         match self {
@@ -227,11 +276,18 @@ impl FindingKind {
             FindingKind::MeaningChanged => "meaning_changed",
             FindingKind::Idiom => "idiom",
             FindingKind::LeftAsWas => "left_as_was",
+            FindingKind::SameThing => "same_thing",
+            FindingKind::WastedLine => "wasted_line",
+            FindingKind::OffTopic => "off_topic",
+            FindingKind::WrongChapter => "wrong_chapter",
+            FindingKind::NetworkTone => "network_tone",
+            FindingKind::LanguageSlip => "language_slip",
+            FindingKind::HardToRead => "hard_to_read",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        Self::VERSION.into_iter().find(|kind| kind.code() == code)
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
     }
 }
 
@@ -262,8 +318,9 @@ impl FindingWeight {
 /// One thing a review found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// Where, counted from 0: the sentence of a script. `None` for a
-    /// finding on the whole of it, or whose place does not exist.
+    /// Where, counted from 0: the sentence of a script, the field of a
+    /// network's texts ([`PostField`]), the chapter. `None` for a finding
+    /// on the whole of it, or whose place does not exist.
     pub place: Option<usize>,
     /// `None` when the reviewer named none of its list.
     pub kind: Option<FindingKind>,
@@ -290,8 +347,8 @@ pub struct ReviewedThing {
     pub project: VideoProjectId,
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
-    /// for its scripts. A review sent in batches keeps each batch's answer
-    /// under a name of its own.
+    /// for its scripts, a [`PostPart`] for its post texts. A review sent in
+    /// batches keeps each batch's answer under a name of its own.
     pub name: String,
 }
 
@@ -302,6 +359,72 @@ impl ReviewedThing {
             kind: ReviewKind::Script,
             name: of.code().to_owned(),
         }
+    }
+
+    pub fn post_part(project: VideoProjectId, part: PostPart) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::PostTexts,
+            name: part.code().to_owned(),
+        }
+    }
+}
+
+/// One of the parts the review of a video's post texts keeps its findings
+/// by (#796): each is out of date by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PostPart {
+    /// What nothing else places: a finding on all of them.
+    Whole,
+    /// A network's title, description and tags.
+    Network(Network),
+    /// The thumbnail's text, with its picture when one is saved.
+    Thumbnail,
+    Chapters,
+}
+
+impl PostPart {
+    const WHOLE: &str = "all";
+    const THUMBNAIL: &str = "thumbnail";
+    const CHAPTERS: &str = "chapters";
+
+    /// The name its review is kept under.
+    pub fn code(self) -> &'static str {
+        match self {
+            PostPart::Whole => Self::WHOLE,
+            PostPart::Network(network) => network.code(),
+            PostPart::Thumbnail => Self::THUMBNAIL,
+            PostPart::Chapters => Self::CHAPTERS,
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            Self::WHOLE => Some(PostPart::Whole),
+            Self::THUMBNAIL => Some(PostPart::Thumbnail),
+            Self::CHAPTERS => Some(PostPart::Chapters),
+            code => code.parse().ok().map(PostPart::Network),
+        }
+    }
+}
+
+/// A field of a network's texts, as a finding's place counts them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PostField {
+    Title,
+    Description,
+    Tags,
+}
+
+impl PostField {
+    pub const ALL: [PostField; 3] = [PostField::Title, PostField::Description, PostField::Tags];
+
+    pub fn place(self) -> usize {
+        self as usize
+    }
+
+    pub fn at(place: usize) -> Option<Self> {
+        Self::ALL.into_iter().find(|field| field.place() == place)
     }
 }
 
@@ -339,8 +462,12 @@ impl ContentReview {
             .filter(|(_, finding)| !finding.dismissed)
     }
 
-    /// The sentence of the script it read that `finding` is about.
+    /// The sentence of the script it read that `finding` is about; `None`
+    /// for a review of anything else.
     pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
+        if self.thing.kind != ReviewKind::Script {
+            return None;
+        }
         crate::script::script_sentences(&self.subject)
             .get(finding.place?)
             .copied()
@@ -348,8 +475,14 @@ impl ContentReview {
 }
 
 /// The shape a reviewer answers in: each finding with its place (0 for the
-/// whole), its kind out of `kinds`, its weight and its three texts.
+/// whole), its kind out of `kinds`, its weight and its three texts. The
+/// place is a script's `sentence`; see [`findings_schema_by`] for others.
 pub fn findings_schema(kinds: &[FindingKind]) -> String {
+    findings_schema_by("sentence", kinds)
+}
+
+/// [`findings_schema`] with the place under the name `place`.
+pub fn findings_schema_by(place: &str, kinds: &[FindingKind]) -> String {
     let kinds: Vec<&str> = kinds.iter().map(|kind| kind.code()).collect();
     serde_json::json!({
         "type": "object",
@@ -359,7 +492,7 @@ pub fn findings_schema(kinds: &[FindingKind]) -> String {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "sentence": {"type": "integer"},
+                        place: {"type": "integer"},
                         "kind": {"type": "string", "enum": kinds},
                         "weight": {
                             "type": "string",
@@ -369,7 +502,7 @@ pub fn findings_schema(kinds: &[FindingKind]) -> String {
                         "why": {"type": "string"},
                         "mend": {"type": "string"},
                     },
-                    "required": ["sentence", "kind", "weight", "what", "why", "mend"],
+                    "required": [place, "kind", "weight", "what", "why", "mend"],
                     "additionalProperties": false,
                 },
             },
@@ -393,6 +526,15 @@ pub struct ReviewAnswerError(pub String);
 /// the list keeps them without a kind, and as minor. One that says nothing
 /// is left out. Past [`ContentReview::MAX_FINDINGS`] the serious ones stay.
 pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, ReviewAnswerError> {
+    review_findings_by(answer, "sentence", places)
+}
+
+/// [`review_findings`] of an answer in the shape of [`findings_schema_by`].
+pub fn review_findings_by(
+    answer: &str,
+    place: &str,
+    places: usize,
+) -> Result<Vec<Finding>, ReviewAnswerError> {
     let root: serde_json::Value =
         serde_json::from_str(answer).map_err(|error| ReviewAnswerError(error.to_string()))?;
     let listed = root
@@ -421,7 +563,7 @@ pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, Revi
         }
         findings.push(Finding {
             place: item
-                .get("sentence")
+                .get(place)
                 .and_then(serde_json::Value::as_i64)
                 .and_then(|number| usize::try_from(number).ok())
                 .and_then(|number| number.checked_sub(1))
@@ -515,6 +657,9 @@ pub trait ContentReviewRepository: Send + Sync {
 
     /// Saves a review in place of the thing's earlier one.
     fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError>;
+
+    /// Saves the reviews of one answer, all or none.
+    fn save_reviews(&self, reviews: &[ContentReview]) -> Result<(), RepositoryError>;
 
     fn drop_review(&self, thing: &ReviewedThing) -> Result<(), RepositoryError>;
 

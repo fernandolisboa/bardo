@@ -8,14 +8,14 @@ use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_app::bardo_domain::{
-    CalendarProblem, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
-    VideoProjectId,
+    CalendarProblem, JobState, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
+    Stage, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, GuidePlace, MadePost, NetworkLimit,
-    PlannedHighlight, PostBlock, PostReview, PostingChecks, PostingChoices, PostingDraft,
-    PostingFound, PostingOffer, PostingReview, PostingTally, SettingsTab, Text, TourAnchor,
-    UploadBlock, UploadReviewError, UploadState, planned_posts,
+    Bardo, BudgetConsent, Control, Destination, ExportError, GuidePlace, MadePost, NetworkLimit,
+    PlannedHighlight, PostBlock, PostReview, PostTextsBatch, PostingChecks, PostingChoices,
+    PostingDraft, PostingFound, PostingOffer, PostingReview, PostingTally, SettingsTab,
+    SpendEstimate, Text, TourAnchor, UploadBlock, UploadReviewError, UploadState, planned_posts,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -35,10 +35,11 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::metrics::{upload_label, upload_tone};
+use crate::overview::OpenVideo;
 use crate::parts::{Form, FormField, FormGroup, FormHeading};
-use crate::projects::{credits_line, synthetic_reasons};
+use crate::projects::{credits_line, open_notes, synthetic_reasons};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, check_note, check_refusal, estimate_note};
 
 /// How wide a field for a time of day is, and one for a date.
 const TIME_FIELD: f32 = 116.;
@@ -82,6 +83,15 @@ pub(super) struct Posting {
     made: HashMap<VideoProjectId, Vec<MadePost>>,
     draft: Option<PostingDraft>,
     planned: Result<Vec<PlannedHighlight>, CalendarProblem>,
+    /// How the post texts of the videos listed stand with their AI review
+    /// (#796); read while the list is on show.
+    texts: Option<PostTextsBatch>,
+    /// The videos `texts` is of.
+    texts_of: Vec<VideoProjectId>,
+    /// Reviewing them waits for the user's word on its cost.
+    texts_ask: Option<SpendEstimate>,
+    /// Why that did not start, said under its button.
+    texts_refused: Option<Text>,
     step: Step,
     choices: PostingChoices,
     /// The posts of the review shown whole.
@@ -152,6 +162,10 @@ impl Posting {
             made: HashMap::new(),
             draft: None,
             planned: Ok(Vec::new()),
+            texts: None,
+            texts_of: Vec::new(),
+            texts_ask: None,
+            texts_refused: None,
             step: Step::List,
             choices: PostingChoices::default(),
             shown: HashSet::new(),
@@ -209,6 +223,10 @@ impl HighlightsScreen {
         posting.changing = None;
         posting.shown.clear();
         posting.asks = false;
+        posting.texts = None;
+        posting.texts_of.clear();
+        posting.texts_ask = None;
+        posting.texts_refused = None;
         posting.choices = PostingChoices::default();
     }
 
@@ -241,6 +259,7 @@ impl HighlightsScreen {
         ) {
             draft.refresh(offer.clone());
             self.plan_posting(cx);
+            self.read_texts(true, cx);
         }
     }
 
@@ -248,6 +267,56 @@ impl HighlightsScreen {
         if let Some(draft) = &self.posting.draft {
             self.posting.planned = self.bardo.read(cx).planned_highlights(draft);
         }
+        self.read_texts(false, cx);
+    }
+
+    /// Reads how the post texts of the videos listed stand with their AI
+    /// review (#796): when the list has others, or `again`.
+    pub(super) fn read_texts(&mut self, again: bool, cx: &App) {
+        let posting = &mut self.posting;
+        let (true, Step::List, Ok(planned)) =
+            (posting.draft.is_some(), &posting.step, &posting.planned)
+        else {
+            return;
+        };
+        let mut videos: Vec<_> = planned.iter().map(|highlight| highlight.project).collect();
+        // The order is that of the calendar, which may change as it is typed.
+        videos.sort_by_key(|video| video.to_string());
+        if videos != posting.texts_of {
+            // A price asked about was that of other videos.
+            posting.texts_ask = None;
+            posting.texts_refused = None;
+        } else if !again {
+            return;
+        }
+        posting.texts = match self.bardo.read(cx).post_texts_batch(&videos) {
+            Ok(texts) => Some(texts),
+            Err(error) => {
+                tracing::warn!("how the post texts stand was not read: {error}");
+                None
+            }
+        };
+        posting.texts_of = videos;
+    }
+
+    fn check_texts(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let videos = self.posting.texts_of.clone();
+        let started = self
+            .bardo
+            .read(cx)
+            .review_post_texts_batch(&videos, consent);
+        self.posting.texts_ask = None;
+        self.posting.texts_refused = None;
+        match started {
+            Ok(_) => {}
+            Err(ExportError::OverBudget(estimate)) => self.posting.texts_ask = Some(estimate),
+            Err(error) => {
+                tracing::info!("the post texts are not reviewed: {error}");
+                self.posting.texts_refused = Some(error.message());
+            }
+        }
+        self.read_texts(true, cx);
+        cx.notify();
     }
 
     fn change_posting(&mut self, change: impl FnOnce(&mut PostingDraft), cx: &mut Context<Self>) {
@@ -859,6 +928,7 @@ impl HighlightsScreen {
         let rows: Vec<AnyElement> = (self.posting.planned.iter().flatten().enumerate())
             .map(|(ix, highlight)| self.posting_row(ix, highlight, draft, checking, cx))
             .collect();
+        let texts_check = self.texts_check(cx);
         let bardo = self.bardo.read(cx);
         let mut list = v_flex().gap_2();
         let mut posts = 0;
@@ -934,10 +1004,129 @@ impl HighlightsScreen {
                         .children(counted(Text::PostingNotReady, draft.offer.not_ready))
                         .children(counted(Text::PostingWent, draft.offer.posted)),
                 )
+                .children(texts_check)
                 .children(checking.then(|| working(tr(bardo, Text::PostingChecking))))
                 .child(h_flex().flex_wrap().gap_2().child(review).child(close))
                 .into_any_element(),
         ]
+    }
+
+    /// The AI review of the texts of every video listed, in one job: what
+    /// it costs, how it goes, and that nothing here waits for it. Nothing
+    /// while none has texts.
+    fn texts_check(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let texts = self.posting.texts.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        if texts
+            .job
+            .as_ref()
+            .is_some_and(|job| job.state().is_active())
+        {
+            return Some(working(tr(bardo, Text::PostReviewRunning)).into_any_element());
+        }
+        let count = texts.to_review.len();
+        if count == 0 {
+            return (!texts.open.is_empty()).then(|| {
+                kit::field_note(tr(bardo, Text::PostReviewBatchCurrent), cx).into_any_element()
+            });
+        }
+        let stopped = texts
+            .job
+            .as_ref()
+            .filter(|job| job.state() == JobState::Failed)
+            .and_then(|job| job.failure())
+            .map(|failure| {
+                v_flex()
+                    .gap_1()
+                    .child(kit::notice(
+                        Tone::Danger,
+                        tr(bardo, Text::PostReviewStopped),
+                        cx,
+                    ))
+                    .child(kit::failure(
+                        "posting-texts-failure",
+                        tr(bardo, Text::JobFailureKindName(failure.kind)),
+                        tr(bardo, Text::Details),
+                        failure.detail.clone(),
+                    ))
+            });
+        let label = if count == 1 {
+            Text::PostReviewBatchOne
+        } else {
+            Text::PostReviewBatch
+        };
+        let button = kit::button(
+            "check-posting-texts",
+            SharedString::from(bardo.text_with(label, &[("n", &count.to_string())])),
+            kit::Rank::Secondary,
+        )
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.check_texts(BudgetConsent::Ask, cx)),
+        );
+        let checkers = Some(texts.checkers.join(", ")).filter(|names| !names.is_empty());
+        let ask = self.posting.texts_ask.as_ref().map(|estimate| {
+            budget_question(
+                "posting-texts-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.check_texts(BudgetConsent::Confirmed, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.posting.texts_ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        Some(
+            v_flex()
+                .gap_1()
+                .children(stopped)
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(button)
+                        .child(guide::info(
+                            bardo,
+                            "posting-texts-info",
+                            tr(bardo, Text::PostReviewInfo),
+                            guide::refs::AI_REVIEWS_POST_TEXTS,
+                        )),
+                )
+                .children(check_note(bardo, &texts.estimate, checkers, cx))
+                .children(
+                    self.posting
+                        .texts_refused
+                        .map(|why| check_refusal(bardo, why, cx)),
+                )
+                .children(ask)
+                .into_any_element(),
+        )
+    }
+
+    /// The notes open on one video's texts, a way to its Publish stage.
+    fn texts_notes(&self, video: VideoProjectId, cx: &Context<Self>) -> Option<AnyElement> {
+        let open = *self.posting.texts.as_ref()?.open.get(&video)?;
+        let bardo = self.bardo.read(cx);
+        let said = match open {
+            0 => return None,
+            1 => tr(bardo, Text::PostReviewBatchOpenOne),
+            n => bardo
+                .text_with(Text::PostReviewBatchOpen, &[("n", &n.to_string())])
+                .into(),
+        };
+        Some(
+            kit::link(SharedString::from(format!("texts-notes-{video}")), said)
+                .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                    cx.emit(OpenVideo {
+                        video,
+                        stage: Some(Stage::Publish),
+                    })
+                }))
+                .into_any_element(),
+        )
     }
 
     fn posting_row(
@@ -1025,7 +1214,8 @@ impl HighlightsScreen {
                                     .gap_2()
                                     .items_center()
                                     .child(accounts)
-                                    .children(by_hand),
+                                    .children(by_hand)
+                                    .children(self.texts_notes(video, cx)),
                             ),
                     )
                     .child(h_flex().flex_none().child(change).child(remove)),
@@ -1556,6 +1746,10 @@ impl HighlightsScreen {
             )
             .children(title.map(|title| row(Text::MetadataFieldTitle, title)))
             .children(words)
+            .children(
+                open_notes(bardo, review.open_notes)
+                    .map(|said| kit::notice(Tone::Info, said, cx).text_caption()),
+            )
             .when(whole, |card| {
                 card.children(tags).children(credits).children(file)
             })

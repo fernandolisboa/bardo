@@ -1,6 +1,6 @@
 # AI reviews
 
-What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script. #791 to #796 add the pictures, the clips, the scene plan, the dossier, the narration and the post texts.
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #796 the review of the post texts. #791 to #795 add the pictures, the clips, the scene plan, the dossier and the narration.
 
 On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
 
@@ -31,7 +31,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next (none does yet).
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, and run again it asks only for the rest: the post texts of a batch of highlights do (#796).
 
 ## What is kept
 
@@ -66,9 +66,53 @@ It reads the script as numbered sentences, with the video's title, angle, target
 | Claude Opus 5.6 | US$ 0.07 |
 | GPT-6.3 Astra | US$ 0.15 |
 
+## The post texts
+
+It reads, in one request, each network's title, description and tags, the thumbnail's text with its picture, and the chapters, beside what is said in the video as numbered sentences. The kinds: broken promise, same thing, wasted line, off topic, wrong chapter, network tone, language slip, hard to read.
+
+**What it leaves to others.** Length and count (local rules), an ad's claims (the claims check, #282), policy and law. The credits, the footer and the disclosure are Bardo's and are not sent. The texts of an ad manager's campaign are not read.
+
+**What is said** is the narration's text, else the script's. For a highlight it is its own words, as captioned, with the narrated parts written for it.
+
+**Only what exists is read.** A network with no text is not mentioned. The thumbnail and the chapters are read for a long video with a YouTube account; the chapters when they go into the description, are not empty and are not older than the narration.
+
+**One answer, a review for each part.** A part (`PostPart`) is a network, the thumbnail, the chapters, or all the texts together; the last is always kept, so that an answer with no finding still counts as a review. They are saved together. Each part's subject is its own texts and a fingerprint of what is said:
+
+| Edited | Out of date |
+| --- | --- |
+| One network's texts | That network's notes, and those on all the texts |
+| YouTube's title | The same, and the thumbnail's, which is read against that title |
+| The thumbnail | The thumbnail's, and those on all the texts |
+| The chapters | The chapters', and those on all the texts |
+| What is said | All |
+
+A new review reads all the texts again: one request costs little, and the notes that compare texts need the others.
+
+**Where.** *Post texts check* under each network's fields, with the button; the thumbnail's notes in its card and the chapters' under them. *Edit* puts the cursor in the field. There is no *Write again with these notes*: these texts are short, and *Write again* replaces every network's. The export notice and the upload review say how many notes are open. Neither waits, and there is nothing to tick.
+
+**By itself** it follows the writing of the metadata alone. Writing the thumbnail or the chapters does not start it, or the same texts would be paid for three times.
+
+**A run ahead** halts before Publish and writes no post texts, so it has none of these findings to list.
+
+**A batch of highlights** (#712) is one job with one estimate and one request a video, each priced and paid by that video's checker. Videos reviewed as they read now are left out. Each answer is kept before the next request, and a run again pays for the rest. The whole is held against the budgets, and each video against its own cap. A video's own review and the batch do not run at once: the same texts would be paid for twice.
+
+**No picture on the Google AI plan.** It takes none. When it checks, and the request would not move to a saved Gemini key, the thumbnail's text goes alone, the model is told not to judge how it reads small, and the screen says so. The review does not stop for it.
+
+**Cost.** Guessed at 2,000 tokens in and 1,100 out, and up to 1,600 more in for the picture, until past reviews say better. By the providers' pages of 2026-12-24:
+
+| Model | One video | With a thumbnail, at most |
+| --- | ---: | ---: |
+| Gemini Helium | US$ 0.01 | US$ 0.01 |
+| GPT-6.2 Sol | US$ 0.02 | US$ 0.02 |
+| Gemini 4 Neon | US$ 0.02 | US$ 0.03 |
+| Claude Opus 5.6 | US$ 0.03 | US$ 0.04 |
+| GPT-6.3 Astra | US$ 0.06 | US$ 0.07 |
+
+A 1280 × 720 picture is 1,196 tokens to Claude, about 1,100 to OpenAI's models and 1,548 at most to Gemini.
+
 ## Where the notes stand
 
-One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the dossier, the narration and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
+One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the dossier and the narration too. The post texts have one for each part, beside its fields (`post_review.rs`), drawn by the same pieces. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
 
 It does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote.
 
@@ -83,4 +127,4 @@ It does not fit the pictures, the clips or the scene plan. Forty scenes with two
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.

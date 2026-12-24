@@ -8,8 +8,8 @@
 
 use crate::kit::Leading as _;
 use bardo_app::bardo_domain::{
-    BackgroundSource, JobState, Publication, TextPlacement, ThumbnailBackground, ThumbnailLook,
-    ThumbnailOutcome, VideoProjectId, timestamp,
+    BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
+    ThumbnailLook, ThumbnailOutcome, VideoProjectId, timestamp,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, Text, ThumbnailEdit, ThumbnailError, TourAnchor,
@@ -118,7 +118,7 @@ impl ProjectsScreen {
         )
     }
 
-    fn thumbnail_dirty(&self, cx: &App) -> bool {
+    pub(super) fn thumbnail_dirty(&self, cx: &App) -> bool {
         self.thumbnail_loaded
             .as_ref()
             .is_some_and(|loaded| *loaded != self.thumbnail_typed(cx))
@@ -286,7 +286,12 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn edit_chapter_title(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn edit_chapter_title(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let title = self
             .chapters
             .as_ref()
@@ -667,6 +672,7 @@ impl ProjectsScreen {
                         Some(Text::ThumbnailTextHint),
                         kit::input(&self.thumbnail_text).into_any_element(),
                     ))
+                    .children(self.render_part_notes(PostPart::Thumbnail, cx))
                     .child(field(
                         Text::ThumbnailPlacement,
                         None,
@@ -995,6 +1001,7 @@ impl ProjectsScreen {
                         card.child(muted(cx, tr(bardo, Text::ChaptersEmpty)))
                     })
                     .children(rows)
+                    .children(self.render_part_notes(PostPart::Chapters, cx))
                     .children(include)
                     .children(warnings)
                     .children(write),

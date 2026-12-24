@@ -40,12 +40,13 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 <a id="checks"></a>
 ## AI checks
 
-**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers five checks:
+**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers six checks:
 
 - the [dossier check](script.md#dossier-check) of a script;
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found;
 - the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
+- the [post texts check](ai-reviews.md#post-texts), which reads titles, descriptions, tags, thumbnail and chapters, the same way;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 
 Pictures, clips, scene plans and narration are not checked by AI.

@@ -1820,7 +1820,7 @@ impl ChannelsScreen {
                         FormField::new(tr(bardo, Text::ReviewSwitchesLabel), review_switches)
                             .info(info(
                                 "channel-reviews-info",
-                                Text::ScriptReviewInfo,
+                                Text::ReviewSwitchesInfo,
                                 guide::refs::AI_REVIEWS_BY_ITSELF,
                             ))
                             .hint(FieldHint::always(tr(bardo, Text::ReviewSwitchesHint)))

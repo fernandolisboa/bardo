@@ -76,6 +76,13 @@ impl ModelsOfVideos {
         ))
     }
 
+    /// Has this thread write for `video`, and check with its checker, until
+    /// the guard is dropped.
+    pub(crate) fn writing_for(&self, video: VideoProjectId) -> Result<Writing, RepositoryError> {
+        let (text, checker) = self.text_and_checker(video)?;
+        Ok(working_with(text, checker))
+    }
+
     /// Has this thread write for the video a job's `payload` names, and
     /// check with its checker, until the guard is dropped; a job of no
     /// video works with Settings'.
