@@ -428,6 +428,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or the budget does not start, and says why.
 - The privacy policy says what the script check sends, so Bardo asks you
   to accept it again before using YouTube (#790).
+- **A narration can be compared with its script, word by word** (#795):
+  the **Narration check** card lists the words skipped, repeated, added or
+  said otherwise, sentences cut short and long silences, each with its
+  time and **Play from here**. What reads the same aloud, such as "1943"
+  or "US$ 5", gives no note. A narration by a Google voice was already
+  heard, so its check sends nothing; any other is heard once by the
+  provider picked under Transcription, at the price shown first. It can
+  also run by itself on each new narration, off until you turn it on.
+- The privacy policy says what the narration check sends, so Bardo asks
+  you to accept it again before using YouTube (#795).
 
 ## 0.9.0
 

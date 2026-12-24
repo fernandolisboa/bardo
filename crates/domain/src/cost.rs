@@ -687,6 +687,8 @@ pub enum CostPurpose {
     /// The model that does the AI checks reviewing how a video's script
     /// reads (#790), under the video.
     ScriptReview,
+    /// Hearing a narration to compare it with its script (#795).
+    NarrationReview,
     /// A model with vision reading a batch of a dossier's media
     /// candidates' thumbnails (#441), under the video.
     MediaReview,
@@ -752,7 +754,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 52] = [
+    pub const ALL: [CostPurpose; 53] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -799,6 +801,7 @@ impl CostPurpose {
         CostPurpose::StoryBible,
         CostPurpose::DossierCheck,
         CostPurpose::ScriptReview,
+        CostPurpose::NarrationReview,
         CostPurpose::MediaReview,
         CostPurpose::MotionGuide,
         CostPurpose::SourceReading,
@@ -861,6 +864,7 @@ impl CostPurpose {
             CostPurpose::StoryBible => "story_bible",
             CostPurpose::DossierCheck => "dossier_check",
             CostPurpose::ScriptReview => "script_review",
+            CostPurpose::NarrationReview => "narration_review",
             CostPurpose::MediaReview => "media_review",
         }
     }

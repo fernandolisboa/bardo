@@ -703,7 +703,7 @@ pub(crate) fn longest_answer(provider: TextProvider) -> u64 {
     }
 }
 
-/// The name of a main model as people call it.
+/// The name of a main model, or of one that transcribes, as people call it.
 pub fn model_name(model: &str) -> &str {
     match model {
         bardo_ai::claude::MODEL => "Claude Opus 5.6",
@@ -712,6 +712,8 @@ pub fn model_name(model: &str) -> &str {
         "gemini-4-neon" => "Gemini 4 Neon",
         "gemini-4-carbon" => "Gemini 4 Carbon",
         "gemini-helium" => "Gemini Helium",
+        bardo_ai::elevenlabs::TRANSCRIPTION_MODEL => "Scribe v3",
+        bardo_ai::gemini_transcribe::MODEL => "Gemini Transcribe",
         other => other,
     }
 }

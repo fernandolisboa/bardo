@@ -1107,6 +1107,19 @@ impl RunAheadPanel {
                         };
                         part.child(kit::notice(Tone::Info, said, cx).text_caption())
                     })
+                    .when(
+                        stage == Stage::Narration && self.unseen.narration_findings > 0,
+                        |part| {
+                            let said = match self.unseen.narration_findings {
+                                1 => tr(bardo, Text::NarrationCheckUnseenOne),
+                                n => SharedString::from(bardo.text_with(
+                                    Text::NarrationCheckUnseen,
+                                    &[("n", &n.to_string())],
+                                )),
+                            };
+                            part.child(kit::notice(Tone::Info, said, cx).text_caption())
+                        },
+                    )
                     .into_any_element(),
             );
         }

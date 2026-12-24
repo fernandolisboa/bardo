@@ -6,9 +6,9 @@ group: production
 
 # AI checks of your work
 
-Bardo can have a model read what was made for a video and say what would make it better. It is one more opinion, from the model of your [AI checks](ai-providers.md#checks): it changes nothing, holds nothing back and starts nothing paid. You read each note and decide.
+Bardo can check what was made for a video and say what would make it better. It is one more opinion: it changes nothing, holds nothing back and starts nothing paid. You read each note and decide.
 
-Today it reads the **script**, on the [Script](bardo:go/videos/script) stage. The checks against facts are others: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
+Today it checks two things: the **script**, on the [Script](bardo:go/videos/script) stage, read by the model of your [AI checks](ai-providers.md#checks); and the **narration**, on the [Narration](bardo:go/videos/narration) stage, compared with its script word by word. The checks against facts are others: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
 
 <a id="script"></a>
 ## The script check
@@ -44,13 +44,31 @@ The check belongs to the text it read. Change the script and the card says **Out
 
 A new script waiting for review has its own check inside its card. Accepting the script brings the check along.
 
+<a id="narration"></a>
+## The narration check
+
+The **Narration check** card, under the player of the [Narration](bardo:go/videos/narration) stage ([show me](bardo:show/videos/narration#narration-check)), compares what is heard in the narration with the script it read. No text model reads it: the words are written down by the provider you picked under [Transcription](ai-providers.md#transcription), and compared on your computer. The card names who heard it. It finds:
+
+- words of the script that were **not said**, or **said otherwise**;
+- words **said twice**, and words that are **not in the script**;
+- a sentence **cut short**;
+- a **long silence** inside a sentence.
+
+Each note has its time, what the script says and what was heard. **Play from here** starts a second before, so you can judge by ear: a transcriber mishears too. A number, an abbreviation or a hyphenated word written in another way than it is said ("1943", "US$ 5", "Dr.") gives no note, and a name written otherwise is only **Minor**.
+
+**What it costs.** A narration read by a Google voice was already heard, when its words were timed: nothing is sent. One made before this check existed, one read by ElevenLabs, an import or a capture is heard once, billed by its length, with the price and the provider under the button. A long one goes in parts, and each part heard is kept, so a check that stops half way goes on from there, and nothing is paid for twice.
+
+The check belongs to that narration. Make or import another and the card says **Out of date**. If only the script changed, the narration was still compared with the text it read, and the card says so.
+
+To mend something, generate the narration again or import another recording: either replaces the whole narration.
+
 <a id="by-itself"></a>
 ## Checks that run by themselves
 
-Every check is off until you ask for it. Tick **Check each new script** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends. In a video's settings, the same group follows the channel or answers for that video alone; a loose video answers there too.
+Every check is off until you ask for it. Tick **Check each new script** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends. **Compare each new narration with its script** does the same when a narration is generated, imported or taken from a capture. In a video's settings, the same group follows the channel or answers for that video alone; a loose video answers there too.
 
-- Its price joins the estimate of the script, so you see both before you start.
-- It starts only when the writing ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the card says why. Nothing is asked in the middle of your work, and the script is not held.
+- Its price joins the estimate of the script or the narration, so you see both before you start.
+- It starts only when that work ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the card says why. Nothing is asked in the middle of your work, and neither the script nor the narration is held.
 - Editing or accepting a script starts nothing.
 - A video that [runs ahead](run-ahead.md) is checked too. The run does not wait for it or stop at its notes: the list of what you have not seen says how many are open.
 

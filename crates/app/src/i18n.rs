@@ -5266,7 +5266,38 @@ pub enum Text {
     ScriptReviewUnseen,
     ScriptReviewUnseenOne,
     ReviewHeldWhy(bardo_domain::ReviewHeld),
+    // The review of a narration against its script (#795).
+    NarrationCheckTitle,
+    NarrationCheckInfo,
+    NarrationCheckNotYet,
+    NarrationCheckOutdatedHint,
+    NarrationCheckStale,
+    NarrationCheckCheck,
+    NarrationCheckCheckAgain,
+    NarrationCheckFree,
+    /// Placeholders: `{model}`, `{when}`.
+    NarrationCheckCheckedAt,
+    NarrationCheckRunning,
+    NarrationCheckStopped,
+    NarrationCheckHeldTitle,
+    NarrationCheckScript,
+    NarrationCheckHeard,
+    NarrationCheckNothing,
+    /// Placeholder: `{seconds}`.
+    NarrationCheckSilence,
+    NarrationCheckPlay,
+    NarrationCheckMend,
+    NarrationCheckIncluded,
+    /// Placeholder: `{n}`.
+    NarrationCheckUnseen,
+    NarrationCheckUnseenOne,
+    NarrationCheckBusy,
+    NarrationCheckMissingElevenLabs,
+    NarrationCheckMissingGoogle,
+    /// Why the review of a narration did not start by itself.
+    NarrationCheckHeldWhy(bardo_domain::ReviewHeld),
     ReviewSwitchesLabel,
+    ReviewSwitchesInfo,
     ReviewSwitchesHint,
     /// The switch of one review, by what it reads.
     ReviewSwitchName(bardo_domain::ReviewKind),
@@ -12670,7 +12701,35 @@ impl Text {
             Text::ReviewHeldWhy(it) => {
                 return format!("ai_check.held.{}", it.code()).into();
             }
+            Text::NarrationCheckTitle => "narration.check.title",
+            Text::NarrationCheckInfo => "narration.check.info",
+            Text::NarrationCheckNotYet => "narration.check.not_yet",
+            Text::NarrationCheckOutdatedHint => "narration.check.outdated_hint",
+            Text::NarrationCheckStale => "narration.check.stale",
+            Text::NarrationCheckCheck => "narration.check.check",
+            Text::NarrationCheckCheckAgain => "narration.check.check_again",
+            Text::NarrationCheckFree => "narration.check.free",
+            Text::NarrationCheckCheckedAt => "narration.check.checked_at",
+            Text::NarrationCheckRunning => "narration.check.running",
+            Text::NarrationCheckStopped => "narration.check.stopped",
+            Text::NarrationCheckHeldTitle => "narration.check.held_title",
+            Text::NarrationCheckScript => "narration.check.script",
+            Text::NarrationCheckHeard => "narration.check.heard",
+            Text::NarrationCheckNothing => "narration.check.nothing",
+            Text::NarrationCheckSilence => "narration.check.silence",
+            Text::NarrationCheckPlay => "narration.check.play",
+            Text::NarrationCheckMend => "narration.check.mend",
+            Text::NarrationCheckIncluded => "narration.check.included",
+            Text::NarrationCheckUnseen => "narration.check.unseen",
+            Text::NarrationCheckUnseenOne => "narration.check.unseen_one",
+            Text::NarrationCheckBusy => "narration.check.busy",
+            Text::NarrationCheckMissingElevenLabs => "narration.check.missing_elevenlabs",
+            Text::NarrationCheckMissingGoogle => "narration.check.missing_google",
+            Text::NarrationCheckHeldWhy(it) => {
+                return format!("narration.check.held.{}", it.code()).into();
+            }
             Text::ReviewSwitchesLabel => "ai_check.switches.label",
+            Text::ReviewSwitchesInfo => "ai_check.switches.info",
             Text::ReviewSwitchesHint => "ai_check.switches.hint",
             Text::ReviewSwitchName(kind) => {
                 return format!("ai_check.switches.{}", kind.code()).into();
@@ -16808,6 +16867,8 @@ mod tests {
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerMissingKey));
         texts.extend(bardo_domain::ReviewKind::BUILT.map(Text::ReviewSwitchName));
         texts.extend(bardo_domain::ReviewHeld::ALL.map(Text::ReviewHeldWhy));
+        texts.extend(bardo_domain::ReviewHeld::ALL.map(Text::NarrationCheckHeldWhy));
+        texts.extend(bardo_domain::FindingKind::NARRATION.map(Text::FindingKindName));
         texts.extend(bardo_domain::FindingKind::VERSION.map(Text::FindingKindName));
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerGone));
         texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
@@ -17485,7 +17546,32 @@ mod tests {
             Text::ScriptReviewHeldTitle,
             Text::ScriptReviewUnseen,
             Text::ScriptReviewUnseenOne,
+            Text::NarrationCheckTitle,
+            Text::NarrationCheckInfo,
+            Text::NarrationCheckNotYet,
+            Text::NarrationCheckOutdatedHint,
+            Text::NarrationCheckStale,
+            Text::NarrationCheckCheck,
+            Text::NarrationCheckCheckAgain,
+            Text::NarrationCheckFree,
+            Text::NarrationCheckCheckedAt,
+            Text::NarrationCheckRunning,
+            Text::NarrationCheckStopped,
+            Text::NarrationCheckHeldTitle,
+            Text::NarrationCheckScript,
+            Text::NarrationCheckHeard,
+            Text::NarrationCheckNothing,
+            Text::NarrationCheckSilence,
+            Text::NarrationCheckPlay,
+            Text::NarrationCheckMend,
+            Text::NarrationCheckIncluded,
+            Text::NarrationCheckUnseen,
+            Text::NarrationCheckUnseenOne,
+            Text::NarrationCheckBusy,
+            Text::NarrationCheckMissingElevenLabs,
+            Text::NarrationCheckMissingGoogle,
             Text::ReviewSwitchesLabel,
+            Text::ReviewSwitchesInfo,
             Text::ReviewSwitchesHint,
             Text::ReviewSwitchesOn,
             Text::ReviewSwitchesOff,

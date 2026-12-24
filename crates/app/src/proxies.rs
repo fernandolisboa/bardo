@@ -65,6 +65,10 @@ pub(crate) fn remove_media(files: &dyn ProjectFiles, project: VideoProjectId, fi
         let _ = files.remove(project, &proxy_name(file, kind));
     }
     let _ = files.remove(project, &crate::scenes::reference_name(file));
+    // What was heard of a narration (#795).
+    if file.starts_with("narration-") {
+        let _ = files.remove(project, &crate::content_review::heard_file(file));
+    }
 }
 
 /// Peaks as the proxy file stores them.

@@ -415,6 +415,8 @@ impl Bardo {
                 subject: text.as_str().to_owned(),
                 version: version.is_some(),
                 prompt: prompt.clone(),
+                transcription: None,
+                language: None,
                 after: None,
             },
             call(prompt, version.is_some()),

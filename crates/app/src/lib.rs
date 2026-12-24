@@ -241,7 +241,9 @@ pub use connections::{
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
     Disconnection, TokenConnect, TokenConnectResult, TokenConnected, YouTubeUpkeep,
 };
-pub use content_review::{FindingView, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews};
+pub use content_review::{
+    FindingView, Hearing, NarrationCheck, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews,
+};
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
 };
@@ -1558,6 +1560,10 @@ impl Bardo {
             owner: profile.id,
             reviews: Arc::clone(&reviews),
             scripts: Arc::clone(&scripts),
+            narrations: Arc::clone(&narrations),
+            files: Arc::clone(&files),
+            media: Arc::clone(&providers.media),
+            transcribers: providers.transcribers.clone(),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),

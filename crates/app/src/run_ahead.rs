@@ -231,6 +231,8 @@ pub struct UnseenList {
     pub format: VideoFormat,
     /// The findings its AI review left open (#790).
     pub findings: usize,
+    /// Those the review of a narration nobody heard left open (#795).
+    pub narration_findings: usize,
 }
 
 impl UnseenList {
@@ -1990,7 +1992,7 @@ impl Bardo {
         };
         let dossier = self.dossiers.dossier(video)?;
         let mut items = Vec::new();
-        let (mut flags, mut findings) = (0, 0);
+        let (mut flags, mut findings, mut narration_findings) = (0, 0, 0);
         for one in unseen {
             match one.thing.kind {
                 UnseenKind::DossierEntry => {
@@ -2026,6 +2028,9 @@ impl Bardo {
                             findings = self.open_script_findings(video, &script)?;
                         }
                     }
+                    if kind == UnseenKind::Narration {
+                        narration_findings = self.open_narration_findings(video)?;
+                    }
                     let alone = matches!(
                         kind,
                         UnseenKind::Script | UnseenKind::Narration | UnseenKind::Plan
@@ -2058,6 +2063,7 @@ impl Bardo {
             items,
             flags,
             findings,
+            narration_findings,
             format: self.video_format(&project)?,
         })
     }

@@ -216,6 +216,8 @@ pub enum Control {
     NarrationGenerate,
     /// Narration: the player and the narrated words.
     NarrationPlayer,
+    /// Narration: what is heard in it against its script (#795).
+    NarrationCheck,
     /// Narration: importing a recording.
     NarrationImport,
     /// Narration: importing a capture, a recording of the user on camera.
@@ -1166,7 +1168,7 @@ pub const NARRATION: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Narration,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // A running job, or a narrator whose voice cannot read yet,
@@ -1177,6 +1179,9 @@ pub const NARRATION: Tour = {
             at_stage(AT, "play", control(Control::NarrationPlayer))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "play"),
+            at_stage(AT, "check", control(Control::NarrationCheck))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "check"),
             at_stage(AT, "stale", control(Control::NarrationStatus))
                 .missing(PAGE_PART)
                 .learn(PAGE, "stale"),

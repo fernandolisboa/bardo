@@ -440,6 +440,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   no orçamento não começa, e diz por quê.
 - A política de privacidade diz o que a revisão do roteiro envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#790).
+- **Uma narração pode ser comparada com o roteiro, palavra por palavra**
+  (#795): o cartão **Revisão da narração** lista as palavras puladas,
+  repetidas, a mais ou ditas de outro jeito, frases cortadas e silêncios
+  longos, cada nota com o tempo e **Tocar daqui**. O que soa igual em voz
+  alta, como "1943" ou "US$ 5", não vira nota. Uma narração com voz do
+  Google já foi ouvida, então a revisão dela não envia nada; as outras são
+  ouvidas uma vez pelo provedor escolhido em Transcrição, com o preço
+  mostrado antes. Ela também pode começar sozinha a cada narração nova,
+  desligada até você ligar.
+- A política de privacidade diz o que a revisão da narração envia, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube (#795).
 
 ## 0.9.0
 

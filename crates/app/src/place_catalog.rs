@@ -498,7 +498,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 282] = [
+    pub const ALL: [Control; 283] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -565,6 +565,7 @@ impl Control {
         Control::NarrationStatus,
         Control::NarrationGenerate,
         Control::NarrationPlayer,
+        Control::NarrationCheck,
         Control::NarrationImport,
         Control::NarrationCapture,
         Control::CaptureSummary,
@@ -854,6 +855,7 @@ impl Control {
             Control::NarrationStatus => "narration-status",
             Control::NarrationGenerate => "narration-generate",
             Control::NarrationPlayer => "narration-player",
+            Control::NarrationCheck => "narration-check",
             Control::NarrationImport => "narration-import",
             Control::NarrationCapture => "narration-capture",
             Control::CaptureSummary => "capture-summary",
