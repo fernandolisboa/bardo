@@ -261,6 +261,10 @@ pub(crate) struct PlannedCall {
     /// Input tokens of the pictures it sends, on top of its prompt's
     /// characters (the media review's thumbnails, #441).
     pub(crate) picture_tokens: u64,
+    /// Whether its request carries pictures, which the Google AI plan does
+    /// not take (#788): planned and priced on the Gemini key when the
+    /// user's switch sends it there.
+    pub(crate) pictured: bool,
     /// A web research: it stays on the Claude API key whatever the Claude
     /// route says (#550).
     pub(crate) on_the_web: bool,
@@ -300,6 +304,7 @@ impl PlannedCall {
             ceiling: None,
             limited: false,
             picture_tokens: 0,
+            pictured: false,
             on_the_web: false,
             at_most: false,
         }
@@ -321,6 +326,18 @@ impl PlannedCall {
         } else {
             call
         }
+    }
+
+    /// The checker's, for a purpose that both writes and checks (#788).
+    pub(crate) fn by_the_checker(mut self) -> Self {
+        self.role = Role::Checks;
+        self
+    }
+
+    /// Its request carries pictures.
+    pub(crate) fn pictured(mut self) -> Self {
+        self.pictured = true;
+        self
     }
 
     /// For providers whose model the user picks.
@@ -890,6 +907,7 @@ impl CostBook {
             // (#578): no money, at the same model.
             if choice.text == TextProvider::Google
                 && self.route.google.now() == bardo_domain::ClaudeRoute::Plan
+                && !(call.pictured && self.route.google.moves_to_key())
             {
                 call.provider = Provider::GooglePlan;
             }
@@ -1564,6 +1582,17 @@ impl CostBook {
         if let Some(model) = model {
             call.model = Cow::Borrowed(model);
         }
+        self.may_pay(call, project)
+    }
+
+    /// Whether the key of `call`'s provider may pay it for `project`, by
+    /// the same check: `Err` says why not.
+    pub(crate) fn may_pay(
+        &self,
+        call: PlannedCall,
+        project: Option<VideoProjectId>,
+    ) -> Result<(), String> {
+        let provider = call.provider;
         let payer = crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
         let unknown = |error: RepositoryError| format!("its price could not be checked ({error})");
         let estimate = self.estimate_of(&[call], &|_| payer).map_err(unknown)?;

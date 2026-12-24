@@ -104,9 +104,12 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 31: the policy says that a highlight's words go to the text
 /// provider when its opening or closing is written, and that text to the
 /// narration provider when it is read (#715).
-/// Version 32: the policy says that the script check sends the script and
+/// Version 32: the policy says that a motion guide, its scene's text and
+/// its contact sheet go to the provider of the model picked for the AI
+/// checks, and what that model finds wrong to the writer's (#788).
+/// Version 33: the policy says that the script check sends the script and
 /// what the video is to the provider of the AI checks (#790).
-pub const PRIVACY_POLICY_VERSION: u32 = 32;
+pub const PRIVACY_POLICY_VERSION: u32 = 33;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

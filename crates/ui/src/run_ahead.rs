@@ -4,8 +4,8 @@
 //! run ahead does, and every word about it, comes from `bardo_app`.
 
 use bardo_app::bardo_domain::{
-    HaltReason, Mark, Marks, RISK_STATEMENT, ResearchDepth, RunAheadChoices, RunState, UnseenThing,
-    VideoProjectId,
+    GenerationId, HaltReason, Mark, Marks, RISK_STATEMENT, ResearchDepth, RunAheadChoices,
+    RunState, UnseenKind, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
     Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
@@ -24,6 +24,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _, Tone};
+use crate::miniatures::MiniatureLoader;
 use crate::shell::tr;
 
 /// What the screen does about a run ahead.
@@ -31,9 +32,16 @@ pub enum RunAheadEvent {
     /// One started, went on, was stopped or closed, or something was
     /// marked seen.
     Changed,
-    /// *Open*, on something unseen: the stage it is shown in.
-    Open(Stage),
+    /// *Open*, on something unseen: the stage it is shown in, and the scene
+    /// it is of.
+    Open(Stage, Option<usize>),
 }
+
+/// How high a picture stands in the unseen list (px at 100% interface
+/// size).
+const UNSEEN_PICTURE: f32 = 54.;
+/// The same for an upright video's, whose pictures are narrow.
+const UNSEEN_UPRIGHT: f32 = 80.;
 
 /// The run form, while open.
 struct OpenForm {
@@ -62,6 +70,8 @@ pub struct RunAheadPanel {
     offered: bool,
     view: Option<RunView>,
     unseen: UnseenList,
+    /// The miniatures of what the unseen list shows a picture of.
+    miniatures: MiniatureLoader,
     dialog: Option<Dialog>,
     /// Why the last thing done about it did not work.
     error: Option<Text>,
@@ -114,6 +124,7 @@ impl RunAheadPanel {
             offered: false,
             view: None,
             unseen: UnseenList::default(),
+            miniatures: MiniatureLoader::default(),
             dialog: None,
             error: None,
             cap,
@@ -145,7 +156,23 @@ impl RunAheadPanel {
                 })
             })
             .unwrap_or_default();
+        if matches!(self.dialog, Some(Dialog::Unseen { .. })) {
+            self.want_miniatures(cx);
+        }
         cx.notify();
+    }
+
+    /// Has the miniatures the open list shows made in the background.
+    fn want_miniatures(&mut self, cx: &mut Context<Self>) {
+        let pictures: Vec<_> = self
+            .unseen
+            .items
+            .iter()
+            .filter_map(|item| item.picture.clone())
+            .collect();
+        let bardo = self.bardo.clone();
+        self.miniatures
+            .want(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
     }
 
     pub fn unseen(&self) -> &UnseenList {
@@ -188,6 +215,7 @@ impl RunAheadPanel {
 
     /// The unseen list over the video.
     pub fn open_unseen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.want_miniatures(cx);
         self.dialog = Some(Dialog::Unseen { asking: false });
         window.focus(&self.focus, cx);
         cx.notify();
@@ -294,27 +322,80 @@ impl RunAheadPanel {
         })
     }
 
-    /// The script a run ahead wrote, on the Script stage: *Unseen* and what
-    /// marks it seen.
-    pub fn script_unseen(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// The one thing of a `kind` a run ahead made, where the stage shows it:
+    /// *Unseen* and what marks it seen.
+    pub fn unseen_mark(&self, kind: UnseenKind, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.unseen_marks(|item| item.thing.kind == kind, false, cx)
+    }
+
+    /// What the unseen list calls the one thing of a `kind`.
+    pub fn unseen_label(&self, kind: UnseenKind) -> Option<SharedString> {
+        self.unseen
+            .items
+            .iter()
+            .find(|item| item.thing.kind == kind)
+            .map(|item| item.label.clone().into())
+    }
+
+    /// The same for the picture or the clip of scene `index`.
+    pub fn scene_unseen_mark(
+        &self,
+        kind: UnseenKind,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        self.unseen_marks(
+            |item| item.thing.kind == kind && item.scene == Some(index),
+            true,
+            cx,
+        )
+    }
+
+    /// The same for the portrait `generation` made.
+    pub fn portrait_unseen_mark(
+        &self,
+        generation: GenerationId,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let portrait = UnseenThing::made(UnseenKind::Portrait, generation);
+        self.unseen_marks(|item| item.thing == portrait, true, cx)
+    }
+
+    fn unseen_marks(
+        &self,
+        of: impl Fn(&UnseenItem) -> bool,
+        // Beside a heading with little room, *Mark seen* is an icon.
+        narrow: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let things: Vec<UnseenThing> = self
             .unseen
-            .at(Stage::Script)
+            .items
+            .iter()
+            .filter(|item| of(item))
             .map(|item| item.thing)
             .collect();
-        if things.is_empty() {
-            return None;
-        }
+        let id = SharedString::from(format!("seen-{}", things.first()?.id));
         let seen =
             cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(things.clone(), cx));
         let bardo = self.bardo.read(cx);
+        let label = tr(bardo, Text::UnseenMark);
+        let mark = if narrow {
+            kit::icon_button(id, IconName::Check, label, kit::Rank::Quiet)
+                .on_click(seen)
+                .into_any_element()
+        } else {
+            kit::button(id, label, kit::Rank::Quiet)
+                .on_click(seen)
+                .into_any_element()
+        };
+        // The two stay on one line: a heading without room for them wraps.
         Some(
             kit::buttons()
+                .flex_nowrap()
+                .flex_none()
                 .child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
-                .child(
-                    kit::button("script-seen", tr(bardo, Text::UnseenMark), kit::Rank::Quiet)
-                        .on_click(seen),
-                )
+                .child(mark)
                 .into_any_element(),
         )
     }
@@ -396,7 +477,7 @@ impl RunAheadPanel {
         };
         let words = v_flex()
             .flex_1()
-            .min_w(kit::scaled(260.))
+            .min_w_0()
             .child(
                 h_flex()
                     .min_w_0()
@@ -412,6 +493,7 @@ impl RunAheadPanel {
                     )
                     .child(
                         div()
+                            .min_w_0()
                             .text_caption()
                             .text_color(t.text2)
                             .child(SharedString::from(spend)),
@@ -471,9 +553,11 @@ impl RunAheadPanel {
                         .gap_y_1()
                         .items_center()
                         .child(
+                            // Where what it says would have less than
+                            // this, the buttons go under it.
                             h_flex()
                                 .flex_1()
-                                .min_w_0()
+                                .min_w(kit::scaled(290.))
                                 .gap_3()
                                 .items_center()
                                 .child(div().flex_none().child(mark))
@@ -590,8 +674,12 @@ impl RunAheadPanel {
         if open.form.before_script {
             body.push(self.before_script(open, cx));
         }
-        if open.choices.last != Stage::Dossier {
+        // What a new script is checked for, where one is still to come.
+        if open.form.last_stages.contains(&Stage::Script) && open.choices.last != Stage::Dossier {
             body.push(self.checks(open, cx));
+        }
+        if open.form.drafts && open.choices.last == Stage::Clips {
+            body.push(self.drafts(open, cx));
         }
         body.push(self.money(open, cx));
         body.push(self.risks(open, cx));
@@ -741,8 +829,61 @@ impl RunAheadPanel {
             .into_any_element()
     }
 
-    /// The cap, what is spent and what the rest would cost, and where it
-    /// would likely halt.
+    /// What becomes of the clips the video's model makes as drafts.
+    fn drafts(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
+        let finals = open.choices.finals;
+        let pick = cx.listener(|this, ix: &usize, _, cx| {
+            let finals = *ix == 1;
+            this.choose(|choices| choices.finals = finals, cx)
+        });
+        let bardo = self.bardo.read(cx);
+        let hint = if finals {
+            Text::RunAheadDraftsFinalsHint
+        } else {
+            Text::RunAheadDraftsStopHint
+        };
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadDrafts), cx))
+            .child(kit::segmented(
+                "run-ahead-drafts",
+                [Text::RunAheadDraftsStop, Text::RunAheadDraftsFinals].map(|text| tr(bardo, text)),
+                Some(usize::from(finals)),
+                pick,
+                cx,
+            ))
+            .child(kit::field_note(tr(bardo, hint), cx))
+            .into_any_element()
+    }
+
+    /// What the steps to come would cost: in the foot, in sight while a
+    /// choice above changes it.
+    fn estimate_line(&self, open: &OpenForm, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let run = open.estimate.as_ref().ok()?;
+        let amount = bardo.money(run.estimate.total());
+        let says = if open.choices.research || open.choices.bible {
+            Text::RunAheadEstimateMost
+        } else {
+            Text::RunAheadEstimateAbout
+        };
+        let amount = bardo.text_with(says, &[("amount", &amount)]);
+        let amount = if run.estimate.is_partial() {
+            bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
+        } else {
+            amount
+        };
+        Some(
+            kit::labelled(
+                tr(bardo, Text::RunAheadEstimate),
+                SharedString::from(amount),
+                None::<AnyElement>,
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// The cap, what is spent, and where it would likely halt.
     fn money(&self, open: &OpenForm, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let figure = |label: Text, value: String| {
@@ -752,20 +893,8 @@ impl RunAheadPanel {
                 None::<AnyElement>,
             )
         };
-        let (estimate, halt, wrong) = match &open.estimate {
+        let (halt, wrong) = match &open.estimate {
             Ok(run) => {
-                let amount = bardo.money(run.estimate.total());
-                let says = if open.choices.research || open.choices.bible {
-                    Text::RunAheadEstimateMost
-                } else {
-                    Text::RunAheadEstimateAbout
-                };
-                let amount = bardo.text_with(says, &[("amount", &amount)]);
-                let amount = if run.estimate.is_partial() {
-                    bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
-                } else {
-                    amount
-                };
                 let halt = run.halt.as_ref().map(|halt| {
                     let reason = bardo.run_halt_reason(halt);
                     SharedString::from(match halt.at {
@@ -779,9 +908,9 @@ impl RunAheadPanel {
                         None => bardo.text_with(Text::RunAheadLikely, &[("reason", &reason)]),
                     })
                 });
-                (Some(figure(Text::RunAheadEstimate, amount)), halt, None)
+                (halt, None)
             }
-            Err(error) => (None, None, Some(*error)),
+            Err(error) => (None, Some(*error)),
         };
         v_flex()
             .gap_2()
@@ -795,7 +924,6 @@ impl RunAheadPanel {
                     .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
             )
             .child(figure(Text::RunAheadSpent, bardo.money(open.form.spent)))
-            .children(estimate)
             .children(halt.map(|halt| kit::notice(Tone::Warning, halt, cx).text_caption()))
             .into_any_element()
     }
@@ -870,7 +998,13 @@ impl RunAheadPanel {
                     h_flex()
                         .gap_3()
                         .items_center()
-                        .child(div().flex_1().min_w_0().children(missing))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .children(self.estimate_line(open, cx))
+                                .children(missing),
+                        )
                         .child(
                             kit::button(
                                 "run-ahead-start",
@@ -893,15 +1027,39 @@ impl RunAheadPanel {
             ];
         }
         let mut body = Vec::new();
+        // Over a list that may be long: what the script says goes for all
+        // that was made from it.
+        if self.unseen.flags > 0 {
+            body.push(
+                kit::notice(
+                    Tone::Warning,
+                    SharedString::from(
+                        self.bardo
+                            .read(cx)
+                            .text_with(Text::UnseenFlags, &[("n", &self.unseen.flags.to_string())]),
+                    ),
+                    cx,
+                )
+                .text_caption()
+                .into_any_element(),
+            );
+        }
         for stage in Stage::ALL {
             let items: Vec<&UnseenItem> = self.unseen.at(stage).collect();
             if items.is_empty() {
                 continue;
             }
+            // The first scene with something to look at is the one picked.
+            let scene = items.iter().find_map(|item| item.scene);
             let open = cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.close(cx);
-                cx.emit(RunAheadEvent::Open(stage));
+                cx.emit(RunAheadEvent::Open(stage, scene));
             });
+            // Forty scenes are not marked one by one.
+            let things: Vec<UnseenThing> = items.iter().map(|item| item.thing).collect();
+            let several = things.len() > 1;
+            let seen =
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(things.clone(), cx));
             let rows: Vec<AnyElement> = items
                 .into_iter()
                 .map(|item| self.unseen_row(item, cx))
@@ -917,28 +1075,29 @@ impl RunAheadPanel {
                             .justify_between()
                             .child(kit::section_heading(tr(bardo, Text::StageName(stage))))
                             .child(
-                                kit::button(
-                                    ("unseen-open", stage as usize),
-                                    tr(bardo, Text::UnseenOpen),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(open),
+                                kit::buttons()
+                                    .flex_none()
+                                    .when(several, |row| {
+                                        row.child(
+                                            kit::button(
+                                                ("unseen-stage", stage as usize),
+                                                tr(bardo, Text::UnseenMarkStage),
+                                                kit::Rank::Quiet,
+                                            )
+                                            .on_click(seen),
+                                        )
+                                    })
+                                    .child(
+                                        kit::button(
+                                            ("unseen-open", stage as usize),
+                                            tr(bardo, Text::UnseenOpen),
+                                            kit::Rank::Secondary,
+                                        )
+                                        .on_click(open),
+                                    ),
                             ),
                     )
                     .children(rows)
-                    .when(stage == Stage::Script && self.unseen.flags > 0, |part| {
-                        part.child(
-                            kit::notice(
-                                Tone::Warning,
-                                SharedString::from(bardo.text_with(
-                                    Text::UnseenFlags,
-                                    &[("n", &self.unseen.flags.to_string())],
-                                )),
-                                cx,
-                            )
-                            .text_caption(),
-                        )
-                    })
                     .when(stage == Stage::Script && self.unseen.findings > 0, |part| {
                         let said = match self.unseen.findings {
                             1 => tr(bardo, Text::ScriptReviewUnseenOne),
@@ -957,6 +1116,14 @@ impl RunAheadPanel {
     fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {
         let thing = item.thing;
         let seen = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(vec![thing], cx));
+        // A scene's own row opens that scene: a miniature is not a look.
+        let open = item.scene.map(|scene| {
+            let stage = item.thing.kind.stage();
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.close(cx);
+                cx.emit(RunAheadEvent::Open(stage, Some(scene)));
+            })
+        });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let date = bardo.time_ago(item.made_at);
@@ -974,28 +1141,47 @@ impl RunAheadPanel {
             .border_t(t.border_width)
             .border_color(t.border)
             .child(
-                v_flex()
+                h_flex()
+                    .id(SharedString::from(format!("unseen-look-{}", thing.id)))
                     .flex_1()
                     .min_w_0()
-                    .gap_1()
+                    .gap_3()
+                    .items_start()
+                    .rounded(t.radius)
+                    .when_some(open, |row, open| {
+                        row.cursor_pointer()
+                            .hover(|row| row.bg(t.hover))
+                            .on_click(open)
+                    })
+                    .children(item.picture.as_ref().map(|picture| {
+                        let miniature =
+                            self.miniatures.miniature(Some(picture), self.unseen.format);
+                        kit::miniature_in_shape(&miniature, UNSEEN_PICTURE, UNSEEN_UPRIGHT, cx)
+                    }))
                     .child(
-                        div()
-                            .text_body()
-                            .child(SharedString::from(item.label.clone())),
-                    )
-                    .child(
-                        h_flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(kit::field_note(made, cx))
-                            .when(item.numbers, |row| {
-                                row.child(kit::chip(
-                                    Tone::Warning,
-                                    tr(bardo, Text::UnseenNumbers),
-                                    cx,
-                                ))
-                            }),
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_body()
+                                    .child(SharedString::from(item.label.clone())),
+                            )
+                            .child(
+                                h_flex()
+                                    .flex_wrap()
+                                    .gap_2()
+                                    .items_center()
+                                    .child(kit::field_note(made, cx))
+                                    .when(item.numbers, |row| {
+                                        row.child(kit::chip(
+                                            Tone::Warning,
+                                            tr(bardo, Text::UnseenNumbers),
+                                            cx,
+                                        ))
+                                    }),
+                            ),
                     ),
             )
             .child(

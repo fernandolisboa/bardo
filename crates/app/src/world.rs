@@ -2091,7 +2091,7 @@ pub(crate) fn fixed_objects_lines(world: &FixedWorld) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         ChannelDraft, CostPurpose, CostRepository, ImageShape, JobState, Niche, Theme, ThemeIdea,
         VideoProject,
@@ -2104,11 +2104,16 @@ mod tests {
     const ROSA: &str = "A woman in her seventies, white hair in a bun, green wool shawl";
     const BENTO: &str = "A boy of ten, red cap, freckles, striped shirt";
 
-    fn owner(app: &Bardo) -> Option<ProjectId> {
+    pub(crate) fn owner(app: &Bardo) -> Option<ProjectId> {
         app.open_project().unwrap().map(|project| project.id)
     }
 
-    fn character(app: &Bardo, owner: Option<ProjectId>, name: &str, look: &str) -> WorldItem {
+    pub(crate) fn character(
+        app: &Bardo,
+        owner: Option<ProjectId>,
+        name: &str,
+        look: &str,
+    ) -> WorldItem {
         app.create_world_item(
             owner,
             WorldKind::Character,
@@ -2171,7 +2176,7 @@ mod tests {
         .to_string()
     }
 
-    fn plan(h: &Harness, app: &Bardo, video: &VideoProject) {
+    pub(crate) fn plan(h: &Harness, app: &Bardo, video: &VideoProject) {
         h.answer(rosa_answer());
         done(
             app,
@@ -2187,7 +2192,7 @@ mod tests {
         );
     }
 
-    fn pick(app: &Bardo, video: &VideoProject, picked: &[(&WorldItem, &str)]) {
+    pub(crate) fn pick(app: &Bardo, video: &VideoProject, picked: &[(&WorldItem, &str)]) {
         app.set_who_appears(
             video.id,
             picked
@@ -2211,7 +2216,7 @@ mod tests {
             .count()
     }
 
-    fn kept_pictures(app: &Bardo, character: WorldItemId) -> Vec<ReferencePicture> {
+    pub(crate) fn kept_pictures(app: &Bardo, character: WorldItemId) -> Vec<ReferencePicture> {
         app.world_book
             .world
             .pictures(character)

@@ -130,7 +130,7 @@ What is open today and what each will bring:
 | Composed scenes | #504, #474 | Journeys on Scenes and Edit; one judged plan with proposals on per text provider |
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | `models-per-video.toml`: a journey per kind of model, chosen for a video and for its channel, on recordings; no new call and nothing for a person |
-| AI checks by another model | #787 | `ai-checks.toml`: journeys on recordings with every pair of who writes and who checks, a missing key, a full budget and a job closed between the script and its check; one real check of two scripts with planted errors by each provider (under US$ 1) is a row of its own, off unless approved by name |
+| AI checks by another model | #787, #788 | `ai-checks.toml`: journeys on recordings with every pair of who writes and who checks, a missing key, a full budget and a job closed between the script and its check; the same for motion guides, judged by one model and corrected by the other, with a job closed at each call; one real check of two scripts with planted errors by each provider, and one of three contact sheets (each under US$ 1), are rows of their own, off unless approved by name |
 | Script check and what the AI reviews share | #790 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, notes dismissed and sent to the writer, a cap reached between the script and its check, a version beside its source and Bardo closed in the middle; one real reading of three scripts by four models (under US$ 1) is a row of its own, off unless approved by name |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
@@ -139,6 +139,7 @@ What is open today and what each will bring:
 | Pacing | #475 | Journeys in the editor; the golden video judges it |
 | Variety notice | #476 | `variety.toml`: journeys on a channel of made videos; local, no call and nothing for a person |
 | Run ahead | #506 | `run-ahead.toml`: journeys through the script on recordings, with its refusals, a halt of each kind and Bardo closed in the middle; no new call and nothing for a person |
+| Run ahead | #507 | `run-ahead.toml`: on from the script to the clips on the same recordings the stages use, with scenes declined, clips that waited, drafts and finals, and Bardo closed in the middle; no new call and nothing for a person |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
@@ -262,9 +263,9 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 1.00–2.50 |
-| AI checks by another model (#787) and the script check (#790), two rows off unless approved by name | `ai-checks.toml` | US$ 0.65–1.65 |
+| AI checks by another model (#787, #788) and the script check (#790), rows off unless approved by name | `ai-checks.toml` | US$ 0.85–2.40 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
-| **One capture run, everything in** | | **About US$ 38–68** |
+| **One capture run, everything in** | | **About US$ 39–69** |
 
 Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22, which G08.01 reads again before the run. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
 

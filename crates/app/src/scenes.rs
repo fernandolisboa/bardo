@@ -3686,6 +3686,7 @@ impl Bardo {
             .edit_prompt(prompt)
         {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -4149,6 +4150,7 @@ impl Bardo {
         let sheet = cast.shed_sheet();
         if changed {
             self.scene_plans.save_cast_member(&plan, member)?;
+            self.saw_plan(&plan)?;
         }
         for dropped in dropped.into_iter().chain(sheet) {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
@@ -4174,6 +4176,7 @@ impl Bardo {
             .set_described_only(described_only)
         {
             self.scene_plans.save_cast_member(&plan, member)?;
+            self.saw_plan(&plan)?;
             // The scenes left undrawn for lack of this portrait no longer
             // wait for it.
             let project = self
@@ -4208,6 +4211,7 @@ impl Bardo {
             // the place becomes the video's own, as an edited cast member.
             edited.unlink();
             self.scene_plans.save_place(&plan, place)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -4231,6 +4235,13 @@ impl Bardo {
         // An edit asked for in the scene's chat makes its prompt the
         // scene's (#368).
         self.settle_scene_chat(&mut plan, index, used, bardo_domain::ChatOutcome::Used)?;
+        if let Some(image) = plan.scene(index)?.image() {
+            self.saw_made(
+                bardo_domain::UnseenKind::Picture,
+                &image.generation,
+                bardo_domain::SeenHow::Edited,
+            )?;
+        }
         Ok(plan)
     }
 

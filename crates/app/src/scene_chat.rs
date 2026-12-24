@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Kept, Work};
+use crate::scene_guides::GuidePrice;
 use crate::scenes::{clock, id, images_call, parse, to_json, unexpected};
 use crate::{Bardo, KeyState, SceneError, ScriptError, TemplateError, Text};
 
@@ -269,6 +270,9 @@ pub struct SceneChatView {
     /// checking it again (the drawing is free); `None` when the scene has
     /// no guide.
     pub guide_estimate: Option<SpendEstimate>,
+    /// What that usually costs, when its estimate is the most: a checker
+    /// apart from the writer may ask for a correction (#788).
+    pub guide_usual: Option<bardo_domain::Money>,
     /// The template version the next reply is written with.
     pub template: u32,
 }
@@ -284,6 +288,13 @@ impl SceneChatView {
             ChatOptionKind::EditImageThenClip => self.edit_then_clip_estimate.as_ref(),
             ChatOptionKind::ChangeGuide => self.guide_estimate.as_ref(),
         }
+    }
+
+    /// What applying an option of `kind` usually costs, when its estimate
+    /// is the most it can cost.
+    pub fn option_usual(&self, kind: ChatOptionKind) -> Option<bardo_domain::Money> {
+        self.guide_usual
+            .filter(|_| kind == ChatOptionKind::ChangeGuide)
     }
 
     /// Whether requests about `target` are taken now.
@@ -1131,16 +1142,16 @@ impl Bardo {
 
     /// What *Change the motion guide* costs for scene `index` (#645);
     /// `None` when it has no guide.
-    fn chat_guide_estimate(
+    fn chat_guide_price(
         &self,
         plan: &ScenePlan,
         index: usize,
-    ) -> Result<Option<SpendEstimate>, SceneChatError> {
+    ) -> Result<Option<GuidePrice>, SceneChatError> {
         let has_guide = plan
             .scene(index)
             .is_ok_and(|scene| scene.motion_guide().is_some());
         match has_guide {
-            true => Ok(Some(self.estimate(&[crate::scene_guides::guide_calls()])?)),
+            true => Ok(Some(self.guide_price()?)),
             false => Ok(None),
         }
     }
@@ -1225,14 +1236,15 @@ impl Bardo {
         };
         let guide = match target {
             ChatTarget::Image => None,
-            ChatTarget::Clip => self.chat_guide_estimate(plan, index)?,
+            ChatTarget::Clip => self.chat_guide_price(plan, index)?,
         };
         let prices = OptionPrices {
             edit: self.money(edit.total()),
             clip: clip.map(|estimate| self.money(estimate.total())),
             edit_then_clip: both.map(|estimate| self.money(estimate.total())),
             edit_clip: edit_clip.map(|estimate| self.money(estimate.total())),
-            guide: guide.map(|estimate| self.money(estimate.total())),
+            guide: guide
+                .map(|price| self.money(price.usual.unwrap_or_else(|| price.estimate.total()))),
         };
         let clip_text = match target {
             ChatTarget::Image => None,
@@ -1408,6 +1420,7 @@ impl Bardo {
         let template = self.channel_template(TemplateKind::SceneChat, video.channel)?;
         let (edit_estimate, clip_estimate, edit_then_clip_estimate) =
             self.option_estimates(&video, &plan, index)?;
+        let guide = self.chat_guide_price(&plan, index)?;
         Ok(SceneChatView {
             scene: index,
             lines,
@@ -1422,7 +1435,8 @@ impl Bardo {
                 ChatAvailability::Open => self.edit_clip_estimate(&video, &plan, index)?,
                 _ => None,
             },
-            guide_estimate: self.chat_guide_estimate(&plan, index)?,
+            guide_usual: guide.as_ref().and_then(|price| price.usual),
+            guide_estimate: guide.map(|price| price.estimate),
             template: template.number,
         })
     }
@@ -1693,6 +1707,7 @@ impl Bardo {
                         .edit_prompt(prompt)
                 {
                     self.scene_plans.save_scene(plan, index)?;
+                    self.saw_plan(plan)?;
                 }
             }
             // Likewise a motion prompt the user changed since.
@@ -1716,6 +1731,7 @@ impl Bardo {
                         .set_motion_prompt(Some(motion))
                 {
                     self.scene_plans.save_scene(plan, index)?;
+                    self.saw_plan(plan)?;
                 }
                 Ok(())
             };

@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 is built: what it settled is under *As built (#506)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 and #507 are built: what they settled is under *As built (#506)* and *As built (#507)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -281,6 +281,24 @@ Settled while building the first slice; where it differs from the sections above
 - **Unseen.** A script is known by its generation, so one written after it takes its place. The list shows a cost for the script alone: a research pays for all its entries together. A project shared or restored brings unseen states without the run ahead.
 - **Where the list opens.** From the strip, and from *Unseen: n* in the header's ⋯ menu, which stays once the strip is closed. The counts are part of the stages' own lines, whose click opens the stage; where a stage has no room for its line, an eye stands beside its name.
 - **The Overview.** The featured video, halted, shows what to do about it where its stage's state stood, with *Continue*, which is not the screen's primary action: looking comes first. A row of the table under it has no room for the advice, so it shows the halt and opens the video. Every video with something unseen says *Unseen: n* after its stage's state there, also once its run ahead ended.
+
+## As built (#507)
+
+Settled while building the second slice; where it differs from the sections above, this holds.
+
+- **How far.** The form offers Script, Narration, Scenes and Clips from the video's next step on, and starts the first time at the furthest one built, Clips, until Render lands. *Checks* shows only while the script is still to be written.
+- **The estimate.** Past the script it is the whole-video estimate's own calls, kept to the steps up to the last stage; finals count only with *Carry on to finals*. The likely halt names the first step that would meet the cap, a missing price or key, or a step that is the user's.
+- **Whose keys and money.** A step runs with the keys and the budget of the video's own project, whichever project is open.
+- **No step twice, scene by scene.** Drawing, animating and finishing record which scenes (or drafts) they were for. After a job that ended without some of them, the run ahead halts as *Job failed*, and *Continue* asks only for what is still missing. A step is never taken again for a scene an earlier one of its kind left missing without that *Continue*.
+- **Accepting clips.** Only a clip one of the run ahead's own jobs made is accepted, and only into a scene with no clip in use. The final of a draft it made may take that draft's place. Any other clip or picture that waits halts it as *Yours to do*, before it starts and while it goes. Clips land accepted by the run ahead after its job ends, not by the job: after *Stop*, they wait like any other, and *Continue* accepts them.
+- **Finals.** One job makes the final of every draft its own jobs made that is still in use, held against the cap together. Drafts whose model no longer takes them halt it once (*Drafts lost*); *Continue* leaves those as drafts. It never makes a new clip in place of a final.
+- **Placing the scenes** of a version is a call of the stage, free and with no job. The compositions it draws again are the stage's job, not the run ahead's; it waits for them.
+- **The World.** Drawing a scene can first draw, and keep in the World, a picture of a World character, place or object that has none in the video's look. A run ahead saves nothing there, so it halts (*World pictures*) and names both ways on. One whose picture the World has is lent it for free, as always.
+- **Yours to do** also covers: no narrator, or one whose voice is flagged; a narration that would leave pictures out of date; a plan that would replace one with pictures; an ad's product picture still to be checked; a scene marked *older face*, which the next step never asks to draw again.
+- **Unseen.** The narration, the plan, each portrait, each picture and each clip are known by what generated them, so whatever takes their place is not unseen by mistake. A composed scene's picture and clip come with the plan and are not listed apart; neither is a person's sheet, which stands behind its portrait. Editing a scene's prompt, camera, place or look, the cast, or where a scene's picture comes from marks the plan seen; accepting a picture or a clip by hand marks that one seen. The list shows a cost for the script, the narration and the plan; pictures and clips share their job's.
+- **A version** copies the source's unseen states for the pictures, clips and portraits it copies, by file, each with a state of its own from then on.
+- **On the stages.** *Unseen* and *Mark seen* stand beside the narration's title and the picked scene's number, a line above the scenes stands for the plan, a portrait carries both in its row, and an eye marks the scene at its number in the table, the reading view and the gallery. The list shows a small picture of what has one, the script's flags at its top, and *Mark these seen* per stage; *Open* picks the first scene with something to look at, and a scene's own row opens that scene. The form keeps the estimate beside *Start*, in sight while a choice changes it.
+- **The risk statement** is at version 2: from Scenes on it says pictures and clips are made and put in the video with nobody looking.
 
 ## Slices
 

@@ -822,6 +822,7 @@ impl Bardo {
             KindChange::Same => Ok(KindChanged::Same),
             KindChange::Compose => {
                 self.scene_plans.save_scene(&plan, index)?;
+                self.saw_plan(&plan)?;
                 let job = self.compose_scenes(&plan, &project, vec![index])?;
                 Ok(KindChanged::Composing(job))
             }
@@ -830,6 +831,7 @@ impl Bardo {
                 dropped,
             } => {
                 self.scene_plans.save_scene(&plan, index)?;
+                self.saw_plan(&plan)?;
                 if let Some(dropped) = dropped {
                     crate::proxies::remove_media(self.files.as_ref(), project.id, &dropped.file);
                 }

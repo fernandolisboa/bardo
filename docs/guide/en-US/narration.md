@@ -24,6 +24,8 @@ The button waits until there is a script and a narrator whose voice its provider
 
 **Play** plays the narration and highlights each word as it is spoken. Click a word to play from there. **Details** says which voice and model read it, what it cost, its length and when it was made.
 
+A narration made while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**.
+
 <a id="delivery-notes"></a>
 ## Delivery notes from the style
 

@@ -254,6 +254,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Nunca reenvia uma resposta perdida e segue depois que o Bardo é
   fechado e aberto. Tudo o que ele escreveu ou confirmou fica marcado
   como **Não visto** e em uma lista até você olhar.
+- **Adiantar agora vai até os clipes** (#507): depois do roteiro, o Bardo
+  pode narrar, planejar as cenas, desenhá-las, animá-las e pôr nas cenas
+  os clipes que fez. Ele nunca põe nada no lugar de uma imagem ou de um
+  clipe em uso, não mexe no que já esperava por você e não salva nada no
+  seu Mundo. Quando algumas cenas não puderam ser feitas, ele para, e
+  **Continuar** faz só essas. Com um modelo que faz rascunhos primeiro,
+  escolha se ele para nos rascunhos ou segue até as versões finais. A
+  lista do que não foi visto mostra miniaturas e tira uma etapa inteira
+  de uma vez.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,
@@ -393,8 +402,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   modelo que confere.
 - **Cada conferência diz qual modelo a fez** (#787), ao lado da data,
   inclusive a revisão de mídia e a conferência dos textos de post.
-- A política de privacidade diz o que um segundo provedor recebe, então o
-  Bardo pede que você a aceite de novo antes de usar o YouTube (#787).
+- **Os guias de movimento são conferidos pelo mesmo modelo** (#788): com
+  outro modelo em **Revisão por IA**, ele olha a folha de contato do guia e
+  diz o que está errado, e o modelo que escreveu o guia corrige, uma vez. A
+  linha embaixo de **Criar guia de movimento** diz o custo de costume, o
+  máximo que pode custar e quem confere. Em **O mesmo que escreve**, nada
+  muda.
+- **Um guia de movimento parado no meio paga só o que falta** (#788),
+  também quando a primeira resposta não era um guia válido, e rodar de novo
+  diz quanto falta pagar.
+- A política de privacidade diz o que um segundo provedor recebe, com os
+  guias de movimento, então o Bardo pede que você a aceite de novo antes de
+  usar o YouTube (#787, #788).
 - **Um roteiro pode ser lido por como funciona, não só pelos fatos**
   (#790): o cartão **Revisão do roteiro** faz o modelo da sua revisão por
   IA ler o roteiro frase por frase e deixar notas sobre a abertura, a

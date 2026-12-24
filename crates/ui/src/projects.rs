@@ -21,8 +21,8 @@ use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Money, Narration,
     NarrationSource, Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider,
     RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap,
-    StyleChoice, TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
-    VideoProjectId,
+    StyleChoice, TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft,
+    VideoProject, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -345,6 +345,9 @@ pub struct ProjectsScreen {
     /// Why the check asked for by hand did not start, said beside its
     /// button (#787): a stage shows one check at most.
     check_refused: Option<Text>,
+    /// The scene whose motion guide was not made because the model picked
+    /// for the AI checks cannot check it, and why (#788).
+    guide_refused: Option<(usize, Text)>,
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
     /// Which reviews run by themselves on the open video.
@@ -772,7 +775,12 @@ impl ProjectsScreen {
                     this.load(window, cx);
                     cx.notify();
                 }
-                RunAheadEvent::Open(stage) => this.pick_stage(*stage, cx),
+                RunAheadEvent::Open(stage, scene) => {
+                    if scene.is_some() {
+                        this.selected_scene = *scene;
+                    }
+                    this.pick_stage(*stage, cx);
+                }
             },
         ));
         let learned_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
@@ -893,6 +901,7 @@ impl ProjectsScreen {
             script_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
+            guide_refused: None,
             versions: None,
             versions_error: None,
             version_ask: None,
@@ -1228,6 +1237,7 @@ impl ProjectsScreen {
         self.claims_ask = None;
         self.dossier_check_ask = None;
         self.check_refused = None;
+        self.guide_refused = None;
         self.script_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
@@ -1335,6 +1345,7 @@ impl ProjectsScreen {
                 self.claims_ask = None;
                 self.dossier_check_ask = None;
                 self.check_refused = None;
+                self.guide_refused = None;
                 self.script_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
@@ -3352,7 +3363,7 @@ impl ProjectsScreen {
         let job = self.render_job(cx);
         let unseen = self
             .run_ahead
-            .update(cx, |panel, cx| panel.script_unseen(cx));
+            .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Script, cx));
         let scroll = Some(&self.page_scroll);
         let tagged = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
@@ -3858,6 +3869,9 @@ impl ProjectsScreen {
             .as_ref()
             .and_then(|job| self.render_narration_job(job, cx));
         let record = narration.map(|narration| self.render_narration_record(narration, cx));
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Narration, cx));
         let capture_import = self.render_capture_import(cx);
         let capture_button = self.render_capture_button(cx);
         let bardo = self.bardo.read(cx);
@@ -3880,7 +3894,8 @@ impl ProjectsScreen {
                     cx,
                 ))
             })
-            .children(record);
+            .children(record)
+            .children(unseen);
         // What the state means and what to do, under it (#558).
         let stale = view.stale.then(|| {
             guide::note(

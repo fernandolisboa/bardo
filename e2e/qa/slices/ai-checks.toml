@@ -103,6 +103,84 @@ what = "Q787.10, off unless approved by name: the same two scripts checked"
 estimate_usd = [0.05, 0.2]
 
 [[line]]
+id = "Q788"
+title = "Motion guides judged by the checker and corrected by the writer"
+built = true
+issues = [788]
+why = "The picture checks split in two calls, so who is asked, what is kept between them and what is paid is new. Whether another model judges a contact sheet better needs real answers, so that check is off unless a person approves it by name."
+
+[[check]]
+id = "Q788.01"
+text = "Claude writes and **AI checks** names GPT-6.2 Sol, both keys on recordings, a drawn scene whose video model takes reference videos: the line under *Make a motion guide* says the usual cost, the most and who checks. A guide the checker accepts makes one request to each; one it refuses makes a second to Claude alone, the corrected guide is on the scene waiting for approval with what the check said, and nothing else is sent. Costs has a line for each with its model. The same with the two swapped, and with Gemini on its key on either side."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q788.02"
+text = "**AI checks** on *Same as the writer*, and then on the writer's own model: the line under *Make a motion guide* has one amount, the job sends two requests, and a guide the check fixes comes from the check's own answer, as before."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q788.03"
+text = "Bardo is closed while the check is on its way, and in another run while the correction is: after opening, running the job again sends that one call to the provider it belongs to, the guide is not written again, and Costs shows the lost one once. The same with **AI checks** changed between the verdict and the correction: the correction is still the writer's."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q788.04"
+text = "The checker's key is removed: *Make a motion guide* says which provider's key is missing and both ways out, under its own button, and nothing is sent. Picking another model under **AI checks** clears it."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q788.05"
+text = "Claude writes and Gemini checks on the Google AI plan, with its switch to the key off: the guide's job stops before anything is written, says that the plan takes no pictures and offers the Gemini key with its price; accepted, the guide is written and checked. With the switch on and a key saved, it goes to the key by itself and the estimate had counted it."
+place = "Settings, Clips, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q788.06"
+text = "The cost line of a motion guide with a checker apart, and *Change the motion guide* in the scene chat with its two prices, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every figure and name reads whole or wraps."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q788.07"
+text = "Off unless approved by name (under US$ 1 in all). Three guides, one that fits its scene and two with a planted fault (a subject out of frame, a lens the scene does not ask for), judged by the default main model of each provider, and each refusal corrected by another's: how many faults were found, whether the good one passed, and whether the correction mended what was said and kept the rest, written in the run's report with the contact sheets."
+place = "Clips"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q788.07, off unless approved by name: three contact sheets judged and two guides corrected"
+estimate_usd = [0.1, 0.35]
+
+[[capture]]
+account = "openai"
+what = "Q788.07, off unless approved by name: the same"
+estimate_usd = [0.05, 0.2]
+
+[[capture]]
+account = "google"
+what = "Q788.07, off unless approved by name: the same"
+estimate_usd = [0.05, 0.2]
+
+[[line]]
 id = "Q790"
 title = "The script check, and what every AI review shares"
 built = true

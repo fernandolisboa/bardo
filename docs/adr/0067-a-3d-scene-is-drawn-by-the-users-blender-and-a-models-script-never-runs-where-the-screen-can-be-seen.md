@@ -30,7 +30,7 @@ Five ways to hide the screen were measured on a Windows runner. Taking `win32k` 
 5. **What comes out is hostile.** Bardo opens each result once, without following links, decodes the picture from that open file and writes its own copy; the sidecar gets raw frames.
 6. **The wall is tried, not assumed**: a script that tries the ways out this record's spike lists runs on each computer before Blender is used, must say it tried them all, and again when Blender, Windows or the driver changes.
 7. **Bardo's own code stays without `unsafe`.** No crate gives the whole wall, so it is one script run by Blender's own Python, outside the wall, reviewed as `unsafe` code would be.
-8. **The writing is ADR-0066's**, taken whole: at most two corrections, four answered calls, paid once, the code kept. This maker looks at three frames, allows no text in the scene, gives the script no file, and leaves the clip for the user to start, because it takes minutes.
+8. **The writing is ADR-0066's**, taken whole: at most two corrections, four answered calls (six when *AI checks* names a model apart from the writer, #788), paid once, the code kept. This maker looks at three frames, allows no text in the scene, gives the script no file, and leaves the clip for the user to start, because it takes minutes.
 9. **Names on a map are Bardo's**, written over the drawn frames, and no number or place on it comes from a model: the ground is measured data with its credits, kept with the scene, and the places come from a list Bardo ships.
 
 ## Consequences

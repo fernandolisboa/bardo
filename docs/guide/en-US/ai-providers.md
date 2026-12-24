@@ -40,14 +40,15 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 <a id="checks"></a>
 ## AI checks
 
-**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers four checks:
+**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers five checks:
 
 - the [dossier check](script.md#dossier-check) of a script;
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found;
-- the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on.
+- the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
+- the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 
-A motion guide is still checked by the model that writes it. Pictures, clips, scene plans and narration are not checked by AI.
+Pictures, clips, scene plans and narration are not checked by AI.
 
 **Same as the writer**, the default, has the text model check its own work. Any other model of the list can check instead, and a model from another company may catch what the writer missed; it is never required. The menu shows what checking one script costs with each. A model whose provider's key is not saved is listed and can't be picked: it says which key to save.
 
@@ -58,6 +59,7 @@ What changes when another model checks:
 - **Two providers in one job.** A script and its check are then two requests to two providers, each paid with its own key or plan and held against its own budget. The estimate is the sum, and [Costs](costs.md) has a line for each. Each provider keeps its own route: moving one job's Claude text to your plan leaves OpenAI's where it was.
 - **Both keys are asked for first.** If the checker's key is missing, nothing is sent: save it, or set **AI checks** to **Same as the writer**. No other model ever checks in its place.
 - **A check that fails keeps the script.** Running the job again from [Jobs](jobs.md) pays for the check only.
+- **A motion guide found wrong goes back to its writer.** The model that checks says what is wrong and writes no guide; the one that wrote it corrects it once. The price beside the button says what a guide usually costs and the most it can. The [Google AI plan](google-plan.md) takes no pictures, so a guide that needs it for the check or the correction moves to the Gemini key when you let it, or stops before anything is written.
 - **A check says who made it**, beside its date. Changing this setting makes no check out of date; checking again uses the new model.
 
 A check points things out and never rewrites: you decide what stays. Which model reads thumbnails, the quick or the main one of the provider that checks, is in [Settings › Dossier](dossier-settings.md#media-review).
