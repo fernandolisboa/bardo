@@ -91,7 +91,7 @@ impl SettingsScreen {
         let (chip, said) = match &browser.result {
             Ok(version) => (
                 kit::chip(Tone::Success, tr(bardo, Text::BrowserPassed), cx),
-                SharedString::from(version.clone()),
+                SharedString::from(version.replace('/', " ")),
             ),
             Err(failure) => (
                 kit::chip(Tone::Warning, tr(bardo, Text::BrowserFailed), cx),

@@ -240,6 +240,14 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        if matches!(
+            action,
+            SceneAction::CustomWrite(_)
+                | SceneAction::CustomGoOn(_)
+                | SceneAction::CustomChange(..)
+        ) {
+            self.stay_on_custom();
+        }
         let result = self.start_scene_job(id, action, consent, cx);
         self.scenes_error = match result {
             Ok(_) => {

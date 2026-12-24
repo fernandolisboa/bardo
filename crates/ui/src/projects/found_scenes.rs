@@ -221,8 +221,7 @@ impl ProjectsScreen {
         let found = scene.is_found() && !writing;
         // Composed is offered to every scene (#473), found media while
         // the dossier has some.
-        let composing =
-            !writing && (scene.is_composed_scene() || self.composed_form_open(index));
+        let composing = !writing && (scene.is_composed_scene() || self.composed_form_open(index));
         let drawn = !found && !composing && !writing;
         let offers_found = !view.found.is_empty() || scene.is_found();
         // Only a neighbour whose media has a look line to send: a declared

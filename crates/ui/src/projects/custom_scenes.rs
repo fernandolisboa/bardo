@@ -205,8 +205,7 @@ impl ProjectsScreen {
     /// Whether the inspector shows scene `index` as a custom one: it is one,
     /// and no other kind is being made of it, or *Custom* was just picked.
     pub(super) fn shows_custom(&self, index: usize, scene: &Scene) -> bool {
-        self.custom_form_open(index)
-            || (scene.is_custom_scene() && !self.composed_form_open(index))
+        self.custom_form_open(index) || (scene.is_custom_scene() && !self.composed_form_open(index))
     }
 
     /// Another kind was picked for scene `index`: a new form on it closes.
@@ -308,11 +307,21 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return false;
         };
+        self.stay_on_custom();
         let result = action(self.bardo.read(cx), id);
         self.scenes_error = result.as_ref().err().map(CustomSceneError::message);
         self.load(window, cx);
         cx.notify();
         result.is_ok()
+    }
+
+    /// What was asked of the custom scene on screen may leave nothing of it
+    /// to do: it stays on screen all the same, and another one that waits
+    /// does not take its place.
+    pub(super) fn stay_on_custom(&mut self) {
+        if let Some(form) = &self.custom_form {
+            self.selected_scene = Some(form.index);
+        }
     }
 
     /// Asks for a writing: the change's words are the ones in the form.
@@ -516,13 +525,30 @@ impl ProjectsScreen {
             return (lead, rest);
         };
         let state = view.custom.scene(index);
-        let mut lead = vec![self.custom_media(index, scene, state, busy, cx)];
+        // With a version to review, the two stand side by side in its place.
+        let writing = state.is_some_and(|state| state.being_written);
+        let compares = custom.waiting().is_some() && !writing;
+        // Stopped with no page yet, the stop says all there is.
+        let bare = custom.in_use().is_none() && custom.writing().is_some() && !writing;
+        let mut lead: Vec<InspectorSection> = (!compares && !bare)
+            .then(|| self.custom_media(index, scene, state, busy, cx))
+            .into_iter()
+            .collect();
         lead.extend(self.custom_decisions(index, scene, custom, state, busy, cx));
         if let (Some(used), Some(state)) = (custom.in_use(), state) {
             rest.extend(self.custom_notes(index, used, state, cx));
             rest.extend(self.numbers_section(used, state, cx));
         }
-        rest.extend(self.subject_section(index, Some(custom), busy, cx));
+        let subject = self.subject_section(index, Some(custom), busy, cx);
+        if state.is_some_and(|state| state.state == CustomState::ToWrite) && !writing {
+            // What there is to do on it: before the narration, not under it.
+            lead.extend(subject.map(|section| InspectorSection {
+                ruled: false,
+                ..section
+            }));
+        } else {
+            rest.extend(subject);
+        }
         if let Some(used) = custom.in_use() {
             rest.push(self.page_section(index, used, cx));
         }
@@ -560,12 +586,19 @@ impl ProjectsScreen {
     ) -> InspectorSection {
         let bardo = self.bardo.read(cx);
         let frame = self.frame(false, cx);
-        let mut media = InspectorSection::new(tr(bardo, Text::CustomTitle)).body(clip_frame(
-            bardo,
-            self.custom_picture(scene, ChangeOf::InUse, cx),
-            frame,
-            cx,
-        ));
+        let mut media = InspectorSection::new(tr(bardo, Text::CustomTitle));
+        // Before its first page there is no clip to leave room for.
+        let made = scene
+            .custom_scene()
+            .is_none_or(|custom| custom.in_use().is_some());
+        if made {
+            media = media.body(clip_frame(
+                bardo,
+                self.custom_picture(scene, ChangeOf::InUse, cx),
+                frame,
+                cx,
+            ));
+        }
         let writing = state.is_some_and(|state| state.being_written);
         if writing {
             media = media.body(self.writing_step(index, scene, cx));
@@ -576,12 +609,14 @@ impl ProjectsScreen {
         if let Some(used) = used {
             media = media.body(kit::field_note(made_by(bardo, used), cx));
         }
-        media =
-            media.children_action(self.play(index, scene, ChangeOf::InUse, Text::ComposedPlay, cx));
+        // Three of them are wider than a section's title line.
+        let play = self.play(index, scene, ChangeOf::InUse, Text::ComposedPlay, cx);
+        let has_play = play.is_some();
+        let mut buttons = kit::buttons().children(play);
         if used.is_some() && !writing {
-            media = media
-                .action(self.change_button(index, ChangeOf::InUse, busy, cx))
-                .action(
+            buttons = buttons
+                .child(self.change_button(index, ChangeOf::InUse, busy, cx))
+                .child(
                     kit::button(
                         ("custom-rewrite", index),
                         tr(bardo, Text::CustomFromScratch),
@@ -592,6 +627,9 @@ impl ProjectsScreen {
                         cx.listener(|this, _: &ClickEvent, window, cx| this.rewrite(window, cx)),
                     ),
                 );
+        }
+        if has_play || (used.is_some() && !writing) {
+            media = media.body(buttons);
         }
         media.anchor(TourAnchor::Control(Control::SceneCustomClip))
     }
@@ -676,11 +714,11 @@ impl ProjectsScreen {
             }
             return sections;
         }
-        if let (Some(stop), Some(state)) = (custom.writing().map(|w| w.stop()), state) {
-            sections.push(self.stopped_section(index, custom, &stop, state, busy, cx));
-        }
         if custom.waiting().is_some() {
             sections.push(self.review_section(index, scene, custom, busy, cx));
+        }
+        if let (Some(stop), Some(state)) = (custom.writing().map(|w| w.stop()), state) {
+            sections.push(self.stopped_section(index, custom, &stop, state, busy, cx));
         }
         if custom.attempt().is_some() {
             sections.push(self.attempt_section(index, scene, custom, busy, cx));
@@ -693,6 +731,15 @@ impl ProjectsScreen {
                 }
                 _ => None,
             });
+        }
+        if aside {
+            // On a scene of another kind, what each is of has to be said.
+            let bardo = self.bardo.read(cx);
+            for section in &mut sections {
+                let what = section.label.replace(tr(bardo, Text::CustomAside));
+                section.value = what;
+                section.ruled = true;
+            }
         }
         sections.extend(self.change_section(index, busy, cx));
         sections
@@ -851,12 +898,14 @@ impl ProjectsScreen {
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.custom_action(window, cx, |bardo, id| bardo.keep_current_page(id, index));
         }));
-        section.body(
-            kit::buttons()
-                .child(use_new)
-                .child(keep)
-                .child(self.change_button(index, ChangeOf::Waiting, busy, cx)),
-        )
+        section
+            .body(
+                kit::buttons()
+                    .child(use_new)
+                    .child(keep)
+                    .child(self.change_button(index, ChangeOf::Waiting, busy, cx)),
+            )
+            .anchor(TourAnchor::Control(Control::SceneCustomClip))
     }
 
     /// What did not come out right: its frames, what was wrong, and using
@@ -1457,8 +1506,9 @@ impl ProjectsScreen {
         })
     }
 
-    /// *Write custom scenes (n)*, with both figures, and *Film now (n)*,
-    /// for the stage's bar. The first leads where `leads`.
+    /// *Write custom scenes (n)* and *Film now (n)*, for the stage's bar.
+    /// The first leads where `leads`; what it costs stands in full right
+    /// under the bar, which a narrow one would leave to a tooltip.
     pub(super) fn custom_tools(&self, leads: bool, cx: &Context<Self>) -> Vec<Action> {
         let Some(view) = self.scenes.as_ref().filter(|view| !view.is_busy()) else {
             return Vec::new();
@@ -1479,11 +1529,6 @@ impl ProjectsScreen {
             .estimate(Some(tr(bardo, Text::CustomFilmFree)))
         });
         let write = (write > 0).then(|| {
-            let cost = view.custom.estimate.as_ref().and_then(|estimate| {
-                let line = (estimate.most)
-                    .ceiling_line(Text::EstimateCost, Some(estimate.usual.total()))?;
-                Some(SharedString::from(bardo.cost_line_text(&line.bare())))
-            });
             Action::on(
                 "write-custom-scenes",
                 bardo.text_with(Text::CustomWriteAll, &[("n", &write.to_string())]),
@@ -1493,7 +1538,6 @@ impl ProjectsScreen {
                 }),
             )
             .anchor(TourAnchor::Control(Control::ScenesWriteCustom))
-            .estimate(cost)
             .disabled(self.writing_held(cx))
         });
         film.into_iter().chain(write).collect()
@@ -1532,6 +1576,22 @@ impl ProjectsScreen {
                 self.custom_job(id, job?, (runs, over), waits, cx)
             })
             .collect();
+        if !custom.to_write.is_empty() && !view.is_busy() {
+            let what = bardo.text_with(
+                Text::CustomWriteAll,
+                &[("n", &custom.to_write.len().to_string())],
+            );
+            let cost = self.writing_cost(custom.estimate.as_ref(), cx);
+            rows.extend(cost.map(|cost| {
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .items_baseline()
+                    .child(super::scenes::field_label(what.into()))
+                    .child(cost)
+                    .into_any_element()
+            }));
+        }
         let lost = custom.estimate.as_ref().map_or(0, |estimate| estimate.lost);
         if lost > 0 && !view.is_busy() {
             let said = match lost {
@@ -1658,7 +1718,8 @@ fn made_by(bardo: &Bardo, page: &PageVersion) -> SharedString {
         n => bardo.text_with(Text::CustomCorrectionsMany, &[("n", &n.to_string())]),
     });
     if let Some(clip) = &page.clip {
-        parts.push(bardo.text_with(Text::CustomFilmedWith, &[("browser", &clip.browser)]));
+        let browser = crate::browsers::short_name(&clip.browser);
+        parts.push(bardo.text_with(Text::CustomFilmedWith, &[("browser", &browser)]));
     }
     SharedString::from(parts.join(" · "))
 }

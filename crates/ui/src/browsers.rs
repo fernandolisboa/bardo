@@ -36,3 +36,26 @@ pub(crate) fn standing(standing: BrowserStanding) -> Option<Text> {
         BrowserStanding::Unknown | BrowserStanding::Testing => Some(Text::CustomBrowserTesting),
     }
 }
+
+/// A browser as it names itself (`Chrome/159.0.8154.112`), as people do:
+/// *Chrome 159*.
+pub(crate) fn short_name(version: &str) -> String {
+    match version.split_once('/') {
+        Some((name, number)) => {
+            let major = number.split('.').next().unwrap_or(number);
+            format!("{name} {major}")
+        }
+        None => version.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::short_name;
+
+    #[test]
+    fn a_browser_is_named_with_its_major_version() {
+        assert_eq!(short_name("Chrome/159.0.8154.112"), "Chrome 159");
+        assert_eq!(short_name("Google Chrome 146"), "Google Chrome 146");
+    }
+}
