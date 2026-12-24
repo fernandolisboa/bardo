@@ -51,7 +51,8 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [clip check](ai-reviews.md#clips), which looks at five frames of each clip, likewise;
 - the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the [post texts check](ai-reviews.md#post-texts), which reads titles, descriptions, tags, thumbnail and chapters, the same way;
-- the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
+- the check of a [motion guide](clips.md#motion-guide) on its contact sheet;
+- the check of the frames of a [custom scene](scenes.md#custom).
 
 No text model reads the narration: the [narration check](ai-reviews.md#narration) is done by who does your **Transcription**.
 
@@ -68,6 +69,13 @@ What changes when another model checks:
 - **A check says who made it**, beside its date. Changing this setting makes no check out of date; checking again uses the new model.
 
 A check points things out and never rewrites: you decide what stays. Which model reads thumbnails, the quick or the main one of the provider that checks, is in [Settings › Dossier](dossier-settings.md#media-review); which one looks at the scenes' pictures and clips is **Who checks pictures and clips** ([show me](bardo:show/settings/keys#picture-check-model)), under **AI checks**.
+
+<a id="scene-writing"></a>
+## Scene writing
+
+**Scene writing** ([show me](bardo:show/settings/keys#scene-writing)) picks who writes and corrects [custom scenes](scenes.md#custom). **Same as text**, the default, is the text model in force for the video. How often a scene comes out right depends on the model that writes it, so this work can have a stronger one of its own; the menu shows about what a scene costs with each. The quick models are not offered: they do not do this work.
+
+Who checks the frames is [AI checks](#checks): **Same as the writer** means this model there. The [Google AI plan](google-plan.md) takes no pictures, so a writing that needs it moves to the Gemini key when you let it, or stops before anything is written.
 
 <a id="research"></a>
 ## Research on the web

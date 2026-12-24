@@ -232,6 +232,47 @@ pub fn checker_picker(
     .render()
 }
 
+/// The menu of who writes custom scenes (#742): the text's model first,
+/// then every main model, each with what a scene usually costs.
+pub fn scene_writer_picker(
+    bardo: &Bardo,
+    id: &'static str,
+    value: Option<TextModelRef>,
+    on_pick: OnPriced<TextModelRef>,
+) -> AnyElement {
+    let followed = bardo.settings_text_model();
+    let same = |model: &str| {
+        SharedString::from(bardo.text_with(Text::SceneWritingSame, &[("model", model)]))
+    };
+    PricedPicker {
+        id: SharedString::from(id),
+        gone: (value.as_ref())
+            .map(|model| SharedString::from(model.model().to_owned()))
+            .unwrap_or_default(),
+        options: bardo
+            .scene_writer_options()
+            .into_iter()
+            .map(|option| PricedOption {
+                title: text_model_title(bardo, &option.model),
+                price: match option.on_plan {
+                    true => Some(bardo.text(Text::VideoModelsOnPlan).into_owned()),
+                    false => option.per_scene.map(|price| {
+                        bardo.text_with(Text::SceneWritingPer, &[("price", &bardo.money(price))])
+                    }),
+                },
+                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
+                model: option.model,
+            })
+            .collect(),
+        value,
+        follow: Some(same(&text_model_title(bardo, &followed))),
+        closed: Some(same(bardo_app::model_name(followed.model()))),
+        followed: Some(followed),
+        on_pick,
+    }
+    .render()
+}
+
 /// The text model's menu (#607): `follow` words the default and names the
 /// model it is today.
 pub fn text_model_picker(

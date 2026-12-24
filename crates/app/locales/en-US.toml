@@ -134,6 +134,9 @@ save = "Save graphics"
 saved = "Graphics saved."
 video_not_found = "This video no longer exists."
 not_saved = "The graphics were not saved. Try again."
+propose_custom = "Propose custom scenes"
+propose_custom_hint = "The scene planner may ask for a drawing that moves, made for one scene, where the narration explains something that has to be seen moving. Planning writes none: each waits for you, and writing one costs {price} at most with today's models. It takes a browser that passes the test in Settings › Custom scenes."
+propose_custom_hint_plan = "The scene planner may ask for a drawing that moves, made for one scene, where the narration explains something that has to be seen moving. Planning writes none: each waits for you, and Bardo says what writing it takes first. It takes a browser that passes the test in Settings › Custom scenes."
 
 [graphics.type_pair_name]
 poster = "Poster: tall and condensed"
@@ -3541,8 +3544,8 @@ over_mode = "Animated scenes use {model}, picked for this video, instead of the 
 
 [checker]
 label = "AI checks"
-hint = "Reads scripts, scene plans and post texts, checks scripts against the dossier, the entries of a research against its notes and ads against their claims, and looks at scene pictures and clips, found media and motion guides."
-about = "The model that checks what another wrote. Same as the writer has the text model check its own work. A model from another company may catch what the writer missed. A check points things out; it never rewrites. A motion guide it finds wrong goes back once to the model that wrote it. Settings has the default, a channel can pick its own, and a video too. It also does the checks that run by themselves, where you turn them on."
+hint = "Reads scripts, scene plans and post texts, checks scripts against the dossier, the entries of a research against its notes and ads against their claims, and looks at scene pictures and clips, found media, motion guides and the frames of custom scenes."
+about = "The model that checks what another wrote. Same as the writer has the text model check its own work. A model from another company may catch what the writer missed. A check points things out; it never rewrites. A motion guide it finds wrong goes back once to the model that wrote it, and a custom scene twice at most. Settings has the default, a channel can pick its own, and a video too. It also does the checks that run by themselves, where you turn them on."
 writer = "Same as the writer"
 per_check = "about {price} to check a script"
 video_gone = "This model is no longer offered for AI checks. Until you pick another, or Same as the writer, this video's checks do not run, and neither does a script that needs one or a motion guide."
@@ -4185,8 +4188,8 @@ title = "Draw again or adjust with AI"
 body = "Draw again makes a new image from the prompt, in the video's visual style. It waits beside the current one until you use it or keep the current one. After the style changes, the stage says how many scenes are in another style and offers to draw them again in one run, after showing the cost. Adjust with AI opens the scene's chat: write what should change (make the cup white), Claude answers with what it understood and the price, and applying edits the current image, keeping the rest; the new image waits for review the same way."
 
 [tour.scenes.composed]
-title = "A composed scene"
-body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline or a quote. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier. Turning a scene back keeps its drawing and its prompt."
+title = "A composed or custom scene"
+body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline or a quote. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier. Turning a scene back keeps its drawing and its prompt. Custom is for what no form draws: say what the scene must show, see what it costs, and a model writes a drawing that moves, which a browser on this computer films. Frames of it are checked and corrected at most twice, a change waits beside the version in use, and only that check and your own eyes say whether what it shows is true."
 
 [tour.scenes.place]
 title = "Place the scenes"
@@ -4832,6 +4835,11 @@ needs_project = "No project is open, and this place shows the open project's wor
 needs_video = "No video is open. Open one on Videos first."
 
 [pointer]
+scene_custom = "Custom"
+scene_custom_write = "What it must show"
+scene_custom_clip = "Custom scene"
+scenes_write_custom = "Write custom scenes"
+scene_writing = "Scene writing"
 source_actions = "The source's menu"
 source_read = "Read the video"
 source_people = "Who speaks"
@@ -4880,6 +4888,11 @@ appearance_language = "Interface language"
 appearance_button = "Appearance button"
 
 [pointer_body]
+scene_custom = "Makes the picked scene a drawing that moves, written for it by a model and filmed by a browser on this computer. Off while no browser passes the test, and in an ad. What the scene had stays on it."
+scene_custom_write = "Say in one to three sentences what the scene must show. Under the field is what writing usually costs and the most it can cost; Write it asks for it, and Save for later only keeps the words."
+scene_custom_clip = "The clip of a custom scene, who wrote it, who checked its frames and how many corrections it took. Play it, ask for a change in your own words, or write it from scratch: the new version waits beside this one."
+scenes_write_custom = "Shown while custom scenes wait to be written: writes them one after the other and goes on with those that stopped, after both cost figures."
+scene_writing = "Which model writes and corrects custom scenes: the one that writes the text, unless you pick another. Beside each model is what a scene usually costs with it."
 source_actions = "Remove… takes the source out of Bardo. Its file stays where it is."
 source_read = "Turns the source's sound into a transcript. It shows what is sent, to whom and what it costs before you press it."
 source_people = "Everyone heard in the source. Type a name for each, and the menu beside it joins two that are the same person."
@@ -8473,6 +8486,40 @@ all = "All videos"
 
 [scenes.custom]
 editor_source = "Custom scene: a page the text model wrote, filmed by Bardo and never animated."
+hint = "A drawing that moves, made for this scene alone. The text model writes it, a browser on this computer films it, and frames of it are checked and corrected, at most twice. Only that check and your own eyes say whether what it shows is true."
+subject = "What it must show"
+subject_hint = "One to three sentences: what is seen, and what each part does while the scene is narrated. No maps, flags, real people or logos: this drawing cannot show them."
+subject_empty = "Say what the scene must show."
+too_long = "At most 1,000 characters."
+write = "Write it"
+write_later = "Save for later"
+write_later_hint = "Saved without writing: Write custom scenes, at the top, writes every one that waits."
+cancel = "Cancel"
+from_scratch = "Write from scratch"
+from_scratch_hint = "Starts over from what it must show. The version in use stays until you choose between the two."
+title = "Custom scene"
+aside = "Custom version of this scene"
+no_clip = "No clip yet"
+never_animated = "Written for this scene, never animated"
+not_in_ad = "An ad has no custom scenes."
+nothing = "There is nothing left to do that with on this scene. It may have just changed."
+newer = "A newer Bardo made this scene. Its clip plays, and it cannot be edited here."
+writer_gone = "The model picked in Scene writing is no longer offered. Pick another in Settings › API keys."
+go_on = "Go on"
+left = "Left to pay"
+left_nothing = "Nothing left to pay: only the filming is missing."
+discard_change = "Discard the change"
+discard_writing = "Discard what was written"
+change_asked = "Asked for: {note}"
+to_film_hint = "Bardo films it by itself, for free, when nothing else runs on these scenes."
+film_now = "Film now"
+film_all = "Film now ({n})"
+film_free = "Free"
+keep_clip = "Keep this clip"
+keep_clip_hint = "Keeps the clip as it is, though the scene's timing or colors changed."
+write_all = "Write custom scenes ({n})"
+lost_one = "1 of the scenes to write lost an answer, and may be charged twice for it."
+lost_many = "{n} of the scenes to write lost an answer, and may be charged twice for it."
 
 [scenes.composed]
 no_composition = "This scene keeps no composition yet: fill in its form and save it."
@@ -8625,6 +8672,21 @@ body = "The reference engine as it is: 1920 × 1080 only. It reads Not on this c
 [tour.motion-guide-settings.default]
 title = "The default renderer"
 body = "It draws every guide unless you pick another. Ask each time is offered only with both on."
+
+[tour.custom-scene-settings]
+name = "Custom scenes tour"
+
+[tour.custom-scene-settings.found]
+title = "The browsers here"
+body = "Custom scenes are filmed by a browser on this computer, out of sight and with no network. Each one found shows whether it passed the test and, if not, what failed."
+
+[tour.custom-scene-settings.test]
+title = "Test again"
+body = "Runs the short, free test in every browser again: after an update, or after installing another."
+
+[tour.custom-scene-settings.choice]
+title = "Which one films"
+body = "Automatic films with the first that passes. Pick one to film with it alone, or use another browser built on Chromium."
 
 [loose_audience.error]
 not_found = "This audience is no longer there."
@@ -9809,3 +9871,159 @@ body = "Once you have kept some, Make highlights asks once for all of them: thei
 [tour.highlights.posting]
 title = "Schedule the posts"
 body = "Once videos are finished, Schedule… lays them out over the days ahead: which accounts, how many a day, at what times. You change any of them on the list, then review every post at once. Nothing is sent before you confirm."
+
+[scenes.custom.state]
+to_write = "To write"
+writing = "Writing"
+stopped = "Stopped"
+to_film = "To film"
+filming = "Filming"
+not_filmed = "Not filmed"
+words = "Words changed"
+aside_review = "Custom version to review"
+aside_stopped = "Custom version stopped"
+aside_attempt = "Custom version not right"
+
+[scenes.custom.step]
+waiting = "Waiting for its turn"
+write = "Writing the page"
+check = "Checking the frames"
+check_again = "Checking the frames, correction {n} of 2"
+correct = "Writing correction {n} of 2"
+clip = "Filming the clip"
+
+[scenes.custom.stopped]
+interrupted = "The writing was interrupted."
+lost = "An answer was lost on the way. Going on asks for it again, and the provider may charge for it twice."
+no_answer = "The model could not answer."
+browser = "No browser on this computer could film the frames. What was paid for is kept."
+
+[scenes.custom.not_filmed]
+browser = "No browser on this computer could film it."
+page = "Its page cannot be filmed again on this computer. Ask for a change, write it from scratch or keep the clip, if it has one."
+files = "The clip could not be saved."
+
+[scenes.custom.words]
+title = "Its words changed"
+hint = "What moves in it waits for words that are no longer there. Filming it with the new words uses the word now in each place, for free. If it shows a text or a number that changed, ask for a change instead."
+film = "Film it with the new words"
+
+[scenes.custom.review]
+title = "New version to review"
+use_new = "Use new"
+keep = "Keep current"
+play_current = "Play current"
+play_new = "Play new"
+aside_hint = "This scene shows something else now. Using the new version makes it a custom scene again."
+
+[scenes.custom.attempt]
+title = "It did not come out right"
+hint = "The check still found something wrong after the last correction, so it is not used. Nothing more is paid unless you ask."
+cannot = "The model said that it cannot draw this:"
+why = "What was wrong"
+no_page = "It left no page to use."
+use = "Use it anyway"
+discard = "Discard"
+frame = "At {seconds}"
+
+[scenes.custom.change]
+ask = "Ask for a change"
+label = "What should change"
+hint = "The writer gets this version, its frames and your words, and the new one waits for you to choose. Nothing is remembered from one change to the next."
+send = "Write the change"
+empty = "Say what should change."
+language = "Write its texts in {language}."
+
+[scenes.custom.by]
+written = "Written by {model}"
+checked = "frames checked by {model}"
+no_corrections = "right the first time"
+one_correction = "1 correction"
+corrections = "{n} corrections"
+filmed = "filmed with {browser}"
+
+[scenes.custom.note]
+frame = "Made for a video of the other shape: it plays whole, with bars. Write it from scratch for this one."
+faces = "In the typefaces it was written with. Ask for a change to use the channel's new ones."
+language = "Text in the source language"
+language_hint = "Ask for a change to have its texts written in this version's language."
+
+[scenes.custom.finding]
+title = "Check this scene"
+hint = "Bardo's own free checks found this in the version in use. Play it and decide: nothing is blocked."
+outside = "“{text}” goes outside the area kept free of captions and buttons"
+over = "“{text}” is over “{other}”"
+small = "“{text}” is small to read on a phone"
+late = "Something still moves at {seconds}, as the scene ends"
+endless = "“{text}” never stops moving"
+empty = "Nothing is on screen in the first half second"
+typeface = "Some text is in a typeface that is not one of Bardo's"
+no_origin = "The number {number} has no origin"
+
+[scenes.custom.number]
+title = "Numbers on screen"
+hint = "Where the writer says that each number comes from. Nobody checks that the drawing is true to its numbers but the frame check and you."
+narration = "From the narration"
+entry = "From the dossier: {entry}"
+entry_other = "From a dossier entry that is not confirmed or is gone"
+scale = "Not from the script"
+
+[scenes.custom.page]
+title = "The page's text"
+hint = "What the model wrote, to read and copy. It cannot be edited here."
+show = "Show"
+hide = "Hide"
+copy = "Copy"
+copied = "Copied"
+
+[scenes.custom.browser]
+testing = "Looking for a browser that can film custom scenes…"
+none = "No browser on this computer passed the test that filming takes. Update Edge or install Chrome, then test again."
+open = "See the browsers"
+
+[scenes.custom.fact]
+to_write = "To write"
+to_film = "To film"
+
+[scenes.custom.job]
+writing = "Writing custom scenes…"
+filming = "Filming custom scenes…"
+cancel = "Stop"
+writing_stopped = "Writing the custom scenes stopped:"
+filming_stopped = "Filming the custom scenes stopped:"
+
+[scene_writing]
+label = "Scene writing"
+hint = "Writes and corrects custom scenes. How often one comes out right depends on the model. Who checks its frames is chosen in AI checks."
+same = "Same as text: {model}"
+per = "about {price} a scene"
+
+[custom_browsers]
+tab = "Custom scenes"
+title = "Browser that films"
+note = "Custom scenes are filmed by a browser on this computer, out of sight, with no network and none of your tabs, sign-ins or history. It must pass a short, free test first."
+choice = "Film with"
+automatic = "Automatic"
+automatic_hint = "The first that passes, in this order: Edge, Chrome, Brave, Helium."
+chosen_hint = "Only this one films. If it stops passing, filming stops and says so."
+other = "Use another…"
+other_prompt = "Use this browser"
+test_again = "Test again"
+test_now = "Test now"
+testing = "Testing…"
+testing_hint = "Up to a minute for each browser."
+passed = "Passed"
+failed = "Did not pass"
+not_tested = "Not tested yet"
+found = "On this computer"
+none = "Edge, Chrome, Brave and Helium were not found in their usual places. Install one of them, or use another browser built on Chromium."
+none_pass = "None passed, so custom scenes cannot be written or filmed on this computer. Those already made keep playing. Update Edge or install Chrome, then test again."
+
+[custom_browsers.step]
+start = "It did not start. Its own sandbox may be blocked on this computer, and Bardo never turns that off."
+control = "It did not let Bardo control it. Some workplaces turn remote debugging off, which Bardo cannot change."
+no_page = "It opened no page that answers."
+drew_wrong = "It drew the test page wrong."
+network = "It could not be kept off the network."
+too_long = "It took too long."
+left_out = "Opera is left out: it sometimes loses part of a moving drawing."

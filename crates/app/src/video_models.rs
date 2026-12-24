@@ -425,6 +425,14 @@ impl Bardo {
             .collect()
     }
 
+    /// Every model that can write scenes, whether it can be used now and
+    /// whether a plan makes it. As [`Self::scene_writer_ready`].
+    pub(crate) fn scene_writers(&self) -> Vec<(TextModelRef, bool, bool)> {
+        self.models_priced(CostPurpose::CustomScenes)
+            .map(|(model, ready, _, on_plan)| (model, ready, on_plan))
+            .collect()
+    }
+
     /// Whether `model` can write scenes now. All of a provider's main
     /// models read pictures, as that work needs; its quick ones are not
     /// offered.

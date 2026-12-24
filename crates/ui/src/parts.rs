@@ -1093,6 +1093,19 @@ impl InspectorSection {
         self
     }
 
+    /// An action that is there only at times.
+    pub fn children_action(mut self, action: Option<impl IntoElement>) -> Self {
+        self.actions
+            .extend(action.map(IntoElement::into_any_element));
+        self
+    }
+
+    /// A part of the body that is there only at times.
+    pub fn children_body(mut self, element: Option<impl IntoElement>) -> Self {
+        self.body.extend(element.map(IntoElement::into_any_element));
+        self
+    }
+
     pub fn ruled(mut self) -> Self {
         self.ruled = true;
         self

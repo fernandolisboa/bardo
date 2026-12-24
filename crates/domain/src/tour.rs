@@ -108,6 +108,8 @@ pub enum TourId {
     MediaBanks,
     /// Settings › Motion guides: the renderers and the default (#624).
     MotionGuideSettings,
+    /// Settings › Custom scenes: the browsers that film them (#742).
+    CustomSceneSettings,
     /// The Highlights place: source videos and their credit (#705).
     Highlights,
     /// Settings › This project: the open project's own keys and budgets.
@@ -115,7 +117,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 46] = [
+    pub const ALL: [TourId; 47] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -161,6 +163,7 @@ impl TourId {
         TourId::DossierMedia,
         TourId::MediaBanks,
         TourId::MotionGuideSettings,
+        TourId::CustomSceneSettings,
         TourId::Highlights,
     ];
 
@@ -211,6 +214,7 @@ impl TourId {
             TourId::DossierMedia => "dossier-media",
             TourId::MediaBanks => "media-banks",
             TourId::MotionGuideSettings => "motion-guide-settings",
+            TourId::CustomSceneSettings => "custom-scene-settings",
             TourId::Highlights => "highlights",
         }
     }

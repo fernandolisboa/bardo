@@ -90,6 +90,7 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | The cut shows clips whose file is missing | They would render black: put the files back or make those clips again |
 | No network's file can be rendered | Change the cut, or the network's [settings](render.md#settings), on the Render stage |
 | The product, the end card or a composed scene waits for something | Check it or compose it on [Scenes](scenes.md) |
+| A custom scene is to write, stopped, or its words changed | Write it, go on, film it with the new words, or turn it back on [Scenes](scenes.md#custom) |
 | An ad's review waits for you | Review it and export on the Publish stage |
 | A network has no post text while others do | Generate them again there, which replaces them all, or go on without it |
 | A post text breaks a rule of its network, or has no room for its credits | Fix or shorten it there; what could be exported is exported |

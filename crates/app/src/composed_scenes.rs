@@ -693,7 +693,7 @@ impl Bardo {
             })?;
         if changed {
             self.scene_plans.save_scene(&plan, index)?;
-            self.saw_plan(&plan)?;
+            self.saw_scene(&plan, index)?;
             self.compose_waiting_quietly(project);
         }
         Ok(plan)

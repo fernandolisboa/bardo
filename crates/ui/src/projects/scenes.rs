@@ -11,20 +11,20 @@
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
-    AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
-    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobState, Money,
-    ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind,
-    ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind,
-    UnseenKind, VideoProjectId,
+    AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChangeOf,
+    ChatTarget, ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobId,
+    JobState, Money, ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage,
+    SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement,
+    TemplateKind, UnseenKind, VideoProjectId,
 };
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsAsked, Control, CostLine, GuideOffer, GuideUnavailable, PaidClips,
-    SceneClipView, SceneError, SceneGuideError, SceneGuideView, SceneState, ScenesView, Stage,
-    Step, Text, TourAnchor, scene_states, step_selection,
+    Bardo, BudgetConsent, ClipsAsked, Control, CostLine, CustomOrder, CustomSceneError, GuideOffer,
+    GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError, SceneGuideView,
+    SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states, step_selection,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
@@ -88,6 +88,15 @@ pub(super) enum SceneAction {
     /// A new clip for one shot of the scene's guide, spliced into its clip
     /// (#645): scene, then shot.
     FixShot(usize, usize),
+    /// Write every custom scene that waits, and go on with those that
+    /// stopped (#742).
+    WriteCustom,
+    /// Write one custom scene from what it must show.
+    CustomWrite(usize),
+    /// Go on with one that stopped, for what is left of its cost.
+    CustomGoOn(usize),
+    /// Change a version of one as the inspector's field asks.
+    CustomChange(usize, ChangeOf),
 }
 
 impl SceneAction {
@@ -218,7 +227,7 @@ impl ProjectsScreen {
 
     /// Starts a paid scene job. Discarding images and going past a budget
     /// are asked in the panel instead of shown as errors.
-    fn run_scene(
+    pub(super) fn run_scene(
         &mut self,
         action: SceneAction,
         consent: BudgetConsent,
@@ -231,8 +240,40 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        let result = self.start_scene_job(id, action, consent, cx);
+        self.scenes_error = match result {
+            Ok(_) => {
+                if matches!(
+                    action,
+                    SceneAction::CustomWrite(_) | SceneAction::CustomChange(..)
+                ) {
+                    self.custom_started();
+                }
+                None
+            }
+            Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
+                self.confirm_replan = true;
+                None
+            }
+            Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
+                self.scenes_ask = Some((action, estimate));
+                None
+            }
+            Err(error) => Some(error.message()),
+        };
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    fn start_scene_job(
+        &self,
+        id: VideoProjectId,
+        action: SceneAction,
+        consent: BudgetConsent,
+        cx: &App,
+    ) -> Result<JobId, CustomSceneError> {
         let bardo = self.bardo.read(cx);
-        let result = match action {
+        Ok(match action {
             SceneAction::Plan { discard_images } => bardo.plan_scenes(id, discard_images, consent),
             SceneAction::DrawMissing => bardo.generate_scene_images(id, consent),
             SceneAction::ComposeMissing => bardo.compose_missing_shots(id),
@@ -251,21 +292,17 @@ impl ProjectsScreen {
             SceneAction::AnimateNew(asked, _) => bardo.animate_anew(id, asked, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
             SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
-        };
-        self.scenes_error = match result {
-            Ok(_) => None,
-            Err(SceneError::WouldDiscardImages(_)) => {
-                self.confirm_replan = true;
-                None
+            SceneAction::WriteCustom => return bardo.write_custom_scenes(id, consent),
+            SceneAction::CustomWrite(index) => {
+                return self.start_custom(id, index, None, consent, cx);
             }
-            Err(SceneError::OverBudget(estimate)) => {
-                self.scenes_ask = Some((action, estimate));
-                None
+            SceneAction::CustomGoOn(index) => {
+                return bardo.write_custom_scene(id, index, CustomOrder::GoOn, consent);
             }
-            Err(error) => Some(error.message()),
-        };
-        self.load(window, cx);
-        cx.notify();
+            SceneAction::CustomChange(index, of) => {
+                return self.start_custom(id, index, Some(of), consent, cx);
+            }
+        }?)
     }
 
     pub(super) fn edit_scene(
@@ -511,6 +548,8 @@ impl ProjectsScreen {
         }
         if stage == Stage::Clips {
             self.scene_action(window, cx, |bardo, id| bardo.accept_scene_clip(id, index));
+        } else if waits_as_custom(view, index) {
+            self.custom_action(window, cx, |bardo, id| bardo.use_new_page(id, index));
         } else {
             self.scene_action(window, cx, |bardo, id| bardo.accept_scene_image(id, index));
         }
@@ -707,7 +746,21 @@ impl ProjectsScreen {
                     SharedString::from(waiting.to_string()),
                 ));
             }
-            let flagged = view.composed.flagged();
+            // Custom ones (#742): those to write, and those that wait for
+            // their clip, which is free.
+            let holds = view.custom.holds();
+            for (n, text) in [
+                (view.custom.to_write.len(), Text::CustomFactToWrite),
+                (holds.to_film + holds.not_filmed, Text::CustomFactToFilm),
+            ] {
+                if n > 0 {
+                    tools.facts.push(Fact::labeled(
+                        tr(bardo, text),
+                        SharedString::from(n.to_string()),
+                    ));
+                }
+            }
+            let flagged = view.composed.flagged() + view.custom.flagged();
             if flagged > 0 {
                 tools.facts.push(Fact::labeled(
                     tr(bardo, Text::ComposedFactFlagged),
@@ -902,6 +955,16 @@ impl ProjectsScreen {
             .collect();
         if plans_first {
             actions.sort_by_key(|action| action.id == ElementId::from("plan-scenes"));
+        }
+        // Custom scenes are written once nothing is left to plan or draw,
+        // or beside it.
+        let written_first = !plans_first && !draws && !stale;
+        let custom = self.custom_tools(written_first, cx);
+        match written_first {
+            true => actions.extend(custom),
+            false => {
+                actions.splice(0..0, custom);
+            }
         }
         let info = guide::info(bardo, "scenes-info", hint, guide::refs::SCENES_PLAN);
         // What the tour lights as planning: the action, or, while
@@ -1415,11 +1478,16 @@ impl ProjectsScreen {
         // Shown where clips are bought too: a clip of an image that shows
         // an older face costs more than the image.
         let old_portraits = self.render_old_portraits(view, cx);
+        let custom_jobs = match stage {
+            Stage::Scenes => self.custom_jobs(cx),
+            _ => Vec::new(),
+        };
         let bardo = self.bardo.read(cx);
         self.scenes_error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element())
             .into_iter()
             .chain(job)
+            .chain(custom_jobs)
             .chain(stopping)
             .chain(plan_unseen)
             .chain(no_narration)
@@ -1551,6 +1619,9 @@ impl ProjectsScreen {
             state: Some(tr(bardo, Text::SceneColumnState)),
         };
         collection.keys = Some(keys);
+        let custom_states: Vec<Option<State>> = (0..scenes.len())
+            .map(|index| self.custom_state_said(index, cx))
+            .collect();
         collection.tiles = scenes
             .iter()
             .enumerate()
@@ -1571,14 +1642,21 @@ impl ProjectsScreen {
                 tile.selected = selected == Some(index);
                 // A composed picture is shown whole: its product is the
                 // point of it.
-                let fit = if scene.shows_composed_shot() {
+                let fit = if scene.shows_composed_shot() || scene.is_custom_scene() {
                     ObjectFit::Contain
                 } else {
                     ObjectFit::Cover
                 };
                 tile.picture = bardo
                     .scene_picture_path(view.project.id, scene)
+                    .filter(|_| !scene.is_custom_scene())
                     .or_else(|| self.found_preview(scene))
+                    .or_else(|| {
+                        scene
+                            .is_custom_scene()
+                            .then(|| self.custom_picture(scene, ChangeOf::InUse, cx))
+                            .flatten()
+                    })
                     .map(|path| {
                         // The picture takes its slot's corners.
                         framed(path, fit, upright)
@@ -1626,6 +1704,10 @@ impl ProjectsScreen {
                 // stand beside that, never in its place.
                 let state_said = if here > 0 && state == SceneState::Done {
                     Some(to_look_at(bardo, here_serious > 0))
+                } else if let Some(custom) = custom_states[index].clone() {
+                    // Each state a custom scene can be in has its name, and
+                    // so has what one left on a scene that is another kind.
+                    Some(custom)
                 } else {
                     scene_state(bardo, state, composes(scene))
                 };
@@ -1663,6 +1745,10 @@ impl ProjectsScreen {
                 tile.detail = match composed_scenes::composed_detail(bardo, scene) {
                     // A composed scene (#473): its design.
                     Some(detail) => Some(detail),
+                    // A custom one: what it must show.
+                    None if scene.is_custom_scene() => scene
+                        .custom_scene()
+                        .map(|custom| SharedString::from(custom.subject().to_owned())),
                     None => (!scene.is_undrawn())
                         .then(|| SharedString::from(scene.prompt().as_str().to_owned())),
                 };
@@ -1671,6 +1757,9 @@ impl ProjectsScreen {
                         label: tr(bardo, Text::SceneColumnImage),
                         // The table's image column says it at any stage.
                         value: match image_states[index] {
+                            _ if let Some(custom) = &custom_states[index] => {
+                                kit::state(custom, cx).into_any_element()
+                            }
                             SceneState::Done if noted > 0 => {
                                 kit::state(&to_look_at(bardo, serious > 0), cx).into_any_element()
                             }
@@ -1803,7 +1892,10 @@ impl ProjectsScreen {
         {
             self.scene_clip_sections(index, scene, open, cx)
         } else {
-            self.scene_image_sections(index, scene, open, busy, cx)
+            let (lead, mut rest) = self.scene_image_sections(index, scene, open, busy, cx);
+            // What a custom page left on a scene that is another kind now.
+            rest.extend(self.custom_aside_sections(index, scene, busy || view.is_animating(), cx));
+            (lead, rest)
         };
         // What the other stage has of the scene, as a fact with the way
         // there.
@@ -1818,7 +1910,10 @@ impl ProjectsScreen {
                 open.is_some(),
                 cx,
             )
-        } else if scene.is_undrawn() || self.composed_form_open(index) {
+        } else if scene.is_undrawn()
+            || self.composed_form_open(index)
+            || self.custom_form_open(index)
+        {
             // Nothing of it is drawn: there is no image to adjust.
             None
         } else {
@@ -1946,7 +2041,10 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let state = scene_state(bardo, state, composes(scene))
+        let state = (stage == Stage::Clips)
+            .then(|| self.custom_state_said(index, cx))
+            .flatten()
+            .or_else(|| scene_state(bardo, state, composes(scene)))
             .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));
         Some(
             InspectorSection::new(tr(bardo, label))
@@ -1994,7 +2092,9 @@ impl ProjectsScreen {
         // asking for an image it does not wait for. Nor is found media.
         let no_clip = if scene.is_found() {
             Text::SceneClipFound
-        } else if scene.is_composed_scene() || scene.is_custom_scene() {
+        } else if scene.is_custom_scene() {
+            Text::CustomNeverAnimated
+        } else if scene.is_composed_scene() {
             Text::ComposedNeverAnimated
         } else if scene.shows_composed_shot() {
             Text::SceneClipComposed
@@ -2005,7 +2105,8 @@ impl ProjectsScreen {
             bardo,
             view.project.id,
             scene,
-            self.found_preview(scene),
+            self.found_preview(scene)
+                .or_else(|| self.custom_picture(scene, ChangeOf::InUse, cx)),
             self.frame(false, cx),
             cx,
         );
@@ -2047,21 +2148,14 @@ impl ProjectsScreen {
         let found = self.render_scene_found(index, scene, busy, cx);
         // A composed scene (#473), or one whose new form is open, shows
         // its form instead.
+        // A custom scene (#742), or one *Custom* was just picked for, is a
+        // clip of its own page: no prompt of a picture model's.
+        if self.shows_custom(index, scene) {
+            let locked = busy || (self.scenes.as_ref()).is_some_and(|view| view.is_animating());
+            return self.custom_sections(index, scene, found.or(kind), locked, cx);
+        }
         if scene.is_composed_scene() || self.composed_form_open(index) {
             return self.composed_form_sections(index, scene, found.or(kind), busy, cx);
-        }
-        // A custom scene (#741) is a clip of its own page: no prompt of a
-        // picture model's, only what it must show.
-        if let Some(custom) = scene.custom_scene().filter(|_| scene.is_custom_scene()) {
-            let subject = SharedString::from(custom.subject().to_owned());
-            return (
-                vec![InspectorSection::of([muted(cx, subject)])],
-                found
-                    .or(kind)
-                    .map(|kinds| InspectorSection::of([kinds]).ruled())
-                    .into_iter()
-                    .collect(),
-            );
         }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
@@ -5109,6 +5203,20 @@ impl Frame {
             ..Self::alone(upright)
         }
     }
+
+    pub(super) fn is_upright(&self) -> bool {
+        self.upright
+    }
+}
+
+/// Whether what scene `index` has to review is a version of its custom
+/// page, and not a new picture.
+fn waits_as_custom(view: &ScenesView, index: usize) -> bool {
+    let scene = view.plan.as_ref().and_then(|plan| plan.scenes().get(index));
+    scene.is_some_and(|scene| {
+        (scene.custom_scene()).is_some_and(|custom| custom.waiting().is_some())
+            && (scene.is_custom_scene() || scene.pending().is_none())
+    })
 }
 
 /// How high an upright picture stands alone in the inspector: a picture
@@ -5156,7 +5264,7 @@ fn shown_picture(
 /// takes the frame's shape itself: an image element otherwise takes its
 /// picture's own shape, and a tall picture would grow past the frame and
 /// be cut instead of fitted.
-fn framed(path: PathBuf, fit: ObjectFit, upright: bool) -> gpui_kit::Img {
+pub(super) fn framed(path: PathBuf, fit: ObjectFit, upright: bool) -> gpui_kit::Img {
     let whole = matches!(fit, ObjectFit::Contain);
     let picture = img(path).size_full().object_fit(fit);
     if whole {

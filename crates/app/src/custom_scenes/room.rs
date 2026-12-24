@@ -100,11 +100,31 @@ pub struct BrowserTested {
     pub result: Result<String, BrowserFailure>,
 }
 
+/// Whether this computer films custom scenes, as far as Bardo knows now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BrowserStanding {
+    /// No browser was tested for the choice in force.
+    Unknown,
+    /// The browsers are being tested, and none had passed before.
+    Testing,
+    Passes,
+    NonePasses,
+}
+
+/// What this run of Bardo saw of the browsers: never kept.
+#[derive(Default)]
+struct Seen {
+    /// The last test of each, `None` before the first.
+    tested: Option<Vec<BrowserTested>>,
+    testing: bool,
+}
+
 /// The filmer with the computer's browsers. Clones share both.
 #[derive(Clone)]
 pub struct FilmRoom {
     filmer: Arc<dyn PageFilmer>,
     browsers: Arc<Mutex<Browsers>>,
+    seen: Arc<Mutex<Seen>>,
     /// Where the browsers are kept; `None` keeps them for this run alone.
     file: Option<PathBuf>,
 }
@@ -119,6 +139,7 @@ impl FilmRoom {
         Self {
             filmer,
             browsers: Arc::new(Mutex::new(kept)),
+            seen: Arc::default(),
             file,
         }
     }
@@ -178,8 +199,61 @@ impl FilmRoom {
         })
     }
 
-    /// Tests every browser found, and the one picked, now.
+    fn seen<T>(&self, with: impl FnOnce(&mut Seen) -> T) -> T {
+        with(&mut self.seen.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Whether custom scenes can be filmed here, for whoever offers them.
+    pub fn standing(&self) -> BrowserStanding {
+        if self.has_passed() {
+            return BrowserStanding::Passes;
+        }
+        let chosen = self.chosen();
+        self.seen(|seen| match (&seen.tested, &chosen) {
+            _ if seen.testing => BrowserStanding::Testing,
+            (None, _) => BrowserStanding::Unknown,
+            (Some(tested), Some(chosen))
+                if !tested.iter().any(|browser| browser.program.path == *chosen) =>
+            {
+                BrowserStanding::Unknown
+            }
+            (Some(_), _) => BrowserStanding::NonePasses,
+        })
+    }
+
+    /// The browsers as last tested in this run; `None` before the first
+    /// test.
+    pub fn tested(&self) -> Option<Vec<BrowserTested>> {
+        self.seen(|seen| seen.tested.clone())
+    }
+
+    pub fn is_testing(&self) -> bool {
+        self.seen(|seen| seen.testing)
+    }
+
+    /// Takes the test for the caller, who runs [`Self::test_all`] next on a
+    /// background thread; `false` while another test runs.
+    pub fn begin_test(&self) -> bool {
+        self.seen(|seen| !std::mem::replace(&mut seen.testing, true))
+    }
+
+    /// Tests every browser found, and the one picked, now. Reads the disk
+    /// and starts browsers: for a background thread.
     pub fn test_all(&self, monitor: &dyn Monitor) -> Vec<BrowserTested> {
+        /// Said over however the test ends.
+        struct Over<'a>(&'a FilmRoom);
+        impl Drop for Over<'_> {
+            fn drop(&mut self) {
+                self.0.seen(|seen| seen.testing = false);
+            }
+        }
+        let _over = Over(self);
+        let tested = self.test_each(monitor);
+        self.seen(|seen| seen.tested = Some(tested.clone()));
+        tested
+    }
+
+    fn test_each(&self, monitor: &dyn Monitor) -> Vec<BrowserTested> {
         let mut programs = self.filmer.found();
         if let Some(chosen) = self.chosen()
             && !programs.iter().any(|program| program.path == chosen)
@@ -230,15 +304,32 @@ impl FilmRoom {
                     None => browsers.automatic = true,
                 });
             }
-            Err(FilmError::CannotRun(tried)) => self.learn(|browsers| {
-                for (program, _) in tried {
-                    browsers.passed.remove(&program.path);
-                }
-                if chosen.is_none() {
-                    browsers.automatic = false;
-                    browsers.passed.clear();
-                }
-            }),
+            Err(FilmError::CannotRun(tried)) => {
+                self.learn(|browsers| {
+                    for (program, _) in tried {
+                        browsers.passed.remove(&program.path);
+                    }
+                    if chosen.is_none() {
+                        browsers.automatic = false;
+                        browsers.passed.clear();
+                    }
+                });
+                // Settings then says the step that failed, not the test
+                // that passed before.
+                self.seen(|seen| {
+                    let tested = seen.tested.get_or_insert_default();
+                    for (program, failure) in tried {
+                        let now = BrowserTested {
+                            program: program.clone(),
+                            result: Err(failure.clone()),
+                        };
+                        match tested.iter_mut().find(|b| b.program.path == program.path) {
+                            Some(browser) => *browser = now,
+                            None => tested.push(now),
+                        }
+                    }
+                });
+            }
             Err(_) => {}
         }
         filmed
