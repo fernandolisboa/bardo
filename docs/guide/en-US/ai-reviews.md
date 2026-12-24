@@ -8,7 +8,7 @@ group: production
 
 Bardo can check what was made for a video and say what would make it better. It is one more opinion: it changes nothing, holds nothing back and starts nothing paid. You read each note and decide.
 
-Today it checks six things: the **script**, on the [Script](bardo:go/videos/script) stage, the **pictures** of the scenes, on the [Scenes](bardo:go/videos/scenes) stage, their **clips**, on the [Clips](bardo:go/videos/clips) stage, the **entries a research wrote** in a [dossier](bardo:go/videos/dossier), and the **post texts**, on the [Publish](bardo:go/videos/publish) stage, all read by the model of your [AI checks](ai-providers.md#checks); and the **narration**, on the [Narration](bardo:go/videos/narration) stage, compared with its script word by word. What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
+It checks seven things: the **script**, on the [Script](bardo:go/videos/script) stage, the **scene plan** and the **pictures** drawn from it, on the [Scenes](bardo:go/videos/scenes) stage, their **clips**, on the [Clips](bardo:go/videos/clips) stage, the **entries a research wrote** in a [dossier](bardo:go/videos/dossier), and the **post texts**, on the [Publish](bardo:go/videos/publish) stage, all read by the model of your [AI checks](ai-providers.md#checks); and the **narration**, on the [Narration](bardo:go/videos/narration) stage, compared with its script word by word. What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
 
 <a id="script"></a>
 ## The script check
@@ -29,6 +29,25 @@ Today it checks six things: the **script**, on the [Script](bardo:go/videos/scri
 A [version in another language](script.md#versions) is read beside the script it was adapted from, and the model also looks for meaning lost or changed, idioms carried over word by word, and units, dates or names left as they were.
 
 The price and the model that will check are under the button. The check reads the script as saved, so save your edits first. It runs as a job of its own ([Jobs](jobs.md)), one at a time for each video: if it fails or you cancel it, the script and its job stay as they were.
+
+<a id="scene-plan"></a>
+## The scene plan check
+
+**Check the plan**, on the **Scene plan check** line over the scenes ([show me](bardo:show/videos/scenes#scene-plan-check)), reads the image prompts before anything is drawn, while a mistake costs a sentence and not a picture. Each goes with what its scene says and for how long, its place, who appears and how it is shot; with them go the video's [style](scenes.md#style), the descriptions of the people and places that come back, and the names your [dossier](dossier.md) confirmed. The model looks for:
+
+- a prompt that does not show what the scene says;
+- two scenes in a row that would look the same;
+- a character, a thing or a place described two ways;
+- a prompt that asks for text, or for something image models do badly;
+- one picture kept for too long while the narration moves on.
+
+It reads words, not pictures: what comes out of a good prompt can still be wrong, and that is what the [picture check](#pictures) is for. Composed scenes and found media have no prompt to check.
+
+**The notes stand with their scene**, right over its image prompt; the row and the card say how many and how many are serious. A note that compares two scenes stands on one of them and has **See scene N** for the other. **Edit prompt** opens the prompt for you to change: nothing is rewritten for you.
+
+**Editing a scene clears its notes**, and the notes that compared another scene with it. Changing the description of someone or of a place clears those of the scenes that show them. The other scenes keep theirs, and **Check the prompts left** reads only the ones you changed. **Check them all again**, once all were read, sends all of them. A new plan starts with no notes.
+
+A long plan goes 40 scenes at a time, and each answer is kept before the next is asked for: a check that stops midway goes on with what is left. The price of **Generate images** stays what it was; the check has its own. Once every scene has a picture, a plan that was never checked is no longer offered for it.
 
 <a id="pictures"></a>
 ## The picture check
@@ -79,7 +98,7 @@ Your computer takes the frames, at no cost, when the clips are about to be sent,
 <a id="notes"></a>
 ## The notes
 
-A note on a script quotes the sentence it is about, and one on a picture or a clip stands under it. Each says what is wrong, why it matters and what would fix it, and is **Serious** or **Minor**. One about the whole script, or whose sentence the model got wrong, stands under **On the whole script**. **Nothing to point out** means the model had no note.
+A note on a script quotes the sentence it is about, one on a prompt stands over it, and one on a picture or a clip stands under it. Each says what is wrong, why it matters and what would fix it, and is **Serious** or **Minor**. One about the whole script, or whose sentence the model got wrong, stands under **On the whole script**. **Nothing to point out** means the model had no note.
 
 With more than five open, the minor notes fold behind one line under the serious ones; select it to read them.
 
@@ -156,11 +175,11 @@ For a batch of highlights, one button checks the texts of all of them: see [Sche
 <a id="by-itself"></a>
 ## Checks that run by themselves
 
-Every check is off until you ask for it. Tick **Check each new script**, **Check each new picture** or **Check each new clip** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, each picture when the drawing does, and each clip, bridges too, when its job does. **Check the entries of each research** does the same for the entries a research run writes, **Compare each new narration with its script** when a narration is generated, imported or taken from a capture, and **Check each new set of post texts** when Bardo writes a video's metadata. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
+Every check is off until you ask for it. Tick **Check each new script**, **Check each new scene plan**, **Check each new picture** or **Check each new clip** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, each scene plan when the planning does, each picture when the drawing does, and each clip, bridges too, when its job does. **Check the entries of each research** does the same for the entries a research run writes, **Compare each new narration with its script** when a narration is generated, imported or taken from a capture, and **Check each new set of post texts** when Bardo writes a video's metadata. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
 
-- Its price joins the estimate of the script, the pictures, the clips, the research, the narration or the metadata, so you see both before you start.
+- Its price joins the estimate of the script, the scene plan, the pictures, the clips, the research, the narration or the metadata, so you see both before you start.
 - It starts only when that work ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the place of its notes says why. Nothing is asked in the middle of your work, and nothing is held.
-- Editing or accepting a script, choosing between two pictures or two clips, editing or confirming an entry, or editing a post, a thumbnail or a chapter, starts nothing.
+- Editing or accepting a script, editing a scene, choosing between two pictures or two clips, editing or confirming an entry, or editing a post, a thumbnail or a chapter, starts nothing.
 - A video that [runs ahead](run-ahead.md) is checked too. The run does not wait for it or stop at its notes: the list of what you have not seen says how many are open.
 
 The switches go with the channel in the [settings file](backup.md#settings-file), and the checks of a video with its backup and its package. A version in another language starts with none.

@@ -124,7 +124,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 39: the policy says that the clip check sends frames of the
 /// clips, and the pictures they were made from, to the provider of the AI
 /// checks (#792).
-pub const PRIVACY_POLICY_VERSION: u32 = 39;
+/// Version 40: the policy says that the scene plan check sends the image
+/// prompts, with the narration, the characters and the names the dossier
+/// confirmed, to the provider of the AI checks (#793).
+pub const PRIVACY_POLICY_VERSION: u32 = 40;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

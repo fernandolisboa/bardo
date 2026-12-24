@@ -227,6 +227,7 @@ impl Role {
             | CostPurpose::ScriptReview
             | CostPurpose::PictureReview
             | CostPurpose::ClipReview
+            | CostPurpose::ScenePlanReview
             | CostPurpose::DossierReview
             | CostPurpose::PostTextsReview => Role::Checks,
             _ => Role::Writes,
@@ -562,6 +563,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // scenes and a portrait or two in, a short list of findings as
         // JSON out (#791).
         CostPurpose::PictureReview => tokens(7_500, 1_500),
+        // Forty scenes with their narration, prompts, characters and places
+        // in, a short list of findings as JSON out (#793).
+        CostPurpose::ScenePlanReview => tokens(8_500, 3_000),
         // Four clips, five frames of each and the picture it started from
         // (about 780 tokens each at 1,024 × 576) with the motions asked
         // for in, a short list of findings as JSON out (#792).

@@ -46,13 +46,14 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
 - a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas;
 - a [revisão do roteiro](ai-reviews.md), que lê como um roteiro se sustenta, quando você pede ou onde você liga;
+- a [revisão do plano de cenas](ai-reviews.md#scene-plan), que lê os prompts de imagem antes de serem desenhados, do mesmo jeito;
 - a [revisão das imagens](ai-reviews.md#pictures), que olha as imagens desenhadas das cenas, quando você pede ou onde você liga;
 - a [revisão dos clipes](ai-reviews.md#clips), que olha cinco quadros de cada clipe, do mesmo jeito;
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
 - a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
-Planos de cenas e narração não são conferidos por IA.
+Nenhum modelo de texto lê a narração: a [revisão da narração](ai-reviews.md#narration) é feita por quem faz a sua **Transcrição**.
 
 **O mesmo que escreve**, o padrão, faz o modelo de texto conferir o próprio trabalho. Qualquer outro modelo da lista pode conferir no lugar dele, e um modelo de outra empresa pode achar o que quem escreveu deixou passar; isso nunca é obrigatório. O menu mostra quanto custa conferir um roteiro com cada um. Um modelo cujo provedor está sem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar.
 

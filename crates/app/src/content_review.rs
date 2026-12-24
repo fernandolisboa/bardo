@@ -8,7 +8,8 @@
 //! switches that have a review start when that work ends
 //! ([`Bardo::start_due_reviews`]), and what became of one that did not
 //! start. What each review reads and asks is in its own module: the
-//! script's in [`script`], the pictures' in [`pictures`], the clips' in
+//! script's in [`script`], the scene plan's in [`scene_plan`], the
+//! pictures' in [`pictures`], the clips' in
 //! [`clips`], a dossier's entries' in [`dossier`], the narration's in
 //! [`narration`], the post texts' in [`posts`].
 
@@ -38,6 +39,7 @@ mod made;
 mod narration;
 mod pictures;
 mod posts;
+mod scene_plan;
 mod script;
 
 pub use dossier::{DossierReview, EntryFindingView, EntryReviewView};
@@ -77,7 +79,8 @@ pub(crate) struct ReviewPayload {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     batches: Vec<ReviewBatch>,
     /// Who hears a narration, as chosen when it was asked for, and the
-    /// language it speaks (#795).
+    /// language it speaks (#795); for a scene plan, the language its notes
+    /// are written in (#793).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     transcription: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -161,7 +164,7 @@ pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
         ReviewKind::Clips => Some(CostPurpose::ClipReview),
         ReviewKind::Narration => Some(CostPurpose::NarrationReview),
         ReviewKind::PostTexts => Some(CostPurpose::PostTextsReview),
-        ReviewKind::ScenePlan => None,
+        ReviewKind::ScenePlan => Some(CostPurpose::ScenePlanReview),
     }
 }
 
@@ -206,11 +209,7 @@ impl JobHandler for ReviewHandler {
             ReviewKind::Dossier => self.review_dossier(&payload, cx),
             ReviewKind::Narration => self.review_narration(&payload, cx),
             ReviewKind::PostTexts => self.review_posts(&payload, cx),
-            // `kind` lets only the built ones through.
-            other => Err(JobFailure::unexpected(format!(
-                "no such review: {}",
-                other.code()
-            ))),
+            ReviewKind::ScenePlan => self.review_scene_plan(&payload, cx),
         }
     }
 }
@@ -280,6 +279,7 @@ pub(crate) fn is_review(request: &bardo_domain::TextRequest) -> bool {
         || dossier::is_review(request)
         || pictures::is_picture_review(request)
         || clips::is_clip_review(request)
+        || scene_plan::is_plan_review(request)
         || posts::is_review(request)
 }
 
@@ -662,7 +662,7 @@ impl Bardo {
             ReviewKind::PostTexts => self
                 .posts_review_after(&video, due.after)?
                 .map(|(payload, call)| (payload, vec![call])),
-            _ => None,
+            ReviewKind::ScenePlan => self.plan_review_after(&video, due.after)?,
         }) else {
             return drop();
         };
@@ -718,10 +718,11 @@ impl Bardo {
             Some(ReviewKind::Script) => Text::ScriptReviewTitle,
             Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
             Some(ReviewKind::Clips) => Text::ClipReviewTitle,
+            Some(ReviewKind::ScenePlan) => Text::PlanReviewTitle,
             Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
             Some(ReviewKind::Narration) => Text::NarrationCheckTitle,
             Some(ReviewKind::PostTexts) => Text::PostReviewTitle,
-            _ => Text::JobKindName(job.kind()),
+            None => Text::JobKindName(job.kind()),
         }
     }
 
@@ -736,7 +737,7 @@ impl Bardo {
             ReviewKind::Clips => self.clip_review_left(&payload, project, job.id())?,
             ReviewKind::Narration => self.narration_review_left(&payload, project)?,
             ReviewKind::PostTexts => vec![self.posts_review_left(job)?.pop()?.1],
-            _ => return None,
+            ReviewKind::ScenePlan => self.plan_review_left(&payload, project, job.id())?,
         };
         Some((project, calls))
     }

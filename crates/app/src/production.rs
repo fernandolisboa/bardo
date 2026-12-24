@@ -568,6 +568,13 @@ impl Bardo {
         let mode = self.production_mode(project)?;
         let (clips, _) = self.clip_calls_ahead(&work, mode, &models, channel_model.as_ref());
         let mut calls = work.calls;
+        // The check of a plan still to be made (#793).
+        if calls
+            .iter()
+            .any(|call| call.purpose == CostPurpose::ScenePlan)
+        {
+            calls.extend(self.plan_review_ahead(project, work.scenes.len() as u64)?);
+        }
         // The check of the pictures that follows their drawing (#791).
         let drawn = work.scenes.iter().filter(|scene| scene.needs_image);
         calls.extend(self.picture_review_ahead(project, drawn.count())?);

@@ -456,6 +456,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or the budget does not start, and says why.
 - The privacy policy says what the script check sends, so Bardo asks you
   to accept it again before using YouTube (#790).
+- **The scene plan can be read before you pay for its pictures** (#793):
+  **Scene plan check**, over the scenes, has the model of your AI checks
+  read each image prompt beside what its scene says, for a prompt that
+  shows something else, two scenes in a row that would look the same,
+  someone or somewhere described two ways, text or other things image
+  models do badly, and one picture kept for too long. The notes stand over
+  the prompt, and **Edit prompt** opens it; nothing is rewritten.
+- **Only the scenes you change are read again** (#793): editing a scene
+  clears its notes and no other scene's, and a check that stopped goes on
+  with what is left. **Check each new scene plan** runs it by itself after
+  the planning, with its price in what you see before you start. Off until
+  you turn it on.
+- The privacy policy says what the scene plan check sends, so Bardo asks
+  you to accept it again before using YouTube (#793).
 - **The drawn pictures can be looked over by AI** (#791): **Picture
   check**, over the scenes, has the model of your AI checks look at each
   picture beside what its scene says, its prompt and the portraits it was

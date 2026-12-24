@@ -266,6 +266,7 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // Nor for the check of the pictures (#791): the step on the list, right
     // under it, tells of it.
     (GuidePlace::Stage(Stage::Scenes), Control::PictureCheck),
+    (GuidePlace::Stage(Stage::Scenes), Control::ScenePlanCheck),
     (GuidePlace::Stage(Stage::Clips), Control::ClipCheck),
     // Nor has it a step for the switch between the table and the gallery,
     // which the Clips stage shows too (#395).
@@ -512,7 +513,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 288] = [
+    pub const ALL: [Control; 289] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -600,6 +601,7 @@ impl Control {
         Control::SceneComposed,
         Control::ComposeNow,
         Control::PictureCheck,
+        Control::ScenePlanCheck,
         Control::ClipCheck,
         Control::SceneChat,
         Control::ShotLook,
@@ -895,6 +897,7 @@ impl Control {
             Control::SceneComposed => "scene-composed",
             Control::ComposeNow => "compose-now",
             Control::PictureCheck => "picture-check",
+            Control::ScenePlanCheck => "scene-plan-check",
             Control::ClipCheck => "clip-check",
             Control::SceneChat => "scene-chat",
             Control::ShotLook => "shot-look",

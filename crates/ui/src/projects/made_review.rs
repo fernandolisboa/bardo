@@ -1,7 +1,8 @@
-//! The AI reviews of the scenes' pictures (#791) and of their clips
-//! (#792): one line over the scenes, each on its own stage, with what there
-//! is to look at and what has them read, and the notes in the inspector,
-//! beside the picture or the clip they are on. On screen each is a check,
+//! The AI reviews of a scene plan (#793), of the scenes' pictures (#791)
+//! and of their clips (#792): over the scenes one card with a line for each
+//! check of the stage, with what there is to look at and what has them
+//! read, and the notes in the inspector, beside the prompt, the picture or
+//! the clip they are on. On screen each is a check,
 //! as every AI check is (docs/CONTEXT.md).
 
 use std::collections::HashSet;
@@ -18,6 +19,7 @@ use gpui_kit::{
 };
 
 use super::ProjectsScreen;
+use super::scenes::ScenePromptField;
 use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
 use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
@@ -30,6 +32,8 @@ use crate::spend::{budget_question, check_note, check_refusal};
 /// What a check looks at: each on the stage that makes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Made {
+    /// The prompts the pictures are drawn from.
+    Plan,
     Pictures,
     Clips,
 }
@@ -37,6 +41,7 @@ pub(super) enum Made {
 impl Made {
     fn reviews(self, view: &ScenesView) -> &MadeReviews {
         match self {
+            Made::Plan => &view.plan_reviews,
             Made::Pictures => &view.reviews,
             Made::Clips => &view.clip_reviews,
         }
@@ -45,13 +50,15 @@ impl Made {
     /// What its parts are named with.
     fn id(self) -> &'static str {
         match self {
+            Made::Plan => "prompt",
             Made::Pictures => "picture",
             Made::Clips => "clip",
         }
     }
 
-    fn pick(self, pictures: Text, clips: Text) -> Text {
+    fn pick(self, plan: Text, pictures: Text, clips: Text) -> Text {
         match self {
+            Made::Plan => plan,
             Made::Pictures => pictures,
             Made::Clips => clips,
         }
@@ -148,6 +155,7 @@ impl ProjectsScreen {
         self.made_review.refused = None;
         let bardo = self.bardo.read(cx);
         let started = match of {
+            Made::Plan => bardo.review_scene_plan(id, consent),
             Made::Pictures => bardo.review_pictures(id, consent),
             Made::Clips => bardo.review_clips(id, consent),
         };
@@ -169,8 +177,9 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// Opens the scene's chat with what a note says written in it, for the
-    /// user to change and send.
+    /// Where a note is acted on: for the plan's, the scene's prompt, opened
+    /// for the user to change; else the scene's chat, with what the note
+    /// says written in it, for the user to change and send.
     fn change_made(
         &mut self,
         of: Made,
@@ -179,22 +188,46 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let target = match of {
+            Made::Plan => {
+                return self.edit_scene(index, ScenePromptField::Image, window, cx);
+            }
+            Made::Pictures => ChatTarget::Image,
+            Made::Clips => ChatTarget::Clip,
+        };
         let said = [finding.what.trim(), finding.mend.trim()]
             .into_iter()
             .filter(|part| !part.is_empty())
             .collect::<Vec<_>>()
             .join(" ");
-        let target = match of {
-            Made::Pictures => ChatTarget::Image,
-            Made::Clips => ChatTarget::Clip,
-        };
         self.open_scene_chat_with(index, target, said, window, cx);
     }
 
-    /// The line over the scenes: how many have something to look at, what
+    /// The card over the scenes, with a line for each of `checks` that has
+    /// something to say: one card, whatever there is to check.
+    pub(super) fn render_made_checks(
+        &self,
+        checks: &[Made],
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let lines: Vec<AnyElement> = checks
+            .iter()
+            .filter_map(|&of| self.render_made_check(of, cx))
+            .collect();
+        (!lines.is_empty()).then(|| {
+            kit::card(cx)
+                .px_3()
+                .py_2()
+                .gap_2()
+                .children(lines)
+                .into_any_element()
+        })
+    }
+
+    /// One check's line: how many scenes have something to look at, what
     /// was not read yet, and what has them read, with its price. Nothing
     /// before there is one to read.
-    pub(super) fn render_made_check(&self, of: Made, cx: &Context<Self>) -> Option<AnyElement> {
+    fn render_made_check(&self, of: Made, cx: &Context<Self>) -> Option<AnyElement> {
         let reviews = of.reviews(self.scenes.as_ref()?);
         let bardo = self.bardo.read(cx);
         let job = reviews.job.as_ref();
@@ -202,15 +235,38 @@ impl ProjectsScreen {
         if reviews.count() == 0 && !at_work && reviews.held.is_none() {
             return None;
         }
+        // A plan is read before its pictures are paid for: once every scene
+        // is drawn, nobody is offered a first reading of it.
+        let untouched = reviews.unread() == reviews.count();
+        if of == Made::Plan
+            && untouched
+            && job.is_none()
+            && reviews.held.is_none()
+            && !self.has_scenes_to_draw()
+        {
+            return None;
+        }
         let faint = cx.theme().muted_foreground;
         let unread = reviews.unread();
         let act = reviews.estimate.as_ref().filter(|_| !at_work).map(|_| {
             let label = if unread == 0 {
-                of.pick(Text::PictureReviewCheckAgain, Text::ClipReviewCheckAgain)
+                of.pick(
+                    Text::PlanReviewCheckAgain,
+                    Text::PictureReviewCheckAgain,
+                    Text::ClipReviewCheckAgain,
+                )
             } else if unread < reviews.count() {
-                of.pick(Text::PictureReviewCheckNew, Text::ClipReviewCheckNew)
+                of.pick(
+                    Text::PlanReviewCheckNew,
+                    Text::PictureReviewCheckNew,
+                    Text::ClipReviewCheckNew,
+                )
             } else {
-                of.pick(Text::PictureReviewCheck, Text::ClipReviewCheck)
+                of.pick(
+                    Text::PlanReviewCheck,
+                    Text::PictureReviewCheck,
+                    Text::ClipReviewCheck,
+                )
             };
             kit::button(
                 SharedString::from(format!("check-{}s", of.id())),
@@ -225,7 +281,7 @@ impl ProjectsScreen {
             .estimate
             .as_ref()
             .filter(|_| !at_work)
-            .and_then(|estimate| check_note(bardo, estimate, self.picture_checker_name(cx), cx));
+            .and_then(|estimate| check_note(bardo, estimate, self.checker_name_of(of, cx), cx));
         // The bridges are read with the clips, and their notes are in the
         // editor, where each waits on its cut.
         let bridges = Some(reviews.bridges_to_look_at())
@@ -248,7 +304,11 @@ impl ProjectsScreen {
             .flex_wrap()
             .child(div().font_semibold().child(tr(
                 bardo,
-                of.pick(Text::PictureReviewTitle, Text::ClipReviewTitle),
+                of.pick(
+                    Text::PlanReviewTitle,
+                    Text::PictureReviewTitle,
+                    Text::ClipReviewTitle,
+                ),
             )))
             .children(totals(bardo, reviews, cx))
             .children((unread > 0).then(|| {
@@ -256,7 +316,11 @@ impl ProjectsScreen {
                     .text_caption()
                     .text_color(faint)
                     .child(SharedString::from(bardo.text_with(
-                        of.pick(Text::PictureReviewUnread, Text::ClipReviewUnread),
+                        of.pick(
+                            Text::PlanReviewUnread,
+                            Text::PictureReviewUnread,
+                            Text::ClipReviewUnread,
+                        ),
                         &[("n", &unread.to_string())],
                     )))
             }))
@@ -266,9 +330,14 @@ impl ProjectsScreen {
                 SharedString::from(format!("{}-check-info", of.id())),
                 tr(
                     bardo,
-                    of.pick(Text::PictureReviewInfo, Text::ClipReviewInfo),
+                    of.pick(
+                        Text::PlanReviewInfo,
+                        Text::PictureReviewInfo,
+                        Text::ClipReviewInfo,
+                    ),
                 ),
                 match of {
+                    Made::Plan => guide::refs::AI_REVIEWS_SCENE_PLAN,
                     Made::Pictures => guide::refs::AI_REVIEWS_PICTURES,
                     Made::Clips => guide::refs::AI_REVIEWS_CLIPS,
                 },
@@ -276,7 +345,11 @@ impl ProjectsScreen {
             .children(at_work.then(|| {
                 running(
                     bardo,
-                    of.pick(Text::PictureReviewRunning, Text::ClipReviewRunning),
+                    of.pick(
+                        Text::PlanReviewRunning,
+                        Text::PictureReviewRunning,
+                        Text::ClipReviewRunning,
+                    ),
                 )
             }))
             // Together, so the price never wraps away from its button.
@@ -289,7 +362,11 @@ impl ProjectsScreen {
                     .children(price)
             }));
         let held = reviews.held.filter(|_| !at_work).map(|held| {
-            let title = of.pick(Text::PictureReviewHeldTitle, Text::ClipReviewHeldTitle);
+            let title = of.pick(
+                Text::PlanReviewHeldTitle,
+                Text::PictureReviewHeldTitle,
+                Text::ClipReviewHeldTitle,
+            );
             held_notice(bardo, title, held, cx)
         });
         // What frames cannot show is said where the notes are counted: no
@@ -307,10 +384,15 @@ impl ProjectsScreen {
                 stopped_notice(
                     bardo,
                     match of {
+                        Made::Plan => "plan-review-failure",
                         Made::Pictures => "picture-review-failure",
                         Made::Clips => "clip-review-failure",
                     },
-                    of.pick(Text::PictureReviewStopped, Text::ClipReviewStopped),
+                    of.pick(
+                        Text::PlanReviewStopped,
+                        Text::PictureReviewStopped,
+                        Text::ClipReviewStopped,
+                    ),
                     failure,
                     cx,
                 )
@@ -343,12 +425,11 @@ impl ProjectsScreen {
         Some(
             kit::anchor(
                 match of {
+                    Made::Plan => TourAnchor::Control(Control::ScenePlanCheck),
                     Made::Pictures => TourAnchor::Control(Control::PictureCheck),
                     Made::Clips => TourAnchor::Control(Control::ClipCheck),
                 },
-                kit::card(cx)
-                    .px_3()
-                    .py_2()
+                v_flex()
                     .gap_2()
                     .child(line)
                     .children(frames_only)
@@ -407,17 +488,41 @@ impl ProjectsScreen {
                     SharedString::from(format!("change-{}-{id}-{note}", of.id())),
                     tr(
                         bardo,
-                        of.pick(Text::PictureReviewChange, Text::ClipReviewChange),
+                        of.pick(
+                            Text::EditScenePrompt,
+                            Text::PictureReviewChange,
+                            Text::ClipReviewChange,
+                        ),
                     ),
                     kit::Rank::Secondary,
                 )
                 .tooltip(tr(
                     bardo,
-                    of.pick(Text::PictureReviewChangeHint, Text::ClipReviewChangeHint),
+                    of.pick(
+                        Text::PlanReviewEditHint,
+                        Text::PictureReviewChangeHint,
+                        Text::ClipReviewChangeHint,
+                    ),
                 ))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.change_made(of, index, &finding, window, cx)
                 })),
+            )
+        });
+        // The scene a note on a prompt holds it against, and the way there.
+        let other = finding.place.filter(|_| of == Made::Plan).map(|other| {
+            div().child(
+                kit::button(
+                    SharedString::from(format!("noted-beside-{id}-{note}")),
+                    SharedString::from(bardo.text_with(
+                        Text::PlanReviewOtherScene,
+                        &[("n", &(other + 1).to_string())],
+                    )),
+                    kit::Rank::Quiet,
+                )
+                .on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_scene(other, cx)),
+                ),
             )
         });
         let note = Note {
@@ -427,7 +532,7 @@ impl ProjectsScreen {
             why: &finding.why,
             mend: &finding.mend,
         };
-        note_well(bardo, &note, None, turn, cx)
+        note_well(bardo, &note, other, turn, cx)
             .children(change)
             .into_any_element()
     }
@@ -495,9 +600,17 @@ impl ProjectsScreen {
                     )
                 });
                 let title = if made.pending {
-                    of.pick(Text::PictureReviewPending, Text::ClipReviewPending)
+                    of.pick(
+                        Text::PlanReviewNotes,
+                        Text::PictureReviewPending,
+                        Text::ClipReviewPending,
+                    )
                 } else {
-                    of.pick(Text::PictureReviewCurrent, Text::ClipReviewCurrent)
+                    of.pick(
+                        Text::PlanReviewNotes,
+                        Text::PictureReviewCurrent,
+                        Text::ClipReviewCurrent,
+                    )
                 };
                 let on_draft = made.on_draft.then(|| {
                     div()
@@ -551,6 +664,22 @@ impl ProjectsScreen {
                 })
             })
             .collect()
+    }
+
+    /// Whether a scene of the plan is still to be drawn.
+    fn has_scenes_to_draw(&self) -> bool {
+        self.scenes
+            .as_ref()
+            .and_then(|view| view.plan.as_ref())
+            .is_some_and(|plan| !plan.missing_images().is_empty())
+    }
+
+    /// The model that does the check `of`, by name.
+    fn checker_name_of(&self, of: Made, cx: &App) -> Option<String> {
+        match of {
+            Made::Plan => self.checker_name(),
+            Made::Pictures | Made::Clips => self.picture_checker_name(cx),
+        }
     }
 
     /// The model that looks at pictures and clips, by name: the checker's own, or

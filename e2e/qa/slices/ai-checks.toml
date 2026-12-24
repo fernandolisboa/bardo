@@ -489,6 +489,109 @@ what = "Q792.10, off unless approved by name: the same twenty clips, by the main
 estimate_usd = [0.7, 1.2]
 
 [[line]]
+id = "Q793"
+title = "The scene plan check"
+built = true
+issues = [793]
+why = "It is the last look before the pictures are paid for, and a plan is read in several requests. Recordings prove what is sent, once, and that an edit clears one scene's notes and no other's; only real answers say whether planted faults are found, so that run is off unless a person approves this line by name."
+calls = ["Scene plans read over: Claude, OpenAI, Gemini, each by its main model"]
+
+[[check]]
+id = "Q793.01"
+text = "On recordings, a plan of ten scenes, one composed and one of found media: *Check the plan* shows its price and who checks before anything is sent, one request goes with the eight prompts, and the two others go only as neighbours. Notes stand over the prompt of their scene, its row says how many and how many are serious, and the price of *Generate images* is what it was."
+place = "Scenes, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.02"
+text = "A plan of ninety scenes, Bardo closed, and in another run the network cut, between the first request and the second: the notes of the first forty scenes are there after opening, and running the job again sends the other fifty only."
+place = "Scenes, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.03"
+text = "*Edit prompt* on a note opens that scene's image prompt with the cursor in it. Saved with a change, the scene's notes go, those of the others stay, and *Check the prompts left* counts and sends one scene. Saved with no change, the notes stay."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.04"
+text = "A note that compares two scenes: *See scene N* shows the other, with *All* and with *To do* as the tab. The other scene edited: the note goes, and the rest of its scene's notes stay."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.05"
+text = "The description of someone who comes back changed: the scenes that show them lose their notes, the others do not. The narration kept and only the captions edited: nothing is lost."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.06"
+text = "*Plan scenes* again after a check: the new plan starts with no note, and the old ones do not come back. A package and a backup of a checked video open with its notes."
+place = "Scenes, Projects, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.07"
+text = "*Check each new scene plan* on, on a channel: the estimate of *Plan scenes* holds the check and says so, it starts by itself when the plan is made, and the estimate of *Generate images* does not hold it. The checker's key removed, or its budget reached meanwhile: the plan is made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
+place = "Channels, Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.08"
+text = "A video run ahead through Pictures with the switch on: the pictures are drawn without waiting for the check, its cost is in the run's estimate, and the unseen list says under Scenes how many of its notes are open."
+place = "Videos, Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q793.09"
+text = "The card over the scenes with the plan's line and the pictures' together, a scene with a serious, a minor and a dismissed note, one with seven notes, forty scenes and the cap's question, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, no button runs off, and the list keeps room for a scene."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q793.10"
+text = "Off unless approved by name (under US$ 1 in all). Two plans of forty scenes, each with ten planted faults, two of each kind (a prompt of something else, twin scenes in a row, a character or place described two ways, a prompt that asks for text, one picture kept for a minute), read once by the default main model of each provider and by Gemini Helium. For each: faults found, notes on the good scenes, and cost, written in the run's report. If a default model finds fewer than half of the faults, an issue is opened for it."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q793.10, off unless approved by name: two plans of forty scenes, read by the main model"
+estimate_usd = [0.1, 0.3]
+
+[[capture]]
+account = "openai"
+what = "Q793.10, off unless approved by name: the same two plans, by the main model"
+estimate_usd = [0.1, 0.4]
+
+[[capture]]
+account = "google"
+what = "Q793.10, off unless approved by name: the same two plans, by the main model and Gemini Helium"
+estimate_usd = [0.1, 0.2]
+
+[[line]]
 id = "Q794"
 title = "A dossier's entries checked against their research's notes"
 built = true
