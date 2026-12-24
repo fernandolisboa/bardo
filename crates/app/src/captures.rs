@@ -35,8 +35,8 @@ use bardo_domain::{
     NarrationRepository, NarrationSource, Persona, ProfileId, Progress, ProjectFiles, Provider,
     ProviderFailure, RecordingFacts, RepositoryError, ScriptText, SecretStore, SpeechAligner,
     SpeechTranscriber, TakeMode, TakeSource, Takes, TranscriptionExtras, TranscriptionProvider,
-    TranscriptionRequest, VideoProjectId, VoiceChangeRequest, VoiceChanger, VoiceFlag,
-    VoiceIsolator, VoiceRef, WordTimings, audio_parts, script_coverage,
+    TranscriptionRequest, VideoProject, VideoProjectId, VoiceChangeRequest, VoiceChanger,
+    VoiceFlag, VoiceIsolator, VoiceRef, WordTimings, audio_parts, script_coverage,
 };
 use bardo_media::ffmpeg::{MediaError, Monitor};
 use bardo_media::{MediaEngine, audio, mp3};
@@ -1259,11 +1259,29 @@ impl Bardo {
     /// What importing `chosen` with `voice` would cost.
     pub fn capture_estimate(
         &self,
+        project: VideoProjectId,
         chosen: &ChosenCapture,
         voice: CaptureVoiceChoice,
     ) -> Result<SpendEstimate, CaptureError> {
-        let transcription = self.ai_choice().transcription;
-        Ok(self.estimate(&capture_calls(chosen, voice, transcription))?)
+        let project = self
+            .narration_project(project)
+            .map_err(|_| CaptureError::ProjectNotFound)?;
+        Ok(self.estimate(&self.capture_calls_of(&project, chosen, voice)?)?)
+    }
+
+    /// The calls that import `chosen` into `project`, and the review of the
+    /// narration it becomes, which follows by itself (#795): the narration
+    /// is another voice's, or cleaned, so what the check of the script heard
+    /// is not it.
+    fn capture_calls_of(
+        &self,
+        project: &VideoProject,
+        chosen: &ChosenCapture,
+        voice: CaptureVoiceChoice,
+    ) -> Result<Vec<PlannedCall>, RepositoryError> {
+        let mut calls = capture_calls(chosen, voice, self.ai_choice().transcription);
+        calls.extend(self.narration_review_ahead(project, None, chosen.video.duration)?);
+        Ok(calls)
     }
 
     /// Starts a job that imports `chosen` as the project's capture: its
@@ -1327,7 +1345,7 @@ impl Bardo {
         if let Some(stake) = self.pictures_to_ask(project.id, script.text().as_str(), pictures)? {
             return Err(CaptureError::WouldOutdatePictures(stake));
         }
-        let calls = capture_calls(chosen, voice, transcription);
+        let calls = self.capture_calls_of(&project, chosen, voice)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(CaptureError::OverBudget(estimate));
         }
@@ -1362,6 +1380,12 @@ impl Bardo {
         // job left can no longer be retried once this one is queued.
         self.forget_abandoned_captures(project.id)?;
         let job = Job::new(self.profile.id, JobKind::Capture, payload.to_json());
+        self.note_due_review(
+            &project,
+            bardo_domain::ReviewKind::Narration,
+            job.id(),
+            consent,
+        )?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -1537,6 +1561,8 @@ pub(crate) mod testing {
         pub(crate) words: Mutex<Vec<HeardWord>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) requests: Mutex<Vec<(usize, Option<String>)>>,
+        /// The request `failure` starts at, from 0.
+        pub(crate) fails_from: Mutex<usize>,
         /// Stands in for Gemini Transcribe in place of ElevenLabs.
         pub(crate) google: bool,
     }
@@ -1600,7 +1626,10 @@ pub(crate) mod testing {
                 .lock()
                 .unwrap()
                 .push((request.audio.len(), request.language.map(str::to_owned)));
-            if let Some(failure) = self.failure.lock().unwrap().clone() {
+            let asked = self.requests.lock().unwrap().len();
+            if let Some(failure) = self.failure.lock().unwrap().clone()
+                && asked > *self.fails_from.lock().unwrap()
+            {
                 return Err(failure);
             }
             Ok(Transcript {
@@ -2033,7 +2062,7 @@ pub(crate) mod tests {
         let chosen = s.chosen(13);
         let estimate = s
             .app
-            .capture_estimate(&chosen, CaptureVoiceChoice::Persona)
+            .capture_estimate(project.id, &chosen, CaptureVoiceChoice::Persona)
             .unwrap();
         // Every call has a rate; the voice change is most of it.
         assert!(!estimate.is_partial(), "{estimate:?}");
@@ -2186,7 +2215,7 @@ pub(crate) mod tests {
         let chosen = s.chosen(13);
         let before = s
             .app
-            .capture_estimate(&chosen, CaptureVoiceChoice::Persona)
+            .capture_estimate(project.id, &chosen, CaptureVoiceChoice::Persona)
             .unwrap();
         assert!(
             before
@@ -2209,7 +2238,7 @@ pub(crate) mod tests {
             .unwrap();
         let estimate = s
             .app
-            .capture_estimate(&chosen, CaptureVoiceChoice::Persona)
+            .capture_estimate(project.id, &chosen, CaptureVoiceChoice::Persona)
             .unwrap();
         assert!(
             estimate

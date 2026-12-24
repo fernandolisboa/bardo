@@ -9,7 +9,7 @@
 //! ([`Bardo::start_due_reviews`]), and what became of one that did not
 //! start. What each review reads and asks is in its own module: the
 //! script's in [`script`], the pictures' in [`pictures`], a dossier's
-//! entries' in [`dossier`].
+//! entries' in [`dossier`], the narration's in [`narration`].
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -17,11 +17,13 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ContentReview, ContentReviewRepository, CostPurpose, DossierRepository, DueReview, Finding,
-    FindingKind, FindingWeight, GeneratedText, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    JobState, OwnReviewSwitches, ProfileId, ProjectFiles, Provider, RepositoryError, ReviewHeld,
-    ReviewKind, ReviewSwitches, RunAheadRepository, ScenePlanRepository, ScriptRepository,
-    SecretStore, Stop, TextGenerator, TextRequest, VideoProject, VideoProjectId,
+    FindingKind, FindingWeight, GeneratedText, HeardAt, Job, JobFailure, JobFailureKind, JobId,
+    JobKind, JobState, NarrationRepository, OwnReviewSwitches, ProfileId, ProjectFiles, Provider,
+    RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches, RunAheadRepository,
+    ScenePlanRepository, ScriptRepository, SecretStore, SpeechTranscriber, Stop, TextGenerator,
+    TextRequest, VideoProject, VideoProjectId,
 };
+use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
 
 use crate::checker::{CheckHeld, CheckerError};
@@ -30,10 +32,13 @@ use crate::jobs::{JobContext, JobHandler, Work};
 use crate::{Bardo, Text};
 
 mod dossier;
+mod narration;
 mod pictures;
 mod script;
 
 pub use dossier::{DossierReview, EntryFindingView, EntryReviewView};
+pub use narration::{Hearing, NarrationCheck};
+pub(crate) use narration::{heard_file, keep_heard, kept_words, words_from};
 pub(crate) use pictures::settle_picture_reviews;
 pub use pictures::{PictureReview, PictureReviews};
 pub(crate) use script::{ScriptNotes, call_ahead, settle_script_reviews, source_chars};
@@ -59,6 +64,12 @@ pub(crate) struct ReviewPayload {
     /// the next request is sent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     batches: Vec<ReviewBatch>,
+    /// Who hears a narration, as chosen when it was asked for, and the
+    /// language it speaks (#795).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    transcription: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
     /// The work it followed by itself; `None` when the user asked for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     after: Option<String>,
@@ -121,10 +132,8 @@ pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
         ReviewKind::Script => Some(CostPurpose::ScriptReview),
         ReviewKind::Pictures => Some(CostPurpose::PictureReview),
         ReviewKind::Dossier => Some(CostPurpose::DossierReview),
-        ReviewKind::Clips
-        | ReviewKind::ScenePlan
-        | ReviewKind::Narration
-        | ReviewKind::PostTexts => None,
+        ReviewKind::Narration => Some(CostPurpose::NarrationReview),
+        ReviewKind::Clips | ReviewKind::ScenePlan | ReviewKind::PostTexts => None,
     }
 }
 
@@ -147,6 +156,9 @@ pub(crate) struct ReviewHandler {
     pub(crate) dossiers: Arc<dyn DossierRepository>,
     /// What a run ahead confirmed and nobody looked at yet.
     pub(crate) runs_ahead: Arc<dyn RunAheadRepository>,
+    pub(crate) narrations: Arc<dyn NarrationRepository>,
+    pub(crate) media: Arc<dyn MediaEngine>,
+    pub(crate) transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -159,6 +171,7 @@ impl JobHandler for ReviewHandler {
             ReviewKind::Script => self.review_script(&payload, cx.id(), &cx.stop()),
             ReviewKind::Pictures => self.review_pictures(&payload, cx),
             ReviewKind::Dossier => self.review_dossier(&payload, cx),
+            ReviewKind::Narration => self.review_narration(&payload, cx),
             // `kind` lets only the built ones through.
             other => Err(JobFailure::unexpected(format!(
                 "no such review: {}",
@@ -278,6 +291,8 @@ pub struct FindingView {
     pub what: String,
     pub why: String,
     pub mend: String,
+    /// What was heard there, and when, for a narration's.
+    pub heard: Option<HeardAt>,
 }
 
 /// A review as its stage shows it.
@@ -307,6 +322,7 @@ impl ReviewView {
                 what: finding.what.clone(),
                 why: finding.why.clone(),
                 mend: finding.mend.clone(),
+                heard: finding.heard.clone(),
             };
             if finding.dismissed {
                 dismissed.push(view);
@@ -420,9 +436,29 @@ impl Bardo {
     /// The review call that joins the estimate of the work it follows;
     /// `None` while its switch is off, or while nobody could do it: that is
     /// said once the work ends, and holds nothing.
-    fn follows(&self, video: &VideoProject, kind: ReviewKind) -> Result<bool, RepositoryError> {
-        Ok(self.reviews_on(video)?.is_on(kind)
-            && self.checker_ready(self.payer_of(video.id)?).is_ok())
+    pub(crate) fn follows(
+        &self,
+        video: &VideoProject,
+        kind: ReviewKind,
+    ) -> Result<bool, RepositoryError> {
+        Ok(self.reviews_on(video)?.is_on(kind) && self.review_lacks(video.id, kind)?.is_none())
+    }
+
+    /// Why nobody can do a review of `kind` of `video` that sends
+    /// something: a narration is heard by the transcription provider, and
+    /// the rest is read by the model that does the AI checks.
+    fn review_lacks(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+    ) -> Result<Option<ReviewHeld>, RepositoryError> {
+        Ok(match kind {
+            ReviewKind::Narration => (!self.hearing_ready(video)?).then_some(ReviewHeld::NoKey),
+            _ => self
+                .checker_ready(self.payer_of(video)?)
+                .err()
+                .map(ReviewHeld::from),
+        })
     }
 
     /// Notes that a review of `kind` is due once job `after` ends, when its
@@ -585,6 +621,7 @@ impl Bardo {
                 .map(|(payload, call)| (payload, vec![call])),
             ReviewKind::Dossier => self.dossier_review_after(&video, due.after)?,
             ReviewKind::Pictures => self.picture_review_after(&video, due.after)?,
+            ReviewKind::Narration => self.narration_review_after(&video, due.after)?,
             _ => None,
         }) else {
             return drop();
@@ -595,16 +632,19 @@ impl Bardo {
                 ..due.clone()
             })
         };
-        if let Err(held) = self.checker_ready(self.payer_of(video.id)?) {
-            return hold(held.into());
-        }
-        let consent = if due.confirmed {
-            BudgetConsent::Confirmed
-        } else {
-            BudgetConsent::Ask
-        };
-        if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
-            return hold(held_by(&estimate));
+        // One that sends nothing lacks nothing.
+        if !calls.is_empty() {
+            if let Some(held) = self.review_lacks(video.id, due.kind)? {
+                return hold(held);
+            }
+            let consent = if due.confirmed {
+                BudgetConsent::Confirmed
+            } else {
+                BudgetConsent::Ask
+            };
+            if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
+                return hold(held_by(&estimate));
+            }
         }
         payload.after = Some(due.after.to_string());
         self.queue_review(&payload)?;
@@ -628,6 +668,7 @@ impl Bardo {
             Some(ReviewKind::Script) => Text::ScriptReviewTitle,
             Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
             Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
+            Some(ReviewKind::Narration) => Text::NarrationCheckTitle,
             _ => Text::JobKindName(job.kind()),
         }
     }
@@ -640,6 +681,7 @@ impl Bardo {
             ReviewKind::Script => vec![self.script_review_left(&payload, project, job.id())?],
             ReviewKind::Dossier => self.dossier_review_left(&payload, project, job.id())?,
             ReviewKind::Pictures => self.picture_review_left(&payload, project, job.id())?,
+            ReviewKind::Narration => self.narration_review_left(&payload, project)?,
             _ => return None,
         };
         Some((project, calls))

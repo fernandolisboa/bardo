@@ -273,7 +273,10 @@ impl ProjectsScreen {
                 this.capture.choosing = None;
                 this.capture.reading = false;
                 match read.and_then(|chosen| {
-                    let estimate = this.bardo.read(cx).capture_estimate(&chosen, voice)?;
+                    let estimate = this
+                        .bardo
+                        .read(cx)
+                        .capture_estimate(project, &chosen, voice)?;
                     Ok((chosen, estimate))
                 }) {
                     Ok(chosen) => {
@@ -292,8 +295,10 @@ impl ProjectsScreen {
     /// Picks whose voice the speech takes; the estimate follows.
     fn pick_capture_voice(&mut self, voice: CaptureVoiceChoice, cx: &mut Context<Self>) {
         self.capture.voice = voice;
-        if let Some((chosen, estimate)) = self.capture.chosen.as_mut() {
-            match self.bardo.read(cx).capture_estimate(chosen, voice) {
+        if let Some(id) = self.project
+            && let Some((chosen, estimate)) = self.capture.chosen.as_mut()
+        {
+            match self.bardo.read(cx).capture_estimate(id, chosen, voice) {
                 Ok(new) => *estimate = new,
                 Err(error) => self.narration_error = Some(error.message()),
             }
@@ -982,7 +987,7 @@ impl ProjectsScreen {
                     )
                 },
             )
-            .children(estimate_note(bardo, estimate, Text::EstimateCost, cx))
+            .children(self.checked_estimate(estimate, true, cx))
             .child(
                 h_flex()
                     .gap_2()
