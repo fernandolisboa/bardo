@@ -3505,7 +3505,7 @@ over_mode = "Animated scenes use {model}, picked for this video, instead of the 
 
 [checker]
 label = "AI checks"
-hint = "Reads scripts and checks them against the dossier, ads against their claims, found media and motion guides."
+hint = "Reads scripts and checks them against the dossier, ads against their claims, scene pictures, found media and motion guides."
 about = "The model that checks what another wrote. Same as the writer has the text model check its own work. A model from another company may catch what the writer missed. A check points things out; it never rewrites. A motion guide it finds wrong goes back once to the model that wrote it. Settings has the default, a channel can pick its own, and a video too. It also does the checks that run by themselves, where you turn them on."
 writer = "Same as the writer"
 per_check = "about {price} to check a script"
@@ -5967,7 +5967,7 @@ current = "Notes on this picture"
 pending = "Notes on the new picture"
 change = "Change this picture"
 change_hint = "Opens the scene chat with the note written in it. Nothing is sent until you send it."
-before_clips = "Pictures with a serious note open, in scenes: {scenes}. A clip starts from its picture. You can animate them anyway."
+before_clips = "Pictures with a serious note open, scenes: {scenes}. You can animate them anyway."
 before_clip = "This scene's picture has a serious note open. You can animate it anyway."
 unseen = "{n} notes from the picture check are open."
 unseen_one = "1 note from the picture check is open."

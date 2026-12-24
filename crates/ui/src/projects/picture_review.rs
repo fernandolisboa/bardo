@@ -175,8 +175,15 @@ impl ProjectsScreen {
                 guide::refs::AI_REVIEWS_PICTURES,
             ))
             .children(at_work.then(|| running(bardo, Text::PictureReviewRunning)))
-            .children(act)
-            .children(price);
+            // Together, so the price never wraps away from its button.
+            .children(act.map(|act| {
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .flex_wrap()
+                    .child(act)
+                    .children(price)
+            }));
         let held = reviews
             .held
             .filter(|_| !at_work)

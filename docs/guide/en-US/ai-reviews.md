@@ -38,7 +38,7 @@ The price and the model that will check are under the button. The check reads th
 - a picture that does not show what the scene says;
 - the wrong number of people, limbs, fingers or things;
 - a deformed face, hand or object;
-- broken or stray text;
+- garbled or stray text;
 - a watermark or a logo;
 - a character unlike the portrait;
 - something out of the time or the place of the story.

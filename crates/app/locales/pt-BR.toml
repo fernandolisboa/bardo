@@ -3504,7 +3504,7 @@ over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no luga
 
 [checker]
 label = "Revisão por IA"
-hint = "Lê roteiros e os confere com o dossiê, anúncios com as afirmações deles, a mídia encontrada e os guias de movimento."
+hint = "Lê roteiros e os confere com o dossiê, anúncios com as afirmações deles, as imagens das cenas, a mídia encontrada e os guias de movimento."
 about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. Um guia de movimento que ela acha errado volta uma vez para o modelo que o escreveu. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Ele também faz as revisões que começam sozinhas, onde você liga."
 writer = "O mesmo que escreve"
 per_check = "cerca de {price} para conferir um roteiro"
@@ -5966,7 +5966,7 @@ current = "Notas desta imagem"
 pending = "Notas da imagem nova"
 change = "Mudar esta imagem"
 change_hint = "Abre o chat da cena com a nota escrita. Nada é enviado até você enviar."
-before_clips = "Imagens com nota grave aberta, nas cenas: {scenes}. O clipe parte da imagem. Você pode animar mesmo assim."
+before_clips = "Imagens com nota grave aberta, cenas: {scenes}. Você pode animar mesmo assim."
 before_clip = "A imagem desta cena tem uma nota grave aberta. Você pode animar mesmo assim."
 unseen = "{n} notas da revisão das imagens estão abertas."
 unseen_one = "1 nota da revisão das imagens está aberta."
