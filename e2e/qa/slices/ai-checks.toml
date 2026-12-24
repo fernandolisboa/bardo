@@ -281,3 +281,89 @@ estimate_usd = [0.1, 0.2]
 account = "google"
 what = "Q790.10, off unless approved by name: the same three scripts, by the main model and by Gemini Helium"
 estimate_usd = [0.15, 0.45]
+
+[[line]]
+id = "Q794"
+title = "A dossier's entries checked against their research's notes"
+built = true
+issues = [794]
+why = "The notes are the only thing the model may hold an entry against, and they are web text: what is sent, what is paid when a batch is lost and what an instruction in a page can do are all new. Whether it finds a wrong date needs real answers, so that check is off unless a person approves this line by name."
+
+[[check]]
+id = "Q794.01"
+text = "A Quick research on recordings, then *Check the entries*: the price and the model stand under the button before anything is sent, one request goes, and each waiting entry shows *Matches the research* or its AI notes under it. No entry is confirmed, rejected or changed."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.02"
+text = "An entry with a serious note and one with a number wait among others: *Confirm all waiting* says before and after how many it leaves for each reason. *Confirm* on the entry with the note confirms it. With the note dismissed, *Confirm all waiting* takes that entry too. An entry with only a minor note is confirmed with the rest, and the question says so first."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.03"
+text = "A contradiction stands on both entries, each quoting the other; dismissed on one, it goes from both, and *Bring back* returns it. One of the two edited and saved: the note goes from both, the edited one is the user's, and it is not read again. *With AI notes* lists only the entries with an open note."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.04"
+text = "A research of more than 40 entries, on recordings, with the second answer refused by the provider: the card says the check stopped, the first 40 entries keep what was said, and *Retry* in Jobs sends only the second request. Costs has one line for each request sent."
+place = "Dossier, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.05"
+text = "The switch on for a channel: the estimate of the research says it includes the check, the check starts once the research ends and reads only what it wrote. With a cap that the check no longer fits, it does not start, the card says why, and the entries wait as usual. A video run ahead goes on to the script without waiting, and its unseen list counts the open notes."
+place = "Channels, Dossier, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.06"
+text = "The video exported as a package and opened on another profile, and a version of it in another language: the entries are there, the card says the research notes are not on this computer, and there is no button. What a check had said comes with the package, with when it was made and by which model. A video whose entries were all typed shows no card."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q794.07"
+text = "The card with a serious note, a minor one, a contradiction and a dismissed one, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off. With every note dismissed the card says *No open notes*, not that there was nothing to point out."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q794.08"
+text = "Off unless approved by name (under US$ 1 in all). One Full research, with ten of its entries altered by hand in a copy of the database: two dates, two numbers, two names, two claims no note holds, one myth marked as fact and one entry that contradicts another. Read once by the default main model of each provider and by Gemini Helium. For each: how many of the ten it found and how many notes it left on the entries nobody altered, written in the run's report."
+place = "Dossier, Entries"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q794.08, off unless approved by name: one Full research, and its entries read once"
+estimate_usd = [0.3, 0.5]
+
+[[capture]]
+account = "openai"
+what = "Q794.08, off unless approved by name: the same entries read once"
+estimate_usd = [0.05, 0.15]
+
+[[capture]]
+account = "google"
+what = "Q794.08, off unless approved by name: the same entries, by the main model and by Gemini Helium"
+estimate_usd = [0.1, 0.3]
