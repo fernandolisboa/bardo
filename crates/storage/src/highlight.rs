@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use bardo_domain::{
-    Confidence, Highlight, HighlightId, HighlightKind, HighlightOrigin, HighlightRanking,
+    Confidence, FoundIn, Highlight, HighlightId, HighlightKind, HighlightOrigin, HighlightRanking,
     HighlightRepository, HighlightState, JobId, ProfileId, Reason, RepositoryError, Score,
     SourceRange, SourceVideoId,
 };
@@ -16,8 +16,8 @@ use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 const SELECT: &str = "SELECT id, source_id, start_ms, end_ms, title, opening, \
      strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, \
      stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, \
-     payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, found_by, created_at, \
-     updated_at FROM highlight";
+     payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, found_by, found_in, \
+     created_at, updated_at FROM highlight";
 
 fn stretch(start: i64, end: i64) -> SourceRange {
     SourceRange {
@@ -100,6 +100,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<Highlight> {
             Some(_) => Some(coded(row, "found_by", uuid::<JobId>)?),
             None => None,
         },
+        found_in: coded(row, "found_in", FoundIn::from_code)?,
         created_at: from_unix_millis(row.get("created_at")?),
         updated_at: from_unix_millis(row.get("updated_at")?),
     })
@@ -119,11 +120,12 @@ fn save(conn: &Connection, highlight: &Highlight) -> rusqlite::Result<()> {
              strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited,
              stands_alone_score, stands_alone_confidence, hook_score, hook_confidence,
              payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at,
-             found_by, created_at, updated_at)
+             found_by, found_in, created_at, updated_at)
          VALUES (:id, :source, :start, :end, :title, :opening, :strongest_start,
              :strongest_end, :kind, :reason, :origin, :state, :edited, :stands_alone,
              :stands_alone_confidence, :hook, :hook_confidence, :payoff, :payoff_confidence,
-             :fit, :fit_confidence, :ranked_by, :ranked_at, :found_by, :created_at, :updated_at)
+             :fit, :fit_confidence, :ranked_by, :ranked_at, :found_by, :found_in,
+             :created_at, :updated_at)
          ON CONFLICT (id) DO UPDATE SET
              start_ms = excluded.start_ms,
              end_ms = excluded.end_ms,
@@ -157,6 +159,7 @@ fn save(conn: &Connection, highlight: &Highlight) -> rusqlite::Result<()> {
             ":ranked_by": ranking.map(|ranking| ranking.model.as_str()),
             ":ranked_at": ranking.map(|ranking| to_unix_millis(ranking.ranked_at)),
             ":found_by": highlight.found_by.map(|job| job.to_string()),
+            ":found_in": highlight.found_in.code(),
             ":created_at": to_unix_millis(highlight.created_at),
             ":updated_at": to_unix_millis(highlight.updated_at),
         },
@@ -220,6 +223,7 @@ impl HighlightRepository for Database {
         &self,
         source: SourceVideoId,
         fingerprint: &str,
+        found_in: FoundIn,
         found: &[Highlight],
     ) -> Result<bool, RepositoryError> {
         let mut conn = self.conn();
@@ -237,8 +241,9 @@ impl HighlightRepository for Database {
         }
         transaction
             .execute(
-                "DELETE FROM highlight WHERE source_id = ?1 AND state = ?2 AND edited = 0",
-                [&id, HighlightState::Suggested.code()],
+                "DELETE FROM highlight
+                 WHERE source_id = ?1 AND state = ?2 AND edited = 0 AND found_in = ?3",
+                [&id, HighlightState::Suggested.code(), found_in.code()],
             )
             .map_err(boxed)?;
         for highlight in found {
@@ -313,6 +318,7 @@ pub(crate) mod tests {
             edited: false,
             ranking: None,
             found_by: Some(JobId::new()),
+            found_in: FoundIn::Speech,
             created_at: SystemTime::UNIX_EPOCH + Duration::from_secs(7),
             updated_at: SystemTime::UNIX_EPOCH + Duration::from_secs(8),
         }
@@ -419,17 +425,27 @@ pub(crate) mod tests {
             HashMap::from([(source, 2)])
         );
         let new = [found(source, 600), found(source, 700)];
-        assert!(store.db.replace_suggestions(source, "abc", &new).unwrap());
+        assert!(
+            store
+                .db
+                .replace_suggestions(source, "abc", FoundIn::Speech, &new)
+                .unwrap()
+        );
         assert_eq!(
             titles(&store, source),
             ["At 100", "At 200", "At 300", "Mine", "At 600", "At 700"]
         );
         // Another file by now, or no source: nothing changes.
-        assert!(!store.db.replace_suggestions(source, "other", &[]).unwrap());
         assert!(
             !store
                 .db
-                .replace_suggestions(SourceVideoId::new(), "abc", &new)
+                .replace_suggestions(source, "other", FoundIn::Speech, &[])
+                .unwrap()
+        );
+        assert!(
+            !store
+                .db
+                .replace_suggestions(SourceVideoId::new(), "abc", FoundIn::Speech, &new)
                 .unwrap()
         );
         assert_eq!(titles(&store, source).len(), 6);
@@ -459,5 +475,90 @@ pub(crate) mod tests {
         store.db.save_highlight(&found(third.id, 100)).unwrap();
         store.db.delete_project(store.project, &[]).unwrap();
         assert!(titles(&store, third.id).is_empty());
+    }
+
+    #[test]
+    fn a_search_takes_the_place_of_what_the_same_kind_of_search_found() {
+        let (store, source) = with_source();
+        let seen = |start| Highlight {
+            found_in: FoundIn::Picture,
+            ..found(source, start)
+        };
+        for highlight in [&found(source, 100), &seen(200)] {
+            store.db.save_highlight(highlight).unwrap();
+        }
+        let replace = |found_in, found: &[Highlight]| {
+            assert!(
+                store
+                    .db
+                    .replace_suggestions(source, "abc", found_in, found)
+                    .unwrap()
+            );
+        };
+        replace(FoundIn::Picture, &[seen(300)]);
+        assert_eq!(titles(&store, source), ["At 100", "At 300"]);
+        replace(FoundIn::Speech, &[]);
+        assert_eq!(titles(&store, source), ["At 300"]);
+        assert_eq!(
+            store.db.highlights(source).unwrap()[0].found_in,
+            FoundIn::Picture
+        );
+    }
+
+    #[test]
+    fn highlights_go_along_to_the_file_their_link_stood_for() {
+        let store = store();
+        let mut at_link = source(&store, None, 5);
+        let file = at_link.file.clone();
+        let video = bardo_domain::YouTubeVideo::from_id("dQw4w9WgXcQ").unwrap();
+        at_link.file = bardo_domain::SourceFile::awaited(&video);
+        store.db.save_source_video(&at_link).unwrap();
+        assert_eq!(
+            store.db.source_video(at_link.id).unwrap(),
+            Some(at_link.clone())
+        );
+        for start in [5, 100] {
+            store.db.save_highlight(&found(at_link.id, start)).unwrap();
+        }
+        let awaited = at_link.file.fingerprint.clone();
+        let mut given = at_link.clone();
+        given.take_awaited_file(file, 35_000);
+        // From 5 to 45 s of the link: ten of them are in the file.
+        let give = |awaited: &str| store.db.give_awaited_file(&given, awaited, 35_000).unwrap();
+        assert_eq!(give("youtube:another"), None);
+        assert_eq!(give(&awaited), Some(0));
+        let stretches: Vec<SourceRange> = store
+            .db
+            .highlights(given.id)
+            .unwrap()
+            .iter()
+            .map(|highlight| highlight.stretch)
+            .collect();
+        assert_eq!(stretches, [seconds(0, 10), seconds(65, 105)]);
+        assert_eq!(
+            store.db.source_video(given.id).unwrap(),
+            Some(given.clone())
+        );
+        // Given once: a second answer finds no source waiting.
+        assert_eq!(give(&awaited), None);
+
+        // What the file does not hold goes, and is counted.
+        store.db.save_source_video(&at_link).unwrap();
+        store.db.save_highlight(&found(at_link.id, 5)).unwrap();
+        assert_eq!(
+            store
+                .db
+                .give_awaited_file(&given, &awaited, 60_000)
+                .unwrap(),
+            Some(1)
+        );
+
+        // Another link is another video.
+        store.db.save_source_video(&at_link).unwrap();
+        store.db.save_highlight(&found(at_link.id, 5)).unwrap();
+        let other = bardo_domain::YouTubeVideo::from_id("aaaaaaaaaaa").unwrap();
+        at_link.file = bardo_domain::SourceFile::awaited(&other);
+        store.db.save_source_video(&at_link).unwrap();
+        assert!(titles(&store, at_link.id).is_empty());
     }
 }

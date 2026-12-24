@@ -1379,7 +1379,7 @@ pub const HIGHLIGHTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 8,
+        version: 9,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),

@@ -62,6 +62,11 @@ real-key session finds a difference):
   excerpt read from its address) and `analyse-youtube-private.http` (the
   API's own `INVALID_ARGUMENT` for a video Gemini cannot read; the message
   is a guess at the wording, which the real-key session checks).
+- Moments seen (#716), written from the documented shapes on 2026-12-24:
+  `analyse-moments.http` (the answer about half an hour of a staged copy)
+  and `analyse-moments-youtube.http` (about the first hour of a video at
+  its address, with one moment under the length asked). The app's tests
+  replay them through this adapter.
 
 The error answers (`generate-rate-limited`, `generate-internal`,
 `generate-bad-gateway`, `generate-rejected`) are the image tests' own.
