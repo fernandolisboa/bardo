@@ -43,4 +43,4 @@ Measured on the 4-core Linux container, 1080p30, OpenH264, debug build:
 | 2 stills of 5 s | 6.8 s, 137 MB | 16.0 s, 297 MB |
 | 60 stills of 0.3 s | 12.6 s, 2,289 MB | 32.7 s, 2,662 MB |
 
-So depth makes a moving still about 2.4 times as slow to render, and memory grows by about 37 MB for each still, with depth or without.
+So depth makes a moving still about 2.4 times as slow to render, and memory grows by about 37 MB for each still, with depth or without. The preview of 60 stills of 4 s with depth shows its first frame in 0.7 s and then plays at about twice its speed (960 × 540).

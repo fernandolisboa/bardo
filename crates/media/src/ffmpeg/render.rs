@@ -1009,7 +1009,7 @@ pub(super) fn zoompan(
                 format!("between(on,{first},{last})*({value})")
             }
         });
-        terms.collect::<Vec<_>>().join("+")
+        sum(terms.collect())
     };
     let place =
         |from: f64, to: f64, progress: &str| format!("{from:.6}+{:.6}*{progress}", to - from);

@@ -180,3 +180,26 @@ fn a_painting_zoomed_with_depth_keeps_its_frames() {
 fn a_painting_panned_with_depth_keeps_its_frames() {
     check("harvesters", MotionKind::PanRight);
 }
+
+#[test]
+fn a_long_video_of_stills_with_depth_plays_to_its_end() {
+    // More than ffmpeg reads in one plain sum: each still is a term of the
+    // view they share.
+    const STILLS: usize = 130;
+    let one = plan("iceland", MotionKind::ZoomIn, true);
+    let mut clip = one.video[0].clone();
+    clip.duration = Duration::from_millis(100);
+    if let Some(motion) = &mut clip.motion {
+        motion.length = clip.duration;
+    }
+    let long = RenderPlan {
+        video: vec![clip; STILLS],
+        ..one
+    };
+    let frames = Ffmpeg::locate()
+        .expect("ffmpeg not found: run `cargo xtask fetch-ffmpeg`")
+        .preview(&long, Duration::ZERO, FrameSize::new(64, 36), (30, 1))
+        .unwrap()
+        .count();
+    assert_eq!(frames, STILLS * 3);
+}
