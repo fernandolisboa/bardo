@@ -117,6 +117,7 @@ mod music_prompt;
 mod music_track;
 mod narrated_part;
 mod narration;
+mod narration_check;
 mod network;
 mod network_account;
 mod own_cut;
@@ -169,6 +170,7 @@ mod soundtrack;
 mod source_link;
 mod source_video;
 mod speech;
+mod spoken_form;
 mod stage;
 mod staging;
 mod style_use;
@@ -528,6 +530,7 @@ pub use narration::{
     InvalidWordTimings, Narration, NarrationId, NarrationRepository, NarrationSource, WordTiming,
     WordTimings, spoken_words,
 };
+pub use narration_check::{HeardAt, HeardNarration, HeardPart, check_narration, narration_subject};
 pub use network::{
     AspectRatio, Bitrate, Loudness, MaxDuration, Network, OutOfRange, PresetOverrides,
     RenderPreset, Resolution, UnknownAspectRatio, UnknownNetwork, UnknownVideoCodec,

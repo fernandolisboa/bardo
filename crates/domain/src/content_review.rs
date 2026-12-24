@@ -13,7 +13,8 @@ use std::fmt;
 use std::time::SystemTime;
 
 use crate::{
-    BridgeId, CheckedScript, DossierEntryId, GenerationId, JobId, RepositoryError, VideoProjectId,
+    BridgeId, CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, RepositoryError,
+    VideoProjectId,
 };
 
 /// What a review reads.
@@ -41,11 +42,12 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 4] = [
+    pub const BUILT: [ReviewKind; 5] = [
         ReviewKind::Script,
         ReviewKind::Pictures,
         ReviewKind::Clips,
         ReviewKind::Dossier,
+        ReviewKind::Narration,
     ];
 
     /// The stable code it is stored under.
@@ -224,6 +226,18 @@ pub enum FindingKind {
     /// A dossier entry marked as fact, which the notes tell as a legend, a
     /// rumour or a disputed claim.
     MythAsFact,
+    /// A narration: words of the script nobody says.
+    Skipped,
+    /// A narration: a sentence that stops before its end.
+    SentenceCut,
+    /// A narration: words said twice.
+    Repeated,
+    /// A narration: words said as others.
+    SaidOtherwise,
+    /// A narration: words the script does not have.
+    Added,
+    /// A narration: a long silence inside a sentence.
+    Silence,
 }
 
 impl FindingKind {
@@ -275,6 +289,16 @@ impl FindingKind {
         FindingKind::BrokenText,
     ];
 
+    /// Where a narration parts from its script (#795).
+    pub const NARRATION: [FindingKind; 6] = [
+        FindingKind::Skipped,
+        FindingKind::SentenceCut,
+        FindingKind::Repeated,
+        FindingKind::SaidOtherwise,
+        FindingKind::Added,
+        FindingKind::Silence,
+    ];
+
     /// What the review of a dossier's entries looks for (#794).
     pub const DOSSIER: [FindingKind; 5] = [
         FindingKind::NotInNotes,
@@ -297,6 +321,7 @@ impl FindingKind {
                     .filter(|kind| !Self::PICTURE.contains(kind)),
             )
             .chain(Self::DOSSIER)
+            .chain(Self::NARRATION)
     }
 
     /// The stable code it is stored and asked under.
@@ -329,6 +354,12 @@ impl FindingKind {
             FindingKind::DetailDiffers => "detail_differs",
             FindingKind::Contradiction => "contradiction",
             FindingKind::MythAsFact => "myth_as_fact",
+            FindingKind::Skipped => "skipped",
+            FindingKind::SentenceCut => "sentence_cut",
+            FindingKind::Repeated => "repeated",
+            FindingKind::SaidOtherwise => "said_otherwise",
+            FindingKind::Added => "added",
+            FindingKind::Silence => "silence",
         }
     }
 
@@ -379,6 +410,9 @@ pub struct Finding {
     pub mend: String,
     /// The user put it aside.
     pub dismissed: bool,
+    /// What was heard there, for a narration's: its `what` is then the
+    /// script's own words, and `why` and `mend` are empty.
+    pub heard: Option<HeardAt>,
 }
 
 impl Finding {
@@ -487,12 +521,15 @@ impl ContentReview {
             .any(|(_, finding)| finding.weight == FindingWeight::Serious)
     }
 
-    /// The sentence of the script it read that `finding` is about.
+    /// The sentence of the script it read, or the narration it heard read,
+    /// that `finding` is about.
     pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
-        if self.thing.kind != ReviewKind::Script {
-            return None;
-        }
-        crate::script::script_sentences(&self.subject)
+        let text = match self.thing.kind {
+            ReviewKind::Script => &self.subject,
+            ReviewKind::Narration => crate::narration_check::subject_text(&self.subject),
+            _ => return None,
+        };
+        crate::script::script_sentences(text)
             .get(finding.place?)
             .copied()
     }
@@ -592,6 +629,7 @@ pub(crate) fn finding_in(item: &serde_json::Value) -> Result<Option<Finding>, Re
         what,
         why,
         mend,
+        heard: None,
         dismissed: false,
     }))
 }
@@ -626,11 +664,19 @@ pub fn review_findings_by(
             ..finding
         });
     }
-    // Both sorts keep the reviewer's order among equals.
-    findings.sort_by_key(|finding| finding.weight);
-    findings.truncate(ContentReview::MAX_FINDINGS);
     findings.sort_by_key(|finding| finding.place);
-    Ok(findings)
+    Ok(most_serious(findings))
+}
+
+/// As many of `findings` as a review keeps, the serious ones first, in the
+/// order they are in.
+pub(crate) fn most_serious(findings: Vec<Finding>) -> Vec<Finding> {
+    let mut placed: Vec<(usize, Finding)> = findings.into_iter().enumerate().collect();
+    // Keeps the order among equals.
+    placed.sort_by_key(|(_, finding)| finding.weight);
+    placed.truncate(ContentReview::MAX_FINDINGS);
+    placed.sort_by_key(|(place, _)| *place);
+    placed.into_iter().map(|(_, finding)| finding).collect()
 }
 
 /// Why a review that was to run by itself did not start. Nothing was sent

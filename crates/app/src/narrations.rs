@@ -19,16 +19,18 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Capture, CaptureRepository, CharTiming, CostPurpose,
-    GenerationPresets, Job, JobFailure, JobFailureKind, JobId, JobKind, Narration, NarrationId,
-    NarrationModel, NarrationRepository, NarrationSource, PaidPictures, Persona, ProfileId,
-    Progress, ProjectFiles, Provider, ProviderFailure, RepositoryError, Script, ScriptText,
-    SecretStore, SpeechRequest, SpeechSynthesizer, VideoProject, VideoProjectId, VoiceFlag,
-    VoiceRef, WordTimings, split_for_speech,
+    GenerationPresets, HeardNarration, HeardPart, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    Narration, NarrationId, NarrationModel, NarrationRepository, NarrationSource, PaidPictures,
+    Persona, ProfileId, Progress, ProjectFiles, Provider, ProviderFailure, RepositoryError,
+    ReviewKind, Script, ScriptText, SecretStore, SpeechRequest, SpeechSynthesizer,
+    TranscriptionProvider, VideoProject, VideoProjectId, VoiceFlag, VoiceRef, WordTimings,
+    split_for_speech,
 };
 use bardo_media::{Playback, PlaybackError, mp3};
 use serde::{Deserialize, Serialize};
 
 use crate::captures::CapturePayload;
+use crate::content_review::{NarrationCheck, keep_heard, kept_words, words_from};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
 use crate::narration_import::ImportPayload;
@@ -67,6 +69,13 @@ pub enum NarrationError {
     /// before starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
     OverBudget(SpendEstimate),
+    /// The narration's own review is at work (#795).
+    #[error("the narration is being checked")]
+    BeingChecked,
+    /// The narration's review hears it with this provider, and no key is
+    /// saved for it.
+    #[error("no {} key saved to hear the narration", .0.code())]
+    MissingTranscriptionKey(TranscriptionProvider),
     /// Playback needs a narration.
     #[error("the project has no narration yet")]
     NoNarration,
@@ -103,6 +112,13 @@ impl NarrationError {
             NarrationError::MissingKey(_) => Text::NarrationMissingKey,
             NarrationError::Busy => Text::NarrationBusy,
             NarrationError::ScenesBusy => Text::NarrationScenesBusy,
+            NarrationError::BeingChecked => Text::NarrationCheckBusy,
+            NarrationError::MissingTranscriptionKey(TranscriptionProvider::ElevenLabs) => {
+                Text::NarrationCheckMissingElevenLabs
+            }
+            NarrationError::MissingTranscriptionKey(TranscriptionProvider::Google) => {
+                Text::NarrationCheckMissingGoogle
+            }
             NarrationError::WouldOutdatePictures(_) => Text::NarrationOutdatesPictures,
             NarrationError::OverBudget(_) => Text::BudgetReachedTitle,
             NarrationError::NoNarration => Text::NarrationMissing,
@@ -200,6 +216,12 @@ pub struct NarrationView {
     /// the narrator; nothing of it is applied to a narrator or sent to
     /// the voice.
     pub delivery_notes: Option<String>,
+    /// The review of the narration against its script (#795); `None`
+    /// without a narration.
+    pub check: Option<NarrationCheck>,
+    /// Whether the estimates of making the narration again hold the review
+    /// that follows it by itself.
+    pub check_follows: bool,
 }
 
 /// Characters a narrator reads a second, read slowly: a Google voice's
@@ -217,7 +239,7 @@ pub(crate) fn narration_calls(
 ) -> Vec<PlannedCall> {
     match provider {
         Provider::Gemini => {
-            let seconds = (characters as u64).div_ceil(SLOW_CHARS_PER_SECOND);
+            let seconds = slow_reading(characters).as_secs();
             let style = bardo_ai::gemini_speech::style_line(GenerationPresets::default());
             let mut voice = PlannedCall::new(provider, CostPurpose::Narration, 1)
                 .with_model(bardo_ai::gemini_speech::MODEL)
@@ -240,24 +262,17 @@ pub(crate) fn narration_calls(
     }
 }
 
+/// How long `characters` read aloud take, read slowly.
+pub(crate) fn slow_reading(characters: usize) -> Duration {
+    Duration::from_secs((characters as u64).div_ceil(SLOW_CHARS_PER_SECOND))
+}
+
 /// The name a voice provider goes by on screen and in messages.
 pub fn voice_provider_name(provider: Provider) -> &'static str {
     match provider {
         Provider::Gemini => "Google",
         _ => "ElevenLabs",
     }
-}
-
-/// `narration_calls` for the persona that reads, ElevenLabs without one.
-fn narration_calls_by(
-    persona: Option<&Persona>,
-    model: NarrationModel,
-    text: &ScriptText,
-) -> Vec<PlannedCall> {
-    let provider = persona.map_or(Provider::ElevenLabs, |persona| {
-        persona.details.voice().provider()
-    });
-    narration_calls(provider, model, text.as_str().chars().count())
 }
 
 impl NarrationView {
@@ -358,10 +373,25 @@ struct PartRecord {
     billed_characters: u64,
     /// Character timings: text, start and end in microseconds.
     chars: Vec<(String, u64, u64)>,
+    /// What was heard in the part, for a voice that is heard back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    heard: Option<HeardRecord>,
+}
+
+/// The words heard in a part, in its own time, and who heard them.
+#[derive(Debug, Serialize, Deserialize)]
+struct HeardRecord {
+    model: String,
+    words: Vec<(String, u64, u64)>,
 }
 
 impl PartRecord {
-    fn new(model: String, billed_characters: u64, alignment: &Alignment) -> Self {
+    fn new(
+        model: String,
+        billed_characters: u64,
+        alignment: &Alignment,
+        heard: Option<HeardRecord>,
+    ) -> Self {
         let micros = |d: Duration| u64::try_from(d.as_micros()).unwrap_or(u64::MAX);
         Self {
             model,
@@ -371,6 +401,7 @@ impl PartRecord {
                 .iter()
                 .map(|c| (c.text.clone(), micros(c.start), micros(c.end)))
                 .collect(),
+            heard,
         }
     }
 
@@ -430,6 +461,8 @@ pub(crate) struct ReadAloud {
     /// The model that read it.
     pub model: String,
     pub billed_characters: u64,
+    /// What was heard in it, for a voice that is heard back.
+    pub heard: Option<HeardNarration>,
 }
 
 /// Reads texts aloud: the narration of a video (#31), and what a narrator
@@ -526,6 +559,14 @@ impl NarrationHandler {
             generated_at: SystemTime::now(),
             job: Some(job),
         };
+        // Its review compares these with the script, and pays for nothing.
+        // Without them it hears the narration again, so losing them fails
+        // nothing.
+        if let Some(heard) = &read.heard
+            && let Err(failure) = keep_heard(&*self.files, project, &narration.audio_file, heard)
+        {
+            tracing::warn!(detail = %failure.detail, "could not keep what was heard");
+        }
         let previous = self.narrations.narration(project).map_err(unexpected)?;
         self.narrations
             .save_narration(&narration)
@@ -656,7 +697,7 @@ impl Reader<'_> {
                     project,
                 )
             };
-            let (model, read, alignment, audio) = match &speaker {
+            let (model, read, alignment, audio, heard) = match &speaker {
                 Speaker::Whole(speaker) => {
                     let speech = {
                         let _paying = self.costs.paying_for_project(job, &calls[0], project)?;
@@ -675,7 +716,13 @@ impl Reader<'_> {
                         0 => request.text.chars().count() as u64,
                         billed => billed,
                     };
-                    (speech.model, read, speech.alignment, Some(speech.audio))
+                    (
+                        speech.model,
+                        read,
+                        speech.alignment,
+                        Some(speech.audio),
+                        None,
+                    )
                 }
                 Speaker::Heard(speaker) => {
                     // Two paid calls, each under its own note. The reading
@@ -697,7 +744,7 @@ impl Reader<'_> {
                             .map_err(unexpected)?;
                         audio
                     };
-                    let (alignment, listened) = {
+                    let (alignment, listened, transcript) = {
                         let _paying = self.costs.paying_for_project(job, &calls[1], project)?;
                         speaker
                             .hear(key, &request.text, &audio)
@@ -706,10 +753,15 @@ impl Reader<'_> {
                     record_use(&listened);
                     let model = bardo_ai::gemini_speech::MODEL.to_owned();
                     // Google bills tokens; the part's characters stand for them.
-                    (model, request.text.chars().count() as u64, alignment, None)
+                    let read = request.text.chars().count() as u64;
+                    let heard = HeardRecord {
+                        model: listened.model,
+                        words: kept_words(&transcript.words),
+                    };
+                    (model, read, alignment, None, Some(heard))
                 }
             };
-            let record = PartRecord::new(model, read, &alignment);
+            let record = PartRecord::new(model, read, &alignment, heard);
             let record = serde_json::to_vec(&record).map_err(unexpected)?;
             if let Some(audio) = audio {
                 self.files
@@ -781,7 +833,27 @@ impl Reader<'_> {
         self.files
             .write(project, asked.file, &joined.bytes)
             .map_err(unexpected)?;
+        // Each part ends where the next starts. One read before its words
+        // were kept leaves the whole to be heard again.
+        let ends = joined
+            .starts
+            .iter()
+            .skip(1)
+            .copied()
+            .chain([joined.duration]);
+        let heard: Option<Vec<HeardPart>> = records
+            .iter()
+            .zip(joined.starts.iter().copied().zip(ends))
+            .map(|(record, (start, end))| {
+                record.heard.as_ref().map(|heard| HeardPart {
+                    end,
+                    words: words_from(&heard.words, start),
+                    model: heard.model.clone(),
+                })
+            })
+            .collect();
         Ok(ReadAloud {
+            heard: heard.map(|parts| HeardNarration { parts }),
             duration: joined.duration,
             words,
             model: records
@@ -792,6 +864,9 @@ impl Reader<'_> {
         })
     }
 }
+
+/// How much of what comes before is heard first.
+const LEAD_IN: Duration = Duration::from_secs(1);
 
 /// A narration loaded for playback, with the word being spoken. Lives with
 /// the view that plays it; not shared between threads.
@@ -845,6 +920,14 @@ impl NarrationPlayer {
             return Ok(());
         };
         Ok(self.playback.seek(word.start)?)
+    }
+
+    /// Plays from `at`, or a moment before, so that what is there is heard
+    /// coming.
+    pub fn play_at(&mut self, at: Duration) -> Result<(), NarrationError> {
+        self.playback
+            .seek(at.saturating_sub(LEAD_IN).min(self.narration.duration))?;
+        Ok(self.playback.play()?)
     }
 }
 
@@ -962,6 +1045,27 @@ impl Bardo {
             .filter(|persona| persona.owner == self.profile.id))
     }
 
+    /// The calls that read `characters` of `project`'s script with
+    /// `persona`'s voice, ElevenLabs' without one, and the review that
+    /// follows by itself.
+    pub(crate) fn narration_calls_by(
+        &self,
+        project: &VideoProject,
+        persona: Option<&Persona>,
+        characters: usize,
+    ) -> Result<Vec<PlannedCall>, RepositoryError> {
+        let provider = persona.map_or(Provider::ElevenLabs, |persona| {
+            persona.details.voice().provider()
+        });
+        let mut calls = narration_calls(provider, self.profile.narration_model, characters);
+        calls.extend(self.narration_review_ahead(
+            project,
+            Some(provider),
+            slow_reading(characters),
+        )?);
+        Ok(calls)
+    }
+
     /// The project's narration panel.
     pub fn narration(&self, project: VideoProjectId) -> Result<NarrationView, NarrationError> {
         let project = self.narration_project(project)?;
@@ -973,11 +1077,11 @@ impl Bardo {
         };
         let persona = self.narrator(&project)?;
         let estimate = match &script {
-            Some(script) => Some(self.estimate(&narration_calls_by(
+            Some(script) => Some(self.estimate(&self.narration_calls_by(
+                &project,
                 persona.as_ref(),
-                self.profile.narration_model,
-                script.text(),
-            ))?),
+                script.text().as_str().chars().count(),
+            )?)?),
             None => None,
         };
         let capture = self.capture_of(narration.as_ref(), project.id)?;
@@ -996,6 +1100,11 @@ impl Bardo {
             None => (Vec::new(), Vec::new(), None),
         };
         Ok(NarrationView {
+            check: match &narration {
+                Some(narration) => Some(self.narration_check(&project, narration)?),
+                None => None,
+            },
+            check_follows: self.follows(&project, ReviewKind::Narration)?,
             analyses,
             controls,
             performed,
@@ -1045,7 +1154,11 @@ impl Bardo {
         }
         if let Err(estimate) = self.check_video_budget(
             project.id,
-            &narration_calls_by(Some(&persona), self.profile.narration_model, script.text()),
+            &self.narration_calls_by(
+                &project,
+                Some(&persona),
+                script.text().as_str().chars().count(),
+            )?,
             consent,
         )? {
             return Err(NarrationError::OverBudget(estimate));
@@ -1066,6 +1179,7 @@ impl Bardo {
             text: script.text().as_str().to_owned(),
         };
         let job = Job::new(self.profile.id, JobKind::Narration, payload.to_json());
+        self.note_due_review(&project, ReviewKind::Narration, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 

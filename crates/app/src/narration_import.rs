@@ -21,8 +21,8 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AlignmentRequest, ApiKey, CaptureRepository, CostPurpose, Job, JobFailure, JobFailureKind,
     JobId, JobKind, Metered, Narration, NarrationId, NarrationRepository, NarrationSource,
-    ProfileId, Progress, ProjectFiles, Provider, ScriptText, SecretStore, SpeechAligner,
-    VideoProjectId, WordTimings,
+    ProfileId, Progress, ProjectFiles, Provider, RepositoryError, ReviewKind, ScriptText,
+    SecretStore, SpeechAligner, VideoProject, VideoProjectId, WordTimings,
 };
 use bardo_media::{AudioFormat, ProbeError, audio};
 use serde::{Deserialize, Serialize};
@@ -317,9 +317,26 @@ impl NarrationImportHandler {
 }
 
 impl Bardo {
-    /// What aligning `recording` would cost.
-    pub fn import_estimate(&self, recording: &Recording) -> Result<SpendEstimate, NarrationError> {
-        Ok(self.estimate(&[alignment_call(recording.billed_seconds())])?)
+    /// The calls that import `recording` into `project`, and the review
+    /// that follows by itself (#795).
+    fn import_calls(
+        &self,
+        project: &VideoProject,
+        recording: &Recording,
+    ) -> Result<Vec<PlannedCall>, RepositoryError> {
+        let mut calls = vec![alignment_call(recording.billed_seconds())];
+        calls.extend(self.narration_review_ahead(project, None, recording.duration)?);
+        Ok(calls)
+    }
+
+    /// What importing `recording` as `project`'s narration would cost.
+    pub fn import_estimate(
+        &self,
+        project: VideoProjectId,
+        recording: &Recording,
+    ) -> Result<SpendEstimate, NarrationError> {
+        let project = self.narration_project(project)?;
+        Ok(self.estimate(&self.import_calls(&project, recording)?)?)
     }
 
     /// Starts a job that copies `recording` into the project folder and
@@ -351,7 +368,7 @@ impl Bardo {
         }
         if let Err(estimate) = self.check_video_budget(
             project.id,
-            &[alignment_call(recording.billed_seconds())],
+            &self.import_calls(&project, recording)?,
             consent,
         )? {
             return Err(NarrationError::OverBudget(estimate));
@@ -366,6 +383,7 @@ impl Bardo {
             text: script.text().as_str().to_owned(),
         };
         let job = Job::new(self.profile.id, JobKind::NarrationImport, payload.to_json());
+        self.note_due_review(&project, ReviewKind::Narration, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -483,7 +501,7 @@ pub(crate) mod testing {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         CostRepository, JobState, Money, ProviderFailure, ProviderFailureKind, spoken_words,
     };
@@ -497,7 +515,7 @@ mod tests {
     use crate::testing::PART_AUDIO;
 
     /// A WAV file of `seconds` of silence: 16-bit PCM, 8 kHz, mono.
-    fn silent_wav(seconds: u32) -> Vec<u8> {
+    pub(crate) fn silent_wav(seconds: u32) -> Vec<u8> {
         let data = vec![0u8; 16_000 * seconds as usize];
         let mut wav = Vec::new();
         wav.extend_from_slice(b"RIFF");
@@ -515,13 +533,13 @@ mod tests {
     }
 
     /// Writes `bytes` as `name` in a folder of the user's, outside Bardo.
-    fn user_file(dir: &tempfile::TempDir, name: &str, bytes: &[u8]) -> PathBuf {
+    pub(crate) fn user_file(dir: &tempfile::TempDir, name: &str, bytes: &[u8]) -> PathBuf {
         let path = dir.path().join(name);
         std::fs::write(&path, bytes).unwrap();
         path
     }
 
-    fn import(app: &Bardo, project: VideoProjectId, recording: &Recording) -> Job {
+    pub(crate) fn import(app: &Bardo, project: VideoProjectId, recording: &Recording) -> Job {
         let id = app
             .import_narration(
                 project,
@@ -645,7 +663,7 @@ mod tests {
         let project = project_without_persona(&app, "Home Studio");
         let recording = Recording::open(&user_file(&dir, "take.wav", &silent_wav(90))).unwrap();
 
-        let estimate = app.import_estimate(&recording).unwrap();
+        let estimate = app.import_estimate(project.id, &recording).unwrap();
         assert_eq!(estimate.providers.len(), 1);
         assert_eq!(estimate.providers[0].provider, Provider::ElevenLabs);
         // $0.20 per hour: 90 seconds is $0.005.

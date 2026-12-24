@@ -846,6 +846,8 @@ impl Bardo {
                 after: None,
                 pictures: None,
                 clips: Some(asked),
+                transcription: None,
+                language: None,
             },
             calls,
         )))

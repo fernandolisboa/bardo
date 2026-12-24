@@ -687,6 +687,8 @@ impl Bardo {
                 subject: String::new(),
                 version: false,
                 prompt: about,
+                transcription: None,
+                language: None,
                 batches: Vec::new(),
                 after: None,
                 pictures: Some(asked),

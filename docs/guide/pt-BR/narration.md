@@ -26,6 +26,11 @@ O botão espera até haver um roteiro e um narrador cuja voz o provedor ainda li
 
 Uma narração feita enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo traz **Não visto** ao lado do título, com **Marcar como visto**.
 
+<a id="check"></a>
+## Comparar com o roteiro
+
+O cartão **Revisão da narração**, sob o player ([mostrar](bardo:show/videos/narration#narration-check)), compara o que se ouve com o roteiro, palavra por palavra, e lista o que foi pulado, repetido ou dito de outro jeito, cada nota com o tempo e **Tocar daqui**. Com uma voz do Google nada é enviado; com as outras, o preço fica sob o botão. [Revisões por IA do seu trabalho](ai-reviews.md#narration) diz o que ela encontra e o que deixa de fora.
+
 <a id="delivery-notes"></a>
 ## Notas de entrega do estilo
 

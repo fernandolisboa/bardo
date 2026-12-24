@@ -260,6 +260,8 @@ pub struct UnseenList {
     /// Those the review of its dossier's entries left open on the entries
     /// nobody looked at (#794).
     pub entry_findings: usize,
+    /// Those the review of a narration nobody heard left open (#795).
+    pub narration_findings: usize,
 }
 
 impl UnseenList {
@@ -2093,7 +2095,7 @@ impl Bardo {
         };
         let dossier = self.dossiers.dossier(video)?;
         let mut items = Vec::new();
-        let (mut flags, mut findings) = (0, 0);
+        let (mut flags, mut findings, mut narration_findings) = (0, 0, 0);
         let mut cut_warnings = Vec::new();
         for one in unseen {
             match one.thing.kind {
@@ -2131,6 +2133,9 @@ impl Bardo {
                         if let Some(script) = self.scripts.script(video)? {
                             findings = self.open_script_findings(video, &script)?;
                         }
+                    }
+                    if kind == UnseenKind::Narration {
+                        narration_findings = self.open_narration_findings(video)?;
                     }
                     let warnings = match &made.item.label {
                         MadeLabel::File { warned, .. } => {
@@ -2215,6 +2220,7 @@ impl Bardo {
             picture_findings,
             clip_findings,
             entry_findings,
+            narration_findings,
             format: self.video_format(&project)?,
         })
     }
