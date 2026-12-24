@@ -20,6 +20,8 @@ use crate::render::tests::render_all;
 use crate::source_videos::tests::secs;
 use crate::testing::arriving;
 
+mod dubs;
+
 const CLEAN: VoiceChoice = VoiceChoice {
     treatment: VoiceTreatment::Clean,
     narrator: None,
