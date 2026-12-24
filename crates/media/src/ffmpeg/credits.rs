@@ -243,10 +243,12 @@ fn beside(
     } else {
         away += source.map_or(0.0, |source| source_rows(source) + BETWEEN_GAP) + OPENING_PAD;
         let room = width / short * (1.0 - 2.0 * OPENING_SIDE);
-        // Captions in two languages push it towards the upper person's face.
+        // Captions in two languages push it towards the upper person's face,
+        // when it goes on that side.
         let clears = |text: f64, rows: usize| {
             let taken = away + rows as f64 * text + OPENING_PAD;
-            !meeting.two_languages || taken * short <= meeting.middle * height * UNDER_THE_CHIN
+            !(meeting.two_languages && meeting.above)
+                || taken * short <= meeting.middle * height * UNDER_THE_CHIN
         };
         let text = (OPENING_TEXTS_BETWEEN.into_iter())
             .find(|text| {
@@ -526,6 +528,26 @@ mod tests {
                 "0:00:04.00,0:00:06.00,Opening,,0,0,0,,",
             ]
         );
+    }
+
+    #[test]
+    fn an_opening_line_under_the_meeting_keeps_its_size_in_two_languages() {
+        let size = FrameSize::new(1080, 1920);
+        let opening = CreditText {
+            lines: vec!["And everybody stood up".into()],
+            ..credit(CreditPlace::Opening, 0, 3)
+        };
+        let tags = |above, two_languages| {
+            let meeting = Meeting {
+                middle: 0.4,
+                above,
+                captions: 0.07,
+                two_languages,
+            };
+            let tags = beside(&opening, meeting, None, size);
+            tags.split("\\fs").nth(1).unwrap().to_owned()
+        };
+        assert_eq!(tags(false, true), tags(false, false));
     }
 
     #[test]
