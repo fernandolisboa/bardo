@@ -13,7 +13,7 @@ use crate::kit::Leading as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Cost, Job, JobState, Network, Placement, PublicationId, TagPlacement, TemplateKind,
+    Cost, Job, JobState, Network, Placement, PublicationId, TagPlacement, TemplateKind, UnseenKind,
     VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
 };
 use bardo_app::{
@@ -26,7 +26,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div, point, px};
 
 use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
@@ -235,6 +235,17 @@ impl ProjectsScreen {
         self.metadata_loaded
             .as_ref()
             .is_some_and(|(_, stored)| *stored != self.metadata_draft(cx))
+    }
+
+    /// Picks `network` from the unseen list: its post from the top.
+    pub(super) fn pick_post(
+        &mut self,
+        network: Network,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.publish_scroll.set_offset(point(px(0.), px(0.)));
+        self.pick_network(network, window, cx);
     }
 
     fn pick_network(&mut self, network: Network, window: &mut Window, cx: &mut Context<Self>) {
@@ -766,6 +777,10 @@ impl ProjectsScreen {
                 }),
             ));
         }
+        notices.extend(
+            self.run_ahead
+                .update(cx, |panel, cx| panel.unseen_notice("export-unseen", cx)),
+        );
         let bardo = self.bardo.read(cx);
         if let Some(notice) = self.export_notice {
             notices.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
@@ -979,6 +994,14 @@ impl ProjectsScreen {
                 None => tr(bardo, last_state(target)),
             });
             tile.status = Some(state_chip(bardo, target, cx));
+            tile.unseen = self
+                .run_ahead
+                .read(cx)
+                .unseen()
+                .items
+                .iter()
+                .any(|item| item.thing.kind == UnseenKind::PostText(network))
+                .then(|| tr(bardo, Text::UnseenLabel));
             tile.marks = include
                 .map(IntoElement::into_any_element)
                 .into_iter()
@@ -1408,6 +1431,9 @@ impl ProjectsScreen {
             .into_any_element(),
         );
 
+        let unseen = self.run_ahead.update(cx, |panel, cx| {
+            panel.unseen_mark(UnseenKind::PostText(network), cx)
+        });
         let bardo = self.bardo.read(cx);
         let title = h_flex()
             .gap_2()
@@ -1423,6 +1449,7 @@ impl ProjectsScreen {
                 target.metadata.as_ref().is_some_and(|m| m.is_edited()),
                 |row| row.child(kit::chip(Tone::Info, tr(bardo, Text::MetadataEdited), cx)),
             )
+            .children(unseen)
             .into_any_element();
         let footer = target.metadata.as_ref().map(|metadata| {
             self.render_provenance(

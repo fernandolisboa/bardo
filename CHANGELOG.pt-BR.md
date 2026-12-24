@@ -283,6 +283,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   avisos das verificações deles, e a lista avisa quando você nunca abriu
   o corte no editor. Um corte feito dos Destaques também pode ser
   adiantado até o render dele.
+- **Adiantar agora vai até a Publicação, sem postar** (#509): o Bardo
+  escreve os textos dos posts quando o vídeo não tem nenhum e exporta uma
+  pasta para cada rede. Um texto que passa do limite da rede, ou em que os
+  créditos não cabem, deixa só essa rede de fora: as outras são
+  exportadas, e o Bardo para e diz qual. Ele nunca confirma por você um
+  item da revisão de um anúncio, e nunca posta. Cada texto de post fica na
+  lista como **Não visto**, e a etapa Publicação e a revisão do envio
+  dizem quantas coisas você ainda não olhou, com um caminho para a lista.
+  Um corte feito dos Destaques também pode ser adiantado até a Publicação.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

@@ -36,6 +36,7 @@ use crate::publications::whole_millis;
 use crate::readings::reading_failure;
 use crate::scenes::clock;
 use crate::video_models::video_of_payload;
+mod publish;
 mod render;
 
 pub use render::RunCheck;
@@ -167,6 +168,8 @@ pub struct RunEstimate {
     pub cap: Option<Money>,
     /// The first step it would not pay for, and why.
     pub halt: Option<RunHalt>,
+    /// Nothing it has left to do is paid: this computer renders and exports.
+    pub free: bool,
 }
 
 /// What the user started a run ahead with.
@@ -284,7 +287,7 @@ enum Taken {
 fn last_stages_of(video: &VideoProject, stage: Stage, dossier: bool) -> Vec<Stage> {
     last_stages_from(stage, dossier)
         .into_iter()
-        .filter(|last| !video.is_highlight() || *last == Stage::Render)
+        .filter(|last| !video.is_highlight() || matches!(last, Stage::Render | Stage::Publish))
         .collect()
 }
 
@@ -292,6 +295,8 @@ fn last_stages_of(video: &VideoProject, stage: Stage, dossier: bool) -> Vec<Stag
 /// shows *Run ahead…* beside its stages.
 pub fn can_run_ahead(next: &NextStep) -> bool {
     match next {
+        // Everything is exported: posting it is the user's.
+        NextStep::Do(action) if action.step == StepKind::Post => false,
         NextStep::Do(action) => !last_stages_from(action.stage, true).is_empty(),
         NextStep::Working(stage) => LAST_STAGES.contains(stage),
         NextStep::WaitingOnPost { .. } | NextStep::Finished => false,
@@ -308,6 +313,8 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
         JobKind::SceneClips => Some(RunStepKind::AnimateClips),
         JobKind::Render => Some(RunStepKind::Render),
+        JobKind::Metadata => Some(RunStepKind::WritePosts),
+        JobKind::Export => Some(RunStepKind::Export),
         JobKind::DossierResearch => Bardo::dossier_job_wrote(job).map(|(bible, _)| {
             if bible {
                 RunStepKind::StoryBible
@@ -350,6 +357,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         CostPurpose::SceneImage => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft => RunStepKind::AnimateClips,
+        CostPurpose::Metadata => RunStepKind::WritePosts,
         _ => RunStepKind::RecordNarration,
     }
 }
@@ -409,6 +417,11 @@ enum MadeLabel {
         network: Network,
         aspect: AspectRatio,
         warned: Vec<Gate>,
+    },
+    /// A network's post, by its title or how its text starts.
+    Post {
+        network: Network,
+        says: String,
     },
 }
 
@@ -563,8 +576,8 @@ impl Bardo {
         if matches!(
             next,
             Some(NextStep::WaitingOnPost { .. } | NextStep::Finished)
-                | Some(NextStep::Working(Stage::Publish))
-        ) {
+        ) || self.is_posting(video.id)?
+        {
             return Ok(Some(RunRefusal::Posted));
         }
         let narration = self.narrations.narration(video.id)?;
@@ -574,6 +587,11 @@ impl Bardo {
         Ok(None)
     }
 
+    /// Whether a post of the video is on its way.
+    fn is_posting(&self, video: VideoProjectId) -> Result<bool, RepositoryError> {
+        Ok(Posts::of(&self.publications.publications(video)?).sending)
+    }
+
     /// Whether the video shows *Run ahead…*: it has a stage to be run ahead
     /// to, and no run ahead is going.
     pub fn run_ahead_offered(&self, video: VideoProjectId) -> bool {
@@ -581,6 +599,7 @@ impl Bardo {
             .latest_run(video)
             .is_ok_and(|run| run.is_none_or(|run| !run.is_going()))
             && self.next_of(video).is_some_and(|next| can_run_ahead(&next))
+            && self.is_posting(video).is_ok_and(|posting| !posting)
     }
 
     /// The run form of a video.
@@ -596,7 +615,10 @@ impl Bardo {
             && !video.is_highlight()
             && dossier.as_ref().is_none_or(|held| held.confirmed() == 0);
         // A job at a stage may leave the video there or take it on.
-        let stage = next.as_ref().and_then(NextStep::stage);
+        let stage = next
+            .as_ref()
+            .filter(|next| can_run_ahead(next))
+            .and_then(NextStep::stage);
         let last_stages = stage
             .map(|stage| last_stages_of(&video, stage, before_script))
             .unwrap_or_default();
@@ -657,16 +679,35 @@ impl Bardo {
         }
     }
 
-    /// The paid calls of each step a run ahead of the video would take, up
-    /// to its last stage.
+    /// The paid calls of each step a run ahead of the video, now `at` a
+    /// stage, would take up to its last one.
     fn run_calls(
         &self,
         video: &VideoProject,
         choices: &RunAheadChoices,
+        at: Option<Stage>,
+    ) -> Result<Vec<(RunStepKind, Vec<PlannedCall>)>, RunAheadError> {
+        let mut steps = self.calls_to_render(video, choices, at)?;
+        if within(Stage::Publish, choices.last) {
+            let calls = self.post_text_calls(video)?;
+            if !calls.is_empty() {
+                steps.push((RunStepKind::WritePosts, calls));
+            }
+        }
+        Ok(steps)
+    }
+
+    /// Those of the steps before its post texts.
+    fn calls_to_render(
+        &self,
+        video: &VideoProject,
+        choices: &RunAheadChoices,
+        at: Option<Stage>,
     ) -> Result<Vec<(RunStepKind, Vec<PlannedCall>)>, RunAheadError> {
         let mut steps = Vec::new();
-        // What a highlight still pays for is the user's to start.
-        if video.is_highlight() {
+        // What a highlight still pays for is the user's to start, and a
+        // video past its clips goes on without what it lacks.
+        if video.is_highlight() || at.is_some_and(|at| !within(at, Stage::Clips)) {
             return Ok(steps);
         }
         if choices.research || choices.bible {
@@ -780,7 +821,10 @@ impl Bardo {
         let Some(NextStep::Do(next)) = self.next_of(video.id) else {
             return Ok(None);
         };
-        let facts = self.run_facts(None, video, &jobs, (next.stage, next.step))?;
+        let mut facts = self.run_facts(None, video, &jobs, (next.stage, next.step))?;
+        if publish::publishes(next.step, choices.last) {
+            facts.export = self.export_facts(video)?;
+        }
         Ok(match choices.decide(&facts) {
             RunMove::Halt(halt) => Some(halt),
             RunMove::Take(RunStep::RecordNarration) => self.no_narrator(video)?.then(|| {
@@ -835,12 +879,14 @@ impl Bardo {
         let _writing = self.writing_for(video.id);
         let payer = self.payer_of(video.id)?;
         let spent = self.project_spend(video.id)?;
+        let at = self.next_of(video.id).as_ref().and_then(NextStep::stage);
         let (mut halt, steps) = asking_for(payer, || {
             Ok::<_, RunAheadError>((
                 self.halts_at_once(&video, choices)?,
-                self.run_calls(&video, choices)?,
+                self.run_calls(&video, choices, at)?,
             ))
         })?;
+        let free = steps.is_empty() && at.is_some_and(|at| !within(at, Stage::Clips));
         let mut calls = Vec::new();
         let mut estimate = SpendEstimate::default();
         for (step, of_step) in steps {
@@ -872,6 +918,7 @@ impl Bardo {
             estimate,
             cap,
             halt,
+            free,
         })
     }
 
@@ -1194,6 +1241,13 @@ impl Bardo {
             }
             _ => facts,
         };
+        let facts = match next {
+            RunNext::Do { step, .. } if publish::publishes(step, run.choices.last) => RunFacts {
+                export: self.export_facts(&video)?,
+                ..facts
+            },
+            _ => facts,
+        };
         let facts = RunFacts {
             gone,
             busy,
@@ -1211,6 +1265,8 @@ impl Bardo {
             RunMove::Take(taking) => match match &taking {
                 RunStep::Render(_) => self.take_render(run, &video, &jobs, found.take())?,
                 RunStep::ResumeRender(_) => self.take_resumed_render(run, &video, &taking)?,
+                RunStep::WritePosts => self.take_post_texts(run, &video)?,
+                RunStep::Export(files) => self.take_export(run, &video, files)?,
                 _ => self.take(run, &video, &taking, step)?,
             } {
                 Taken::Yes => (None, true),
@@ -1522,8 +1578,11 @@ impl Bardo {
     ) -> Result<Taken, RepositoryError> {
         let kind = step.kind();
         let queued = match step {
-            // Taken by `take_render` and `take_resumed_render`.
-            RunStep::Render(_) | RunStep::ResumeRender(_) => return Ok(Taken::Later),
+            // Each has a call of its own in `advance_now`.
+            RunStep::Render(_)
+            | RunStep::ResumeRender(_)
+            | RunStep::WritePosts
+            | RunStep::Export(_) => return Ok(Taken::Later),
             RunStep::ConfirmEntries(entries) => {
                 return self.confirm_entries(run, entries, step.things());
             }
@@ -1871,6 +1930,21 @@ impl Bardo {
                 },
             });
         }
+        for post in self.posts_as_shown(video)? {
+            let title = post.title().trim();
+            let says = match title {
+                "" => post.description().trim().lines().next().unwrap_or_default(),
+                title => title,
+            };
+            made.push(Made::of(
+                UnseenKind::PostText(post.network),
+                post.generation(),
+                MadeLabel::Post {
+                    network: post.network,
+                    says: says.to_owned(),
+                },
+            ));
+        }
         let Some(plan) = self.scene_plans.scene_plan(video)? else {
             return Ok(made);
         };
@@ -2207,6 +2281,13 @@ impl Bardo {
                 Text::UnseenRender,
                 &[("network", &self.text(Text::NetworkName(network)))],
             ),
+            MadeLabel::Post { network, says } => self.text_with(
+                Text::UnseenPostText,
+                &[
+                    ("network", &self.text(Text::NetworkName(network))),
+                    ("text", &says),
+                ],
+            ),
             MadeLabel::Plan(1) => self.text(Text::UnseenPlanOne).into_owned(),
             MadeLabel::Plan(scenes) => {
                 self.text_with(Text::UnseenPlan, &[("n", &scenes.to_string())])
@@ -2406,6 +2487,7 @@ impl Bardo {
                 self.text_with(Text::RunHaltDraftsLost, &[("n", &drafts.to_string())])
             }
             HaltReason::RenderHeld { by } => self.render_hold_text(*by),
+            HaltReason::ExportHeld { by } => self.export_hold_text(by),
             HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
@@ -2429,6 +2511,9 @@ impl Bardo {
             (HaltReason::JobFailed, Some(RunStepKind::Render)) => {
                 self.text(Text::RunAdviceFailedRender).into_owned()
             }
+            (HaltReason::JobFailed, Some(RunStepKind::Export)) => {
+                self.text(Text::RunAdviceFailedExport).into_owned()
+            }
             (HaltReason::JobFailed, _) => self.text(Text::RunAdviceFailedKnown).into_owned(),
             _ => self.run_halt_advice(halt),
         };
@@ -2451,6 +2536,7 @@ impl Bardo {
                     Text::RunAdviceFailedBefore
                 }
                 Some(RunStepKind::Render) => Text::RunAdviceFailedRender,
+                Some(RunStepKind::Export) => Text::RunAdviceFailedExport,
                 _ => Text::RunAdviceFailed,
             },
             HaltReason::Stopped => Text::RunAdviceStopped,
@@ -2459,6 +2545,7 @@ impl Bardo {
             HaltReason::WorldPictures => Text::RunAdviceWorld,
             HaltReason::DraftsLost { .. } => Text::RunAdviceDraftsLost,
             HaltReason::RenderHeld { by } => Self::render_hold_advice(*by),
+            HaltReason::ExportHeld { by } => Self::export_hold_advice(by),
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,
         })
@@ -2502,3 +2589,7 @@ mod scenes_tests;
 #[cfg(test)]
 #[path = "run_ahead_render_tests.rs"]
 mod render_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_publish_tests.rs"]
+mod publish_tests;

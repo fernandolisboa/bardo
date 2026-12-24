@@ -16,7 +16,7 @@ The networks listed are the channel's accounts, and every network with no accoun
 <a id="export"></a>
 ## Exporting
 
-**Export (n)** runs one job for the chosen networks, with its progress on the stage and in Jobs, so you can keep working. **Cancel** stops it; **Resume** exports the networks left and keeps the finished ones. An export can't start until a render of the project ends, since the render rewrites the files it copies. When the video is much like its channel's last ones, a [variety notice](uploading.md#variety) says what repeats; the export goes on all the same.
+**Export (n)** runs one job for the chosen networks, with its progress on the stage and in Jobs, so you can keep working. **Cancel** stops it; **Resume** exports the networks left and keeps the finished ones. An export can't start until a render of the project ends, since the render rewrites the files it copies. When the video is much like its channel's last ones, a [variety notice](uploading.md#variety) says what repeats; the export goes on all the same. So does what a [run ahead](run-ahead.md#unseen) left unseen, which a line above the networks counts.
 
 <a id="folder"></a>
 ## The folder

@@ -16,8 +16,8 @@ use uuid::Uuid;
 
 use crate::{
     BlockedNetwork, ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId,
-    NetworkAccountId, ProfileId, ProjectId, RenderId, RepositoryError, ResearchDepth, ScenePlanId,
-    Stage, StepKind, VideoProjectId,
+    Network, NetworkAccountId, ProfileId, ProjectId, RenderId, RepositoryError, ResearchDepth,
+    ScenePlanId, Stage, StepKind, VideoProjectId,
 };
 
 uuid_id!(
@@ -32,13 +32,14 @@ pub const RISK_STATEMENT: u32 = 2;
 
 /// The stages a run ahead may be asked to go through, in order. The cut is
 /// built from the scenes by itself, so Edit is not one to stop at.
-pub const LAST_STAGES: [Stage; 6] = [
+pub const LAST_STAGES: [Stage; 7] = [
     Stage::Dossier,
     Stage::Script,
     Stage::Narration,
     Stage::Scenes,
     Stage::Clips,
     Stage::Render,
+    Stage::Publish,
 ];
 
 /// Whether `stage` comes after `other` in a video.
@@ -196,10 +197,14 @@ pub enum RunStepKind {
     MakeFinals,
     /// Render the cut's files, or go on with a render that stopped.
     Render,
+    /// Write every network's post text.
+    WritePosts,
+    /// Export the files with their posts. Nothing is posted.
+    Export,
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 12] = [
+    pub const ALL: [RunStepKind; 14] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -212,6 +217,8 @@ impl RunStepKind {
         RunStepKind::AnimateClips,
         RunStepKind::MakeFinals,
         RunStepKind::Render,
+        RunStepKind::WritePosts,
+        RunStepKind::Export,
     ];
 
     pub fn code(self) -> &'static str {
@@ -228,6 +235,8 @@ impl RunStepKind {
             RunStepKind::AnimateClips => "animate_clips",
             RunStepKind::MakeFinals => "make_finals",
             RunStepKind::Render => "render",
+            RunStepKind::WritePosts => "write_posts",
+            RunStepKind::Export => "export",
         }
     }
 
@@ -250,6 +259,7 @@ impl RunStepKind {
                 Stage::Clips
             }
             RunStepKind::Render => Stage::Render,
+            RunStepKind::WritePosts | RunStepKind::Export => Stage::Publish,
         }
     }
 }
@@ -280,9 +290,34 @@ pub struct RenderFacts {
     pub files: Vec<FileToRender>,
     /// How many others a gate blocks.
     pub blocked: usize,
+    /// How many files show the cut as it is.
+    pub current: usize,
     /// The files of a render of its own that stopped halfway and still fits
     /// the cut: it goes on from the ones it finished.
     pub stopped: Vec<FileToRender>,
+}
+
+/// A network's export to make: its file and its post as they are now. The
+/// same network with either changed since is another thing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileToExport {
+    pub network: Network,
+    /// The fingerprint of the file and the post.
+    pub made_of: String,
+}
+
+/// What a run ahead reads of the video's posts and exports, for the
+/// networks whose file shows the cut as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ExportFacts {
+    /// None of them has a post text: writing them replaces nothing.
+    pub write_texts: bool,
+    /// The networks to export that nothing blocks.
+    pub files: Vec<FileToExport>,
+    /// The ad's review waits for the user's acknowledgements (ADR-0045).
+    pub ad_review: bool,
+    /// What keeps the others from being exported.
+    pub held: Option<ExportHold>,
 }
 
 /// A step with the things it is for.
@@ -304,6 +339,8 @@ pub enum RunStep {
     Render(Vec<FileToRender>),
     /// Goes on with the render of these that stopped, from where it was.
     ResumeRender(Vec<FileToRender>),
+    WritePosts,
+    Export(Vec<FileToExport>),
 }
 
 impl RunStep {
@@ -321,6 +358,8 @@ impl RunStep {
             RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
             RunStep::MakeFinals(_) => RunStepKind::MakeFinals,
             RunStep::Render(_) | RunStep::ResumeRender(_) => RunStepKind::Render,
+            RunStep::WritePosts => RunStepKind::WritePosts,
+            RunStep::Export(_) => RunStepKind::Export,
         }
     }
 
@@ -340,8 +379,13 @@ impl RunStep {
                 .iter()
                 .map(|file| format!("{}:{}", file.account, file.cut))
                 .collect(),
+            RunStep::Export(files) => files
+                .iter()
+                .map(|file| format!("{}:{}", file.network.code(), file.made_of))
+                .collect(),
             RunStep::Research
             | RunStep::StoryBible
+            | RunStep::WritePosts
             | RunStep::WriteScript
             | RunStep::RecordNarration
             | RunStep::PlanScenes
@@ -439,6 +483,7 @@ pub struct RunFacts {
     /// Those whose final can no longer be made.
     pub lost_drafts: Vec<GenerationId>,
     pub render: RenderFacts,
+    pub export: ExportFacts,
     /// The steps it took, the first one first, and how each ended.
     pub taken: Vec<(RunAheadStep, StepOutcome)>,
 }
@@ -461,6 +506,7 @@ impl RunFacts {
             drafts: Vec::new(),
             lost_drafts: Vec::new(),
             render: RenderFacts::default(),
+            export: ExportFacts::default(),
             taken: Vec::new(),
         }
     }
@@ -491,6 +537,59 @@ pub enum RenderHold {
     EndCard,
     /// Composed scenes wait for their clip.
     ToCompose,
+}
+
+/// What keeps a video's networks from being exported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "hold", rename_all = "snake_case")]
+pub enum ExportHold {
+    /// The ad's review asks for the user's acknowledgements (ADR-0045).
+    AdReview,
+    /// These have no post text while others do: writing them again would
+    /// replace those.
+    NoText {
+        #[serde(with = "network_codes")]
+        networks: Vec<Network>,
+    },
+    /// The post texts of these break their network's rules.
+    Texts {
+        #[serde(with = "network_codes")]
+        networks: Vec<Network>,
+    },
+    /// What these must credit fits neither the text nor the file
+    /// (ADR-0056).
+    Credits {
+        #[serde(with = "network_codes")]
+        networks: Vec<Network>,
+    },
+}
+
+impl ExportHold {
+    /// The networks it names.
+    pub fn networks(&self) -> &[Network] {
+        match self {
+            ExportHold::AdReview => &[],
+            ExportHold::NoText { networks }
+            | ExportHold::Texts { networks }
+            | ExportHold::Credits { networks } => networks,
+        }
+    }
+}
+
+/// Networks by their codes; one this Bardo does not know is left aside.
+mod network_codes {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use crate::Network;
+
+    pub fn serialize<S: Serializer>(networks: &[Network], to: S) -> Result<S::Ok, S::Error> {
+        to.collect_seq(networks.iter().map(|network| network.code()))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Network>, D::Error> {
+        let codes = Vec::<String>::deserialize(from)?;
+        Ok(codes.iter().filter_map(|code| code.parse().ok()).collect())
+    }
 }
 
 /// Why a run ahead halted.
@@ -527,6 +626,8 @@ pub enum HaltReason {
     DraftsLost { drafts: usize },
     /// The render cannot start as the video is.
     RenderHeld { by: RenderHold },
+    /// The export cannot start, or leaves a network out.
+    ExportHeld { by: ExportHold },
     /// The step's own stage refused to start it.
     NotStarted,
     /// There is nothing left to run ahead.
@@ -768,10 +869,13 @@ impl RunAheadChoices {
                     RunStep::ResumeRender(render.stopped.clone())
                 } else if !render.files.is_empty() {
                     RunStep::Render(render.files.clone())
+                } else if self.last == Stage::Publish && render.current > 0 {
+                    // What still asks for a render is what a gate left out:
+                    // the files there are go on without it.
+                    return self.publish(facts);
                 } else if facts.taken.iter().any(|(step, outcome)| {
                     step.kind == RunStepKind::Render && *outcome == StepOutcome::Done
                 }) {
-                    // What still asks for a render is what a gate left out.
                     return RunMove::Reached;
                 } else if render.blocked > 0 {
                     return RunMove::Halt(RunHalt::at(
@@ -798,14 +902,41 @@ impl RunAheadChoices {
             | StepKind::ReviewImages(_)
             | StepKind::DrawImages(_)
             | StepKind::AnimateClips(_)
-            | StepKind::BuildCut
-            | StepKind::Export
+            | StepKind::BuildCut => return yours,
+            StepKind::Export
             | StepKind::ExportAgain
             | StepKind::ExportRest
-            | StepKind::ResumeExport
-            | StepKind::Post => return yours,
+            | StepKind::ResumeExport => return self.publish(facts),
+            // Everything is written and exported: posting it is the user's.
+            StepKind::Post => return RunMove::Reached,
         };
         self.take_once(facts, step)
+    }
+
+    /// The post texts when there are none, then the export of every network
+    /// nothing blocks. An export that stopped needs no going on with: what
+    /// it finished is current, and a new one makes the rest.
+    fn publish(&self, facts: &RunFacts) -> RunMove {
+        let export = &facts.export;
+        let held = |by| {
+            RunMove::Halt(RunHalt::at(
+                HaltReason::ExportHeld { by },
+                RunStepKind::Export,
+            ))
+        };
+        if export.write_texts {
+            return self.take_once(facts, RunStep::WritePosts);
+        }
+        if !export.files.is_empty() {
+            if export.ad_review {
+                return held(ExportHold::AdReview);
+            }
+            return self.take_once(facts, RunStep::Export(export.files.clone()));
+        }
+        match &export.held {
+            Some(by) => held(by.clone()),
+            None => RunMove::Reached,
+        }
     }
 
     /// Takes `step`, unless the run ahead took one for some of the same
@@ -841,10 +972,12 @@ pub enum UnseenKind {
     Clip,
     /// A rendered file.
     Render,
+    /// A network's post text, by the generation it came from.
+    PostText(Network),
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 8] = [
+    pub const ALL: [UnseenKind; 13] = [
         UnseenKind::DossierEntry,
         UnseenKind::Script,
         UnseenKind::Narration,
@@ -853,6 +986,11 @@ impl UnseenKind {
         UnseenKind::Picture,
         UnseenKind::Clip,
         UnseenKind::Render,
+        UnseenKind::PostText(Network::YouTube),
+        UnseenKind::PostText(Network::TikTok),
+        UnseenKind::PostText(Network::InstagramReels),
+        UnseenKind::PostText(Network::X),
+        UnseenKind::PostText(Network::Kick),
     ];
 
     pub fn code(self) -> &'static str {
@@ -865,6 +1003,13 @@ impl UnseenKind {
             UnseenKind::Picture => "picture",
             UnseenKind::Clip => "clip",
             UnseenKind::Render => "render",
+            // One generation writes them all, so the network is part of
+            // what tells them apart.
+            UnseenKind::PostText(Network::YouTube) => "post_text_youtube",
+            UnseenKind::PostText(Network::TikTok) => "post_text_tiktok",
+            UnseenKind::PostText(Network::InstagramReels) => "post_text_instagram_reels",
+            UnseenKind::PostText(Network::X) => "post_text_x",
+            UnseenKind::PostText(Network::Kick) => "post_text_kick",
         }
     }
 
@@ -881,6 +1026,7 @@ impl UnseenKind {
             UnseenKind::Plan | UnseenKind::Portrait | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
             UnseenKind::Render => Stage::Render,
+            UnseenKind::PostText(_) => Stage::Publish,
         }
     }
 }
@@ -918,7 +1064,8 @@ impl UnseenThing {
         }
     }
 
-    /// What a generation made: a plan, a portrait, a picture or a clip.
+    /// What a generation made: a plan, a portrait, a picture, a clip or a
+    /// post text.
     pub fn made(kind: UnseenKind, id: GenerationId) -> Self {
         Self {
             kind,

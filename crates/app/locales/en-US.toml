@@ -5821,7 +5821,7 @@ body = "Confirms every waiting entry at once, but facts and myths that hold a nu
 
 [tour.dossier.run-ahead]
 title = "Run ahead"
-body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the render. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the export. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -8766,6 +8766,7 @@ intro = "Bardo takes the next steps of this video by itself and stops where it w
 tag = "Run ahead"
 last = "Last stage"
 last_hint = "Bardo goes through this stage and stops before the next one."
+last_publish_hint = "Bardo writes the post texts and exports a folder for each network. Nothing is posted: that is up to you."
 before = "Before the script"
 research = "Research the topic first"
 research_hint = "What it finds is confirmed without you reading it, those with numbers included."
@@ -8848,6 +8849,10 @@ render_blocked = "no network's file can be rendered"
 render_product = "the product in some scenes waits for your check"
 render_end_card = "the end card is not composed in its current design"
 render_compose = "composed scenes wait for their clip"
+export_ad_review = "the ad's review waits for your acknowledgements"
+export_no_text = "there is no post text for {networks}"
+export_texts = "the post text for {networks} breaks a rule of the network"
+export_credits = "the credits do not fit in the post for {networks}"
 
 [run_ahead.advice]
 world = "Draw the images yourself this once, or draw that picture in World, then continue. The World keeps it, and Bardo never saves there by itself."
@@ -8873,7 +8878,12 @@ render_blocked = "Change the cut or the network's settings on the Render stage, 
 render_product = "Check it on Scenes, or use the real image there, then continue."
 render_end_card = "Compose it on Scenes, for free, then continue."
 render_compose = "Compose them on Scenes, for free, then continue."
+export_ad_review = "Review it on the Publish stage and export from there. Bardo never acknowledges an item for you."
+export_no_text = "The other networks have theirs, and generating writes them all again. Do it on the Publish stage if you want to, then continue."
+export_texts = "Fix the text on the Publish stage, then continue. The other networks are exported."
+export_credits = "Shorten the text on the Publish stage, or render that network again, then continue. The other networks are exported."
 failed_render = "Continuing renders the files that are left, for free."
+failed_export = "Continuing exports the networks that are left, for free."
 
 [run_ahead.risk]
 steps = "Bardo takes the steps up to {stage} without showing them to you, and pays for work nobody looked at first."
@@ -8907,6 +8917,10 @@ made = "{date}"
 made_cost = "{date}, cost {amount}"
 flags = "The script went on with flagged statements: {n}."
 render = "File for {network}"
+post_text = "Post text for {network}: {text}"
+before_posting_one = "Bardo made 1 thing for this video that you have not looked at."
+before_posting = "Bardo made {n} things for this video that you have not looked at."
+see_list = "See the list"
 cut_unopened = "The cut was rendered without you ever opening it in the editor."
 drafts = "These files show drafts of the clips, at their lower quality."
 
@@ -8923,6 +8937,8 @@ accept_clips = "accepting the new clips"
 animate_clips = "animating the clips"
 make_finals = "making the final clips"
 render = "rendering the files"
+write_posts = "writing the post texts"
+export = "exporting the files"
 
 [run_ahead.failed]
 research = "the research failed"
@@ -8937,6 +8953,8 @@ accept_clips = "accepting the new clips failed"
 animate_clips = "some clips could not be made"
 make_finals = "some final clips could not be made"
 render = "the render failed"
+write_posts = "writing the post texts failed"
+export = "the export failed"
 
 [highlight.batch]
 one = "Make {count} highlight…"
