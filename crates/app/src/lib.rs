@@ -243,7 +243,8 @@ pub use connections::{
 };
 pub use content_review::{
     DossierReview, EntryFindingView, EntryReviewView, FindingView, Hearing, NarrationCheck,
-    PictureReview, PictureReviews, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews,
+    PictureReview, PictureReviews, PostTextsBatch, PostTextsReview, ReviewSwitchView, ReviewView,
+    ScriptReview, ScriptReviews,
 };
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
@@ -1559,6 +1560,11 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let video_choices = video_models::ModelsOfVideos {
+            choice: claude_route.choice.clone(),
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+        };
         let review_handler = content_review::ReviewHandler {
             owner: profile.id,
             reviews: Arc::clone(&reviews),
@@ -1571,6 +1577,8 @@ impl Bardo {
             narrations: Arc::clone(&narrations),
             media: Arc::clone(&providers.media),
             transcribers: providers.transcribers.clone(),
+            exports: Arc::clone(&exports),
+            models: video_choices.clone(),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1808,11 +1816,6 @@ impl Bardo {
             costs: cost_book.clone(),
             in_use: staged_in_use,
             world: world_book.clone(),
-        };
-        let video_choices = video_models::ModelsOfVideos {
-            choice: claude_route.choice.clone(),
-            themes: Arc::clone(&themes),
-            channels: Arc::clone(&channels),
         };
         let pictures = pictures::PictureChoice {
             images: Arc::clone(&providers.images),

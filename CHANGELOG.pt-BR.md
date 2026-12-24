@@ -480,6 +480,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   desligada até você ligar.
 - A política de privacidade diz o que a revisão da narração envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#795).
+- **Os textos do post podem ser lidos antes de publicar** (#796): **Pedir
+  revisão da IA**, na etapa Publicar, faz o modelo da sua revisão por IA ler
+  o título, a descrição e as tags de cada rede, a miniatura e os capítulos
+  ao lado do que é dito no vídeo. Ele deixa notas sobre promessas que o
+  vídeo não cumpre, título e miniatura que dizem a mesma coisa, primeira
+  linha desperdiçada, tags de outro assunto, capítulos com o nome errado,
+  tom que não combina com a rede, erros de escrita e texto de miniatura
+  difícil de ler pequeno. **Editar** leva ao campo. Só fica desatualizado o
+  que você muda, e nenhuma exportação ou envio espera pelas notas.
+- **Uma revisão para um lote inteiro de cortes** (#796): **Agendar…** revisa
+  os textos de todos os vídeos em uma tarefa, com um preço só, e o preço de
+  um novo conjunto de textos pode incluir a revisão dele, no canal ou no
+  vídeo que a ligar.
+- A política de privacidade diz o que a revisão dos textos do post envia,
+  então o Bardo pede que você a aceite de novo antes de usar o YouTube
+  (#796).
 
 - **As entradas que uma pesquisa escreveu podem ser revisadas com as notas
   dela** (#794): na aba Entradas de um dossiê, **Pedir revisão da IA** faz

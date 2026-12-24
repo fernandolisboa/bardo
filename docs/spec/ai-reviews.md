@@ -1,6 +1,6 @@
 # AI reviews
 
-What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #794 the dossier and #795 the narration. #792, #793 and #796 add the clips, the scene plan and the post texts.
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #794 the dossier, #795 the narration and #796 the post texts. #792 and #793 add the clips and the scene plan.
 
 On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
 
@@ -31,7 +31,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The narration's keeps each part it hears in the heard file instead.
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The narration's keeps each part it hears in the heard file instead. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
 
 ## What is kept
 
@@ -154,9 +154,53 @@ What is heard in the narration is compared with the text it read, word by word, 
 
 **Cost.** By the providers' pages of 2026-12-24, ten minutes of narration, with the providers' rates by the hour: ElevenLabs Scribe v3 US$ 0.20, about US$ 0.03; Gemini Transcribe about US$ 0.19, about US$ 0.03.
 
+## The post texts
+
+It reads, in one request, each network's title, description and tags, the thumbnail's text with its picture, and the chapters, beside what is said in the video as numbered sentences. The kinds: broken promise, same thing, wasted line, off topic, wrong chapter, network tone, language slip, hard to read.
+
+**What it leaves to others.** Length and count (local rules), an ad's claims (the claims check, #282), policy and law. The credits, the footer and the disclosure are Bardo's and are not sent. The texts of an ad manager's campaign are not read.
+
+**What is said** is the narration's text, else the script's. For a highlight it is its own words, as captioned, with the narrated parts written for it.
+
+**Only what exists is read.** A network with no text is not mentioned. The thumbnail and the chapters are read for a long video with a YouTube account; the chapters while *Add chapters to the description* is ticked, are not empty and are not older than the narration.
+
+**One answer, a review for each part.** A part (`PostPart`) is a network, the thumbnail, the chapters, or all the texts together; the last is always kept, so that an answer with no finding still counts as a review. They are saved together. Each part's subject is its own texts and a fingerprint of what is said:
+
+| Edited | Out of date |
+| --- | --- |
+| One network's texts | That network's notes, and those on all the texts |
+| YouTube's title | The same, and the thumbnail's, which is read against that title |
+| The thumbnail | The thumbnail's, and those on all the texts |
+| The chapters | The chapters', and those on all the texts |
+| What is said | All |
+
+A new review reads all the texts again: one request costs little, and the notes that compare texts need the others.
+
+**Where.** *Post texts check* under each network's fields, with the button; the thumbnail's notes in its card and the chapters' under them. *Edit* puts the cursor in the field. There is no *Write again with these notes*: these texts are short, and *Write again* replaces every network's. Notes on all the texts together stand under a heading of their own, with their own chip, since an edit to any one network puts them out of date. The export notice names each part with its open notes, each once; the upload review counts all that goes to its network. Neither waits, and there is nothing to tick.
+
+**By itself** it follows the writing of the metadata alone. Writing the thumbnail or the chapters does not start it, or the same texts would be paid for three times.
+
+**A run ahead** halts before Publish and writes no post texts, so it has none of these findings to list.
+
+**A batch of highlights** (#712) is one job with one estimate and one request a video, each priced and paid by that video's checker. Videos reviewed as they read now are left out. Each answer is kept before the next request, and a run again pays for the rest, less any checked on its own meanwhile. The whole is held against the budgets, and each video against its own cap. A video's own review and the batch do not run at once: the same texts would be paid for twice.
+
+**No picture on the Google AI plan.** It takes none. When it checks, and the request would not move to a saved Gemini key, the thumbnail's text goes alone, the model is told not to judge how it reads small, and the screen says so. The review does not stop for it.
+
+**Cost.** Guessed at 2,000 tokens in and 1,100 out, and up to 1,600 more in for the picture, until past reviews say better. By the providers' pages of 2026-12-24:
+
+| Model | One video | With a thumbnail, at most |
+| --- | ---: | ---: |
+| Gemini Helium | US$ 0.01 | US$ 0.01 |
+| GPT-6.2 Sol | US$ 0.02 | US$ 0.02 |
+| Gemini 4 Neon | US$ 0.02 | US$ 0.03 |
+| Claude Opus 5.6 | US$ 0.03 | US$ 0.04 |
+| GPT-6.3 Astra | US$ 0.06 | US$ 0.07 |
+
+A 1280 × 720 picture is 1,196 tokens to Claude, about 1,100 to OpenAI's models and 1,548 at most to Gemini.
+
 ## Where the notes stand
 
-One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the narration's (`narration_check.rs`) and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
+One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the narration's too (`narration_check.rs`). The post texts have one for each part, beside its fields (`post_review.rs`), drawn by the same pieces. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
 
 The dossier's stand under each entry, in its row, where the decision is taken; a card over the list says what was read, what it costs and when it cannot be done, and a filter lists the entries with notes. On screen they are *AI notes*, for the *research notes* stand in the same card.
 
@@ -175,4 +219,4 @@ A stage with a second check (the scene plan's on Scenes, the clips' on Clips) ge
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q794.01` to `Q794.08` and `Q795.01` to `Q795.08` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.

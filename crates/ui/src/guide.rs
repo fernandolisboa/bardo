@@ -378,6 +378,7 @@ pub mod refs {
     pub const AI_REVIEWS_PICTURES: GuideRef = at("ai-reviews", "pictures");
     pub const AI_REVIEWS_DOSSIER: GuideRef = at("ai-reviews", "dossier");
     pub const AI_REVIEWS_NARRATION: GuideRef = at("ai-reviews", "narration");
+    pub const AI_REVIEWS_POST_TEXTS: GuideRef = at("ai-reviews", "post-texts");
     pub const AI_REVIEWS_BY_ITSELF: GuideRef = at("ai-reviews", "by-itself");
     pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
     pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
@@ -419,7 +420,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 233] = [
+    pub const ALL: [GuideRef; 234] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -627,6 +628,7 @@ pub mod refs {
         AI_REVIEWS_PICTURES,
         AI_REVIEWS_DOSSIER,
         AI_REVIEWS_NARRATION,
+        AI_REVIEWS_POST_TEXTS,
         AI_REVIEWS_BY_ITSELF,
         RESEARCH_PROVIDER,
         TRANSCRIPTION_PROVIDER,

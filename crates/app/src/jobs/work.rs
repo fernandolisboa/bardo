@@ -293,7 +293,8 @@ impl Bardo {
     /// work on the same thing, itself included until the run that was
     /// cancelled has returned.
     pub(crate) fn retry_beside_its_work(&self, job: &Job) -> bool {
-        Work::of(job).is_some_and(|work| self.work_busy(&work))
+        self.review_beside_another(job)
+            .unwrap_or_else(|| Work::of(job).is_some_and(|work| self.work_busy(&work)))
     }
 }
 
