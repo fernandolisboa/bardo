@@ -3,10 +3,12 @@
 //! Every switch is one edit, undone like any other. The rules live in
 //! `bardo_domain::touches`; what each one is made with, in `bardo_app`.
 
-use bardo_app::bardo_domain::{ContentLanguage, OpeningLine, TouchChoice, Touches, WordList};
-use bardo_app::{Bardo, Editor, EditorError, EditorView, Text};
+use bardo_app::bardo_domain::{
+    ContentLanguage, OpeningLine, Timeline, TouchChoice, Touches, WordList,
+};
+use bardo_app::{Bardo, EditAction, Editor, EditorError, EditorView, Text};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, Div, Entity, FontWeight, PathPromptOptions, SharedString,
@@ -14,7 +16,7 @@ use gpui_kit::{
 };
 
 use super::tokens::*;
-use super::{Click, EditorScreen, bin_width, color, label, tool_button};
+use super::{Click, EditorScreen, bin_width, color, icon, label, short_duration, tool_button};
 use crate::shell::tr;
 use crate::touches::WordField;
 
@@ -370,6 +372,31 @@ impl EditorScreen {
             )
             .child(strongest);
 
+        let framing = section(tr(bardo, Text::TouchesFrame))
+            .child(
+                block()
+                    .child(row(
+                        "touches-two-windows",
+                        Text::TouchesTwoWindows,
+                        choice.two_windows,
+                        |choice, on| choice.two_windows = on,
+                    ))
+                    .child(hint(Text::TouchesTwoWindowsHint)),
+            )
+            .child(
+                block()
+                    .child(row(
+                        "touches-closer",
+                        Text::TouchesCloser,
+                        choice.closer,
+                        |choice, on| choice.closer = on,
+                    ))
+                    .child(hint(Text::TouchesCloserHint))
+                    .when(choice.closer, |block| {
+                        block.child(self.closer_lines(timeline, cx))
+                    }),
+            );
+
         column
             .child(
                 v_flex()
@@ -377,9 +404,96 @@ impl EditorScreen {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(v_flex().p_3().gap_4().child(text).child(rhythm)),
+                    .child(
+                        v_flex()
+                            .p_3()
+                            .gap_4()
+                            .child(text)
+                            .child(rhythm)
+                            .child(framing),
+                    ),
             )
             .into_any_element()
+    }
+
+    /// The lines the window comes closer in (#717): going to each, leaving
+    /// it out, and taking in the one at the playhead.
+    fn closer_lines(&self, timeline: &Timeline, cx: &Context<Self>) -> Div {
+        let bardo = self.bardo.read(cx);
+        let mono = cx.theme().mono_font_family.clone();
+        let block = v_flex().gap_1().pt_1();
+        if !timeline.says_anything() {
+            return block.child(hint(tr(bardo, Text::TouchesCloserNobody)));
+        }
+        let lines = timeline.closer_lines();
+        let here = (self.editor.as_ref())
+            .and_then(|editor| timeline.line_at(editor.playhead()))
+            .filter(|line| !lines.contains(line));
+        // What was left out of the cut is not said in it.
+        let played: Vec<_> = lines
+            .into_iter()
+            .filter_map(|line| Some((line, timeline.line_plays_at(line)?)))
+            .collect();
+        let none = played.is_empty();
+        let rows = played.into_iter().enumerate().map(|(ix, (line, at))| {
+            h_flex()
+                .gap_1()
+                .items_start()
+                .child(
+                    h_flex()
+                        .id(("closer-line", ix))
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .px_1()
+                        .py_0p5()
+                        .items_start()
+                        .rounded(px(4.))
+                        .cursor_pointer()
+                        .hover(|style| style.bg(color(RAISED_HOVER)))
+                        .child(label(short_duration(at), TEXT_3).font_family(mono.clone()))
+                        .child(
+                            label(timeline.line_text(line), TEXT_2)
+                                .whitespace_normal()
+                                .min_w_0()
+                                .flex_1()
+                                .line_clamp(2),
+                        )
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.seek(at, cx)),
+                        ),
+                )
+                .child(
+                    tool_button(("closer-remove", ix), true, false)
+                        .h(px(24.))
+                        .min_w(px(24.))
+                        .px_1()
+                        .aria_label(tr(bardo, Text::TouchesCloserRemove))
+                        .child(icon(IconName::Close, TEXT_2).size_3())
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            let closer = false;
+                            this.edit(EditAction::SetCloser { line, closer }, cx);
+                        })),
+                )
+        });
+        block
+            .children(rows)
+            .when(none, |block| {
+                block.child(hint(tr(bardo, Text::TouchesCloserEmpty)))
+            })
+            .child(
+                h_flex().child(
+                    tool_button("closer-add", here.is_some(), false)
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::TouchesCloserAdd))
+                        .when_some(here, |button, line| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(EditAction::SetCloser { line, closer: true }, cx);
+                            }))
+                        }),
+                ),
+            )
     }
 
     /// A list of words, to be changed: of fillers in `language`, or of the

@@ -2512,6 +2512,7 @@ fn talk_highlights(
                 title: title.into(),
                 opening: opening.into(),
                 strongest: Some(lines(best, best)?),
+                strong: vec![lines(first, first)?],
                 reason: why.into(),
                 kind,
             },

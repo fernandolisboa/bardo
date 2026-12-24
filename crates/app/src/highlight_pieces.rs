@@ -44,6 +44,8 @@ pub struct PieceOrder {
     pub words: Vec<ReadWord>,
     /// Where the highlight's strongest sentence is said, in its time.
     pub strongest: Option<SourceRange>,
+    /// The same of the others that carry it.
+    pub strong: Vec<SourceRange>,
     /// Where laughter and the like were heard in it, in its time.
     pub sounds: Vec<SourceRange>,
 }
@@ -153,6 +155,10 @@ impl PieceCutter {
                     .strongest
                     .filter(held)
                     .map(|said| in_piece(said, cut.start, cut.length)),
+                strong: (order.strong.iter())
+                    .filter(|said| held(said))
+                    .map(|said| in_piece(*said, cut.start, cut.length))
+                    .collect(),
                 sounds: order
                     .sounds
                     .iter()
@@ -286,6 +292,7 @@ impl Bardo {
             stretch: highlight.stretch,
             words: text.words,
             strongest: highlight.strongest(),
+            strong: highlight.strong(),
             sounds: sound_ranges(&text.sounds),
         })
     }

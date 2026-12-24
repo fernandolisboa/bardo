@@ -8,17 +8,19 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    AspectRatio, CROP_STEPS, CropPosition, Framing, PictureSize, ShotWindow, crop_window,
+    AspectRatio, CROP_STEPS, CropPosition, Framing, PictureSize, ShotWindow, TwoWindows,
+    crop_window,
 };
 use bardo_app::{
     Bardo, ClipMedia, Control, EditAction, Editor, PREVIEW_LANDSCAPE, ShotInHand, Side, Text,
-    TourAnchor,
+    TourAnchor, TwoInHand, WindowInHand,
 };
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Bounds, ClickEvent, Hsla, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ObjectFit, Pixels, RenderImage, SharedString, canvas, div, img, px, relative,
+    MouseUpEvent, ObjectFit, Pixels, Point, RenderImage, SharedString, canvas, div, img, px,
+    relative,
 };
 
 use super::tokens::*;
@@ -43,25 +45,63 @@ const NUMBER: f32 = 16.;
 /// window over it.
 const SOURCE: PictureSize = PictureSize::new(PREVIEW_LANDSCAPE.0, PREVIEW_LANDSCAPE.1);
 
+/// Whether it is the upper one of two windows.
+pub(super) type Upper = bool;
+
 /// A crop window being dragged across its picture in the preview.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct CropDrag {
     /// The clip, by index on the video track.
     index: usize,
     /// When the highlight's shot it is dragged in starts (#710).
-    shot: Option<Duration>,
+    pub(super) shot: Option<Duration>,
     /// The face it was taken by, which gets the window if it is let go
     /// where it was pressed.
     face: Option<usize>,
     /// Whether the pointer went far enough to be a drag.
     moved: bool,
+    /// Which of two windows it is, and as it was (#717).
+    pub(super) pane: Option<(Upper, TwoWindows, WindowInHand)>,
     from: (f32, f32),
     start: CropPosition,
     /// Where the window is now.
-    position: CropPosition,
+    pub(super) position: CropPosition,
 }
 
 impl CropDrag {
+    /// A window of `shot` that is at `position`, not dragged yet.
+    pub(super) fn of(shot: &ShotInHand, position: CropPosition) -> CropDrag {
+        CropDrag {
+            index: shot.clip,
+            shot: Some(shot.starts),
+            face: None,
+            moved: false,
+            pane: None,
+            from: (0., 0.),
+            start: position,
+            position,
+        }
+    }
+
+    pub(super) fn taken_at(self, at: Point<Pixels>) -> CropDrag {
+        CropDrag {
+            from: (at.x.into(), at.y.into()),
+            ..self
+        }
+    }
+
+    /// Goes along with the pointer, now `at`, over a picture of `size`;
+    /// `false` when it is not one of two windows.
+    pub(super) fn drag_pane(&mut self, at: Point<Pixels>, size: (f32, f32)) -> bool {
+        let Some((_, _, window)) = self.pane else {
+            return false;
+        };
+        let (x, y): (f32, f32) = (at.x.into(), at.y.into());
+        self.moved = true;
+        self.position = window.dragged((x - self.from.0) / size.0, (y - self.from.1) / size.1);
+        true
+    }
+
     /// Whether it moves the window, or may still be a click on a face.
     fn is_under_way(&self) -> bool {
         self.moved || self.face.is_none()
@@ -72,7 +112,7 @@ impl CropDrag {
 pub(super) struct FramedWindow {
     index: usize,
     /// The whole picture; none while it is read.
-    behind: Option<ImageSource>,
+    pub(super) behind: Option<ImageSource>,
     /// Its size.
     source: PictureSize,
     position: CropPosition,
@@ -82,6 +122,12 @@ pub(super) struct FramedWindow {
 }
 
 impl FramedWindow {
+    /// The shot it is of, where that shows in two windows (#717).
+    pub(super) fn in_two(&self) -> Option<(ShotInHand, TwoInHand)> {
+        let shot = self.shot.as_ref()?;
+        Some((shot.clone(), shot.two.clone()?))
+    }
+
     /// The shape of the whole picture.
     pub(super) fn ratio(&self) -> f32 {
         self.source.width as f32 / self.source.height.max(1) as f32
@@ -220,6 +266,7 @@ impl EditorScreen {
                                 shot,
                                 face: None,
                                 moved: false,
+                                pane: None,
                                 from: (event.position.x.into(), event.position.y.into()),
                                 start,
                                 position: start,
@@ -351,6 +398,7 @@ impl EditorScreen {
                                         shot: Some(starts),
                                         face: Some(n),
                                         moved: false,
+                                        pane: None,
                                         from: (event.position.x.into(), event.position.y.into()),
                                         start: position,
                                         position,
@@ -385,6 +433,11 @@ impl EditorScreen {
             self.edit(EditAction::SetShotWindow { shot, window }, cx);
         } else if drag.position != drag.start {
             let action = match drag.shot {
+                Some(shot) if let Some((upper, two, window)) = drag.pane => {
+                    let two = two.with_pane(upper, window.at(drag.position));
+                    let window = Some(ShotWindow::Two(two));
+                    EditAction::SetShotWindow { shot, window }
+                }
                 Some(shot) => EditAction::SetShotWindow {
                     shot,
                     window: Some(ShotWindow::At(drag.position)),
@@ -560,7 +613,9 @@ impl EditorScreen {
                         )),
                 )
             });
-        let picks = [(tr(bardo, Text::EditorFramingAuto), None)]
+        let one = self.one_window(shot);
+        let follows = matches!(shot.pick, None | Some(ShotWindow::Speaker));
+        let picks = [(tr(bardo, Text::EditorFramingAuto), one)]
             .into_iter()
             .chain((0..shot.faces.len()).map(|n| (person(bardo, n), Some(ShotWindow::Face(n)))))
             .chain([(
@@ -577,13 +632,26 @@ impl EditorScreen {
             )
             .enumerate()
             .map(|(n, (name, window))| {
-                let active = window == shot.pick;
+                let active = window == shot.pick || (n == 0 && follows);
                 chip(("shot-window", n), true, active, name).when(!active, |button| {
                     button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.edit(set(window), cx);
                     }))
                 })
             });
+        // Whatever its layout, whom the window holds is Bardo's to say.
+        let head = v_flex()
+            .gap_1p5()
+            .pt_1p5()
+            .border_t_1()
+            .border_color(color(HAIRLINE))
+            .child(nav)
+            .child(self.render_layouts(shot, cx));
+        if let Some(two) = &shot.two {
+            return head
+                .child(self.render_two_controls(shot, two, cx))
+                .into_any_element();
+        }
         let at = shot.position;
         let moved = |by: i32| set(Some(ShotWindow::At(at.nudged(by))));
         let position = self.stepper(
@@ -598,18 +666,12 @@ impl EditorScreen {
             Text::EditorFramingNotLooked
         } else if shot.faces.is_empty() {
             Text::EditorFramingNobody
-        } else if shot.speaking.is_none() && shot.pick.is_none() {
+        } else if shot.speaking.is_none() && follows {
             Text::EditorFramingNobodySpeaks
         } else {
             Text::EditorFramingShotHint
         };
-        v_flex()
-            .gap_1p5()
-            .pt_1p5()
-            .border_t_1()
-            .border_color(color(HAIRLINE))
-            .child(nav)
-            .child(h_flex().flex_wrap().gap_1().children(picks))
+        head.child(h_flex().flex_wrap().gap_1().children(picks))
             .child(position)
             .child(hint(tr(bardo, says)))
             .into_any_element()
@@ -617,7 +679,7 @@ impl EditorScreen {
 }
 
 /// The name of a shot's face: its number from the left.
-fn person(bardo: &Bardo, n: usize) -> SharedString {
+pub(super) fn person(bardo: &Bardo, n: usize) -> SharedString {
     bardo
         .text_with(Text::EditorFramingPerson, &[("n", &(n + 1).to_string())])
         .into()
@@ -625,7 +687,7 @@ fn person(bardo: &Bardo, n: usize) -> SharedString {
 
 /// `shape` with a line that shows over any picture in any theme: a dark one
 /// runs inside it, for where the picture is as bright.
-fn outlined(shape: gpui_kit::Div, line: Hsla) -> gpui_kit::Div {
+pub(super) fn outlined(shape: gpui_kit::Div, line: Hsla) -> gpui_kit::Div {
     shape.border_1().border_color(line).child(
         div()
             .absolute()
@@ -636,7 +698,7 @@ fn outlined(shape: gpui_kit::Div, line: Hsla) -> gpui_kit::Div {
 }
 
 /// One of a row of choices.
-fn chip(
+pub(super) fn chip(
     id: impl Into<gpui_kit::ElementId>,
     enabled: bool,
     active: bool,
@@ -649,7 +711,7 @@ fn chip(
         .child(name)
 }
 
-fn hint(text: SharedString) -> gpui_kit::Div {
+pub(super) fn hint(text: SharedString) -> gpui_kit::Div {
     div()
         .text_size(px(11.))
         .text_color(color(TEXT_3))

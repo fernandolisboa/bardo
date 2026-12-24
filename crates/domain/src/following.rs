@@ -14,6 +14,9 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use crate::camera::{Edges, agreed};
+use crate::layouts::TwoWindows;
+
 use crate::{
     CropPosition, FrameShape, HighlightPieceId, PictureSize, ReadWord, Region, RgbFrame,
     SourceRange, VisionError, crop_window,
@@ -25,6 +28,10 @@ pub const FOLLOWING_FPS: u32 = 12;
 
 /// The longest side of those pictures, in pixels.
 pub const FOLLOWING_SIDE: u32 = 1_280;
+
+/// How often the sides of a camera are looked for in a shot (#717): they
+/// stay, and what is around them has moved by then.
+const EDGES_EVERY: Duration = Duration::from_millis(500);
 
 /// How often a face's place is kept.
 const POINT_EVERY: Duration = Duration::from_millis(250);
@@ -137,6 +144,24 @@ impl FollowedFace {
         })
     }
 
+    /// Where it usually is, and how large.
+    pub(crate) fn usual(&self) -> Option<Region> {
+        let of = |value: fn(&Region) -> f32| {
+            median(
+                self.points
+                    .iter()
+                    .map(|point| value(&point.region))
+                    .collect(),
+            )
+        };
+        (!self.points.is_empty()).then(|| Region {
+            x: of(|region| region.x),
+            y: of(|region| region.y),
+            width: of(|region| region.width),
+            height: of(|region| region.height),
+        })
+    }
+
     /// Its middle place across: what the faces of a shot are ordered by.
     fn middle(&self) -> f32 {
         median(self.points.iter().map(|point| point.region.x).collect())
@@ -152,6 +177,9 @@ pub struct FollowedShot {
     pub faces: Vec<FollowedFace>,
     /// Which of them speaks, where a mouth is seen moving with the words.
     pub speaking: Option<usize>,
+    /// The camera that lies over the picture, of a stream or a lesson
+    /// (#717), where one was found.
+    pub camera: Option<Region>,
 }
 
 impl FollowedShot {
@@ -180,6 +208,10 @@ pub enum ShotWindow {
     Face(usize),
     /// A window that stands still here.
     At(CropPosition),
+    /// One window on who speaks, where Bardo would show two (#717).
+    Speaker,
+    /// Two windows, one above the other (#717).
+    Two(TwoWindows),
 }
 
 impl ShotWindow {
@@ -229,6 +261,7 @@ impl PieceFaces {
                 },
                 faces: Vec::new(),
                 speaking: None,
+                camera: None,
             }],
         }
     }
@@ -273,7 +306,9 @@ impl PieceFaces {
         let held = match pick {
             Some(ShotWindow::At(position)) => return still(position),
             Some(ShotWindow::Face(face)) if face < shot.faces.len() => Some(face),
-            Some(ShotWindow::Face(_)) | None => shot.led_by(),
+            Some(ShotWindow::Face(_) | ShotWindow::Speaker | ShotWindow::Two(_)) | None => {
+                shot.led_by()
+            }
         };
         match held.and_then(|face| shot.faces.get(face)) {
             Some(face) if !face.points.is_empty() => {
@@ -293,50 +328,59 @@ impl PieceFaces {
         target: impl Into<FrameShape>,
     ) -> Vec<WindowPoint> {
         let target = target.into();
-        let mut path: Vec<WindowPoint> = Vec::new();
-        for number in self.shots_in(start, end) {
-            let from = self.shots[number].range.start.max(start);
-            let to = self.shots[number].range.end.min(end);
-            let whole = self.window_in(
-                number,
-                picks.get(&self.shots[number].range.start).copied(),
-                target,
-            );
-            let (Some(first), Some(last)) = (position_on(&whole, from), position_on(&whole, to))
-            else {
-                continue;
-            };
-            // Where the window of the shot before is told to stay put until
-            // this one starts, so that it jumps instead of gliding over.
-            if let Some(before) = path.last().copied()
-                && before.at < from
-            {
-                path.push(WindowPoint { at: from, ..before });
-            }
-            path.push(WindowPoint {
-                at: from,
-                position: first,
-            });
-            path.extend(
-                whole
-                    .iter()
-                    .copied()
-                    .filter(|point| point.at > from && point.at < to),
-            );
-            if last != path.last().map_or(first, |point| point.position) {
-                path.push(WindowPoint {
-                    at: to,
-                    position: last,
-                });
-            }
-        }
-        if let Some(first) = path.first().copied()
-            && path.iter().all(|point| point.position == first.position)
-        {
-            path.truncate(1);
-        }
-        path
+        spliced(self.shots_in(start, end).map(|number| {
+            let range = self.shots[number].range;
+            let pick = picks.get(&range.start).copied();
+            (
+                range.start.max(start),
+                range.end.min(end),
+                self.window_in(number, pick, target),
+            )
+        }))
     }
+}
+
+/// One way out of the ways of windows of one size over stretches that
+/// follow each other, each with where it starts and ends: one point if it
+/// stands still all along.
+pub(crate) fn spliced(
+    stretches: impl Iterator<Item = (Duration, Duration, Vec<WindowPoint>)>,
+) -> Vec<WindowPoint> {
+    let mut path: Vec<WindowPoint> = Vec::new();
+    for (from, to, whole) in stretches {
+        let (Some(first), Some(last)) = (position_on(&whole, from), position_on(&whole, to)) else {
+            continue;
+        };
+        // Where the window of the shot before is told to stay put until
+        // this one starts, so that it jumps instead of gliding over.
+        if let Some(before) = path.last().copied()
+            && before.at < from
+        {
+            path.push(WindowPoint { at: from, ..before });
+        }
+        path.push(WindowPoint {
+            at: from,
+            position: first,
+        });
+        path.extend(
+            whole
+                .iter()
+                .copied()
+                .filter(|point| point.at > from && point.at < to),
+        );
+        if last != path.last().map_or(first, |point| point.position) {
+            path.push(WindowPoint {
+                at: to,
+                position: last,
+            });
+        }
+    }
+    if let Some(first) = path.first().copied()
+        && path.iter().all(|point| point.position == first.position)
+    {
+        path.truncate(1);
+    }
+    path
 }
 
 /// Where a window on `path` is at `at`; at a jump, where it lands.
@@ -368,6 +412,19 @@ fn window_after(
     let window = crop_window(picture, target, CropPosition::CENTER);
     let wide = window.width as f32 / picture.width.max(1) as f32;
     let high = window.height as f32 / picture.height.max(1) as f32;
+    way_after(face, range, (wide, high), |x, y| {
+        CropPosition::centered_on(picture, target, x, y)
+    })
+}
+
+/// The way of a window that takes `wide` and `high` of the picture, placed
+/// by `place` with its middle at a point of it, that keeps `face` inside.
+pub(crate) fn way_after(
+    face: &FollowedFace,
+    range: SourceRange,
+    (wide, high): (f32, f32),
+    place: impl Fn(f32, f32) -> CropPosition,
+) -> Vec<WindowPoint> {
     let mut times = Vec::new();
     let mut at = range.start;
     while at < range.end {
@@ -389,7 +446,7 @@ fn window_after(
         .zip(across.iter().zip(&down))
         .map(|(at, (x, y))| WindowPoint {
             at: *at,
-            position: CropPosition::centered_on(picture, target, *x, *y),
+            position: place(*x, *y),
         })
         .collect();
     simplified(&points)
@@ -489,7 +546,7 @@ fn simplified(points: &[WindowPoint]) -> Vec<WindowPoint> {
     }
 }
 
-fn median(mut values: Vec<f32>) -> f32 {
+pub(crate) fn median(mut values: Vec<f32>) -> f32 {
     if values.is_empty() {
         return 0.0;
     }
@@ -561,6 +618,11 @@ pub struct FacesSeen {
     /// Per shot of the picture, the faces seen in it.
     tracks: Vec<Vec<Track>>,
     current: Option<usize>,
+    /// The edges of the shot being looked at, and when they were taken last.
+    edges: Edges,
+    edged: Option<Duration>,
+    /// Per shot of the picture, the camera found over it.
+    cameras: Vec<Option<Region>>,
 }
 
 impl FacesSeen {
@@ -576,8 +638,11 @@ impl FacesSeen {
         FacesSeen {
             length,
             tracks: vec![Vec::new(); changes.len() + 1],
+            cameras: vec![None; changes.len() + 1],
             changes,
             current: None,
+            edges: Edges::default(),
+            edged: None,
         }
     }
 
@@ -589,8 +654,38 @@ impl FacesSeen {
         let half = Duration::from_secs(1) / (2 * FOLLOWING_FPS);
         let shot = self.changes.partition_point(|change| *change <= at + half);
         let new = self.current != Some(shot);
+        if new {
+            self.end_shot();
+        }
         self.current = Some(shot);
         new
+    }
+
+    /// Takes in the picture at `at` itself, for the camera that may lie
+    /// over it.
+    pub fn look(&mut self, frame: &RgbFrame, at: Duration) {
+        let due = (self.edged).is_none_or(|edged| at.saturating_sub(edged) >= EDGES_EVERY);
+        if due {
+            self.edges.add(frame);
+            self.edged = Some(at);
+        }
+    }
+
+    /// Looks for the camera of the shot that ends, around the faces seen in
+    /// it.
+    fn end_shot(&mut self) {
+        let edges = std::mem::take(&mut self.edges);
+        self.edged = None;
+        let Some(shot) = self.current else {
+            return;
+        };
+        let mut tracks: Vec<&Track> = self.tracks[shot].iter().collect();
+        tracks.sort_by_key(|track| std::cmp::Reverse(track.seen.len()));
+        self.cameras[shot] = tracks
+            .into_iter()
+            .take(MOST_FACES)
+            .filter(|track| track.seen.len() >= FOLLOWING_FPS as usize / 2)
+            .find_map(|track| edges.around(&track.kept().usual()?));
     }
 
     /// Keeps the `faces` of the picture at `at`.
@@ -612,6 +707,16 @@ impl FacesSeen {
         }
     }
 
+    /// Shot number `index` of the picture.
+    fn range(&self, index: usize) -> SourceRange {
+        SourceRange {
+            start: index
+                .checked_sub(1)
+                .map_or(Duration::ZERO, |before| self.changes[before]),
+            end: self.changes.get(index).copied().unwrap_or(self.length),
+        }
+    }
+
     /// The piece's faces and who speaks, against the `words` said in it.
     pub fn finish(
         mut self,
@@ -619,14 +724,22 @@ impl FacesSeen {
         picture: PictureSize,
         words: &[ReadWord],
     ) -> PieceFaces {
+        self.end_shot();
+        let (mut found, mut inside) = (Vec::new(), Vec::new());
+        for index in 0..self.tracks.len() {
+            let range = self.range(index);
+            let tracks = present(self.tracks[index].clone(), range);
+            found.push((self.cameras[index], range.length().as_secs_f32()));
+            inside.push(
+                (tracks.iter())
+                    .filter_map(|track| track.kept().usual())
+                    .collect(),
+            );
+        }
+        let cameras = agreed(&found, &inside);
         let mut shots = Vec::new();
         for index in 0..self.tracks.len() {
-            let range = SourceRange {
-                start: index
-                    .checked_sub(1)
-                    .map_or(Duration::ZERO, |before| self.changes[before]),
-                end: self.changes.get(index).copied().unwrap_or(self.length),
-            };
+            let range = self.range(index);
             let tracks = present(std::mem::take(&mut self.tracks[index]), range);
             let words: Vec<&ReadWord> = words
                 .iter()
@@ -638,6 +751,7 @@ impl FacesSeen {
                     range,
                     faces: faces.iter().map(|face| within(face, range)).collect(),
                     speaking,
+                    camera: cameras[index],
                 });
             }
         }

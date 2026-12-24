@@ -389,6 +389,8 @@ pub(crate) struct CutPiece {
     pub stretch: SourceRange,
     /// Its strongest line.
     pub strongest: Option<SourceRange>,
+    /// The other lines that carry it.
+    pub strong: Arc<[SourceRange]>,
     pub words: Arc<[ReadWord]>,
     /// Where something other than speech is heard: laughter, say.
     pub sounds: Arc<[SourceRange]>,
@@ -404,6 +406,7 @@ impl CutPiece {
             length: piece.length,
             stretch: piece.stretch,
             strongest: piece.strongest,
+            strong: piece.strong.as_slice().into(),
             words: piece.words.as_slice().into(),
             sounds: piece.sounds.as_slice().into(),
             parts: Vec::new(),

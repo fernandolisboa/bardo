@@ -50,16 +50,18 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, ContentLanguage,
-    CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing,
-    Generation, Graphics, HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState,
-    LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
-    MotionStrength, MotionView, NarratedPart, Narration, NarrationRepository, PartPlace,
-    PerformedClip, PerformedPlace, PerformedSync, Picture, PictureSize, PieceFaces,
-    PlayedTransition, ProjectFiles, Region, RepositoryError, Scene, ScenePlanRepository, Shift,
-    ShotWindow, ThemeRepository, Timeline, TimelineRepository, Track, Transition, VideoFormat,
-    VideoItem, VideoProject, VideoProjectId, VideoSource, frame_at, frame_time, min_length,
-    nearest_frame, position_on, snap, source_on_end_card,
+    AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionSpan, CaptionStyle,
+    ContentLanguage, CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS,
+    Finish, FramedPicture, Framing, Generation, Graphics, HighlightPiece, HighlightVideo, History,
+    ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion,
+    MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView, NarratedPart, Narration,
+    NarrationRepository, Pane, PaneView, PartPlace, PerformedClip, PerformedPlace, PerformedSync,
+    Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region, RepositoryError,
+    SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository,
+    Timeline, TimelineRepository, Track, Transition, TwoKind, TwoWindows, VideoFormat, VideoItem,
+    VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint, WindowWay, frame_at,
+    frame_time, min_length, nearest_frame, position_on, snap, source_on_end_card, window_centred,
+    window_region, window_share,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
@@ -533,6 +535,12 @@ pub enum EditAction {
         shot: Duration,
         window: Option<ShotWindow>,
     },
+    /// Comes closer while `line` of a highlight's piece is said, or no
+    /// longer (#717).
+    SetCloser {
+        line: SourceRange,
+        closer: bool,
+    },
     /// Places an imported file on `track` at the playhead: footage on the
     /// video track at the nearest cut, audio on the music or SFX track.
     Place {
@@ -613,26 +621,60 @@ pub fn media_framing(framing: Framing) -> ffmpeg::Framing {
     }
 }
 
-/// The way of the 9:16 window over a clip of a highlight's piece, from
-/// `start` to `end` of the piece: who speaks, and what the user picked.
-fn followed_framing(
-    faces: &PieceFaces,
-    timeline: &Timeline,
-    start: Duration,
-    end: Duration,
-) -> ffmpeg::Framing {
-    let path = faces.window_path(start, end, timeline.windows(), AspectRatio::Vertical);
-    match path[..] {
-        [] => media_framing(Framing::Follow),
-        [only] => media_framing(Framing::Crop(only.position)),
-        _ => ffmpeg::Framing::Path(
-            path.iter()
-                .map(|point| {
-                    let (x, y) = point.position.fractions();
-                    ffmpeg::PathPoint { at: point.at, x, y }
-                })
-                .collect(),
-        ),
+/// The way of a window as the media engine moves it.
+fn media_way(path: &[WindowPoint]) -> Vec<ffmpeg::PathPoint> {
+    path.iter()
+        .map(|point| {
+            let (x, y) = point.position.fractions();
+            ffmpeg::PathPoint { at: point.at, x, y }
+        })
+        .collect()
+}
+
+/// A stretch of a highlight's piece as the media engine frames it (#710,
+/// #717).
+fn framed_piece(picture: &FramedPicture, source: PictureSize) -> ffmpeg::Framing {
+    let window = |way: &WindowWay, shape: (u32, u32)| {
+        let (across, down) = window_share(source, shape, way.size);
+        ffmpeg::Window {
+            across,
+            down,
+            way: media_way(&way.path),
+        }
+    };
+    match picture {
+        FramedPicture::Set(framing) => media_framing(*framing),
+        FramedPicture::Follow(path) => match path[..] {
+            [] => media_framing(Framing::Follow),
+            [only] => media_framing(Framing::Crop(only.position)),
+            _ => ffmpeg::Framing::Path(media_way(path)),
+        },
+        FramedPicture::Close(way) => ffmpeg::Framing::Close(window(way, (9, 16))),
+        FramedPicture::Near {
+            size,
+            position,
+            framing,
+        } => {
+            let (x, y) = position.fractions();
+            ffmpeg::Framing::Near {
+                share: f32::from(*size) / f32::from(WINDOW_STEPS),
+                x,
+                y,
+                blur: *framing == Framing::Blur,
+            }
+        }
+        FramedPicture::Two { split, top, bottom } => {
+            let [upper, lower] = split.shapes();
+            let pane = |view: &PaneView, shape| match view {
+                PaneView::Whole => ffmpeg::Pane::Whole,
+                PaneView::Window(way) => ffmpeg::Pane::Window(window(way, shape)),
+            };
+            ffmpeg::Framing::Stacked {
+                top_share: f32::from(split.percent()) / 100.0,
+                top: pane(top, upper),
+                bottom: pane(bottom, lower),
+            }
+        }
     }
 }
 
@@ -662,6 +704,84 @@ pub struct ShotInHand {
     pub position: CropPosition,
     /// The size of the picture the window is over.
     pub picture: PictureSize,
+    /// The two windows it is shown in, if not one (#717).
+    pub two: Option<TwoInHand>,
+    /// The two windows Bardo would show it in, if it would.
+    pub proposal: Option<TwoWindows>,
+    /// What it starts from in two windows: two people, a camera and its
+    /// screen.
+    pub asked: [TwoWindows; 2],
+    /// Whether a camera was found over the picture.
+    pub camera: bool,
+}
+
+/// How much one step of a window's size is, in [`WINDOW_STEPS`].
+const WINDOW_STEP: u16 = 50;
+
+/// Two windows of a shot in hand (#717).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TwoInHand {
+    pub windows: TwoWindows,
+    /// Where the upper and the lower one are at the playhead; `None` shows
+    /// all of the picture.
+    pub seen: [Option<WindowInHand>; 2],
+}
+
+/// One of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowInHand {
+    /// Of the largest of its shape, in [`WINDOW_STEPS`].
+    pub size: u16,
+    /// The share of the picture it takes, across and down.
+    pub share: (f32, f32),
+    pub position: CropPosition,
+}
+
+impl WindowInHand {
+    /// Where it is, in shares of the picture.
+    pub fn region(&self) -> Region {
+        window_region(self.share, self.position)
+    }
+
+    /// Its position moved by these shares of the picture.
+    pub fn dragged(&self, dx: f32, dy: f32) -> CropPosition {
+        let axis = |step: u16, share: f32, by: f32| {
+            let room = 1.0 - share;
+            if room <= f32::EPSILON {
+                return step;
+            }
+            let steps = f32::from(CROP_STEPS);
+            (f32::from(step) + by / room * steps)
+                .round()
+                .clamp(0.0, steps) as u16
+        };
+        CropPosition::new(
+            axis(self.position.x(), self.share.0, dx),
+            axis(self.position.y(), self.share.1, dy),
+        )
+    }
+
+    /// The same one placed by hand at `position`.
+    pub fn at(&self, position: CropPosition) -> Pane {
+        Pane::At {
+            position,
+            size: self.size,
+        }
+    }
+
+    /// A step larger or smaller around the same middle; `None` at the end.
+    pub fn sized(&self, larger: bool) -> Option<Pane> {
+        let size = match larger {
+            true => (self.size + WINDOW_STEP).min(WINDOW_STEPS),
+            false => self.size.saturating_sub(WINDOW_STEP).max(SMALLEST_WINDOW),
+        };
+        let by = f32::from(size) / f32::from(self.size.max(1));
+        let middle = self.region();
+        (size != self.size).then(|| Pane::At {
+            position: window_centred((self.share.0 * by, self.share.1 * by), middle.x, middle.y),
+            size,
+        })
+    }
 }
 
 /// A preview playing (or about to: waiting for its first picture and
@@ -977,8 +1097,16 @@ impl Editor {
                 let framing = if composed { Framing::Fit } else { framing };
                 (Edit::SetFraming { index, framing }, None)
             }
-            EditAction::SetShotWindow { shot, window } => {
-                (Edit::SetShotWindow { shot, window }, None)
+            EditAction::SetShotWindow { shot, window } => (self.shot_edit(shot, window), None),
+            EditAction::SetCloser { line, closer } => {
+                let touches = Box::new(timeline.touches_with_line(line, closer));
+                (
+                    Edit::Retouch {
+                        touches,
+                        tracks: None,
+                    },
+                    None,
+                )
             }
             EditAction::Place { asset, track } => {
                 let asset = &self
@@ -1160,12 +1288,67 @@ impl Editor {
             held: match pick {
                 Some(ShotWindow::At(_)) => None,
                 Some(ShotWindow::Face(face)) if face < shot.faces.len() => Some(face),
-                Some(ShotWindow::Face(_)) | None => shot.led_by(),
+                Some(ShotWindow::Face(_) | ShotWindow::Speaker | ShotWindow::Two(_)) | None => {
+                    shot.led_by()
+                }
             },
             pick,
             position: position_on(&path, at).unwrap_or(CropPosition::CENTER),
+            two: timeline.two_in(faces, number).map(|two| {
+                let shapes = two.split.shapes();
+                let seen = |upper: bool| {
+                    let shape = shapes[usize::from(!upper)];
+                    match faces.pane_view(number, two.pane(upper), shape) {
+                        PaneView::Whole => None,
+                        PaneView::Window(way) => Some(WindowInHand {
+                            size: way.size,
+                            share: window_share(faces.picture, shape, way.size),
+                            position: position_on(&way.path, at).unwrap_or(CropPosition::CENTER),
+                        }),
+                    }
+                };
+                TwoInHand {
+                    windows: two,
+                    seen: [seen(true), seen(false)],
+                }
+            }),
+            proposal: faces.proposal(number),
+            asked: [TwoKind::People, TwoKind::Camera].map(|kind| match faces.proposal(number) {
+                Some(two) if two.kind == kind => two,
+                _ => faces.two_of(number, kind),
+            }),
+            camera: shot.camera.is_some(),
             picture: faces.picture,
         })
+    }
+
+    /// What picks `window` for the shot that starts at `shot` of the piece.
+    /// One window is each turn's own, but two show the whole of a shot of
+    /// the picture, so going to them, or from them, is for all its turns
+    /// (#717).
+    fn shot_edit(&self, shot: Duration, window: Option<ShotWindow>) -> Edit {
+        let one = Edit::SetShotWindow { shot, window };
+        let (Some(timeline), Some(faces)) = (&self.view.timeline, &self.view.faces) else {
+            return one;
+        };
+        let turns = faces.picture_shot(faces.shot_at(shot));
+        let two = |window: Option<ShotWindow>| matches!(window, Some(ShotWindow::Two(_)));
+        let was_two = turns
+            .clone()
+            .any(|turn| timeline.two_in(faces, turn).is_some());
+        let layout = two(window) || was_two;
+        if turns.len() < 2 || !layout {
+            return one;
+        }
+        let mut windows = timeline.windows().clone();
+        for turn in turns {
+            let starts = faces.shots[turn].range.start;
+            match window {
+                Some(window) => windows.insert(starts, window),
+                None => windows.remove(&starts),
+            };
+        }
+        Edit::SetShotWindows(windows)
     }
 
     /// Moves the playhead to where the shot before (or after) the one in
@@ -1430,8 +1613,13 @@ impl Editor {
     fn whole_plan(&self) -> Option<(RenderPlan, Duration, FrameSize)> {
         let shot = self.shot_in_hand()?;
         let item = self.view.timeline.as_ref()?.video().get(shot.clip)?;
+        // Whole all along, each clip one of the plan.
+        let view = EditorView {
+            timeline: self.view.timeline.as_ref().map(Timeline::without_closer),
+            ..self.view.clone()
+        };
         let mut plan = timeline_plan(
-            &self.view,
+            &view,
             &*self.files,
             AspectRatio::Landscape,
             PlanMedia::Proxies,
@@ -1638,7 +1826,7 @@ pub(crate) fn timeline_plan(
         .video()
         .iter()
         .enumerate()
-        .map(|(index, item)| {
+        .flat_map(|(index, item)| {
             let shown = ProxyKind::of(&item.source).and_then(|kind| {
                 let file = item.source.file()?;
                 let name = match media {
@@ -1687,43 +1875,35 @@ pub(crate) fn timeline_plan(
                 }),
                 _ => None,
             };
-            VideoClip {
+            let clip = VideoClip {
                 source,
                 start: item.source_start(),
                 duration: item.duration,
-                framing: match (item.framing_in(aspect), &view.faces) {
-                    // One frame is looked at from where the window is on it.
-                    (Framing::Follow, Some(faces)) if timeline.holds_still(index) => {
-                        let at = item.source_start();
-                        let windows = timeline.windows();
-                        let path = faces.window_path(
-                            at,
-                            at + min_length(),
-                            windows,
-                            AspectRatio::Vertical,
-                        );
-                        media_framing(
-                            path.first()
-                                .map_or(Framing::Follow, |point| Framing::Crop(point.position)),
-                        )
-                    }
-                    (Framing::Follow, Some(faces)) if item.shows_piece() => {
-                        let start = item.source_start();
-                        followed_framing(
-                            faces,
-                            timeline,
-                            start.saturating_sub(before),
-                            start + item.duration + after,
-                        )
-                    }
-                    (framing, _) => media_framing(framing),
-                },
+                framing: media_framing(item.framing_in(aspect)),
                 transition: into.map(media_transition),
                 motion,
                 slowed,
                 offset: item.source.from(),
                 finish: timeline.clip_finish(index),
-            }
+            };
+            let faces = view.faces.as_ref().filter(|_| item.shows_piece());
+            let Some(faces) = faces else {
+                return vec![clip];
+            };
+            // One picture after the other: each a clip of its own, that
+            // starts where the one before it ends.
+            timeline
+                .framed(index, aspect, faces)
+                .into_iter()
+                .enumerate()
+                .map(|(part, stretch)| VideoClip {
+                    start: stretch.start,
+                    duration: stretch.duration,
+                    framing: framed_piece(&stretch.picture, faces.picture),
+                    transition: clip.transition.filter(|_| part == 0),
+                    ..clip.clone()
+                })
+                .collect()
         })
         .collect();
     // Black after the last clip while the narration runs on.

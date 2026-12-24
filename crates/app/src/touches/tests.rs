@@ -27,6 +27,8 @@ const ALL: TouchChoice = TouchChoice {
     fillers: true,
     // One marked by hand has no line to open on.
     strongest: false,
+    two_windows: true,
+    closer: true,
 };
 
 /// The whole source heard, a word a second, with an *um* at 70, a word to

@@ -21,8 +21,9 @@ use serde::{Deserialize, Serialize};
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
 use crate::{
-    AudioItem, CaptionSpan, ChannelId, ContentLanguage, ReadWord, RepositoryError, SourceRange,
-    Timeline, VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame, spoken_words,
+    AudioItem, CaptionSpan, ChannelId, ContentLanguage, ReadText, ReadWord, RepositoryError,
+    SourceRange, Timeline, VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame,
+    spoken_words,
 };
 
 /// How long the opening line shows when it does not stay.
@@ -41,6 +42,8 @@ const OPENS_FROM: Duration = Duration::from_secs(3);
 /// What the strongest line keeps of the silence around it, at most.
 const LINE_LEAD: Duration = Duration::from_millis(100);
 const LINE_TAIL: Duration = Duration::from_millis(250);
+/// Two strong lines this close to each other are one for the window.
+const CLOSER_TOGETHER: Duration = Duration::from_millis(800);
 /// How far a cover reaches past its word, at most: where a word starts and
 /// ends is heard to within some tens of milliseconds.
 const COVER_BEFORE: Duration = Duration::from_millis(50);
@@ -95,6 +98,11 @@ pub struct TouchChoice {
     pub pauses: bool,
     pub fillers: bool,
     pub strongest: bool,
+    /// Shots of two people, or with a camera over a screen, in two windows
+    /// (#717).
+    pub two_windows: bool,
+    /// Closer while a strong line is said (#717).
+    pub closer: bool,
 }
 
 /// The touches of one cut, with what they need: the text, the picture and
@@ -117,6 +125,13 @@ pub struct Touches {
     pub language: ContentLanguage,
     /// Whether the cut opens on its strongest line. Read off its clips.
     pub strongest: bool,
+    /// Whether shots show in the two windows Bardo proposes for them.
+    pub two_windows: bool,
+    /// Whether the window is closer while strong lines are said.
+    pub closer: bool,
+    /// Which lines those are, in the piece's time, in order and apart, once
+    /// the user changed them; the piece's own until then.
+    pub closer_lines: Option<Vec<SourceRange>>,
 }
 
 /// [`Touches`] as stored. What is missing reads as off.
@@ -139,6 +154,17 @@ struct StoredTouches {
     #[serde(skip_serializing_if = "Option::is_none")]
     language: Option<String>,
     strongest: bool,
+    #[serde(skip_serializing_if = "is_off")]
+    two_windows: bool,
+    #[serde(skip_serializing_if = "is_off")]
+    closer: bool,
+    /// `[[start_ns, end_ns], …]`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    closer_lines: Option<Vec<(u64, u64)>>,
+}
+
+fn is_off(on: &bool) -> bool {
+    !on
 }
 
 impl Touches {
@@ -154,6 +180,14 @@ impl Touches {
             fillers: self.fillers.clone(),
             language: Some(self.language.code().to_owned()),
             strongest: self.strongest,
+            two_windows: self.two_windows,
+            closer: self.closer,
+            closer_lines: self.closer_lines.as_ref().map(|lines| {
+                lines
+                    .iter()
+                    .map(|line| (line.start.as_nanos() as u64, line.end.as_nanos() as u64))
+                    .collect()
+            }),
         };
         serde_json::to_string(&stored).expect("touches become JSON")
     }
@@ -179,6 +213,19 @@ impl Touches {
                 .and_then(|code| code.parse().ok())
                 .unwrap_or_default(),
             strongest: stored.strongest,
+            two_windows: stored.two_windows,
+            closer: stored.closer,
+            closer_lines: stored.closer_lines.map(|lines| {
+                let time = Duration::from_nanos;
+                lines
+                    .into_iter()
+                    .filter(|(start, end)| start < end)
+                    .map(|(start, end)| SourceRange {
+                        start: time(start),
+                        end: time(end),
+                    })
+                    .collect()
+            }),
         }
     }
 
@@ -193,6 +240,8 @@ impl Touches {
             pauses: self.pauses,
             fillers: self.fillers.is_some(),
             strongest: self.strongest,
+            two_windows: self.two_windows,
+            closer: self.closer,
         }
     }
 
@@ -354,7 +403,10 @@ impl CutPiece {
     /// The strongest line with a breath around it, never into the words
     /// beside it.
     fn opening_stretch(&self) -> Option<SourceRange> {
-        let line = self.strongest?;
+        self.with_breath(self.strongest?)
+    }
+
+    fn with_breath(&self, line: SourceRange) -> Option<SourceRange> {
         let before = self
             .words
             .iter()
@@ -372,6 +424,21 @@ impl CutPiece {
         let end = (line.end + LINE_TAIL).min(after).min(self.length);
         let start = line.start.saturating_sub(LINE_LEAD).max(before);
         (start + min_length() * 2 <= end).then_some(SourceRange { start, end })
+    }
+
+    /// Its sentences.
+    fn sentences(&self) -> Vec<SourceRange> {
+        let text = ReadText {
+            words: self.words.to_vec(),
+            ..ReadText::default()
+        };
+        text.sentences()
+            .into_iter()
+            .map(|sentence| SourceRange {
+                start: sentence.start,
+                end: sentence.end,
+            })
+            .collect()
     }
 }
 
@@ -489,6 +556,112 @@ impl Timeline {
             .get(count)
             .is_some_and(|next| next.is_piece() && next.start < clips[0].start);
         if goes_back { count } else { 0 }
+    }
+
+    /// The lines the window is closer in, in the piece's time: those the
+    /// user left, or the ones that carry the highlight.
+    pub fn closer_lines(&self) -> Vec<SourceRange> {
+        let Some(piece) = &self.piece else {
+            return Vec::new();
+        };
+        match &self.touches.closer_lines {
+            Some(lines) => lines.clone(),
+            None => {
+                let mut lines: Vec<SourceRange> = piece
+                    .strongest
+                    .iter()
+                    .chain(piece.strong.iter())
+                    .copied()
+                    .collect();
+                lines.sort_by_key(|line| line.start);
+                lines.dedup();
+                lines
+            }
+        }
+    }
+
+    /// Whether anything is said in the highlight's piece.
+    pub fn says_anything(&self) -> bool {
+        (self.piece.as_ref()).is_some_and(|piece| !piece.words.is_empty())
+    }
+
+    /// The sentence said at `time` of the cut, in the piece's time.
+    pub fn line_at(&self, time: Duration) -> Option<SourceRange> {
+        let item = (self.video.iter())
+            .find(|item| item.is_piece() && item.at <= time && time < item.end())?;
+        let at = item.start + (time - item.at);
+        let piece = self.piece.as_ref()?;
+        piece
+            .sentences()
+            .into_iter()
+            .filter_map(|line| Some((line, piece.with_breath(line)?)))
+            .find(|(_, held)| held.start <= at && at < held.end)
+            .map(|(line, _)| line)
+    }
+
+    /// What is said in `line` of the piece, covered words covered.
+    pub fn line_text(&self, line: SourceRange) -> String {
+        let words: Vec<&str> = (self.piece.iter())
+            .flat_map(|piece| piece.words.iter())
+            .filter(|word| word.start >= line.start && word.end <= line.end)
+            .map(|word| word.text.trim())
+            .collect();
+        self.touches.masked_text(&words.join(" "))
+    }
+
+    /// When `line` of the piece plays first in the cut, if it does.
+    pub fn line_plays_at(&self, line: SourceRange) -> Option<Duration> {
+        self.video
+            .iter()
+            .filter(|item| item.is_piece())
+            .find(|item| item.start < line.end && line.start < item.start + item.duration)
+            .map(|item| item.at + line.start.saturating_sub(item.start))
+    }
+
+    /// The touches with the window closer in `line`, or no longer.
+    pub fn touches_with_line(&self, line: SourceRange, closer: bool) -> Touches {
+        let mut lines = self.closer_lines();
+        lines.retain(|other| other.end <= line.start || line.end <= other.start);
+        if closer {
+            lines.push(line);
+            lines.sort_by_key(|line| line.start);
+        }
+        Touches {
+            closer_lines: Some(lines),
+            ..self.touches.clone()
+        }
+    }
+
+    /// Where of the piece the window is closer while `item` plays, each line
+    /// with a breath around it.
+    pub(crate) fn close_ranges(&self, item: &VideoItem) -> Vec<SourceRange> {
+        let Some(piece) = self
+            .piece
+            .as_ref()
+            .filter(|_| self.touches.closer && item.is_piece())
+        else {
+            return Vec::new();
+        };
+        let mut ranges: Vec<SourceRange> = Vec::new();
+        for held in (self.closer_lines().into_iter()).filter_map(|line| piece.with_breath(line)) {
+            match ranges.last_mut() {
+                // Back for a moment between two lines, it would only shake.
+                Some(last) if held.start <= last.end + CLOSER_TOGETHER => {
+                    last.end = last.end.max(held.end);
+                }
+                _ => ranges.push(held),
+            }
+        }
+        let end = item.start + item.duration;
+        ranges.retain(|range| range.start < end && range.end > item.start);
+        ranges
+    }
+
+    /// This cut without the window coming closer.
+    pub fn without_closer(&self) -> Timeline {
+        let mut plain = self.clone();
+        plain.touches.closer = false;
+        plain
     }
 
     /// How long the cut goes on after its last clip, for the end card.

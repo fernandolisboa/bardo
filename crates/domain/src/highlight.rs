@@ -347,6 +347,8 @@ pub struct Highlight {
     pub opening: String,
     /// Where its strongest sentence is said.
     pub strongest: Option<SourceRange>,
+    /// Where the other sentences that carry it are said, in order (#717).
+    pub strong: Vec<SourceRange>,
     /// `None` for one the user marked.
     pub kind: Option<HighlightKind>,
     /// Why it was proposed; empty for one the user marked.
@@ -380,6 +382,7 @@ impl Highlight {
             title: proposed.title,
             opening: proposed.opening,
             strongest: proposed.strongest,
+            strong: proposed.strong,
             kind: Some(proposed.kind),
             reason: proposed.reason,
             origin: HighlightOrigin::Suggested,
@@ -407,6 +410,7 @@ impl Highlight {
             title: one_line(title, MAX_HIGHLIGHT_TITLE).unwrap_or_default(),
             opening: String::new(),
             strongest: None,
+            strong: Vec::new(),
             kind: None,
             reason: String::new(),
             origin: HighlightOrigin::Marked,
@@ -452,11 +456,20 @@ impl Highlight {
         }
     }
 
+    fn holds(&self, said: &SourceRange) -> bool {
+        said.start >= self.stretch.start && said.end <= self.stretch.end
+    }
+
     /// Where its strongest sentence is said, while the stretch holds it.
     pub fn strongest(&self) -> Option<SourceRange> {
-        self.strongest.filter(|strongest| {
-            strongest.start >= self.stretch.start && strongest.end <= self.stretch.end
-        })
+        self.strongest.filter(|said| self.holds(said))
+    }
+
+    /// Where the other sentences that carry it are said, those the stretch
+    /// holds.
+    pub fn strong(&self) -> Vec<SourceRange> {
+        let held = self.strong.iter().filter(|said| self.holds(said));
+        held.copied().collect()
     }
 }
 
@@ -780,6 +793,10 @@ fn next_edge(
     }
 }
 
+/// The most sentences beside its strongest that are said to carry a
+/// highlight: with every line strong, none stands out.
+pub const MAX_STRONG_LINES: usize = 3;
+
 /// A highlight as a model answered it: sentences by the numbers the
 /// request gave them, from 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -789,6 +806,8 @@ pub struct HighlightAnswer {
     pub title: String,
     pub opening: String,
     pub strongest: i64,
+    /// Other sentences that carry it.
+    pub strong: Vec<i64>,
     pub reason: String,
     pub kind: HighlightKind,
 }
@@ -800,6 +819,7 @@ pub struct ProposedHighlight {
     pub title: String,
     pub opening: String,
     pub strongest: Option<SourceRange>,
+    pub strong: Vec<SourceRange>,
     pub reason: String,
     pub kind: HighlightKind,
 }
@@ -848,17 +868,32 @@ pub fn check_proposal(
         return Err(ProposalRefusal::CutsAWord);
     }
     let title = one_line(&answer.title, MAX_HIGHLIGHT_TITLE).ok_or(ProposalRefusal::NoTitle)?;
-    Ok(ProposedHighlight {
-        stretch,
-        title,
-        opening: one_line(&answer.opening, MAX_OPENING_LINE).unwrap_or_default(),
-        // One that is not in the highlight is left out, not the highlight.
-        strongest: numbered(answer.strongest)
+    // One that is not in the highlight is left out, not the highlight.
+    let said = |number: i64| {
+        numbered(number)
             .map(|sentence| SourceRange {
                 start: sentence.start,
                 end: sentence.end,
             })
-            .filter(|said| said.start >= stretch.start && said.end <= stretch.end),
+            .filter(|said| said.start >= stretch.start && said.end <= stretch.end)
+    };
+    let mut strong: Vec<SourceRange> = Vec::new();
+    for number in &answer.strong {
+        let known = |line: &SourceRange| strong.contains(line);
+        if *number != answer.strongest
+            && strong.len() < MAX_STRONG_LINES
+            && let Some(line) = said(*number).filter(|line| !known(line))
+        {
+            strong.push(line);
+        }
+    }
+    strong.sort_by_key(|said| said.start);
+    Ok(ProposedHighlight {
+        stretch,
+        title,
+        opening: one_line(&answer.opening, MAX_OPENING_LINE).unwrap_or_default(),
+        strongest: said(answer.strongest),
+        strong,
         reason: one_line(&answer.reason, MAX_HIGHLIGHT_REASON).unwrap_or_default(),
         kind: answer.kind,
     })
@@ -911,6 +946,7 @@ pub fn check_moment(
         opening: one_line(&answer.opening, MAX_OPENING_LINE).unwrap_or_default(),
         // A sentence: a moment seen has none to name.
         strongest: None,
+        strong: Vec::new(),
         reason: one_line(&answer.reason, MAX_HIGHLIGHT_REASON).unwrap_or_default(),
         kind: answer.kind,
     })
@@ -1114,6 +1150,7 @@ mod tests {
             title: format!("From {first}"),
             opening: "Watch this".into(),
             strongest: first,
+            strong: Vec::new(),
             reason: "It lands.".into(),
             kind: HighlightKind::Story,
         }
@@ -1128,6 +1165,7 @@ mod tests {
             title: title.into(),
             opening: String::new(),
             strongest: None,
+            strong: Vec::new(),
             reason: String::new(),
             kind: HighlightKind::Tip,
         }
