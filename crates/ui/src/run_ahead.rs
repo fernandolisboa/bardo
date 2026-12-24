@@ -4,7 +4,7 @@
 //! run ahead does, and every word about it, comes from `bardo_app`.
 
 use bardo_app::bardo_domain::{
-    GenerationId, HaltReason, Mark, Marks, RISK_STATEMENT, RenderId, ResearchDepth,
+    GenerationId, HaltReason, Mark, Marks, Network, RISK_STATEMENT, RenderId, ResearchDepth,
     RunAheadChoices, RunState, UnseenKind, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
@@ -43,15 +43,24 @@ pub enum UnseenPick {
     Scene(usize),
     /// The network this file was rendered for.
     File(RenderId),
+    /// The network this post is for.
+    Post(Network),
 }
 
 impl UnseenPick {
     fn of(item: &UnseenItem) -> Option<Self> {
         match item.thing.kind {
             UnseenKind::Render => Some(Self::File(item.thing.id.into())),
+            UnseenKind::PostText(network) => Some(Self::Post(network)),
             _ => item.scene.map(Self::Scene),
         }
     }
+}
+
+/// Tells `thing` from every other on screen: the post texts of a video come
+/// from one generation, so its id alone does not.
+fn thing_key(thing: UnseenThing) -> String {
+    format!("{}-{}", thing.kind.code(), thing.id)
 }
 
 /// How high a picture stands in the unseen list (px at 100% interface
@@ -111,6 +120,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<Shared
             unseen.picture_findings,
             Text::PictureReviewUnseenOne,
             Text::PictureReviewUnseen,
+        ),
+        Stage::Publish => (
+            unseen.post_findings,
+            Text::PostReviewUnseenOne,
+            Text::PostReviewUnseen,
         ),
         _ => return None,
     };
@@ -364,6 +378,28 @@ impl RunAheadPanel {
         })
     }
 
+    /// How many things of the video nobody looked at, before its post goes
+    /// out or its export is made, with a way to their list. It keeps
+    /// nothing from going.
+    pub fn unseen_notice(&self, id: &'static str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let open = cx.listener(|this, _: &ClickEvent, window, cx| this.open_unseen(window, cx));
+        let bardo = self.bardo.read(cx);
+        let says = bardo.unseen_before_posting(self.unseen.items.len())?;
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_x_2()
+                .gap_y_1()
+                .items_center()
+                .child(kit::notice(Tone::Info, says, cx))
+                .child(
+                    kit::button(id, tr(bardo, Text::UnseenSeeList), kit::Rank::Quiet)
+                        .on_click(open),
+                )
+                .into_any_element(),
+        )
+    }
+
     /// The one thing of a `kind` a run ahead made, where the stage shows it:
     /// *Unseen* and what marks it seen.
     pub fn unseen_mark(&self, kind: UnseenKind, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -427,7 +463,7 @@ impl RunAheadPanel {
             .filter(|item| of(item))
             .map(|item| item.thing)
             .collect();
-        let id = SharedString::from(format!("seen-{}", things.first()?.id));
+        let id = SharedString::from(format!("seen-{}", thing_key(*things.first()?)));
         let seen =
             cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(things.clone(), cx));
         let bardo = self.bardo.read(cx);
@@ -510,7 +546,7 @@ impl RunAheadPanel {
             (RunState::Reached, _) => (
                 tone_mark(Tone::Success, cx),
                 bardo.run_reached_text(&view.run),
-                bardo.text(Text::RunAheadReachedHint).into_owned(),
+                bardo.run_reached_hint(&view.run),
             ),
         };
         let run_spent = bardo.money(view.run_spent);
@@ -737,7 +773,12 @@ impl RunAheadPanel {
         if open.form.last_stages.contains(&Stage::Script) && open.choices.last != Stage::Dossier {
             body.push(self.checks(open, cx));
         }
-        if open.form.drafts && matches!(open.choices.last, Stage::Clips | Stage::Render) {
+        if open.form.drafts
+            && matches!(
+                open.choices.last,
+                Stage::Clips | Stage::Render | Stage::Publish
+            )
+        {
             body.push(self.drafts(open, cx));
         }
         body.push(self.money(open, cx));
@@ -758,12 +799,17 @@ impl RunAheadPanel {
                 this.choose(|choices| choices.last = stage, cx);
             }
         });
+        let hint = if open.choices.last == Stage::Publish {
+            Text::RunAheadLastPublishHint
+        } else {
+            Text::RunAheadLastHint
+        };
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadLast), cx))
             .child(kit::segmented("run-ahead-last", names, chosen, pick, cx))
-            .child(kit::field_note(tr(bardo, Text::RunAheadLastHint), cx))
+            .child(kit::field_note(tr(bardo, hint), cx))
             .into_any_element()
     }
 
@@ -933,8 +979,7 @@ impl RunAheadPanel {
             Text::RunAheadEstimateAbout
         };
         let amount = bardo.text_with(says, &[("amount", &amount)]);
-        let amount = if open.form.last_stages == [Stage::Render] {
-            // Only the render is left, which this computer does.
+        let amount = if run.free {
             bardo.text(Text::PoolFree).into_owned()
         } else if run.estimate.is_partial() {
             bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
@@ -1249,7 +1294,10 @@ impl RunAheadPanel {
             .border_color(t.border)
             .child(
                 h_flex()
-                    .id(SharedString::from(format!("unseen-look-{}", thing.id)))
+                    .id(SharedString::from(format!(
+                        "unseen-look-{}",
+                        thing_key(thing)
+                    )))
                     .flex_1()
                     .min_w_0()
                     .gap_3()
@@ -1273,6 +1321,11 @@ impl RunAheadPanel {
                             .child(
                                 div()
                                     .text_body()
+                                    // A post without a title may run long:
+                                    // its row opens the whole text.
+                                    .when(matches!(thing.kind, UnseenKind::PostText(_)), |label| {
+                                        label.line_clamp(2).text_ellipsis()
+                                    })
                                     .child(SharedString::from(item.label.clone())),
                             )
                             .children(
@@ -1298,7 +1351,7 @@ impl RunAheadPanel {
             )
             .child(
                 kit::button(
-                    SharedString::from(format!("unseen-seen-{}", thing.id)),
+                    SharedString::from(format!("unseen-seen-{}", thing_key(thing))),
                     tr(bardo, Text::UnseenMark),
                     kit::Rank::Quiet,
                 )

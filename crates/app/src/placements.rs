@@ -292,7 +292,7 @@ pub fn placement_job_shapes(job: &Job) -> (usize, usize) {
 }
 
 /// FNV-1a over `parts`, each ended by a separator.
-fn hash(parts: &[&str]) -> String {
+pub(crate) fn hash(parts: &[&str]) -> String {
     let hash = parts
         .iter()
         .flat_map(|part| part.bytes().chain(std::iter::once(0x1f)))

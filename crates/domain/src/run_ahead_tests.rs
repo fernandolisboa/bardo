@@ -94,6 +94,11 @@ fn every_step_is_taken_or_left_to_the_user() {
         facts.own_clips = vec![clip];
         let file = file("one cut");
         facts.render.files = vec![file.clone()];
+        let export = FileToExport {
+            network: Network::X,
+            made_of: "one post".into(),
+        };
+        facts.export.files = vec![export.clone()];
         let expected = match step {
             StepKind::ReviewDossier(_) => RunMove::Take(RunStep::ConfirmEntries(vec![own])),
             StepKind::WriteScript => RunMove::Take(RunStep::WriteScript),
@@ -106,6 +111,11 @@ fn every_step_is_taken_or_left_to_the_user() {
             StepKind::Render | StepKind::RenderAgain | StepKind::ResumeRender => {
                 RunMove::Take(RunStep::Render(vec![file]))
             }
+            StepKind::Export
+            | StepKind::ExportAgain
+            | StepKind::ExportRest
+            | StepKind::ResumeExport => RunMove::Take(RunStep::Export(vec![export])),
+            StepKind::Post => RunMove::Reached,
             step => RunMove::Halt(RunHalt::new(HaltReason::Yours { step })),
         };
         assert_eq!(choices.decide(&facts), expected, "{step:?}");
@@ -137,7 +147,7 @@ fn it_goes_through_its_last_stage_and_no_further() {
 #[test]
 fn the_last_stages_offered_start_at_the_next_step() {
     use Stage::*;
-    let from_script = [Script, Narration, Scenes, Clips, Render];
+    let from_script = [Script, Narration, Scenes, Clips, Render, Publish];
     assert_eq!(last_stages_from(Script, false), from_script);
     assert_eq!(last_stages_from(Dossier, false), from_script);
     // What comes before the script.
@@ -145,13 +155,13 @@ fn the_last_stages_offered_start_at_the_next_step() {
     assert_eq!(last_stages_from(Dossier, true), LAST_STAGES);
     assert_eq!(
         last_stages_from(Narration, true),
-        [Narration, Scenes, Clips, Render]
+        [Narration, Scenes, Clips, Render, Publish]
     );
-    assert_eq!(last_stages_from(Clips, true), [Clips, Render]);
+    assert_eq!(last_stages_from(Clips, true), [Clips, Render, Publish]);
     // The cut is built by itself: nothing stops at it.
-    assert_eq!(last_stages_from(Edit, true), [Render]);
-    assert_eq!(last_stages_from(Render, true), [Render]);
-    assert!(last_stages_from(Publish, true).is_empty());
+    assert_eq!(last_stages_from(Edit, true), [Render, Publish]);
+    assert_eq!(last_stages_from(Render, true), [Render, Publish]);
+    assert_eq!(last_stages_from(Publish, true), [Publish]);
 }
 
 #[test]
@@ -381,6 +391,24 @@ fn every_halt_reads_back_as_it_was_kept() {
         HaltReason::RenderHeld {
             by: RenderHold::ToCompose,
         },
+        HaltReason::ExportHeld {
+            by: ExportHold::AdReview,
+        },
+        HaltReason::ExportHeld {
+            by: ExportHold::NoText {
+                networks: vec![Network::X],
+            },
+        },
+        HaltReason::ExportHeld {
+            by: ExportHold::Texts {
+                networks: vec![Network::TikTok, Network::Kick],
+            },
+        },
+        HaltReason::ExportHeld {
+            by: ExportHold::Credits {
+                networks: vec![Network::YouTube],
+            },
+        },
         HaltReason::NotStarted,
         HaltReason::Gone,
     ];
@@ -419,9 +447,9 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
     };
     assert_eq!(RunAheadChoices::from_json(&choices.to_json()), choices);
     assert_eq!(RunAheadChoices::from_json("{}"), RunAheadChoices::default());
-    // A last stage this Bardo does not reach yet.
+    // A stage nothing stops at.
     assert_eq!(
-        RunAheadChoices::from_json(r#"{"last":"publish"}"#).last,
+        RunAheadChoices::from_json(r#"{"last":"edit"}"#).last,
         Stage::Render
     );
 }
@@ -688,4 +716,149 @@ fn the_same_file_of_the_same_cut_is_rendered_once() {
         ..one
     }];
     assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
+}
+
+fn through_publish() -> RunAheadChoices {
+    RunAheadChoices {
+        last: Stage::Publish,
+        ..RunAheadChoices::default()
+    }
+}
+
+fn post(network: Network, made_of: &str) -> FileToExport {
+    FileToExport {
+        network,
+        made_of: made_of.into(),
+    }
+}
+
+fn publishing(step: StepKind, export: ExportFacts) -> RunFacts {
+    let mut facts = at(Stage::Publish, step);
+    facts.export = export;
+    facts
+}
+
+#[test]
+fn it_writes_the_posts_then_exports_and_never_posts() {
+    let choices = through_publish();
+    let mut facts = publishing(
+        StepKind::Export,
+        ExportFacts {
+            write_texts: true,
+            ..ExportFacts::default()
+        },
+    );
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WritePosts));
+    // Written, and none there: it is not paid for again.
+    facts.taken = vec![did(&RunStep::WritePosts)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::WritePosts)
+    );
+    let files = vec![post(Network::YouTube, "a"), post(Network::X, "b")];
+    facts.export = ExportFacts {
+        files: files.clone(),
+        ..ExportFacts::default()
+    };
+    let export = RunStep::Export(files);
+    assert_eq!(choices.decide(&facts), RunMove::Take(export.clone()));
+    facts.taken.push(did(&export));
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::Export)
+    );
+    // A post the user edited while it exported.
+    facts.export.files = vec![post(Network::X, "c")];
+    assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
+    facts.next = RunNext::Do {
+        stage: Stage::Publish,
+        step: StepKind::Post,
+    };
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+    // Through an earlier stage, none of it.
+    facts.next = RunNext::Do {
+        stage: Stage::Publish,
+        step: StepKind::Export,
+    };
+    assert_eq!(RunAheadChoices::default().decide(&facts), RunMove::Reached);
+}
+
+#[test]
+fn an_ads_review_is_never_answered() {
+    let facts = publishing(
+        StepKind::Export,
+        ExportFacts {
+            files: vec![post(Network::YouTube, "a")],
+            ad_review: true,
+            ..ExportFacts::default()
+        },
+    );
+    assert_eq!(
+        through_publish().decide(&facts),
+        halted(
+            HaltReason::ExportHeld {
+                by: ExportHold::AdReview
+            },
+            RunStepKind::Export
+        )
+    );
+}
+
+#[test]
+fn a_network_left_out_of_the_export_halts_it_after_the_others_went() {
+    let by = ExportHold::Texts {
+        networks: vec![Network::TikTok],
+    };
+    let mut facts = publishing(
+        StepKind::Export,
+        ExportFacts {
+            files: vec![post(Network::YouTube, "a")],
+            held: Some(by.clone()),
+            ..ExportFacts::default()
+        },
+    );
+    assert!(matches!(
+        through_publish().decide(&facts),
+        RunMove::Take(RunStep::Export(_))
+    ));
+    facts.export.files.clear();
+    facts.next = RunNext::Do {
+        stage: Stage::Publish,
+        step: StepKind::ExportRest,
+    };
+    assert_eq!(
+        through_publish().decide(&facts),
+        halted(HaltReason::ExportHeld { by }, RunStepKind::Export)
+    );
+}
+
+#[test]
+fn a_file_a_gate_left_out_does_not_keep_the_others_from_publish() {
+    let mut facts = rendering(
+        StepKind::RenderAgain,
+        RenderFacts {
+            blocked: 1,
+            current: 1,
+            ..RenderFacts::default()
+        },
+    );
+    let files = vec![post(Network::YouTube, "a")];
+    facts.export.files = files.clone();
+    assert_eq!(
+        through_publish().decide(&facts),
+        RunMove::Take(RunStep::Export(files))
+    );
+    facts.export.files.clear();
+    assert_eq!(through_publish().decide(&facts), RunMove::Reached);
+    // With no file at all there is nothing to publish.
+    facts.render.current = 0;
+    assert_eq!(
+        through_publish().decide(&facts),
+        halted(
+            HaltReason::RenderHeld {
+                by: RenderHold::EveryFile
+            },
+            RunStepKind::Render
+        )
+    );
 }

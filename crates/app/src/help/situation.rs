@@ -10,8 +10,8 @@
 //! cut, on one line, inside tags.
 
 use bardo_domain::{
-    HaltReason, JobFailureKind, JobKind, Network, Provider, RenderHold, RunState, RunStepKind,
-    TemplateKind, UiLanguage, VideoFormat, VideoProjectId,
+    ExportHold, HaltReason, JobFailureKind, JobKind, Network, Provider, RenderHold, RunState,
+    RunStepKind, TemplateKind, UiLanguage, VideoFormat, VideoProjectId,
 };
 
 use crate::ads::as_data;
@@ -188,6 +188,14 @@ fn halt_words(reason: &HaltReason) -> &'static str {
             RenderHold::ProductUnchecked => "a product in the scenes waits for the user's check",
             RenderHold::EndCard => "the end card waits to be composed",
             RenderHold::ToCompose => "composed scenes wait for their clip",
+        },
+        HaltReason::ExportHeld { by } => match by {
+            ExportHold::AdReview => {
+                "the ad's review waits for the user to acknowledge each item, which Bardo never does"
+            }
+            ExportHold::NoText { .. } => "a network has no post text while others do",
+            ExportHold::Texts { .. } => "a network's post text breaks its rules",
+            ExportHold::Credits { .. } => "the credits of a network's post fit nowhere",
         },
         HaltReason::NotStarted => "the next step did not start",
         HaltReason::Gone => "there is nothing left to run ahead",

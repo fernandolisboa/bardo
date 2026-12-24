@@ -285,6 +285,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Continue**. The files are listed as **Unseen** with what their checks
   warned of, and the list says when you never opened the cut in the
   editor. A highlight can run ahead to its render too.
+- **Run ahead now goes up to Publish, without posting** (#509): Bardo
+  writes the post texts when the video has none and exports a folder for
+  each network. A text over its network's limit, or with no room for its
+  credits, keeps only that network out: the others are exported, and
+  Bardo halts and says which. It never acknowledges an item of an ad's
+  review for you, and never posts. Each post text is listed as **Unseen**,
+  and the Publish stage and the upload review say how many things you
+  have not looked at, with a way to the list. Highlights can run ahead
+  to Publish too.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or
