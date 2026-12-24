@@ -94,8 +94,23 @@ pub(crate) fn ceiling_note(
     usual: Option<Money>,
     cx: &App,
 ) -> Option<AnyElement> {
+    ceiling_note_with(bardo, estimate, usual, None, cx)
+}
+
+/// [`ceiling_note`], naming beside the price what else it pays for.
+pub(crate) fn ceiling_note_with(
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
+    usual: Option<Money>,
+    with: Option<Text>,
+    cx: &App,
+) -> Option<AnyElement> {
     let line = estimate.ceiling_line(Text::EstimateCost, usual)?;
-    Some(cost_note(bardo, &line, cx))
+    let mut said = bardo.cost_line_text(&line);
+    if let Some(with) = with {
+        said = format!("{said} · {}", bardo.text(with));
+    }
+    Some(cost_said(bardo, &line, said, cx))
 }
 
 /// The one line beside a paid action (#462): what it usually costs, then

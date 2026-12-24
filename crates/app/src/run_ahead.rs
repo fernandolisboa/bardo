@@ -233,6 +233,9 @@ pub struct UnseenList {
     pub findings: usize,
     /// Those the AI check of the scenes' pictures left open (#791).
     pub picture_findings: usize,
+    /// Those the review of its dossier's entries left open on the entries
+    /// nobody looked at (#794).
+    pub entry_findings: usize,
 }
 
 impl UnseenList {
@@ -2064,6 +2067,10 @@ impl Bardo {
         } else {
             0
         };
+        let entry_findings = match &dossier {
+            Some(dossier) => self.open_entry_findings(dossier)?,
+            None => 0,
+        };
         Ok(UnseenList {
             items,
             flags,
@@ -2071,6 +2078,7 @@ impl Bardo {
             // Of pictures that are on the list, so that a note always has
             // something under it.
             picture_findings,
+            entry_findings,
             format: self.video_format(&project)?,
         })
     }

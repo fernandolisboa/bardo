@@ -8,7 +8,7 @@ group: production
 
 O Bardo pode pedir que um modelo leia o que foi feito para um vídeo e diga o que deixaria aquilo melhor. É mais uma opinião, do modelo da sua [revisão por IA](ai-providers.md#checks): ela não muda nada, não trava nada e não começa nada pago. Você lê cada nota e decide.
 
-Hoje ela lê o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), e as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes). Quem confere fatos são outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
+Hoje ela lê três coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes), e as **entradas que uma pesquisa escreveu** em um [dossiê](bardo:go/videos/dossier). O que o roteiro afirma é conferido por outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
 
 <a id="script"></a>
 ## A revisão do roteiro
@@ -67,14 +67,35 @@ A revisão pertence ao texto que ela leu. Mude o roteiro e o cartão diz **Desat
 
 Um roteiro novo à espera de revisão tem a própria revisão por IA dentro do cartão dele. Aceitar o roteiro leva essa revisão junto.
 
+<a id="dossier"></a>
+## A revisão das entradas de um dossiê
+
+Uma [pesquisa](dossier.md#research) lê páginas da web, guarda notas, e as entradas são escritas a partir dessas notas. **Pedir revisão da IA**, no cartão **Revisão das entradas**, acima da lista da aba **Entradas** ([mostrar](bardo:show/videos/dossier#dossier-check)), envia cada entrada que aguarda você ao lado das notas das passadas de onde ela veio. O modelo diz de cada uma:
+
+- **Confere com a pesquisa**: nada a apontar;
+- **As notas da pesquisa dizem outra coisa**: elas dizem menos do que a entrada, ou algo diferente;
+- **Não está nas notas da pesquisa**: nenhuma delas sustenta o que ela diz;
+- **Número, data ou nome diferente**: um número, uma data, um lugar ou um nome não é o das notas da pesquisa;
+- **Contradiz outra entrada**: duas entradas não podem ser verdade juntas. A nota fica nas duas linhas e cita a outra entrada; dispense uma vez só;
+- **Mito marcado como fato**: as notas contam aquilo como lenda, boato ou afirmação contestada.
+
+**Ela lê as notas da pesquisa, não as páginas.** Se a pesquisa leu uma página errado, esta revisão não percebe, e o cartão diz isso. Para conferir a página, abra a fonte da entrada.
+
+O que ela encontra é uma **nota da IA**, diferente das notas da pesquisa. Ela fica embaixo da entrada e pode ser dispensada e trazida de volta como qualquer outra. O filtro **Com notas da IA** lista só essas entradas. Nada é confirmado, rejeitado ou mudado: **Confirmar** funciona em uma entrada com nota como em qualquer outra. Só [**Confirmar todas as que aguardam**](dossier.md#review) pula as entradas com uma nota grave da IA ainda aberta, e diz quantas. As que só têm notas leves são confirmadas, e ele diz quantas antes de você responder.
+
+- **O que ela lê.** As entradas que uma pesquisa escreveu e que aguardam você, e as que o Bardo confirmou ao [adiantar](run-ahead.md) e você ainda não viu. Uma entrada que você digitou ou editou veio de você, não de uma nota, então não é lida; a que você edita perde a nota. Ficção também não é lida.
+- **Uma pesquisa grande** vai em grupos de até 40 entradas, cada um só com as notas de que elas precisam. Cada resposta é guardada antes de pedir a próxima, então rodar de novo pelas [Tarefas](jobs.md) uma revisão que parou paga só o que falta.
+- **Depois de outra pesquisa**, o botão lê as entradas que faltam e diz quantas são. Quando não falta nenhuma, **Pedir outra revisão da IA** lê todas.
+- **As notas da pesquisa ficam no computador onde ela rodou.** Em um vídeo que veio em um pacote, ou em uma versão em outro idioma, as entradas estão lá e as notas da pesquisa não: o cartão diz isso e não oferece a revisão. O que uma revisão já tinha dito vem com o pacote, e o cartão ainda mostra quando ela foi feita.
+
 <a id="by-itself"></a>
 ## Revisões que começam sozinhas
 
-Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** ou **Pedir revisão da IA para cada imagem nova** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, e cada imagem, quando o desenho termina. Nas configurações de um vídeo, o mesmo grupo segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
+Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** ou **Pedir revisão da IA para cada imagem nova** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, e cada imagem, quando o desenho termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
 
-- O preço entra na estimativa do roteiro ou das imagens, então você vê os dois antes de começar.
-- Ela só começa quando a escrita ou o desenho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o lugar das notas diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.
-- Editar ou aceitar um roteiro, ou escolher entre duas imagens, não começa nada.
+- O preço entra na estimativa do roteiro, das imagens ou da pesquisa, então você vê os dois antes de começar.
+- Ela só começa quando esse trabalho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o lugar das notas diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.
+- Editar ou aceitar um roteiro, escolher entre duas imagens, ou editar ou confirmar uma entrada, não começa nada.
 - Um vídeo que o Bardo [adianta](run-ahead.md) também é revisado. Ele não espera pela revisão nem para nas notas: a lista do que você não viu diz quantas estão abertas.
 
 As opções vão com o canal no [arquivo de configurações](backup.md#settings-file), e as revisões de um vídeo com o backup e o pacote dele. Uma versão em outro idioma começa sem nenhuma.

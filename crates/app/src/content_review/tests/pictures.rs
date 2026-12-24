@@ -120,7 +120,7 @@ fn the_pictures_are_read_with_their_scenes_and_the_portraits_they_were_drawn_wit
     );
     let job = look_over(&app, &video);
     assert_eq!(job.state(), JobState::Done);
-    assert_eq!(crate::job_name(&job), Text::PictureReviewTitle);
+    assert_eq!(app.job_name(&job), Text::PictureReviewTitle);
     let request = h.text.review_requests().pop().unwrap();
     assert_eq!(
         labels(&request),

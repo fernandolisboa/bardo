@@ -47,6 +47,7 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [media review](dossier.md#media-review) of the pictures and footage found;
 - the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
 - the [picture check](ai-reviews.md#pictures), which looks at the scenes' drawn pictures, when you ask or where you switch it on;
+- the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 
 Clips, scene plans and narration are not checked by AI.

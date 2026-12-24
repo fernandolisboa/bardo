@@ -8,18 +8,19 @@
 //! switches that have a review start when that work ends
 //! ([`Bardo::start_due_reviews`]), and what became of one that did not
 //! start. What each review reads and asks is in its own module: the
-//! script's in [`script`], the pictures' in [`pictures`].
+//! script's in [`script`], the pictures' in [`pictures`], a dossier's
+//! entries' in [`dossier`].
 
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ContentReview, ContentReviewRepository, CostPurpose, DueReview, FindingKind, FindingWeight,
-    GeneratedText, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, OwnReviewSwitches,
-    ProfileId, ProjectFiles, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches,
-    ScenePlanRepository, ScriptRepository, SecretStore, Stop, TextGenerator, TextRequest,
-    VideoProject, VideoProjectId,
+    ContentReview, ContentReviewRepository, CostPurpose, DossierRepository, DueReview, Finding,
+    FindingKind, FindingWeight, GeneratedText, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    JobState, OwnReviewSwitches, ProfileId, ProjectFiles, Provider, RepositoryError, ReviewHeld,
+    ReviewKind, ReviewSwitches, RunAheadRepository, ScenePlanRepository, ScriptRepository,
+    SecretStore, Stop, TextGenerator, TextRequest, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,9 +29,11 @@ use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::{Bardo, Text};
 
+mod dossier;
 mod pictures;
 mod script;
 
+pub use dossier::{DossierReview, EntryFindingView, EntryReviewView};
 pub(crate) use pictures::settle_picture_reviews;
 pub use pictures::{PictureReview, PictureReviews};
 pub(crate) use script::{ScriptNotes, call_ahead, settle_script_reviews, source_chars};
@@ -51,6 +54,11 @@ pub(crate) struct ReviewPayload {
     #[serde(default)]
     version: bool,
     prompt: String,
+    /// What it reads in several requests, for a review of many things:
+    /// `subject` and `prompt` are empty then. Each answer is kept before
+    /// the next request is sent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    batches: Vec<ReviewBatch>,
     /// The work it followed by itself; `None` when the user asked for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     after: Option<String>,
@@ -59,10 +67,23 @@ pub(crate) struct ReviewPayload {
     pictures: Option<pictures::PicturesAsked>,
 }
 
-/// Whether `request` asks for a review, for the fakes that answer it.
-#[cfg(test)]
-pub(crate) fn is_review(request: &TextRequest) -> bool {
-    script::is_review(request) || pictures::is_picture_review(request)
+/// One request of a review sent in several.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct ReviewBatch {
+    /// What it reads, each kept as a review of its own.
+    things: Vec<BatchThing>,
+    /// What it only compares them with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    beside: Vec<BatchThing>,
+    prompt: String,
+}
+
+/// A thing of a batch, as it read when the review was asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct BatchThing {
+    /// Which one ([`bardo_domain::ReviewedThing::name`]).
+    name: String,
+    subject: String,
 }
 
 impl ReviewPayload {
@@ -90,16 +111,6 @@ impl ReviewPayload {
     }
 }
 
-/// What a job is called in the list: its kind, or for a review which one it
-/// is, since two of a video may be there at once.
-pub fn job_name(job: &Job) -> Text {
-    match ReviewPayload::of(job).and_then(|payload| payload.kind().ok()) {
-        Some(ReviewKind::Script) => Text::ScriptReviewTitle,
-        Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
-        _ => Text::JobKindName(job.kind()),
-    }
-}
-
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
@@ -109,9 +120,9 @@ pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
     match kind {
         ReviewKind::Script => Some(CostPurpose::ScriptReview),
         ReviewKind::Pictures => Some(CostPurpose::PictureReview),
+        ReviewKind::Dossier => Some(CostPurpose::DossierReview),
         ReviewKind::Clips
         | ReviewKind::ScenePlan
-        | ReviewKind::Dossier
         | ReviewKind::Narration
         | ReviewKind::PostTexts => None,
     }
@@ -133,6 +144,9 @@ pub(crate) struct ReviewHandler {
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) folders: Arc<crate::folders::FolderWatch>,
+    pub(crate) dossiers: Arc<dyn DossierRepository>,
+    /// What a run ahead confirmed and nobody looked at yet.
+    pub(crate) runs_ahead: Arc<dyn RunAheadRepository>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -144,6 +158,7 @@ impl JobHandler for ReviewHandler {
         match payload.kind()? {
             ReviewKind::Script => self.review_script(&payload, cx.id(), &cx.stop()),
             ReviewKind::Pictures => self.review_pictures(&payload, cx),
+            ReviewKind::Dossier => self.review_dossier(&payload, cx),
             // `kind` lets only the built ones through.
             other => Err(JobFailure::unexpected(format!(
                 "no such review: {}",
@@ -221,6 +236,33 @@ fn unreadable(provider: Provider, error: &impl std::fmt::Display) -> JobFailure 
         JobFailureKind::UnexpectedAnswer,
         format!("{}: {error}", crate::text_choice::provider_name(provider)),
     )
+}
+
+/// Puts back in `finding` the `<` its prompt wrote as data.
+fn as_written(finding: &mut Finding) {
+    for text in [&mut finding.what, &mut finding.why, &mut finding.mend] {
+        *text = text.replace("&lt;", "<");
+    }
+}
+
+/// Whether `request` asks for a review, for the fakes that answer it.
+#[cfg(test)]
+pub(crate) fn is_review(request: &bardo_domain::TextRequest) -> bool {
+    script::is_review(request)
+        || dossier::is_review(request)
+        || pictures::is_picture_review(request)
+}
+
+/// What a fake answers `request`, a review, when nobody said: nothing to
+/// point out.
+#[cfg(test)]
+pub(crate) fn nothing_to_say(request: &bardo_domain::TextRequest) -> String {
+    if dossier::is_review(request) {
+        let every: Vec<u32> = (1..=200).collect();
+        serde_json::json!({"findings": [], "held": every}).to_string()
+    } else {
+        r#"{"findings":[]}"#.to_owned()
+    }
 }
 
 /// A finding as its stage shows it.
@@ -541,6 +583,7 @@ impl Bardo {
             ReviewKind::Script => self
                 .script_review_after(&video, due.after)?
                 .map(|(payload, call)| (payload, vec![call])),
+            ReviewKind::Dossier => self.dossier_review_after(&video, due.after)?,
             ReviewKind::Pictures => self.picture_review_after(&video, due.after)?,
             _ => None,
         }) else {
@@ -576,12 +619,26 @@ impl Bardo {
         ))
     }
 
+    /// What a job is called in the list of jobs: its kind's name, or for an
+    /// AI review the name its stage gives it, since each reads another
+    /// thing.
+    pub fn job_name(&self, job: &Job) -> Text {
+        let kind = ReviewPayload::of(job).and_then(|payload| payload.kind().ok());
+        match kind {
+            Some(ReviewKind::Script) => Text::ScriptReviewTitle,
+            Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
+            Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
+            _ => Text::JobKindName(job.kind()),
+        }
+    }
+
     /// The calls a review job run again still pays for, if any.
     pub(crate) fn review_call_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
         let payload = ReviewPayload::of(job)?;
         let project = payload.project_id().ok()?;
         let calls = match payload.kind().ok()? {
             ReviewKind::Script => vec![self.script_review_left(&payload, project, job.id())?],
+            ReviewKind::Dossier => self.dossier_review_left(&payload, project, job.id())?,
             ReviewKind::Pictures => self.picture_review_left(&payload, project, job.id())?,
             _ => return None,
         };

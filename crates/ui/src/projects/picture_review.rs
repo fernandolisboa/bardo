@@ -18,9 +18,9 @@ use gpui_kit::{
 
 use super::ProjectsScreen;
 use super::script_review::{
-    checked_at, dismissed_said, finding_well, fold, folded, folded_said, held_notice, running,
-    status, stopped_notice,
+    checked_at, dismissed_said, folded, folded_said, held_notice, running, status, stopped_notice,
 };
+use crate::findings::{Note, fold, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -316,7 +316,14 @@ impl ProjectsScreen {
                 })),
             )
         });
-        finding_well(bardo, finding, None, turn, cx)
+        let note = Note {
+            kind: finding.kind,
+            weight: finding.weight,
+            what: &finding.what,
+            why: &finding.why,
+            mend: &finding.mend,
+        };
+        note_well(bardo, &note, None, turn, cx)
             .children(change)
             .into_any_element()
     }

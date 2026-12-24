@@ -3504,7 +3504,7 @@ over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no luga
 
 [checker]
 label = "Revisão por IA"
-hint = "Lê roteiros e os confere com o dossiê, anúncios com as afirmações deles, as imagens das cenas, a mídia encontrada e os guias de movimento."
+hint = "Lê roteiros e os confere com o dossiê, as entradas de uma pesquisa com as notas dela, anúncios com as afirmações deles, as imagens das cenas, a mídia encontrada e os guias de movimento."
 about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. Um guia de movimento que ela acha errado volta uma vez para o modelo que o escreveu. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Ele também faz as revisões que começam sozinhas, onde você liga."
 writer = "O mesmo que escreve"
 per_check = "cerca de {price} para conferir um roteiro"
@@ -5806,6 +5806,10 @@ body = "Com Ficção marcada, uma chamada ao Claude inventa os personagens, luga
 title = "Execuções"
 body = "Cada pesquisa e cada bíblia da história, o que adicionou e quanto custou."
 
+[tour.dossier-research.check]
+title = "Revisar as entradas"
+body = "O modelo da revisão por IA lê cada entrada que uma pesquisa escreveu ao lado das notas da pesquisa de onde ela veio e deixa uma nota da IA onde não batem. Ele não confirma nem rejeita nada."
+
 [tour.dossier.add]
 title = "Adicionar uma entrada"
 body = "Digite um acontecimento, uma pessoa, um lugar, uma obra, uma coisa ou um ponto. Uma entrada digitada por você já fica confirmada."
@@ -5982,6 +5986,36 @@ model_hint = "Qual modelo do provedor da revisão por IA olha as imagens das cen
 quick = "O modelo rápido desse provedor: mais barato, e deixa passar mais coisa."
 main = "O modelo da revisão por IA: vê melhor os defeitos pequenos e custa mais."
 
+[dossier.review]
+title = "Revisão das entradas"
+info = "O modelo da revisão por IA lê cada entrada que uma pesquisa escreveu ao lado das notas da pesquisa de onde ela veio e diz onde não batem: nada nas notas da pesquisa sustenta a entrada, elas dizem menos ou outra coisa, um número, uma data ou um nome não é o delas, duas entradas não podem ser verdade juntas, ou um mito está marcado como fato. É mais uma opinião: não confirma, não rejeita e não muda nada."
+notes_only = "Ela lê as notas da pesquisa, não as páginas: se a pesquisa leu uma página errado, esta revisão não percebe."
+not_yet = "Nenhuma das {n} entradas passou por esta revisão ainda."
+not_yet_one = "A entrada ainda não passou por esta revisão."
+some_read = "Revisadas: {read} de {n}"
+open = "{n} entradas com notas da IA"
+open_one = "1 entrada com notas da IA"
+serious = "{n} graves"
+serious_one = "1 grave"
+clean = "Nada a apontar"
+no_notes = "As notas da pesquisa de {n} entradas não estão neste computador, então essas não podem ser revisadas. Abra as fontes delas."
+no_notes_one = "As notas da pesquisa de 1 entrada não estão neste computador, então ela não pode ser revisada. Abra as fontes dela."
+no_notes_all = "Estas entradas não podem ser revisadas aqui: as notas da pesquisa de onde vieram não estão neste computador. Essas notas ficam onde a pesquisa rodou, e um pacote ou uma versão em outro idioma vai sem elas. Abra as fontes de cada entrada."
+no_notes_again = "Estas entradas não podem ser revisadas de novo aqui: as notas da pesquisa de onde vieram não estão neste computador. O que a revisão disse fica. Para conferir mais, abra as fontes de cada entrada."
+check = "Pedir revisão da IA"
+check_new = "Pedir revisão das que faltam ({n})"
+check_again = "Pedir outra revisão da IA"
+running = "Lendo as entradas ao lado das notas da pesquisa…"
+stopped = "A revisão das entradas parou. O que ela já leu fica, e as entradas continuam como estavam:"
+held_title = "A revisão que vem sozinha depois da pesquisa não começou:"
+nothing = "Nenhuma entrada aguarda com as notas da pesquisa de onde veio."
+included = "com a revisão das entradas"
+filter = "Com notas da IA"
+held = "Confere com a pesquisa"
+against = "A outra entrada: {entry}"
+unseen = "{n} notas da IA nas entradas estão abertas."
+unseen_one = "1 nota da IA nas entradas está aberta."
+
 [ai_check.held]
 cap = "passaria do teto de gasto deste vídeo."
 budget = "passaria do orçamento do mês do provedor da revisão por IA."
@@ -5992,12 +6026,18 @@ gone = "o modelo escolhido para a revisão por IA não é mais oferecido."
 [ai_check.switches]
 label = "Revisões que começam sozinhas"
 hint = "Cada uma começa quando termina o trabalho que ela lê, e o preço entra na estimativa desse trabalho. Desligada, ela só roda quando você pede."
+info = "Cada revisão pede ao modelo da revisão por IA que leia algo que o Bardo fez e deixe notas. É mais uma opinião: não muda nada e não trava nada."
 script = "Pedir revisão da IA para cada roteiro novo"
 pictures = "Pedir revisão da IA para cada imagem nova"
-info = "Mais uma opinião do modelo da revisão por IA sobre o que acabou de ser feito: como o roteiro se lê e o que está errado nas imagens desenhadas. Não muda nada e não trava nada. Quando um limite impede uma de começar, isso aparece onde ficariam as notas."
+dossier = "Pedir revisão da IA para as entradas de cada pesquisa"
 on = "Ligada"
 off = "Desligada"
 not_saved = "Não foi possível salvar a escolha. Tente de novo."
+
+[ai_check.switches.short]
+script = "Cada roteiro novo"
+pictures = "Cada imagem nova"
+dossier = "Entradas de cada pesquisa"
 
 [ai_check.kind]
 opening = "Abertura"
@@ -6018,6 +6058,11 @@ broken_text = "Texto quebrado"
 watermark = "Marca d'água ou logo"
 unlike_portrait = "Diferente do retrato"
 out_of_place = "Fora do tempo ou do lugar"
+not_in_notes = "Não está nas notas da pesquisa"
+notes_differ = "As notas da pesquisa dizem outra coisa"
+detail_differs = "Número, data ou nome diferente"
+contradiction = "Contradiz outra entrada"
+myth_as_fact = "Mito marcado como fato"
 
 [narration.dossier]
 open = "A checagem do dossiê aponta {n} pontos do roteiro. Eles estão na etapa Roteiro; nada fica travado."
@@ -7478,7 +7523,11 @@ confirm_all_yes = "Confirmar"
 confirm_all_no = "Agora não"
 confirm_all_done = "Confirmadas: {confirmed}. Ainda aguardam sua conferência dos números: {skipped}."
 confirm_all_done_all = "Confirmadas: {confirmed}."
-confirm_all_info = "Confirma de uma vez todas as entradas que aguardam, menos os fatos e mitos que têm um número, que aguardam você conferi-los com a fonte."
+confirm_all_info = "Confirma de uma vez todas as entradas que aguardam, menos os fatos e mitos que têm um número, que aguardam você conferi-los com a fonte, e as entradas com uma nota grave da IA aberta."
+confirm_all_flagged = "Com nota grave da IA aberta, deixadas para você olhar: {n}."
+confirm_all_ask_flagged = "As que têm nota grave da IA aberta também ({n})."
+confirm_all_ask_minor = "{n} só com notas leves da IA serão confirmadas."
+confirm_all_ask_minor_one = "1 só com nota leve da IA será confirmada."
 check_numbers = "Confira os números com a fonte"
 sources = "Fontes"
 no_source = "Sem fonte"

@@ -525,9 +525,7 @@ impl ReviewHandler {
             .map_err(|error| unreadable(generated.provider, &error))?;
         let mut found: HashMap<usize, Vec<bardo_domain::Finding>> = HashMap::new();
         for mut finding in findings {
-            for text in [&mut finding.what, &mut finding.why, &mut finding.mend] {
-                *text = text.replace("&lt;", "<");
-            }
+            super::as_written(&mut finding);
             // One that names no picture of the call can only be of the one
             // there is; of several, it would be laid at the wrong one.
             let place = finding
@@ -833,6 +831,7 @@ impl Bardo {
                 subject: String::new(),
                 version: false,
                 prompt: about,
+                batches: Vec::new(),
                 after: None,
                 pictures: Some(asked),
             },

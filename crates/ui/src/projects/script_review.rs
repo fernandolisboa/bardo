@@ -7,7 +7,6 @@ use bardo_app::bardo_domain::{CheckedScript, FindingWeight, JobFailure, JobState
 use bardo_app::{
     Bardo, BudgetConsent, FindingView, ReviewView, ScriptError, ScriptReview, SpendEstimate, Text,
 };
-use gpui_kit::component::IconName;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -16,6 +15,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
+use crate::findings::{Note, fold, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -63,29 +63,6 @@ pub(super) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingVie
     }
 }
 
-/// A line that shows and hides the notes behind it, in line with the notes'
-/// edge.
-pub(super) fn fold(
-    id: String,
-    said: SharedString,
-    open: bool,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Div {
-    h_flex().child(
-        kit::button_with_icon(
-            SharedString::from(id),
-            if open {
-                IconName::ChevronDown
-            } else {
-                IconName::ChevronRight
-            },
-            said,
-            kit::Rank::Quiet,
-        )
-        .on_click(on_click),
-    )
-}
-
 /// Where a review stands: out of date, or how many notes are open.
 pub(super) fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
     if review.outdated {
@@ -116,65 +93,6 @@ pub(super) fn running(bardo: &Bardo, said: Text) -> Div {
         .items_center()
         .child(Spinner::new().small())
         .child(div().text_body().child(tr(bardo, said)))
-}
-
-/// How a note is headed: its weight, its kind, and what stands at the end
-/// of that line; the same for the notes of every review.
-pub(super) fn finding_well(
-    bardo: &Bardo,
-    finding: &FindingView,
-    about: Option<Div>,
-    turn: impl IntoElement,
-    cx: &App,
-) -> Div {
-    let faint = cx.theme().muted_foreground;
-    let weight = match finding.weight {
-        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
-        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
-    };
-    let line = |label: Text, text: &str| {
-        (!text.trim().is_empty()).then(|| {
-            div()
-                .text_caption()
-                .text_color(faint)
-                .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
-        })
-    };
-    kit::well(cx)
-        .py_2()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .child(
-            h_flex()
-                .gap_2()
-                .items_center()
-                .child(
-                    h_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .flex_wrap()
-                        .gap_2()
-                        .items_center()
-                        .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
-                        .children(finding.kind.map(|kind| {
-                            div()
-                                .text_caption()
-                                .font_semibold()
-                                .child(tr(bardo, Text::FindingKindName(kind)))
-                        })),
-                )
-                .child(turn),
-        )
-        .children(about)
-        .child(
-            div()
-                .text_body()
-                .font_semibold()
-                .child(SharedString::from(finding.what.clone())),
-        )
-        .children(line(Text::ScriptReviewWhy, &finding.why))
-        .children(line(Text::ScriptReviewMend, &finding.mend))
 }
 
 /// Who read what a review is of, and when.
@@ -350,7 +268,20 @@ impl ProjectsScreen {
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::ScriptReviewWhole)),
         };
-        finding_well(bardo, finding, Some(about), turn, cx).into_any_element()
+        note_well(
+            bardo,
+            &Note {
+                kind: finding.kind,
+                weight: finding.weight,
+                what: &finding.what,
+                why: &finding.why,
+                mend: &finding.mend,
+            },
+            Some(about),
+            turn,
+            cx,
+        )
+        .into_any_element()
     }
 
     fn render_findings(

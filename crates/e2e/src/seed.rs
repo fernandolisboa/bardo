@@ -167,7 +167,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         now,
     )?;
     let probe = render_ready(&db, &templates, &space, &projects_dir, &ffmpeg, now)?;
-    dossier(&db, &probe, now)?;
+    dossier(&db, profile, &probe, now)?;
     products(&db, profile, &space, &ffmpeg, now)?;
     spend(&db, profile, &space, &sea, &probe, &ship, now)?;
     jobs(&db, profile, now)?;
@@ -552,7 +552,12 @@ fn start_project(
 /// A dossier of facts and myths for `project`, as typed by the user and
 /// as a research would have left it: two entries confirmed, two waiting,
 /// one rejected.
-fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Result<()> {
+fn dossier(
+    db: &Database,
+    profile: ProfileId,
+    project: &VideoProject,
+    at: SystemTime,
+) -> anyhow::Result<()> {
     let mut dossier = Dossier::new(project.id, Marks::of(&[Mark::Fact, Mark::Myth]), at)?;
     let typed = |mark, kind, name: &str, when: &str, text: &str| {
         EntryDraft {
@@ -653,6 +658,7 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
+    checked_entries(db, profile, &dossier, at)?;
     // How the script reads (#790): one serious note, one minor and one
     // put aside, for the card under it.
     if let Some(script) = db.script(project.id)? {
@@ -812,6 +818,84 @@ fn picture_notes(
             },
         )?;
     }
+    Ok(())
+}
+
+/// The research that wrote `dossier`'s entries, with the notes it kept, and
+/// what the check of the waiting ones said (#794): a number that is not the
+/// notes' on the first, and nothing on the second.
+fn checked_entries(
+    db: &Database,
+    profile: ProfileId,
+    dossier: &Dossier,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let page = |url: &str, title: &str| serde_json::json!({"url": url, "title": title});
+    let mut research = Job::new(
+        profile,
+        JobKind::DossierResearch,
+        serde_json::json!({"project": dossier.project.to_string(), "depth": "quick"}).to_string(),
+    );
+    let written: Vec<&DossierEntry> = dossier
+        .entries()
+        .iter()
+        .filter(|entry| entry.came_from_notes())
+        .collect();
+    let ids: Vec<String> = written.iter().map(|entry| entry.id.to_string()).collect();
+    let kept = serde_json::json!({
+        "passes": [{
+            "focus": "overview",
+            "notes": "The mission record gives the distance covered as 720 million kilometres. \
+                      The story of a last picture kept secret is told on forums; no archive has it.",
+            "pages": [
+                page("https://example.org/archive/mission", "Mission record"),
+                page("https://example.org/legends/last-picture", "Space legends"),
+                page("https://example.org/legends/caught", "Space legends"),
+            ],
+        }],
+        "ended": true,
+        "taken": {
+            "added": ids.len(), "known": 0, "dropped": 0, "over": 0, "entries": ids,
+        },
+    });
+    research.start(at)?;
+    research.record_progress(Progress::from_permille(1000), Some(kept.to_string()))?;
+    research.complete()?;
+    JobRepository::save(db, &research)?;
+    let read: Vec<ReadEntry> = written
+        .into_iter()
+        .filter(|entry| entry.state == EntryState::Suggested)
+        .map(ReadEntry::from)
+        .collect();
+    let answer = serde_json::json!({
+        "findings": [{
+            "entry": 1,
+            "other": 0,
+            "kind": "detail_differs",
+            "weight": "serious",
+            "what": "The entry says 724 million kilometres; the notes say 720 million.",
+            "why": "The number is the whole point of the entry, and it would be said as fact.",
+            "mend": "Give the figure of the mission record, or say \u{201c}over 700 million\u{201d}.",
+        }],
+        "held": [2],
+    });
+    let reviews = read_entry_reviews(&answer.to_string(), read.len(), read.len())?.reviews(
+        &read,
+        dossier.project,
+        &ContentReview {
+            thing: ReviewedThing {
+                project: dossier.project,
+                kind: ReviewKind::Dossier,
+                name: String::new(),
+            },
+            subject: String::new(),
+            findings: Vec::new(),
+            reviewed_at: at,
+            model: "claude-fixture".into(),
+            job: None,
+        },
+    );
+    db.save_reviews(&reviews)?;
     Ok(())
 }
 

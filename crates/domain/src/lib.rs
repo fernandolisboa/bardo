@@ -360,13 +360,14 @@ pub use dossier::{
     BIBLE_ENTRIES_MAX, BibleEntry, CheckedEntry, ConfirmedAll, Dossier, DossierCheck,
     DossierCheckAnswerError, DossierEntry, DossierEntryId, DossierError, DossierFlag,
     DossierQuestion, DossierRepository, DossierStatement, DossierUse, ENTRY_ADDRESS_MAX,
-    ENTRY_NAME_MAX, ENTRY_TEXT_MAX, ENTRY_WHEN_MAX, EntryDraft, EntryFieldError, EntryFields,
-    EntryKind, EntryOrigin, EntrySource, EntryState, FOCUS_INSTRUCTION_MAX, Focus,
-    MAX_DOSSIER_ENTRIES, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS, MEDIA_TERM_MAX,
-    MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX,
-    REAL_PEOPLE_RULE, RealPeople, ResearchDepth, StatementFrame, TakenIn, UnknownDossierCode,
-    WrittenEntry, checked_entries_text, dossier_check_schema, dossier_statements, entry_key,
-    is_web_address, names_address, next_focus, take_out_web_addresses,
+    ENTRY_NAME_MAX, ENTRY_TEXT_MAX, ENTRY_WHEN_MAX, EntriesReview, EntryDraft, EntryFieldError,
+    EntryFields, EntryFinding, EntryKind, EntryNote, EntryNotes, EntryOrigin, EntrySource,
+    EntryState, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_ENTRIES, MAX_DOSSIER_QUESTIONS,
+    MAX_MEDIA_TERMS, MEDIA_TERM_MAX, MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm,
+    PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX, REAL_PEOPLE_RULE, ReadEntry, RealPeople,
+    ResearchDepth, StatementFrame, TakenIn, UnknownDossierCode, WrittenEntry, checked_entries_text,
+    dossier_check_schema, dossier_statements, entry_key, entry_review_schema, is_web_address,
+    names_address, next_focus, read_entry_reviews, take_out_web_addresses,
 };
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};

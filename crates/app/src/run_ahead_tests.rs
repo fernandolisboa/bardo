@@ -783,8 +783,11 @@ fn flagged_statements_halt_it_only_when_asked_to() {
 fn a_step_that_comes_back_for_the_same_things_is_not_taken_twice() {
     let (h, app, video) = ready();
     h.answer(SCRIPT.into());
+    // Held, so that starting it does not see the script and end the run.
+    h.text.hold();
     app.start_run_ahead(video.id, &script_only()).unwrap();
     let job = of_run(&app)[0].id();
+    h.text.let_go();
     done(&app, job);
     // The script is gone and its job says it is done: the next step is the
     // same one.
