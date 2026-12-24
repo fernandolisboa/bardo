@@ -554,7 +554,7 @@ mod tests {
         );
         assert_eq!(
             stored.motion(),
-            MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong)
+            MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong).with_depth(true)
         );
         let graphics = stored.graphics();
         assert_eq!(graphics.colours.ground, Rgb(0xff, 0xff, 0xff));
@@ -599,7 +599,7 @@ mod tests {
         assert_eq!(now.transition().frames(), before.transition().frames());
         assert_eq!(
             now.motion(),
-            MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong)
+            MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong).with_depth(true)
         );
         // The channel and its other video are as they were.
         assert_eq!(app.channels.get(channel).unwrap().unwrap().details, before);
@@ -644,10 +644,10 @@ mod tests {
         assert_eq!(
             own,
             OwnCut {
-                motion: Some(MotionDefault::new(
-                    before.motion().pattern,
-                    MotionStrength::Subtle
-                )),
+                motion: Some(
+                    MotionDefault::new(before.motion().pattern, MotionStrength::Subtle)
+                        .with_depth(true)
+                ),
                 ..OwnCut::default()
             }
         );

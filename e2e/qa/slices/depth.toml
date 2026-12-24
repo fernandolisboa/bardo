@@ -1,0 +1,88 @@
+# Depth on moving stills. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q480"
+title = "Motion with depth"
+built = true
+issues = [480]
+why = "Depth is read on the computer Bardo runs on: nothing is sent, so only the pictures of the styles the spike did not have (Q480.10) need a key."
+
+[[check]]
+id = "Q480.01"
+text = "A new channel's video with three photorealistic scenes: its first cut moves every still with depth, **Depth of stills** runs once in Jobs, and the preview moves the stills meanwhile. When it ends, the preview shows what is near moving more than what is far. Costs does not move."
+place = "Editor, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q480.02"
+text = "Closing and opening the editor, another motion, another strength and a split read no depth again. A new picture accepted for one scene is read, and the old picture's depth file is gone from the video's folder."
+place = "Editor, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q480.03"
+text = "**Cancel** on the depth job while it runs: the stills it did not reach say so in the inspector, and **Try again** reads only those. Closing Bardo while it runs and opening it again goes on with the ones missing."
+place = "Editor, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q480.04"
+text = "A channel and a cut from before this version, and a settings file from before it: **Depth** is off, no depth job starts, and files already rendered still read as current."
+place = "Channels, Editor, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q480.05"
+text = "A video in the manga style: its new cut has no depth and the inspector warns about thin lines before and after the switch is turned on for one still. **Vary every still** with depth, in a video of photos and one manga still, leaves the manga one without it. A picture composed from a product image offers no switch."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q480.06"
+text = "A render of two frame shapes with the depths missing (their files deleted) reads each once and draws both files with depth. With one still that cannot be read, the render ends, the still moves without depth and the file's warnings count it."
+place = "Render"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q480.07"
+text = "On Windows, a 5 second 1080p still with depth rendered with the software encoder and with the graphics card's: no torn or doubled edge along the subject, and the time each took beside the same still without depth."
+place = "Render"
+route = "journey"
+ticket = 537
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q480.08"
+text = "On Windows, the depth of ten stills read on the graphics card, and with the graphics card refused, on the processor: the same pictures move the same way, and the time per still is written down."
+place = "Editor, Jobs"
+route = "journey"
+ticket = 537
+evidence = ["state", "file"]
+
+[[check]]
+id = "Q480.09"
+text = "The switch with its warning, its reading, failed and cancelled lines, and **Depth** in a channel, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every line reads whole."
+place = "Editor, Channels"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q480.10"
+text = "Stills drawn by the picture model in clay, cyberpunk, synthwave and anime, two of each, zoomed and panned with depth at medium strength: no edge doubles, smears or bends in a way seen at normal speed. A style that fails joins those that stay without depth in new cuts."
+place = "Editor, Render"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]

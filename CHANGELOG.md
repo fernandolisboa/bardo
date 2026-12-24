@@ -253,6 +253,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   10 in a long video, both in **Settings › Dossier**, or the median shot
   of the learned style in use. It runs on this computer, costs nothing
   and blocks nothing.
+- **Motion on stills with depth** (#480): what is near in a still can move
+  a little more than what is far, on any zoom or pan. A switch in the
+  editor for each still, and **Depth** beside the strength in a channel.
+  On for new channels, off for the ones you have, so their cuts stay as
+  they are. Styles with thin lines or flat areas (pixel art, flat, 2D
+  cartoon, chalkboard, pencil, ink, manga, comic) stay without it unless
+  you turn it on. Depth is read on this computer, once per still, at no
+  cost; these stills take about 2 to 3 times as long to render.
 
 ### Ads
 

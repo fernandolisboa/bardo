@@ -251,6 +251,10 @@ pub trait MediaEngine: Send + Sync {
     /// The picture at `path` scaled to cover `size` and centred, as RGB.
     fn cover_picture(&self, path: &Path, size: (u32, u32)) -> Result<RgbFrame, MediaError>;
 
+    /// The still at `path`, whole, no larger than its depth is read at
+    /// (#480).
+    fn whole_still(&self, path: &Path) -> Result<RgbFrame, MediaError>;
+
     /// The analysis copy of `length` of `source` from `start` (360 lines,
     /// two frames a second, one channel of sound, MP4), and when the
     /// picture changes shot, counted from the excerpt's start.
@@ -606,6 +610,10 @@ impl MediaEngine for BundledFfmpeg {
 
     fn cover_picture(&self, path: &Path, size: (u32, u32)) -> Result<RgbFrame, MediaError> {
         self.ffmpeg()?.cover_picture(path, size)
+    }
+
+    fn whole_still(&self, path: &Path) -> Result<RgbFrame, MediaError> {
+        crate::whole_still(path)
     }
 
     fn analysis_copy(

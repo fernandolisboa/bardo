@@ -1,7 +1,7 @@
 # ADR-0019: Motion on stills (Ken Burns), drawn with `zoompan`
 
 - Status: Accepted
-- Date: 2026-10-22
+- Date: 2026-10-22, amended 2026-12-24 (#480: depth)
 - Amends: the MVP spec, which left keyframed effects out of the editor (a still showed as a frozen frame)
 
 ## Context
@@ -25,3 +25,22 @@ The bundled ffmpeg is the LGPL build (ADR-0007), which has no `perspective` filt
 - A moving still costs more to render than a frozen one: on a 4-core Linux container, about 8 ms more per 1080p frame, and 40 moving stills of a 1080×1920 render peaked at 1.7 GB against 1.6 GB frozen. Renders of plans without motion are unchanged, and their fingerprints too, so existing renders stay current. The reference-machine figure is recorded with the creation-phase validations (#51).
 - Cuts and channels made before this keep stills still until the user picks a motion; new channels' cuts move. A saved cut that starts over (new scenes or narration) gets its channel's motions, as any new cut.
 - Motions are not keyframes: there is no start or end point to place, only a kind and a strength. Keyframed effects stay out of scope.
+
+## Amendment (2026-12-24, #480): with depth
+
+The test in `docs/spikes/depth-motion.md` passed: what is near may move a little more than what is far, with filters the bundled ffmpeg has and the depth model Bardo already ships (ADR-0024).
+
+1. **An option on the six motions, not a seventh.** `Motion::depth` and `MotionDefault::depth`. The farthest point lags 4% of half the window along the move (the window's height for vertical pans), growing evenly from none at the first frame.
+2. **Which stills.** `Scene::depth_fit` says whether a still *holds* depth, *bends* with it (pixel art, flat illustration, 2D cartoon, chalkboard, pencil, ink, manga, comic) or *never* takes it (a picture composed from a product image, which must stay as it is). A new cut puts it only on those that hold it, and so do the two buttons that move every still, unless no still in the cut holds it. The user may turn it on where it bends, with a warning. A still with no known style follows the channel.
+3. **Off for what exists.** New channels start with it; channels, own cut settings, loose videos, settings files and cuts from before are off, for the reason in point 4 above. A plan without depth keeps its fingerprint, so no file is outdated.
+4. **Read once per still.** `depth-<file>.png` sits beside the still: its depth from the 1st to the 99th percentile, near parts grown by 6 of the model's pixels, blurred by 2, 512 on the long side. A still's file never changes once written, so a depth that is there is current, and it is removed with its still. Backups leave it out. The editor queues one job per project; a still that fails does not stop the others and waits for the user. A render reads what is missing and, where it cannot, moves the still without depth and says so in the file's warnings: a video that runs ahead never stops for it.
+5. **Shared lanes.** A graph with a `displace` for each still held about 250 MB for each until the end of the render (ffmpeg frees no filter's frames before that), so 60 stills did not fit in 13.5 GB. Stills with depth are instead joined one after another, displaced and zoomed as one stream, and split again. Two that overlap in a transition go in different lanes. The offset maps are drawn at an eighth of the size.
+
+Measured on the 4-core Linux container, 1080p30, OpenH264, debug build:
+
+| Cut | Motion | Motion with depth |
+| --- | --- | --- |
+| 2 stills of 5 s | 6.8 s, 137 MB | 16.0 s, 297 MB |
+| 60 stills of 0.3 s | 12.6 s, 2,289 MB | 32.7 s, 2,662 MB |
+
+So depth makes a moving still about 2.4 times as slow to render, and memory grows by about 37 MB for each still, with depth or without.

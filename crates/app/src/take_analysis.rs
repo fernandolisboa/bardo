@@ -1361,6 +1361,10 @@ pub(crate) mod testing {
         pub(crate) shots: AtomicU32,
         /// Followers fail at a picture while set.
         pub(crate) follower_fails: AtomicBool,
+        /// Stills whose depth was read (#480), over every run.
+        pub(crate) stills_read: AtomicU32,
+        /// How many of the next stills the depth model fails at.
+        pub(crate) still_fails: AtomicU32,
     }
 
     /// The vision models, faked: every frame shows the faces `Seen` says,
@@ -1574,6 +1578,56 @@ pub(crate) mod testing {
         }
     }
 
+    /// The depth of a still, given at once. It waits while `hold` is set.
+    struct StillDepths {
+        seen: Arc<Seen>,
+        model: ModelInfo,
+        device: Device,
+    }
+
+    impl DepthEstimator for StillDepths {
+        fn model(&self) -> &ModelInfo {
+            &self.model
+        }
+
+        fn device(&self) -> &Device {
+            &self.device
+        }
+
+        fn size(&self) -> (u32, u32) {
+            DEPTH_SIZE
+        }
+
+        fn push(&mut self, _frame: &RgbFrame) -> Result<Vec<DepthMap>, VisionError> {
+            self.seen.holding.fetch_add(1, Ordering::SeqCst);
+            while self.seen.hold.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let fails = |left: u32| left.checked_sub(1);
+            let left = &self.seen.still_fails;
+            if left
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, fails)
+                .is_ok()
+            {
+                return Err(VisionError::Failed("the model gave no output".into()));
+            }
+            self.seen.stills_read.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![Depth::map(0)])
+        }
+
+        fn finish(&mut self) -> Result<Vec<DepthMap>, VisionError> {
+            Ok(Vec::new())
+        }
+
+        fn snapshot(&self) -> Vec<u8> {
+            Vec::new()
+        }
+
+        fn restore(&mut self, _snapshot: &[u8]) -> Result<(), VisionError> {
+            Ok(())
+        }
+    }
+
     impl FakeVision {
         fn check(&self) -> Result<(), VisionError> {
             if self.seen.missing.load(Ordering::SeqCst) {
@@ -1617,6 +1671,15 @@ pub(crate) mod testing {
                 device: device(&self.seen),
                 pushed: 0,
                 given: 0,
+            }))
+        }
+
+        fn still_depth(&self, _vertical: bool) -> Result<Box<dyn DepthEstimator>, VisionError> {
+            self.check()?;
+            Ok(Box::new(StillDepths {
+                seen: Arc::clone(&self.seen),
+                model: model("Depth Anything V2 Small"),
+                device: device(&self.seen),
             }))
         }
     }

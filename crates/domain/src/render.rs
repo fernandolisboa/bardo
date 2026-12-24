@@ -106,6 +106,9 @@ pub enum Gate {
         longest: Duration,
         limit: Duration,
     },
+    /// The depth of this many stills could not be read (#480): they moved
+    /// without it. Known once rendered.
+    DepthLeftOut(usize),
 }
 
 /// How much a gate holds a render back.
@@ -140,6 +143,7 @@ impl Gate {
                 | Gate::Silent
                 | Gate::ValuesFlagged(_)
                 | Gate::StillStretches { .. }
+                | Gate::DepthLeftOut(_)
         )
     }
 }
@@ -169,6 +173,9 @@ enum StoredWarning {
         count: usize,
         longest_ms: u64,
         limit_ms: u64,
+    },
+    DepthLeftOut {
+        stills: usize,
     },
 }
 
@@ -200,6 +207,7 @@ pub fn warnings_json(gates: &[Gate]) -> String {
                     longest_ms: longest.as_millis() as u64,
                     limit_ms: limit.as_millis() as u64,
                 },
+                Gate::DepthLeftOut(stills) => StoredWarning::DepthLeftOut { stills },
             })
         })
         .collect();
@@ -233,6 +241,7 @@ pub fn warnings_from_json(json: &str) -> Vec<Gate> {
                     longest: Duration::from_millis(longest_ms),
                     limit: Duration::from_millis(limit_ms),
                 },
+                StoredWarning::DepthLeftOut { stills } => Gate::DepthLeftOut(stills),
             })
         })
         .collect()
@@ -716,6 +725,7 @@ mod tests {
                 longest: Duration::from_millis(14_200),
                 limit: Duration::from_secs(10),
             },
+            Gate::DepthLeftOut(4),
         ];
         let mut gates = warnings.to_vec();
         gates.push(Gate::NoEncoder(VideoCodec::H264));

@@ -776,6 +776,7 @@ version = "0.9.0"
 dependencies = [
  "bardo-domain",
  "bardo-media",
+ "image",
  "ort",
  "serde",
  "sha2 0.10.9",

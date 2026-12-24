@@ -89,6 +89,23 @@ impl VisualStyle {
         )
     }
 
+    /// Whether a motion with depth (#480) may bend its pictures: thin lines
+    /// and flat areas, or a grid of pixels. They never get it by default
+    /// (docs/spikes/depth-motion.md, *Per style*).
+    pub fn bends_with_depth(self) -> bool {
+        matches!(
+            self,
+            VisualStyle::PixelArt
+                | VisualStyle::FlatVector
+                | VisualStyle::Cartoon2d
+                | VisualStyle::Chalkboard
+                | VisualStyle::PencilSketch
+                | VisualStyle::InkDrawing
+                | VisualStyle::Manga
+                | VisualStyle::ComicBook
+        )
+    }
+
     /// The stable code it is stored under.
     pub fn code(self) -> &'static str {
         match self {

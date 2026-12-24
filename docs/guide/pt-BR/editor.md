@@ -238,6 +238,18 @@ O movimento acontece sobre a imagem como ela está enquadrada: a janela 9:16 num
 
 A prévia e o render desenham o movimento do mesmo jeito, suave a uma fração de pixel; uma imagem em movimento leva um pouco mais para renderizar do que uma parada.
 
+<a id="motion-depth"></a>
+## Movimento com profundidade
+
+Com **Com profundidade** ligado, o que está perto na imagem se move um pouco mais do que o que está longe, e a imagem parece menos chapada. A chave fica embaixo da intensidade do movimento, em cada imagem, e vale para os seis movimentos. **Usar em todas as imagens** e **Variar em todas as imagens** levam a escolha para as outras.
+
+- **Estilos que aguentam.** Fotos, pinturas, 3D e a maioria dos outros [estilos visuais](channels.md#style) ficam bem com profundidade. Imagens em pixel art, ilustração flat, desenho animado 2D, lousa, lápis, nanquim, mangá e quadrinhos têm linhas finas ou áreas chapadas que a profundidade pode entortar: um corte novo a deixa desligada nelas, e os dois botões também, a menos que todas as imagens sejam desse tipo. Você ainda pode ligar em qualquer uma delas; o inspetor diz o que observar.
+- **A leitura da profundidade.** Este computador lê cada imagem uma vez, com um modelo que vem com o Bardo: nada é enviado e nada é cobrado. Leva cerca de um segundo por imagem na maioria dos computadores e aparece em Tarefas como **Profundidade das imagens**. Até ficar pronta, a prévia move a imagem sem profundidade. Uma imagem nova na cena é lida de novo.
+- **Quando falha.** O inspetor diz o motivo e oferece **Tentar de novo**. O render tenta mais uma vez sozinho; se ainda não der para ler a profundidade, a imagem se move sem ela e o render diz quantas ficaram assim.
+- **O que custa.** Tempo: uma imagem com profundidade leva cerca de 2 a 3 vezes mais para renderizar do que uma que só se move.
+
+Uma imagem que o Bardo compôs a partir de uma imagem de produto não recebe profundidade, que entortaria o produto.
+
 <a id="performed"></a>
 ## Clipes interpretados
 

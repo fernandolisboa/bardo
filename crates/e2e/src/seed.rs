@@ -2022,7 +2022,7 @@ fn render_ready(
     )?;
     // Its stills move as a new channel's do, so the render draws them.
     let mut timeline = Timeline::rough_cut(&plan, &narration, AspectRatio::Landscape)
-        .with_motion(MotionDefault::default());
+        .with_motion(MotionDefault::default(), &plan);
     for (asset, track, at) in [
         (&music, Track::Music, Duration::from_secs(2)),
         (&hit, Track::Sfx, Duration::from_millis(9_600)),

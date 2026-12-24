@@ -95,6 +95,7 @@ type SceneRow = (
     Option<String>,
     Option<String>,
     bool,
+    bool,
 );
 
 fn scenes(
@@ -104,7 +105,7 @@ fn scenes(
     let mut statement = conn
         .prepare(
             "SELECT sentence, shown, framing, crop_x, crop_y, transition, transition_frames,
-                 motion, motion_strength, kept_as_is
+                 motion, motion_strength, kept_as_is, motion_depth
              FROM localized_scene WHERE project_id = ?1 ORDER BY position",
         )
         .map_err(boxed)?;
@@ -121,6 +122,7 @@ fn scenes(
                 row.get(7)?,
                 row.get(8)?,
                 row.get(9)?,
+                row.get(10)?,
             ))
         })
         .map_err(boxed)?
@@ -128,14 +130,25 @@ fn scenes(
         .map_err(boxed)?;
     let mut starts = Vec::with_capacity(rows.len());
     let mut looks = Vec::with_capacity(rows.len());
-    for (sentence, shown, kind, x, y, transition_kind, frames, motion_kind, strength, kept_as_is) in
-        rows
+    for (
+        sentence,
+        shown,
+        kind,
+        x,
+        y,
+        transition_kind,
+        frames,
+        motion_kind,
+        strength,
+        kept_as_is,
+        depth,
+    ) in rows
     {
         starts.push(index(sentence)?);
         looks.push(if shown {
             Some(SceneLook {
                 framing: framing(&kind, x, y)?,
-                motion: motion(motion_kind, strength)?,
+                motion: motion(motion_kind, strength, depth)?,
                 transition: transition(transition_kind, frames)?,
                 kept_as_is,
             })
@@ -261,11 +274,12 @@ fn insert_localization(
         let look = cut.scenes.get(at).copied().flatten();
         let (kind, x, y) = framing_columns(look.map_or_else(Default::default, |look| look.framing));
         let (transition, frames) = transition_columns(look.and_then(|look| look.transition));
-        let (motion, strength) = motion_columns(look.and_then(|look| look.motion));
+        let (motion, strength, depth) = motion_columns(look.and_then(|look| look.motion));
         tx.execute(
             "INSERT INTO localized_scene (project_id, position, sentence, shown, framing, crop_x,
-                 crop_y, transition, transition_frames, motion, motion_strength, kept_as_is)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                 crop_y, transition, transition_frames, motion, motion_strength, kept_as_is,
+                 motion_depth)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 project,
                 position(at)?,
@@ -279,6 +293,7 @@ fn insert_localization(
                 motion,
                 strength,
                 look.is_some_and(|look| look.kept_as_is),
+                depth,
             ],
         )
         .map_err(boxed)?;
@@ -725,7 +740,10 @@ mod tests {
                 scenes: vec![
                     Some(SceneLook {
                         framing: Framing::Crop(CropPosition::new(10, 990)),
-                        motion: Some(Motion::new(MotionKind::PanLeft, MotionStrength::Subtle)),
+                        motion: Some(
+                            Motion::new(MotionKind::PanLeft, MotionStrength::Subtle)
+                                .with_depth(true),
+                        ),
                         transition: None,
                         kept_as_is: true,
                     }),

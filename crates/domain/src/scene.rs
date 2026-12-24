@@ -19,11 +19,11 @@ use std::time::{Duration, SystemTime};
 
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
-    ContentLanguage, DrawnReference, FoundShot, Generation, GenerationId, Graphics, JobFailureKind,
-    KindChange, MediaAssetId, Narration, NarrationId, ProductImage, ProductImageId, ProductLayout,
-    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, SceneWords,
-    ShotBackdropDrawing, ShotLook, StoredComposition, StretchLimit, VideoLook, VideoProjectId,
-    WorldItemId, spoken_words,
+    ContentLanguage, DepthFit, DrawnReference, FoundShot, Generation, GenerationId, Graphics,
+    JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId, ProductImage, ProductImageId,
+    ProductLayout, ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError,
+    SceneWords, ShotBackdropDrawing, ShotLook, StoredComposition, StretchLimit, StyleChoice,
+    VideoLook, VideoProjectId, VisualStyle, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -2047,6 +2047,23 @@ impl Scene {
             SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => {
                 false
             }
+        }
+    }
+
+    /// How a motion with depth sits on the still it shows (#480), by the
+    /// style that drew it. A picture drawn in no style of the catalog holds.
+    pub fn depth_fit(&self) -> DepthFit {
+        if self.shows_composed_shot() || self.is_composed_scene() {
+            return DepthFit::Never;
+        }
+        let drawn = self.image.as_ref().filter(|_| !self.is_undrawn());
+        let style = drawn
+            .and_then(|image| VideoLook::that_drew(&image.generation.prompt).choice())
+            .and_then(StyleChoice::style);
+        if style.is_some_and(VisualStyle::bends_with_depth) {
+            DepthFit::Bends
+        } else {
+            DepthFit::Holds
         }
     }
 

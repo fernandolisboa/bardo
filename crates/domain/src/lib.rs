@@ -183,6 +183,7 @@ mod speech;
 mod spoken_form;
 mod stage;
 mod staging;
+mod still_depth;
 mod style_use;
 mod style_writing;
 mod take_analysis;
@@ -527,8 +528,8 @@ pub use model_name::{
     LevelChoices, LevelPick, ModelLevel, ModelName, ModelOption, model_levels, pick_model,
 };
 pub use motion::{
-    MOTION_VARIED, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView,
-    UnknownMotion,
+    DepthFit, MOTION_VARIED, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength,
+    MotionView, UnknownMotion,
 };
 pub use motion_guide::{
     CameraKey, FrameConstants, GuideEase, GuidePass, GuideRendererId, GuideScene, GuideShape,
@@ -764,6 +765,7 @@ pub use speech::{
 };
 pub use stage::{Stage, StepKind};
 pub use staging::{StagedUpload, StagingRepository};
+pub use still_depth::StillDepth;
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
 pub use style_writing::{
     PendingChange, PendingText, SuggestedSetting, SuggestedSettings, WrittenStyle,

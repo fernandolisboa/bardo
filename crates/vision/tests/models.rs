@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, BLENDSHAPE_NAMES, DepthEstimator, FACE_LANDMARKS, FaceObservation, FaceTracker,
-    FacesSeen, HighlightPieceId, PictureSize, ReadWord, RgbFrame, ShotWindows, VisionError,
-    VisionModels, crop_window, distinct_faces,
+    FacesSeen, HighlightPieceId, PictureSize, ReadWord, RgbFrame, ShotWindows, StillDepth,
+    VisionError, VisionModels, crop_window, distinct_faces,
 };
 use bardo_media::ffmpeg::Ffmpeg;
 use bardo_vision::{DepthKind, OnnxVision, Wanted};
@@ -218,6 +218,32 @@ fn video_depth_anything_gives_every_frame_and_resumes_the_same() {
 #[test]
 fn depth_anything_v2_gives_every_frame_and_resumes_the_same() {
     check_depth(DepthKind::PerFrame);
+}
+
+/// The depth of the stills `bardo-media` moves with depth (#480), as it is
+/// committed beside them. `BARDO_WRITE_GOLDEN=1` writes it again.
+#[test]
+fn a_stills_depth_is_the_one_its_moving_frames_are_pinned_with() {
+    let stills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../media/tests/fixtures/depth");
+    let mut estimator = vision().still_depth(false).expect("loads");
+    let fresh = estimator.snapshot();
+    for name in ["iceland", "harvesters"] {
+        let still = bardo_media::whole_still(&stills.join(format!("{name}.jpg"))).unwrap();
+        estimator.restore(&fresh).unwrap();
+        let map = estimator.push(&still).unwrap().remove(0);
+        let depth = StillDepth::of(&map, (still.width, still.height)).unwrap();
+        let pinned = stills.join(format!("{name}-depth.png"));
+        if std::env::var_os("BARDO_WRITE_GOLDEN").is_some() {
+            std::fs::write(&pinned, bardo_media::depth_png(&depth).unwrap()).unwrap();
+        }
+        let pinned = image::open(&pinned).unwrap().to_luma8();
+        assert_eq!(pinned.dimensions(), (depth.width, depth.height));
+        let apart: u64 = (pinned.iter().zip(&depth.near))
+            .map(|(&a, &b)| u64::from(a.abs_diff(b)))
+            .sum();
+        let mean = apart as f64 / depth.near.len() as f64;
+        assert!(mean < 3.0, "{name}: {mean:.2} apart on average");
+    }
 }
 
 /// Mesh mode (#191) on a real face: no pixel inside the face's outline

@@ -67,6 +67,7 @@ fn short_plan() -> RenderPlan {
                 framing: Framing::Crop { x: 0.5, y: 0.5 },
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -78,6 +79,7 @@ fn short_plan() -> RenderPlan {
                 framing: Framing::Crop { x: 0.0, y: 0.5 },
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -502,6 +504,7 @@ fn music_plan() -> RenderPlan {
             framing: Framing::Fit,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
             finish: Finish::None,
@@ -693,6 +696,7 @@ fn rough_cut_plan() -> RenderPlan {
                 framing: Framing::Fit,
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -704,6 +708,7 @@ fn rough_cut_plan() -> RenderPlan {
                 framing: Framing::Fit,
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -715,6 +720,7 @@ fn rough_cut_plan() -> RenderPlan {
                 framing: Framing::Fit,
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -788,6 +794,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             framing: Framing::Fit,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
             finish: Finish::None,
@@ -1174,6 +1181,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
                 framing: Framing::Crop { x, y },
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -1187,6 +1195,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         framing: Framing::Fit,
         transition: None,
         motion: None,
+        depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
         finish: Finish::None,
@@ -1268,6 +1277,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 framing: Framing::Fit,
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -1283,6 +1293,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                     after: secs(0.25),
                 }),
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,
@@ -1404,6 +1415,7 @@ fn panning_plan() -> RenderPlan {
                 length: secs(2.0),
                 elapsed: Duration::ZERO,
             }),
+            depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
             finish: Finish::None,
@@ -1520,6 +1532,53 @@ fn a_preview_from_inside_a_moving_still_shows_the_same_frames() {
     }
 }
 
+/// A depth picture of the bands' shape, as near as `near` all over.
+fn even_depth(dir: &Path, near: u8) -> PathBuf {
+    let path = dir.join(format!("depth-{near}.png"));
+    let depth = bardo_domain::StillDepth {
+        width: 160,
+        height: 90,
+        near: vec![near; 160 * 90],
+    };
+    std::fs::write(&path, bardo_media::depth_png(&depth).unwrap()).unwrap();
+    path
+}
+
+#[test]
+fn what_is_far_lags_evenly_behind_the_pan_and_what_is_near_keeps_with_it() {
+    let dir = scratch("depth-pan");
+    let mut plan = panning_plan();
+    let flat = pan_edges(&plan, Duration::ZERO);
+    plan.video[0].depth = Some(even_depth(&dir, 255));
+    let near = pan_edges(&plan, Duration::ZERO);
+    assert_eq!(near.len(), 60, "the clip keeps its length");
+    for (near, flat) in near.iter().zip(&flat) {
+        assert!((near - flat).abs() < 0.05, "{near} {flat}");
+    }
+    // Far away it lags by 4% of half the frame at the end, 6.4 pixels, and
+    // by its share on the way.
+    plan.video[0].depth = Some(even_depth(&dir, 0));
+    let far = pan_edges(&plan, Duration::ZERO);
+    for (frame, (far, flat)) in far.iter().zip(&flat).enumerate() {
+        let lag = 6.4 * frame as f64 / 59.0;
+        assert!(
+            (far - flat - lag).abs() < 0.8,
+            "frame {frame}: {far:.2} after {flat:.2}, not {lag:.2}"
+        );
+    }
+    // A preview from inside it, and one from past the end of its move.
+    let later = pan_edges(&plan, secs(1.0));
+    assert_eq!(later.len(), 30);
+    for (later, frame) in later.iter().zip(&far[30..]) {
+        assert!((later - frame).abs() < 0.8, "{later} {frame}");
+    }
+    if let Some(motion) = &mut plan.video[0].motion {
+        motion.elapsed = secs(5.0);
+    }
+    let held = pan_edges(&plan, Duration::ZERO);
+    assert!((held[0] - far[59]).abs() < 0.5 && held[0] == held[59]);
+}
+
 #[test]
 fn a_moving_still_renders_into_a_video_of_its_length() {
     let mut plan = panning_plan();
@@ -1566,6 +1625,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
             framing: Framing::Fit,
             transition: None,
             motion: None,
+            depth: None,
             slowed,
             offset: std::time::Duration::ZERO,
             finish: Finish::None,
@@ -1658,6 +1718,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         framing: Framing::Fit,
         transition: None,
         motion: None,
+        depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
         finish: Finish::None,
@@ -2392,6 +2453,7 @@ fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Fin
             framing,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish,

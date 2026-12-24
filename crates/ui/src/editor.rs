@@ -34,14 +34,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, DUCK_RANGE, Decibels, Ducking, Edge,
-    FPS, Finish, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind, Motion, MotionKind,
-    MotionStrength, PerformedSync, Track, Transition, TransitionKind, TranslationShown,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, DUCK_RANGE, Decibels, DepthFit,
+    Ducking, Edge, FPS, Finish, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind, Motion,
+    MotionKind, MotionStrength, PerformedSync, Track, Transition, TransitionKind, TranslationShown,
     VideoProjectId, frame_time, timecode,
 };
 use bardo_app::{
-    Bardo, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor, EditorView,
-    Side, Stage, Text, TourAnchor, VideoFrame, caption_look, highlight_colour,
+    Bardo, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor,
+    EditorView, Side, Stage, Text, TourAnchor, VideoFrame, caption_look, highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -548,6 +548,18 @@ impl EditorScreen {
         }
     }
 
+    fn retry_depths(&mut self, cx: &mut Context<Self>) {
+        let Self { bardo, editor, .. } = self;
+        if let Some(editor) = editor.as_mut() {
+            self.error = bardo
+                .read(cx)
+                .retry_depths(editor)
+                .err()
+                .map(|error| error.message());
+            cx.notify();
+        }
+    }
+
     fn on_key(&mut self, event: &KeyDownEvent, window: &Window, cx: &mut Context<Self>) {
         // Keys typed into the caption's text are the text's.
         let in_a_caption = (self.caption_fields.iter())
@@ -849,19 +861,26 @@ impl EditorScreen {
                         ("total", &view.proxies_total.to_string()),
                     ],
                 ))
-            } else if view
-                .job
-                .as_ref()
-                .is_some_and(|job| job.state() == bardo_app::bardo_domain::JobState::Failed)
+            } else if view.is_reading_depth() {
+                let (total, ready) = view.depths();
+                Some(bardo.text_with(
+                    Text::EditorJobsDepths,
+                    &[("ready", &ready.to_string()), ("total", &total.to_string())],
+                ))
+            } else if [&view.job, &view.depth_job]
+                .into_iter()
+                .flatten()
+                .any(|job| job.state() == bardo_app::bardo_domain::JobState::Failed)
             {
                 Some(bardo.text(Text::EditorJobFailed).into_owned())
             } else {
                 None
             }
         });
-        let failed = view.is_some_and(|view| !view.is_building()) && jobs_label.is_some();
+        let working = view.is_some_and(|view| view.is_building() || view.is_reading_depth());
+        let failed = !working && jobs_label.is_some();
         let jobs = tool_button("editor-jobs", true, false)
-            .when(view.is_some_and(EditorView::is_building), |button| {
+            .when(working, |button| {
                 button.child(div().size(px(6.)).rounded_full().bg(color(ACCENT)))
             })
             .when(failed, |button| {
@@ -2644,9 +2663,16 @@ impl EditorScreen {
         }
         let set = item.motion;
         let target = move |motion: Option<Motion>| EditAction::SetMotion { index, motion };
+        let clip = editor.view().clips.get(index)?;
         // A motion picked on a still that has none takes the channel's
-        // strength; on one that moves, the strength it has.
-        let strength = set.map_or(editor.view().motion.strength, |motion| motion.strength);
+        // strength, and its depth where the still holds it; on one that
+        // moves, what it has.
+        let channel = editor.view().motion;
+        let strength = set.map_or(channel.strength, |motion| motion.strength);
+        let depth = set.map_or(
+            channel.depth && clip.depth_fit == DepthFit::Holds,
+            |motion| motion.depth,
+        );
         let chip = |id: usize, name: SharedString, choice: Option<Motion>, active: bool| {
             tool_button(("motion", id), true, active)
                 .h(px(24.))
@@ -2662,7 +2688,7 @@ impl EditorScreen {
         // A picture composed from a product image only zooms (#278): a
         // pan would carry the product out of the frame, so none is
         // offered.
-        let composed = editor.view().clips.get(index)?.composed;
+        let composed = clip.composed;
         let kinds = h_flex()
             .flex_wrap()
             .gap_1()
@@ -2678,7 +2704,7 @@ impl EditorScreen {
                         chip(
                             n + 1,
                             tr(bardo, Text::MotionName(kind)),
-                            Some(Motion::new(kind, strength)),
+                            Some(Motion::new(kind, strength).with_depth(depth)),
                             set.map(|motion| motion.kind) == Some(kind),
                         )
                     }),
@@ -2720,14 +2746,44 @@ impl EditorScreen {
             .border_color(color(OUTLINE))
             .child(tr(bardo, Text::EditorMotionVary))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::VaryMotion(strength), cx);
+                this.edit(EditAction::VaryMotion { strength, depth }, cx);
             }));
+        let with_depth = set
+            .filter(|_| clip.depth_fit != DepthFit::Never)
+            .map(|motion| {
+                v_flex()
+                    .gap_1p5()
+                    .child(self.switch_row(
+                        "motion-depth",
+                        tr(bardo, Text::EditorMotionDepth),
+                        motion.depth,
+                        target(Some(motion.with_depth(!motion.depth))),
+                        cx,
+                    ))
+                    .child(hint(tr(bardo, Text::EditorMotionDepthHint)))
+                    .when(clip.depth_fit == DepthFit::Bends, |rows| {
+                        rows.child(
+                            h_flex()
+                                .items_start()
+                                .gap_1p5()
+                                .child(icon(IconName::TriangleAlert, WARNING))
+                                .child(
+                                    label(tr(bardo, Text::EditorMotionDepthBends), TEXT_2)
+                                        .whitespace_normal()
+                                        .flex_1()
+                                        .min_w_0(),
+                                ),
+                        )
+                    })
+                    .children(self.render_depth_state(clip, cx))
+            });
         Some(
             section
                 .child(kinds)
                 .child(label(tr(bardo, Text::EditorMotionStrength), TEXT_3))
                 .child(strengths)
                 .child(hint(tr(bardo, Text::EditorMotionHint)))
+                .children(with_depth)
                 .when(composed, |section| {
                     section.child(hint(tr(bardo, Text::EditorMotionComposed)))
                 })
@@ -2736,6 +2792,53 @@ impl EditorScreen {
                     TourAnchor::Control(Control::EditorMotion),
                     Side::Left,
                     Some(&self.inspector_scroll),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// What stands between a still that moves with depth and its preview
+    /// showing it (#480), with a way to try a read that did not end again.
+    fn render_depth_state(&self, clip: &ClipView, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let said = |text: Text| {
+            label(tr(bardo, text), TEXT_2)
+                .whitespace_normal()
+                .flex_1()
+                .min_w_0()
+        };
+        let depth = clip.depth.as_ref()?;
+        let (text, reason) = match depth {
+            ClipDepth::Ready => return None,
+            ClipDepth::Reading => {
+                return Some(said(Text::EditorMotionDepthReading).into_any_element());
+            }
+            ClipDepth::Failed(reason) => (Text::EditorMotionDepthFailed, Some(reason)),
+            ClipDepth::Cancelled => (Text::EditorMotionDepthCancelled, None),
+        };
+        Some(
+            v_flex()
+                .gap_1p5()
+                .child(
+                    h_flex()
+                        .items_start()
+                        .gap_1p5()
+                        .child(icon(IconName::TriangleAlert, WARNING))
+                        .child(said(text)),
+                )
+                .children(reason.map(|reason| {
+                    label(SharedString::from(reason.clone()), TEXT_3).whitespace_normal()
+                }))
+                .child(
+                    h_flex().child(
+                        tool_button("retry-depth", true, false)
+                            .border_1()
+                            .border_color(color(OUTLINE))
+                            .child(tr(bardo, Text::EditorMotionDepthRetry))
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.retry_depths(cx)),
+                            ),
+                    ),
                 )
                 .into_any_element(),
         )

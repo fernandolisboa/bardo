@@ -23,6 +23,7 @@ pub mod mp3;
 mod pcm;
 mod playback;
 mod product_shot;
+mod still_depth;
 pub mod voice;
 
 pub use audio::{AudioFormat, AudioInfo, ProbeError};
@@ -34,3 +35,4 @@ pub use playback::{
     AudioOutput, DeviceAudio, PcmClock, PcmSource, Playback, PlaybackError, StreamPlayback,
 };
 pub use product_shot::ProductShots;
+pub use still_depth::{depth_png, whole_still};

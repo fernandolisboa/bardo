@@ -32,6 +32,7 @@ fn frame(ffmpeg: &Ffmpeg, card: &Path, finish: Finish, size: FrameSize) -> Vec<u
             framing: Framing::Crop { x: 0.5, y: 0.5 },
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish,

@@ -35,9 +35,9 @@ use std::time::Duration;
 
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
-    DUCK_RANGE, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault,
-    ShotWindow, ShotWindows, Timeline, Touches, Transition, TranslatedCaptions, VideoItem,
-    VideoSource, caption_text, frame_at, frame_time, min_length, nearest_frame,
+    DUCK_RANGE, DepthFit, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion,
+    MotionDefault, ShotWindow, ShotWindows, Timeline, Touches, Transition, TranslatedCaptions,
+    VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -1350,31 +1350,52 @@ impl Timeline {
     /// The edit that puts `motion` (`None`: none) on every scene of the
     /// video track, leaving footage and black as they are. Scenes showing a
     /// clip or no picture yet get it too, unplayed, so a scene that shows
-    /// its still again moves as the others do.
-    pub fn motion_everywhere(&self, motion: Option<Motion>) -> Edit {
-        self.motions_on_scenes(|_| motion)
+    /// its still again moves as the others do. Depth goes where `fit` of
+    /// each item lets it (see [`Timeline::motion_pattern`]).
+    pub fn motion_everywhere(
+        &self,
+        motion: Option<Motion>,
+        fit: impl Fn(usize) -> DepthFit,
+    ) -> Edit {
+        self.motions_on_scenes(|_| motion, fit)
     }
 
     /// The edit that gives the scenes of the video track the motions of
     /// `default`'s pattern, in turn: the n-th scene the pattern's n-th
-    /// motion, so no still moves the way the one before it did.
-    pub fn motion_pattern(&self, default: MotionDefault) -> Edit {
-        self.motions_on_scenes(|position| default.at(position))
+    /// motion, so no still moves the way the one before it did. Its depth
+    /// (#480) goes on the stills it holds on, `fit` telling each item's; on
+    /// those it may bend only when it holds on none, since the user then
+    /// asks for it on them.
+    pub fn motion_pattern(&self, default: MotionDefault, fit: impl Fn(usize) -> DepthFit) -> Edit {
+        self.motions_on_scenes(|position| default.at(position), fit)
     }
 
     /// Every item's motion, the scenes' from `motion` by their place among
     /// the scenes.
-    fn motions_on_scenes(&self, motion: impl Fn(usize) -> Option<Motion>) -> Edit {
+    fn motions_on_scenes(
+        &self,
+        motion: impl Fn(usize) -> Option<Motion>,
+        fit: impl Fn(usize) -> DepthFit,
+    ) -> Edit {
+        let holds_somewhere = (self.video.iter().enumerate())
+            .any(|(index, item)| item.scene().is_some() && fit(index) == DepthFit::Holds);
+        let takes_depth = |index: usize| match fit(index) {
+            DepthFit::Holds => true,
+            DepthFit::Bends => !holds_somewhere,
+            DepthFit::Never => false,
+        };
         let mut scenes = 0;
         Edit::SetMotions(
             self.video
                 .iter()
-                .map(|item| {
+                .enumerate()
+                .map(|(index, item)| {
                     if item.scene().is_none() {
                         return item.motion;
                     }
                     scenes += 1;
                     motion(scenes - 1)
+                        .map(|motion| motion.with_depth(motion.depth && takes_depth(index)))
                 })
                 .collect(),
         )
@@ -3263,7 +3284,7 @@ mod tests {
         let before = timeline();
         let zoomed = round_trip(
             &before,
-            before.motion_everywhere(motion(crate::MotionKind::ZoomOut)),
+            before.motion_everywhere(motion(crate::MotionKind::ZoomOut), |_| DepthFit::Holds),
         );
         let set: Vec<_> = zoomed.video().iter().map(|item| item.motion).collect();
         assert_eq!(set, [motion(crate::MotionKind::ZoomOut); 3]);
@@ -3273,10 +3294,13 @@ mod tests {
         // The scenes take the pattern in turn, so neighbours differ.
         let varied = round_trip(
             &zoomed,
-            zoomed.motion_pattern(crate::MotionDefault::new(
-                crate::MotionPattern::Varied,
-                crate::MotionStrength::Strong,
-            )),
+            zoomed.motion_pattern(
+                crate::MotionDefault::new(
+                    crate::MotionPattern::Varied,
+                    crate::MotionStrength::Strong,
+                ),
+                |_| DepthFit::Holds,
+            ),
         );
         let strong = |kind| Some(Motion::new(kind, crate::MotionStrength::Strong));
         let set: Vec<_> = varied.video().iter().map(|item| item.motion).collect();
@@ -3288,12 +3312,33 @@ mod tests {
                 strong(crate::MotionKind::ZoomOut)
             ]
         );
-        let still = round_trip(&varied, varied.motion_everywhere(None));
+        let still = round_trip(&varied, varied.motion_everywhere(None, |_| DepthFit::Holds));
         assert!(still.video().iter().all(|item| item.motion.is_none()));
         assert_eq!(
             varied.clone().apply(&Edit::SetMotions(vec![None])),
             Err(EditError::NoSuchItem)
         );
+    }
+
+    #[test]
+    fn depth_goes_on_the_stills_that_hold_it_and_on_the_others_when_none_does() {
+        let deep = motion(crate::MotionKind::ZoomIn).map(|motion| motion.with_depth(true));
+        let depths = |fits: [DepthFit; 3]| {
+            let mut cut = timeline();
+            cut.apply(&cut.motion_everywhere(deep, |index| fits[index]))
+                .unwrap();
+            [0, 1, 2].map(|index: usize| cut.video()[index].motion.unwrap().depth)
+        };
+        use DepthFit::{Bends, Holds, Never};
+        assert_eq!(depths([Holds, Bends, Never]), [true, false, false]);
+        assert_eq!(depths([Bends, Bends, Never]), [true, true, false]);
+        let mut varied = timeline();
+        let pattern = crate::MotionDefault::default();
+        varied
+            .apply(&varied.motion_pattern(pattern, |index| [Holds, Bends, Holds][index]))
+            .unwrap();
+        let set = varied.video().iter().map(|item| item.motion.unwrap().depth);
+        assert_eq!(set.collect::<Vec<_>>(), [true, false, true]);
     }
 
     #[test]

@@ -51,8 +51,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
-    CaptionSpan, CaptionStyle, ContentLanguage, CropPosition, CutBasis, DuckEnvelope, Ducking,
-    Edge, Edit, EditError, FPS, Finish, FramedPicture, Framing, Generation, Graphics,
+    CaptionSpan, CaptionStyle, ContentLanguage, CropPosition, CutBasis, DepthFit, DuckEnvelope,
+    Ducking, Edge, Edit, EditError, FPS, Finish, FramedPicture, Framing, Generation, Graphics,
     HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset,
     MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength,
     MotionView, NarratedPart, Narration, NarrationRepository, Pane, PaneView, PartPlace,
@@ -70,13 +70,13 @@ use bardo_media::ffmpeg::{
     VideoFrame,
 };
 use bardo_media::{AudioOutput, MediaEngine, StreamPlayback};
-use serde::Deserialize;
 
 use crate::attribution::{masked_source, names_source, source_over};
 use crate::cut_suggestions::SuggestionsView;
 use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
 use crate::publications::whole_millis;
 use crate::scenes::to_json;
+use crate::still_depths::{DepthsPayload, depth_name};
 use crate::{Bardo, Text};
 
 /// Preview pictures at the proxies' 540 lines.
@@ -210,6 +210,10 @@ pub struct ClipView {
     /// Whether it shows a picture Bardo composed from a product image
     /// (#278): it only zooms, so a pan asked for plays as a zoom in.
     pub composed: bool,
+    /// How a motion with depth sits on its still (#480).
+    pub depth_fit: DepthFit,
+    /// Where the still's depth stands, while its motion has depth.
+    pub depth: Option<ClipDepth>,
     /// Set when it is a clip the cut plays slower than it was made, to
     /// last as long as its scene (#260).
     pub slowed: Option<SlowedClip>,
@@ -220,6 +224,26 @@ pub struct ClipView {
     /// Set when it plays a composed scene's clip (#473): drawn by Bardo,
     /// never animated.
     pub composed_scene: Option<ComposedInCut>,
+}
+
+/// Where the depth of a still that moves with depth stands (#480). Until it
+/// is ready the preview moves the still without it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClipDepth {
+    Ready,
+    /// Waiting for the depth job, or in it.
+    Reading,
+    /// It could not be read, with why.
+    Failed(String),
+    /// The job was cancelled before it got there.
+    Cancelled,
+}
+
+impl ClipDepth {
+    /// Whether it waits for the user to try again.
+    pub fn needs_retry(&self) -> bool {
+        matches!(self, ClipDepth::Failed(_) | ClipDepth::Cancelled)
+    }
 }
 
 /// A composed scene's clip in the cut (#473).
@@ -368,6 +392,8 @@ pub struct EditorView {
     pub proxies_total: usize,
     /// The project's latest proxies job.
     pub job: Option<Job>,
+    /// The project's latest job reading the depth of stills (#480).
+    pub depth_job: Option<Job>,
     /// The AI cut suggestions on the cut, and asking for more.
     pub suggestions: SuggestionsView,
     /// Whether the project's media has performed clips of the narration.
@@ -428,6 +454,28 @@ impl EditorView {
             .iter()
             .any(|clip| clip.media == ClipMedia::Building)
             || self.job.as_ref().is_some_and(|job| job.state().is_active())
+    }
+
+    /// Whether the depth of its stills is being read.
+    pub fn is_reading_depth(&self) -> bool {
+        self.depth_job
+            .as_ref()
+            .is_some_and(|job| job.state().is_active())
+    }
+
+    /// How many clips move with depth, and how many of them have it ready.
+    pub fn depths(&self) -> (usize, usize) {
+        let deep = self.clips.iter().filter_map(|clip| clip.depth.as_ref());
+        deep.fold((0, 0), |(all, ready), depth| {
+            (all + 1, ready + usize::from(*depth == ClipDepth::Ready))
+        })
+    }
+
+    /// How a motion with depth sits on video item `index`.
+    fn depth_fit(&self, index: usize) -> DepthFit {
+        self.clips
+            .get(index)
+            .map_or(DepthFit::Never, |clip| clip.depth_fit)
     }
 
     /// Clips the banner names.
@@ -582,9 +630,12 @@ pub enum EditAction {
     },
     /// Puts `motion` on every still (`None`: they all stay still).
     MotionEverywhere(Option<Motion>),
-    /// Gives the stills a varied pattern of motions at `strength`, so no
-    /// still moves the way the one before it did.
-    VaryMotion(MotionStrength),
+    /// Gives the stills a varied pattern of motions at `strength`, with
+    /// depth or without, so no still moves the way the one before it did.
+    VaryMotion {
+        strength: MotionStrength,
+        depth: bool,
+    },
     /// Puts a performed clip on the cut where the cut plays its take.
     PutOnCut {
         asset: MediaAssetId,
@@ -1189,9 +1240,12 @@ impl Editor {
             }
             EditAction::SetMotion { index, motion } => {
                 // A composed picture only zooms (#278): a pan asked for
-                // it is the zoom in it would play as.
+                // it is the zoom in it would play as. Nor does it take
+                // depth, which would bend the product (#480).
                 let composed = self.view.clips.get(index).is_some_and(|clip| clip.composed);
+                let takes_depth = self.view.depth_fit(index) != DepthFit::Never;
                 let motion = motion.map(|motion| {
+                    let motion = motion.with_depth(motion.depth && takes_depth);
                     let pans = !matches!(motion.kind, MotionKind::ZoomIn | MotionKind::ZoomOut);
                     if composed && pans {
                         motion.with_kind(MotionKind::ZoomIn)
@@ -1201,9 +1255,15 @@ impl Editor {
                 });
                 (Edit::SetMotion { index, motion }, None)
             }
-            EditAction::MotionEverywhere(motion) => (timeline.motion_everywhere(motion), None),
-            EditAction::VaryMotion(strength) => (
-                timeline.motion_pattern(MotionDefault::new(MotionPattern::Varied, strength)),
+            EditAction::MotionEverywhere(motion) => (
+                timeline.motion_everywhere(motion, |index| self.view.depth_fit(index)),
+                None,
+            ),
+            EditAction::VaryMotion { strength, depth } => (
+                timeline.motion_pattern(
+                    MotionDefault::new(MotionPattern::Varied, strength).with_depth(depth),
+                    |index| self.view.depth_fit(index),
+                ),
                 None,
             ),
             EditAction::PutOnCut { asset } => {
@@ -1809,6 +1869,7 @@ impl Editor {
     fn update(&mut self, view: EditorView) {
         let mut changed = view.timeline != self.view.timeline
             || view.proxies_ready != self.view.proxies_ready
+            || view.depths() != self.view.depths()
             || view.faces != self.view.faces;
         let was_unready = !self.can_play();
         self.view = view;
@@ -1900,6 +1961,15 @@ pub(crate) fn timeline_plan(
                 .played_motion()
                 .filter(|_| matches!(source, ClipSource::Still(_)))
                 .map(|motion| media_motion(motion, shown_for));
+            // The render names every depth it draws with, made or not: its
+            // job makes what is missing. The preview goes without it.
+            let depth = item
+                .played_motion()
+                .filter(|played| played.depth && motion.is_some())
+                .and_then(|_| item.source.file())
+                .map(depth_name)
+                .filter(|name| media == PlanMedia::Originals || files.exists(project, name))
+                .map(|name| files.path(project, &name));
             // A stretched clip is cut in the time it plays; what plays
             // it turns that into its file's.
             let slowed = match &item.source {
@@ -1920,6 +1990,7 @@ pub(crate) fn timeline_plan(
                 framing: media_framing(item.framing_in(aspect)),
                 transition: into.map(media_transition),
                 motion,
+                depth,
                 slowed,
                 offset: item.source.from(),
                 finish: timeline.clip_finish(index),
@@ -1954,6 +2025,7 @@ pub(crate) fn timeline_plan(
             framing: ffmpeg::Framing::Fit,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish: Finish::None,
@@ -2200,7 +2272,7 @@ pub(crate) fn project_cut(
         Some(timeline) => timeline.with_performed(performed.places.clone()),
         None => {
             let cut = new.start(
-                Timeline::rough_cut(plan, narration, new.aspect).with_motion(new.motion),
+                Timeline::rough_cut(plan, narration, new.aspect).with_motion(new.motion, plan),
                 music,
             );
             let cut = cut.with_performed(performed.places.clone());
@@ -2217,6 +2289,14 @@ pub(crate) fn project_cut(
     // and a window of another shape would cut it.
     (timeline.with_composed_whole(plan), found)
 }
+
+/// The motions of a video whose channel cannot be told: as they were before
+/// depth, so its cut stays as it was.
+const NO_CHANNEL_MOTION: MotionDefault = MotionDefault {
+    pattern: MotionPattern::Varied,
+    strength: MotionStrength::Medium,
+    depth: false,
+};
 
 /// How a cut that starts over looks: as the channel starts one, keeping the
 /// frame shape and the finish of the cut it replaces.
@@ -2236,7 +2316,7 @@ impl NewCut {
     ) -> NewCut {
         NewCut {
             // A new cut's stills move as the channel says.
-            motion: channel.map_or(MotionDefault::default(), |details| details.motion()),
+            motion: channel.map_or(NO_CHANNEL_MOTION, |details| details.motion()),
             // Its captions take the channel's style and highlight.
             caption_style: channel
                 .map_or(CaptionStyle::default(), |details| details.caption_style()),
@@ -2383,12 +2463,6 @@ struct Voice<'a> {
     said: Vec<(&'a str, Duration, Duration)>,
 }
 
-/// The project a proxies job serves.
-#[derive(Deserialize)]
-struct ProjectOf {
-    project: String,
-}
-
 impl Bardo {
     pub(crate) fn editor_project(
         &self,
@@ -2398,15 +2472,6 @@ impl Bardo {
             .project(project)?
             .filter(|project| project.owner == self.profile.id)
             .ok_or(EditorError::ProjectNotFound)
-    }
-
-    fn latest_proxies_job(&self, project: VideoProjectId) -> Option<Job> {
-        let project = project.to_string();
-        self.jobs().into_iter().rev().find(|job| {
-            job.kind() == JobKind::Proxies
-                && serde_json::from_str::<ProjectOf>(job.payload())
-                    .is_ok_and(|of| of.project == project)
-        })
     }
 
     /// What the editor shows for `project` now.
@@ -2423,13 +2488,15 @@ impl Bardo {
             .map_or(Transition::default(), |details| details.transition());
         let motion = channel
             .as_ref()
-            .map_or(MotionDefault::default(), |details| details.motion());
+            .map_or(NO_CHANNEL_MOTION, |details| details.motion());
         // A highlight is cut from its piece, and has neither of the rest.
         let piece = self.highlight_pieces.highlight_piece(project.id)?;
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
-        let job = self.latest_proxies_job(project.id);
+        let job = self.latest_job_of(JobKind::Proxies, project.id);
         let problems = held_back(job.as_ref());
+        let depth_job = self.latest_job_of(JobKind::StillDepth, project.id);
+        let undepthed = depths_held_back(depth_job.as_ref());
         let has = |name: &str| self.files.exists(project.id, name);
         let thumbnail = |scene: &Scene| {
             scene
@@ -2621,6 +2688,21 @@ impl Bardo {
                         .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::shows_composed_shot),
+                    depth_fit: match (&item.source, scene) {
+                        (_, Some(scene)) => scene.depth_fit(),
+                        _ => DepthFit::Never,
+                    },
+                    depth: item
+                        .played_motion()
+                        .filter(|motion| motion.depth)
+                        .and_then(|_| item.source.file())
+                        .map(|still| {
+                            if has(&depth_name(still)) {
+                                ClipDepth::Ready
+                            } else {
+                                undepthed.get(still).cloned().unwrap_or(ClipDepth::Reading)
+                            }
+                        }),
                     clip: scene
                         .filter(|scene| is_clip && !scene.is_undrawn())
                         .and_then(|scene| scene.clip().map(|clip| clip.generation.clone())),
@@ -2846,6 +2928,7 @@ impl Bardo {
             proxies_ready: ready,
             proxies_total: total,
             job,
+            depth_job,
             project,
         })
     }
@@ -2860,6 +2943,7 @@ impl Bardo {
             self.save_cut(project, timeline, basis)?;
         }
         let view = self.queue_missing_proxies(view, false)?;
+        let view = self.queue_missing_depths(view, false)?;
         // A video run ahead says when its cut was rendered without this.
         if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
             && let Err(error) = self
@@ -2902,6 +2986,7 @@ impl Bardo {
             editor.cut_reset = true;
         }
         let view = self.queue_missing_proxies(view, false)?;
+        let view = self.queue_missing_depths(view, false)?;
         // Lines filled with a translation that came meanwhile are no other
         // cut: what was done to it can still be undone.
         let mut before = editor.view.timeline.clone();
@@ -3239,6 +3324,58 @@ impl Bardo {
         // Read again, so the clips show as building under the new job.
         self.editor_view(project)
     }
+
+    /// Queues the depth of the stills that failed or were cancelled again.
+    pub fn retry_depths(&self, editor: &mut Editor) -> Result<(), EditorError> {
+        let view = self.editor_view(editor.project())?;
+        let before = view.depth_job.as_ref().map(Job::id);
+        let view = self.queue_missing_depths(view, true)?;
+        if view.depth_job.as_ref().map(Job::id) == before {
+            return Err(EditorError::NothingToRetry);
+        }
+        editor.update(view);
+        Ok(())
+    }
+
+    /// Queues a job for the depth of the stills that move with it and have
+    /// none (#480), unless one is running: once each, however many times
+    /// the cut shows one. Those the latest job failed on or was cancelled
+    /// over wait for `retry`.
+    fn queue_missing_depths(
+        &self,
+        view: EditorView,
+        retry: bool,
+    ) -> Result<EditorView, EditorError> {
+        let running = view.depth_job.as_ref();
+        if running.is_some_and(|job| job.state().is_active()) {
+            return Ok(view);
+        }
+        let project = view.project.id;
+        let mut stills: Vec<String> = Vec::new();
+        for clip in &view.clips {
+            let waits = clip.depth.as_ref().is_some_and(|depth| match depth {
+                ClipDepth::Ready => false,
+                ClipDepth::Reading => true,
+                ClipDepth::Failed(_) | ClipDepth::Cancelled => retry,
+            });
+            if let Some(still) = clip.file.as_ref().filter(|_| waits)
+                && self.files.exists(project, still)
+                && !stills.contains(still)
+            {
+                stills.push(still.clone());
+            }
+        }
+        if stills.is_empty() {
+            return Ok(view);
+        }
+        let payload = to_json(&DepthsPayload {
+            project: project.to_string(),
+            stills,
+        });
+        self.jobs
+            .enqueue(Job::new(self.profile.id, JobKind::StillDepth, payload))?;
+        self.editor_view(project)
+    }
 }
 
 /// What `Bardo::change` makes: an action from the timeline, or an edit
@@ -3275,6 +3412,31 @@ fn held_back(job: Option<&Job>) -> HashMap<String, ClipMedia> {
         JobState::Queued | JobState::Running | JobState::Done => {}
     }
     held
+}
+
+/// The stills the latest depth job could not read, or did not get to
+/// before it was cancelled. They wait for a retry.
+fn depths_held_back(job: Option<&Job>) -> HashMap<String, ClipDepth> {
+    let Some(job) = job else {
+        return HashMap::new();
+    };
+    match job.state() {
+        JobState::Failed => job
+            .checkpoint()
+            .and_then(|text| serde_json::from_str::<ProxiesCheckpoint>(text).ok())
+            .unwrap_or_default()
+            .failed
+            .into_iter()
+            .map(|failure| (failure.file, ClipDepth::Failed(failure.detail)))
+            .collect(),
+        JobState::Cancelled => serde_json::from_str::<DepthsPayload>(job.payload())
+            .map(|payload| payload.stills)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|still| (still, ClipDepth::Cancelled))
+            .collect(),
+        JobState::Queued | JobState::Running | JobState::Done => HashMap::new(),
+    }
 }
 
 /// The proxy an imported file gets: a clip proxy for footage, a still
@@ -4303,6 +4465,16 @@ pub(crate) mod testing {
             })
         }
 
+        /// A small mid-gray still, whatever the file.
+        fn whole_still(&self, path: &Path) -> Result<RgbFrame, MediaError> {
+            self.check(path)?;
+            Ok(RgbFrame {
+                width: 90,
+                height: 160,
+                rgb: vec![128; 90 * 160 * 3],
+            })
+        }
+
         /// Writes a small file where the copy goes, once nothing holds
         /// it, and says the shots change where `shot_changes` says.
         fn analysis_copy(
@@ -5140,8 +5312,14 @@ mod tests {
                 .iter()
                 .all(|clip| clip.motion.is_none())
         );
-        app.edit(&mut editor, EditAction::VaryMotion(MotionStrength::Medium))
-            .unwrap();
+        app.edit(
+            &mut editor,
+            EditAction::VaryMotion {
+                strength: MotionStrength::Medium,
+                depth: false,
+            },
+        )
+        .unwrap();
         assert_eq!(
             motions(&editor)[2],
             Some(Motion::new(MotionKind::ZoomOut, MotionStrength::Medium))

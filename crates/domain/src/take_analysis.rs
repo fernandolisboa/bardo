@@ -551,6 +551,9 @@ pub trait VisionModels: Send + Sync {
     fn person_segmenter(&self) -> Result<Box<dyn PersonSegmenter>, VisionError>;
     /// For a take taller than wide when `vertical`.
     fn depth_estimator(&self, vertical: bool) -> Result<Box<dyn DepthEstimator>, VisionError>;
+    /// Depth of single pictures (#480): gives a map for each frame pushed,
+    /// still smoothed with the one before unless its state is put back.
+    fn still_depth(&self, vertical: bool) -> Result<Box<dyn DepthEstimator>, VisionError>;
 }
 
 /// What the preflight checks read from a take's face mesh (#243), counted
