@@ -316,6 +316,9 @@ struct SearchPayload {
 struct SearchCheckpoint {
     done: Vec<(usize, String)>,
     added: usize,
+    /// The candidates it added, by id (#512).
+    #[serde(default)]
+    found: Vec<String>,
     /// Licence, networks, hosts, known.
     left_out: [usize; 4],
     failed: Vec<(String, String)>,
@@ -431,6 +434,8 @@ impl JobHandler for MediaSearchHandler {
                                 .collect();
                             self.pool.add_candidates(&added).map_err(unexpected)?;
                             state.added += added.len();
+                            let ids = added.iter().map(|candidate| candidate.id.to_string());
+                            state.found.extend(ids);
                             state.count(sifted.left_out);
                         }
                         Err(BankError::Stopped) => return Ok(()),
@@ -470,6 +475,33 @@ impl JobHandler for MediaSearchHandler {
             .save_search_tally(project, &state.tally(SystemTime::now()))
             .map_err(unexpected)
     }
+}
+
+/// The candidates the search `job` added, as far as it got; none for any
+/// other job.
+pub(crate) fn search_added(job: &Job) -> Vec<CandidateId> {
+    if job.kind() != JobKind::MediaSearch {
+        return Vec::new();
+    }
+    job.checkpoint()
+        .and_then(|saved| serde_json::from_str::<SearchCheckpoint>(saved).ok())
+        .map(|state| state.found)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|id| uuid::Uuid::parse_str(id).ok())
+        .map(CandidateId::from)
+        .collect()
+}
+
+/// The candidate whose file the download `job` asks for, and its video.
+pub(crate) fn download_of(job: &Job) -> Option<(VideoProjectId, CandidateId)> {
+    if job.kind() != JobKind::MediaDownload {
+        return None;
+    }
+    let payload: DownloadPayload = serde_json::from_str(job.payload()).ok()?;
+    let video = uuid::Uuid::parse_str(&payload.project).ok()?;
+    let candidate = uuid::Uuid::parse_str(&payload.candidate).ok()?;
+    Some((video.into(), candidate.into()))
 }
 
 /// A download's payload.
@@ -1130,8 +1162,21 @@ impl Bardo {
         Ok(self.jobs.enqueue(job)?)
     }
 
-    /// Approves `candidate` and starts downloading its file.
+    /// *Approve*, pressed by the user: `candidate` is approved and its file
+    /// starts downloading.
     pub fn approve_candidate(
+        &self,
+        video: VideoProjectId,
+        candidate: CandidateId,
+    ) -> Result<JobId, MediaPoolError> {
+        let job = self.approve_and_download(video, candidate)?;
+        // Of a run ahead's that went back to waiting, it is theirs now.
+        self.saw_found(video, candidate)?;
+        Ok(job)
+    }
+
+    /// Approves `candidate` and starts downloading its file.
+    pub(crate) fn approve_and_download(
         &self,
         video: VideoProjectId,
         candidate: CandidateId,
@@ -1188,6 +1233,7 @@ impl Bardo {
         let mut held = self.pool_candidate(video, candidate)?;
         held.reject()?;
         self.media_pool.update_candidate(&held)?;
+        self.saw_found(video, candidate)?;
         for job in self.download_jobs(video, candidate) {
             if job.state().is_active() {
                 let _ = self.cancel_job(job.id());

@@ -28,12 +28,13 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    CandidateId, CostPurpose, Dossier, DossierEntryId, EntryState, ImageFormat, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, MediaCandidate, MediaPoolRepository, Metered, PoolThumbnails,
-    ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX,
-    RepositoryError, ReviewModel, SecretStore, TextEffort, TextFormat, TextGenerator, TextImage,
-    TextRequest, ThemeRepository, UiLanguage, VideoProjectId, media_review_answer,
-    media_review_schema,
+    CandidateId, CostPurpose, Dossier, DossierEntryId, ENTRY_NAME_MAX, EntryState, ImageFormat,
+    Job, JobFailure, JobFailureKind, JobId, JobKind, MAX_MEDIA_TERMS, MEDIA_TERM_MAX,
+    MEDIA_TERM_SHOWS_MAX, MediaCandidate, MediaPoolRepository, Metered, PLANNED_TERMS,
+    PoolThumbnails, ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX, REVIEW_RUN_MAX,
+    REVIEW_TEXT_MAX, RepositoryError, ReviewModel, SecretStore, TextEffort, TextFormat,
+    TextGenerator, TextImage, TextRequest, ThemeRepository, UiLanguage, VideoProjectId,
+    media_review_answer, media_review_schema,
 };
 use serde::{Deserialize, Serialize};
 
@@ -114,6 +115,28 @@ impl ReviewBrief {
                 .map(|term| (term.term.clone(), term.shows.clone()))
                 .collect(),
             names,
+        }
+    }
+
+    /// The longest brief `dossier` may have once it was researched: the
+    /// terms it holds with as many as a research plans, and every name, each
+    /// at its limit. What a review still to come is priced with (#512).
+    pub(crate) fn largest(dossier: &Dossier) -> Self {
+        let held = Self::of(dossier).terms;
+        let planned = std::iter::repeat_n(
+            ("x".repeat(MEDIA_TERM_MAX), "x".repeat(MEDIA_TERM_SHOWS_MAX)),
+            PLANNED_TERMS,
+        );
+        let name = "x".repeat(ENTRY_NAME_MAX);
+        Self {
+            terms: held
+                .into_iter()
+                .chain(planned)
+                .take(MAX_MEDIA_TERMS)
+                .collect(),
+            names: std::iter::repeat_with(|| (DossierEntryId::new(), name.clone()))
+                .take(REVIEW_NAMES_MAX)
+                .collect(),
         }
     }
 
@@ -512,10 +535,12 @@ impl Bardo {
     }
 
     /// The candidates a review of `video` would read now, in the pool's
-    /// order (oldest first), with how many are left past the limit.
+    /// order (oldest first), with how many are left past the limit. With
+    /// `only`, those of it alone.
     fn to_review(
         &self,
         video: VideoProjectId,
+        only: Option<&[CandidateId]>,
     ) -> Result<(Vec<MediaCandidate>, usize), MediaPoolError> {
         let share_alike = self.profile.allow_share_alike;
         let mut waiting: Vec<MediaCandidate> = self
@@ -523,6 +548,7 @@ impl Bardo {
             .candidates(video)?
             .into_iter()
             .filter(|candidate| candidate.reviewable(share_alike))
+            .filter(|candidate| only.is_none_or(|only| only.contains(&candidate.id)))
             .collect();
         let left = waiting.len().saturating_sub(REVIEW_RUN_MAX);
         waiting.truncate(REVIEW_RUN_MAX);
@@ -530,7 +556,7 @@ impl Bardo {
     }
 
     /// The calls a review of `count` candidates makes.
-    fn review_calls(&self, brief: &ReviewBrief, count: usize) -> Vec<PlannedCall> {
+    pub(crate) fn review_calls(&self, brief: &ReviewBrief, count: usize) -> Vec<PlannedCall> {
         let model = self.profile.media_review_model;
         let language = self.profile.ui_language;
         let mut calls = Vec::new();
@@ -554,7 +580,7 @@ impl Bardo {
         let Some(dossier) = self.dossiers.dossier(video)? else {
             return Ok(None);
         };
-        let (waiting, left) = self.to_review(video)?;
+        let (waiting, left) = self.to_review(video, None)?;
         if waiting.is_empty() {
             return Ok(None);
         }
@@ -574,6 +600,29 @@ impl Bardo {
         video: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, MediaReviewError> {
+        let payer = self.open_project_id().ok().flatten();
+        self.start_review(video, None, payer, consent)
+    }
+
+    /// The same for `candidates` alone (#512): the others that wait are not
+    /// read, nor paid for.
+    pub(crate) fn review_only(
+        &self,
+        video: VideoProjectId,
+        candidates: &[CandidateId],
+        consent: BudgetConsent,
+    ) -> Result<JobId, MediaReviewError> {
+        let payer = self.payer_of(video)?;
+        self.start_review(video, Some(candidates), payer, consent)
+    }
+
+    fn start_review(
+        &self,
+        video: VideoProjectId,
+        only: Option<&[CandidateId]>,
+        payer: Option<bardo_domain::ProjectId>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, MediaReviewError> {
         let _writing = self.writing_for(video);
         let video = self.pool_video(video)?;
         let dossier = self
@@ -585,15 +634,14 @@ impl Bardo {
         if self.work_busy(&crate::jobs::Work::MediaReview(video.to_string())) {
             return Err(MediaReviewError::Reviewing);
         }
-        let (waiting, _) = self.to_review(video)?;
+        let (waiting, _) = self.to_review(video, only)?;
         if waiting.is_empty() {
             return Err(MediaReviewError::NothingToReview);
         }
-        self.checker_ready(self.open_project_id().ok().flatten())
-            .map_err(|held| match held {
-                crate::checker::CheckHeld::WriterKey => MediaReviewError::MissingKey,
-                crate::checker::CheckHeld::Checker(error) => MediaReviewError::Checker(error),
-            })?;
+        self.checker_ready(payer).map_err(|held| match held {
+            crate::checker::CheckHeld::WriterKey => MediaReviewError::MissingKey,
+            crate::checker::CheckHeld::Checker(error) => MediaReviewError::Checker(error),
+        })?;
         let brief = ReviewBrief::of(&dossier);
         let calls = self.review_calls(&brief, waiting.len());
         if let Err(estimate) = self.check_video_budget(video, &calls, consent)? {
@@ -667,7 +715,8 @@ impl Bardo {
         }
         let look =
             bardo_domain::checked_look_line(text).map_err(|_| MediaPoolError::LookTooLong)?;
-        Ok(self.media_pool.set_look_line(video, candidate, &look)?)
+        self.media_pool.set_look_line(video, candidate, &look)?;
+        Ok(self.saw_found(video, candidate)?)
     }
 
     /// Which model reads the thumbnails (Settings › Dossier).
