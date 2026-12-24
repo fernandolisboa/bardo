@@ -57,6 +57,7 @@ fn piece() -> HighlightPiece {
         stretch: range(10_000, 40_000),
         words,
         strongest: Some(range(25_000, 26_500)),
+        strong: vec![range(10_000, 11_600)],
         sounds: vec![range(15_800, 17_100)],
         made_at: SystemTime::UNIX_EPOCH,
     }
@@ -401,6 +402,9 @@ fn touches_are_saved_with_the_cut_and_read_whatever_is_missing() {
         fillers: list(&["um", "uh"]),
         language: ContentLanguage::Portuguese,
         strongest: true,
+        two_windows: true,
+        closer: true,
+        closer_lines: Some(vec![range(25_000, 26_500)]),
     };
     assert_eq!(Touches::from_json(&touches.to_json()), touches);
     assert_eq!(Touches::from_json("{}"), Touches::default());

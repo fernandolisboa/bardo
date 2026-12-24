@@ -52,7 +52,7 @@ pub use proxy::{ProxyCodec, ProxySettings};
 pub use reading::{READ_SOUND_RATE, wav};
 pub use render::{
     AudioClip, AudioTrack, ClipSource, Dip, Duck, Framing, Loudness, LoudnessTarget, Motion,
-    Output, PathPoint, RenderPlan, Slowed, Transition, VideoClip, View,
+    Output, Pane, PathPoint, RenderPlan, Slowed, Transition, VideoClip, View, Window,
 };
 pub use sound::SOUND_RATE;
 pub use thumbnail::ThumbnailSpec;

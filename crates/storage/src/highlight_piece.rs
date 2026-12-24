@@ -27,7 +27,8 @@ impl HighlightPieceRepository for Database {
             .conn()
             .query_row(
                 "SELECT id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns,
-                        words, made_at, strongest_start_ns, strongest_end_ns, sounds
+                        words, made_at, strongest_start_ns, strongest_end_ns, sounds,
+                        strong
                  FROM highlight_piece WHERE project_id = ?1",
                 [project.to_string()],
                 |row| {
@@ -38,7 +39,8 @@ impl HighlightPieceRepository for Database {
                         (row.get(6)?, row.get(7)?),
                         row.get::<_, String>(8)?,
                         row.get(9)?,
-                        (row.get(10)?, row.get(11)?, row.get::<_, String>(12)?),
+                        (row.get(10)?, row.get(11)?),
+                        (row.get::<_, String>(12)?, row.get::<_, String>(13)?),
                     ))
                 },
             )
@@ -51,7 +53,8 @@ impl HighlightPieceRepository for Database {
             (start, end),
             words,
             made_at,
-            (strongest_start, strongest_end, sounds),
+            (strongest_start, strongest_end),
+            (sounds, strong),
         )) = row
         else {
             return Ok(None);
@@ -62,6 +65,13 @@ impl HighlightPieceRepository for Database {
                 start: duration(start)?,
                 end: duration(end)?,
             })
+        };
+        let ranges = |column: &str| {
+            serde_json::from_str::<Vec<(i64, i64)>>(column)
+                .map_err(boxed)?
+                .into_iter()
+                .map(|(start, end)| range(start, end))
+                .collect::<Result<Vec<_>, _>>()
         };
         Ok(Some(HighlightPiece {
             id: HighlightPieceId::from(Uuid::parse_str(&id).map_err(boxed)?),
@@ -90,11 +100,8 @@ impl HighlightPieceRepository for Database {
                 (Some(start), Some(end)) => Some(range(start, end)?),
                 _ => None,
             },
-            sounds: serde_json::from_str::<Vec<(i64, i64)>>(&sounds)
-                .map_err(boxed)?
-                .into_iter()
-                .map(|(start, end)| range(start, end))
-                .collect::<Result<_, _>>()?,
+            strong: ranges(&strong)?,
+            sounds: ranges(&sounds)?,
             made_at: from_unix_millis(made_at),
         }))
     }
@@ -112,11 +119,13 @@ impl HighlightPieceRepository for Database {
                 ))
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
-        let sounds = piece
-            .sounds
-            .iter()
-            .map(|sound| Ok((nanos(sound.start)?, nanos(sound.end)?)))
-            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let ranges = |ranges: &[SourceRange]| {
+            let rows = ranges
+                .iter()
+                .map(|range| Ok((nanos(range.start)?, nanos(range.end)?)))
+                .collect::<Result<Vec<_>, RepositoryError>>()?;
+            serde_json::to_string(&rows).map_err(boxed)
+        };
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
         // What was seen in the piece it takes the place of is not in it,
@@ -134,8 +143,9 @@ impl HighlightPieceRepository for Database {
         tx.execute(
             "INSERT INTO highlight_piece
                      (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns,
-                      end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                      end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds,
+                      strong)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                  ON CONFLICT (project_id) DO UPDATE SET
                      id = excluded.id, profile_id = excluded.profile_id,
                      picture = excluded.picture, voice = excluded.voice,
@@ -144,7 +154,7 @@ impl HighlightPieceRepository for Database {
                      words = excluded.words, made_at = excluded.made_at,
                      strongest_start_ns = excluded.strongest_start_ns,
                      strongest_end_ns = excluded.strongest_end_ns,
-                     sounds = excluded.sounds",
+                     sounds = excluded.sounds, strong = excluded.strong",
             params![
                 piece.id.to_string(),
                 piece.project.to_string(),
@@ -159,7 +169,8 @@ impl HighlightPieceRepository for Database {
                 to_unix_millis(piece.made_at),
                 piece.strongest.map(|said| nanos(said.start)).transpose()?,
                 piece.strongest.map(|said| nanos(said.end)).transpose()?,
-                serde_json::to_string(&sounds).map_err(boxed)?,
+                ranges(&piece.sounds)?,
+                ranges(&piece.strong)?,
             ],
         )
         .map_err(boxed)?;
@@ -167,19 +178,38 @@ impl HighlightPieceRepository for Database {
     }
 
     fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError> {
-        let row: Option<(u32, u32, bool, String)> = self
+        let row: Option<(u32, u32, bool, String, String)> = self
             .conn()
             .query_row(
-                "SELECT width, height, looked, shots FROM piece_faces WHERE piece_id = ?1",
+                "SELECT width, height, looked, shots, cameras FROM piece_faces
+                 WHERE piece_id = ?1",
                 [piece.to_string()],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
             )
             .optional()
             .map_err(boxed)?;
-        let Some((width, height, looked, shots)) = row else {
+        let Some((width, height, looked, shots, cameras)) = row else {
             return Ok(None);
         };
         let place = |value: i32| value as f32 / PLACES;
+        let cameras: Vec<Option<CameraRow>> = serde_json::from_str(&cameras).map_err(boxed)?;
+        let camera = |shot: usize| {
+            let (x, y, width, height) = cameras.get(shot).copied().flatten()?;
+            Some(Region {
+                x: place(x),
+                y: place(y),
+                width: place(width),
+                height: place(height),
+            })
+        };
         let face = |points: Vec<PointRow>| FollowedFace {
             points: points
                 .into_iter()
@@ -197,7 +227,8 @@ impl HighlightPieceRepository for Database {
         let shots = serde_json::from_str::<Vec<ShotRow>>(&shots)
             .map_err(boxed)?
             .into_iter()
-            .map(|(start, end, speaking, faces)| {
+            .enumerate()
+            .map(|(number, (start, end, speaking, faces))| {
                 Ok(FollowedShot {
                     range: SourceRange {
                         start: duration(start)?,
@@ -205,6 +236,7 @@ impl HighlightPieceRepository for Database {
                     },
                     speaking: speaking.filter(|face| *face < faces.len()),
                     faces: faces.into_iter().map(face).collect(),
+                    camera: camera(number),
                 })
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
@@ -245,16 +277,24 @@ impl HighlightPieceRepository for Database {
                 ))
             })
             .collect::<Result<Vec<ShotRow>, RepositoryError>>()?;
+        let cameras: Vec<Option<CameraRow>> = (faces.shots.iter())
+            .map(|shot| {
+                (shot.camera)
+                    .map(|at| (place(at.x), place(at.y), place(at.width), place(at.height)))
+            })
+            .collect();
         self.conn()
             .execute(
-                "INSERT OR REPLACE INTO piece_faces (piece_id, width, height, looked, shots)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT OR REPLACE INTO piece_faces
+                     (piece_id, width, height, looked, shots, cameras)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![
                     faces.piece.to_string(),
                     faces.picture.width,
                     faces.picture.height,
                     faces.looked,
                     serde_json::to_string(&shots).map_err(boxed)?,
+                    serde_json::to_string(&cameras).map_err(boxed)?,
                 ],
             )
             .map(|_| ())
@@ -379,6 +419,9 @@ type PointRow = (u64, i32, i32, i32, i32);
 /// A shot as stored: its start and end, who speaks, and each face's places.
 type ShotRow = (i64, i64, Option<usize>, Vec<Vec<PointRow>>);
 
+/// The camera over a shot as stored: its middle and size.
+type CameraRow = (i32, i32, i32, i32);
+
 /// The parts of a picture's side a face's place is kept in: finer than a
 /// pixel of any picture that is looked at.
 const PLACES: f32 = 10_000.0;
@@ -412,6 +455,12 @@ mod tests {
                 })
                 .collect(),
             speaking,
+            camera: speaking.map(|_| Region {
+                x: 0.8611,
+                y: 0.8402,
+                width: 0.24,
+                height: 0.2601,
+            }),
         };
         PieceFaces {
             piece,
@@ -445,6 +494,7 @@ mod tests {
             },
             words: Vec::new(),
             strongest: None,
+            strong: Vec::new(),
             sounds: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
         };
@@ -539,6 +589,10 @@ mod tests {
                 start: ns(20_000_000_001),
                 end: ns(24_000_000_000),
             }),
+            strong: vec![SourceRange {
+                start: ns(40_000_000_003),
+                end: ns(41_000_000_000),
+            }],
             sounds: vec![SourceRange {
                 start: ns(30_000_000_000),
                 end: ns(31_500_000_000),

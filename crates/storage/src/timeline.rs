@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
-    Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId,
+    Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId, Pane,
     PartPlace, Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
-    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, TimelineRepository, Touches, Transition,
-    TransitionKind, VideoProjectId,
+    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, Split, TimelineRepository, Touches,
+    Transition, TransitionKind, TwoKind, TwoWindows, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -84,6 +84,47 @@ type PickRow = (i64, String, Vec<u16>);
 
 const FACE: &str = "face";
 const AT: &str = "at";
+const SPEAKER: &str = "speaker";
+const PEOPLE: &str = "people";
+const CAMERA: &str = "camera";
+
+/// A window of two as stored: what it shows, and two numbers of it, a third
+/// for its size.
+fn pane_numbers(pane: Pane) -> Result<[u16; 4], RepositoryError> {
+    Ok(match pane {
+        Pane::Face(face) => [0, u16::try_from(face).map_err(boxed)?, 0, 0],
+        Pane::Camera => [1, 0, 0, 0],
+        Pane::Screen => [2, 0, 0, 0],
+        Pane::Whole => [3, 0, 0, 0],
+        Pane::At { position, size } => [4, position.x(), position.y(), size],
+    })
+}
+
+fn pane(numbers: &[u16]) -> Option<Pane> {
+    Some(match *numbers {
+        [0, face, _, _] => Pane::Face(usize::from(face)),
+        [1, ..] => Pane::Camera,
+        [2, ..] => Pane::Screen,
+        [3, ..] => Pane::Whole,
+        [4, x, y, size] => Pane::At {
+            position: CropPosition::new(x, y),
+            size,
+        },
+        _ => return None,
+    })
+}
+
+/// The windows of a shot in two: how it is split, then each of them.
+fn two_windows(kind: TwoKind, numbers: &[u16]) -> Option<ShotWindow> {
+    let (split, panes) = numbers.split_first()?;
+    let (top, bottom) = panes.split_at_checked(4)?;
+    Some(ShotWindow::Two(TwoWindows {
+        kind,
+        top: pane(top)?,
+        bottom: pane(bottom)?,
+        split: Split::new(u8::try_from(*split).ok()?),
+    }))
+}
 
 fn shot_windows_column(windows: &ShotWindows) -> Result<String, RepositoryError> {
     let rows = windows
@@ -100,6 +141,17 @@ fn shot_windows_column(windows: &ShotWindows) -> Result<String, RepositoryError>
                     AT.to_owned(),
                     vec![position.x(), position.y()],
                 ),
+                ShotWindow::Speaker => (nanos(*shot)?, SPEAKER.to_owned(), Vec::new()),
+                ShotWindow::Two(two) => {
+                    let kind = match two.kind {
+                        TwoKind::People => PEOPLE,
+                        TwoKind::Camera => CAMERA,
+                    };
+                    let mut numbers = vec![u16::from(two.split.percent())];
+                    numbers.extend(pane_numbers(two.top)?);
+                    numbers.extend(pane_numbers(two.bottom)?);
+                    (nanos(*shot)?, kind.to_owned(), numbers)
+                }
             })
         })
         .collect::<Result<Vec<PickRow>, RepositoryError>>()?;
@@ -114,6 +166,16 @@ fn shot_windows(column: &str) -> Result<ShotWindows, RepositoryError> {
             |(shot, kind, numbers)| match (kind.as_str(), &numbers[..]) {
                 (FACE, [face]) => Ok((duration(shot)?, ShotWindow::Face(usize::from(*face)))),
                 (AT, [x, y]) => Ok((duration(shot)?, ShotWindow::At(CropPosition::new(*x, *y)))),
+                (SPEAKER, []) => Ok((duration(shot)?, ShotWindow::Speaker)),
+                (PEOPLE | CAMERA, numbers) => {
+                    let of = match kind == PEOPLE {
+                        true => TwoKind::People,
+                        false => TwoKind::Camera,
+                    };
+                    let two = two_windows(of, numbers)
+                        .ok_or_else(|| invalid(format!("two windows {numbers:?}")))?;
+                    Ok((duration(shot)?, two))
+                }
                 _ => Err(invalid(format!("a shot's window named {kind}"))),
             },
         )
@@ -807,6 +869,29 @@ pub(crate) mod tests {
                 (
                     Duration::from_nanos(4_033_333_333),
                     ShotWindow::At(CropPosition::new(125, 500)),
+                ),
+                (Duration::from_secs(9), ShotWindow::Speaker),
+                (
+                    Duration::from_secs(12),
+                    ShotWindow::Two(TwoWindows::people(1, 0)),
+                ),
+                (
+                    Duration::from_secs(20),
+                    ShotWindow::Two(TwoWindows {
+                        top: Pane::At {
+                            position: CropPosition::new(1_000, 875),
+                            size: 240,
+                        },
+                        split: Split::new(35),
+                        ..TwoWindows::CAMERA
+                    }),
+                ),
+                (
+                    Duration::from_secs(30),
+                    ShotWindow::Two(TwoWindows {
+                        bottom: Pane::Whole,
+                        ..TwoWindows::CAMERA
+                    }),
                 ),
             ]),
             touches: Touches {

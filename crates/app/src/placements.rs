@@ -292,7 +292,7 @@ pub fn placement_job_shapes(job: &Job) -> (usize, usize) {
 }
 
 /// FNV-1a over `parts`, each ended by a separator.
-fn hash(parts: &[&str]) -> String {
+pub(crate) fn hash(parts: &[&str]) -> String {
     let hash = parts
         .iter()
         .flat_map(|part| part.bytes().chain(std::iter::once(0x1f)))
@@ -1900,6 +1900,7 @@ mod tests {
             at: Duration::from_millis(at),
             duration: Duration::from_millis(duration),
             words: words.iter().map(|w| Duration::from_millis(*w)).collect(),
+            middle: None,
         };
         let mut plan = RenderPlan {
             video: Vec::new(),

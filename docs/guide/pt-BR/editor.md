@@ -149,6 +149,23 @@ Selecione o clipe e deixe o cursor de reprodução nele. A prévia mostra a imag
 
 A mudança vale só para aquele plano e se desfaz como qualquer edição. **Ajustar** e **Sobre desfoque** valem para o clipe inteiro; [divida o clipe](#cuts) para usar em uma parte.
 
+<a id="two-windows"></a>
+## Duas janelas em um plano
+
+**Layout do plano** diz quantas janelas ele tem:
+
+- **Uma janela** é a descrita em [Quem fala](#who-speaks).
+- **Duas pessoas** põe uma pessoa em cima da outra.
+- **Tela e câmera** é para uma live ou uma aula: a câmera em cima, a tela embaixo.
+
+Em **Layout do plano** aparece a sugestão do Bardo, quando ela não é o que o plano tem. Com duas janelas, a prévia mostra a imagem inteira com as duas sobre ela e, ao lado, o quadro que elas formam. Arraste uma janela para movê-la. No inspetor:
+
+- **Altura da janela de cima** define como o quadro se divide, e **Trocar as duas de lugar** inverte as posições.
+- **Em cima** e **Embaixo** dizem o que cada uma mostra: uma pessoa, a câmera, a tela, ou a **Imagem inteira** sobre um desfoque dela. **Zoom** aproxima ou afasta a janela, e as duas posições logo abaixo a movem com − e +, sem arrastar.
+- Quando o Bardo não achou a câmera, a janela começa em volta do menor rosto. Arraste-a até a câmera e acerte o tamanho uma vez: ela fica ali o plano todo.
+
+As legendas ficam na linha entre as duas janelas, longe dos rostos, e o crédito e a frase de abertura ficam junto delas. Para ter duas janelas onde couber, ligue em [Texto e ritmo](highlights.md#framing).
+
 <a id="finish"></a>
 ## Acabamento
 

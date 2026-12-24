@@ -188,7 +188,7 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Formato**: 9:16 ou 16:9.
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
-- **Texto** e **Ritmo**: o que vai sobre a imagem e o que fica fora do corte, tudo desligado no começo. Veja [Texto e ritmo](#touches).
+- **Texto**, **Ritmo** e **Enquadramento**: o que vai sobre a imagem, o que fica fora do corte e como a imagem é enquadrada, tudo desligado no começo. Veja [Texto e ritmo](#touches).
 - **Abertura e fechamento narrados**: uma ou duas frases do seu canal antes do corte, depois dele, ou nos dois. Veja [O que o seu canal acrescenta](#narrated).
 - **Som**: a voz limpa ou trocada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
 
@@ -217,11 +217,19 @@ Todo corte pode levar texto sobre a imagem e perder o que o deixa lento. Escolha
 - **Tirar vícios de fala**: *hum*, *né*, *hã* e parecidos saem, com a imagem deles. Uma palavra que também tem sentido, como *tipo*, só sai quando é dita solta, entre vírgulas ou silêncios. Para trazer uma de volta, arraste a ponta do clipe ao lado sobre o vão.
 - **Abrir com a frase mais forte**: a frase que sustenta o corte toca primeiro, e depois o corte desde o começo. Não é oferecida quando o Bardo não conhece essa frase, como em um corte marcado à mão, ou quando ela é dita nos 3 primeiros segundos.
 
-Pausas, vícios de fala e palavras cobertas são encontrados a partir do que foi dito, então um vídeo criado sem legendas não tem nenhum deles.
+Pausas, vícios de fala e palavras cobertas são encontrados a partir do que foi dito, então um vídeo criado sem legendas não tem nenhum deles, nem frases fortes.
 
 A lista de palavras a cobrir é uma para tudo, e há uma lista de vícios de fala para cada idioma em que o Bardo faz vídeos. Separe as palavras por vírgulas. Uma lista que você muda vale para todo corte criado dali em diante, e para o que você está editando; os outros ficam com as palavras com que foram criados. **Voltar à lista original** desfaz as suas mudanças nos vícios de fala. As listas vão no [arquivo de configurações](backup.md).
 
 **No TikTok**, a marca e o cartão final ficam de fora: o TikTok não deixa um app postar arquivos com nome, logo ou convite colocados por cima. O arquivo dele é feito sem os dois, e os das outras redes levam ambos. Um vídeo sem canal não tem nenhum dos dois, já que eles são do canal.
+
+<a id="framing"></a>
+## Enquadramento
+
+As duas opções em **Enquadramento** são escolhidas no mesmo lugar de [Texto e ritmo](#touches), e também começam desligadas:
+
+- **Duas janelas onde couber**, em um vídeo 9:16 que segue quem fala: quando duas pessoas dividem um plano e uma janela só não cabe as duas, uma fica em cima da outra. Quando há uma câmera pequena sobre uma tela, como em uma live ou aula, a câmera fica em cima e a tela embaixo. Os outros planos continuam com uma janela. O Bardo procura as pessoas e a câmera no seu computador; [mude qualquer plano](editor.md#two-windows) no editor.
+- **Mais perto nas frases fortes**: a imagem chega um passo mais perto enquanto as frases que sustentam o corte são ditas, e depois volta. No editor, a lista embaixo da chave mostra essas frases: clique em uma para ir até ela, tire, ou adicione a que está no cursor. Um corte marcado à mão começa sem nenhuma.
 
 <a id="narrated"></a>
 ## O que o seu canal acrescenta

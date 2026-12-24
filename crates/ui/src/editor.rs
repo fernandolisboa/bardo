@@ -25,6 +25,7 @@ mod suggestions;
 pub(crate) use retention::{drop_lost, drop_place, drop_when};
 mod timeline;
 mod touches;
+mod two_windows;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -160,6 +161,8 @@ pub struct EditorScreen {
     crop_drag: Option<framing::CropDrag>,
     /// Where the picture behind a crop window is drawn.
     framing_box: Rc<Cell<Bounds<Pixels>>>,
+    /// The room there is for a picture and the frame made of it (#717).
+    framing_stage: Rc<Cell<Bounds<Pixels>>>,
     bin_tab: BinTab,
     /// Files chosen for import and not done yet.
     importing: usize,
@@ -239,6 +242,7 @@ impl EditorScreen {
             caption_loaded: None,
             crop_drag: None,
             framing_box: Rc::default(),
+            framing_stage: Rc::default(),
             bin_tab: BinTab::Scenes,
             importing: 0,
             import_task: None,
@@ -1456,7 +1460,11 @@ impl EditorScreen {
             .bg(gpui_kit::black())
             .border_1()
             .border_color(color(HAIRLINE));
+        let in_two = framed.as_ref().and_then(framing::FramedWindow::in_two);
         let frame = match framed {
+            Some(framed) if let Some((shot, two)) = in_two => {
+                self.render_two(framed, &shot, &two, picture, bardo, cx)
+            }
             Some(framed) => self.render_framing(frame, framed, picture, bardo, cx),
             None => frame.children(picture.map(|image| {
                 img(ImageSource::Render(image))
@@ -2195,9 +2203,11 @@ impl EditorScreen {
         h_flex()
             .justify_between()
             .gap_2()
-            .child(label(name, TEXT_3))
+            // A long name takes a second line before the buttons go.
+            .child(label(name, TEXT_3).min_w_0().whitespace_normal())
             .child(
                 h_flex()
+                    .flex_none()
                     .gap_1()
                     .items_center()
                     .child(button(0, IconName::Minus, less))

@@ -27,11 +27,11 @@ use bardo_domain::{
     GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
     MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
     PostCredits, ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
-    RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement, TemplateKind, TemplateUsed,
-    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
-    TextGenerator, TextRequest, UiLanguage, VideoMetadata, VideoMetadataDraft, VideoProject,
-    VideoProjectId, Visibility, footer_for, package_folder, placement, problems_with,
-    unacknowledged, video_file_name,
+    RenderedPrompt, RepositoryError, SecretStore, SeenHow, Stop, TagPlacement, TemplateKind,
+    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
+    TextFormat, TextGenerator, TextRequest, UiLanguage, UnseenKind, VideoMetadata,
+    VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, footer_for, package_folder,
+    placement, problems_with, unacknowledged, video_file_name,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1141,6 +1141,23 @@ impl Bardo {
         calls
     }
 
+    /// The calls writing the metadata of `project` would make as it is now,
+    /// for its accounts, or for every network before a file is rendered.
+    pub(crate) fn metadata_calls_ahead(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Vec<PlannedCall>, ExportError> {
+        let mut accounts = self.export_accounts(project)?;
+        if accounts.is_empty() {
+            accounts = self.target_accounts(project)?;
+        }
+        let template = self.metadata_template(project)?;
+        let (rendered, brief) = self.render_metadata_prompt(project, &accounts, &template)?;
+        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        calls.extend(self.posts_review_ahead(project, accounts.len(), None)?);
+        Ok(calls)
+    }
+
     /// Whether posts of the project need a synthetic-content disclosure:
     /// its narrator's voice is flagged as a clone or a realistic synthetic
     /// voice, and the narration speaks with it, generated or a capture
@@ -1291,7 +1308,7 @@ impl Bardo {
     /// [`Bardo::export_view`] without the variety notice, which reads the
     /// channel's other videos, and the review of the texts: what a list of
     /// videos counts needs neither.
-    fn export_stage(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
+    pub(crate) fn export_stage(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
         let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         let accounts = self.export_accounts(&project)?;
@@ -1584,6 +1601,11 @@ impl Bardo {
         let touches = self.highlight_touches(project.id)?;
         let shown = metadata.clone().masked(&touches);
         if metadata.edit(metadata.unmasked(&shown, draft), SystemTime::now()) {
+            self.saw_made(
+                UnseenKind::PostText(network),
+                metadata.generation(),
+                SeenHow::Edited,
+            )?;
             self.exports
                 .save_video_metadata(std::slice::from_ref(&metadata))?;
         }
@@ -1985,6 +2007,26 @@ pub(crate) mod tests {
         ]))
     }
 
+    /// A post of every network, each within its rules.
+    pub(crate) fn for_every_network() -> String {
+        answer(
+            Network::ALL
+                .iter()
+                .map(|network| {
+                    serde_json::json!({
+                        "network": network.code(),
+                        "title": match network {
+                            Network::YouTube | Network::Kick => "The probe nobody found",
+                            _ => "",
+                        },
+                        "description": "In 1969 a probe went silent.",
+                        "tags": ["space"]
+                    })
+                })
+                .collect(),
+        )
+    }
+
     pub(crate) struct Setup {
         pub(crate) h: Harness,
         pub(crate) app: Bardo,
@@ -1994,6 +2036,11 @@ pub(crate) mod tests {
     }
 
     impl Setup {
+        /// Has every export wait where it copies its video, or go on.
+        pub(crate) fn hold_exports(&self, hold: bool) {
+            self.held.hold.store(hold, Ordering::SeqCst);
+        }
+
         /// Bardo closes, leaving its data and fakes.
         pub(crate) fn close(self) -> (Harness, VideoProject) {
             let Setup {

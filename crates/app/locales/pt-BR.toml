@@ -2202,6 +2202,23 @@ nobody = "Nenhum rosto foi encontrado neste plano. Arraste a janela na prévia p
 not_looked = "O Bardo ainda não procurou quem fala neste vídeo. Peça na etapa Corte, ou arraste a janela na prévia."
 no_shot = "Leve o cursor de reprodução até o clipe para ver e mudar os planos dele."
 whole = "Imagem inteira · área cortada escurecida"
+layout = "Layout do plano"
+layout_one = "Uma janela"
+layout_people = "Duas pessoas"
+layout_camera = "Tela e câmera"
+layout_suggested = "Sugestão do Bardo para este plano: {layout}."
+pane_top = "Em cima"
+pane_bottom = "Embaixo"
+pane_split = "Altura da janela de cima"
+pane_swap = "Trocar as duas de lugar"
+pane_camera = "Câmera"
+pane_screen = "Tela"
+pane_whole = "Imagem inteira"
+pane_zoom = "Zoom"
+pane_down = "Posição vertical"
+closer = "Mais perto nesta frase."
+pane_hint = "Arraste cada janela na prévia para posicionar. Muda só este plano."
+pane_no_camera = "Nenhuma câmera foi encontrada neste plano. Arraste a janela da câmera até ela na prévia."
 
 [editor.mix]
 inspector_track = "Faixa"
@@ -4025,7 +4042,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas, põe duas pessoas uma em cima da outra e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
 
 [tour.highlight.parts]
 title = "O que o seu canal acrescenta"
@@ -4338,7 +4355,7 @@ body = "As legendas seguem as palavras da narração. Selecione uma para editar 
 
 [tour.editor-more.framing]
 title = "16:9 ou 9:16"
-body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar, Sobre desfoque ou Preencher no inspetor. Em um corte de vídeo longo, a janela segue quem fala, e você pode mudá-la plano a plano."
+body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar, Sobre desfoque ou Preencher no inspetor. Em um corte de vídeo longo, a janela segue quem fala, e plano a plano você pode mudá-la ou mostrar duas janelas, uma em cima da outra."
 
 [tour.editor-more.motion]
 title = "Movimento nas imagens"
@@ -5832,7 +5849,7 @@ body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos co
 
 [tour.dossier.run-ahead]
 title = "Adiantar"
-body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro ao render. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
+body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro à exportação. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
 
 [tour.brief]
 name = "Tour do Briefing"
@@ -6074,6 +6091,8 @@ busy = "Estes textos já estão em revisão."
 open_by_network = "A revisão dos textos do post deixou notas abertas: {what}. Nada espera por elas."
 upload = "A revisão dos textos do post deixou {n} notas abertas neste post. O envio não espera por elas."
 upload_one = "A revisão dos textos do post deixou 1 nota aberta neste post. O envio não espera por ela."
+unseen = "{n} notas da revisão dos textos do post estão abertas."
+unseen_one = "1 nota da revisão dos textos do post está aberta."
 batch = "Pedir revisão da IA ({n} vídeos)"
 batch_one = "Pedir revisão da IA (1 vídeo)"
 batch_reads = "Lê os textos dos posts de cada vídeo."
@@ -8936,6 +8955,7 @@ intro = "O Bardo dá os próximos passos deste vídeo sozinho. Quando precisaria
 tag = "Adiantado"
 last = "Última etapa"
 last_hint = "O Bardo faz esta etapa e para antes da seguinte."
+last_publish_hint = "O Bardo escreve os textos dos posts, se ainda não houver, e exporta uma pasta para cada rede. Nada é postado: isso é com você."
 before = "Antes do roteiro"
 research = "Pesquisar o assunto antes"
 research_hint = "O que a pesquisa encontrar é confirmado sem você ler, inclusive o que tem números."
@@ -8974,6 +8994,7 @@ line_going = "Adiantando: {step}"
 line_halted = "Parou: {reason}"
 reached = "Adiantado até {stage}"
 reached_hint = "O Bardo foi até onde você pediu."
+reached_publish_hint = "Os arquivos foram exportados. Nada foi postado: isso é com você."
 left_out = "Sem arquivo para {networks}. A etapa Render diz por quê."
 waiting = "esperando outra tarefa deste vídeo"
 held = "esperando o projeto voltar"
@@ -9018,6 +9039,10 @@ render_blocked = "nenhuma rede pode ter o arquivo renderizado"
 render_product = "o produto em algumas cenas espera você conferir"
 render_end_card = "o cartão final não foi composto no design atual"
 render_compose = "cenas compostas esperam o clipe delas"
+export_ad_review = "a revisão do anúncio espera a sua confirmação"
+export_no_text = "não há texto de post para {networks}"
+export_texts = "o texto do post para {networks} quebra uma regra da rede"
+export_credits = "os créditos não cabem no post para {networks}"
 
 [run_ahead.advice]
 world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
@@ -9043,7 +9068,12 @@ render_blocked = "Mude o corte, ou as configurações da rede na etapa Render, e
 render_product = "Confira em Cenas, ou use ali a imagem real, e continue."
 render_end_card = "Componha em Cenas, de graça, e continue."
 render_compose = "Componha em Cenas, de graça, e continue."
+export_ad_review = "Revise na etapa Publicação e exporte por lá. O Bardo nunca confirma um item por você."
+export_no_text = "O que podia ser exportado já foi. Gerar na etapa Publicação escreve todos os textos de novo: se fizer isso, continue depois. Se não, é só fechar este aviso."
+export_texts = "Corrija o texto na etapa Publicação, e continue. O que podia ser exportado já foi."
+export_credits = "Encurte o texto na etapa Publicação, ou renderize essa rede de novo, e continue. O que podia ser exportado já foi."
 failed_render = "Continuar renderiza os arquivos que faltam, de graça."
+failed_export = "Continuar exporta as redes que faltam, de graça."
 
 [run_ahead.risk]
 steps = "O Bardo dá os passos até {stage} sem mostrá-los a você, e paga por trabalho que ninguém olhou antes."
@@ -9077,6 +9107,10 @@ made = "{date}"
 made_cost = "{date}, custou {amount}"
 flags = "O roteiro seguiu com afirmações sinalizadas: {n}."
 render = "Arquivo para {network}"
+post_text = "Texto do post para {network}: {text}"
+before_posting_one = "O Bardo fez 1 item deste vídeo que você ainda não olhou."
+before_posting = "O Bardo fez {n} itens deste vídeo que você ainda não olhou."
+see_list = "Ver a lista"
 cut_unopened = "O corte foi renderizado sem que você tenha aberto o editor."
 drafts = "Estes arquivos mostram rascunhos dos clipes, na qualidade menor deles."
 
@@ -9093,6 +9127,8 @@ accept_clips = "aceitando os clipes novos"
 animate_clips = "animando os clipes"
 make_finals = "fazendo as versões finais dos clipes"
 render = "renderizando os arquivos"
+write_posts = "escrevendo os textos dos posts"
+export = "exportando os arquivos"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
@@ -9107,6 +9143,8 @@ accept_clips = "aceitar os clipes novos falhou"
 animate_clips = "alguns clipes não puderam ser feitos"
 make_finals = "algumas versões finais não puderam ser feitas"
 render = "a renderização falhou"
+write_posts = "escrever os textos dos posts falhou"
+export = "a exportação falhou"
 
 [highlight.batch]
 one = "Criar {count} corte…"
@@ -9286,6 +9324,15 @@ list_restore = "Voltar à lista original"
 strongest = "Abrir com a frase mais forte"
 strongest_hint = "Ela toca primeiro, e depois o corte desde o começo."
 strongest_none = "Este corte não tem essa frase, ou já começa perto dela."
+frame = "Enquadramento"
+two_windows = "Duas janelas onde couber"
+two_windows_hint = "No 9:16, com a janela em quem fala: duas pessoas ficam uma em cima da outra, e a câmera de uma live ou aula fica em cima da tela. Dá para mudar cada plano no editor."
+closer = "Mais perto nas frases fortes"
+closer_hint = "A imagem chega um passo mais perto enquanto as frases que sustentam o corte são ditas."
+closer_empty = "Nenhuma frase escolhida. Leve o cursor de reprodução até uma frase e adicione."
+closer_nobody = "Ninguém fala neste vídeo, então não há frase para chegar mais perto."
+closer_add = "Adicionar a frase do cursor"
+closer_remove = "Não chegar mais perto nesta frase"
 none = "Nenhuma opção de texto e ritmo ligada. Dá para ligar em Editar."
 on = "Texto e ritmo: {options}. Dá para mudar em Editar."
 timeline_card = "Cartão final"
@@ -9548,7 +9595,7 @@ body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o v
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo e o enquadramento do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

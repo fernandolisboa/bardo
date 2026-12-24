@@ -36,8 +36,8 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
     DUCK_RANGE, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault,
-    ShotWindow, Timeline, Touches, Transition, VideoItem, VideoSource, caption_text, frame_at,
-    frame_time, min_length, nearest_frame,
+    ShotWindow, ShotWindows, Timeline, Touches, Transition, VideoItem, VideoSource, caption_text,
+    frame_at, frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -302,6 +302,9 @@ pub enum Edit {
         shot: Duration,
         window: Option<ShotWindow>,
     },
+    /// Sets every pick there is for the shots of a highlight's piece: a
+    /// change to several at once (#717), and its undo.
+    SetShotWindows(ShotWindows),
     /// Sets the transition into a video item from the one before (`None`
     /// for a cut). It is kept as given; items shorter than it play it cut
     /// short (`Timeline::transition_into`).
@@ -735,6 +738,7 @@ impl Timeline {
             Edit::SetAspect(aspect) => self.set_aspect(*aspect)?,
             Edit::SetFraming { index, framing } => self.set_framing(*index, *framing)?,
             Edit::SetShotWindow { shot, window } => self.set_shot_window(*shot, *window)?,
+            Edit::SetShotWindows(windows) => self.set_shot_windows(windows)?,
             Edit::SetTransition { index, transition } => {
                 self.set_transition(*index, *transition)?
             }
@@ -1260,6 +1264,17 @@ impl Timeline {
             shot,
             window: before,
         })
+    }
+
+    fn set_shot_windows(&mut self, windows: &ShotWindows) -> Result<Edit, EditError> {
+        if !self.is_tied() {
+            return Err(EditError::NoSuchItem);
+        }
+        if self.windows == *windows {
+            return Err(EditError::NoChange);
+        }
+        let before = std::mem::replace(&mut self.windows, windows.clone());
+        Ok(Edit::SetShotWindows(before))
     }
 
     fn set_transition(

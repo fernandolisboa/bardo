@@ -136,6 +136,8 @@ pub(crate) fn touches_on(bardo: &Bardo, choice: &TouchChoice) -> String {
         (choice.pauses, Text::TouchesPauses),
         (choice.fillers, Text::TouchesFillers),
         (choice.strongest, Text::TouchesStrongest),
+        (choice.two_windows, Text::TouchesTwoWindows),
+        (choice.closer, Text::TouchesCloser),
     ]
     .into_iter()
     .filter(|(on, _)| *on)

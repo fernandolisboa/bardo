@@ -183,6 +183,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Bardo não baixa nada, e criar um vídeo pede o arquivo e reproduz um
   momento nele, para você acertar a diferença entre os tempos dele e os do
   link. A política de privacidade (versão 34) diz o que é enviado.
+- **Mais quadros para um corte** (#717): um corte vertical pode mostrar
+  duas janelas do vídeo de origem, duas pessoas uma em cima da outra, ou a
+  câmera de uma live ou aula em cima da tela. Com *Duas janelas onde
+  couber*, o Bardo as usa nos planos que pedem, a partir das pessoas e da
+  câmera que encontra no seu computador. No editor, cada plano aceita uma
+  janela, duas pessoas, ou tela e câmera, e você arrasta as duas janelas
+  sobre a imagem, divide o quadro em outro ponto ou troca as duas de
+  lugar. As legendas ficam entre as duas. *Mais perto nas frases fortes*
+  traz a imagem um passo mais perto enquanto as frases que sustentam o
+  corte são ditas. As duas opções começam desligadas, e os cortes que você
+  já criou continuam iguais.
 
 ### Legendas
 
@@ -283,6 +294,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   avisos das verificações deles, e a lista avisa quando você nunca abriu
   o corte no editor. Um corte feito dos Destaques também pode ser
   adiantado até o render dele.
+- **Adiantar agora vai até a Publicação, sem postar** (#509): o Bardo
+  escreve os textos dos posts quando o vídeo não tem nenhum e exporta uma
+  pasta para cada rede. Um texto que passa do limite da rede, ou em que os
+  créditos não cabem, deixa só essa rede de fora: as outras são
+  exportadas, e o Bardo para e diz qual. Ele nunca confirma por você um
+  item da revisão de um anúncio, e nunca posta. Cada texto de post fica na
+  lista como **Não visto**, e a etapa Publicação e a revisão do envio
+  dizem quantas coisas você ainda não olhou, com um caminho para a lista.
+  Um corte feito dos Destaques também pode ser adiantado até a Publicação.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

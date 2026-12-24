@@ -1618,6 +1618,11 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let one_line = tile.title_one_line;
+    let (by_title, below) = if tile.unseen_by_title {
+        (tile.unseen, None)
+    } else {
+        (None, tile.unseen)
+    };
     let ring = focus
         .filter(|_| tile.selected)
         .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
@@ -1668,7 +1673,8 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                                 })
                                 .when(chosen.marked, |title| title.font_semibold())
                                 .child(title)
-                        })),
+                        }))
+                        .children(by_title.map(|says| kit::unseen_eye(says, cx))),
                 )
                 .child(
                     h_flex()
@@ -1695,11 +1701,11 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 line.child(text)
             }
         }))
-        .children((tile.time.is_some() || tile.unseen.is_some()).then(|| {
+        .children((tile.time.is_some() || below.is_some()).then(|| {
             h_flex()
                 .gap_1()
                 .items_center()
-                .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
+                .children(below.map(|says| kit::unseen_eye(says, cx)))
                 .children(
                     tile.time
                         .map(|time| div().text_caption().text_color(t.text2).child(time)),

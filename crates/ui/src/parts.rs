@@ -734,6 +734,9 @@ pub struct Tile {
     /// an eye at its number, or on a row's last line, whose tooltip says
     /// this.
     pub unseen: Option<SharedString>,
+    /// The eye of a row goes by its title: its last line is about
+    /// something else (#509).
+    pub unseen_by_title: bool,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,
     /// Whether the state is a failure (drawn edged in danger).
@@ -763,6 +766,7 @@ impl Tile {
             state: None,
             marks: Vec::new(),
             unseen: None,
+            unseen_by_title: false,
             attention: false,
             failed: false,
             detail: None,
