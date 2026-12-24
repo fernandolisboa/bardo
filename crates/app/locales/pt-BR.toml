@@ -546,6 +546,7 @@ dossier_check = "Checagem do dossiê"
 highlight_making = "Produção de corte"
 highlight_voice = "Voz nova de um corte"
 soundtrack = "Composição de trilha"
+narrated_part = "O que o narrador diz em volta de um corte"
 
 [job.state]
 queued = "Na fila"
@@ -2164,6 +2165,7 @@ source_in = "Início na fonte"
 remove = "Remover do corte"
 shortcuts = "S divide · T transição · [ e ] aparam até o cursor · Alt+← e Alt+→ movem · Delete remove"
 source_composed = "Composta a partir da imagem do próprio produto"
+source_narrated = "O que um narrador diz, sobre a imagem do corte. O texto e a imagem mudam na etapa Corte."
 
 [editor.captions]
 text = "Texto"
@@ -4022,6 +4024,10 @@ name = "Tour do corte"
 [tour.highlight.cut]
 title = "De onde foi cortado"
 body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
+
+[tour.highlight.parts]
+title = "O que o seu canal acrescenta"
+body = "Um narrador diz uma ou duas frases antes do corte, depois dele, ou nos dois. Mande escrever ou digite; você lê antes de ganhar voz, e cada preço aparece primeiro."
 
 [tour.highlight.credit]
 title = "O crédito"
@@ -8037,6 +8043,7 @@ reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real
 photographic = "cenas desenhadas num visual que parece foto"
 derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
 changed_voice = "O aviso de conteúdo sintético vem marcado porque a voz foi trocada pela de um narrador."
+narrated_part = "O aviso de conteúdo sintético vem marcado porque um narrador de voz realista fala no vídeo."
 
 [finish.name]
 none = "Nenhum"
@@ -8809,6 +8816,12 @@ not_started = "A próxima etapa não começou. Tente de novo."
 error_name = "Dê a estas opções um nome de até 60 letras."
 error_nothing = "Todo corte que você manteve já é um vídeo."
 error_options = "Não foi possível ler as opções salvas."
+text_to_read = "O que o narrador diz está escrito. Abra o vídeo para ler e mandar ler em voz alta."
+narration_sends = "Para o que o narrador diz, o texto de cada corte vai para {text_provider}, e o que for escrito vai para {provider} ler: até {cost}."
+narration_sends_unpriced = "Para o que o narrador diz, o texto de cada corte vai para {text_provider}, e o que for escrito vai para {provider} ler."
+no_key_for_narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves de API, ou escolha Nada antes e depois."
+no_narrator = "Escolha quem lê o que é dito antes e depois, ou defina o narrador do canal."
+waits_for_you = "Espera por você"
 
 [highlight.sound]
 title = "Som"
@@ -8946,42 +8959,49 @@ cut = "Cortando"
 voice = "Fazendo a voz"
 render = "Renderizando"
 posts = "Escrevendo os posts"
+narration = "Fazendo o que o narrador diz"
 
 [highlight.batch.waiting]
 cut = "Esperando o corte"
 voice = "Esperando a voz"
 render = "Esperando o render"
 posts = "Esperando os posts"
+narration = "Esperando o que o narrador diz"
 
 [highlight.batch.failed]
 cut = "O trecho não foi cortado."
 voice = "A voz não foi feita."
 render = "O vídeo não foi renderizado."
 posts = "Os posts não foram escritos."
+narration = "O que o narrador diz não foi feito."
 
 [highlight.batch.stopped]
 cut = "Parou antes do corte."
 voice = "Parou antes de fazer a voz."
 render = "Parou antes do render."
 posts = "Parou antes de escrever os posts."
+narration = "Parou antes de fazer o que o narrador diz."
 
 [highlight.batch.over_budget]
 cut = "Ler o que falta passaria de um orçamento ou do teto do vídeo, então o trecho não foi cortado."
 voice = "Fazer a voz passaria de um orçamento ou do teto do vídeo."
 render = "Renderizar passaria de um orçamento."
 posts = "Escrever os posts passaria de um orçamento ou do teto do vídeo."
+narration = "Fazer o que o narrador diz passaria de um orçamento ou do teto do vídeo."
 
 [highlight.batch.disk_full]
 cut = "Não há espaço no disco para o corte: ele ocupa cerca de {size}."
 voice = "Não há espaço no disco para a voz: ela ocupa cerca de {size}."
 render = "Não há espaço no disco para o render: ele ocupa cerca de {size}."
 posts = "Não há espaço no disco."
+narration = "Não há espaço em disco para o que o narrador diz."
 
 [highlight.batch.missing_key]
 cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 voice = "Fazer a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 render = "Precisa de uma chave de {provider}."
 posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves de API."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -9036,6 +9056,67 @@ funny = "Engraçado"
 emotional = "Emocionante"
 argument = "Discussão"
 explanation = "Explicação"
+
+[highlight.part]
+title = "Abertura e fechamento narrados"
+hint = "Uma ou duas frases do seu canal, lidas antes ou depois do corte. O som da origem fica mudo por baixo, e as legendas mostram o texto."
+opening = "Antes do corte"
+closing = "Depois do corte"
+none = "Nada"
+write = "Escrever"
+write_again = "Escrever de novo"
+type_it = "Digitar eu mesmo"
+write_sends = "O que é dito no corte vai como texto para {text_provider}. Você lê o resultado antes de ele ganhar voz."
+text = "O que o narrador diz"
+placeholder = "Uma ou duas frases curtas"
+save_text = "Salvar o texto"
+count = "{count} de {limit}"
+said = "O corte diz isto: “{sentence}”"
+view = "Opinião do canal, dita como tal."
+unfounded = "O corte não diz {words}. Confira antes de mandar ler, ou mude o texto."
+unsourced = "O Bardo não achou de onde no corte isto vem. Confira antes de mandar ler."
+read = "Ler em voz alta"
+read_again = "Ler de novo"
+read_sends = "{narrator} lê. O texto vai para {provider}."
+read_by = "Lido por {narrator} · {length}"
+still_old = "O vídeo ainda toca o que {narrator} leu antes · {length}"
+out_of_cut = "Foi tirado do corte no editor."
+put_back = "Pôr de volta"
+remove = "Remover"
+narrator = "Narrador"
+narrator_video = "O narrador do vídeo"
+narrator_video_named = "O narrador do vídeo ({narrator})"
+over = "Imagem por trás"
+straight_on = "Ler em voz alta sem esperar por mim"
+straight_on_hint = "Um texto que cita algo que o corte não diz ainda espera por você."
+wait_hint = "Cada vídeo para com o texto escrito, para você ler. Ele segue quando você mandar ler em voz alta."
+writing = "Escrevendo o que o narrador diz"
+reading = "Lendo em voz alta"
+write_failed = "Não foi escrito."
+read_failed = "Não foi lido em voz alta."
+stopped = "Parou antes de terminar."
+no_narrator = "Nenhum narrador pode ler. Escolha um aqui, ou defina o narrador do canal."
+busy = "O Bardo está trabalhando neste texto. Espere, ou pare antes."
+text_refused = "Escreva uma ou duas frases, com até 320 caracteres."
+no_writer_key = "Salve uma chave de {text_provider} em Configurações › Chaves de API para o Bardo escrever. Você também pode digitar."
+no_voice_key = "Salve a chave do provedor da voz do narrador em Configurações › Chaves de API para ler em voz alta."
+narrator_channel = "O narrador do canal"
+narrator_pick = "Escolha um narrador"
+waits_below = "O que o narrador diz está escrito e espera por você. Leia abaixo e mande ler em voz alta, ou remova: o vídeo então continua."
+cancel = "Cancelar"
+kind_label = "Tipo de texto"
+remove_ask = "Remover o texto e a leitura? Ler de novo é pago outra vez."
+write_open = "Escrever…"
+
+[highlight.part.kind]
+context = "Contexto"
+question = "Uma pergunta"
+view = "A opinião do canal"
+
+[highlight.part.backdrop]
+held = "Parada"
+blurred = "Desfocada"
+muted = "Rodando, sem som"
 
 [highlight_video]
 hint = "O trecho do vídeo longo de que este vídeo é feito. Ele guarda a própria cópia, então continua funcionando se o vídeo de origem ou o arquivo dele sumir."
@@ -9105,9 +9186,8 @@ body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. D
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"
 body = "Com vídeos prontos, Agendar… distribui os posts pelos próximos dias: em quais contas, quantos por dia, em que horários. Você muda qualquer um na lista e depois revisa todos de uma vez. Nada é enviado antes de você confirmar."
-

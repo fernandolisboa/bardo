@@ -161,6 +161,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   baixo de quantos cortes você quiser e abaixa enquanto alguém fala. A
   política de privacidade (versão 29) diz o que vai para a ElevenLabs ou o
   Google para isso.
+- **Abertura e fechamento narrados em um corte** (#715): um narrador seu
+  diz uma ou duas frases antes do corte, depois dele, ou nos dois: um
+  contexto, uma pergunta ou a opinião do canal. O Bardo manda escrever a
+  partir do que é dito no corte, ou você digita, e você lê antes de ganhar
+  voz, a não ser que marque para seguir direto. Ele avisa quando um texto
+  cita algo que o corte não diz. A imagem por trás fica parada, desfocada
+  ou rodando sem som, o som da origem fica mudo por baixo, e as legendas
+  mostram o texto. Os dois preços aparecem antes. Um narrador com voz
+  realista marca o aviso de conteúdo sintético na revisão do envio. O guia
+  diz o que YouTube, Instagram e TikTok pedem de vídeos reaproveitados, e
+  por que esta é a opção que responde a isso. A política de privacidade
+  (versão 30) diz o que é enviado.
 
 ### Legendas
 

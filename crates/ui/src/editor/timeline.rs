@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     AudioItem, AudioLane, DUCK_RANGE, Decibels, DuckEnvelope, Ducking, Edge, ItemRef, LaneMix,
-    PerformedSync, Track as Lane, timecode,
+    PartPlace, PerformedSync, Track as Lane, timecode,
 };
 use bardo_app::{
     ClipMedia, ClipView, Control, EditAction, Editor, EditorView, Side, Text, TourAnchor,
@@ -42,6 +42,7 @@ use super::retention::RETENTION_ROW;
 use super::tokens::*;
 use super::{EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
+use crate::narrated::place_name;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -1472,22 +1473,35 @@ impl EditorScreen {
             return Vec::new();
         };
         let silent = !timeline.mix().is_audible(AudioLane::Narration);
+        let bardo = self.bardo.read(cx);
+        let [before, after] =
+            PartPlace::ALL.map(|place| bardo.text(place_name(place)).into_owned());
         let mut elements: Vec<AnyElement> = timeline
             .narration()
             .iter()
             .enumerate()
             .filter_map(|(index, piece)| {
                 let item = ItemRef::narration(index);
+                let said = piece.narrated();
+                let peaks = match said {
+                    Some(_) => (narration.parts.iter())
+                        .find(|(file, _)| *file == piece.file)
+                        .map(|(_, peaks)| peaks.clone()),
+                    None => narration.peaks.clone(),
+                };
                 self.render_piece(
                     item,
-                    piece,
-                    narration.peaks.clone(),
+                    &piece.in_its_file(),
+                    peaks,
                     PieceLook {
                         id: "narration",
                         fill: NARRATION_FILL,
                         wave: NARRATION,
                     },
-                    None,
+                    said.map(|place| match place {
+                        PartPlace::Opening => before.clone(),
+                        PartPlace::Closing => after.clone(),
+                    }),
                     selection == Some(item),
                     silent,
                     cx,

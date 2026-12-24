@@ -333,6 +333,9 @@ pub enum Control {
     /// Highlights: the voice and the soundtrack in the options of *Make N
     /// highlights…* (#714).
     BatchSound,
+    /// Highlights: what a narrator says around each, in the options of
+    /// *Make N highlights…* (#715).
+    BatchParts,
     /// Highlights: the videos made, side by side.
     SourceResults,
     /// Highlights: *Schedule…*, which posts them in a batch.
@@ -347,6 +350,8 @@ pub enum Control {
     HighlightPlaces,
     /// Highlight: the highlight's voice and its soundtrack (#714).
     HighlightSound,
+    /// Highlight: what a narrator says before it and after it (#715).
+    HighlightParts,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.
@@ -1090,12 +1095,15 @@ pub const HIGHLIGHT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Highlight,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "cut", control(Control::HighlightCut))
                 .missing(PAGE_PART)
                 .learn(PAGE, "cut"),
+            at_stage(AT, "parts", control(Control::HighlightParts))
+                .missing(PAGE_PART)
+                .learn(PAGE, "narrated"),
             at_stage(AT, "credit", control(Control::HighlightCredit))
                 .missing(PAGE_PART)
                 .learn(PAGE, "credit"),
@@ -1370,7 +1378,7 @@ pub const HIGHLIGHTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 7,
+        version: 8,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),

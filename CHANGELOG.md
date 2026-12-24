@@ -156,6 +156,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   write, goes under as many highlights as you like and lowers while
   someone speaks. The privacy policy (version 29) says what goes to
   ElevenLabs or Google for this.
+- **A narrated opening and closing for a highlight** (#715): a narrator of
+  yours says one or two sentences before a highlight, after it, or both:
+  a context, a question or your channel's view. Bardo has it written from
+  what the highlight says, or you type it, and you read it before it is
+  voiced unless you tick to go straight on. It says when a text names
+  something the highlight does not. The picture behind is held, blurred or
+  playing muted, the source's sound is silent under it, and the captions
+  show it. Both prices are shown first. A narrator with a realistic voice
+  turns the synthetic-content disclosure on in the upload review. The
+  guide says what YouTube, Instagram and TikTok ask of reused videos, and
+  why this is the option that answers them. The privacy policy (version
+  30) says what is sent.
 
 ### Captions
 
