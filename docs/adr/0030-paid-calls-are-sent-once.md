@@ -4,6 +4,7 @@
 - Date: 2026-11-25
 - Issue: #266, #289 for a call in flight when Bardo closes, #290 for the post on X, #263 for a clip sent to Google, and #291 for cancelling a clip or a take at its provider
 - Builds on: the job queue's retry policy and the cost records of the MVP spec, ADR-0028 (never paying twice for a clip on the plan)
+- Amended by: ADR-0072 (point 3: in the pose sheet's job alone, an HTTP 400 that names prohibited content and counts no tokens is sent once more)
 - Amended by: ADR-0031 (Claude's answers are streamed: its adapter applies the same rules itself instead of `send_paid`, read after the status and before the answer, over `UreqTransport::for_streams`; Claude's own timeout and a failure it asks not to be sent again are lost answers; a refusal carries its usage only when Claude bills it)
 
 ## Context
