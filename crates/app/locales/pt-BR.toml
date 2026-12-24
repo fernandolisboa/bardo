@@ -5854,7 +5854,7 @@ body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos co
 
 [tour.dossier.run-ahead]
 title = "Adiantar"
-body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro à exportação. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
+body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro à exportação, e até o post nas contas que você marcar. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
 
 [tour.brief]
 name = "Tour do Briefing"
@@ -9035,6 +9035,8 @@ estimate_most = "no máximo {amount}"
 drafts_keep = "Manter os rascunhos"
 drafts_keep_hint = "O vídeo é renderizado com os rascunhos, na qualidade menor deles."
 checking = "conferindo o corte antes de renderizar"
+last_publish_posts_hint = "O Bardo escreve os textos dos posts, se ainda não houver, e exporta uma pasta para cada rede. Ele só posta nas contas que você marcar abaixo."
+checking_posts = "conferindo os arquivos antes de postar"
 
 [run_ahead.error]
 going = "Este vídeo já está sendo adiantado."
@@ -9047,6 +9049,9 @@ nothing_asked = "Para parar no dossiê, escolha a pesquisa ou a bíblia da hist�
 no_mark = "Escolha o que o vídeo usa: fatos, mitos ou ficção."
 not_accepted = "Leia o que pode acontecer e aceite para começar."
 not_saved = "Não deu certo. Nada foi iniciado."
+no_account = "Já está tudo exportado. Marque uma conta para postar."
+posting_not_accepted = "Leia o que vai ser postado e aceite para começar."
+posting_account = "Uma conta que você marcou mudou e não pode receber o post agora. Feche e abra de novo."
 
 [run_ahead.halt]
 world = "o Mundo ainda não tem imagem de algo que estas cenas mostram"
@@ -9074,6 +9079,8 @@ export_ad_review = "a revisão do anúncio espera a sua confirmação"
 export_no_text = "não há texto de post para {networks}"
 export_texts = "o texto do post para {networks} quebra uma regra da rede"
 export_credits = "os créditos não cabem no post para {networks}"
+post = "nenhuma conta que você marcou pode receber o post"
+post_failed = "o envio para o {network} falhou"
 
 [run_ahead.advice]
 world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
@@ -9105,6 +9112,9 @@ export_texts = "Corrija o texto na etapa Publicação, e continue. O que podia s
 export_credits = "Encurte o texto na etapa Publicação, ou renderize essa rede de novo, e continue. O que podia ser exportado já foi."
 failed_render = "Continuar renderiza os arquivos que faltam, de graça."
 failed_export = "Continuar exporta as redes que faltam, de graça."
+post = "Corrija o que está dito abaixo, e continue. Ou poste pela etapa Publicação."
+post_over = "Poste pela etapa Publicação, ou feche este aviso e adiante de novo com outro horário."
+failed_post = "O Bardo não envia o vídeo de novo para lá sozinho. Veja na etapa Publicação; Continuar só encerra este adiantamento."
 
 [run_ahead.risk]
 steps = "O Bardo dá os passos até {stage} sem mostrá-los a você, e paga por trabalho que ninguém olhou antes."
@@ -9144,6 +9154,7 @@ before_posting = "O Bardo fez {n} itens deste vídeo que você ainda não olhou.
 see_list = "Ver a lista"
 cut_unopened = "O corte foi renderizado sem que você tenha aberto o editor."
 drafts = "Estes arquivos mostram rascunhos dos clipes, na qualidade menor deles."
+post = "Post no {network}: {state}"
 
 [run_ahead.step]
 research = "pesquisando o assunto"
@@ -9160,6 +9171,7 @@ make_finals = "fazendo as versões finais dos clipes"
 render = "renderizando os arquivos"
 write_posts = "escrevendo os textos dos posts"
 export = "exportando os arquivos"
+post = "enviando o vídeo"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
@@ -9176,6 +9188,60 @@ make_finals = "algumas versões finais não puderam ser feitas"
 render = "a renderização falhou"
 write_posts = "escrever os textos dos posts falhou"
 export = "a exportação falhou"
+post = "um envio falhou"
+
+[run_ahead.post]
+title = "Postagem"
+hint = "Marque onde o Bardo pode postar este vídeo sozinho. As contas marcadas não ficam guardadas para o próximo."
+account = "{network}: {account}"
+draft_note = "Chega como rascunho na caixa de entrada do TikTok, e você termina e posta no app do TikTok."
+thumbnail = "Enviar a miniatura salva"
+thumbnail_hint = "Só um vídeo longo com miniatura salva na etapa Publicação tem o que enviar."
+cover_hint = "O quadro que a capa mostra, em segundos ou m:ss. Se o vídeo acabar antes dele, a capa é o primeiro quadro."
+x_by_hand = "O X fica com você: ele pede que o app mostre cada post antes de publicar, e um adiantamento não faz essa pausa."
+kick_by_hand = "O Kick fica com você: ele não recebe envios de apps."
+statement = "O que vai ser postado"
+unwatched = "O Bardo envia este vídeo às contas abaixo sem revisão de envio: pode ser que ninguém tenha assistido."
+visible = "{network}, {channel}: visibilidade {visibility}, assim que o {network} processar."
+now = "{network}, {channel}: publicado para todos, assim que o {network} processar."
+at = "{network}, {channel}: público em {when}. Se o vídeo não estiver pronto até lá, não é postado."
+draft = "{network}, {channel}: um rascunho na caixa de entrada. Nada fica público até você postar no app do {network}."
+texts = "O título, a descrição e as tags são os que estiverem na etapa Publicação naquele momento. Os que o Bardo escreve saem sem ninguém ler."
+rules = "As regras das redes sobre rótulos de IA, conteúdo reutilizado, conteúdo para crianças e anúncios valem como em qualquer post. Um que as quebre pode ser removido ou contar contra o seu canal."
+accept = "Aceito que o Bardo poste este vídeo sem a minha revisão"
+final = "O que já chegou a uma rede só pode ser removido lá: parar o adiantamento não desfaz o envio."
+kids = "Você responde que é conteúdo para crianças."
+not_kids = "Você responde que não é conteúdo para crianças."
+accept_draft = "Aceito que o Bardo envie este rascunho sem a minha revisão"
+detail = "{name} ({detail})"
+summary = "Posta em: {networks}."
+summary_draft = "Envia rascunho para: {networks}."
+left_out = "Não postado no {network}. {reason}"
+
+[run_ahead.posted]
+on = "Postado em: {networks}."
+later = "Agendado: {networks}."
+going = "A caminho: {networks}."
+draft = "O rascunho está na sua caixa de entrada do {networks}: abra a notificação no app do {networks} para terminar e postar."
+look = "Veja na etapa Publicação: {networks}."
+failed = "O envio falhou em: {networks}. Veja na etapa Publicação."
+stopped = "O envio foi parado em: {networks}. Veja na etapa Publicação."
+missed = "A hora passou sem o post em: {networks}. Veja na etapa Publicação."
+keep_open = "Deixe o Bardo aberto nessa hora: é ele que posta em: {networks}."
+agent = "Se o Bardo estiver fechado nessa hora, o agente em segundo plano posta em: {networks}."
+by_hand = "Para você postar: {networks}."
+
+[run_ahead.post_why]
+posted = "O Bardo já tem um post deste vídeo lá."
+privacy = "O YouTube espera você aceitar a política de privacidade do Bardo, em Configurações › Sobre."
+past = "A hora que você escolheu passou antes de o vídeo ficar pronto."
+publishing_limit = "A conta já tem, perto dessa hora, tantos posts quantos o Instagram permite em 24 horas."
+uploads_a_day = "Os envios de hoje do YouTube acabaram, e amanhã é tarde para a hora que você escolheu."
+other_channel = "O canal conectado agora não é o que você aceitou."
+ad_review = "A revisão do anúncio espera você na etapa Publicação."
+not_started = "O envio não pôde começar. Abra a etapa Publicação para ver por quê."
+specs = "O arquivo não atende aos requisitos de vídeo da rede: a etapa Publicação mostra quais."
+problems = "O texto do post quebra uma regra da rede: a etapa Publicação diz qual."
 
 [highlight.batch]
 one = "Criar {count} corte…"

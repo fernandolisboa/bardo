@@ -9,15 +9,15 @@
 //! nothing twice (ADR-0030).
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
     BlockedNetwork, ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId,
-    Network, NetworkAccountId, ProfileId, ProjectId, RenderId, RepositoryError, ResearchDepth,
-    ScenePlanId, Stage, StepKind, VideoProjectId,
+    Network, NetworkAccountId, ProfileId, ProjectId, PublicationId, RenderId, RepositoryError,
+    ResearchDepth, ScenePlanId, Stage, StepKind, VideoProjectId, Visibility,
 };
 
 uuid_id!(
@@ -29,6 +29,15 @@ uuid_id!(
 /// with it: a statement that says something else takes a new number, and
 /// asks again.
 pub const RISK_STATEMENT: u32 = 2;
+
+/// The version of the posting statement, which has a tick of its own.
+pub const POSTING_STATEMENT: u32 = 1;
+
+/// The networks a run ahead posts to, once the user ticks them. X asks an
+/// app to show exactly what it will publish before each post, and what a
+/// run ahead writes nobody has read; Kick takes no uploads.
+pub const POSTING_NETWORKS: [Network; 3] =
+    [Network::YouTube, Network::InstagramReels, Network::TikTok];
 
 /// The stages a run ahead may be asked to go through, in order. The cut is
 /// built from the scenes by itself, so Edit is not one to stop at.
@@ -80,6 +89,71 @@ pub struct RunAheadChoices {
     /// (#604): each draft it accepted is finished. Off, it stops at the
     /// drafts.
     pub finals: bool,
+    /// How each network's post goes, once the user ticks its account. Which
+    /// accounts they ticked is not here: that is never remembered.
+    pub posting: PostSettings,
+}
+
+/// How a run ahead posts to YouTube: what its upload review would ask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct YouTubePost {
+    /// `None` for the account's default.
+    pub visibility: Option<Visibility>,
+    /// When it is public; `None` once it is processed.
+    pub at: Option<SystemTime>,
+    pub made_for_kids: bool,
+    /// The saved thumbnail goes with it.
+    pub thumbnail: bool,
+}
+
+impl Default for YouTubePost {
+    fn default() -> Self {
+        Self {
+            visibility: None,
+            at: None,
+            made_for_kids: false,
+            thumbnail: true,
+        }
+    }
+}
+
+/// How a run ahead posts a Reel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReelPost {
+    pub at: Option<SystemTime>,
+    /// *Also show in Feed*.
+    pub feed: bool,
+    /// The frame its cover shows, from the start.
+    pub cover: Duration,
+}
+
+impl Default for ReelPost {
+    fn default() -> Self {
+        Self {
+            at: None,
+            feed: true,
+            cover: Duration::ZERO,
+        }
+    }
+}
+
+/// The settings of the posts, by network. A TikTok draft has none: its
+/// creator finishes it in the TikTok app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PostSettings {
+    pub youtube: YouTubePost,
+    pub reel: ReelPost,
+}
+
+impl PostSettings {
+    /// When the post on `network` is public, where it waits for a time.
+    pub fn at(&self, network: Network) -> Option<SystemTime> {
+        match network {
+            Network::YouTube => self.youtube.at,
+            Network::InstagramReels => self.reel.at,
+            _ => None,
+        }
+    }
 }
 
 impl Default for RunAheadChoices {
@@ -92,6 +166,7 @@ impl Default for RunAheadChoices {
             marks: Marks::default(),
             halt_on_flags: true,
             finals: false,
+            posting: PostSettings::default(),
         }
     }
 }
@@ -109,6 +184,24 @@ struct StoredChoices {
     marks: Option<String>,
     halt_on_flags: Option<bool>,
     finals: Option<bool>,
+    youtube_visibility: Option<String>,
+    /// Milliseconds since 1970.
+    youtube_at: Option<u64>,
+    youtube_kids: Option<bool>,
+    youtube_thumbnail: Option<bool>,
+    reel_at: Option<u64>,
+    reel_feed: Option<bool>,
+    reel_cover_ms: Option<u64>,
+}
+
+fn millis(at: SystemTime) -> u64 {
+    at.duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
+/// `None` for a time no clock holds.
+fn from_millis(at: u64) -> Option<SystemTime> {
+    SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(at))
 }
 
 impl RunAheadChoices {
@@ -132,6 +225,17 @@ impl RunAheadChoices {
             marks: Some(self.marks.codes()),
             halt_on_flags: Some(self.halt_on_flags),
             finals: Some(self.finals),
+            youtube_visibility: self
+                .posting
+                .youtube
+                .visibility
+                .map(|visibility| visibility.code().to_owned()),
+            youtube_at: self.posting.youtube.at.map(millis),
+            youtube_kids: Some(self.posting.youtube.made_for_kids),
+            youtube_thumbnail: Some(self.posting.youtube.thumbnail),
+            reel_at: self.posting.reel.at.map(millis),
+            reel_feed: Some(self.posting.reel.feed),
+            reel_cover_ms: Some(self.posting.reel.cover.as_millis() as u64),
         })
         .expect("choices become JSON")
     }
@@ -160,6 +264,27 @@ impl RunAheadChoices {
                 .unwrap_or(first.marks),
             halt_on_flags: stored.halt_on_flags.unwrap_or(first.halt_on_flags),
             finals: stored.finals.unwrap_or(first.finals),
+            posting: PostSettings {
+                youtube: YouTubePost {
+                    visibility: stored
+                        .youtube_visibility
+                        .and_then(|visibility| visibility.parse().ok()),
+                    at: stored.youtube_at.and_then(from_millis),
+                    made_for_kids: stored
+                        .youtube_kids
+                        .unwrap_or(first.posting.youtube.made_for_kids),
+                    thumbnail: stored
+                        .youtube_thumbnail
+                        .unwrap_or(first.posting.youtube.thumbnail),
+                },
+                reel: ReelPost {
+                    at: stored.reel_at.and_then(from_millis),
+                    feed: stored.reel_feed.unwrap_or(first.posting.reel.feed),
+                    cover: stored
+                        .reel_cover_ms
+                        .map_or(first.posting.reel.cover, Duration::from_millis),
+                },
+            },
         }
     }
 }
@@ -169,6 +294,86 @@ impl RunAheadChoices {
 pub struct AcceptedRisks {
     pub at: SystemTime,
     pub statement: u32,
+}
+
+/// An account the user ticked for posting, as the form named it. An account
+/// connected elsewhere since is not the one they agreed to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostTo {
+    #[serde(with = "network_code")]
+    pub network: Network,
+    #[serde(with = "account_text")]
+    pub account: NetworkAccountId,
+    /// The connected channel's name on the network.
+    pub channel: String,
+    /// And its id there.
+    pub destination: String,
+}
+
+/// An account a run ahead did not post to, and the code of why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostLeftOut {
+    #[serde(with = "network_code")]
+    pub network: Network,
+    pub why: String,
+}
+
+impl PostLeftOut {
+    /// The time chosen for it went by.
+    pub const PAST: &str = "past";
+    /// The network has a post of the video already.
+    pub const POSTED: &str = "posted";
+
+    /// Whether going on would leave it out again whatever the user does:
+    /// what was chosen for it stays with the run ahead.
+    fn is_over(&self) -> bool {
+        [Self::PAST, Self::POSTED].contains(&self.why.as_str())
+    }
+}
+
+/// What the user accepted in the tick under the posting statement: the
+/// accounts it named, when, and under which version of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunPosting {
+    pub accepted: AcceptedRisks,
+    pub accounts: Vec<PostTo>,
+    /// Those something kept from going since it last went on.
+    pub left_out: Vec<PostLeftOut>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredPosting {
+    accepted_at: u64,
+    statement: u32,
+    accounts: Vec<PostTo>,
+    #[serde(default)]
+    left_out: Vec<PostLeftOut>,
+}
+
+impl RunPosting {
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&StoredPosting {
+            accepted_at: millis(self.accepted.at),
+            statement: self.accepted.statement,
+            accounts: self.accounts.clone(),
+            left_out: self.left_out.clone(),
+        })
+        .expect("a posting becomes JSON")
+    }
+
+    /// One that does not read is none: nothing is posted on a tick nobody
+    /// can tell the accounts of.
+    pub fn from_json(json: &str) -> Option<Self> {
+        let stored: StoredPosting = serde_json::from_str(json).ok()?;
+        Some(Self {
+            accepted: AcceptedRisks {
+                at: from_millis(stored.accepted_at)?,
+                statement: stored.statement,
+            },
+            accounts: stored.accounts,
+            left_out: stored.left_out,
+        })
+    }
 }
 
 /// A step a run ahead takes, without the things it is for.
@@ -201,10 +406,12 @@ pub enum RunStepKind {
     WritePosts,
     /// Export the files with their posts. Nothing is posted.
     Export,
+    /// Upload or schedule the video to the accounts the user ticked.
+    Post,
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 14] = [
+    pub const ALL: [RunStepKind; 15] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -219,6 +426,7 @@ impl RunStepKind {
         RunStepKind::Render,
         RunStepKind::WritePosts,
         RunStepKind::Export,
+        RunStepKind::Post,
     ];
 
     pub fn code(self) -> &'static str {
@@ -237,6 +445,7 @@ impl RunStepKind {
             RunStepKind::Render => "render",
             RunStepKind::WritePosts => "write_posts",
             RunStepKind::Export => "export",
+            RunStepKind::Post => "post",
         }
     }
 
@@ -259,7 +468,7 @@ impl RunStepKind {
                 Stage::Clips
             }
             RunStepKind::Render => Stage::Render,
-            RunStepKind::WritePosts | RunStepKind::Export => Stage::Publish,
+            RunStepKind::WritePosts | RunStepKind::Export | RunStepKind::Post => Stage::Publish,
         }
     }
 }
@@ -320,6 +529,26 @@ pub struct ExportFacts {
     pub held: Option<ExportHold>,
 }
 
+/// An account to post the video to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AccountToPost {
+    pub network: Network,
+    pub account: NetworkAccountId,
+}
+
+/// What a run ahead reads of the video's posts, where the user chose
+/// posting.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostingFacts {
+    /// The ticked accounts it has not tried since it last went on, and has
+    /// never sent the video to.
+    pub to_post: Vec<AccountToPost>,
+    /// How many of its own posts are out, scheduled or on their way.
+    pub sent: usize,
+    /// The ticked accounts something kept from going.
+    pub left_out: Vec<PostLeftOut>,
+}
+
 /// A step with the things it is for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunStep {
@@ -341,6 +570,7 @@ pub enum RunStep {
     ResumeRender(Vec<FileToRender>),
     WritePosts,
     Export(Vec<FileToExport>),
+    Post(Vec<AccountToPost>),
 }
 
 impl RunStep {
@@ -360,6 +590,7 @@ impl RunStep {
             RunStep::Render(_) | RunStep::ResumeRender(_) => RunStepKind::Render,
             RunStep::WritePosts => RunStepKind::WritePosts,
             RunStep::Export(_) => RunStepKind::Export,
+            RunStep::Post(_) => RunStepKind::Post,
         }
     }
 
@@ -382,6 +613,10 @@ impl RunStep {
             RunStep::Export(files) => files
                 .iter()
                 .map(|file| format!("{}:{}", file.network.code(), file.made_of))
+                .collect(),
+            RunStep::Post(accounts) => accounts
+                .iter()
+                .map(|to| format!("{}:{}", to.network.code(), to.account))
                 .collect(),
             RunStep::Research
             | RunStep::StoryBible
@@ -484,6 +719,8 @@ pub struct RunFacts {
     pub lost_drafts: Vec<GenerationId>,
     pub render: RenderFacts,
     pub export: ExportFacts,
+    /// `None` without posting: it ends with everything exported.
+    pub posting: Option<PostingFacts>,
     /// The steps it took, the first one first, and how each ended.
     pub taken: Vec<(RunAheadStep, StepOutcome)>,
 }
@@ -507,6 +744,7 @@ impl RunFacts {
             lost_drafts: Vec::new(),
             render: RenderFacts::default(),
             export: ExportFacts::default(),
+            posting: None,
             taken: Vec::new(),
         }
     }
@@ -576,6 +814,41 @@ impl ExportHold {
     }
 }
 
+/// A network by its code.
+mod network_code {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error as _};
+
+    use crate::Network;
+
+    pub fn serialize<S: Serializer>(network: &Network, to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_str(network.code())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Network, D::Error> {
+        let code = String::deserialize(from)?;
+        code.parse()
+            .map_err(|_| D::Error::custom(format!("unknown network: {code}")))
+    }
+}
+
+/// An account by its id.
+mod account_text {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error as _};
+    use uuid::Uuid;
+
+    use crate::NetworkAccountId;
+
+    pub fn serialize<S: Serializer>(id: &NetworkAccountId, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_str(id)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<NetworkAccountId, D::Error> {
+        Uuid::parse_str(&String::deserialize(from)?)
+            .map(NetworkAccountId::from)
+            .map_err(D::Error::custom)
+    }
+}
+
 /// Networks by their codes; one this Bardo does not know is left aside.
 mod network_codes {
     use serde::{Deserialize, Deserializer, Serializer};
@@ -628,6 +901,8 @@ pub enum HaltReason {
     RenderHeld { by: RenderHold },
     /// The export cannot start, or leaves a network out.
     ExportHeld { by: ExportHold },
+    /// Something keeps the video from every account ticked for posting.
+    PostHeld { left_out: Vec<PostLeftOut> },
     /// The step's own stage refused to start it.
     NotStarted,
     /// There is nothing left to run ahead.
@@ -657,7 +932,13 @@ impl RunHalt {
 
     /// Whether *Continue* can take it on.
     pub fn can_continue(&self) -> bool {
-        self.reason != HaltReason::Gone
+        match &self.reason {
+            HaltReason::Gone => false,
+            HaltReason::PostHeld { left_out } => {
+                left_out.is_empty() || !left_out.iter().all(PostLeftOut::is_over)
+            }
+            _ => true,
+        }
     }
 }
 
@@ -712,6 +993,8 @@ pub struct RunAhead {
     /// The networks a quality gate left without a file since it last went
     /// on.
     pub left_out: Vec<BlockedNetwork>,
+    /// The accounts it posts to; `None` where it ends with the export.
+    pub posting: Option<RunPosting>,
     pub started_at: SystemTime,
     pub continued_at: Option<SystemTime>,
     pub ended_at: Option<SystemTime>,
@@ -750,7 +1033,9 @@ impl RunAheadChoices {
     /// What the run ahead does next: the table of the spec, *How a run
     /// ahead goes*.
     pub fn decide(&self, facts: &RunFacts) -> RunMove {
-        if facts.gone || facts.next == RunNext::Posted {
+        // Posted or scheduled by the user, unless its own posts did it.
+        let own_posts = facts.posting.as_ref().is_some_and(|posts| posts.sent > 0);
+        if facts.gone || (facts.next == RunNext::Posted && !own_posts) {
             return RunMove::Halt(RunHalt::new(HaltReason::Gone));
         }
         // How its own steps ended comes first: a failed or cancelled one
@@ -779,7 +1064,7 @@ impl RunAheadChoices {
         let (stage, step) = match facts.next {
             RunNext::Do { stage, step } => (stage, step),
             RunNext::Working => return RunMove::Wait,
-            RunNext::Posted => return RunMove::Halt(RunHalt::new(HaltReason::Gone)),
+            RunNext::Posted => return self.post(facts),
         };
         let taken = |kind| {
             facts
@@ -907,8 +1192,7 @@ impl RunAheadChoices {
             | StepKind::ExportAgain
             | StepKind::ExportRest
             | StepKind::ResumeExport => return self.publish(facts),
-            // Everything is written and exported: posting it is the user's.
-            StepKind::Post => return RunMove::Reached,
+            StepKind::Post => return self.post(facts),
         };
         self.take_once(facts, step)
     }
@@ -935,8 +1219,34 @@ impl RunAheadChoices {
         }
         match &export.held {
             Some(by) => held(by.clone()),
-            None => RunMove::Reached,
+            None => self.post(facts),
         }
+    }
+
+    /// With everything written and exported: the posts, where the user chose
+    /// posting, all at once. Without, posting it is the user's.
+    fn post(&self, facts: &RunFacts) -> RunMove {
+        let Some(posts) = &facts.posting else {
+            return RunMove::Reached;
+        };
+        if !posts.to_post.is_empty() {
+            return self.take_once(facts, RunStep::Post(posts.to_post.clone()));
+        }
+        if posts.sent > 0 {
+            return RunMove::Reached;
+        }
+        let reason = if posts.left_out.is_empty() {
+            // What it sent did not get there, and the user saw that it did
+            // not: it never sends the video again by itself.
+            HaltReason::Yours {
+                step: StepKind::Post,
+            }
+        } else {
+            HaltReason::PostHeld {
+                left_out: posts.left_out.clone(),
+            }
+        };
+        RunMove::Halt(RunHalt::at(reason, RunStepKind::Post))
     }
 
     /// Takes `step`, unless the run ahead took one for some of the same
@@ -974,10 +1284,12 @@ pub enum UnseenKind {
     Render,
     /// A network's post text, by the generation it came from.
     PostText(Network),
+    /// A post it made, scheduled or sent as a draft, by its publication.
+    Post,
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 13] = [
+    pub const ALL: [UnseenKind; 14] = [
         UnseenKind::DossierEntry,
         UnseenKind::Script,
         UnseenKind::Narration,
@@ -986,6 +1298,8 @@ impl UnseenKind {
         UnseenKind::Picture,
         UnseenKind::Clip,
         UnseenKind::Render,
+        // What is out already comes before what its texts say.
+        UnseenKind::Post,
         UnseenKind::PostText(Network::YouTube),
         UnseenKind::PostText(Network::TikTok),
         UnseenKind::PostText(Network::InstagramReels),
@@ -1010,6 +1324,7 @@ impl UnseenKind {
             UnseenKind::PostText(Network::InstagramReels) => "post_text_instagram_reels",
             UnseenKind::PostText(Network::X) => "post_text_x",
             UnseenKind::PostText(Network::Kick) => "post_text_kick",
+            UnseenKind::Post => "post",
         }
     }
 
@@ -1026,7 +1341,7 @@ impl UnseenKind {
             UnseenKind::Plan | UnseenKind::Portrait | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
             UnseenKind::Render => Stage::Render,
-            UnseenKind::PostText(_) => Stage::Publish,
+            UnseenKind::PostText(_) | UnseenKind::Post => Stage::Publish,
         }
     }
 }
@@ -1060,6 +1375,13 @@ impl UnseenThing {
     pub fn render(id: RenderId) -> Self {
         Self {
             kind: UnseenKind::Render,
+            id: id.as_uuid(),
+        }
+    }
+
+    pub fn post(id: PublicationId) -> Self {
+        Self {
+            kind: UnseenKind::Post,
             id: id.as_uuid(),
         }
     }
@@ -1122,8 +1444,8 @@ pub trait RunAheadRepository: Send + Sync {
     /// with nothing saved. The earlier ones of the video are closed.
     fn start_run(&self, run: &RunAhead) -> Result<bool, RepositoryError>;
 
-    /// Saves the state, times, closing and left-out networks of a run ahead
-    /// that is there.
+    /// Saves the state, times, closing, left-out networks and posting of a
+    /// run ahead that is there.
     fn save_run(&self, run: &RunAhead) -> Result<(), RepositoryError>;
 
     fn run(&self, id: RunAheadId) -> Result<Option<RunAhead>, RepositoryError>;

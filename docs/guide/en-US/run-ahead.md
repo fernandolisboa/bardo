@@ -6,7 +6,7 @@ group: production
 
 # Run ahead
 
-**Run ahead** lets Bardo take a video's next steps by itself, up to a stage you choose. It takes the same steps, in the same order, at the same prices as when you press the buttons, and stops wherever it would have to ask you. You start it for one video at a time, and accept what may go wrong before it starts. Today it goes from [Dossier](dossier.md) through [Script](script.md), [Narration](narration.md), [Scenes](scenes.md), [Clips](clips.md) and [Render](render.md) to [Publish](uploading.md), where it writes the post texts and exports; posting is still yours.
+**Run ahead** lets Bardo take a video's next steps by itself, up to a stage you choose. It takes the same steps, in the same order, at the same prices as when you press the buttons, and stops wherever it would have to ask you. You start it for one video at a time, and accept what may go wrong before it starts. Today it goes from [Dossier](dossier.md) through [Script](script.md), [Narration](narration.md), [Scenes](scenes.md), [Clips](clips.md) and [Render](render.md) to [Publish](uploading.md), where it writes the post texts and exports. It posts only to the accounts you tick for it.
 
 <a id="start"></a>
 ## Starting it
@@ -19,9 +19,9 @@ group: production
 - **Clip drafts**: when the video's model makes [drafts first](clips.md#drafts), whether to stop at the drafts, or to carry on and make the final of each draft it made. Going past the clips, the first choice keeps the drafts and renders the video with them.
 - **Money**: **The video's cap**, for the whole video and not only for this run, which you can change here, what the video has spent, and what the steps up to the last stage cost. A research and a story bible count at the most they can cost. When Bardo can already tell where it would halt, the form says so; you can start anyway.
 
-Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never the tick.
+Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never a tick. With **Publish** as the last stage, the form also asks [where to post](#post).
 
-An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or already past these stages, does not offer it. A [highlight](highlight.md) can run ahead to its render or through Publish.
+An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or with nothing left for Bardo to do, does not offer it. A [highlight](highlight.md) can run ahead to its render or through Publish.
 
 <a id="strip"></a>
 ## While it goes
@@ -46,7 +46,28 @@ At Render it first checks the cut and this computer's encoders, for a few second
 
 At Publish it writes every network's [post text](uploading.md#metadata) when the video has none, and [exports](exporting.md) a folder for each network, with its file, its text, and the chapters and the thumbnail you saved. Texts the video already has are used as they are: writing them again would replace them all, so Bardo leaves that to you. A text that breaks a rule of its network, or that has no room for its credits, keeps only that network out: the others are exported, and then it halts.
 
-It never posts, and it never acknowledges an item of an [ad's review](uploading.md#ad-review) for you: for an ad with something to acknowledge, it writes the texts, checks them and halts before the export.
+It never acknowledges an item of an [ad's review](uploading.md#ad-review) for you: for an ad with something to acknowledge, it writes the texts, checks them and halts before the export.
+
+<a id="post"></a>
+## Posting
+
+With **Publish** as the last stage, the form lists the channel's YouTube, Instagram and TikTok accounts under **Posting**. None is ticked, and with none ticked nothing is posted: the run ends with the files exported. Tick the ones Bardo may post this video to and choose how, as the [upload review](uploading.md#review) would ask:
+
+| Network | What you choose |
+| --- | --- |
+| YouTube | once processed or at a time, the visibility, made for kids, and whether to send the saved [thumbnail](uploading.md#thumbnail) |
+| Instagram | once processed or at a time, Also show in Feed, and the cover frame |
+| TikTok | nothing: a draft arrives in the app's inbox, and you finish and post it there |
+
+**What gets posted** then says, account by account, what goes out, that nobody may have watched the video or read its texts, and that what a network already has can only be removed there. It takes a tick of its own, **I accept that Bardo posts this video without my review**, which comes off when you change anything in it. Bardo remembers the settings for the channel's next video, never which accounts you ticked. A video that is already exported can run ahead just to be posted.
+
+X is not on the list: it asks apps to show you each post before it goes out, and a run ahead does not stop to show it. Post there from the [Publish stage](connect-x.md#upload). Kick takes no uploads from apps.
+
+After the export, Bardo checks the files and starts every upload at once. An account that something blocks is left out and named, and the others go: it is no longer connected, another channel is connected in its place, the video already has a post there, or the time you chose went by before the video was ready. The label for [synthetic content](uploading.md#disclosure) is set as the upload review sets it, and never taken off. A scheduled post follows the usual [rules](uploading.md#schedule), so a Reel needs Bardo open or the [background agent](background-agent.md) at its time.
+
+Each account is posted to once. If an upload fails, the run halts and does not send the video again, not even when you continue: look at the Publish stage, where you can try again. The line under the stages names the network, and says which posts went out.
+
+If every account was left out because its time went by, or because the video already has a post there, continuing would change nothing and is not offered: post from the Publish stage, or close the line and run ahead again with a new time.
 
 <a id="halts"></a>
 ## When it halts
@@ -72,6 +93,7 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | An ad's review waits for you | Review it and export on the Publish stage |
 | A network has no post text while others do | Generate them again there, which replaces them all, or go on without it |
 | A post text breaks a rule of its network, or has no room for its credits | Fix or shorten it there; what could be exported is exported |
+| No account you ticked could be posted to | Fix what the line says of each, and continue; or post yourself on the Publish stage |
 | The next step is yours | Take it: confirming your own entries, choosing between two scripts, a new picture or a clip that waits for you, picking a narrator, a narration the scenes were not planned on |
 | The video was archived, moved or posted | Nothing: this run ends here |
 
@@ -82,8 +104,8 @@ A provider's price is known only after the call, so the video can end a little o
 <a id="unseen"></a>
 ## What you have not seen
 
-Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, the script, the narration, the scene plan, each portrait, each scene's picture, each clip, each rendered file and each network's post text. The stages show how many, the thing itself says so (an eye at the scene's number, **Unseen** once you pick it), and **Unseen** on the line under the stages opens the list, by stage, with a small picture where there is one, when each was made and, for the script, the narration and the plan, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted at the top, and the open notes of the [script check](ai-reviews.md#by-itself), of the [picture check](ai-reviews.md#pictures) and of the [clip check](ai-reviews.md#clips), which never stop the run, under the script, the scenes and the clips, those of the [check of the dossier's entries](ai-reviews.md#dossier) under the dossier, those of the [narration check](ai-reviews.md#narration) under the narration, and those of the [post texts check](ai-reviews.md#post-texts) under Publish. The rendered files come with what their checks warned of.
+Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, the script, the narration, the scene plan, each portrait, each scene's picture, each clip, each rendered file, each network's post text and each post. The stages show how many, the thing itself says so (an eye at the scene's number, **Unseen** once you pick it), and **Unseen** on the line under the stages opens the list, by stage, with a small picture where there is one, when each was made and, for the script, the narration and the plan, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted at the top, and the open notes of the [script check](ai-reviews.md#by-itself), of the [picture check](ai-reviews.md#pictures) and of the [clip check](ai-reviews.md#clips), which never stop the run, under the script, the scenes and the clips, those of the [check of the dossier's entries](ai-reviews.md#dossier) under the dossier, those of the [narration check](ai-reviews.md#narration) under the narration, and those of the [post texts check](ai-reviews.md#post-texts) under Publish. The rendered files come with what their checks warned of, and the posts with where they stand and a button that opens them on the network.
 
-**Open** takes you to the stage, on the first scene with something to look at; a click on a scene, a file or a post text in the list opens it. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script, the scene plan or a post text marks it seen too, and so does putting something else in its place. Marking changes nothing else, and nothing is held back while something is unseen: the Publish stage and the upload review only say how many there are, with a way to the list.
+**Open** takes you to the stage, on the first scene with something to look at; a click on a scene, a file or a post text in the list opens it. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script, the scene plan or a post text marks it seen too, and so does putting something else in its place. A post leaves the list only when you mark it. Marking changes nothing else, and nothing is held back while something is unseen: the Publish stage and the upload review only say how many there are, with a way to the list.
 
 The marks stay with the video: a copy in another language, a [backup](backup.md) and a shared video keep them. A backup brings a run back stopped, never going.

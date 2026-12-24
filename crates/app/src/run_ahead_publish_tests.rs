@@ -21,7 +21,7 @@ use crate::export::tests::{
 use crate::render::tests::{account, render_all};
 use crate::scenes::tests::{Harness, SCRIPT, cast_answer, done};
 
-fn to_publish() -> RunOrder {
+pub(super) fn to_publish() -> RunOrder {
     order(RunAheadChoices {
         last: Stage::Publish,
         ..RunAheadChoices::default()

@@ -329,6 +329,7 @@ fn run(state: RunState) -> RunAhead {
         },
         state,
         left_out: Vec::new(),
+        posting: None,
         started_at: SystemTime::UNIX_EPOCH,
         continued_at: None,
         ended_at: None,
@@ -409,6 +410,9 @@ fn every_halt_reads_back_as_it_was_kept() {
                 networks: vec![Network::YouTube],
             },
         },
+        HaltReason::PostHeld {
+            left_out: vec![left(Network::TikTok, "specs")],
+        },
         HaltReason::NotStarted,
         HaltReason::Gone,
     ];
@@ -444,6 +448,19 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
         marks: Marks::of(&[crate::Mark::Fact, crate::Mark::Fiction]),
         halt_on_flags: false,
         finals: true,
+        posting: PostSettings {
+            youtube: YouTubePost {
+                visibility: Some(Visibility::Unlisted),
+                at: Some(SystemTime::UNIX_EPOCH + Duration::from_millis(1_800_000_000_123)),
+                made_for_kids: true,
+                thumbnail: false,
+            },
+            reel: ReelPost {
+                at: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_900_000_000)),
+                feed: false,
+                cover: Duration::from_millis(1500),
+            },
+        },
     };
     assert_eq!(RunAheadChoices::from_json(&choices.to_json()), choices);
     assert_eq!(RunAheadChoices::from_json("{}"), RunAheadChoices::default());
@@ -861,4 +878,140 @@ fn a_file_a_gate_left_out_does_not_keep_the_others_from_publish() {
             RunStepKind::Render
         )
     );
+}
+
+fn left(network: Network, why: &str) -> PostLeftOut {
+    PostLeftOut {
+        network,
+        why: why.into(),
+    }
+}
+
+fn to(network: Network) -> AccountToPost {
+    AccountToPost {
+        network,
+        account: NetworkAccountId::new(),
+    }
+}
+
+fn posting(posting: PostingFacts) -> RunFacts {
+    RunFacts {
+        posting: Some(posting),
+        ..publishing(StepKind::Post, ExportFacts::default())
+    }
+}
+
+#[test]
+fn it_posts_to_every_ticked_account_at_once_and_only_after_the_export() {
+    let accounts = vec![to(Network::YouTube), to(Network::TikTok)];
+    let mut facts = posting(PostingFacts {
+        to_post: accounts.clone(),
+        ..PostingFacts::default()
+    });
+    let post = RunStep::Post(accounts);
+    let choices = through_publish();
+    assert_eq!(choices.decide(&facts), RunMove::Take(post.clone()));
+    // Something is left to export first.
+    let mut exporting = facts.clone();
+    exporting.next = RunNext::Do {
+        stage: Stage::Publish,
+        step: StepKind::ExportAgain,
+    };
+    exporting.export.files = vec![self::post(Network::YouTube, "a")];
+    assert!(matches!(
+        choices.decide(&exporting),
+        RunMove::Take(RunStep::Export(_))
+    ));
+    // Tried, and still to try: never again by itself.
+    facts.taken = vec![did(&RunStep::Post(match &post {
+        RunStep::Post(accounts) => accounts[..1].to_vec(),
+        _ => unreachable!(),
+    }))];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::Post)
+    );
+    // Without posting it ends there, whatever is exported.
+    facts.posting = None;
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+}
+
+#[test]
+fn its_own_posts_are_where_it_was_going_and_the_users_end_it() {
+    let choices = through_publish();
+    let mut facts = posting(PostingFacts {
+        sent: 1,
+        left_out: vec![left(Network::TikTok, "specs")],
+        ..PostingFacts::default()
+    });
+    assert_eq!(choices.decide(&facts), RunMove::Reached, "a draft");
+    facts.next = RunNext::Posted;
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+    facts.busy = true;
+    assert_eq!(choices.decide(&facts), RunMove::Wait, "one is on its way");
+    facts.busy = false;
+    facts.taken = vec![took(RunStepKind::Post, StepOutcome::Failed)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::JobFailed, RunStepKind::Post)
+    );
+    facts.taken.clear();
+    facts.posting = Some(PostingFacts {
+        to_post: vec![to(Network::YouTube)],
+        ..PostingFacts::default()
+    });
+    assert_eq!(
+        choices.decide(&facts),
+        RunMove::Halt(RunHalt::new(HaltReason::Gone)),
+        "the user posted it"
+    );
+}
+
+#[test]
+fn with_every_account_held_it_halts_and_a_post_that_failed_is_the_users() {
+    let left_out = vec![left(Network::YouTube, "not_connected")];
+    let mut facts = posting(PostingFacts {
+        left_out: left_out.clone(),
+        ..PostingFacts::default()
+    });
+    assert_eq!(
+        through_publish().decide(&facts),
+        halted(HaltReason::PostHeld { left_out }, RunStepKind::Post)
+    );
+    facts.posting = Some(PostingFacts::default());
+    assert_eq!(
+        through_publish().decide(&facts),
+        halted(
+            HaltReason::Yours {
+                step: StepKind::Post
+            },
+            RunStepKind::Post
+        )
+    );
+}
+
+#[test]
+fn a_posting_reads_back_and_one_that_does_not_read_posts_nothing() {
+    let posting = RunPosting {
+        accepted: AcceptedRisks {
+            at: SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000),
+            statement: POSTING_STATEMENT,
+        },
+        accounts: vec![PostTo {
+            network: Network::InstagramReels,
+            account: NetworkAccountId::new(),
+            channel: "Quiet Orbit".into(),
+            destination: "178".into(),
+        }],
+        left_out: vec![left(Network::InstagramReels, "specs")],
+    };
+    assert_eq!(
+        RunPosting::from_json(&posting.to_json()),
+        Some(posting.clone())
+    );
+    assert_eq!(RunPosting::from_json("{}"), None);
+    let elsewhere = posting.to_json().replace("instagram_reels", "nowhere");
+    assert_eq!(RunPosting::from_json(&elsewhere), None);
+    // What is remembered for the next video names no account.
+    assert!(!RunAheadChoices::default().to_json().contains("account"));
 }

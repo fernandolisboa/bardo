@@ -6,7 +6,7 @@ group: production
 
 # Adiantar
 
-**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele vai do [Dossiê](dossier.md), passando por [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md) e [Render](render.md), até [Publicação](uploading.md), onde escreve os textos dos posts e exporta; postar ainda é com você.
+**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele vai do [Dossiê](dossier.md), passando por [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md) e [Render](render.md), até [Publicação](uploading.md), onde escreve os textos dos posts e exporta. Ele só posta nas contas que você marcar para isso.
 
 <a id="start"></a>
 ## Começar
@@ -19,9 +19,9 @@ group: production
 - **Rascunhos dos clipes**: quando o modelo do vídeo faz [rascunhos primeiro](clips.md#drafts), se ele para nos rascunhos ou segue e faz a versão final de cada rascunho que fez. Indo além dos clipes, a primeira opção mantém os rascunhos e renderiza o vídeo com eles.
 - **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
 
-Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca a caixa.
+Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca uma caixa de aceite. Com **Publicação** como última etapa, o formulário também pergunta [onde postar](#post).
 
-Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou que já passou dessas etapas, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.
+Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou em que não resta nada para o Bardo fazer, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.
 
 <a id="strip"></a>
 ## Enquanto adianta
@@ -46,7 +46,28 @@ No Render, ele primeiro confere o corte e os codificadores deste computador, por
 
 Na Publicação, ele escreve o [texto do post](uploading.md#metadata) de cada rede quando o vídeo não tem nenhum, e [exporta](exporting.md) uma pasta para cada rede, com o arquivo, o texto, e os capítulos e a miniatura que você salvou. Textos que o vídeo já tem são usados como estão: escrever de novo trocaria todos, então o Bardo deixa isso com você. Um texto que quebra uma regra da rede, ou em que os créditos não cabem, deixa só essa rede de fora: as outras são exportadas, e então ele para.
 
-Ele nunca posta, e nunca confirma por você um item da [revisão de um anúncio](uploading.md#ad-review): em um anúncio com algo a confirmar, ele escreve os textos, checa e para antes da exportação.
+Ele nunca confirma por você um item da [revisão de um anúncio](uploading.md#ad-review): em um anúncio com algo a confirmar, ele escreve os textos, checa e para antes da exportação.
+
+<a id="post"></a>
+## Postagem
+
+Com **Publicação** como última etapa, o formulário lista as contas do canal no YouTube, no Instagram e no TikTok em **Postagem**. Nenhuma vem marcada, e sem nenhuma marcada nada é postado: ele termina com os arquivos exportados. Marque as contas em que o Bardo pode postar este vídeo e escolha como, do jeito que a [revisão do envio](uploading.md#review) perguntaria:
+
+| Rede | O que você escolhe |
+| --- | --- |
+| YouTube | assim que processar ou em um horário, a visibilidade, se é conteúdo para crianças e se envia a [miniatura](uploading.md#thumbnail) salva |
+| Instagram | assim que processar ou em um horário, Mostrar também no Feed e o quadro da capa |
+| TikTok | nada: um rascunho chega na caixa de entrada do app, e você termina e posta por lá |
+
+**O que vai ser postado** diz então, conta por conta, o que sai, que talvez ninguém tenha assistido ao vídeo nem lido os textos dele, e que o que já chegou a uma rede só pode ser removido lá. Isso pede um aceite próprio, **Aceito que o Bardo poste este vídeo sem a minha revisão**, que se desmarca quando você muda algo ali. O Bardo lembra os ajustes para o próximo vídeo do canal, nunca quais contas você marcou. Um vídeo que já foi exportado pode ser adiantado só para ser postado.
+
+O X não está na lista: ele pede que os apps mostrem cada post a você antes de publicar, e um adiantamento não faz essa pausa. Poste lá pela [etapa Publicação](connect-x.md#upload). O Kick não recebe envios de apps.
+
+Depois da exportação, o Bardo confere os arquivos e começa todos os envios de uma vez. Uma conta que algo bloqueia fica de fora, com o nome dela na linha, e as outras vão: ela não está mais conectada, há outro canal conectado no lugar, o vídeo já tem um post lá, ou o horário que você escolheu passou antes de o vídeo ficar pronto. O rótulo de [conteúdo sintético](uploading.md#disclosure) é definido como na revisão do envio, e nunca é tirado. Um post agendado segue as [regras](uploading.md#schedule) de sempre, então um Reel precisa do Bardo aberto ou do [agente em segundo plano](background-agent.md) na hora dele.
+
+Cada conta recebe o vídeo uma vez. Se um envio falha, o Bardo para e não envia o vídeo de novo, nem quando você continua: veja a etapa Publicação, onde você pode tentar de novo. A linha sob as etapas diz qual é a rede, e quais posts já saíram.
+
+Se todas as contas ficaram de fora porque o horário passou, ou porque o vídeo já tem um post lá, continuar não mudaria nada e o botão não aparece: poste pela etapa Publicação, ou feche a linha e adiante de novo com outro horário.
 
 <a id="halts"></a>
 ## Quando ele para
@@ -72,6 +93,7 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | A revisão de um anúncio espera por você | Revise e exporte na etapa Publicação |
 | Uma rede não tem texto de post e outras têm | Gere de novo por lá, o que troca todos, ou siga sem ela |
 | Um texto de post quebra uma regra da rede, ou os créditos não cabem nele | Corrija ou encurte por lá; o que podia ser exportado já foi |
+| Nenhuma conta marcada pôde receber o post | Resolva o que a linha diz de cada uma e continue; ou poste você na etapa Publicação |
 | O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, uma imagem nova ou um clipe que espera por você, escolher um narrador, uma narração em que as cenas não foram planejadas |
 | O vídeo foi arquivado, movido ou postado | Nada: esta vez termina aqui |
 
@@ -82,8 +104,8 @@ O preço de um provedor só é conhecido depois da chamada, então o vídeo pode
 <a id="unseen"></a>
 ## O que você não viu
 
-Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena, cada clipe, cada arquivo renderizado e o texto do post de cada rede. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo, e as notas abertas da [revisão do roteiro](ai-reviews.md#by-itself), da [revisão das imagens](ai-reviews.md#pictures) e da [revisão dos clipes](ai-reviews.md#clips), que nunca param o que está adiantando, sob o roteiro, as cenas e os clipes, as da [revisão das entradas do dossiê](ai-reviews.md#dossier) sob o dossiê, as da [revisão da narração](ai-reviews.md#narration) sob a narração, e as da [revisão dos textos do post](ai-reviews.md#post-texts) sob a Publicação. Os arquivos renderizados vêm com os avisos das verificações deles.
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena, cada clipe, cada arquivo renderizado, o texto do post de cada rede e cada post. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo, e as notas abertas da [revisão do roteiro](ai-reviews.md#by-itself), da [revisão das imagens](ai-reviews.md#pictures) e da [revisão dos clipes](ai-reviews.md#clips), que nunca param o que está adiantando, sob o roteiro, as cenas e os clipes, as da [revisão das entradas do dossiê](ai-reviews.md#dossier) sob o dossiê, as da [revisão da narração](ai-reviews.md#narration) sob a narração, e as da [revisão dos textos do post](ai-reviews.md#post-texts) sob a Publicação. Os arquivos renderizados vêm com os avisos das verificações deles, e os posts com a situação de cada um e um botão que abre o post na rede.
 
-**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena, em um arquivo ou em um texto de post da lista abre o que você clicou. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro, o plano de cenas ou um texto de post também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto: a etapa Publicação e a revisão do envio só dizem quantos são, com um caminho para a lista.
+**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena, em um arquivo ou em um texto de post da lista abre o que você clicou. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro, o plano de cenas ou um texto de post também marca como visto, assim como pôr outra coisa no lugar. Um post só sai da lista quando você marca. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto: a etapa Publicação e a revisão do envio só dizem quantos são, com um caminho para a lista.
 
 As marcas ficam com o vídeo: uma cópia em outro idioma, um [backup](backup.md) e um vídeo compartilhado as mantêm. Um backup traz de volta parado o que estava adiantando, nunca em andamento.

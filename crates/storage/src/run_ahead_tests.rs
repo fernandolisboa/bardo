@@ -29,6 +29,7 @@ fn run(made: &Made, started: u64) -> RunAhead {
         },
         state: RunState::Going,
         left_out: Vec::new(),
+        posting: None,
         started_at: at(started),
         continued_at: None,
         ended_at: None,
@@ -74,6 +75,19 @@ fn a_video_has_one_run_going_and_the_latest_is_the_one_shown() {
         network: bardo_domain::Network::TikTok,
         gate: bardo_domain::Gate::NoEncoder(bardo_domain::VideoCodec::Hevc),
     }];
+    first.posting = Some(RunPosting {
+        accepted: AcceptedRisks {
+            at: at(9),
+            statement: 1,
+        },
+        accounts: vec![bardo_domain::PostTo {
+            network: bardo_domain::Network::YouTube,
+            account: bardo_domain::NetworkAccountId::new(),
+            channel: "Quiet Orbit".into(),
+            destination: "UC1".into(),
+        }],
+        left_out: Vec::new(),
+    });
     db.save_run(&first).unwrap();
     assert_eq!(db.run(first.id).unwrap(), Some(first.clone()));
     assert!(db.runs_going(owner).unwrap().is_empty());

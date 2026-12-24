@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #509 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)* and *As built (#509)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #510 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)* and *As built (#510)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -60,7 +60,7 @@ From top to bottom:
 3. **Checks**: *Halt when the script has flagged statements* (on unless unticked). On, open flags of the dossier check (or of an ad's claims check) on the script the run ahead wrote halt it before the narration; off, it goes on and lists them.
 4. **Money**: the video's spend cap (editable here, as on the video's settings), what the video has spent, and what the rest of the video would cost in its production mode (the whole-video estimate, plus the research ceiling and the post texts when they are in the run ahead). When the estimate passes the cap, the form says at which stage the run ahead would likely halt; it does not keep it from starting.
 4a. **Clip drafts** (shown when the video's channel asks for drafts first, #604): *Stop at drafts* (the default) or *Carry on to finals*. Stopping leaves each draft for the user to approve and finish; carrying on makes each accepted draft's final the way its model does (finish or upscale, never a new generation), priced in the estimate above. The form remembers the choice per channel.
-5. **Posting** (shown when the last stage is Publish and the video has a channel): one row per network account of the channel that Bardo uploads to, with the settings its upload review would ask (see *Posting*). Kick and a loose video have none: Publish exports only.
+5. **Posting** (shown when the last stage is Publish and the video has a channel): one row per network account of the channel that a run ahead may post to, with the settings its upload review would ask (see *Posting*). X, Kick and a loose video have none: Publish exports only.
 6. **The risk statement**, then *I accept these risks*; with any account ticked for posting, the posting statement and *I accept that Bardo posts this video without my review*.
 7. *Start*, enabled once the ticks that apply are ticked.
 
@@ -79,7 +79,8 @@ In the interface language, plain, and versioned (the version is kept with the ti
 
 The posting statement adds:
 
-- Bardo will upload this video to *{accounts}* without an upload review: a video nobody watched goes out on your accounts, under your name.
+- Bardo will send this video to *{accounts}* without an upload review: nobody may have watched it.
+- What a network already has can only be removed there: stopping the run ahead does not take it back.
 - The networks' rules (AI labels, reused content, made for kids, ads) apply to it as to any post; a post that breaks them can be removed or count against the channel.
 
 ### What starts
@@ -178,11 +179,22 @@ Only with posting chosen, after the export, the run ahead builds each ticked acc
 | YouTube | visibility (the account's default), publish now or at a time, made for kids (off), send the saved thumbnail (on) |
 | Instagram Reels | publish now or at a time (a due time), *Also show in Feed* (on), the cover frame (the start) |
 | TikTok | nothing: a draft goes to the creator's inbox, to be finished in the TikTok app |
-| X | publish now or at a time (a due time); the post's price is shown |
+| X | no row: its Developer Policy asks that the person sees each post before it is published (*The networks' terms*) |
 
-The synthetic-content disclosure is what the review sets (on when its rules say so); a run ahead never turns it off. An account the review blocks (not connected, reconnect needed, specs, the drafts cap, credits or attribution missing, an ad review item, a publication it would replace, a publish time already past, the X budget reached, YouTube's privacy policy not accepted, a long video for an unverified YouTube account) is left out and listed; the others go. When every ticked account is blocked, it halts (*Blocked*). Scheduled posts and due times then follow their own rules: the background agent sends a due post while Bardo is closed if it is on, and a missed post is never sent on its own. Each post is unseen until the user marks it seen.
+The synthetic-content disclosure is what the review sets (on when its rules say so); a run ahead never turns it off. An account the review blocks (not connected, reconnect needed, specs, the drafts cap, credits or attribution missing, an ad review item, a publication it would replace, a publish time already past, YouTube's privacy policy not accepted) is left out and listed; the others go. When every ticked account is blocked, it halts (*Blocked*). Scheduled posts and due times then follow their own rules: the background agent sends a due post while Bardo is closed if it is on, and a missed post is never sent on its own. Each post is unseen until the user marks it seen.
 
-Before slice 5 is built, its thread reads again the developer terms of each network Bardo uploads to (YouTube API Services, the Meta Platform Terms, the X developer and automation rules, TikTok's Content Posting API) for any rule that a person act on each upload. A network whose terms ask it gets no posting row, and the spec and ADR-0058 say so; that is a network's rule, not Bardo's lock.
+A network whose developer terms ask that a person act on each upload gets no posting row; that is a network's rule, not Bardo's lock. They were read before this was built, as the next section says, and are read again before a network is added here.
+
+### The networks' terms
+
+Read on 2026-12-24, for any rule that a person act on each upload:
+
+| Network | What its terms ask | Read in | A run ahead |
+| --- | --- | --- | --- |
+| YouTube | No automated uploads "without the user's prior specific and express consent"; users "must have final control over the data that will be published", and must "expressly consent to those actions prior to their actual execution" | [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies) (no date shown) | Posts. The consent is the posting tick: it is given for this one video and names the channel, the visibility or the time, and that the texts are the ones on the Publish stage at that moment, which nobody may have read. A change of any of it takes the tick off; another channel connected since leaves the account out |
+| Instagram | "Obtain consent from people before publishing content or taking any other action on their behalf" (1.7); nothing per post in the Platform Terms; 100 posts by API in 24 hours | [Meta Developer Policies](https://developers.facebook.com/devpolicy/) (updated 2026-12-01), [Meta Platform Terms](https://developers.facebook.com/terms/) (updated 2026-02-03), [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing) (updated 2026-10-20) | Posts, on the same tick |
+| TikTok | Sending starts only after the user "has expressly" consented to the upload; for a draft, the app tells the user to open the inbox notification and the user finishes the post in TikTok; at most 5 drafts pending in 24 hours. The preview and the per-post choices are asked of Direct Post, which Bardo does not use | [Content Sharing Guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines) (updated 2026-11-30), [Upload Content as a Draft](https://developers.tiktok.com/doc/content-posting-api-get-started-upload-content) (updated 2026-12-16) | Sends the draft, on the same tick; the strip then says to open the notification |
+| X | An app that lets people post must, before publishing, "Show exactly what will be published" | [X Developer Policy](https://docs.x.com/developer-terms/policy) (no date shown). The automation rules at help.x.com could not be opened for this reading, only found through a search | **No row.** A run ahead does not stop to show the post, and may have written its text after the tick. The form says so, and the end names X as the user's to post, from the Publish stage and its upload review |
 
 ## What a run ahead never does
 
@@ -240,7 +252,7 @@ Each slice that draws updates the guide (a new *Run ahead* page under Production
 - **Domain**: the decision from a next step and a run ahead (take, wait, halt, end) for every step kind, with a test that lists every kind so a new one cannot be missed; the last stage and what it lets through; *No step twice*; which results are accepted (its own clips and entries only) and which halt; the halt kinds and what *Continue* keeps; the statement version; posting settings per network and their defaults.
 - **App** (state tests with in-memory fakes, as the MVP spec says): a run ahead from Script to Render on a fake project, each job started through the stage's own call, and the unseen states it leaves; a halt at the cap, at a budget, at an unpriced model, at a failed job, at a lost answer, at a cancelled job, at a flagged script with the check on, and none with it off; waiting while a job the user started runs; the user accepting a clip mid-run leaves it seen; *Stop* leaves the running job to end and accepts nothing; Bardo closing and opening mid-run; no setting, template or library row written (the tables compared before and after); nothing uploaded without posting chosen and ticked; an upload block leaving out only its account.
 - **Storage**: the migration, the travel rules, a restore bringing a going run ahead back halted.
-- **Real key** (the regression pass's real-key session): one Short run ahead to Publish with posting to a private YouTube upload, its spend against its cap and estimate, and the unseen list afterwards.
+- **Real key** (`e2e/qa/slices/run-ahead.toml`): one Short run ahead to Publish with posting to a private YouTube upload, its spend against its cap and estimate, and the unseen list afterwards.
 - **Windows** (the regression pass's Windows session): a run ahead closed mid-clips and continued on opening; the strip and the list in every interface style.
 
 ## Not in this feature
@@ -336,6 +348,24 @@ Settled while building the fourth slice; where it differs from the sections abov
 - **The estimate** counts the post texts from the script when there is one, and as post texts usually cost before that. A video past its clips is estimated without what its scenes lack, which a run ahead no longer makes there; with nothing left to pay it reads *Free*.
 - **The check of the post texts** (#796), where it is on, is counted in the estimate with their writing. The export does not wait for it, and its open notes are counted under Publish in the unseen list while a post text is unseen.
 - **The risk statement** is unchanged: exporting replaces only export folders.
+
+## As built (#510)
+
+Settled while building the fifth slice; where it differs from the sections above, this holds.
+
+- **Where.** A *Posting* part of the run form, only with Publish chosen and an account of the channel on YouTube, Instagram or TikTok. Every account starts unticked, every time; the settings under a ticked one are remembered for the channel, but for a time, which starts again at the usual one. An account that cannot be posted to is shown with its reason and cannot be ticked: not connected, to be connected again, the privacy policy not accepted, or a publication of the video there already.
+- **The posting statement** (version 1) has a line per ticked account with the network, the connected channel, and the visibility, the time, or that it is a draft, with the answer on made for kids for YouTube, and says that a post cannot be taken back. With only drafts ticked its tick speaks of a draft. What gets posted is said once more in a line beside *Start*. Its tick comes off whenever anything it covers changes, a setting included. *Start* waits for both ticks, and says which is missing.
+- **An exported video** whose next step is to post it can be run ahead only to post it; *Start* then asks for an account.
+- **One check, then the uploads.** Reading the files' streams and Instagram's limit takes time, so the run ahead says *checking the files before posting* and Bardo's window does it off its own thread, by the check a batch of highlights makes. Then every ticked account's upload starts in one step, through `start_upload`, with what the upload review would refuse still refused.
+- **Once.** An account is posted to at most once in a run ahead, *Continue* included: a failed or stopped upload is the user's to try again from the Publish stage or Jobs, since only the user can tell what the network already has. Only an upload still waiting for its turn, taken back by *Stop*, is made again on *Continue*.
+- **Left out.** Kept with the run ahead with its reason and named on the strip; the others go. When none went, it halts, and *Continue* tries those again. It is not offered where every reason is a time that passed or a post already there, which it could not change: a new run ahead takes a new time. Besides the review's own blocks: the time went by before the video was ready, another channel is connected than the one named in the statement, a publication of any state is there already, and an ad's review asks for the user.
+- **The export comes first.** An export that halts (a text over a limit, an ad's review) halts before anything is posted, for every account.
+- **A long video on a YouTube channel that is not verified** is not known to Bardo beforehand: YouTube refuses it, and the run ahead halts with that failure.
+- **A cover past the end** of the video, whose length nobody knew when the form was filled, falls back to its first frame.
+- **Scheduled posts** end the run ahead as reached: it does not wait for their time, and neither does anything else the user wants to run ahead. *Stop* takes back an upload that waits for its turn, never one that is scheduled with the run ahead over.
+- **Unseen.** Each post, by its publication, with where it stands and, once it has one, its link. Only *Mark seen* takes it off.
+- **At the end** the strip tells apart what was posted and with what visibility, what is scheduled and for when, what is on its way, the draft that waits in the TikTok inbox, what failed, stopped or missed its time, and the networks that stay the user's to post. It has a warning mark when an account ticked did not get its post. A halt says the same of the posts that went out, and names the network whose upload failed.
+- **X** gets no row (*The networks' terms*), so a run ahead never spends on X's per-post price. **The background agent** sends a due Reel as any other.
 
 ## Slices
 

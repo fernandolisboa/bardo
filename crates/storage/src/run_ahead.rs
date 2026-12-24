@@ -5,8 +5,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AcceptedRisks, ChannelId, ProfileId, RepositoryError, RunAhead, RunAheadChoices, RunAheadId,
-    RunAheadRepository, RunAheadStep, RunState, RunStepKind, SeenHow, Unseen, UnseenKind,
-    UnseenThing, VideoProjectId, left_out_from_json, left_out_json,
+    RunAheadRepository, RunAheadStep, RunPosting, RunState, RunStepKind, SeenHow, Unseen,
+    UnseenKind, UnseenThing, VideoProjectId, left_out_from_json, left_out_json,
 };
 use rusqlite::{OptionalExtension, Row, named_params, params};
 use uuid::Uuid;
@@ -15,7 +15,7 @@ use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT: &str = "SELECT r.id, r.project_id, r.profile_id, r.channel_id, r.owner_project_id,
      r.choices, r.accepted_at, r.statement, r.state, r.halt, r.started_at, r.continued_at,
-     r.ended_at, r.closed, r.left_out FROM run_ahead r";
+     r.ended_at, r.closed, r.left_out, r.posting FROM run_ahead r";
 
 /// No later run ahead of the same video.
 const LATEST: &str = "NOT EXISTS (SELECT 1 FROM run_ahead later
@@ -60,6 +60,10 @@ fn read(row: &Row<'_>) -> rusqlite::Result<RunAhead> {
         ended_at: maybe_at(row, 12)?,
         closed: row.get(13)?,
         left_out: left_out_from_json(&row.get::<_, String>(14)?),
+        posting: row
+            .get::<_, Option<String>>(15)?
+            .as_deref()
+            .and_then(RunPosting::from_json),
     })
 }
 
@@ -86,9 +90,10 @@ impl RunAheadRepository for Database {
             .execute(
                 "INSERT INTO run_ahead (id, project_id, profile_id, channel_id, owner_project_id,
                      choices, accepted_at, statement, state, halt, started_at, continued_at,
-                     ended_at, closed, left_out)
+                     ended_at, closed, left_out, posting)
                  SELECT :id, :project, :owner, :channel, :owner_project, :choices, :accepted,
-                     :statement, :state, :halt, :started, :continued, :ended, :closed, :left_out
+                     :statement, :state, :halt, :started, :continued, :ended, :closed, :left_out,
+                     :posting
                  WHERE NOT EXISTS (SELECT 1 FROM run_ahead
                                    WHERE project_id = :project AND state = 'going')",
                 named_params! {
@@ -107,6 +112,7 @@ impl RunAheadRepository for Database {
                     ":ended": run.ended_at.map(to_unix_millis),
                     ":closed": run.closed,
                     ":left_out": left_out_json(&run.left_out),
+                    ":posting": run.posting.as_ref().map(RunPosting::to_json),
                 },
             )
             .map_err(boxed)?;
@@ -127,7 +133,7 @@ impl RunAheadRepository for Database {
         self.conn()
             .execute(
                 "UPDATE run_ahead SET state = ?2, halt = ?3, continued_at = ?4, ended_at = ?5,
-                     closed = ?6, left_out = ?7
+                     closed = ?6, left_out = ?7, posting = ?8
                  WHERE id = ?1",
                 params![
                     run.id.to_string(),
@@ -137,6 +143,7 @@ impl RunAheadRepository for Database {
                     run.ended_at.map(to_unix_millis),
                     run.closed,
                     left_out_json(&run.left_out),
+                    run.posting.as_ref().map(RunPosting::to_json),
                 ],
             )
             .map(drop)

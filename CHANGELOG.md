@@ -314,6 +314,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and the Publish stage and the upload review say how many things you
   have not looked at, with a way to the list. Highlights can run ahead
   to Publish too.
+- **Run ahead can post the video** (#510): with Publish as the last stage,
+  tick the YouTube, Instagram and TikTok accounts Bardo may post to and
+  choose the visibility, the time, the cover and the rest there. A second
+  statement says what goes out on which account, and nothing is posted
+  until you accept it. After the export every upload starts at once; an
+  account that something blocks is left out and named, and a failed
+  upload is never sent again by itself. TikTok gets a draft to finish in
+  its app. X stays with you, since it asks apps to show you each post
+  first. The posts are listed as **Unseen** with their links.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or

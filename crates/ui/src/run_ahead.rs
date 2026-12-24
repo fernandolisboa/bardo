@@ -3,9 +3,11 @@
 //! what nobody looked at yet. The Videos screen puts them on itself; what a
 //! run ahead does, and every word about it, comes from `bardo_app`.
 
+mod posting;
+
 use bardo_app::bardo_domain::{
-    GenerationId, HaltReason, Mark, Marks, Network, RISK_STATEMENT, RenderId, ResearchDepth,
-    RunAheadChoices, RunState, UnseenKind, UnseenThing, VideoProjectId,
+    GenerationId, HaltReason, Mark, Marks, Network, POSTING_STATEMENT, RISK_STATEMENT, RenderId,
+    ResearchDepth, RunAheadChoices, RunState, UnseenKind, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
     Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
@@ -26,6 +28,7 @@ use crate::appearance::look;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::shell::tr;
+use posting::PostFields;
 
 /// What the screen does about a run ahead.
 pub enum RunAheadEvent {
@@ -52,6 +55,7 @@ impl UnseenPick {
         match item.thing.kind {
             UnseenKind::Render => Some(Self::File(item.thing.id.into())),
             UnseenKind::PostText(network) => Some(Self::Post(network)),
+            UnseenKind::Post => item.network.map(Self::Post),
             _ => item.scene.map(Self::Scene),
         }
     }
@@ -74,6 +78,11 @@ struct OpenForm {
     form: RunForm,
     choices: RunAheadChoices,
     accepted: bool,
+    /// The networks whose account the user ticked for posting.
+    post_to: Vec<Network>,
+    /// The posting statement's own tick. It goes with what the statement
+    /// said: a change of what gets posted takes it off.
+    posting_accepted: bool,
     /// What it would spend and where it would halt; the error when the cap
     /// typed is none.
     estimate: Result<RunEstimate, Text>,
@@ -103,6 +112,8 @@ pub struct RunAheadPanel {
     error: Option<Text>,
     /// The spend cap, as the form's user types it.
     cap: Entity<InputState>,
+    /// The typed settings of the posts.
+    post_fields: PostFields,
     focus: FocusHandle,
     _typed: Subscription,
 }
@@ -161,6 +172,23 @@ fn tone_mark(tone: Tone, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// The lines of a statement the user accepts.
+fn statement(lines: Vec<String>, cx: &App) -> AnyElement {
+    let lines = lines.into_iter().map(|line| {
+        h_flex()
+            .items_start()
+            .gap_2()
+            .text_body()
+            .child(div().flex_none().child("•"))
+            .child(div().flex_1().min_w_0().child(SharedString::from(line)))
+    });
+    kit::well(cx)
+        .p_3()
+        .gap_2()
+        .children(lines)
+        .into_any_element()
+}
+
 /// A checkbox with a line under it.
 fn ticked(checkbox: impl IntoElement, hint: Option<SharedString>, cx: &App) -> gpui_kit::Div {
     v_flex()
@@ -179,6 +207,7 @@ impl RunAheadPanel {
                 cx.notify();
             }
         });
+        let post_fields = PostFields::new(window, cx);
         Self {
             bardo,
             video: None,
@@ -189,6 +218,7 @@ impl RunAheadPanel {
             dialog: None,
             error: None,
             cap,
+            post_fields,
             focus: cx.focus_handle(),
             _typed: typed,
         }
@@ -259,10 +289,13 @@ impl RunAheadPanel {
                     .unwrap_or_default();
                 self.cap
                     .update(cx, |input, cx| input.set_value(cap, window, cx));
+                self.fill_post_fields(&form.choices.posting, window, cx);
                 self.dialog = Some(Dialog::Form(Box::new(OpenForm {
                     choices: form.choices,
                     form,
                     accepted: false,
+                    post_to: Vec::new(),
+                    posting_accepted: false,
                     estimate: Err(Text::RunAheadNotSaved),
                     error: None,
                 })));
@@ -316,6 +349,8 @@ impl RunAheadPanel {
             choices: open.choices,
             cap: Some(self.cap.read(cx).value().to_string()),
             accepted: open.accepted.then_some(RISK_STATEMENT),
+            post_to: open.post_to.clone(),
+            posting_accepted: open.posting_accepted.then_some(POSTING_STATEMENT),
         };
         match self.bardo.read(cx).start_run_ahead(video, &order) {
             Ok(_) => {
@@ -520,7 +555,7 @@ impl RunAheadPanel {
         let (mark, says, detail) = match (&view.run.state, &view.now) {
             (RunState::Going, now) => (
                 match now {
-                    Some(RunNow::Step(..) | RunNow::Checking) => {
+                    Some(RunNow::Step(..) | RunNow::Checking | RunNow::CheckingPosts) => {
                         Spinner::new().small().into_any_element()
                     }
                     _ => tone_mark(Tone::Info, cx),
@@ -544,12 +579,19 @@ impl RunAheadPanel {
                 ),
                 bardo.text_with(
                     Text::RunAheadStripHalted,
-                    &[("reason", &bardo.run_halt_reason(halt))],
+                    &[("reason", &bardo.run_halt_title(halt, view.job.as_deref()))],
                 ),
                 bardo.run_halt_detail(halt, view.job.as_deref()),
             ),
             (RunState::Reached, _) => (
-                tone_mark(Tone::Success, cx),
+                tone_mark(
+                    if bardo.run_fell_short(&view.run) {
+                        Tone::Warning
+                    } else {
+                        Tone::Success
+                    },
+                    cx,
+                ),
                 bardo.run_reached_text(&view.run),
                 bardo.run_reached_hint(&view.run),
             ),
@@ -594,10 +636,13 @@ impl RunAheadPanel {
                             .child(SharedString::from(spend)),
                     ),
             )
-            // The networks it left without a file, under how it ended.
+            // The networks it left without a file and the accounts it
+            // left without a post, under how it ended.
             .children(
                 std::iter::once(detail)
+                    .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
                     .chain(bardo.run_left_out(&view.run))
+                    .chain(bardo.run_posts_left_out(&view.run))
                     .map(|line| {
                         div()
                             .text_caption()
@@ -733,7 +778,9 @@ impl RunAheadPanel {
                     .min_h_0()
                     .overflow_y_scroll()
                     .gap_4()
-                    .children(body),
+                    // At their own height: the body scrolls, its parts
+                    // do not shrink.
+                    .children(body.into_iter().map(|part| div().flex_none().child(part))),
             )
             // Under a line, so what the body cuts reads as scrolled.
             .children(foot.map(|foot| {
@@ -786,8 +833,10 @@ impl RunAheadPanel {
         {
             body.push(self.drafts(open, cx));
         }
+        body.extend(self.post_accounts(open, cx));
         body.push(self.money(open, cx));
         body.push(self.risks(open, cx));
+        body.extend(self.posting_statement(open, cx));
         body
     }
 
@@ -804,10 +853,12 @@ impl RunAheadPanel {
                 this.choose(|choices| choices.last = stage, cx);
             }
         });
-        let hint = if open.choices.last == Stage::Publish {
-            Text::RunAheadLastPublishHint
-        } else {
-            Text::RunAheadLastHint
+        let hint = match open.choices.last {
+            Stage::Publish if open.form.post_rows.iter().any(|row| row.block.is_none()) => {
+                Text::RunAheadLastPublishPostsHint
+            }
+            Stage::Publish => Text::RunAheadLastPublishHint,
+            _ => Text::RunAheadLastHint,
         };
         let bardo = self.bardo.read(cx);
         v_flex()
@@ -1061,21 +1112,11 @@ impl RunAheadPanel {
             Ok(run) => run.cap,
             Err(_) => open.form.cap,
         };
-        let lines = bardo
-            .risk_statement(open.choices.last, cap)
-            .into_iter()
-            .map(|line| {
-                h_flex()
-                    .items_start()
-                    .gap_2()
-                    .text_body()
-                    .child(div().flex_none().child("•"))
-                    .child(div().flex_1().min_w_0().child(SharedString::from(line)))
-            });
+        let lines = bardo.risk_statement(open.choices.last, cap);
         v_flex()
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadRisks), cx))
-            .child(kit::well(cx).p_3().gap_2().children(lines))
+            .child(statement(lines, cx))
             .child(
                 kit::checkbox(
                     "run-ahead-accept",
@@ -1093,7 +1134,8 @@ impl RunAheadPanel {
         }
         let start = cx.listener(|this, _: &ClickEvent, _, cx| this.start(cx));
         let bardo = self.bardo.read(cx);
-        let ready = open.accepted && open.estimate.is_ok();
+        let posting_lacks = self.posting_lacks(open, cx);
+        let ready = open.accepted && open.estimate.is_ok() && posting_lacks.is_none();
         // Why it cannot start: the form scrolls, so what is missing may be
         // out of sight.
         let missing = match &open.estimate {
@@ -1101,7 +1143,11 @@ impl RunAheadPanel {
             Ok(_) if !open.accepted => {
                 Some(kit::field_note(tr(bardo, Text::RunAheadNotAccepted), cx).into_any_element())
             }
-            Ok(_) => None,
+            Ok(_) => posting_lacks
+                .map(|lacks| tr(bardo, lacks))
+                // What starts, once it can: the statement may be too.
+                .or_else(|| self.posting_summary(open, cx))
+                .map(|says| kit::field_note(says, cx).into_any_element()),
         };
         Some(
             v_flex()
@@ -1354,6 +1400,15 @@ impl RunAheadPanel {
                             ),
                     ),
             )
+            .children(item.link.clone().map(|link| {
+                kit::icon_button(
+                    SharedString::from(format!("unseen-link-{}", thing_key(thing))),
+                    IconName::ExternalLink,
+                    tr(bardo, Text::PublicationOpen),
+                    kit::Rank::Quiet,
+                )
+                .on_click(move |_, _, cx| cx.open_url(&link))
+            }))
             .child(
                 kit::button(
                     SharedString::from(format!("unseen-seen-{}", thing_key(thing))),

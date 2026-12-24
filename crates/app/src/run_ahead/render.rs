@@ -13,18 +13,42 @@ use bardo_domain::{
     SceneClip, Stage, StepKind, VideoProject, VideoProjectId,
 };
 
-use super::Taken;
+use super::{RunNow, Taken};
 use crate::jobs::{JobActionError, running_ahead};
+use crate::posting::{PostingChecks, PostingFound};
 use crate::render::{
     CheckFound, RenderChecks, RenderError, RenderReview, RenderTarget, render_job_accounts,
 };
 use crate::{Bardo, Text};
 
-/// A cut to check before a run ahead renders it.
-#[derive(Clone)]
+/// What is read off the UI thread before a run ahead goes on.
 pub struct RunCheck {
     pub video: VideoProjectId,
-    pub checks: RenderChecks,
+    pub checks: RunChecks,
+}
+
+pub enum RunChecks {
+    /// The cut, before its files are rendered.
+    Cut(Box<RenderChecks>),
+    /// The files and the accounts' limits, before the video is posted
+    /// (#510).
+    Posts(PostingChecks),
+}
+
+/// What a [`RunCheck`] found; of the cut, or why it could not look.
+pub enum RunFound {
+    Cut(Result<CheckFound, RenderError>),
+    Posts(PostingFound),
+}
+
+impl RunChecks {
+    /// Blocks on ffmpeg, on ffprobe or on the network.
+    pub fn run(self) -> RunFound {
+        match self {
+            RunChecks::Cut(checks) => RunFound::Cut(checks.run()),
+            RunChecks::Posts(checks) => RunFound::Posts(checks.run()),
+        }
+    }
 }
 
 /// The one check runs ahead have at a time.
@@ -34,21 +58,32 @@ pub(crate) enum RunChecking {
     None,
     /// Nobody runs it yet.
     Asked(Box<RunCheck>),
-    At(VideoProjectId),
+    At(VideoProjectId, RunNow),
 }
 
 impl RunChecking {
     fn video(&self) -> Option<VideoProjectId> {
+        self.now().map(|(video, _)| video)
+    }
+
+    /// The video checked, and what its run ahead does meanwhile.
+    fn now(&self) -> Option<(VideoProjectId, RunNow)> {
         match self {
             RunChecking::None => None,
-            RunChecking::Asked(check) => Some(check.video),
-            RunChecking::At(video) => Some(*video),
+            RunChecking::Asked(check) => Some((check.video, check.now())),
+            RunChecking::At(video, now) => Some((*video, now.clone())),
         }
     }
 }
 
-/// What a check found of the cut, or why it could not look.
-pub(super) type Checked = Result<CheckFound, RenderError>;
+impl RunCheck {
+    fn now(&self) -> RunNow {
+        match self.checks {
+            RunChecks::Cut(_) => RunNow::Checking,
+            RunChecks::Posts(_) => RunNow::CheckingPosts,
+        }
+    }
+}
 
 fn unread(error: RenderError) -> RepositoryError {
     match error {
@@ -118,14 +153,14 @@ fn to_render(review: &RenderReview, target: &RenderTarget) -> Option<FileToRende
 }
 
 impl Bardo {
-    /// The cut a run ahead waits for: call it after
+    /// The check a run ahead waits for: call it after
     /// [`Bardo::advance_runs_ahead`], run it off the UI thread and give what
     /// it found to [`Bardo::run_checked`]. Each is handed out once.
     pub fn take_run_check(&self) -> Option<RunCheck> {
         let mut checking = self.run_checking();
         match std::mem::take(&mut *checking) {
             RunChecking::Asked(check) => {
-                *checking = RunChecking::At(check.video);
+                *checking = RunChecking::At(check.video, check.now());
                 Some(*check)
             }
             other => {
@@ -135,9 +170,9 @@ impl Bardo {
         }
     }
 
-    /// Takes the video's run ahead on with what the check of its cut found.
+    /// Takes the video's run ahead on with what its check found.
     /// Whether it moved.
-    pub fn run_checked(&self, video: VideoProjectId, found: Checked) -> bool {
+    pub fn run_checked(&self, video: VideoProjectId, found: RunFound) -> bool {
         let mut checking = self.run_checking();
         if checking.video() == Some(video) {
             *checking = RunChecking::None;
@@ -156,9 +191,19 @@ impl Bardo {
         }
     }
 
-    /// Whether the cut of the video is being checked.
-    pub(super) fn run_checks(&self, video: VideoProjectId) -> bool {
-        self.run_checking().video() == Some(video)
+    /// What a check of the video's is about, while one is made.
+    pub(super) fn run_checks(&self, video: VideoProjectId) -> Option<RunNow> {
+        let (checked, now) = self.run_checking().now()?;
+        (checked == video).then_some(now)
+    }
+
+    /// Asks for a check, unless one is made: they go one at a time, and a
+    /// run ahead that waits asks again.
+    pub(super) fn ask_run_check(&self, video: VideoProjectId, checks: RunChecks) {
+        let mut checking = self.run_checking();
+        if checking.video().is_none() {
+            *checking = RunChecking::Asked(Box::new(RunCheck { video, checks }));
+        }
     }
 
     fn run_checking(&self) -> std::sync::MutexGuard<'_, RunChecking> {
@@ -266,7 +311,7 @@ impl Bardo {
         run: &mut RunAhead,
         video: &VideoProject,
         jobs: &[Job],
-        found: Option<Checked>,
+        found: Option<RunFound>,
     ) -> Result<Taken, RepositoryError> {
         let halted = |reason| Ok(Taken::Halted(RunHalt::at(reason, RunStepKind::Render)));
         // The check of another video, or of this one, goes on.
@@ -275,12 +320,12 @@ impl Bardo {
         }
         let review = self.render_review(video.id).map_err(unread)?;
         let found = match found {
-            Some(Ok(found)) => Some(found),
-            Some(Err(error)) => {
+            Some(RunFound::Cut(Ok(found))) => Some(found),
+            Some(RunFound::Cut(Err(error))) => {
                 tracing::warn!(%error, "a run ahead's cut could not be checked");
                 return halted(HaltReason::NotStarted);
             }
-            None => None,
+            _ => None,
         };
         let checks = self.render_checks(&review);
         let review = match &found {
@@ -289,13 +334,7 @@ impl Bardo {
         };
         // Not checked yet, or changed while it was.
         if !review.is_checked() {
-            let mut checking = self.run_checking();
-            if checking.video().is_none() {
-                *checking = RunChecking::Asked(Box::new(RunCheck {
-                    video: video.id,
-                    checks,
-                }));
-            }
+            self.ask_run_check(video.id, RunChecks::Cut(Box::new(checks)));
             return Ok(Taken::Later);
         }
         let steps = self.runs_ahead.run_steps(run.id)?;
