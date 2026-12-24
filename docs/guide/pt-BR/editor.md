@@ -147,10 +147,14 @@ Selecione o clipe e deixe o cursor de reprodução nele. A prévia mostra a imag
 - **No centro**.
 - Um lugar seu: arraste a janela, ou use − e +.
 
+A mudança vale só para aquele plano e se desfaz como qualquer edição. **Ajustar** e **Sobre desfoque** valem para o clipe inteiro; [divida o clipe](#cuts) para usar em uma parte.
+
 <a id="two-windows"></a>
+## Duas janelas em um plano
+
 **Layout do plano** diz quantas janelas ele tem:
 
-- **Uma janela** é a de cima.
+- **Uma janela** é a descrita em [Quem fala](#who-speaks).
 - **Duas pessoas** põe uma pessoa em cima da outra.
 - **Tela e câmera** é para uma live ou uma aula: a câmera em cima, a tela embaixo.
 
@@ -160,9 +164,7 @@ Em **Layout do plano** aparece a sugestão do Bardo, quando ela não é o que o 
 - **Em cima** e **Embaixo** dizem o que cada uma mostra: uma pessoa, a câmera, a tela, ou a **Imagem inteira** sobre um desfoque dela. **Área mostrada** faz a janela pegar mais ou menos da imagem.
 - Quando o Bardo não achou a câmera, a janela começa em volta do menor rosto. Arraste-a até a câmera e acerte o tamanho uma vez: ela fica ali o plano todo.
 
-As legendas ficam na linha entre as duas janelas, longe dos rostos.
-
-A mudança vale só para aquele plano e se desfaz como qualquer edição. Para ter duas janelas onde couber, ligue em [Texto e ritmo](highlights.md#framing). **Ajustar** e **Sobre desfoque** valem para o clipe inteiro; [divida o clipe](#cuts) para usar em uma parte.
+As legendas ficam na linha entre as duas janelas, longe dos rostos. Para ter duas janelas onde couber, ligue em [Texto e ritmo](highlights.md#framing).
 
 <a id="finish"></a>
 ## Acabamento

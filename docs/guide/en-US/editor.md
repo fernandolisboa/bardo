@@ -147,10 +147,14 @@ Select the clip and keep the playhead on it. The preview shows the whole picture
 - **Centered**.
 - A place of your own: drag the window, or use − and +.
 
+A change is for that shot only and is undone like any edit. **Fit** and **Over a blur** are for the whole clip; [split it](#cuts) to use them in one part.
+
 <a id="two-windows"></a>
+## Two windows in a shot
+
 **Layout of the shot** says how many windows it has:
 
-- **One window** is the one above.
+- **One window** is the one described in [Who speaks](#who-speaks).
 - **Two people** puts one person above the other.
 - **Screen and camera** is for a stream or a lesson: the camera above, the screen below.
 
@@ -160,9 +164,7 @@ Under **Layout of the shot** you see what Bardo suggests when it is not what the
 - **Top** and **Bottom** say what each one shows: a person, the camera, the screen, or the **Whole picture** over a blur of it. **Area shown** makes it take more or less of the picture.
 - When Bardo did not find the camera, it starts around the smallest face. Drag it over the camera and set its size once: it stays there for the whole shot.
 
-The captions go on the line between the two windows, off the faces.
-
-A change is for that shot only and is undone like any edit. To have two windows wherever they fit, turn them on in [Text and rhythm](highlights.md#framing). **Fit** and **Over a blur** are for the whole clip; [split it](#cuts) to use them in one part.
+The captions go on the line between the two windows, off the faces. To have two windows wherever they fit, turn them on in [Text and rhythm](highlights.md#framing).
 
 <a id="finish"></a>
 ## Finish
