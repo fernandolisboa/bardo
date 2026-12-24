@@ -33,6 +33,10 @@ pub enum ChannelError {
     /// The chosen text model is not one the providers offer (#607).
     #[error("text model not offered")]
     TextModelNotOffered,
+    /// The model chosen for the AI checks is not one the providers offer
+    /// (#787).
+    #[error("checker not offered")]
+    CheckerNotOffered,
     /// *No project* is open while the profile has projects: a new channel
     /// has no project to join.
     #[error("no project is open")]
@@ -54,6 +58,7 @@ impl ChannelError {
             ChannelError::TakeModelNotOffered => Some(Text::ChannelTakeModelNotOffered),
             ChannelError::PictureModelNotOffered => Some(Text::ChannelPictureModelNotOffered),
             ChannelError::TextModelNotOffered => Some(Text::ChannelTextModelNotOffered),
+            ChannelError::CheckerNotOffered => Some(Text::ChannelCheckerNotOffered),
             ChannelError::NeedsProject => Some(Text::ChannelNeedsProject),
             ChannelError::Repository(_) => Some(Text::ChannelNotSaved),
         }
@@ -93,6 +98,7 @@ impl Bardo {
             .picture_model
             .map(|model| self.picture_model_now(&model).unwrap_or(model));
         draft.text_model = draft.text_model.map(|model| self.text_model_now(&model));
+        draft.checker = draft.checker.map(|checker| self.checker_now(&checker));
         draft
     }
 
@@ -239,7 +245,12 @@ impl Bardo {
                     Some(model) if !self.offers_text_model(model) => {
                         Err(ChannelError::TextModelNotOffered)
                     }
-                    _ => Ok(()),
+                    _ => match details.checker() {
+                        Some(checker) if !self.offers_checker(checker) => {
+                            Err(ChannelError::CheckerNotOffered)
+                        }
+                        _ => Ok(()),
+                    },
                 },
             },
         }
@@ -372,6 +383,7 @@ mod tests {
             take_model: None,
             picture_model: None,
             text_model: None,
+            checker: None,
             caption_style: Default::default(),
             caption_highlight: Default::default(),
             transition: Default::default(),

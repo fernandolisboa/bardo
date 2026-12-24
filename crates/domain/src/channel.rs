@@ -67,6 +67,9 @@ pub struct ChannelDraft {
     /// Who writes the text of the channel's videos, and with which main
     /// model (#607); `None` uses Settings'.
     pub text_model: Option<crate::TextModelRef>,
+    /// Who checks what is written for the channel's videos (#787); `None`
+    /// uses Settings'.
+    pub checker: Option<crate::Checker>,
     /// How the captions of the channel's new projects look.
     pub caption_style: CaptionStyle,
     /// Whether the captions of the channel's new projects light the
@@ -152,6 +155,7 @@ pub struct ChannelDetails {
     take_model: Option<ClipModelRef>,
     picture_model: Option<ImageModelRef>,
     text_model: Option<crate::TextModelRef>,
+    checker: Option<crate::Checker>,
     caption_style: CaptionStyle,
     caption_highlight: CaptionHighlight,
     thumbnail_look: ThumbnailLook,
@@ -226,6 +230,7 @@ impl ChannelDetails {
             take_model: draft.take_model,
             picture_model: draft.picture_model,
             text_model: draft.text_model,
+            checker: draft.checker,
             caption_style: draft.caption_style,
             caption_highlight: draft.caption_highlight,
             thumbnail_look: draft.thumbnail_look,
@@ -297,6 +302,11 @@ impl ChannelDetails {
     /// model is offered is the app's to check.
     pub fn text_model(&self) -> Option<&crate::TextModelRef> {
         self.text_model.as_ref()
+    }
+
+    /// Who checks what is written for the channel's videos (#787).
+    pub fn checker(&self) -> Option<&crate::Checker> {
+        self.checker.as_ref()
     }
 
     /// How the captions of the channel's new projects look.
@@ -412,6 +422,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             take_model: details.take_model.clone(),
             picture_model: details.picture_model.clone(),
             text_model: details.text_model.clone(),
+            checker: details.checker.clone(),
             caption_style: details.caption_style,
             caption_highlight: details.caption_highlight,
             thumbnail_look: details.thumbnail_look,
@@ -623,6 +634,7 @@ mod tests {
             text_model: Some(
                 crate::TextModelRef::new(crate::TextProvider::Google, "gemini-4-neon").unwrap(),
             ),
+            checker: Some(crate::Checker::SameAsWriter),
             take_model: Some(
                 ClipModelRef::new(
                     crate::Provider::Higgsfield,

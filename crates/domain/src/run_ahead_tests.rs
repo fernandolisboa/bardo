@@ -320,6 +320,12 @@ fn every_halt_reads_back_as_it_was_kept() {
         HaltReason::MissingKey {
             provider: KeyOf(Provider::Claude),
         },
+        HaltReason::CheckerNoKey {
+            provider: KeyOf(Provider::OpenAi),
+        },
+        HaltReason::CheckerGone {
+            provider: KeyOf(Provider::Gemini),
+        },
         HaltReason::Flags { open: 3 },
         HaltReason::JobFailed,
         HaltReason::Stopped,

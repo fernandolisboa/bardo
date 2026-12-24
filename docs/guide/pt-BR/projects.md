@@ -77,12 +77,13 @@ O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as p
 
 **Modelos de IA**, nas configurações do vídeo, diz com o que este vídeo é feito:
 
-- **Texto**: o modelo que escreve o roteiro, o plano de cenas, os prompts, os títulos e as descrições, confere as afirmações e responde no chat da cena.
+- **Texto**: o modelo que escreve o roteiro, o plano de cenas, os prompts, os títulos e as descrições e responde no chat da cena.
+- **Revisão por IA**: o modelo que confere o roteiro, as afirmações do anúncio e a mídia encontrada ([Revisão por IA](ai-providers.md#checks)). **O mesmo que escreve** é uma escolha própria aqui.
 - **Imagens**: o modelo que desenha as cenas, o elenco e o fundo da miniatura.
 - **Clipes**: o modelo que anima as cenas, um passo de cada vez, como em [Canais](channels.md#model-picker).
 - **Guias de movimento**: o renderizador que desenha os [guias de movimento](motion-guide-settings.md#default) dele.
 
-Cada um começa em **(padrão)**: o vídeo segue o [canal](channels.md#defaults), e o canal segue as [Configurações](ai-providers.md). Escolha outro e ele vale só para este vídeo; a primeira opção do menu volta a seguir. Toda opção mostra o preço: de um roteiro, de uma imagem, de um clipe de 5 segundos. Só dá para escolher um modelo com a chave salva ou com o plano conectado. Os modelos que um vídeo escolheu para si entram nos fatos ao lado do nome dele.
+Cada um começa em **(padrão)**: o vídeo segue o [canal](channels.md#defaults), e o canal segue as [Configurações](ai-providers.md). Escolha outro e ele vale só para este vídeo; a primeira opção do menu volta a seguir. Toda opção mostra o preço: de um roteiro, da conferência de um roteiro, de uma imagem, de um clipe de 5 segundos. Só dá para escolher um modelo com a chave salva ou com o plano conectado. Os modelos que um vídeo escolheu para si entram nos fatos ao lado do nome dele.
 
 O modelo de clipes do próprio vídeo vem antes do que o [modo](#mode) dele usa, e o modo continua dizendo quais cenas são animadas; uma cena que escolheu o seu modelo em [Clipes](clips.md#model) fica com ele. Quanto o vídeo inteiro vai custar, em cada modo, é calculado com os modelos escolhidos aqui.
 

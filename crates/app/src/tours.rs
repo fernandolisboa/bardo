@@ -587,6 +587,8 @@ pub enum Control {
     OpenAiRoute,
     /// Settings › API keys: who writes the text (#570).
     TextProvider,
+    /// Settings › API keys: who does the AI checks (#787).
+    AiChecks,
     /// Settings › API keys: who researches on the web (#570).
     ResearchProvider,
     /// Settings › API keys: the picture model (#573).

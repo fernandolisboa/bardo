@@ -4287,7 +4287,7 @@ pub(crate) mod tests {
     };
     use crate::{JobSettings, NarrationError, Providers, Repositories};
 
-    const CLAUDE_KEY: &str = "sk-ant-api03-test-key-0001";
+    pub(crate) const CLAUDE_KEY: &str = "sk-ant-api03-test-key-0001";
     pub(crate) const ELEVENLABS_KEY: &str = "sk_test_elevenlabs_key_0001";
     pub(crate) const GEMINI_KEY: &str = "AIzaSyTest-gemini-key-0001";
     const HIGGSFIELD_KEY: &str = "hf-key-id-0001:hf-key-secret-0001";

@@ -16,6 +16,7 @@ mod bridges;
 mod captures;
 mod channels;
 mod chapters;
+mod checker;
 mod claims_check;
 mod claude_plan;
 mod claude_route;
@@ -214,6 +215,7 @@ pub use bridges::{
 pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCapture, take_source};
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
+pub use checker::CheckerError;
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
 pub use claude_plan::{
     ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
@@ -468,7 +470,7 @@ pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,
-    model_name, writing_with,
+    model_name, working_with, writing_with,
 };
 pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
@@ -490,7 +492,9 @@ pub use uploads::{
     UploadReviewError, UploadState, upload_state,
 };
 pub use variety::{VarietyNotice, VarietyPlace};
-pub use video_models::{ClipOption, ModelFrom, TextOption, VideoModelsError, VideoModelsView};
+pub use video_models::{
+    CheckerOption, ClipOption, ModelFrom, TextOption, VideoModelsError, VideoModelsView,
+};
 pub use video_summary::VideoSummary;
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
 pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};

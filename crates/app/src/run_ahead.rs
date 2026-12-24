@@ -22,6 +22,7 @@ use bardo_domain::{
     last_stages_from,
 };
 
+use crate::checker::CheckHeld;
 use crate::claims_check::NarrationClaims;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
 use crate::dossier_check::NarrationDossier;
@@ -31,7 +32,7 @@ use crate::production::typed_cap;
 use crate::publications::whole_millis;
 use crate::readings::reading_failure;
 use crate::video_models::video_of_payload;
-use crate::{Bardo, DossierError, KeyState, ScriptError, Text};
+use crate::{Bardo, CheckerError, DossierError, KeyState, ScriptError, Text};
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
 /// steps that are done at once come one after another.
@@ -278,6 +279,18 @@ fn asked(estimate: &SpendEstimate) -> HaltReason {
     }
 }
 
+/// Why a model that cannot do the AI checks halts a run ahead (#787).
+fn checker_halt(error: CheckerError) -> HaltReason {
+    match error {
+        CheckerError::MissingKey(of) => HaltReason::CheckerNoKey {
+            provider: KeyOf(of.provider()),
+        },
+        CheckerError::Gone(of) => HaltReason::CheckerGone {
+            provider: KeyOf(of.provider()),
+        },
+    }
+}
+
 impl Bardo {
     fn run_video(&self, id: VideoProjectId) -> Result<VideoProject, RunAheadError> {
         self.themes
@@ -493,6 +506,26 @@ impl Bardo {
         )
     }
 
+    /// What the step's `calls` lack before they can be sent: the key that
+    /// writes, or what the AI checks among them need.
+    fn step_lacks(
+        &self,
+        video: VideoProjectId,
+        step: RunStepKind,
+        calls: &[PlannedCall],
+    ) -> Result<Option<HaltReason>, RepositoryError> {
+        if let Some(provider) = self.missing_key(video, step)? {
+            return Ok(Some(HaltReason::MissingKey {
+                provider: KeyOf(provider),
+            }));
+        }
+        Ok(match self.checks_ready(self.payer_of(video)?, calls) {
+            Err(CheckHeld::Checker(error)) => Some(checker_halt(error)),
+            // The writer checks, and its key was looked for above.
+            Ok(()) | Err(CheckHeld::WriterKey) => None,
+        })
+    }
+
     /// What a run ahead of the video with `choices` would spend, and where
     /// it would halt with `cap`, as typed in the form, as the video's.
     pub fn run_ahead_estimate(
@@ -521,15 +554,17 @@ impl Bardo {
         let mut calls = Vec::new();
         let mut estimate = SpendEstimate::default();
         for (step, of_step) in self.run_calls(&video, choices)? {
+            let lacks = match halt {
+                Some(_) => None,
+                None => self.step_lacks(video.id, step, &of_step)?,
+            };
             calls.extend(of_step);
             estimate = self.estimate_for(payer, &calls)?;
             if halt.is_some() {
                 continue;
             }
-            halt = if let Some(provider) = self.missing_key(video.id, step)? {
-                Some(HaltReason::MissingKey {
-                    provider: KeyOf(provider),
-                })
+            halt = if lacks.is_some() {
+                lacks
             } else if cap.is_some_and(|cap| spent.saturating_add(estimate.total()) > cap) {
                 Some(HaltReason::SpendCap)
             } else {
@@ -992,6 +1027,7 @@ impl Bardo {
                     Err(ScriptError::Busy) => return Ok(Taken::Later),
                     Err(ScriptError::OverBudget(estimate)) => Err(asked(&estimate)),
                     Err(ScriptError::MissingKey(_)) => Err(self.no_key(video.id, kind)?),
+                    Err(ScriptError::Checker(error)) => Err(checker_halt(error)),
                     Err(ScriptError::Repository(error)) => return Err(error),
                     Err(ScriptError::BriefNotConfirmed) => Err(HaltReason::Yours {
                         step: StepKind::ConfirmBrief,
@@ -1423,6 +1459,8 @@ impl Bardo {
                 &[("model", crate::text_choice::model_name(model))],
             ),
             HaltReason::MissingKey { provider: of } => provider(Text::RunHaltNoKey, of),
+            HaltReason::CheckerNoKey { provider: of } => provider(Text::RunHaltCheckerNoKey, of),
+            HaltReason::CheckerGone { provider: of } => provider(Text::RunHaltCheckerGone, of),
             HaltReason::Flags { open } => {
                 self.text_with(Text::RunHaltFlags, &[("n", &open.to_string())])
             }
@@ -1468,6 +1506,8 @@ impl Bardo {
             HaltReason::Budget { .. } => Text::RunAdviceBudget,
             HaltReason::NoPrice { .. } => Text::RunAdviceNoPrice,
             HaltReason::MissingKey { .. } => Text::RunAdviceNoKey,
+            HaltReason::CheckerNoKey { .. } => Text::RunAdviceCheckerNoKey,
+            HaltReason::CheckerGone { .. } => Text::RunAdviceCheckerGone,
             HaltReason::Flags { .. } => Text::RunAdviceFlags,
             // One that comes before the script goes on without it.
             HaltReason::JobFailed => match halt.at {

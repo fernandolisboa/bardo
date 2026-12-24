@@ -9,15 +9,15 @@
 
 use bardo_domain::{
     AdReviewItem, CheckedScript, ClaimDrift, ClaimsCheck, CommercialDisclosure, DisclosureStep,
-    Job, JobId, JobKind, JobState, Network, Provider, RepositoryError, SceneKind, ScriptText,
-    VideoProject, VideoProjectId, ad_synthetic_default, disclosure_step,
+    Job, JobId, JobKind, JobState, Network, RepositoryError, SceneKind, ScriptText, VideoProject,
+    VideoProjectId, ad_synthetic_default, disclosure_step,
 };
 
 use crate::ad_briefs::ScriptBrief;
 use crate::claims_check::{CheckBrief, CheckPayload, UnbackedStatement, millis, project_posts};
 use crate::costs::{BudgetConsent, SpendEstimate};
 use crate::jobs::Work;
-use crate::{Bardo, ExportError, KeyState, Text};
+use crate::{Bardo, ExportError, Text};
 
 /// The check of an ad's post texts, as the Publishing stage shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +27,8 @@ pub struct PostsCheckView {
     /// What the texts state that no claim backs.
     pub unbacked: Vec<UnbackedStatement>,
     pub checked_at: std::time::SystemTime,
+    /// The model that checked them.
+    pub model: String,
 }
 
 /// An ad project's publishing: what its reviews start with and ask for.
@@ -168,6 +170,7 @@ impl Bardo {
                     })
                     .collect(),
                 checked_at: check.checked_at,
+                model: check.model.clone(),
             });
         }
         for copy in brief.brief.claims() {
@@ -243,9 +246,7 @@ impl Bardo {
         if self.work_busy(&Work::Metadata(project.id.to_string())) {
             return Err(ExportError::Busy);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
-            return Err(ExportError::MissingKey(Provider::Claude));
-        }
+        self.checker_ready(self.open_project_id().ok().flatten())?;
         let check = CheckBrief::of(&brief);
         if let Err(estimate) = self.check_video_budget(
             project.id,
@@ -349,6 +350,7 @@ impl Bardo {
 
 #[cfg(test)]
 mod tests {
+    use bardo_domain::Provider;
     use bardo_domain::{
         AdReviewItem, CheckedScript, CommercialDisclosure, METADATA_FILE, Network,
         NetworkAccountDraft, ProductOwnership, StyleChoice, TemplateKind, VideoMetadataDraft,
@@ -469,6 +471,68 @@ mod tests {
 
     fn publishing(app: &Bardo, project: &VideoProject) -> AdPublishing {
         app.export_view(project.id).unwrap().ad.unwrap()
+    }
+
+    #[test]
+    fn an_ads_script_and_its_posts_are_checked_by_the_checker() {
+        use bardo_domain::{Checker, CostPurpose, CostRepository as _, TextModelRef, TextProvider};
+        let mut h = Harness::new();
+        let sol = "gpt-6.2-sol";
+        let checker = Arc::new(crate::testing::FakeTextGenerator::answering_as(
+            Provider::OpenAi,
+            sol,
+        ));
+        h.writers.push(crate::text_choice::TextWriter {
+            provider: TextProvider::OpenAi,
+            main_model: sol,
+            generator: Arc::clone(&checker) as _,
+        });
+        let files: Arc<MemoryExportFiles> = Arc::default();
+        let mut app = start(&h, &files);
+        app.save_provider_key(Provider::OpenAi, "sk-proj-test-posts-0001")
+            .unwrap();
+        app.set_checker(Checker::Model(
+            TextModelRef::new(TextProvider::OpenAi, sol).unwrap(),
+        ))
+        .unwrap();
+        let project = ad(&h, &app);
+        written(&h, &app, &project, &[]);
+        assert!(h.text.check_requests().is_empty(), "never the writer");
+        let asked = checker.check_requests();
+        assert_eq!(asked.len(), checker.requests().len());
+        assert_eq!(asked.len(), 2, "the script's and the posts'");
+        assert_eq!(asked[1].instructions, POSTS_CHECK_INSTRUCTIONS);
+        assert_eq!(publishing(&app, &project).posts.unwrap().model, sol);
+        for line in h.db.project_costs(project.id).unwrap() {
+            assert_eq!(
+                line.provider == Provider::OpenAi,
+                line.purpose == CostPurpose::ClaimsCheck,
+                "{line:?}"
+            );
+        }
+
+        // On request too, and with no key the checker is named.
+        done(
+            &app,
+            app.check_post_claims(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(checker.check_requests().len(), 3);
+        app.remove_provider_key(Provider::OpenAi).unwrap();
+        for refused in [
+            app.check_post_claims(project.id, BudgetConsent::Ask),
+            app.generate_metadata(project.id, BudgetConsent::Ask),
+        ] {
+            assert!(
+                matches!(
+                    refused,
+                    Err(ExportError::Checker(crate::CheckerError::MissingKey(
+                        TextProvider::OpenAi
+                    )))
+                ),
+                "{refused:?}"
+            );
+        }
     }
 
     #[test]

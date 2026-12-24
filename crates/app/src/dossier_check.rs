@@ -32,7 +32,7 @@ use crate::claims_check::slot_of;
 use crate::costs::{BudgetConsent, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::Work;
 use crate::scripts::ScriptHandler;
-use crate::{Bardo, KeyState, ScriptError};
+use crate::{Bardo, ScriptError};
 
 /// What the checker is told, whatever the script and the entries say.
 pub(crate) const CHECK_INSTRUCTIONS: &str = "\
@@ -312,7 +312,8 @@ impl ScriptHandler {
             return Ok(());
         };
         let entries = brief.checked_entries()?;
-        let key = self.key()?;
+        let (_checking, key) =
+            crate::checker::start_checking(&self.costs.route.choice, &*self.secrets, self.owner)?;
         let request = brief.request(text);
         let call = PlannedCall::text(CostPurpose::DossierCheck, &request);
         let paying = self.costs.paying_for_project(job, &call, project)?;
@@ -343,7 +344,13 @@ impl ScriptHandler {
         );
         let mut statements = dossier_statements(&generated.text, text.sentences().len(), &entries)
             .map_err(|error| {
-                JobFailure::new(JobFailureKind::UnexpectedAnswer, format!("Claude: {error}"))
+                JobFailure::new(
+                    JobFailureKind::UnexpectedAnswer,
+                    format!(
+                        "{}: {error}",
+                        crate::text_choice::provider_name(generated.provider)
+                    ),
+                )
             })?;
         // The script went in with its `<` written as data; what a
         // statement says quotes it as the script has it.
@@ -584,10 +591,10 @@ impl Bardo {
         })
     }
 
-    /// Starts a job in which Claude checks the video's current script
+    /// Starts a job that checks the video's current script
     /// against the confirmed entries of its dossier. The new check
-    /// replaces the script's earlier one. Past Claude's budget it needs
-    /// `consent`.
+    /// replaces the script's earlier one. Past the checker's budget it
+    /// needs `consent`.
     pub fn check_script_dossier(
         &self,
         project: VideoProjectId,
@@ -609,9 +616,7 @@ impl Bardo {
         if self.work_busy(&Work::Script(project.id.to_string())) {
             return Err(ScriptError::Busy);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
-            return Err(ScriptError::MissingKey(Provider::Claude));
-        }
+        self.checker_ready(self.open_project_id().ok().flatten())?;
         if let Err(estimate) =
             self.check_video_budget(project.id, &[brief.call(script.text())], consent)?
         {
@@ -631,4 +636,4 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

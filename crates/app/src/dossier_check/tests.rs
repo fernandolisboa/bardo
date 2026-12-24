@@ -13,7 +13,7 @@ use crate::{BudgetConsent, Text};
 
 /// Four sentences: a question, a fact, a myth told as true and a detail
 /// no entry holds.
-const SCRIPT: &str = "Where did the probe go? It launched in 1977. \
+pub(crate) const SCRIPT: &str = "Where did the probe go? It launched in 1977. \
                       It was recalled in secret. It carried a golden record.";
 
 fn typed(mark: Mark, kind: EntryKind, name: &str, when: &str, text: &str) -> EntryDraft {
@@ -28,7 +28,7 @@ fn typed(mark: Mark, kind: EntryKind, name: &str, when: &str, text: &str) -> Ent
 }
 
 /// A video whose dossier confirms a fact and a myth.
-fn with_dossier(app: &Bardo) -> VideoProject {
+pub(crate) fn with_dossier(app: &Bardo) -> VideoProject {
     let video = project(app);
     app.start_dossier(video.id, Marks::of(&[Mark::Fact, Mark::Myth]))
         .unwrap();

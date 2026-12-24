@@ -571,3 +571,61 @@ fn a_review_writes_its_summary_and_reason_in_the_interfaces_language_and_its_loo
         assert!(!instructions.contains("{language}"));
     }
 }
+
+#[test]
+fn the_checkers_provider_reads_the_thumbnails_and_says_so() {
+    use bardo_domain::{Checker, Provider, TextModelRef, TextProvider};
+    let (mut h, bank) = with_bank(BankCode::Commons);
+    let sol = "gpt-6.2-sol";
+    let checker = Arc::new(crate::testing::FakeTextGenerator::answering_as(
+        Provider::OpenAi,
+        sol,
+    ));
+    h.writers.push(crate::text_choice::TextWriter {
+        provider: TextProvider::OpenAi,
+        main_model: sol,
+        generator: Arc::clone(&checker) as _,
+    });
+    let mut app = h.start();
+    app.save_provider_key(Provider::OpenAi, "sk-proj-test-review-0001")
+        .unwrap();
+    app.set_checker(Checker::Model(
+        TextModelRef::new(TextProvider::OpenAi, sol).unwrap(),
+    ))
+    .unwrap();
+    app.set_media_review_model(ReviewModel::Main).unwrap();
+    let (video, _) = with_pool(&app, &bank, 1, "cc-by-4.0");
+    let plan = app.media_review_plan(video.id).unwrap().unwrap();
+    assert_eq!(plan.estimate.providers.len(), 1);
+    assert_eq!(plan.estimate.providers[0].provider, Provider::OpenAi);
+
+    checker.answers.lock().unwrap().push(answer(&[70], &[]));
+    done(
+        &app,
+        app.review_candidates(video.id, BudgetConsent::Ask).unwrap(),
+    );
+    assert!(review_requests(&h).is_empty(), "nothing goes to the writer");
+    assert_eq!(checker.requests().len(), 1);
+    let pool = app.media_pool(video.id).unwrap();
+    assert_eq!(pool.shown[0].candidate.review.as_ref().unwrap().model, sol);
+    let costs = h.db.project_costs(video.id).unwrap();
+    assert_eq!(costs.len(), 1);
+    assert_eq!(
+        (costs[0].provider, costs[0].model.as_str()),
+        (Provider::OpenAi, sol)
+    );
+
+    app.remove_provider_key(Provider::OpenAi).unwrap();
+    bank.answer("moon", vec![result(bank.code, 2, "cc-by-4.0")]);
+    done(&app, app.search_media_banks(video.id, &[]).unwrap());
+    let refused = app
+        .review_candidates(video.id, BudgetConsent::Ask)
+        .unwrap_err();
+    assert!(
+        matches!(
+            refused,
+            MediaReviewError::Checker(crate::CheckerError::MissingKey(TextProvider::OpenAi))
+        ),
+        "{refused:?}"
+    );
+}

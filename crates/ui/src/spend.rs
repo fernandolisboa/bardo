@@ -39,6 +39,30 @@ pub(crate) fn estimate_note(
     Some(cost_note(bardo, &estimate.cost_line(label)?, cx))
 }
 
+/// [`estimate_note`] for an AI check, with who will do it (#787): it may
+/// not be who did the last one.
+pub(crate) fn check_note(
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
+    checker: Option<String>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let line = estimate.cost_line(Text::EstimateCost)?;
+    let said = bardo.cost_line_text(&line);
+    let said = match checker {
+        Some(checker) => format!("{said} · {checker}"),
+        None => said,
+    };
+    Some(cost_said(bardo, &line, said, cx))
+}
+
+/// Why a check asked for by hand did not start, under its button.
+pub(crate) fn check_refusal(bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
+    kit::notice(kit::Tone::Danger, tr(bardo, why), cx)
+        .text_caption()
+        .into_any_element()
+}
+
 /// The cost line of an action whose estimate is the most it can cost,
 /// with what such a run usually costs when that is known.
 pub(crate) fn ceiling_note(
@@ -55,6 +79,10 @@ pub(crate) fn ceiling_note(
 /// the most it can cost. Under it, only what pressing passes for the
 /// first time (a provider's budget), which says that pressing asks.
 pub(crate) fn cost_note(bardo: &Bardo, line: &CostLine, cx: &App) -> AnyElement {
+    cost_said(bardo, line, bardo.cost_line_text(line), cx)
+}
+
+fn cost_said(bardo: &Bardo, line: &CostLine, said: String, cx: &App) -> AnyElement {
     let theme = cx.theme();
     v_flex()
         .gap(kit::scaled(2.))
@@ -62,7 +90,7 @@ pub(crate) fn cost_note(bardo: &Bardo, line: &CostLine, cx: &App) -> AnyElement 
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
-                .child(SharedString::from(bardo.cost_line_text(line))),
+                .child(SharedString::from(said)),
         )
         .children(crossing_notes(bardo, line, cx))
         .into_any_element()

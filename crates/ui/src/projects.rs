@@ -341,6 +341,9 @@ pub struct ProjectsScreen {
     claims_ask: Option<SpendEstimate>,
     /// The budget question of a dossier check asked for by hand (#438).
     dossier_check_ask: Option<SpendEstimate>,
+    /// Why the check asked for by hand did not start, said beside its
+    /// button (#787): a stage shows one check at most.
+    check_refused: Option<Text>,
     /// Versions in other languages, at the Script stage.
     versions: Option<bardo_app::VersionsView>,
     versions_error: Option<Text>,
@@ -882,6 +885,7 @@ impl ProjectsScreen {
             script_ask: None,
             claims_ask: None,
             dossier_check_ask: None,
+            check_refused: None,
             versions: None,
             versions_error: None,
             version_ask: None,
@@ -1216,6 +1220,7 @@ impl ProjectsScreen {
         self.script_ask = None;
         self.claims_ask = None;
         self.dossier_check_ask = None;
+        self.check_refused = None;
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1321,6 +1326,7 @@ impl ProjectsScreen {
                 self.script_ask = None;
                 self.claims_ask = None;
                 self.dossier_check_ask = None;
+                self.check_refused = None;
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;

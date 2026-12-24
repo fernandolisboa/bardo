@@ -493,22 +493,33 @@ impl Bardo {
         lines
     }
 
-    /// The route a job of this session ended on, when it was asked onto
-    /// the other route or switched to it (#549), with the plan of the
-    /// provider that wrote it: the Claude plan, or the ChatGPT plan (#572).
+    /// The routes a job of this session ended on, where it was asked onto
+    /// the other route or switched to it (#549), each with the plan of its
+    /// provider: a job that writes with one and checks with another may
+    /// have two (#787).
     pub fn job_ran_on(
         &self,
         job: bardo_domain::JobId,
-    ) -> Option<(ClaudeRoute, bardo_domain::Provider)> {
+    ) -> Vec<(ClaudeRoute, bardo_domain::Provider)> {
         self.claude_route.ran_on(job)
+    }
+
+    /// Who writes and who checks by Settings' choices.
+    fn text_providers_in_use(&self) -> [bardo_domain::TextProvider; 2] {
+        let writer = self.profile.text_provider;
+        let checker = self.profile.checker.model().map(|model| model.provider());
+        [writer, checker.unwrap_or(writer)]
     }
 
     /// The check Bardo makes as it starts with the Claude plan first (the
     /// caller runs it off the UI thread); none with the key first or no
-    /// Claude Code in use, or while another provider writes (#570).
+    /// Claude Code in use, or while Claude neither writes nor
+    /// checks (#570, #787).
     pub fn claude_plan_check_at_start(&self) -> Option<crate::claude_route::ClaudePlanStartCheck> {
         if self.profile.claude_route != ClaudeRoute::Plan
-            || self.profile.text_provider != bardo_domain::TextProvider::Claude
+            || !self
+                .text_providers_in_use()
+                .contains(&bardo_domain::TextProvider::Claude)
         {
             return None;
         }
