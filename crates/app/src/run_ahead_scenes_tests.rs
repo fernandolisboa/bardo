@@ -731,3 +731,55 @@ fn it_works_with_the_keys_of_the_videos_project_whichever_is_open() {
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
     assert_eq!(app.open_project().unwrap().unwrap().id, other.id);
 }
+
+#[test]
+fn the_form_says_when_nobody_is_picked_and_stopping_at_narration_lets_the_user_pick() {
+    let (h, app, video) = ready();
+    // A world with nothing in it has nobody to pick.
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(form.who_appears_note(Stage::Render), None);
+
+    let owner = world::owner(&app);
+    let rosa = world::character(&app, owner, "Rosa", "White hair in a bun, green shawl");
+    let form = app.run_ahead_form(video.id).unwrap();
+    for last in [Stage::Scenes, Stage::Clips, Stage::Render, Stage::Publish] {
+        assert_eq!(
+            form.who_appears_note(last),
+            Some(Text::RunAheadNobodyPicked)
+        );
+    }
+    for last in [Stage::Dossier, Stage::Script, Stage::Narration] {
+        assert_eq!(form.who_appears_note(last), None);
+    }
+
+    // The way it names: through Narration, pick, and on from there.
+    h.answer(SCRIPT.into());
+    app.start_run_ahead(video.id, &through(Stage::Narration))
+        .unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(
+        form.who_appears_note(Stage::Scenes),
+        Some(Text::RunAheadNobodyPickedNow)
+    );
+    world::pick(&app, &video, &[(&rosa, "")]);
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(form.who_appears_note(Stage::Scenes), None);
+    h.answer(world::rosa_answer());
+    app.start_run_ahead(video.id, &through(Stage::Scenes))
+        .unwrap();
+    to_the_end(&app, video.id);
+    assert_eq!(plan_of(&app, &video).cast()[0].name, "Rosa");
+}
+
+#[test]
+fn a_video_with_a_plan_is_not_told_about_who_appears() {
+    let (h, app, _) = ready();
+    let video = h.narrated_project(&app);
+    let owner = world::owner(&app);
+    world::character(&app, owner, "Rosa", "White hair in a bun, green shawl");
+    world::plan(&h, &app, &video);
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert!(form.last_stages.contains(&Stage::Scenes));
+    assert_eq!(form.who_appears_note(Stage::Render), None);
+}

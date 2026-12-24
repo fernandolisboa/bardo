@@ -1190,3 +1190,67 @@ fn ask_bardo_is_told_how_the_open_videos_run_ahead_stands() {
     app.close_run_ahead(video.id).unwrap();
     assert_eq!(line(&app), None);
 }
+
+/// An idea waiting on Themes, on a channel of its own.
+fn idea(app: &Bardo, title: &str) -> bardo_domain::Theme {
+    let channel = project(app).channel.unwrap();
+    let theme = bardo_domain::Theme::suggested(
+        app.profile().id,
+        channel,
+        bardo_domain::Niche::new("space history").unwrap(),
+        bardo_domain::ThemeIdea::new(title, "Its last signal").unwrap(),
+        SystemTime::now(),
+        0,
+        None,
+    );
+    app.themes
+        .save_themes(std::slice::from_ref(&theme))
+        .unwrap();
+    theme
+}
+
+#[test]
+fn an_approved_theme_opens_the_run_form_and_nothing_runs_until_start() {
+    let h = Harness::new();
+    let app = h.start();
+    priced(&app);
+    let theme = idea(&app, "The probe that went silent");
+
+    // *Approve and run ahead…*: the approval, then the form.
+    let video = app.approve_theme(theme.id).unwrap();
+    assert!(app.run_ahead_offered(video.id));
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(form.refusal, None);
+    assert!(form.before_script);
+    assert!(form.last_stages.contains(&Stage::Script));
+    app.run_ahead_estimate(video.id, &form.choices, "").unwrap();
+    app.advance_runs_ahead();
+    assert!(app.run_ahead(video.id).unwrap().is_none());
+    assert!(app.jobs().is_empty());
+
+    // Cancelled there, the video is as *Approve* left it.
+    let kept = app
+        .video_projects(theme.channel)
+        .unwrap()
+        .into_iter()
+        .find(|kept| kept.id == video.id)
+        .unwrap();
+    assert_eq!(kept.theme, Some(theme.id));
+    assert_eq!(kept.title, "The probe that went silent");
+    assert_eq!(kept.spend_cap, video.spend_cap);
+
+    h.answer(SCRIPT.into());
+    app.start_run_ahead(video.id, &script_only()).unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+}
+
+#[test]
+fn a_theme_approved_already_starts_no_second_video() {
+    let h = Harness::new();
+    let app = h.start();
+    let theme = idea(&app, "The probe that went silent");
+    app.approve_theme(theme.id).unwrap();
+    let videos = app.video_projects(theme.channel).unwrap().len();
+    assert!(app.approve_theme(theme.id).is_err());
+    assert_eq!(app.video_projects(theme.channel).unwrap().len(), videos);
+}
