@@ -226,7 +226,8 @@ impl Role {
             | CostPurpose::MediaReview
             | CostPurpose::ScriptReview
             | CostPurpose::PictureReview
-            | CostPurpose::DossierReview => Role::Checks,
+            | CostPurpose::DossierReview
+            | CostPurpose::PostTextsReview => Role::Checks,
             _ => Role::Writes,
         }
     }
@@ -563,6 +564,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // The notes of a research's passes and the entries it wrote in, a
         // line for each with something wrong as JSON out (#794).
         CostPurpose::DossierReview => tokens(30_000, 4_000),
+        // The script, each network's texts and the thumbnail in, a short
+        // list of findings as JSON out (#796).
+        CostPurpose::PostTextsReview => tokens(2_000, 1_100),
         // Twelve thumbnails (about 270 tokens each at 512 × 384) with the
         // terms and names in, a review per thumbnail as JSON out (#441).
         CostPurpose::MediaReview => tokens(5_000, 2_500),
@@ -957,6 +961,23 @@ impl CostBook {
             .map(|call| self.routed(call))
             .filter(|call| call.calls > 0 && call.provider.is_paid())
             .collect()
+    }
+
+    /// `call` as who does it now would pay for it, to be priced with those
+    /// of videos other models work for ([`CostBook::estimate_settled`]);
+    /// nothing when it costs no money.
+    pub(crate) fn settled(&self, call: &PlannedCall) -> Vec<PlannedCall> {
+        self.paid_calls(std::slice::from_ref(call))
+    }
+
+    /// Whether the model that checks for the video this thread works for is
+    /// sent pictures. The Google AI plan takes none; what it refuses moves
+    /// to the Gemini key where the user's switch says so and one is saved.
+    pub(crate) fn checker_sees(&self, gemini_key: impl FnOnce() -> bool) -> bool {
+        let _checking = self.route.choice.checking();
+        self.route.choice.now().text != bardo_domain::TextProvider::Google
+            || self.route.google.now() != bardo_domain::ClaudeRoute::Plan
+            || (self.route.google.moves_to_key() && gemini_key())
     }
 
     /// The built-in rates with the user's changes.
@@ -1467,8 +1488,9 @@ impl CostBook {
         self.estimate_of(&self.paid_calls(calls), payer)
     }
 
-    /// `estimate` of calls already settled on their provider.
-    fn estimate_of(
+    /// `estimate` of calls already settled on their provider
+    /// ([`CostBook::settled`]).
+    pub(crate) fn estimate_of(
         &self,
         paid: &[PlannedCall],
         payer: &dyn Fn(Provider) -> KeyPayer,
@@ -1907,6 +1929,16 @@ impl Bardo {
     ) -> Result<SpendEstimate, RepositoryError> {
         self.cost_book
             .estimate(calls, &|provider| self.payer_for(project, provider))
+    }
+
+    /// [`Self::estimate_for`] of calls already settled on who is paid.
+    pub(crate) fn estimate_settled(
+        &self,
+        project: Option<ProjectId>,
+        calls: &[PlannedCall],
+    ) -> Result<SpendEstimate, RepositoryError> {
+        self.cost_book
+            .estimate_of(calls, &|provider| self.payer_for(project, provider))
     }
 
     /// Estimates `calls` for the open project and, past a budget, returns

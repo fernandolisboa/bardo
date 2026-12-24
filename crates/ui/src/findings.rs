@@ -83,12 +83,16 @@ pub(crate) fn note_head(
                 .child(kit::chip(tone, tr(bardo, weight), cx))
                 // The kind and its time go to the next line together.
                 .child(
+                    // Wraps where the panel is narrow, clear of `acts`.
                     h_flex()
+                        .max_w_full()
+                        .flex_wrap()
                         .gap_2()
                         .items_center()
                         .text_caption()
                         .children(kind.map(|kind| {
                             div()
+                                .max_w_full()
                                 .font_semibold()
                                 .child(tr(bardo, Text::FindingKindName(kind)))
                         }))

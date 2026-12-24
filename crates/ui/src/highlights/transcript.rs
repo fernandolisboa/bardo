@@ -495,6 +495,7 @@ impl HighlightsScreen {
         } else if self.batch_moves() || self.batch_asks() {
             self.load_batch(cx);
         }
+        self.read_texts(true, cx);
         cx.notify();
     }
 

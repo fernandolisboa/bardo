@@ -551,3 +551,105 @@ estimate_usd = [0.05, 0.1]
 account = "google"
 what = "Q795.08, off unless approved by name: the same four narrations"
 estimate_usd = [0.05, 0.1]
+
+[[line]]
+id = "Q796"
+title = "The post texts check"
+built = true
+issues = [796]
+why = "The texts are the last thing made and the first thing seen. Recordings prove that only what exists is read, that an edit puts only its own part out of date and that a batch pays once a video; the real run says whether the notes find planted faults and leave good texts alone, so it is off unless a person approves this line by name."
+
+[[check]]
+id = "Q796.01"
+text = "*Check the post texts* on a long video with YouTube, TikTok and X texts, a saved thumbnail and chapters, Claude writing and GPT-6.2 Sol doing the AI checks, on recordings: the section lists what will be read, the price and GPT-6.2 Sol; one request goes to OpenAI alone, with the thumbnail's picture; Costs has one line under the video. Each note stands with its network, in the thumbnail's card or under the chapters."
+place = "Publish, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.02"
+text = "Only what exists is read: a video with TikTok texts alone, one with no thumbnail, one whose chapters are off, and a Short. What is missing is neither listed on the screen nor named in the request. The credits, the footer and the disclosure are not in it."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.03"
+text = "With notes everywhere, TikTok's caption is edited and saved: TikTok's notes say *Out of date*, YouTube's, the thumbnail's and the chapters' do not. YouTube's title edited puts YouTube's and the thumbnail's out of date. A sentence of the narration changed puts all out of date. Nothing is sent by itself."
+place = "Publish, Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.04"
+text = "*Edit* on a note of a title, a description, the tags, the thumbnail and a chapter puts the cursor in that field, scrolled into view. *Dismiss* and *Bring back* survive closing Bardo. With unsaved edits the button is off and says to save first."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.05"
+text = "With serious notes open, the export and the upload go through with no tick for them: the export notice names each network, the thumbnail, the chapters and all the texts together with their open notes, each once, and the upload review counts those of its own post."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.06"
+text = "*Check each new set of post texts* on, on a channel: the price of *Write metadata* holds both, and the notes appear once the texts are written. Writing the thumbnail or the chapters, and editing a text, start nothing. With the switch off, writing the metadata asks for and costs what it did. With the checker's budget reached in between, the texts are kept, no check starts, and the section says why."
+place = "Channels, Videos, Publish, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.07"
+text = "*Schedule…* on six finished highlights, two of them checked already: the button offers four with one price, one job sends one request a video, and each row says its open notes. Bardo closed after the second answer: opened again, the job sends the other two only. The posts can be confirmed without looking at a note."
+place = "Highlights, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.08"
+text = "The Google AI plan does the AI checks, on recordings: with no Gemini key saved the thumbnail's text is read without its picture, the section says so, and the job does not fail. With a Gemini key saved and the switch that lets a job move to it, the picture goes on the key and the price is shown."
+place = "Publish, Settings, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q796.09"
+text = "The *Post texts check* section with a serious note, a minor one and a dismissed one open, notes in the thumbnail's card and under the chapters, the upload review and the *Schedule…* list with open notes, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+place = "Publish, Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q796.10"
+text = "Off unless approved by name (under US$ 1 in all). The post texts of six videos, thumbnails included: three good sets, and three with planted faults (a promise not kept, a title and thumbnail that say the same thing, a wasted first line, an off-topic tag, a misnamed chapter, a slip). Each read once by the default main model of each provider and by Gemini Helium. For each: how many planted faults it found and how many notes it left on the good sets, written in the run's report."
+place = "Publish"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q796.10, off unless approved by name: six videos' post texts read once each"
+estimate_usd = [0.12, 0.25]
+
+[[capture]]
+account = "openai"
+what = "Q796.10, off unless approved by name: the same six sets"
+estimate_usd = [0.06, 0.12]
+
+[[capture]]
+account = "google"
+what = "Q796.10, off unless approved by name: the same six sets, by the main model and by Gemini Helium"
+estimate_usd = [0.12, 0.23]

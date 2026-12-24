@@ -474,6 +474,21 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   also run by itself on each new narration, off until you turn it on.
 - The privacy policy says what the narration check sends, so Bardo asks
   you to accept it again before using YouTube (#795).
+- **The post texts can be read before they are posted** (#796): **Check the
+  post texts**, on the Publish stage, has the model of your AI checks read
+  every network's title, description and tags, the thumbnail and the
+  chapters beside what is said in the video. It leaves notes on promises
+  the video does not keep, a title and thumbnail that say the same thing, a
+  wasted first line, tags about something else, misnamed chapters, a tone
+  that does not fit the network, slips and thumbnail text hard to read
+  small. **Edit** goes to the field. Only what you change goes out of date,
+  and no export or upload waits for the notes.
+- **One check for a whole batch of highlights** (#796): **Schedule…** checks
+  the texts of all the videos as one job, with one price, and the price of a
+  new set of texts can include its check, on a channel or a video that turns
+  it on.
+- The privacy policy says what the post texts check sends, so Bardo asks you
+  to accept it again before using YouTube (#796).
 
 - **The entries a research wrote can be checked against its notes**
   (#794): in a dossier's Entries tab, **Check the entries** has the model

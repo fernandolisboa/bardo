@@ -123,6 +123,9 @@ pub enum ExportError {
     /// An export of this project is running or waiting.
     #[error("the project is already exporting")]
     AlreadyExporting,
+    /// The post texts of the video are being reviewed.
+    #[error("the post texts are already being reviewed")]
+    ReviewBusy,
     /// A render of this project is running or waiting: its files may be
     /// rewritten while they are copied.
     #[error("the project is rendering")]
@@ -163,6 +166,7 @@ impl ExportError {
             ExportError::Blocked => Text::ExportBlocked,
             ExportError::AlreadyExporting => Text::ExportAlreadyRunning,
             ExportError::Rendering => Text::ExportWhileRendering,
+            ExportError::ReviewBusy => Text::PostReviewBusy,
             ExportError::NotAnAd => Text::ProjectNotFound,
             ExportError::NotAcknowledged => Text::AdNotAcknowledged,
             ExportError::Template(error) => error.message(),
@@ -390,6 +394,12 @@ pub struct ExportView {
     pub metrics: MetricsStatus,
     /// An ad's publishing (#282); `None` for any other project.
     pub ad: Option<AdPublishing>,
+    /// What the AI review of the post texts found (#796); `None` before any
+    /// is written. It never blocks.
+    pub texts_review: Option<crate::PostTextsReview>,
+    /// Whether `estimate` holds the review that follows the writing of the
+    /// texts by itself.
+    pub review_follows: bool,
 }
 
 impl ExportView {
@@ -1287,12 +1297,15 @@ impl Bardo {
     /// The project's Publishing stage.
     pub fn export_view(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
         let mut view = self.export_stage(project)?;
-        view.variety = self.variety_of(&self.export_project(project)?);
+        let project = self.export_project(project)?;
+        view.variety = self.variety_of(&project);
+        view.texts_review = self.posts_review(&project)?;
         Ok(view)
     }
 
     /// [`Bardo::export_view`] without the variety notice, which reads the
-    /// channel's other videos: what a list of videos counts needs none.
+    /// channel's other videos, and the review of the texts: what a list of
+    /// videos counts needs neither.
     pub(crate) fn export_stage(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
         let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
@@ -1470,6 +1483,10 @@ impl Bardo {
             .collect::<Vec<_>>();
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
+        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let review = self.posts_review_ahead(&project, accounts.len(), None)?;
+        let review_follows = review.is_some();
+        calls.extend(review);
         let metadata_job = self.latest_job_of(JobKind::Metadata, project.id);
         let metadata_cost = targets
             .iter()
@@ -1483,9 +1500,11 @@ impl Bardo {
             synthetic_reasons,
             reuse,
             variety: None,
+            texts_review: None,
+            review_follows,
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
-            estimate: self.estimate(&Self::metadata_calls(&rendered, brief.as_ref()))?,
+            estimate: self.estimate(&calls)?,
             template,
             metadata_cost,
             package: package_folder(&project.title, project.id),
@@ -1528,7 +1547,8 @@ impl Bardo {
         }
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
-        let calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        calls.extend(self.posts_review_ahead(&project, accounts.len(), None)?);
         self.checks_ready(payer, &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ExportError::OverBudget(estimate));
@@ -1550,6 +1570,13 @@ impl Bardo {
             ad_texts: project.is_ad(),
         };
         let job = Job::new(self.profile.id, JobKind::Metadata, to_json(&payload));
+        // The review that follows it by itself, where its switch is on.
+        self.note_due_review(
+            &project,
+            bardo_domain::ReviewKind::PostTexts,
+            job.id(),
+            consent,
+        )?;
         Ok(self.jobs.enqueue(job)?)
     }
 

@@ -8,7 +8,7 @@ group: production
 
 Bardo can check what was made for a video and say what would make it better. It is one more opinion: it changes nothing, holds nothing back and starts nothing paid. You read each note and decide.
 
-Today it checks four things: the **script**, on the [Script](bardo:go/videos/script) stage, the **pictures** of the scenes, on the [Scenes](bardo:go/videos/scenes) stage, and the **entries a research wrote** in a [dossier](bardo:go/videos/dossier), all read by the model of your [AI checks](ai-providers.md#checks); and the **narration**, on the [Narration](bardo:go/videos/narration) stage, compared with its script word by word. What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
+Today it checks five things: the **script**, on the [Script](bardo:go/videos/script) stage, the **pictures** of the scenes, on the [Scenes](bardo:go/videos/scenes) stage, the **entries a research wrote** in a [dossier](bardo:go/videos/dossier), and the **post texts**, on the [Publish](bardo:go/videos/publish) stage, all read by the model of your [AI checks](ai-providers.md#checks); and the **narration**, on the [Narration](bardo:go/videos/narration) stage, compared with its script word by word. What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
 
 <a id="script"></a>
 ## The script check
@@ -106,14 +106,38 @@ The check belongs to that narration. Make or import another and the card says **
 
 To mend something, generate the narration again or import another recording: either replaces the whole narration.
 
+<a id="post-texts"></a>
+## The post texts check
+
+**Check the post texts**, in the **Post texts check** section under a network's fields ([show me](bardo:show/videos/publish#publish-texts-check)), reads everything a video is posted with in one request: each network's title, description and tags, the [thumbnail](uploading.md#thumbnail)'s text with its picture, and the [chapters](uploading.md#chapters). Beside them goes what is said in the video. Only what you have is read, and the section lists it. The model looks for:
+
+- a title or a thumbnail that promises what the video does not give;
+- a title and a thumbnail that say the same thing;
+- a first line that wastes what the network shows before *more*;
+- tags that are not about the video;
+- a chapter named for something else than what is said there;
+- a tone that does not fit the network;
+- slips of spelling, grammar or wording;
+- thumbnail text that is hard to read small.
+
+It does not judge length or number of tags, which Bardo already counts, an ad's claims, which have [their own check](uploading.md#ad-review), or the networks' policies. The credits, the footer and the disclosure Bardo adds are not read.
+
+Each note stands where its text is: under the network's fields, in the thumbnail's card or under the chapters. A note on all the texts together shows under every network, with a heading of its own, and goes out of date when any of them changes. **Edit** goes to the field, and **Dismiss** puts the note aside. Nothing is rewritten for you. The [export and upload reviews](uploading.md#review) say how many notes are open; they do not wait for them, and there is nothing to tick.
+
+**Only what you change goes out of date.** Edit TikTok's caption and the notes on YouTube stay current. The thumbnail is read together with YouTube's title, so changing that title puts both out of date. Changing what is said in the video puts all of them out of date. Checking again reads all the texts once more.
+
+The check reads the texts as saved. With the [Google AI plan](google-plan.md) as the checker, the thumbnail's text is read without its picture, since that plan takes none, and the section says so.
+
+For a batch of highlights, one button checks the texts of all of them: see [Schedule the posts of all of them](highlights.md#posting).
+
 <a id="by-itself"></a>
 ## Checks that run by themselves
 
-Every check is off until you ask for it. Tick **Check each new script** or **Check each new picture** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, and each picture when the drawing does. **Check the entries of each research** does the same for the entries a research run writes, and **Compare each new narration with its script** when a narration is generated, imported or taken from a capture. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
+Every check is off until you ask for it. Tick **Check each new script** or **Check each new picture** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, and each picture when the drawing does. **Check the entries of each research** does the same for the entries a research run writes, **Compare each new narration with its script** when a narration is generated, imported or taken from a capture, and **Check each new set of post texts** when Bardo writes a video's metadata. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
 
-- Its price joins the estimate of the script, the pictures, the research or the narration, so you see both before you start.
+- Its price joins the estimate of the script, the pictures, the research, the narration or the metadata, so you see both before you start.
 - It starts only when that work ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the place of its notes says why. Nothing is asked in the middle of your work, and nothing is held.
-- Editing or accepting a script, choosing between two pictures, or editing or confirming an entry, starts nothing.
+- Editing or accepting a script, choosing between two pictures, editing or confirming an entry, or editing a post, a thumbnail or a chapter, starts nothing.
 - A video that [runs ahead](run-ahead.md) is checked too. The run does not wait for it or stop at its notes: the list of what you have not seen says how many are open.
 
 The switches go with the channel in the [settings file](backup.md#settings-file), and the checks of a video with its backup and its package. A version in another language starts with none.

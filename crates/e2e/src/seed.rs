@@ -181,6 +181,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
     composed_scene(bardo, &probe)?;
+    post_texts_review(bardo, &db, &probe, now)?;
     declared_imports(bardo, &probe, &ffmpeg)?;
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
@@ -1951,6 +1952,82 @@ fn composed_scene(bardo: &Bardo, project: &VideoProject) -> anyhow::Result<()> {
         }
         std::thread::sleep(Duration::from_millis(200));
     }
+}
+
+/// How the render-ready video's post texts read (#796): notes on YouTube's,
+/// one put aside, and on TikTok's; the other networks have none.
+fn post_texts_review(
+    bardo: &Bardo,
+    db: &Database,
+    project: &VideoProject,
+    now: SystemTime,
+) -> anyhow::Result<()> {
+    let note =
+        |field: Option<PostField>, kind, weight, what: &str, why: &str, mend: &str| Finding {
+            place: field.map(PostField::place),
+            kind: Some(kind),
+            weight,
+            what: what.into(),
+            why: why.into(),
+            mend: mend.into(),
+            dismissed: false,
+            heard: None,
+        };
+    let reviews: Vec<ContentReview> = bardo
+        .post_text_subjects(project.id)
+        .map_err(|error| anyhow!("the post texts: {error}"))?
+        .into_iter()
+        .map(|(part, subject)| ContentReview {
+            thing: ReviewedThing::post_part(project.id, part),
+            subject,
+            findings: match part {
+                PostPart::Network(Network::YouTube) => vec![
+                    note(
+                        Some(PostField::Title),
+                        FindingKind::BrokenPromise,
+                        FindingWeight::Serious,
+                        "The title says the probe never came back, and the video ends with it \
+                            heard again.",
+                        "Whoever came for a loss feels misled at the end.",
+                        "Name the silence, not the loss.",
+                    ),
+                    note(
+                        Some(PostField::Tags),
+                        FindingKind::OffTopic,
+                        FindingWeight::Minor,
+                        "\u{201c}history\u{201d} is too wide to say what the video is about.",
+                        "It places the video beside ones on wars and kings.",
+                        "Name the probe or the mission.",
+                    ),
+                    Finding {
+                        dismissed: true,
+                        ..note(
+                            Some(PostField::Description),
+                            FindingKind::WastedLine,
+                            FindingWeight::Minor,
+                            "The first line gives the year before the story.",
+                            "It is all most people see before they open the rest.",
+                            "Open on the antennas that heard it again.",
+                        )
+                    },
+                ],
+                PostPart::Network(Network::TikTok) => vec![note(
+                    Some(PostField::Description),
+                    FindingKind::NetworkTone,
+                    FindingWeight::Minor,
+                    "The caption reads like an encyclopedia.",
+                    "People on TikTok expect somebody talking to them.",
+                    "Ask the question the video answers.",
+                )],
+                _ => Vec::new(),
+            },
+            reviewed_at: now,
+            model: "claude-fixture".into(),
+            job: None,
+        })
+        .collect();
+    db.save_reviews(&reviews)?;
+    Ok(())
 }
 
 /// This month's spend: two budgets, one near and one reached, and a call

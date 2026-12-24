@@ -307,6 +307,8 @@ The list below shows what falls on each day. The pencil on a video changes its d
 
 **Review the posts** reads the files and each network's limit, and then shows every post as [one upload would show it](connect-youtube.md#upload): the title, the text, the tags, the credit, the file, the account and when it goes, with the AI disclosure to tick. **Show the post** opens the whole of it. A post that cannot go is under **Left out**, with the reason, and the others go without it. Videos nobody watched to the end are named, and go all the same.
 
+**Check the texts of … videos**, under the list, has the model of your [AI checks](ai-reviews.md#post-texts) read the texts of all of them as one job, with one price, one request a video. Videos whose texts were checked as they read now are left out. A video with open notes says so, and selecting it opens its **Publish** stage. The posts do not wait for the notes.
+
 Each network has its own way:
 
 - **YouTube** takes the video now, keeps it private and publishes it at its time, even with your computer off. Google lets a project send 100 videos a day; what does not fit goes up on a later day, with Bardo open (the background agent does not send it), and is left out when that would be after its time.

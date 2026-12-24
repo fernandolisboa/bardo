@@ -119,7 +119,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// pictures, narration and prompts to the provider of the AI checks (#791).
 /// Version 37: the policy says that the narration check sends a narration's
 /// sound to the transcription provider (#795).
-pub const PRIVACY_POLICY_VERSION: u32 = 37;
+/// Version 38: the policy says that the post texts check sends the texts, the
+/// thumbnail and what is said in the video to that provider (#796).
+pub const PRIVACY_POLICY_VERSION: u32 = 38;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

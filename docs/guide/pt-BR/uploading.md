@@ -57,6 +57,11 @@ Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` 
 
 **Incluir capítulos na descrição** os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. Créditos no texto ocupam o espaço primeiro: capítulos que não cabem mais depois deles ficam fora do post. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
 
+<a id="texts-check"></a>
+## Uma segunda opinião sobre os textos
+
+**Pedir revisão da IA**, sob os campos de cada rede ([mostrar](bardo:show/videos/publish#publish-texts-check)), faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler os textos de todas as redes, a miniatura e os capítulos ao lado do que é dito no vídeo. Ele deixa notas sobre o que não funciona: uma promessa que o vídeo não cumpre, uma primeira linha desperdiçada, tags de outro assunto, um capítulo com o nome errado. O preço fica sob o botão. As notas não mudam nada, e nenhuma exportação ou envio espera por elas. Veja [A revisão dos textos do post](ai-reviews.md#post-texts).
+
 <a id="disclosure"></a>
 ## Conteúdo sintético
 

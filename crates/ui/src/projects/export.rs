@@ -13,8 +13,8 @@ use crate::kit::Leading as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Cost, Job, JobState, Network, Placement, PublicationId, TagPlacement, TemplateKind, UnseenKind,
-    VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
+    Cost, Job, JobState, Network, Placement, PostField, PublicationId, TagPlacement, TemplateKind,
+    UnseenKind, VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
@@ -34,7 +34,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::budget_question;
 use crate::{guide, metrics};
 
 fn is_running(job: Option<&Job>) -> bool {
@@ -851,8 +851,9 @@ impl ProjectsScreen {
             && !is_running(view.metadata_job.as_ref())
         {
             notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
-            notices.extend(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx));
+            notices.extend(self.metadata_estimate(&view.estimate, cx));
         }
+        notices.extend(self.open_post_notes(cx));
         if view.targets.is_empty() {
             notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
         }
@@ -892,7 +893,7 @@ impl ProjectsScreen {
                     .text_color(t.text2)
                     .child(tr(bardo, Text::PlacementTextsReplaced))
             }))
-            .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
+            .children(self.metadata_estimate(&view.estimate, cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -1133,7 +1134,7 @@ impl ProjectsScreen {
                     kit::input(&self.metadata_title).into_any_element(),
                     cx,
                 );
-                body.push(field);
+                body.push(self.edited_in_view(PostField::Title, field));
             }
             if let (Some(limit), Some(text)) = (rules.text, post.text.as_ref()) {
                 let label = if rules.title.is_some() {
@@ -1150,7 +1151,7 @@ impl ProjectsScreen {
                     kit::text_area(&self.metadata_description).into_any_element(),
                     cx,
                 );
-                body.push(field);
+                body.push(self.edited_in_view(PostField::Description, field));
             }
             let tags = bardo_app::bardo_domain::normalize_tags(network, &draft.tags);
             let tag_counter = {
@@ -1182,7 +1183,7 @@ impl ProjectsScreen {
                 kit::input(&self.metadata_tags).into_any_element(),
                 cx,
             );
-            body.push(field);
+            body.push(self.edited_in_view(PostField::Tags, field));
 
             let dirty = self.metadata_dirty(cx);
             let bardo = self.bardo.read(cx);
@@ -1277,6 +1278,7 @@ impl ProjectsScreen {
             )
             .into_any_element(),
         );
+        body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.
         if network == Network::YouTube {

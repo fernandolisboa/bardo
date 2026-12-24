@@ -57,6 +57,11 @@ Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from a
 
 **Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
 
+<a id="texts-check"></a>
+## A second opinion on the texts
+
+**Check the post texts**, under each network's fields ([show me](bardo:show/videos/publish#publish-texts-check)), has the model of your [AI checks](ai-providers.md#checks) read every network's texts, the thumbnail and the chapters beside what is said in the video. It leaves notes on what does not work: a promise the video does not keep, a wasted first line, tags about something else, a misnamed chapter. The price is under the button. Notes change nothing, and no export or upload waits for them. See [The post texts check](ai-reviews.md#post-texts).
+
 <a id="disclosure"></a>
 ## Synthetic content
 

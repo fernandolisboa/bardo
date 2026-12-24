@@ -973,6 +973,12 @@ impl ProjectsScreen {
                 card = card.child(row(Text::MetadataFieldTags, text(post.tags.join(", "))));
             }
         }
+        // What the AI review left open on these texts (#796): said, and
+        // held against nothing.
+        card = card.children(
+            super::open_notes(bardo, review.open_notes)
+                .map(|said| kit::notice(Tone::Info, said, cx)),
+        );
         // Where the credits go (#442): the text above already ends with
         // them, or with the line pointing at the card.
         let credits = credits_line(bardo, review);

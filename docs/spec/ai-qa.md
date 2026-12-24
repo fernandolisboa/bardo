@@ -135,6 +135,7 @@ What is open today and what each will bring:
 | Picture check | #791 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, a run closed between two requests, a picture drawn again, a note taken to the scene's chat, serious notes named before the clips, an ad's product left alone and the Google AI plan refusing pictures; one real reading of thirty pictures by seven models (under US$ 2) is a row of its own, off unless approved by name |
 | The check of a dossier's entries | #794 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, notes on the rows and *Confirm all waiting* passing over the serious ones, a research read in two requests with the second refused, a package and a version whose notes are not there; one real reading of a research with ten entries altered by hand, by four models (under US$ 1), is a row of its own, off unless approved by name |
 | Narration check | #795 | `ai-checks.toml`: journeys on recordings with a Google voice that sends nothing, a long import heard in parts and closed between two of them, the check by itself, a changed script and a changed narration, and the card in both languages and every style; one real hearing of two narrations with planted faults by both transcribers (under US$ 0.50) is a row of its own, off unless approved by name |
+| Post texts check | #796 | `ai-checks.toml`: journeys on recordings with only what exists read, one network's edit, a batch of highlights as one job, the Google AI plan without the picture and Bardo closed in the middle; one real reading of six videos' texts by four models (under US$ 1) is a row of its own, off unless approved by name |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
 | Kling 4.0 | #731 | `models.toml`: both models offered, asked for and priced on recordings on the three routes; real clips on Kling and the Higgsfield API in the capture run, one on the plan is the person's (M12) |
@@ -268,7 +269,7 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 1.00–2.50 |
-| AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the check of a dossier's entries (#794) and the narration check (#795), rows off unless approved by name | `ai-checks.toml` | US$ 2.15–5.05 |
+| AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name | `ai-checks.toml` | US$ 2.45–5.65 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 39–69** |
 

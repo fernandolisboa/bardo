@@ -24,7 +24,7 @@ use super::{BatchThing, ReviewBatch, ReviewHandler, ReviewPayload, unexpected, u
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CHARS_PER_TOKEN, PlannedCall, SpendEstimate};
 use crate::dossier_research::{NotesOfPass, ResearchNotes};
-use crate::jobs::{JobContext, Work};
+use crate::jobs::JobContext;
 use crate::{Bardo, DossierError};
 
 /// What the reviewer is told, whatever the notes and the entries say.
@@ -255,13 +255,7 @@ impl ReviewHandler {
         cx: &JobContext,
     ) -> Result<(), JobFailure> {
         let request = request(batch.prompt.clone());
-        let generated = self.ask(
-            &request,
-            CostPurpose::DossierReview,
-            project,
-            cx.id(),
-            &cx.stop(),
-        )?;
+        let generated = self.ask(&request, &call(batch), project, cx.id(), &cx.stop())?;
         let given: Vec<ReadEntry> = batch
             .things
             .iter()
@@ -428,7 +422,8 @@ impl ToRead<'_> {
 
 fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload {
     ReviewPayload {
-        project: video.to_string(),
+        project: Some(video.to_string()),
+        owner_project: None,
         review: ReviewKind::Dossier.code().to_owned(),
         subject: String::new(),
         version: false,
@@ -436,6 +431,7 @@ fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload
         transcription: None,
         language: None,
         batches,
+        posts: Vec::new(),
         after: None,
         pictures: None,
     }
@@ -681,10 +677,7 @@ impl Bardo {
             .dossiers
             .dossier(video.id)?
             .ok_or(DossierError::NoDossier)?;
-        if self.work_busy(&Work::Review {
-            project: video.id.to_string(),
-            kind: ReviewKind::Dossier.code().to_owned(),
-        }) {
+        if self.review_busy(video.id, ReviewKind::Dossier) {
             return Err(DossierError::Reviewing);
         }
         let notes = self.research_notes(video.id);
