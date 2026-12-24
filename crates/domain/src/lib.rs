@@ -801,7 +801,7 @@ pub use video_analyst::{
     AnalysisAnswer, AnalysisRequest, AnalysisSource, AnalysisTurns, Excerpt, ProviderFile,
     ProviderFileRepository, StagedSource, Staging, UnfollowedTurns, VideoAnalyst, VideoFile,
 };
-pub use video_models::{TextModelRef, VideoModels};
+pub use video_models::{Checker, InvalidChecker, TextModelRef, VideoModels};
 pub use video_reader::{
     Crop, FramesRead, LocalVideo, ReadFrame, VideoReadError, VideoReader, WAV_BYTES_PER_SECOND,
 };

@@ -174,6 +174,9 @@ pub struct UserProfile {
     /// empty for the provider's default. Read through the provider's own
     /// catalog, which maps a retired model to its replacement.
     pub text_model: String,
+    /// Who does the AI checks (#787, ADR-0061 point 13): the writer until
+    /// the user picks another.
+    pub checker: crate::Checker,
     /// Who researches on the web (#570): Claude until the user picks
     /// another; never changed by the text provider.
     pub research_provider: crate::ResearchProvider,
@@ -268,6 +271,7 @@ impl UserProfile {
             claude_switches: crate::ClaudeRouteSwitches::default(),
             text_provider: crate::TextProvider::Claude,
             text_model: String::new(),
+            checker: crate::Checker::SameAsWriter,
             research_provider: crate::ResearchProvider::Claude,
             transcription_provider: crate::TranscriptionProvider::ElevenLabs,
             narration_model: crate::NarrationModel::MultilingualV2,

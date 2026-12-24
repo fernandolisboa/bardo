@@ -98,7 +98,13 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 29: the policy says that cleaning or changing a highlight's
 /// voice sends its sound to ElevenLabs, and that composing a soundtrack
 /// sends the line that asks for it to its composer (#714).
-pub const PRIVACY_POLICY_VERSION: u32 = 30;
+/// Version 30: the policy says that the checks of what an AI wrote or found
+/// go to the provider of the model picked for them, which may not be the
+/// one that writes (#787).
+/// Version 31: the policy says that a highlight's words go to the text
+/// provider when its opening or closing is written, and that text to the
+/// narration provider when it is read (#715).
+pub const PRIVACY_POLICY_VERSION: u32 = 31;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -16,7 +16,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, check_note, check_refusal};
 
 /// Where a check stands: out of date, or how much it flags.
 fn check_status(bardo: &Bardo, check: &DossierCheckView, cx: &App) -> Div {
@@ -110,7 +110,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                         Text::ScriptDossierCheckedAt,
                         &[("when", &bardo.time_ago(check.checked_at))],
                     ),
-                    check.model
+                    bardo_app::model_name(&check.model)
                 ))),
         )
 }
@@ -127,7 +127,8 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.error = match self.bardo.read(cx).check_script_dossier(id, consent) {
+        self.error = None;
+        self.check_refused = match self.bardo.read(cx).check_script_dossier(id, consent) {
             Ok(_) => None,
             Err(ScriptError::OverBudget(estimate)) => {
                 self.dossier_check_ask = Some(estimate);
@@ -213,7 +214,7 @@ impl ProjectsScreen {
                             .into_any_element(),
                     )
                 } else {
-                    estimate_note(bardo, estimate, Text::EstimateCost, cx)
+                    check_note(bardo, estimate, self.checker_name(), cx)
                         .map(IntoElement::into_any_element)
                 };
                 v_flex()
@@ -221,6 +222,7 @@ impl ProjectsScreen {
                     .child(h_flex().child(button))
                     .children(note)
             });
+        let refused = self.check_refused.map(|why| check_refusal(bardo, why, cx));
         let ask = self.dossier_check_ask.as_ref().map(|estimate| {
             budget_question(
                 "dossier-check-budget",
@@ -244,6 +246,7 @@ impl ProjectsScreen {
                 .child(findings)
                 .children(running)
                 .children(again)
+                .children(refused)
                 .children(ask)
                 .into_any_element(),
         )

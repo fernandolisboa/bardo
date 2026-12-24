@@ -28,12 +28,12 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, CandidateId, CostPurpose, Dossier, DossierEntryId, EntryState, ImageFormat, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, MediaCandidate, MediaPoolRepository, Metered,
-    PoolThumbnails, ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX, REVIEW_RUN_MAX,
-    REVIEW_TEXT_MAX, RepositoryError, ReviewModel, SecretStore, TextEffort, TextFormat,
-    TextGenerator, TextImage, TextRequest, ThemeRepository, UiLanguage, VideoProjectId,
-    media_review_answer, media_review_schema,
+    CandidateId, CostPurpose, Dossier, DossierEntryId, EntryState, ImageFormat, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, MediaCandidate, MediaPoolRepository, Metered, PoolThumbnails,
+    ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX,
+    RepositoryError, ReviewModel, SecretStore, TextEffort, TextFormat, TextGenerator, TextImage,
+    TextRequest, ThemeRepository, UiLanguage, VideoProjectId, media_review_answer,
+    media_review_schema,
 };
 use serde::{Deserialize, Serialize};
 
@@ -41,7 +41,7 @@ use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
-use crate::{Bardo, KeyState, MediaPoolError};
+use crate::{Bardo, MediaPoolError};
 
 /// What the reviewer is told, whatever the terms, the names and the
 /// pictures say. `{language}` is the interface's language.
@@ -296,18 +296,6 @@ fn still_to_read(candidate: &MediaCandidate) -> bool {
 }
 
 impl MediaReviewHandler {
-    fn key(&self) -> Result<ApiKey, JobFailure> {
-        self.secrets
-            .get(self.owner, Provider::Claude)
-            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| {
-                JobFailure::new(
-                    JobFailureKind::MissingKey,
-                    "no key is saved for the text provider",
-                )
-            })
-    }
-
     /// `candidate`'s thumbnail: the one kept, else fetched again through
     /// its bank and kept. `None` when it cannot be had now.
     fn thumbnail(&self, candidate: &MediaCandidate) -> Option<Vec<u8>> {
@@ -366,7 +354,8 @@ impl MediaReviewHandler {
         let language = payload.language();
         let request = brief.request(model, language, pictures);
         let call = brief.call(model, language, read.len());
-        let key = self.key()?;
+        let (_checking, key) =
+            crate::checker::start_checking(&self.costs.route.choice, &*self.secrets, self.owner)?;
         let job = cx.id();
         let paying = self.costs.paying_for_project(job, &call, project)?;
         let generated = self
@@ -402,7 +391,13 @@ impl MediaReviewHandler {
             crate::publications::whole_millis(SystemTime::now()),
         )
         .map_err(|error| {
-            JobFailure::new(JobFailureKind::UnexpectedAnswer, format!("Claude: {error}"))
+            JobFailure::new(
+                JobFailureKind::UnexpectedAnswer,
+                format!(
+                    "{}: {error}",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
+            )
         })?;
         for (candidate, review) in read.iter().zip(reviews) {
             if let Some(review) = review {
@@ -473,6 +468,9 @@ pub enum MediaReviewError {
     Reviewing,
     #[error("no key is saved for the text provider")]
     MissingKey,
+    /// The model picked for the AI checks cannot do them (#787).
+    #[error(transparent)]
+    Checker(#[from] crate::CheckerError),
     /// Past a budget: the estimate the user is to confirm.
     #[error("over budget")]
     OverBudget(SpendEstimate),
@@ -489,6 +487,7 @@ impl MediaReviewError {
             MediaReviewError::NothingToReview => Text::ReviewNothing,
             MediaReviewError::Reviewing => Text::ReviewRunning,
             MediaReviewError::MissingKey => Text::ReviewMissingKey,
+            MediaReviewError::Checker(error) => error.message(),
             MediaReviewError::OverBudget(_) => return None,
             MediaReviewError::Repository(_) => Text::PoolNotSaved,
         })
@@ -590,9 +589,11 @@ impl Bardo {
         if waiting.is_empty() {
             return Err(MediaReviewError::NothingToReview);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
-            return Err(MediaReviewError::MissingKey);
-        }
+        self.checker_ready(self.open_project_id().ok().flatten())
+            .map_err(|held| match held {
+                crate::checker::CheckHeld::WriterKey => MediaReviewError::MissingKey,
+                crate::checker::CheckHeld::Checker(error) => MediaReviewError::Checker(error),
+            })?;
         let brief = ReviewBrief::of(&dossier);
         let calls = self.review_calls(&brief, waiting.len());
         if let Err(estimate) = self.check_video_budget(video, &calls, consent)? {

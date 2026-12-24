@@ -12,7 +12,9 @@ use bardo_app::bardo_domain::{
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
-use bardo_app::{Bardo, ChannelError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor};
+use bardo_app::{
+    Bardo, ChannelError, CheckerError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor,
+};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -294,6 +296,8 @@ pub struct ChannelsScreen {
     picture_model: Option<bardo_app::bardo_domain::ImageModelRef>,
     /// The channel's text model; `None` follows Settings.
     text_model: Option<bardo_app::bardo_domain::TextModelRef>,
+    /// Who does the channel's AI checks (#787); `None` follows Settings.
+    checker: Option<bardo_app::bardo_domain::Checker>,
     /// The depth its dossiers are researched at; `None` follows Settings
     /// (#436).
     research_depth: Option<ResearchDepth>,
@@ -509,6 +513,7 @@ impl ChannelsScreen {
             take_model: None,
             picture_model: None,
             text_model: None,
+            checker: None,
             research_depth: None,
             caption_style,
             caption_highlight,
@@ -1079,6 +1084,11 @@ impl ChannelsScreen {
             .as_ref()
             .map(|model| bardo.text_model_now(model))
             .filter(|model| bardo.offers_text_model(model));
+        self.checker = draft
+            .checker
+            .as_ref()
+            .map(|checker| bardo.checker_now(checker))
+            .filter(|checker| bardo.offers_checker(checker));
         self.caption_style.update(cx, |select, cx| {
             select.set_selected_value(&draft.caption_style, window, cx)
         });
@@ -1225,6 +1235,7 @@ impl ChannelsScreen {
             take_model: self.take_model.clone(),
             picture_model: self.picture_model.clone(),
             text_model: self.text_model.clone(),
+            checker: self.checker.clone(),
             caption_style: self
                 .caption_style
                 .read(cx)
@@ -1540,6 +1551,41 @@ impl ChannelsScreen {
         )
     }
 
+    /// Who does the channel's AI checks (#787): the default in Settings,
+    /// whoever writes the channel, or a model of its own.
+    /// With it, why who checks as the form stands could not check now.
+    fn checker_picker(&self, cx: &mut Context<Self>) -> (AnyElement, Option<Text>) {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let options = bardo.checker_options();
+        let followed = bardo.settings_checker();
+        let held = bardo
+            .checker_held(self.checker.as_ref().unwrap_or(&followed), &options)
+            .map(CheckerError::message);
+        let writer = self
+            .text_model
+            .clone()
+            .unwrap_or_else(|| bardo.settings_text_model());
+        let picker = crate::priced_picker::checker_picker(
+            bardo,
+            "channel-checker",
+            options,
+            self.checker.clone(),
+            Some((Text::ChannelPictureModelDefault, &followed)),
+            &writer,
+            Rc::new(move |checker, _, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.checker = checker;
+                    if matches!(this.notice, Some(Notice::Saved)) {
+                        this.notice = None;
+                    }
+                    cx.notify();
+                });
+            }),
+        );
+        (picker, held)
+    }
+
     /// Whether the form holds something the saved channel does not:
     /// *Save* leads while it does.
     fn changed(&self, cx: &App) -> bool {
@@ -1552,6 +1598,7 @@ impl ChannelsScreen {
         let (clip_picker, take_picker) = self.model_pickers(cx);
         let picture_picker = self.picture_picker(cx);
         let text_picker = self.text_picker(cx);
+        let (checker_picker, checker_held) = self.checker_picker(cx);
         let project = self.render_project(cx);
         let graphics = self
             .graphics
@@ -1724,6 +1771,17 @@ impl ChannelsScreen {
                                 Text::ChannelTextModelHint,
                                 guide::refs::CHANNELS_DEFAULTS,
                             ))
+                            .wide(),
+                    )
+                    .field(
+                        FormField::new(tr(bardo, Text::CheckerLabel), checker_picker)
+                            .info(info(
+                                "channel-checker-info",
+                                Text::CheckerAbout,
+                                guide::refs::AI_CHECKS,
+                            ))
+                            .failed(checker_held.map(|held| tr(bardo, held)))
+                            .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
                             .wide(),
                     )
                     .field(

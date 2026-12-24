@@ -44,6 +44,7 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | O [orçamento](costs.md) de um provedor acabou | Aumente o orçamento ou espere o mês que vem |
 | Um modelo não tem preço | Defina o preço em Custos |
 | Não há chave de um provedor | Salve em [Configurações › Chaves de API](api-keys.md) |
+| O modelo escolhido para a [revisão por IA](ai-providers.md#checks) não tem chave, ou não é mais oferecido | Salve a chave dele, escolha outro modelo ou deixe **Revisão por IA** em **O mesmo que escreve** |
 | O roteiro tem afirmações sinalizadas | Veja na etapa Roteiro; continuar segue com elas como estão |
 | Um passo falhou, ou a resposta se perdeu | Leia o motivo em Tarefas e tente de novo por lá, ou continue |
 | Você parou, ou cancelou a tarefa dele | Continue quando quiser |

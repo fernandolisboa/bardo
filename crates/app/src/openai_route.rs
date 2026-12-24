@@ -33,7 +33,7 @@ use bardo_domain::{
 };
 
 use crate::claude_route::{
-    RoutedText, StopReason, StoppedBy, by_hand, note_openai, note_stopped_by, settle, settled,
+    RoutedText, StopReason, StoppedBy, by_hand, note_stopped_by, settle, settled,
 };
 use crate::plans::{PlanError, PlanSessions};
 
@@ -111,7 +111,6 @@ impl RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
-        note_openai();
         let route = self.route.openai_now();
         let mut failure = match self.write_openai_on(plan, route, request, stop) {
             Ok(written) => {
@@ -136,7 +135,7 @@ impl RoutedText {
                         "the OpenAI route switches for the rest of this job: {}",
                         failure.detail.chars().take(200).collect::<String>()
                     );
-                    settle(other);
+                    settle(TextProvider::OpenAi, other);
                     failure = match self.write_openai_on(plan, other, request, stop) {
                         Ok(written) => {
                             note_stopped_by(None);
@@ -295,7 +294,7 @@ impl RoutedText {
         route: ClaudeRoute,
         failure: &ProviderFailure,
     ) -> Option<ClaudeRoute> {
-        if settled().is_some() || !failure.refused_unbilled() {
+        if settled(TextProvider::OpenAi).is_some() || !failure.refused_unbilled() {
             return None;
         }
         let switches = self.route.openai_switches();
@@ -407,7 +406,7 @@ mod tests {
 
     use super::testing::FakeChatGpt;
     use super::*;
-    use crate::claude_route::{ClaudeRouteHandle, for_job, job_failure};
+    use crate::claude_route::{ClaudeRouteHandle, JobRoutes, for_job, job_failure};
     use crate::plans::testing::{FakePlan, ISSUED_CLIENT, PLAN_SCOPE};
     use crate::testing::FakeTextGenerator;
 
@@ -597,7 +596,7 @@ mod tests {
     fn a_plan_limit_stops_the_job_and_offers_the_key_with_the_switches_off() {
         let route = route(ClaudeRoute::Plan, OFF);
         route.plan.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.provider, Some(Provider::ChatGptPlan));
         assert!(route.sol.requests().is_empty(), "never moved by itself");
@@ -613,7 +612,7 @@ mod tests {
     fn the_switch_to_the_key_moves_a_refused_request_and_the_rest_of_its_job() {
         let route = route(ClaudeRoute::Plan, TO_KEY);
         route.plan.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = write(&route).unwrap();
         assert_eq!(written.provider, Provider::OpenAi);
         assert_eq!(*route.sol.keys.lock().unwrap(), ["sk-proj-test-key-0001"]);
@@ -623,7 +622,7 @@ mod tests {
         assert_eq!(route.sol.requests().len(), 2);
         // The next job starts on the plan again.
         drop(_job);
-        let _next = for_job(None, true);
+        let _next = for_job(JobRoutes::default(), true);
         assert_eq!(write(&route).unwrap().provider, Provider::ChatGptPlan);
     }
 
@@ -640,7 +639,7 @@ mod tests {
         // Switch off: the job stops and says why.
         let off = route(ClaudeRoute::Plan, OFF);
         off.plan.failing(cannot_take());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&off).unwrap_err();
         let failed = job_failure(JobFailure::new(
             JobFailureKind::LimitReached,
@@ -652,7 +651,7 @@ mod tests {
         // Switch on: the key takes it.
         let on = route(ClaudeRoute::Plan, TO_KEY);
         on.plan.failing(cannot_take());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert_eq!(write(&on).unwrap().provider, Provider::OpenAi);
     }
 
@@ -686,7 +685,7 @@ mod tests {
             owner: route.text.owner,
         };
         route.plan.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&stand_in(), &request(), &Stop::never())
             .unwrap_err();
@@ -707,7 +706,7 @@ mod tests {
     fn the_switch_to_the_plan_takes_over_when_the_api_credits_run_out() {
         let route = route(ClaudeRoute::ApiKey, TO_PLAN);
         *route.sol.failure.lock().unwrap() = Some(credits_used_up());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = write(&route).unwrap();
         assert_eq!(written.provider, Provider::ChatGptPlan);
         assert_eq!(route.sol.requests().len(), 1);
@@ -722,13 +721,13 @@ mod tests {
                 .limited(LimitReason::RateLimit)
                 .by(Provider::ChatGptPlan),
         );
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert!(write(&route).is_err());
         assert!(route.sol.requests().is_empty());
         drop(_job);
         // A limit after part of the answer was billed never switches.
         let route = route_billed();
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert!(write(&route).is_err());
         assert!(route.sol.requests().is_empty());
     }
@@ -744,7 +743,7 @@ mod tests {
     #[test]
     fn a_job_bardo_runs_on_its_own_needs_the_consent_and_moves_nothing() {
         let route = route(ClaudeRoute::Plan, TO_KEY);
-        let _job = for_job(None, false);
+        let _job = for_job(JobRoutes::default(), false);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
         assert!(failure.detail.starts_with(ON_ITS_OWN));
@@ -756,7 +755,7 @@ mod tests {
         drop(_job);
         let route = self::route(ClaudeRoute::ApiKey, TO_PLAN);
         *route.sol.failure.lock().unwrap() = Some(credits_used_up());
-        let _job = for_job(None, false);
+        let _job = for_job(JobRoutes::default(), false);
         let failure = write(&route).unwrap_err();
         assert!(failure.detail.contains("works on its own"), "{failure:?}");
         assert!(route.plan.sent().is_empty());
@@ -764,7 +763,7 @@ mod tests {
         route.text.route.set_plan_on_its_own(true);
         route.text.route.set_openai_first(ClaudeRoute::Plan);
         drop(_job);
-        let _job = for_job(None, false);
+        let _job = for_job(JobRoutes::default(), false);
         assert_eq!(write(&route).unwrap().provider, Provider::ChatGptPlan);
     }
 
@@ -810,7 +809,7 @@ mod tests {
         let route = route(ClaudeRoute::Plan, both);
         route.plan.failing(plan_limit());
         *route.sol.failure.lock().unwrap() = Some(credits_used_up());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.provider, Some(Provider::OpenAi));
         assert_eq!(route.plan.sent().len(), 1, "never back to the plan");
@@ -832,7 +831,7 @@ mod tests {
             )
             .by(Provider::ChatGptPlan),
         );
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::AnswerLost);
         assert!(route.sol.requests().is_empty());
@@ -841,7 +840,10 @@ mod tests {
     #[test]
     fn a_job_asked_onto_a_route_stays_there() {
         let route = route(ClaudeRoute::ApiKey, OFF);
-        let _job = for_job(Some(ClaudeRoute::Plan), true);
+        let _job = for_job(
+            JobRoutes::default().with(TextProvider::OpenAi, ClaudeRoute::Plan),
+            true,
+        );
         assert_eq!(write(&route).unwrap().provider, Provider::ChatGptPlan);
         assert!(route.sol.requests().is_empty());
     }

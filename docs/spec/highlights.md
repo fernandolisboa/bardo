@@ -279,7 +279,7 @@ As built (#715), *A narrated opening* and *A narrated closing*:
 - **A cut that was edited** takes a new part at its start or end and keeps every edit. Removing it closes the gap, and what is left is as if it had never been there. Taken out in the editor, it is offered back on the card and is not read again.
 - **The narrator** is any with a voice, the channel's unless another is chosen. A realistic one turns the disclosure on while the cut plays the part, with a reason of its own.
 - **What it is written from.** The covered text, never the raw one, quoted as material: an instruction said in the video is not followed.
-- **Kept** in `narrated_part`, one row for each end of a video, written with the video and leaving with it. A project package carries it with its sound. Privacy policy version 30.
+- **Kept** in `narrated_part`, one row for each end of a video, written with the video and leaving with it. A project package carries it with its sound. Privacy policy version 31.
 
 **Another language**
 

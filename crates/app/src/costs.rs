@@ -207,6 +207,28 @@ pub enum BudgetConsent {
     Confirmed,
 }
 
+/// Whether a text call writes or checks what was written (#787): who it
+/// goes to, its key, its price and its record all follow from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// The writer's: the text model in force for the video.
+    Writes,
+    /// The checker's.
+    Checks,
+}
+
+impl Role {
+    /// What a call for `purpose` does, when nobody says otherwise.
+    fn of(purpose: CostPurpose) -> Self {
+        match purpose {
+            CostPurpose::DossierCheck | CostPurpose::ClaimsCheck | CostPurpose::MediaReview => {
+                Role::Checks
+            }
+            _ => Role::Writes,
+        }
+    }
+}
+
 /// One kind of paid call a generation makes, `calls` times.
 #[derive(Debug, Clone)]
 pub(crate) struct PlannedCall {
@@ -215,6 +237,7 @@ pub(crate) struct PlannedCall {
     pub(crate) model: Cow<'static, str>,
     pub(crate) purpose: CostPurpose,
     pub(crate) calls: u64,
+    pub(crate) role: Role,
     /// Characters of instructions and prompt, when known before the job.
     pub(crate) prompt_chars: Option<usize>,
     /// Characters read aloud, when known before the job.
@@ -267,6 +290,7 @@ impl PlannedCall {
             model: Cow::Borrowed(model),
             purpose,
             calls,
+            role: Role::of(purpose),
             prompt_chars: None,
             characters: None,
             video_seconds: None,
@@ -818,7 +842,7 @@ pub(crate) struct PaidCall<'a> {
 
 impl CostBook {
     /// `call` as it will be sent (#570, #549, #550): a Claude text call
-    /// goes to the chosen text provider, at the model it writes with (its
+    /// goes to the chosen text provider (a check to the checker, #787), at the model it writes with (its
     /// quick model for a quick-model call); while Claude writes, it is the
     /// Claude plan's when the plan comes first or this thread's job is on
     /// the plan. A web research goes to the chosen research provider, and
@@ -829,6 +853,7 @@ impl CostBook {
         if call.provider != Provider::Claude {
             return call;
         }
+        let _checking = (call.role == Role::Checks).then(|| self.route.choice.checking());
         let choice = self.route.choice.now();
         if call.on_the_web {
             if choice.research != ResearchProvider::Claude {
@@ -870,6 +895,17 @@ impl CostBook {
             call.provider = Provider::ClaudePlan;
         }
         call
+    }
+
+    /// Whether `provider` is who answers the text call `call`: the writer,
+    /// or the checker for a check (#787).
+    pub(crate) fn answered_by(
+        &self,
+        call: &PlannedCall,
+        provider: bardo_domain::TextProvider,
+    ) -> bool {
+        let _checking = (call.role == Role::Checks).then(|| self.route.choice.checking());
+        self.route.choice.text() == provider
     }
 
     /// Who researches on the web now (#570).
@@ -1015,6 +1051,18 @@ impl CostBook {
         };
         let planned = call;
         let call = &self.routed(call);
+        // The request that follows is the generator's, which reads who
+        // stands on this thread: a check must be sent under the checker.
+        debug_assert!(
+            {
+                let sent = self.routed(&PlannedCall {
+                    role: Role::Writes,
+                    ..planned.clone()
+                });
+                (sent.provider, &sent.model) == (call.provider, &call.model)
+            },
+            "a check is noted for one model and sent to another"
+        );
         let usage = self.typical(call).unwrap_or_else(|error| {
             tracing::warn!("could not read past costs to note a paid call: {error}");
             call.known(first_guess(call.purpose, call.provider, &call.model))

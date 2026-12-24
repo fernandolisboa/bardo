@@ -171,6 +171,10 @@ fn halt_words(reason: &HaltReason) -> &'static str {
         HaltReason::Budget { .. } => "a monthly budget is reached",
         HaltReason::NoPrice { .. } => "the next step's model has no price",
         HaltReason::MissingKey { .. } => "the next step needs a key that is not saved",
+        HaltReason::CheckerNoKey { .. } => {
+            "the model picked for the AI checks needs a key that is not saved"
+        }
+        HaltReason::CheckerGone { .. } => "the model picked for the AI checks is no longer offered",
         HaltReason::Flags { .. } => "the script it wrote has flagged statements",
         HaltReason::JobFailed => "a job it started failed",
         HaltReason::Stopped => "the user stopped it",

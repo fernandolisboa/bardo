@@ -11,6 +11,14 @@
 //! generator is the one place that decides who answers; the stand-in
 //! never leaves Bardo.
 //!
+//! The AI checks go to a model of their own when the user picked one, the
+//! *checker* (#787, ADR-0061 point 13). A check runs under
+//! [`AiChoiceHandle::checking`]: while it is held, the checker is who
+//! writes, so the key, the price, the request and its record are the
+//! checker's by the same path as any other text, and no check names a
+//! provider. A planned call says which of the two it is
+//! ([`crate::costs::Role`]).
+//!
 //! Research on the web is a setting of its own, never changed by the text
 //! provider's. Its jobs read the research provider's own key, as it is
 //! saved ([`research_key`]).
@@ -19,8 +27,8 @@ use std::cell::Cell;
 use std::sync::{Arc, RwLock};
 
 use bardo_domain::{
-    ApiKey, ProfileId, Provider, ResearchProvider, SecretStore, SecretStoreError, TextGenerator,
-    TextModel, TextModelRef, TextProvider, WebResearcher,
+    ApiKey, Checker, ProfileId, Provider, ResearchProvider, SecretStore, SecretStoreError,
+    TextGenerator, TextModel, TextModelRef, TextProvider, WebResearcher,
 };
 
 /// One generator per main model of a text provider other than Claude.
@@ -147,6 +155,16 @@ pub(crate) fn offered(saved: &TextModelRef) -> Option<TextModelRef> {
     TextModelRef::new(provider, model).ok()
 }
 
+/// `checker` as it is offered today: a retired model as its replacement,
+/// and `None` for one nobody offers, which nothing replaces by itself, not
+/// even the writer.
+pub(crate) fn offered_checker(checker: &Checker) -> Option<Checker> {
+    match checker {
+        Checker::SameAsWriter => Some(Checker::SameAsWriter),
+        Checker::Model(model) => offered(model).map(Checker::Model),
+    }
+}
+
 /// Claude's main model, as a choice names it.
 pub(crate) fn claude() -> TextModelRef {
     TextModelRef::new(TextProvider::Claude, bardo_ai::claude::MODEL).expect("a valid model id")
@@ -203,6 +221,8 @@ pub struct AiChoice {
     /// What Settings says of the text while a video's own model stands in
     /// for it (#607); `None` when `text` is Settings'.
     pub settings_text: Option<(TextProvider, String)>,
+    /// Who does the AI checks where no video or channel says (#787).
+    pub checker: Checker,
 }
 
 impl AiChoice {
@@ -218,6 +238,7 @@ impl AiChoice {
             video_analysis: profile.video_analysis_provider,
             channel_only: !profile.models_per_video,
             settings_text: None,
+            checker: profile.checker.clone(),
         }
     }
 
@@ -266,6 +287,30 @@ impl AiChoiceHandle {
         )
     }
 
+    /// Has the checker of the video this thread works for stand as who
+    /// writes until the guard is dropped (#787). Does nothing while it is
+    /// the writer, and nothing more when held twice.
+    pub(crate) fn checking(&self) -> Writing {
+        let checker = WORKING
+            .with(|working| working.borrow().checker.clone())
+            .unwrap_or_else(|| {
+                self.0
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .checker
+                    .clone()
+            });
+        let now = WORKING.with(|working| working.borrow().clone());
+        stand(match checker {
+            Checker::SameAsWriter => now,
+            Checker::Model(model) => Working {
+                writes: Some(model),
+                checks: true,
+                ..now
+            },
+        })
+    }
+
     pub(crate) fn research(&self) -> ResearchProvider {
         self.0.read().unwrap_or_else(|e| e.into_inner()).research
     }
@@ -291,42 +336,72 @@ pub(crate) fn stands_in_for(key: &ApiKey) -> Option<TextProvider> {
         .find(|provider| stand_in(*provider).is_some_and(|stand_in| stand_in == *key))
 }
 
-thread_local! {
-    /// The text model of the video this thread works for (#607); `None`
-    /// writes with Settings'.
-    static WRITING: std::cell::RefCell<Option<TextModelRef>> =
-        const { std::cell::RefCell::new(None) };
+/// What this thread does its text with.
+#[derive(Clone, Default)]
+struct Working {
+    /// The text model of the video it works for (#607); `None` writes with
+    /// Settings'. The checker's while it checks.
+    writes: Option<TextModelRef>,
+    /// Who checks for that video (#787); `None` is Settings' checker.
+    checker: Option<Checker>,
+    /// Whether `writes` is a checker of its own, not the writer.
+    checks: bool,
 }
 
-/// Has this thread write with `model` (Settings' with `None`) until the
-/// guard is dropped; the one before it is back then. A job and the screen
-/// that prices it both run under it, so what is priced, whose key is
-/// checked and who writes are the same.
-#[must_use = "the model stands only while the guard is held"]
-pub fn writing_with(model: Option<TextModelRef>) -> Writing {
+thread_local! {
+    static WORKING: std::cell::RefCell<Working> = std::cell::RefCell::default();
+}
+
+fn stand(working: Working) -> Writing {
     Writing {
-        previous: WRITING.with(|writing| writing.replace(model)),
+        previous: WORKING.with(|now| now.replace(working)),
         _thread: std::marker::PhantomData,
     }
+}
+
+/// Has this thread write with `model` (Settings' with `None`), and check
+/// with it too, until the guard is dropped; what stood before is back then.
+/// A job and the screen that prices it both run under a guard, so what is
+/// priced, whose key is checked and who writes are the same.
+#[must_use = "the model stands only while the guard is held"]
+pub fn writing_with(model: Option<TextModelRef>) -> Writing {
+    working_with(model, Some(Checker::SameAsWriter))
+}
+
+/// [`writing_with`] for a video whose checks `checker` does (#787):
+/// Settings' with `None`.
+#[must_use = "the models stand only while the guard is held"]
+pub fn working_with(model: Option<TextModelRef>, checker: Option<Checker>) -> Writing {
+    stand(Working {
+        writes: model,
+        checker,
+        checks: false,
+    })
 }
 
 /// The guard of [`writing_with`]. Guards are dropped in the reverse order
 /// they are made, on the thread that made them.
 pub struct Writing {
-    previous: Option<TextModelRef>,
+    previous: Working,
     _thread: std::marker::PhantomData<*const ()>,
 }
 
 impl Drop for Writing {
     fn drop(&mut self) {
-        let previous = self.previous.take();
-        WRITING.with(|writing| *writing.borrow_mut() = previous);
+        let previous = std::mem::take(&mut self.previous);
+        WORKING.with(|working| *working.borrow_mut() = previous);
     }
 }
 
-/// The text model this thread's video writes with, if it names one.
+/// The text model this thread's video writes with, if it names one; the
+/// checker's while it checks.
 pub(crate) fn writing_now() -> Option<TextModelRef> {
-    WRITING.with(|writing| writing.borrow().clone())
+    WORKING.with(|working| working.borrow().writes.clone())
+}
+
+/// Whether this thread runs a check with a checker of its own.
+pub(crate) fn checking_now() -> bool {
+    WORKING.with(|working| working.borrow().checks)
 }
 
 thread_local! {
@@ -370,13 +445,18 @@ pub(crate) fn research_key(
 /// A failed text or research request as a job's failure detail, led by
 /// the provider that failed it (Claude when it says none).
 pub(crate) fn failed_detail(failure: &bardo_domain::ProviderFailure) -> String {
-    let name = match failure.provider {
-        Some(Provider::OpenAi) => "OpenAI",
-        Some(Provider::ChatGptPlan) => "ChatGPT plan",
-        Some(Provider::Gemini | Provider::GooglePlan) => "Google",
-        _ => "Claude",
-    };
+    let name = failure.provider.map_or("Claude", provider_name);
     format!("{name}: {}", failure.detail)
+}
+
+/// Who answered a text request, as a job's failure detail names them.
+pub(crate) fn provider_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::OpenAi => "OpenAI",
+        Provider::ChatGptPlan => "ChatGPT plan",
+        Provider::Gemini | Provider::GooglePlan => "Google",
+        _ => "Claude",
+    }
 }
 
 /// Why a text or research choice was not changed.
@@ -459,6 +539,28 @@ impl crate::Bardo {
         }
         self.save_choice(bardo_domain::UserProfile {
             text_model: model.to_owned(),
+            ..self.profile.clone()
+        })
+    }
+
+    /// Has `checker` do every AI check from the next one on (#787), unless
+    /// a channel or a video says otherwise. What was checked stays.
+    pub fn set_checker(&mut self, checker: Checker) -> Result<(), AiChoiceError> {
+        if checker == self.profile.checker {
+            return Ok(());
+        }
+        if let Some(model) = checker.model() {
+            let option = self
+                .checker_options()
+                .into_iter()
+                .find(|option| option.model == *model)
+                .ok_or(AiChoiceError::UnknownModel)?;
+            if !option.ready {
+                return Err(AiChoiceError::NeedsKey(model.provider().provider()));
+            }
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            checker,
             ..self.profile.clone()
         })
     }
@@ -676,6 +778,7 @@ mod tests {
             video_analysis: Default::default(),
             channel_only: false,
             settings_text: None,
+            checker: Checker::SameAsWriter,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),
@@ -705,6 +808,39 @@ mod tests {
             research_model(ResearchProvider::OpenAi, &choice),
             "gpt-6.2-sol"
         );
+    }
+
+    #[test]
+    fn a_check_stands_on_the_checker_and_leaves_the_writer_behind_it() {
+        let handle = AiChoiceHandle::default();
+        let of = |provider, model| TextModelRef::new(provider, model).unwrap();
+        let astra = of(TextProvider::OpenAi, "gpt-6.3-astra");
+        let helium = of(TextProvider::Google, "gemini-helium");
+        let named = |model: &TextModelRef| Some(Checker::Model(model.clone()));
+        handle.set(AiChoice {
+            checker: Checker::Model(helium.clone()),
+            ..AiChoice::default()
+        });
+        // (the video's writer, its or its channel's checker, who checks)
+        for (writer, checker, checks) in [
+            (None, None, Some(&helium)),
+            (Some(&astra), None, Some(&helium)),
+            (None, Some(Checker::SameAsWriter), None),
+            (Some(&astra), Some(Checker::SameAsWriter), Some(&astra)),
+            (Some(&helium), named(&astra), Some(&astra)),
+            (Some(&astra), named(&astra), Some(&astra)),
+        ] {
+            let _working = working_with(writer.cloned(), checker.clone());
+            {
+                let _checking = handle.checking();
+                assert_eq!(writing_now().as_ref(), checks, "{writer:?} {checker:?}");
+                assert_eq!(checking_now(), checker != Some(Checker::SameAsWriter));
+                let _again = handle.checking();
+                assert_eq!(writing_now().as_ref(), checks, "held twice");
+            }
+            assert_eq!(writing_now().as_ref(), writer);
+            assert!(!checking_now());
+        }
     }
 
     #[test]

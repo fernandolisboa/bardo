@@ -434,9 +434,9 @@ impl Bardo {
         if failure.kind.is_google_route() {
             return self.google_route_offer(job, failure, other);
         }
-        // The other Claude route writes nothing while another provider
-        // writes (#570).
-        if self.ai_choice().text != bardo_domain::TextProvider::Claude {
+        // The other Claude route does nothing for a job Claude has no part
+        // left in (#570, #787).
+        if !self.takes_part(job, bardo_domain::TextProvider::Claude) {
             return None;
         }
         let project = job.origin().project;
@@ -463,7 +463,7 @@ impl Bardo {
         let price = (other_can_write && other == bardo_domain::ClaudeRoute::ApiKey)
             .then(|| {
                 let (_, calls) = self.retry_calls_left(job)?;
-                let _on_key = crate::claude_route::for_job(Some(other), true);
+                let _on_key = self.on_route(job.id(), bardo_domain::TextProvider::Claude, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
                     _ => None,
@@ -495,7 +495,7 @@ impl Bardo {
         other: bardo_domain::ClaudeRoute,
     ) -> Option<ClaudeRouteOffer> {
         use bardo_domain::{ClaudeRoute, JobFailureKind, Provider, TextProvider};
-        if self.ai_choice().text != TextProvider::OpenAi || !self.claude_route.chatgpt_offered() {
+        if !self.claude_route.chatgpt_offered() || !self.takes_part(job, TextProvider::OpenAi) {
             return None;
         }
         let project = job.origin().project;
@@ -516,7 +516,7 @@ impl Bardo {
         let price = (other_can_write && other == ClaudeRoute::ApiKey)
             .then(|| {
                 let (_, calls) = self.retry_calls_left(job)?;
-                let _on_key = crate::claude_route::for_job(Some(other), true);
+                let _on_key = self.on_route(job.id(), TextProvider::OpenAi, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
                     _ => None,
@@ -546,7 +546,7 @@ impl Bardo {
         other: bardo_domain::ClaudeRoute,
     ) -> Option<ClaudeRouteOffer> {
         use bardo_domain::{ClaudeRoute, JobFailureKind, Provider, TextProvider};
-        if self.ai_choice().text != TextProvider::Google {
+        if !self.takes_part(job, TextProvider::Google) {
             return None;
         }
         let other_can_write = match other {
@@ -562,7 +562,7 @@ impl Bardo {
         let price = (other_can_write && other == ClaudeRoute::ApiKey)
             .then(|| {
                 let (_, calls) = self.retry_calls_left(job)?;
-                let _on_key = crate::claude_route::for_job(Some(other), true);
+                let _on_key = self.on_route(job.id(), TextProvider::Google, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
                     _ => None,
@@ -601,17 +601,11 @@ impl Bardo {
         id: JobId,
         consent: BudgetConsent,
     ) -> Result<(), JobActionError> {
-        let other = self
-            .jobs()
-            .iter()
-            .find(|job| job.id() == id)
-            .and_then(|job| self.claude_route_offer(job))
-            .and_then(|offer| offer.other)
-            .ok_or(JobActionError::NotFound)?;
+        let (provider, other) = self.other_route_of(id).ok_or(JobActionError::NotFound)?;
         // What the retry would cost is asked as the job will run: on the
         // other route.
         let asked = {
-            let _on_other = crate::claude_route::for_job(Some(other), true);
+            let _on_other = self.on_route(id, provider, other);
             self.retry_question_before(id, consent)
         };
         if let Some(estimate) = asked? {
@@ -619,21 +613,61 @@ impl Bardo {
         }
         // Asked before it is queued, so its run finds it; taken back when
         // it was not queued after all.
-        self.claude_route.ask_for(id, other);
+        let before = self.claude_route.asked_for(id);
+        self.claude_route.ask_for(id, before.with(provider, other));
         self.retry_job_at(id, BudgetConsent::Confirmed, None)
-            .inspect_err(|_| self.claude_route.forget(id))
+            .inspect_err(|_| self.claude_route.ask_for(id, before))
     }
 
     /// What `retry_job_on_other_route` would ask now, on that route.
     pub fn other_route_question(&self, id: JobId) -> Option<SpendEstimate> {
-        let other = self
-            .jobs()
-            .iter()
-            .find(|job| job.id() == id)
-            .and_then(|job| self.claude_route_offer(job))
-            .and_then(|offer| offer.other)?;
-        let _on_other = crate::claude_route::for_job(Some(other), true);
+        let (provider, other) = self.other_route_of(id)?;
+        let _on_other = self.on_route(id, provider, other);
         self.retry_question(id)
+    }
+
+    /// The other route the failed job `id` offers, and whose it is.
+    fn other_route_of(
+        &self,
+        id: JobId,
+    ) -> Option<(bardo_domain::TextProvider, bardo_domain::ClaudeRoute)> {
+        let jobs = self.jobs();
+        let job = jobs.iter().find(|job| job.id() == id)?;
+        let other = self.claude_route_offer(job)?.other?;
+        Some((route_provider(job.failure()?.kind), other))
+    }
+
+    /// Has this thread price `job` as it runs with `provider`'s text on
+    /// `route`, and the other providers' as they were asked for.
+    fn on_route(
+        &self,
+        job: JobId,
+        provider: bardo_domain::TextProvider,
+        route: bardo_domain::ClaudeRoute,
+    ) -> crate::claude_route::JobRouteScope {
+        crate::claude_route::for_job(self.claude_route.asked_for(job).with(provider, route), true)
+    }
+
+    /// Whether `provider` still has text to do in `job`: the writer's part
+    /// or the checker's (#787). A job that says nothing of what is left
+    /// may ask either.
+    fn takes_part(&self, job: &Job, provider: bardo_domain::TextProvider) -> bool {
+        use crate::costs::PlannedCall;
+        let left: Vec<PlannedCall> = self
+            .retry_calls_left(job)
+            .map(|(_, calls)| calls)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|call| call.provider == bardo_domain::Provider::Claude && !call.on_the_web)
+            .collect();
+        if left.is_empty() {
+            return self.ai_choice().text == provider || {
+                let _checking = self.claude_route.choice.checking();
+                self.ai_choice().text == provider
+            };
+        }
+        left.iter()
+            .any(|call| self.cost_book.answered_by(call, provider))
     }
 
     fn retry_question_before(
@@ -649,15 +683,21 @@ impl Bardo {
     /// gave, or now when that has passed or was not given. It runs on the
     /// first route, as any job does.
     pub fn retry_job_after_reset(&self, id: JobId) -> Result<(), JobActionError> {
-        let resets_at = self
+        let failure = self
             .jobs()
-            .iter()
+            .into_iter()
             .find(|job| job.id() == id)
-            .and_then(|job| job.failure().and_then(|failure| failure.resets_at()))
+            .and_then(|job| job.failure().cloned());
+        let resets_at = failure
+            .as_ref()
+            .and_then(|failure| failure.resets_at())
             .filter(|at| *at > std::time::SystemTime::now())
             // A little after, so the plan has reset when the run starts.
             .map(|at| at + RESET_MARGIN);
-        self.claude_route.forget(id);
+        if let Some(failure) = &failure {
+            self.claude_route
+                .forget_route(id, route_provider(failure.kind));
+        }
         self.retry_job_at(id, BudgetConsent::Ask, resets_at)
     }
 
@@ -802,6 +842,18 @@ impl Bardo {
             .or_else(|| self.dossier_calls_left(job))
             .or_else(|| self.media_review_calls_left(job))?;
         Some((PaidAgainst::Video(project), calls))
+    }
+}
+
+/// Whose text route stopped a job with `kind`: Claude's, OpenAI's or
+/// Google's.
+fn route_provider(kind: bardo_domain::JobFailureKind) -> bardo_domain::TextProvider {
+    if kind.is_openai_route() {
+        bardo_domain::TextProvider::OpenAi
+    } else if kind.is_google_route() {
+        bardo_domain::TextProvider::Google
+    } else {
+        bardo_domain::TextProvider::Claude
     }
 }
 

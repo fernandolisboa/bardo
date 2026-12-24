@@ -28,7 +28,7 @@ use std::time::SystemTime;
 use bardo_domain::{
     ApiKey, ClaudeCode, ClaudeRoute, ClaudeRouteSwitches, GeneratedText, JobFailure, JobId,
     LimitReason, PlanLimitStatus, Provider, ProviderFailure, ProviderFailureKind, Stop,
-    TextGenerator, TextRequest, WebResearcher,
+    TextGenerator, TextProvider, TextRequest, WebResearcher,
 };
 
 use crate::claude_plan::ClaudePlanOutcome;
@@ -75,13 +75,57 @@ pub(crate) struct ClaudeRouteHandle {
 pub(crate) type KeyMayPay =
     Arc<dyn Fn(Provider, Option<&'static str>, &TextRequest) -> Result<(), String> + Send + Sync>;
 
-/// What the running job's thread knows about its Claude route.
+/// A route for each text provider, where one is settled or asked for
+/// (#787): one job may write with one provider and check with another, and
+/// the route of one never moves the other's requests.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct JobRoutes {
+    claude: Option<ClaudeRoute>,
+    openai: Option<ClaudeRoute>,
+    google: Option<ClaudeRoute>,
+}
+
+impl JobRoutes {
+    /// These, with `provider`'s text on `route`.
+    pub(crate) fn with(mut self, provider: TextProvider, route: ClaudeRoute) -> Self {
+        self.set(provider, route);
+        self
+    }
+
+    /// These, with `provider`'s text on its first route.
+    fn without(mut self, provider: TextProvider) -> Self {
+        *self.slot(provider) = None;
+        self
+    }
+
+    fn of(self, provider: TextProvider) -> Option<ClaudeRoute> {
+        match provider {
+            TextProvider::Claude => self.claude,
+            TextProvider::OpenAi => self.openai,
+            TextProvider::Google => self.google,
+        }
+    }
+
+    fn set(&mut self, provider: TextProvider, route: ClaudeRoute) {
+        *self.slot(provider) = Some(route);
+    }
+
+    fn slot(&mut self, provider: TextProvider) -> &mut Option<ClaudeRoute> {
+        match provider {
+            TextProvider::Claude => &mut self.claude,
+            TextProvider::OpenAi => &mut self.openai,
+            TextProvider::Google => &mut self.google,
+        }
+    }
+}
+
+/// What the running job's thread knows about its text routes.
 #[derive(Default)]
 struct JobRoute {
-    /// The route of this job once it is settled: the one the user asked
-    /// for on the failed job, or the one a switch moved it to. Nothing
-    /// switches a second time.
-    settled: Option<ClaudeRoute>,
+    /// The route each provider of this job is settled on: the one the user
+    /// asked for on the failed job, or the one a switch moved it to.
+    /// Nothing switches a second time.
+    settled: JobRoutes,
     /// The limit the last text request of this run failed for, with the
     /// failure's detail and whether it was OpenAI's route (#572), so the
     /// job's failure can say which.
@@ -90,11 +134,6 @@ struct JobRoute {
     /// opened (#572): a request of any other job is Bardo working on its
     /// own, which the ChatGPT plan takes only with the user's consent.
     by_hand: bool,
-    /// Whether OpenAI's route wrote this run's text (#572), so the jobs
-    /// panel names the ChatGPT plan, not the Claude plan.
-    openai: bool,
-    /// Whether Google's route wrote this run's text (#578).
-    google: bool,
 }
 
 /// The limit a text request failed for (#549, #572).
@@ -136,20 +175,18 @@ impl Drop for JobRouteScope {
     }
 }
 
-/// Runs this thread's Claude text as one job's until the returned guard
-/// is dropped: on `asked` when the user asked for that route for this
-/// job, else on the first route until a switch moves the job.
+/// Runs this thread's text as one job's until the returned guard is
+/// dropped: each provider's on the route in `asked` when the user asked
+/// for one for this job, else on its first route until a switch moves it.
 ///
 /// `by_hand` says whether the user started or continued the job by hand
 /// since Bardo opened (#572); a price asked on the user's behalf is.
-pub(crate) fn for_job(asked: Option<ClaudeRoute>, by_hand: bool) -> JobRouteScope {
+pub(crate) fn for_job(asked: JobRoutes, by_hand: bool) -> JobRouteScope {
     let previous = JOB.with(|job| {
         job.borrow_mut().replace(JobRoute {
             settled: asked,
             stopped_by: None,
             by_hand,
-            openai: false,
-            google: false,
         })
     });
     JobRouteScope {
@@ -158,51 +195,28 @@ pub(crate) fn for_job(asked: Option<ClaudeRoute>, by_hand: bool) -> JobRouteScop
     }
 }
 
-/// The route this thread's job is settled on, if it is.
-pub(crate) fn settled() -> Option<ClaudeRoute> {
-    JOB.with(|job| job.borrow().as_ref().and_then(|job| job.settled))
+/// The route `provider`'s text of this thread's job is settled on, if it
+/// is.
+pub(crate) fn settled(provider: TextProvider) -> Option<ClaudeRoute> {
+    JOB.with(|job| {
+        job.borrow()
+            .as_ref()
+            .and_then(|job| job.settled.of(provider))
+    })
 }
 
 /// Whether this thread's text is the user's own: a job the user started
 /// or continued by hand since Bardo opened, or no job at all (a request
 /// the user is waiting for on a screen).
-/// OpenAI's route writes this thread's job (#572).
-pub(crate) fn note_openai() {
-    JOB.with(|job| {
-        if let Some(job) = job.borrow_mut().as_mut() {
-            job.openai = true;
-        }
-    });
-}
-
-/// Google's route writes this thread's job (#578).
-pub(crate) fn note_google() {
-    JOB.with(|job| {
-        if let Some(job) = job.borrow_mut().as_mut() {
-            job.google = true;
-        }
-    });
-}
-
-/// The plan of the provider that wrote this thread's job: the ChatGPT
-/// plan once OpenAI's route wrote it, the Google AI plan once Google's
-/// did, else the Claude plan.
-fn job_plan() -> Provider {
-    JOB.with(|job| match job.borrow().as_ref() {
-        Some(job) if job.openai => Provider::ChatGptPlan,
-        Some(job) if job.google => Provider::GooglePlan,
-        _ => Provider::ClaudePlan,
-    })
-}
-
 pub(crate) fn by_hand() -> bool {
     JOB.with(|job| job.borrow().as_ref().is_none_or(|job| job.by_hand))
 }
 
-pub(crate) fn settle(route: ClaudeRoute) {
+/// Keeps `provider`'s text of this thread's job on `route`.
+pub(crate) fn settle(provider: TextProvider, route: ClaudeRoute) {
     JOB.with(|job| {
         if let Some(job) = job.borrow_mut().as_mut() {
-            job.settled = Some(route);
+            job.settled.set(provider, route);
         }
     });
 }
@@ -246,6 +260,15 @@ pub(crate) fn job_failure(mut failure: JobFailure) -> JobFailure {
     }
 }
 
+/// The plan `provider`'s text may be written on.
+fn plan_of(provider: TextProvider) -> Provider {
+    match provider {
+        TextProvider::Claude => Provider::ClaudePlan,
+        TextProvider::OpenAi => Provider::ChatGptPlan,
+        TextProvider::Google => Provider::GooglePlan,
+    }
+}
+
 #[derive(Default)]
 struct RouteNow {
     first: ClaudeRoute,
@@ -258,10 +281,11 @@ struct RouteNow {
     switches: ClaudeRouteSwitches,
     /// The jobs the user asked to run on a route of their own, for this
     /// session: a failed job run again on the other route.
-    asked: HashMap<JobId, ClaudeRoute>,
-    /// The jobs of this session that ended on a route other than the
-    /// first: asked onto it, or switched to it. The jobs panel says so.
-    ran_on: HashMap<JobId, (ClaudeRoute, Provider)>,
+    asked: HashMap<JobId, JobRoutes>,
+    /// The jobs of this session with text that ended on a route other than
+    /// its provider's first: asked onto it, or switched to it. The jobs
+    /// panel says so.
+    ran_on: HashMap<JobId, JobRoutes>,
     /// Which way OpenAI's text goes first (#572): the key until the user
     /// picks the ChatGPT plan. Read only while the plan is offered.
     openai_first: ClaudeRoute,
@@ -310,7 +334,7 @@ impl ClaudeRouteHandle {
         if !self.chatgpt_offered() {
             return ClaudeRoute::ApiKey;
         }
-        settled().unwrap_or_else(|| self.openai_first())
+        settled(TextProvider::OpenAi).unwrap_or_else(|| self.openai_first())
     }
 
     pub(crate) fn openai_switches(&self) -> ClaudeRouteSwitches {
@@ -337,7 +361,7 @@ impl ClaudeRouteHandle {
     /// it counts as a saved OpenAI key wherever a feature asks for one, as
     /// the Claude plan does for Claude's.
     pub(crate) fn chatgpt_counts_as_key(&self) -> bool {
-        self.choice.text() == bardo_domain::TextProvider::OpenAi
+        self.choice.text() == TextProvider::OpenAi
             && self.openai_first() == ClaudeRoute::Plan
             && self
                 .chatgpt
@@ -349,7 +373,7 @@ impl ClaudeRouteHandle {
     /// it counts as a saved Gemini key for Google's text, as the Claude
     /// plan does for Claude's. Nothing else the Gemini key pays sees it.
     pub(crate) fn google_counts_as_key(&self) -> bool {
-        self.choice.text() == bardo_domain::TextProvider::Google && self.google.plan_may_write()
+        self.choice.text() == TextProvider::Google && self.google.plan_may_write()
     }
 
     pub(crate) fn set_first(&self, first: ClaudeRoute) {
@@ -359,7 +383,7 @@ impl ClaudeRouteHandle {
     /// The route this thread's Claude text takes now: its job's, once
     /// that is settled (asked for, or switched), else the first.
     pub(crate) fn now(&self) -> ClaudeRoute {
-        settled().unwrap_or_else(|| self.first())
+        settled(TextProvider::Claude).unwrap_or_else(|| self.first())
     }
 
     pub(crate) fn switches(&self) -> ClaudeRouteSwitches {
@@ -370,14 +394,22 @@ impl ClaudeRouteHandle {
         self.write().switches = switches;
     }
 
-    /// Runs `job` on `route` from its next run on, whatever comes first.
-    pub(crate) fn ask_for(&self, job: JobId, route: ClaudeRoute) {
-        self.write().asked.insert(job, route);
+    /// Runs the text of `job` on `routes` from its next run on, whatever
+    /// comes first.
+    pub(crate) fn ask_for(&self, job: JobId, routes: JobRoutes) {
+        self.write().asked.insert(job, routes);
     }
 
-    /// The route the user asked for `job`, if they did.
-    pub(crate) fn asked_for(&self, job: JobId) -> Option<ClaudeRoute> {
-        self.read().asked.get(&job).copied()
+    /// Runs `provider`'s text of `job` on its first route again; what was
+    /// asked for another provider's stays.
+    pub(crate) fn forget_route(&self, job: JobId, provider: TextProvider) {
+        let left = self.asked_for(job).without(provider);
+        self.ask_for(job, left);
+    }
+
+    /// The routes the user asked for `job`.
+    pub(crate) fn asked_for(&self, job: JobId) -> JobRoutes {
+        self.read().asked.get(&job).copied().unwrap_or_default()
     }
 
     /// Forgets what was asked for `job`: it is over.
@@ -385,20 +417,22 @@ impl ClaudeRouteHandle {
         self.write().asked.remove(&job);
     }
 
-    /// Keeps the route this thread's job settled on, when it did, as its
-    /// run ends: the jobs panel says which route wrote a job that was
-    /// asked onto the other one or switched.
+    /// Keeps the routes this thread's job settled on, when it did, as its
+    /// run ends: the jobs panel says which route did the text of a job that
+    /// was asked onto the other one or switched.
     pub(crate) fn note_ran_on(&self, job: JobId) {
-        match settled() {
-            Some(route) => self.write().ran_on.insert(job, (route, job_plan())),
-            None => self.write().ran_on.remove(&job),
-        };
+        let routes = JOB.with(|job| job.borrow().as_ref().map(|job| job.settled));
+        self.write().ran_on.insert(job, routes.unwrap_or_default());
     }
 
-    /// The route `job` ended on in this session, when it is not simply
-    /// the first, with the plan of the provider that wrote it.
-    pub(crate) fn ran_on(&self, job: JobId) -> Option<(ClaudeRoute, Provider)> {
-        self.read().ran_on.get(&job).copied()
+    /// The routes `job` ended on in this session that are not simply the
+    /// first, each with the plan of its provider.
+    pub(crate) fn ran_on(&self, job: JobId) -> Vec<(ClaudeRoute, Provider)> {
+        let routes = self.read().ran_on.get(&job).copied().unwrap_or_default();
+        TextProvider::ALL
+            .into_iter()
+            .filter_map(|provider| Some((routes.of(provider)?, plan_of(provider))))
+            .collect()
     }
 
     /// Hands over the price estimate and budget check a switch to the
@@ -443,7 +477,7 @@ impl ClaudeRouteHandle {
     /// is checked before its first run, which fails the job with the
     /// card's reason when the check does not pass.
     pub(crate) fn plan_counts_as_key(&self) -> bool {
-        if self.choice.text() != bardo_domain::TextProvider::Claude {
+        if self.choice.text() != TextProvider::Claude {
             return false;
         }
         let now = self.read();
@@ -641,7 +675,7 @@ impl RoutedText {
     /// key. Nothing goes anywhere else, whatever happens to it.
     fn write_elsewhere(
         &self,
-        provider: bardo_domain::TextProvider,
+        provider: TextProvider,
         key: &ApiKey,
         request: &TextRequest,
         stop: &Stop,
@@ -656,13 +690,13 @@ impl RoutedText {
         }
         // OpenAI's text by its route (#572), in a build that offers the
         // ChatGPT plan; without it, on the key as below.
-        if provider == bardo_domain::TextProvider::OpenAi
+        if provider == TextProvider::OpenAi
             && let Some(plan) = self.route.chatgpt.get()
         {
             return self.write_openai(plan, request, stop);
         }
         // Google's text by its route (#578): the Gemini key or the plan.
-        if provider == bardo_domain::TextProvider::Google {
+        if provider == TextProvider::Google {
             return self.write_google(request, stop);
         }
         let real = crate::text_choice::key_as_saved(&*self.keys, self.owner, paid_by)
@@ -767,7 +801,7 @@ impl RoutedText {
     /// that direction is for, and only for a job not settled on a route
     /// yet. An API rate limit never switches: it passes by itself.
     fn switch_from(&self, route: ClaudeRoute, failure: &ProviderFailure) -> Option<ClaudeRoute> {
-        if settled().is_some() || !failure.refused_unbilled() {
+        if settled(TextProvider::Claude).is_some() || !failure.refused_unbilled() {
             return None;
         }
         let switches = self.route.switches();
@@ -820,13 +854,19 @@ impl TextGenerator for RoutedText {
         if let Some(gone) = crate::text_choice::writing_now()
             .filter(|model| crate::text_choice::offered(model).is_none())
         {
-            return Err(not_sent(format!(
-                "the text model {} is no longer offered; nothing was sent: choose another for the video or its channel, then run it again",
-                gone.model()
-            )));
+            let gone = gone.model();
+            return Err(not_sent(if crate::text_choice::checking_now() {
+                format!(
+                    "the model of the AI checks, {gone}, is no longer offered; nothing was sent: choose another under AI checks for the video, its channel or in Settings, then run it again"
+                )
+            } else {
+                format!(
+                    "the text model {gone} is no longer offered; nothing was sent: choose another for the video or its channel, then run it again"
+                )
+            }));
         }
         let chosen = self.route.choice.text();
-        if chosen != bardo_domain::TextProvider::Claude {
+        if chosen != TextProvider::Claude {
             return self.write_elsewhere(chosen, key, request, stop);
         }
         // A stand-in for another provider's key read before the choice
@@ -866,7 +906,7 @@ impl TextGenerator for RoutedText {
                     // Settled before the request goes: whatever happens
                     // to it, this job never switches again, and Costs
                     // records it where it went.
-                    settle(other);
+                    settle(TextProvider::Claude, other);
                     failure = match self.write_on(other, key, request, stop) {
                         Ok(written) => {
                             note_stopped_by(None);
@@ -1251,7 +1291,7 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1279,7 +1319,7 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         text.generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
         assert!(api.requests().is_empty());
@@ -1302,7 +1342,7 @@ mod tests {
             .unwrap()
             .push(Some(plan_limit()));
         {
-            let _job = for_job(None, true);
+            let _job = for_job(JobRoutes::default(), true);
             let written = text
                 .generate_until(&key(), &request(), &Stop::never())
                 .unwrap();
@@ -1318,7 +1358,7 @@ mod tests {
             assert_eq!(api.requests().len(), 2);
         }
         // The next job starts on the first route again.
-        let _next = for_job(None, true);
+        let _next = for_job(JobRoutes::default(), true);
         assert_eq!(text.route.now(), ClaudeRoute::Plan);
         let written = text
             .generate_until(&key(), &request(), &Stop::never())
@@ -1337,7 +1377,7 @@ mod tests {
             )
             .limited(LimitReason::UsageCreditsRequired),
         ));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap();
@@ -1356,7 +1396,7 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1404,7 +1444,7 @@ mod tests {
         let (text, api, claude) = switching(ClaudeRoute::ApiKey, TO_PLAN, Ok(()));
         api.failures.lock().unwrap().push(Some(credits_used_up()));
         {
-            let _job = for_job(None, true);
+            let _job = for_job(JobRoutes::default(), true);
             let written = text
                 .generate_until(&key(), &request(), &Stop::never())
                 .unwrap();
@@ -1416,7 +1456,7 @@ mod tests {
             assert_eq!(api.requests().len(), 1, "the rest of the job is the plan's");
             assert_eq!(writes(&claude), 2);
         }
-        let _next = for_job(None, true);
+        let _next = for_job(JobRoutes::default(), true);
         let written = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap();
@@ -1427,7 +1467,7 @@ mod tests {
     fn an_api_rate_limit_never_switches() {
         let (text, api, claude) = switching(ClaudeRoute::ApiKey, BOTH, Ok(()));
         api.failures.lock().unwrap().push(Some(rate_limited()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1447,7 +1487,7 @@ mod tests {
         text.route.set_program(Some(program));
         text.route.set_switches(TO_PLAN);
         api.failures.lock().unwrap().push(Some(credits_used_up()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1470,7 +1510,7 @@ mod tests {
             ProviderFailure::new(ProviderFailureKind::AnswerLost, "Claude plan: it died")
                 .limited(LimitReason::PlanLimit { resets_at: None }),
         ));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         text.generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
         assert!(api.requests().is_empty());
@@ -1516,7 +1556,7 @@ mod tests {
             .unwrap()
             .push(Some(plan_limit()));
         api.failures.lock().unwrap().push(Some(credits_used_up()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1536,7 +1576,10 @@ mod tests {
         // "Use the API key for this job" after a plan limit.
         let (text, _api, claude) = switching(ClaudeRoute::Plan, NEITHER, Ok(()));
         {
-            let _job = for_job(Some(ClaudeRoute::ApiKey), true);
+            let _job = for_job(
+                JobRoutes::default().with(TextProvider::Claude, ClaudeRoute::ApiKey),
+                true,
+            );
             let written = text
                 .generate_until(&key(), &request(), &Stop::never())
                 .unwrap();
@@ -1552,7 +1595,10 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit()));
-        let _job = for_job(Some(ClaudeRoute::Plan), true);
+        let _job = for_job(
+            JobRoutes::default().with(TextProvider::Claude, ClaudeRoute::Plan),
+            true,
+        );
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1573,7 +1619,7 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = text
             .generate_until(&key(), &request(), &Stop::never())
             .unwrap_err();
@@ -1676,7 +1722,7 @@ mod tests {
         // A text request of the job ran out of API credits first, with the
         // same words the research's failure will carry.
         let (text, api_text, _) = switching(ClaudeRoute::ApiKey, NEITHER, Ok(()));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         api_text
             .failures
             .lock()
@@ -1731,7 +1777,7 @@ mod tests {
         Arc<FakeTextGenerator>,
         [Arc<FakeTextGenerator>; 2],
     ) {
-        use bardo_domain::TextProvider;
+        use TextProvider;
         let (mut text, api, _) = routed(ClaudeRoute::ApiKey);
         let writers = bardo_ai::openai::MAIN_MODELS
             .map(|model| Arc::new(FakeTextGenerator::answering_as(Provider::OpenAi, model)));
@@ -1754,7 +1800,7 @@ mod tests {
     }
 
     fn openai_stand_in() -> ApiKey {
-        crate::text_choice::stand_in(bardo_domain::TextProvider::OpenAi).unwrap()
+        crate::text_choice::stand_in(TextProvider::OpenAi).unwrap()
     }
 
     #[test]
@@ -1774,7 +1820,7 @@ mod tests {
         assert!(api.requests().is_empty(), "nothing goes to Claude");
         // The main model the user picked writes from the next request on.
         text.route.choice.set(crate::text_choice::AiChoice {
-            text: bardo_domain::TextProvider::OpenAi,
+            text: TextProvider::OpenAi,
             text_model: "gpt-6.3-astra".into(),
             ..Default::default()
         });
@@ -1886,10 +1932,7 @@ mod tests {
             .unwrap();
         assert_eq!(openai.requests().len(), 1);
         assert_eq!(claude.requests().len(), 1);
-        assert_eq!(
-            research.route.choice.text(),
-            bardo_domain::TextProvider::Claude
-        );
+        assert_eq!(research.route.choice.text(), TextProvider::Claude);
         // A text stand-in is never a research key.
         let failure = research
             .research_until(&openai_stand_in(), &request, &Stop::never())

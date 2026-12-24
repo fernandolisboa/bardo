@@ -366,6 +366,7 @@ pub enum Text {
     ChannelPictureModelDefault,
     ChannelPictureModelNotOffered,
     ChannelTextModelNotOffered,
+    ChannelCheckerNotOffered,
     ChannelTextModel,
     ChannelTextModelHint,
     VideoModelsTitle,
@@ -394,6 +395,18 @@ pub enum Text {
     ModelsPerVideoHint,
     ModelsPerVideoOn,
     ModelsPerVideoOff,
+    CheckerLabel,
+    CheckerHint,
+    CheckerAbout,
+    CheckerWriter,
+    CheckerPerCheck,
+    CheckerVideoGone,
+    VideoChecksWith,
+    VideoChecksAsWriter,
+    /// A start refused: the checker's key is not saved (#787).
+    CheckerMissingKey(bardo_domain::TextProvider),
+    /// A start refused: nobody offers the checker's model any more.
+    CheckerGone(bardo_domain::TextProvider),
     ChannelAccountsTitle,
     ChannelAccountsHint,
     ChannelAccountsSaveFirst,
@@ -1190,6 +1203,10 @@ pub enum Text {
     RunHaltNoPrice,
     /// Placeholder: `{provider}`.
     RunHaltNoKey,
+    /// Placeholder: `{provider}`.
+    RunHaltCheckerNoKey,
+    /// Placeholder: `{provider}`.
+    RunHaltCheckerGone,
     /// Placeholder: `{n}`.
     RunHaltFlags,
     RunHaltFailedStep,
@@ -1203,6 +1220,8 @@ pub enum Text {
     RunAdviceBudget,
     RunAdviceNoPrice,
     RunAdviceNoKey,
+    RunAdviceCheckerNoKey,
+    RunAdviceCheckerGone,
     RunAdviceFlags,
     RunAdviceFailed,
     RunAdviceFailedKnown,
@@ -5943,6 +5962,7 @@ pub enum Text {
     ReviewNotYet,
     ReviewLookTooLong,
     ReviewFit,
+    ReviewedAt,
     ReviewIllustrates,
     ReviewLook,
     ReviewLookEdit,
@@ -6705,6 +6725,7 @@ impl Text {
             Text::ReviewNotYet => "review.error.not_yet",
             Text::ReviewLookTooLong => "review.error.look_too_long",
             Text::ReviewFit => "review.fit",
+            Text::ReviewedAt => "review.at",
             Text::ReviewIllustrates => "review.illustrates",
             Text::ReviewLook => "review.look",
             Text::ReviewLookEdit => "review.look_edit",
@@ -7494,6 +7515,8 @@ impl Text {
             Text::RunHaltBudget => "run_ahead.halt.budget",
             Text::RunHaltNoPrice => "run_ahead.halt.no_price",
             Text::RunHaltNoKey => "run_ahead.halt.no_key",
+            Text::RunHaltCheckerNoKey => "run_ahead.halt.checker_no_key",
+            Text::RunHaltCheckerGone => "run_ahead.halt.checker_gone",
             Text::RunHaltFlags => "run_ahead.halt.flags",
             Text::RunHaltFailedStep => "run_ahead.halt.failed_step",
             Text::RunHaltStopped => "run_ahead.halt.stopped",
@@ -7505,6 +7528,8 @@ impl Text {
             Text::RunAdviceBudget => "run_ahead.advice.budget",
             Text::RunAdviceNoPrice => "run_ahead.advice.no_price",
             Text::RunAdviceNoKey => "run_ahead.advice.no_key",
+            Text::RunAdviceCheckerNoKey => "run_ahead.advice.checker_no_key",
+            Text::RunAdviceCheckerGone => "run_ahead.advice.checker_gone",
             Text::RunAdviceFlags => "run_ahead.advice.flags",
             Text::RunAdviceFailed => "run_ahead.advice.failed",
             Text::RunAdviceFailedKnown => "run_ahead.advice.failed_known",
@@ -8452,6 +8477,7 @@ impl Text {
             Text::ChannelPictureModelDefault => "channel.picture_model_default",
             Text::ChannelPictureModelNotOffered => "channel.error.picture_model_not_offered",
             Text::ChannelTextModelNotOffered => "channel.error.text_model_not_offered",
+            Text::ChannelCheckerNotOffered => "channel.error.checker_not_offered",
             Text::ChannelTextModel => "channel.text_model",
             Text::ChannelTextModelHint => "channel.text_model_hint",
             Text::VideoModelsTitle => "video_models.title",
@@ -8480,6 +8506,20 @@ impl Text {
             Text::ModelsPerVideoHint => "ai_providers.per_video_hint",
             Text::ModelsPerVideoOn => "ai_providers.per_video_on",
             Text::ModelsPerVideoOff => "ai_providers.per_video_off",
+            Text::CheckerLabel => "checker.label",
+            Text::CheckerHint => "checker.hint",
+            Text::CheckerAbout => "checker.about",
+            Text::CheckerWriter => "checker.writer",
+            Text::CheckerPerCheck => "checker.per_check",
+            Text::CheckerVideoGone => "checker.video_gone",
+            Text::VideoChecksWith => "checker.video_fact",
+            Text::VideoChecksAsWriter => "checker.video_fact_writer",
+            Text::CheckerMissingKey(provider) => {
+                return format!("checker.missing_key.{}", provider.code()).into();
+            }
+            Text::CheckerGone(provider) => {
+                return format!("checker.gone.{}", provider.code()).into();
+            }
             Text::ChannelAccountsTitle => "network_accounts.title",
             Text::ChannelAccountsHint => "network_accounts.hint",
             Text::ChannelAccountsSaveFirst => "network_accounts.save_first",
@@ -13698,6 +13738,8 @@ mod tests {
             Text::RunHaltBudget,
             Text::RunHaltNoPrice,
             Text::RunHaltNoKey,
+            Text::RunHaltCheckerNoKey,
+            Text::RunHaltCheckerGone,
             Text::RunHaltFlags,
             Text::RunHaltFailedStep,
             Text::RunHaltStopped,
@@ -13709,6 +13751,8 @@ mod tests {
             Text::RunAdviceBudget,
             Text::RunAdviceNoPrice,
             Text::RunAdviceNoKey,
+            Text::RunAdviceCheckerNoKey,
+            Text::RunAdviceCheckerGone,
             Text::RunAdviceFlags,
             Text::RunAdviceFailed,
             Text::RunAdviceFailedKnown,
@@ -14381,6 +14425,7 @@ mod tests {
             Text::ChannelPictureModelHint,
             Text::ChannelPictureModelDefault,
             Text::ChannelPictureModelNotOffered,
+            Text::ChannelCheckerNotOffered,
             Text::ChannelTextModelNotOffered,
             Text::ChannelTextModel,
             Text::ChannelTextModelHint,
@@ -14410,6 +14455,14 @@ mod tests {
             Text::ModelsPerVideoHint,
             Text::ModelsPerVideoOn,
             Text::ModelsPerVideoOff,
+            Text::CheckerLabel,
+            Text::CheckerHint,
+            Text::CheckerAbout,
+            Text::CheckerWriter,
+            Text::CheckerPerCheck,
+            Text::CheckerVideoGone,
+            Text::VideoChecksWith,
+            Text::VideoChecksAsWriter,
             Text::ChannelAccountsTitle,
             Text::ChannelAccountsHint,
             Text::ChannelAccountsSaveFirst,
@@ -16457,6 +16510,8 @@ mod tests {
         ]);
         texts.extend(bardo_domain::ClaudeRoute::ALL.map(Text::ClaudeRouteOption));
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::TextProviderOption));
+        texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerMissingKey));
+        texts.extend(bardo_domain::TextProvider::ALL.map(Text::CheckerGone));
         texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
         texts.extend(
             bardo_domain::TranscriptionProvider::ALL.map(Text::TranscriptionProviderOption),
@@ -18750,6 +18805,7 @@ mod tests {
             Text::ReviewNotYet,
             Text::ReviewLookTooLong,
             Text::ReviewFit,
+            Text::ReviewedAt,
             Text::ReviewIllustrates,
             Text::ReviewLook,
             Text::ReviewLookEdit,

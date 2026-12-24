@@ -102,6 +102,9 @@ pub enum ExportError {
     /// Generation calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The model picked for the AI checks cannot do them (#787).
+    #[error(transparent)]
+    Checker(#[from] crate::CheckerError),
     /// The project's metadata is being generated.
     #[error("metadata is already being generated for this project")]
     Busy,
@@ -136,6 +139,15 @@ pub enum ExportError {
     Repository(#[from] RepositoryError),
 }
 
+impl From<crate::checker::CheckHeld> for ExportError {
+    fn from(held: crate::checker::CheckHeld) -> Self {
+        match held {
+            crate::checker::CheckHeld::WriterKey => ExportError::MissingKey(Provider::Claude),
+            crate::checker::CheckHeld::Checker(error) => ExportError::Checker(error),
+        }
+    }
+}
+
 impl ExportError {
     /// What the Publishing stage says.
     pub fn message(&self) -> Text {
@@ -143,6 +155,7 @@ impl ExportError {
             ExportError::ProjectNotFound => Text::ProjectNotFound,
             ExportError::NoAccounts => Text::ExportNoAccounts,
             ExportError::MissingKey(_) => Text::MetadataMissingKey,
+            ExportError::Checker(error) => error.message(),
             ExportError::Busy => Text::MetadataBusy,
             ExportError::OverBudget(_) => Text::BudgetReachedTitle,
             ExportError::NoMetadata => Text::MetadataMissing,
@@ -708,11 +721,11 @@ impl MetadataHandler {
         let Some(check) = check else {
             return Ok(());
         };
-        let key = self.key()?;
         let run = CheckRun {
+            owner: self.owner,
             text: &*self.text,
             costs: &self.costs,
-            key: &key,
+            secrets: &*self.secrets,
         };
         check_posts(
             &*self.ads,
@@ -1500,11 +1513,9 @@ impl Bardo {
         }
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
-        if let Err(estimate) = self.check_video_budget(
-            project.id,
-            &Self::metadata_calls(&rendered, brief.as_ref()),
-            consent,
-        )? {
+        let calls = Self::metadata_calls(&rendered, brief.as_ref());
+        self.checks_ready(payer, &calls)?;
+        if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ExportError::OverBudget(estimate));
         }
         let payload = MetadataPayload {
