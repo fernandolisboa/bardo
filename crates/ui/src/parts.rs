@@ -731,7 +731,8 @@ pub struct Tile {
     /// Small state marks: image and clip icons.
     pub marks: Vec<AnyElement>,
     /// A run ahead made something of it that nobody looked at yet (#507):
-    /// an eye at its number, whose tooltip says this.
+    /// an eye at its number, or on a row's last line, whose tooltip says
+    /// this.
     pub unseen: Option<SharedString>,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,

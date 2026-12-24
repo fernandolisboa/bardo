@@ -360,6 +360,8 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
             timing: None,
             credits: Default::default(),
             graphics: None,
+            job: None,
+            warnings: Vec::new(),
             rendered_at: SystemTime::now(),
         })
         .unwrap();

@@ -876,6 +876,31 @@ impl ThemeRepository for Database {
             .map(|(id, at)| Ok((VideoProjectId::from(uuid(&id)?), from_unix_millis(at))))
             .collect()
     }
+
+    fn cut_opened(
+        &self,
+        id: VideoProjectId,
+        at: std::time::SystemTime,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET cut_opened_at = ?2 WHERE id = ?1",
+                params![id.to_string(), to_unix_millis(at)],
+            )
+            .map(drop)
+            .map_err(boxed)
+    }
+
+    fn was_cut_opened(&self, id: VideoProjectId) -> Result<bool, RepositoryError> {
+        self.conn()
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM video_project
+                                WHERE id = ?1 AND cut_opened_at IS NOT NULL)",
+                [id.to_string()],
+                |row| row.get(0),
+            )
+            .map_err(boxed)
+    }
 }
 
 /// A cap as stored.
@@ -1180,6 +1205,12 @@ mod tests {
             db.opened_projects(opened.owner).unwrap(),
             vec![(opened.id, time(1_800_002_000))]
         );
+
+        // Its cut is another thing to open.
+        assert!(!db.was_cut_opened(opened.id).unwrap());
+        db.cut_opened(opened.id, time(1_800_003_000)).unwrap();
+        assert!(db.was_cut_opened(opened.id).unwrap());
+        assert!(!db.was_cut_opened(never.id).unwrap());
     }
 
     #[test]

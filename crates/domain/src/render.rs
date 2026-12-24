@@ -12,9 +12,11 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
-    AspectRatio, MaxDuration, Network, NetworkAccountId, PresetOverrides, ProfileId, RenderPreset,
-    RenderedCut, RepositoryError, VideoCodec, VideoProjectId,
+    AspectRatio, JobId, MaxDuration, Network, NetworkAccountId, PresetOverrides, ProfileId,
+    RenderPreset, RenderedCut, RepositoryError, VideoCodec, VideoProjectId,
 };
 
 uuid_id!(
@@ -119,6 +121,78 @@ impl Gate {
     pub fn blocks(&self) -> bool {
         self.level() == GateLevel::Blocking
     }
+}
+
+impl Gate {
+    /// Whether it is about the cut itself, the same for every file.
+    pub fn of_the_cut(&self) -> bool {
+        matches!(
+            self,
+            Gate::CaptionsOff | Gate::MissingMedia(_) | Gate::Silent | Gate::ValuesFlagged(_)
+        )
+    }
+}
+
+/// A gate that warns, as stored.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "gate", rename_all = "snake_case")]
+enum StoredWarning {
+    LongForUnverified,
+    Reframed { cut: String, output: String },
+    CaptionsOff,
+    MissingMedia { clips: usize },
+    Silent,
+    LoudnessFar { gain: f64 },
+    PeaksLimited,
+    ValuesFlagged { values: usize },
+}
+
+/// The warnings among `gates`, as stored: one that blocks keeps its file
+/// from being rendered at all.
+pub fn warnings_json(gates: &[Gate]) -> String {
+    let stored: Vec<StoredWarning> = gates
+        .iter()
+        .filter_map(|gate| {
+            Some(match *gate {
+                Gate::TooLong { .. } | Gate::NoEncoder(_) => return None,
+                Gate::LongForUnverified => StoredWarning::LongForUnverified,
+                Gate::Reframed { cut, output } => StoredWarning::Reframed {
+                    cut: cut.code().to_owned(),
+                    output: output.code().to_owned(),
+                },
+                Gate::CaptionsOff => StoredWarning::CaptionsOff,
+                Gate::MissingMedia(clips) => StoredWarning::MissingMedia { clips },
+                Gate::Silent => StoredWarning::Silent,
+                Gate::LoudnessFar { gain } => StoredWarning::LoudnessFar { gain },
+                Gate::PeaksLimited => StoredWarning::PeaksLimited,
+                Gate::ValuesFlagged(values) => StoredWarning::ValuesFlagged { values },
+            })
+        })
+        .collect();
+    serde_json::to_string(&stored).expect("warnings become JSON")
+}
+
+/// What [`warnings_json`] stored; one that does not read is left aside.
+pub fn warnings_from_json(json: &str) -> Vec<Gate> {
+    let stored: Vec<serde_json::Value> = serde_json::from_str(json).unwrap_or_default();
+    stored
+        .into_iter()
+        .filter_map(|warning| {
+            Some(match serde_json::from_value(warning).ok()? {
+                StoredWarning::LongForUnverified => Gate::LongForUnverified,
+                StoredWarning::Reframed { cut, output } => Gate::Reframed {
+                    cut: cut.parse().ok()?,
+                    output: output.parse().ok()?,
+                },
+                StoredWarning::CaptionsOff => Gate::CaptionsOff,
+                StoredWarning::MissingMedia { clips } => Gate::MissingMedia(clips),
+                StoredWarning::Silent => Gate::Silent,
+                StoredWarning::LoudnessFar { gain } => Gate::LoudnessFar { gain },
+                StoredWarning::PeaksLimited => Gate::PeaksLimited,
+                StoredWarning::ValuesFlagged { values } => Gate::ValuesFlagged(values),
+            })
+        })
+        .collect()
 }
 
 /// What the gates read about the cut, whatever the output.
@@ -232,6 +306,11 @@ pub struct Render {
     /// The graphics its composed scenes were made in (#504): what the video
     /// keeps once this file is out. `None` with no composed scene.
     pub graphics: Option<crate::Graphics>,
+    /// The job that rendered it; `None` for one rendered before it was
+    /// recorded.
+    pub job: Option<JobId>,
+    /// What the gates of its review warned of when it was rendered.
+    pub warnings: Vec<Gate>,
     pub rendered_at: SystemTime,
 }
 
@@ -573,5 +652,30 @@ mod tests {
             true_peak: -90.0,
         };
         assert!(silent.is_silent() && !silent.is_on_target(-14.0));
+    }
+
+    #[test]
+    fn warnings_read_back_and_what_blocks_is_none() {
+        let warnings = [
+            Gate::LongForUnverified,
+            Gate::Reframed {
+                cut: AspectRatio::Landscape,
+                output: AspectRatio::Vertical,
+            },
+            Gate::CaptionsOff,
+            Gate::MissingMedia(2),
+            Gate::Silent,
+            Gate::LoudnessFar { gain: 6.5 },
+            Gate::PeaksLimited,
+            Gate::ValuesFlagged(3),
+        ];
+        let mut gates = warnings.to_vec();
+        gates.push(Gate::NoEncoder(VideoCodec::H264));
+        assert_eq!(warnings_from_json(&warnings_json(&gates)), warnings);
+        assert!(warnings_from_json("").is_empty());
+        assert_eq!(
+            warnings_from_json(r#"[{"gate":"tomorrow"},{"gate":"silent"}]"#),
+            [Gate::Silent]
+        );
     }
 }

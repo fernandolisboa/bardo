@@ -1,9 +1,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    Bitrate, Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides,
-    ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits, RenderedCut,
-    RepositoryError, Resolution, VideoProjectId,
+    Bitrate, JobId, Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId,
+    PresetOverrides, ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
+    RenderedCut, RepositoryError, Resolution, VideoProjectId, warnings_from_json, warnings_json,
 };
 use rusqlite::{OptionalExtension as _, params};
 use uuid::Uuid;
@@ -44,6 +44,8 @@ struct RenderRow {
     card: Option<String>,
     card_length_ns: i64,
     graphics: Option<String>,
+    job: Option<String>,
+    warnings: String,
     rendered_at: i64,
 }
 
@@ -104,6 +106,8 @@ impl RenderRow {
                 .graphics
                 .as_deref()
                 .and_then(bardo_domain::Graphics::from_json),
+            job: self.job.as_deref().map(uuid).transpose()?.map(JobId::from),
+            warnings: warnings_from_json(&self.warnings),
             rendered_at: from_unix_millis(self.rendered_at),
         })
     }
@@ -118,7 +122,8 @@ impl RenderRepository for Database {
                         render.aspect, resolution, codec, bitrate_kbps, max_duration_secs,
                         loudness_tenths, file, encoder, duration_ns, size_bytes,
                         integrated_cents, true_peak_cents, render.cut, rendered_cut.timing,
-                        rendered_at, credited_files, card, card_length_ns, graphics
+                        rendered_at, credited_files, card, card_length_ns, graphics,
+                        job_id, warnings
                  FROM render LEFT JOIN rendered_cut ON rendered_cut.render_id = render.id
                  WHERE render.project_id = ?1",
             )
@@ -150,6 +155,8 @@ impl RenderRepository for Database {
                     card: row.get(21)?,
                     card_length_ns: row.get(22)?,
                     graphics: row.get(23)?,
+                    job: row.get(24)?,
+                    warnings: row.get(25)?,
                 })
             })
             .map_err(boxed)?
@@ -178,9 +185,10 @@ impl RenderRepository for Database {
                                  resolution, codec, bitrate_kbps, max_duration_secs,
                                  loudness_tenths, file, encoder, duration_ns, size_bytes,
                                  integrated_cents, true_peak_cents, cut, rendered_at,
-                                 credited_files, card, card_length_ns, graphics)
+                                 credited_files, card, card_length_ns, graphics,
+                                 job_id, warnings)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)
              ON CONFLICT (project_id, account_id) DO UPDATE SET
                  id = excluded.id, network = excluded.network, aspect = excluded.aspect,
                  resolution = excluded.resolution, codec = excluded.codec,
@@ -193,7 +201,8 @@ impl RenderRepository for Database {
                  true_peak_cents = excluded.true_peak_cents, cut = excluded.cut,
                  rendered_at = excluded.rendered_at,
                  credited_files = excluded.credited_files, card = excluded.card,
-                 card_length_ns = excluded.card_length_ns, graphics = excluded.graphics",
+                 card_length_ns = excluded.card_length_ns, graphics = excluded.graphics,
+                 job_id = excluded.job_id, warnings = excluded.warnings",
             params![
                 render.id.to_string(),
                 render.project.to_string(),
@@ -232,6 +241,8 @@ impl RenderRepository for Database {
                     .graphics
                     .as_ref()
                     .map(bardo_domain::Graphics::to_json),
+                render.job.map(|job| job.to_string()),
+                warnings_json(&render.warnings),
             ],
         )
         .map_err(boxed)?;
@@ -522,6 +533,8 @@ mod tests {
             timing: Some("0011223344556677".into()),
             credits: RenderedCredits::default(),
             graphics: Some(bardo_domain::STARTING_GRAPHICS[2].graphics),
+            job: Some(bardo_domain::JobId::new()),
+            warnings: vec![bardo_domain::Gate::Silent],
             rendered_at: time(at),
         }
     }

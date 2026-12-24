@@ -15,8 +15,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId, ProfileId,
-    ProjectId, RepositoryError, ResearchDepth, ScenePlanId, Stage, StepKind, VideoProjectId,
+    BlockedNetwork, ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId,
+    NetworkAccountId, ProfileId, ProjectId, RenderId, RepositoryError, ResearchDepth, ScenePlanId,
+    Stage, StepKind, VideoProjectId,
 };
 
 uuid_id!(
@@ -29,13 +30,15 @@ uuid_id!(
 /// asks again.
 pub const RISK_STATEMENT: u32 = 2;
 
-/// The stages a run ahead may be asked to go through, in order.
-pub const LAST_STAGES: [Stage; 5] = [
+/// The stages a run ahead may be asked to go through, in order. The cut is
+/// built from the scenes by itself, so Edit is not one to stop at.
+pub const LAST_STAGES: [Stage; 6] = [
     Stage::Dossier,
     Stage::Script,
     Stage::Narration,
     Stage::Scenes,
     Stage::Clips,
+    Stage::Render,
 ];
 
 /// Whether `stage` comes after `other` in a video.
@@ -81,7 +84,7 @@ pub struct RunAheadChoices {
 impl Default for RunAheadChoices {
     fn default() -> Self {
         Self {
-            last: Stage::Clips,
+            last: Stage::Render,
             research: false,
             depth: ResearchDepth::default(),
             bible: false,
@@ -191,10 +194,12 @@ pub enum RunStepKind {
     AnimateClips,
     /// Make the finals of the drafts it accepted.
     MakeFinals,
+    /// Render the cut's files, or go on with a render that stopped.
+    Render,
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 11] = [
+    pub const ALL: [RunStepKind; 12] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -206,6 +211,7 @@ impl RunStepKind {
         RunStepKind::AcceptClips,
         RunStepKind::AnimateClips,
         RunStepKind::MakeFinals,
+        RunStepKind::Render,
     ];
 
     pub fn code(self) -> &'static str {
@@ -221,6 +227,7 @@ impl RunStepKind {
             RunStepKind::AcceptClips => "accept_clips",
             RunStepKind::AnimateClips => "animate_clips",
             RunStepKind::MakeFinals => "make_finals",
+            RunStepKind::Render => "render",
         }
     }
 
@@ -242,6 +249,7 @@ impl RunStepKind {
             RunStepKind::AcceptClips | RunStepKind::AnimateClips | RunStepKind::MakeFinals => {
                 Stage::Clips
             }
+            RunStepKind::Render => Stage::Render,
         }
     }
 }
@@ -252,6 +260,29 @@ impl RunStepKind {
 pub struct SceneToMake {
     pub plan: ScenePlanId,
     pub index: usize,
+}
+
+/// A file of the video to render: whose it is, and the cut it shows. The
+/// same file of a cut changed since is another thing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileToRender {
+    pub account: NetworkAccountId,
+    /// The fingerprint a render of it records ([`crate::Render::cut`]).
+    pub cut: String,
+}
+
+/// What a run ahead reads of the video's render, once that is its step.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RenderFacts {
+    /// What keeps every file from being rendered.
+    pub held: Option<RenderHold>,
+    /// The files to render that no gate is known to block.
+    pub files: Vec<FileToRender>,
+    /// How many others a gate blocks.
+    pub blocked: usize,
+    /// The files of a render of its own that stopped halfway and still fits
+    /// the cut: it goes on from the ones it finished.
+    pub stopped: Vec<FileToRender>,
 }
 
 /// A step with the things it is for.
@@ -270,6 +301,9 @@ pub enum RunStep {
     AnimateClips(Vec<SceneToMake>),
     /// By the generation of each draft.
     MakeFinals(Vec<GenerationId>),
+    Render(Vec<FileToRender>),
+    /// Goes on with the render of these that stopped, from where it was.
+    ResumeRender(Vec<FileToRender>),
 }
 
 impl RunStep {
@@ -286,6 +320,7 @@ impl RunStep {
             RunStep::AcceptClips(_) => RunStepKind::AcceptClips,
             RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
             RunStep::MakeFinals(_) => RunStepKind::MakeFinals,
+            RunStep::Render(_) | RunStep::ResumeRender(_) => RunStepKind::Render,
         }
     }
 
@@ -301,6 +336,10 @@ impl RunStep {
             RunStep::AcceptClips(clips) | RunStep::MakeFinals(clips) => {
                 clips.iter().map(ToString::to_string).collect()
             }
+            RunStep::Render(files) | RunStep::ResumeRender(files) => files
+                .iter()
+                .map(|file| format!("{}:{}", file.account, file.cut))
+                .collect(),
             RunStep::Research
             | RunStep::StoryBible
             | RunStep::WriteScript
@@ -399,6 +438,7 @@ pub struct RunFacts {
     pub drafts: Vec<GenerationId>,
     /// Those whose final can no longer be made.
     pub lost_drafts: Vec<GenerationId>,
+    pub render: RenderFacts,
     /// The steps it took, the first one first, and how each ended.
     pub taken: Vec<(RunAheadStep, StepOutcome)>,
 }
@@ -420,6 +460,7 @@ impl RunFacts {
             others_clips: 0,
             drafts: Vec::new(),
             lost_drafts: Vec::new(),
+            render: RenderFacts::default(),
             taken: Vec::new(),
         }
     }
@@ -433,6 +474,23 @@ pub enum RunMove {
     Halt(RunHalt),
     /// It went through its last stage.
     Reached,
+}
+
+/// What keeps a video from being rendered at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "hold", rename_all = "snake_case")]
+pub enum RenderHold {
+    /// The cut shows this many clips whose file is missing: they would
+    /// render black.
+    MissingMedia { clips: usize },
+    /// A quality gate blocks every file.
+    EveryFile,
+    /// The product in some scenes waits for the user's check (ADR-0042).
+    ProductUnchecked,
+    /// The end card waits to be composed with its design.
+    EndCard,
+    /// Composed scenes wait for their clip.
+    ToCompose,
 }
 
 /// Why a run ahead halted.
@@ -467,6 +525,8 @@ pub enum HaltReason {
     WorldPictures,
     /// Drafts it accepted can no longer be finished by their model.
     DraftsLost { drafts: usize },
+    /// The render cannot start as the video is.
+    RenderHeld { by: RenderHold },
     /// The step's own stage refused to start it.
     NotStarted,
     /// There is nothing left to run ahead.
@@ -536,7 +596,7 @@ impl RunState {
 }
 
 /// One run ahead of a video.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RunAhead {
     pub id: RunAheadId,
     pub project: VideoProjectId,
@@ -548,6 +608,9 @@ pub struct RunAhead {
     pub choices: RunAheadChoices,
     pub accepted: AcceptedRisks,
     pub state: RunState,
+    /// The networks a quality gate left without a file since it last went
+    /// on.
+    pub left_out: Vec<BlockedNetwork>,
     pub started_at: SystemTime,
     pub continued_at: Option<SystemTime>,
     pub ended_at: Option<SystemTime>,
@@ -693,6 +756,34 @@ impl RunAheadChoices {
             StepKind::AnimateClips(_) if !facts.to_animate.is_empty() => {
                 RunStep::AnimateClips(facts.to_animate.clone())
             }
+            StepKind::Render | StepKind::RenderAgain | StepKind::ResumeRender => {
+                let render = &facts.render;
+                if let Some(by) = render.held {
+                    return RunMove::Halt(RunHalt::at(
+                        HaltReason::RenderHeld { by },
+                        RunStepKind::Render,
+                    ));
+                }
+                if !render.stopped.is_empty() {
+                    RunStep::ResumeRender(render.stopped.clone())
+                } else if !render.files.is_empty() {
+                    RunStep::Render(render.files.clone())
+                } else if facts.taken.iter().any(|(step, outcome)| {
+                    step.kind == RunStepKind::Render && *outcome == StepOutcome::Done
+                }) {
+                    // What still asks for a render is what a gate left out.
+                    return RunMove::Reached;
+                } else if render.blocked > 0 {
+                    return RunMove::Halt(RunHalt::at(
+                        HaltReason::RenderHeld {
+                            by: RenderHold::EveryFile,
+                        },
+                        RunStepKind::Render,
+                    ));
+                } else {
+                    return yours;
+                }
+            }
             // A step that would replace work, or that is the user's by
             // another decision, and every step no slice gave a row yet.
             StepKind::CutHighlight
@@ -708,9 +799,6 @@ impl RunAheadChoices {
             | StepKind::DrawImages(_)
             | StepKind::AnimateClips(_)
             | StepKind::BuildCut
-            | StepKind::Render
-            | StepKind::RenderAgain
-            | StepKind::ResumeRender
             | StepKind::Export
             | StepKind::ExportAgain
             | StepKind::ExportRest
@@ -751,10 +839,12 @@ pub enum UnseenKind {
     Picture,
     /// A scene's clip.
     Clip,
+    /// A rendered file.
+    Render,
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 7] = [
+    pub const ALL: [UnseenKind; 8] = [
         UnseenKind::DossierEntry,
         UnseenKind::Script,
         UnseenKind::Narration,
@@ -762,6 +852,7 @@ impl UnseenKind {
         UnseenKind::Portrait,
         UnseenKind::Picture,
         UnseenKind::Clip,
+        UnseenKind::Render,
     ];
 
     pub fn code(self) -> &'static str {
@@ -773,6 +864,7 @@ impl UnseenKind {
             UnseenKind::Portrait => "portrait",
             UnseenKind::Picture => "picture",
             UnseenKind::Clip => "clip",
+            UnseenKind::Render => "render",
         }
     }
 
@@ -788,6 +880,7 @@ impl UnseenKind {
             UnseenKind::Narration => Stage::Narration,
             UnseenKind::Plan | UnseenKind::Portrait | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
+            UnseenKind::Render => Stage::Render,
         }
     }
 }
@@ -814,6 +907,13 @@ impl UnseenThing {
     pub fn narration(id: NarrationId) -> Self {
         Self {
             kind: UnseenKind::Narration,
+            id: id.as_uuid(),
+        }
+    }
+
+    pub fn render(id: RenderId) -> Self {
+        Self {
+            kind: UnseenKind::Render,
             id: id.as_uuid(),
         }
     }
@@ -875,7 +975,8 @@ pub trait RunAheadRepository: Send + Sync {
     /// with nothing saved. The earlier ones of the video are closed.
     fn start_run(&self, run: &RunAhead) -> Result<bool, RepositoryError>;
 
-    /// Saves the state, times and closing of a run ahead that is there.
+    /// Saves the state, times, closing and left-out networks of a run ahead
+    /// that is there.
     fn save_run(&self, run: &RunAhead) -> Result<(), RepositoryError>;
 
     fn run(&self, id: RunAheadId) -> Result<Option<RunAhead>, RepositoryError>;

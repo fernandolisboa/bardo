@@ -1695,10 +1695,16 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 line.child(text)
             }
         }))
-        .children(
-            tile.time
-                .map(|time| div().text_caption().text_color(t.text2).child(time)),
-        );
+        .children((tile.time.is_some() || tile.unseen.is_some()).then(|| {
+            h_flex()
+                .gap_1()
+                .items_center()
+                .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
+                .children(
+                    tile.time
+                        .map(|time| div().text_caption().text_color(t.text2).child(time)),
+                )
+        }));
     kit::row(tile.id, chosen, cx)
         // The chosen row shows the keyboard's focus while the list holds
         // it: a ring of its own, outside the selection's edge.
