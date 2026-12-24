@@ -2437,3 +2437,76 @@ fn a_packages_scratch_records_are_never_flushed_statement_by_statement() {
         .unwrap();
     assert_eq!(mode, "memory");
 }
+
+/// Gives the seeded video a scene whose custom record is `custom`.
+fn custom_scene(source: &Source, custom: &str) {
+    let plan = Uuid::new_v4().to_string();
+    let generation = Uuid::new_v4().to_string();
+    let video = source.seeded.video.to_string();
+    let owner = source.owner.to_string();
+    let template = Uuid::new_v4().to_string();
+    sql(
+        &source.db,
+        "INSERT INTO template_version (id, profile_id, kind, number, instructions, prompt,
+                                       created_at)
+         VALUES (?1, ?2, 'scene_plan', 9, 'plan', '{{script}}', 0)",
+        &[&template, &owner],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO generation (id, profile_id, project_id, provider, model,
+                                 template_version_id, instructions, prompt, output,
+                                 input_tokens, output_tokens, generated_at)
+         VALUES (?1, ?2, ?3, 'claude', 'm', ?4, '', '', '', 1, 1, 0)",
+        &[&generation, &owner, &video, &template],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO scene_plan (id, project_id, profile_id, narration_id, generation_id,
+                                 updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, 0)",
+        &[
+            &plan,
+            &video,
+            &owner,
+            &Uuid::new_v4().to_string(),
+            &generation,
+        ],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt,
+                            custom)
+         VALUES (?1, 0, 0, 4000, 'The door locks.', '', '', ?2)",
+        &[&plan, &custom],
+    );
+}
+
+#[test]
+fn a_custom_scene_travels_with_its_entries_and_without_a_writing_under_way() {
+    let source = source();
+    let video = source.seeded.video.to_string();
+    // The video's own id stands for any id the record holds.
+    custom_scene(
+        &source,
+        &format!(
+            r#"{{"format":1,"subject":"A door","first":true,"writing":{{"paid":1}},"seen":"{video}"}}"#
+        ),
+    );
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let new: String = db
+        .conn()
+        .query_row("SELECT id FROM video_project", [], |row| row.get(0))
+        .unwrap();
+    let kept: String = db
+        .conn()
+        .query_row("SELECT custom FROM scene", [], |row| row.get(0))
+        .unwrap();
+    assert_ne!(new, video);
+    assert_eq!(
+        kept,
+        format!(r#"{{"format":1,"subject":"A door","seen":"{new}"}}"#)
+    );
+}

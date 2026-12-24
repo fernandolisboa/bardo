@@ -525,6 +525,13 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
+        // Custom scenes wait for their page or their clip (#741).
+        if review.custom_holds.all() > 0 {
+            notices.push(
+                kit::notice(Tone::Danger, tr(bardo, Text::RenderCustomScenes), cx)
+                    .into_any_element(),
+            );
+        }
         for gate in &review.gates {
             notices.push(gate_line(bardo, gate, cx));
             if let (Gate::StillStretches { .. }, Some(pacing)) = (gate, &review.pacing) {

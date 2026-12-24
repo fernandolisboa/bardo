@@ -25,6 +25,7 @@ use crate::testing::FakeTextGenerator;
 use crate::text_choice::{AiChoice, OtherProviders, TextWriter, main_models, stand_in};
 use crate::{ModelFrom, RunOrder, ScriptError, VideoModelsError};
 
+mod custom_scenes;
 mod guides;
 mod pictures;
 

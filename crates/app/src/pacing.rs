@@ -11,9 +11,9 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use bardo_domain::{
-    Gate, Narration, RepositoryError, ScenePlan, StillLimit, StillLimits, StillStretch,
-    StyleSection, Timeline, UserProfile, VideoFormat, VideoMeasures, VideoProject, VideoProjectId,
-    entrances, style_still_limit,
+    ElementMotion, Entrance, Gate, Narration, RepositoryError, ScenePlan, StillLimit, StillLimits,
+    StillStretch, StyleSection, Timeline, UserProfile, VideoFormat, VideoMeasures, VideoProject,
+    VideoProjectId, entrances, style_still_limit,
 };
 
 use crate::composed_scenes::scene_words;
@@ -110,6 +110,17 @@ impl Bardo {
         let (limit, basis) = self.still_limit_of(project)?;
         let stretches = timeline.still_stretches(limit, |index| {
             let scene = plan?.scenes().get(index)?;
+            // A written page moves on the words its slots wait for (#741).
+            if scene.is_custom_scene() {
+                let slots = &scene.custom_scene()?.in_use()?.slots;
+                let times = slots.times(&scene_words(narration, scene))?;
+                let motion = ElementMotion::Entrance;
+                return Some(
+                    (times.into_values())
+                        .map(|time| Entrance::At { time, motion })
+                        .collect(),
+                );
+            }
             let composition = scene
                 .is_composed_scene()
                 .then(|| scene.composition()?.composition())

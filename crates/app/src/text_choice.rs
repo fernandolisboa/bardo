@@ -223,6 +223,9 @@ pub struct AiChoice {
     pub settings_text: Option<(TextProvider, String)>,
     /// Who does the AI checks where no video or channel says (#787).
     pub checker: Checker,
+    /// Who writes the pages of custom scenes (#741); `None` is the video's
+    /// text model.
+    pub scene_writing: Option<TextModelRef>,
 }
 
 impl AiChoice {
@@ -239,6 +242,7 @@ impl AiChoice {
             channel_only: !profile.models_per_video,
             settings_text: None,
             checker: profile.checker.clone(),
+            scene_writing: profile.scene_writing.clone(),
         }
     }
 
@@ -285,6 +289,27 @@ impl AiChoiceHandle {
             || self.0.read().unwrap_or_else(|e| e.into_inner()).text,
             |model| model.provider(),
         )
+    }
+
+    /// Has *Scene writing*'s model stand as who writes until the guard is
+    /// dropped (#741), and so as who checks where the writer does. Does
+    /// nothing while it is *Same as text*, or while a checker of its own
+    /// stands.
+    pub(crate) fn writing_scenes(&self) -> Writing {
+        let now = WORKING.with(|working| working.borrow().clone());
+        let chosen = self
+            .0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .scene_writing
+            .clone();
+        stand(match chosen {
+            Some(model) if !now.checks => Working {
+                writes: Some(model),
+                ..now
+            },
+            _ => now,
+        })
     }
 
     /// Has the checker of the video this thread works for stand as who
@@ -580,6 +605,24 @@ impl crate::Bardo {
         })
     }
 
+    /// Has `model` write and correct the pages of custom scenes from the
+    /// next call on (#741), or each video's text model with `None`. The
+    /// pages there are stay.
+    pub fn set_scene_writing(&mut self, model: Option<TextModelRef>) -> Result<(), AiChoiceError> {
+        if model == self.profile.scene_writing {
+            return Ok(());
+        }
+        if let Some(model) = &model
+            && !self.scene_writer_ready(model)?
+        {
+            return Err(AiChoiceError::NeedsKey(model.provider().provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            scene_writing: model,
+            ..self.profile.clone()
+        })
+    }
+
     /// Researches with `provider` from the next research on, and keeps it.
     /// The text provider is left as it is.
     pub fn set_research_provider(
@@ -799,6 +842,7 @@ mod tests {
             channel_only: false,
             settings_text: None,
             checker: Checker::SameAsWriter,
+            scene_writing: None,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),

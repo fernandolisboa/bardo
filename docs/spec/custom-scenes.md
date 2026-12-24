@@ -140,7 +140,7 @@ The writer is one state machine in `domain`, with no knowledge of what makes the
 - **A checker that cannot answer** (no key, no credit left, its budget reached, or a model no longer offered) leaves the scene *Stopped* too, with its reason and with the page already paid for kept. Nobody else judges the frames in its place, the writer included, unless the user changes *AI checks* and presses *Go on*. What can be known before the first call is said then, and nothing is sent.
 - *Go on* shows what is left of the estimate and goes through the cap and the budgets again. **The limit counts answered calls: four when the writer checks, six when a checker of its own does** (the page, three frame checks and two corrections). A lost one is recorded in Costs at its usual size (ADR-0030) and is not among them, so a user who goes on after a loss may pay above the highest figure, and *Go on* says so.
 - A browser that fails costs nothing: the filmer tries again by itself (*The filmer*), and if it cannot, the writing is *Stopped* with the reason.
-- One writing per scene at a time (`Work`, as the scene chat's); the scenes of a job one after the other. It is refused while the plan is stale (#262) or the scene is being drawn or animated.
+- One writing per scene at a time (`Work`, as the scene chat's); the scenes of a job one after the other. It is refused while the plan is stale (#262), or while another job draws, animates, writes or films scenes of the video.
 
 ### What it costs
 
@@ -283,7 +283,7 @@ A writing under way travels with a backup only, and comes back *Stopped*. Deleti
 
 ## In a run ahead
 
-*Write custom scenes* is a new kind of next step (`docs/spec/run-ahead.md`), between planning and drawing. A run ahead takes it through the stage's own call, with its estimate, cap and budget checks. Whichever of #507 and #741 lands second adds its row to the run ahead's table; until then the run halts there as *Yours to do*, as for any step it does not know.
+*Write custom scenes* is a new kind of next step (`docs/spec/run-ahead.md`), between planning and drawing. A run ahead takes it through the stage's own call, with its estimate, cap and budget checks. The run ahead's table has its row, and one for filming.
 
 - A scene it wrote is **unseen**, with its findings and its flags beside it in the unseen list, until the user looks, edits or replaces it. This is what matters most here: the judge of the page was a model, and by default its own writer.
 - A scene that did not come out right goes back to drawn, by the rule above, and the next step draws it. Its attempt is listed.
@@ -336,6 +336,29 @@ The provider of *Scene writing* receives what the text provider does for other w
 - **Text model**: recorded fixtures for each answer (page, *cannot*, right, wrong with and without a corrected page, malformed) and each provider.
 - **Checks that come with a slice** (`docs/spec/ai-qa.md`): `e2e/qa/slices/custom-scenes.toml`, lines `Q740`, `Q741`, `Q742`.
 - **Real key** (#741): the spike's twenty briefs on each provider's model, the corrections each needed, and what each cost: about US$ 6 a provider, so it is a row of its own, off unless it is approved by name. The capture run itself makes one writing with a correction on each provider, about US$ 1 in all. The spike's own count, by Claude: 6 with none, 11 with one, 2 with two, 1 never. Judged by a reviewer that did not write them, since the spike's judge did.
+
+## As built (#741)
+
+What the slice settled, or does otherwise than the sections above:
+
+- **`is_undrawn` still says only that no picture model touches a scene.** There is no second question beside it: the estimates of pictures and clips leave undrawn scenes out as before, and what writing the custom ones costs is counted on its own.
+- **`<` in a page stays.** Narration, subject, note and entries go with every `<` escaped. A page cannot, or it would not be one: only a `<page` or `</page` inside it is, so that nothing in it closes the block it stands in.
+- **The entries go only to who answers a page**: with the page, a correction, and the check of a writer that corrects. A check for the verdict alone, and one by a checker of its own, get none.
+- **What a writing asks for.** The scene keeps its record from before the first call, so a job that could not start for want of a key, a price or a budget leaves the scene as it was, and not *Stopped*.
+- **A change keeps the frame its page was laid out for**, whatever the video's is now. *Write from scratch* takes the video's.
+- **The typefaces a page may name** are those of its video's pair and the two of the contract; the filmer has the faces of all four pairs, and draws the few signs a face lacks with one of its own that has them.
+- **The next step** comes in this order: the custom scenes to write, the stopped ones included; the images to review; the images missing; the words that changed; the clips to film. Pages are written first because one that does not come out right leaves a scene to draw.
+- **The Scenes stage counts a custom scene among the scenes that have their picture.** What it waits for has notes of its own (*2 custom to write*, *1 with new words*, *1 to film*). A version waiting for review holds nothing.
+- **The pacing check** (#475) takes the time of each word a page waits for as an entrance half a second long, as an element of a composed scene is. What moves on a page without a word is not known to it, so it may list a page that moves on its own.
+- **What a writing made has an id of its own**, on its page or its attempt, with the job and the time: what a run ahead leaves unseen is known by it, and a version in another language carries it with the page. Anything the user does with the scene marks it seen.
+- **The spend cap in a run ahead's form** is read against the most the writing may cost, and the total it shows is the usual figure.
+- **Retry from Jobs** goes on with a writing that stopped, but not one whose answer was lost: only *Go on*, which says that it may be charged twice. It leaves out the scenes that are another kind by now, or got a page meanwhile.
+- **What a scene keeps as a custom scene is saved apart from the rest of it**, so that a job that saves its clip never writes over an answer that was paid for, nor the other way round.
+- **A restored backup** fails the writing jobs that were under way in it: what they had still to pay may have been paid after it was made. The scenes read *Stopped* or *To write*.
+- **A version in another language always asks about its words**, even when they fall on the same places or the page waits for none: its texts are in the source's language.
+- **Left to #742**, with the screens: *Written for this scene, never animated* on the Clips stage, which says of a custom scene what it says of a composed one until then.
+- **The files** of a custom scene are `filmed-<id>.mp4` and `attempt-<id>.jpg`, in the video's folder.
+- Nothing ran with a real key. The cost table stands as estimated until the comparison of the twenty briefs is approved and run (`Q741.09`).
 
 ## Not in this feature
 

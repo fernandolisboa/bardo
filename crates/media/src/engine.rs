@@ -213,6 +213,15 @@ pub trait MediaEngine: Send + Sync {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError>;
 
+    /// Starts a filmed clip at `destination` (#741) from whole JPEG
+    /// pictures of one size, encoded and tagged as a composed clip; the
+    /// file is there once the sink finishes.
+    fn filmed_writer(
+        &self,
+        destination: &Path,
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError>;
+
     /// Starts a motion guide's silent MP4 at `destination` (#622) from RGB
     /// frames of `size` at `fps`, encoded by `encoder`; the file is there
     /// once the sink finishes.
@@ -567,6 +576,14 @@ impl MediaEngine for BundledFfmpeg {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
         self.ffmpeg()?.composed_writer(destination, size, encoder)
+    }
+
+    fn filmed_writer(
+        &self,
+        destination: &Path,
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.ffmpeg()?.filmed_writer(destination, encoder)
     }
 
     fn guide_writer(

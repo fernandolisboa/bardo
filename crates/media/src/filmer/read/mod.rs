@@ -8,8 +8,9 @@
 //! property or function that is not known refuses the page and is named.
 
 mod css;
-mod names;
+pub mod names;
 mod refusal;
+mod shown;
 
 use std::collections::BTreeSet;
 
@@ -18,6 +19,7 @@ use html5ever::{LocalName, ParseOpts, ns, parse_document};
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
 pub use refusal::Refusal;
+pub use shown::without_comments;
 
 pub(super) use refusal::quoted;
 
@@ -63,6 +65,11 @@ impl Page {
     /// The words it waits for: the `N` of each `--wN` it reads.
     pub fn slots(&self) -> &BTreeSet<u32> {
         &self.slots
+    }
+
+    /// Every text it shows, the numbers a list gives its lines included.
+    pub fn texts(&self) -> Vec<String> {
+        shown::texts(&self.text())
     }
 
     /// The page with `style` first in its head, ahead of the page's own.

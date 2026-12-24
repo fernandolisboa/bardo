@@ -425,6 +425,19 @@ impl Bardo {
             .collect()
     }
 
+    /// Whether `model` can write scenes now. All of a provider's main
+    /// models read pictures, as that work needs; its quick ones are not
+    /// offered.
+    pub(crate) fn scene_writer_ready(
+        &self,
+        model: &TextModelRef,
+    ) -> Result<bool, crate::AiChoiceError> {
+        self.models_priced(CostPurpose::CustomScenes)
+            .find(|(offered, ..)| offered == model)
+            .map(|(_, ready, ..)| ready)
+            .ok_or(crate::AiChoiceError::UnknownModel)
+    }
+
     /// Every main text model, whether it can be used now for the open
     /// project, what one call for `purpose` with it is estimated at, and
     /// whether a plan makes it.

@@ -560,6 +560,12 @@ pub fn place_scenes(
                     .with_composition(Some(moved), clip)
                     .with_composed_marks(marks);
             }
+            // So do the words a custom scene's page waits for (#741): the
+            // user is asked before it films.
+            if let Some(custom) = scene.custom().cloned() {
+                let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
+                scene = scene.with_custom(Some(custom.map(|custom| custom.moved(said, &words))));
+            }
             scene
         })
         .collect();

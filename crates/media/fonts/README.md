@@ -9,8 +9,8 @@ holds every pair to it.
 | Files | From | Used by |
 | --- | --- | --- |
 | `Anton-Regular.ttf`, `Poppins-Bold.ttf` | The google/fonts repository | *Poster*, captions, cards, custom scenes |
-| `Inter-ExtraBold.ttf`, `Inter-SemiBold.ttf` | Google Fonts, Inter v21 (4.001), the static files its CSS serves for weights 800 and 600 | *Clean* |
-| `AbrilFatface-Regular.ttf` | `ofl/abrilfatface` in the google/fonts repository, unchanged (its name is reserved) | *Editorial*, titles and numbers |
-| `Literata-SemiBold.ttf` | Google Fonts, Literata v40 (3.103), the static file its CSS serves for weight 600 | *Editorial*, labels and lines |
+| `Inter-ExtraBold.ttf`, `Inter-SemiBold.ttf` | Google Fonts, Inter v21 (4.001), the static files its CSS serves for weights 800 and 600 | *Clean*, custom scenes |
+| `AbrilFatface-Regular.ttf` | `ofl/abrilfatface` in the google/fonts repository, unchanged (its name is reserved) | *Editorial*, titles and numbers, custom scenes |
+| `Literata-SemiBold.ttf` | Google Fonts, Literata v40 (3.103), the static file its CSS serves for weight 600 | *Editorial*, labels and lines, custom scenes |
 | `JetBrainsMono-Bold.ttf`, `JetBrainsMono-Regular.ttf` | The JetBrains Mono project | *Technical*, custom scenes, the interface |
 | `Barlow-Regular.ttf`, `Barlow-SemiBold.ttf` | `ofl/barlow` in the google/fonts repository | Custom scenes, the interface |

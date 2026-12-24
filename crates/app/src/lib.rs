@@ -32,6 +32,7 @@ mod control_videos;
 mod cost_lines;
 mod costs;
 mod custom_banks;
+mod custom_scenes;
 mod cut_suggestions;
 mod decision_engines;
 mod declared_imports;
@@ -259,6 +260,10 @@ pub use costs::{
 };
 pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
+pub use custom_scenes::{
+    BrowserTested, CustomHold, CustomHolds, CustomOrder, CustomSceneError, CustomSceneView,
+    CustomScenesView, FilmRoom, PageFilmer, WritingEstimate,
 };
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
@@ -985,6 +990,8 @@ pub struct Providers {
     pub vision: Arc<dyn VisionModels>,
     /// Cuts a product out of its photo on the computer (#300).
     pub cutter: Arc<dyn bardo_domain::ProductCutter>,
+    /// Films custom scenes with the browser the computer has (#741).
+    pub filming: FilmRoom,
     /// Says who made the video at a pasted link (#705): the networks'
     /// oEmbed answers.
     pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
@@ -1102,6 +1109,7 @@ impl Providers {
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
             cutter: Arc::new(bardo_vision::OnnxCutter::new()),
+            filming: FilmRoom::live(),
             credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
@@ -1180,6 +1188,10 @@ pub struct Bardo {
     /// Cuts products out of their photos (#300), and where its model is
     /// kept.
     cutter: Arc<dyn bardo_domain::ProductCutter>,
+    /// What custom scenes are read from and filmed with (#741).
+    custom: crate::custom_scenes::CustomStage,
+    /// The jobs looked at for what they left to film.
+    filming_watch: crate::custom_scenes::FilmingWatch,
     models: Arc<dyn InstallerStore>,
     /// Whether an analysis or a cut has a local model loaded.
     local_models: product_cutouts::LocalModels,
@@ -2128,6 +2140,17 @@ impl Bardo {
             Self::package_handlers(profile.id, &folder_book, Arc::clone(&projects));
         let guide_renderers = crate::motion_guides::GuideRenderers::built_in();
         let program = std::env::current_exe().unwrap_or_default();
+        let custom = crate::custom_scenes::CustomStage {
+            owner: profile.id,
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+            dossiers: Arc::clone(&dossiers),
+            plans: Arc::clone(&scene_plans),
+            narrations: Arc::clone(&narrations),
+            files: Arc::clone(&files),
+            media: Arc::clone(&providers.media),
+            room: providers.filming.clone(),
+        };
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2224,6 +2247,15 @@ impl Bardo {
                             renderers: guide_renderers.clone(),
                         },
                     },
+                    scene_writings: crate::custom_scenes::WritingHandler {
+                        stage: custom.clone(),
+                        text: Arc::clone(&providers.text),
+                        secrets: Arc::clone(&secrets),
+                        costs: cost_book.clone(),
+                    },
+                    filmings: crate::custom_scenes::FilmingHandler {
+                        stage: custom.clone(),
+                    },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
                         themes: Arc::clone(&themes),
@@ -2250,7 +2282,10 @@ impl Bardo {
             Some(Arc::clone(&folder_book.watch) as _),
         )?;
         folder_book.watch.on_change(Box::new(jobs.waker()));
+        let filming_watch = crate::custom_scenes::FilmingWatch::opened_on(&jobs.jobs());
         Ok(Self {
+            custom,
+            filming_watch,
             profiles,
             channels,
             projects,
@@ -5540,6 +5575,7 @@ pub(crate) mod testing {
             dubber: Arc::new(crate::highlight_voices::testing::FakeDubber::default()),
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
+            filming: crate::custom_scenes::testing::room(&Arc::default()),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],
