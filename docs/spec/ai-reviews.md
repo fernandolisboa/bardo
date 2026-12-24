@@ -86,7 +86,7 @@ There is no *out of date* here, as with the dossier: a note on words that are go
 
 Asked for, it reads the scenes not read as they are now and, once all were, all of them again.
 
-**Before the drawing.** *Edit prompt* on a note opens the scene's prompt field; nothing is rewritten. The estimate of *Generate images* is what it was: the check's price is its own, or the plan's when it follows it. Once every scene is drawn a plan never read is no longer offered, since the notes would come after what they save.
+**Before the drawing.** *Edit prompt* on a note opens the scene's prompt field, in view and with the cursor in it; nothing is rewritten. The scenes to draw whose prompt has a serious finding open are named under the estimate of the drawing, as before animating, and nothing is held back. The estimate of *Generate images* is what it was: the check's price is its own, or the plan's when it follows it. Once every scene is drawn a plan never read is no longer offered, since the notes would come after what they save.
 
 **One picture for long.** The pacing check (#475) will find long stretches by a local rule. Where both see the same one, only the local one shows; until it is built, the review's *long still* stands alone.
 

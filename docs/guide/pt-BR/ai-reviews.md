@@ -45,9 +45,9 @@ Ela lê palavras, não imagens: o que sai de um prompt bom ainda pode vir errado
 
 **As notas ficam com a cena**, logo acima do prompt de imagem; a linha e o cartão dela dizem quantas são e quantas são graves. Uma nota que compara duas cenas fica em uma delas e tem **Ver a cena N** para a outra. **Editar prompt** abre o prompt para você mudar: nada é reescrito por você.
 
-**Editar uma cena apaga as notas dela**, e as notas que comparavam outra cena com ela. Mudar a descrição de alguém ou de um lugar apaga as das cenas em que aparecem. As outras cenas mantêm as suas, e **Pedir revisão dos prompts que faltam** lê só os que você mudou. **Pedir outra revisão de todos**, quando todos já foram lidos, envia todos. Um plano novo começa sem notas.
+**Editar uma cena apaga as notas dela**, e as notas que comparavam outra cena com ela. Mudar a descrição de alguém ou de um lugar apaga as das cenas em que aparecem. As outras cenas mantêm as suas, e **Revisar o que falta** lê só os que você mudou. **Pedir outra revisão de todos**, quando todos já foram lidos, envia todos. Um plano novo começa sem notas.
 
-Um plano longo vai de 40 em 40 cenas, e cada resposta é guardada antes de pedir a próxima: uma revisão que para no meio continua com o que falta. O preço de **Gerar imagens** não muda; a revisão tem o dela. Quando toda cena já tem imagem, um plano que nunca foi revisado não recebe mais a oferta.
+Um plano longo vai de 40 em 40 cenas, e cada resposta é guardada antes de pedir a próxima: uma revisão que para no meio continua com o que falta. O preço de **Gerar imagens** não muda; a revisão tem o dela. As cenas a desenhar cujo prompt tem uma nota grave aberta aparecem embaixo dele, e você pode desenhar mesmo assim. Quando toda cena já tem imagem, um plano que nunca foi revisado não recebe mais a oferta.
 
 <a id="pictures"></a>
 ## A revisão das imagens

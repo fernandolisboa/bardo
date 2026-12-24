@@ -514,7 +514,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q793.03"
-text = "*Edit prompt* on a note opens that scene's image prompt with the cursor in it. Saved with a change, the scene's notes go, those of the others stay, and *Check the prompts left* counts and sends one scene. Saved with no change, the notes stay."
+text = "*Edit prompt* on a note opens that scene's image prompt with the cursor in it. Saved with a change, the scene's notes go, those of the others stay, and *Check the rest* counts and sends one scene. Saved with no change, the notes stay."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535

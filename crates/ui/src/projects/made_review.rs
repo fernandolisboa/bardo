@@ -5,7 +5,9 @@
 //! the clip they are on. On screen each is a check,
 //! as every AI check is (docs/CONTEXT.md).
 
+use std::cell::Cell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip};
 use bardo_app::{
@@ -79,6 +81,8 @@ pub(super) struct MadePanel {
     pub(super) over: ScrollHandle,
     /// Where the question or the refusal shows in it.
     answer: ScrollAnchor,
+    /// Whether the prompt a note opened is still to be brought into view.
+    pub(super) reveal: Rc<Cell<bool>>,
 }
 
 impl Default for MadePanel {
@@ -91,6 +95,7 @@ impl Default for MadePanel {
             unfolded: HashSet::new(),
             answer: ScrollAnchor::for_handle(over.clone()),
             over,
+            reveal: Rc::default(),
         }
     }
 }
@@ -189,8 +194,15 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) {
         let target = match of {
+            // The notes stand over the prompt: its field opens under them,
+            // maybe out of sight.
             Made::Plan => {
-                return self.edit_scene(index, ScenePromptField::Image, window, cx);
+                self.edit_scene(index, ScenePromptField::Image, window, cx);
+                self.made_review.reveal.set(true);
+                self.scene_editor
+                    .clone()
+                    .update(cx, |input, cx| input.focus(window, cx));
+                return;
             }
             Made::Pictures => ChatTarget::Image,
             Made::Clips => ChatTarget::Clip,
@@ -302,14 +314,37 @@ impl ProjectsScreen {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(div().font_semibold().child(tr(
-                bardo,
-                of.pick(
-                    Text::PlanReviewTitle,
-                    Text::PictureReviewTitle,
-                    Text::ClipReviewTitle,
-                ),
-            )))
+            // The mark is about the title, and never wraps away from it.
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().font_semibold().child(tr(
+                        bardo,
+                        of.pick(
+                            Text::PlanReviewTitle,
+                            Text::PictureReviewTitle,
+                            Text::ClipReviewTitle,
+                        ),
+                    )))
+                    .child(guide::info(
+                        bardo,
+                        SharedString::from(format!("{}-check-info", of.id())),
+                        tr(
+                            bardo,
+                            of.pick(
+                                Text::PlanReviewInfo,
+                                Text::PictureReviewInfo,
+                                Text::ClipReviewInfo,
+                            ),
+                        ),
+                        match of {
+                            Made::Plan => guide::refs::AI_REVIEWS_SCENE_PLAN,
+                            Made::Pictures => guide::refs::AI_REVIEWS_PICTURES,
+                            Made::Clips => guide::refs::AI_REVIEWS_CLIPS,
+                        },
+                    )),
+            )
             .children(totals(bardo, reviews, cx))
             .children((unread > 0).then(|| {
                 div()
@@ -325,23 +360,6 @@ impl ProjectsScreen {
                     )))
             }))
             .children(bridges)
-            .child(guide::info(
-                bardo,
-                SharedString::from(format!("{}-check-info", of.id())),
-                tr(
-                    bardo,
-                    of.pick(
-                        Text::PlanReviewInfo,
-                        Text::PictureReviewInfo,
-                        Text::ClipReviewInfo,
-                    ),
-                ),
-                match of {
-                    Made::Plan => guide::refs::AI_REVIEWS_SCENE_PLAN,
-                    Made::Pictures => guide::refs::AI_REVIEWS_PICTURES,
-                    Made::Clips => guide::refs::AI_REVIEWS_CLIPS,
-                },
-            ))
             .children(at_work.then(|| {
                 running(
                     bardo,
@@ -690,24 +708,55 @@ impl ProjectsScreen {
         Some(self.bardo.read(cx).picture_checker_name(checker))
     }
 
+    /// Said beside what drawing costs: the scenes to draw whose prompt has a
+    /// serious note open. It holds nothing back.
+    pub(super) fn serious_before_drawing(&self, cx: &App) -> Option<SharedString> {
+        let view = self.scenes.as_ref()?;
+        let missing = view.plan.as_ref()?.missing_images();
+        self.serious_named(
+            &view.plan_reviews,
+            &missing,
+            (
+                Text::PlanReviewBeforeDrawingOne,
+                Text::PlanReviewBeforeDrawing,
+            ),
+            cx,
+        )
+    }
+
     /// Said beside what animating costs: the scenes to animate whose
     /// picture has a serious note open. It holds nothing back.
     pub(super) fn serious_before_clips(&self, cx: &App) -> Option<SharedString> {
         let view = self.scenes.as_ref()?;
-        let scenes: Vec<String> = view
-            .reviews
+        self.serious_named(
+            &view.reviews,
+            &view.clips.missing,
+            (
+                Text::PictureReviewBeforeClipsOne,
+                Text::PictureReviewBeforeClips,
+            ),
+            cx,
+        )
+    }
+
+    /// The scenes among `asked` with a serious note open in `reviews`, by
+    /// number, in the words for one or for several; `None` with none.
+    fn serious_named(
+        &self,
+        reviews: &MadeReviews,
+        asked: &[usize],
+        (one, many): (Text, Text),
+        cx: &App,
+    ) -> Option<SharedString> {
+        let scenes: Vec<String> = reviews
             .serious()
             .into_iter()
-            .filter(|index| view.clips.missing.contains(index))
+            .filter(|index| asked.contains(index))
             .map(|index| (index + 1).to_string())
             .collect();
         (!scenes.is_empty()).then(|| {
             SharedString::from(self.bardo.read(cx).text_with(
-                if scenes.len() == 1 {
-                    Text::PictureReviewBeforeClipsOne
-                } else {
-                    Text::PictureReviewBeforeClips
-                },
+                if scenes.len() == 1 { one } else { many },
                 &[
                     ("n", &scenes.len().to_string()),
                     ("scenes", &scenes.join(", ")),

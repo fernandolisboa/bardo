@@ -45,9 +45,9 @@ It reads words, not pictures: what comes out of a good prompt can still be wrong
 
 **The notes stand with their scene**, right over its image prompt; the row and the card say how many and how many are serious. A note that compares two scenes stands on one of them and has **See scene N** for the other. **Edit prompt** opens the prompt for you to change: nothing is rewritten for you.
 
-**Editing a scene clears its notes**, and the notes that compared another scene with it. Changing the description of someone or of a place clears those of the scenes that show them. The other scenes keep theirs, and **Check the prompts left** reads only the ones you changed. **Check them all again**, once all were read, sends all of them. A new plan starts with no notes.
+**Editing a scene clears its notes**, and the notes that compared another scene with it. Changing the description of someone or of a place clears those of the scenes that show them. The other scenes keep theirs, and **Check the rest** reads only the ones you changed. **Check them all again**, once all were read, sends all of them. A new plan starts with no notes.
 
-A long plan goes 40 scenes at a time, and each answer is kept before the next is asked for: a check that stops midway goes on with what is left. The price of **Generate images** stays what it was; the check has its own. Once every scene has a picture, a plan that was never checked is no longer offered for it.
+A long plan goes 40 scenes at a time, and each answer is kept before the next is asked for: a check that stops midway goes on with what is left. The price of **Generate images** stays what it was; the check has its own. The scenes to draw whose prompt has a serious note open are named under it, and you can draw them anyway. Once every scene has a picture, a plan that was never checked is no longer offered for it.
 
 <a id="pictures"></a>
 ## The picture check

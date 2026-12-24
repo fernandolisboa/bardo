@@ -5984,7 +5984,7 @@ title = "Scene plan check"
 info = "The model of your AI checks reads the image prompts before anything is drawn, each beside what its scene says: a prompt that shows something else, two scenes in a row that would look the same, a character or a place described two ways, a prompt that asks for text or for something image models do badly, and one picture kept for too long. It rewrites no prompt and holds nothing back. Editing a scene clears its notes. Composed scenes and found media are left out."
 unread = "Prompts not checked yet: {n}"
 check = "Check the plan"
-check_new = "Check the prompts left"
+check_new = "Check the rest"
 check_again = "Check them all again"
 running = "Reading the scene plan…"
 stopped = "The scene plan check stopped. The notes it already made are kept, and checking again goes on with the scenes left:"
@@ -5997,6 +5997,8 @@ edit_hint = "Opens the image prompt for you to change. Saving it clears this sce
 other_scene = "See scene {n}"
 unseen = "{n} notes from the scene plan check are open."
 unseen_one = "1 note from the scene plan check is open."
+before_drawing = "{n} prompts have a serious note open: scenes {scenes}. You can draw them anyway."
+before_drawing_one = "1 prompt has a serious note open: scene {scenes}. You can draw it anyway."
 
 [clips.check]
 title = "Clip check"

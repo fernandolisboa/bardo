@@ -1231,7 +1231,7 @@ impl RunAheadPanel {
                             .into_iter()
                             .flatten(),
                     )
-                    .children(rows)
+                    // Over the rows, which may be forty.
                     .children(
                         open_notes(bardo, stage, &self.unseen)
                             .into_iter()
@@ -1250,6 +1250,7 @@ impl RunAheadPanel {
                             part.child(kit::notice(Tone::Info, said, cx).text_caption())
                         },
                     )
+                    .children(rows)
                     .into_any_element(),
             );
         }

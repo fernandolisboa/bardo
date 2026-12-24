@@ -5983,7 +5983,7 @@ title = "Revisão do plano de cenas"
 info = "O modelo da revisão por IA lê os prompts de imagem antes de qualquer desenho, cada um ao lado do que a cena diz: prompt que mostra outra coisa, duas cenas seguidas que ficariam iguais, personagem ou lugar descrito de dois jeitos, prompt que pede texto ou algo que os modelos de imagem fazem mal, e uma mesma imagem por tempo demais. Ela não reescreve nenhum prompt e não trava nada. Editar uma cena apaga as notas dela. Cenas compostas e mídia encontrada ficam de fora."
 unread = "Prompts ainda sem revisão: {n}"
 check = "Pedir revisão da IA"
-check_new = "Pedir revisão dos prompts que faltam"
+check_new = "Revisar o que falta"
 check_again = "Pedir outra revisão de todos"
 running = "Lendo o plano de cenas…"
 stopped = "A revisão do plano de cenas parou. As notas já feitas ficam, e pedir de novo continua com as cenas que faltam:"
@@ -5996,6 +5996,8 @@ edit_hint = "Abre o prompt de imagem para você mudar. Salvar apaga as notas des
 other_scene = "Ver a cena {n}"
 unseen = "{n} notas da revisão do plano de cenas estão abertas."
 unseen_one = "1 nota da revisão do plano de cenas está aberta."
+before_drawing = "{n} prompts com nota grave aberta: cenas {scenes}. Você pode desenhar mesmo assim."
+before_drawing_one = "1 prompt com nota grave aberta: cena {scenes}. Você pode desenhar mesmo assim."
 
 [clips.check]
 title = "Revisão dos clipes"
