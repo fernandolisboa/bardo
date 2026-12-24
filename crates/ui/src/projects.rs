@@ -54,7 +54,7 @@ use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
-use crate::run_ahead::{RunAheadEvent, RunAheadPanel};
+use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -777,9 +777,11 @@ impl ProjectsScreen {
                     this.load(window, cx);
                     cx.notify();
                 }
-                RunAheadEvent::Open(stage, scene) => {
-                    if scene.is_some() {
-                        this.selected_scene = *scene;
+                RunAheadEvent::Open(stage, pick) => {
+                    match *pick {
+                        Some(UnseenPick::Scene(scene)) => this.selected_scene = Some(scene),
+                        Some(UnseenPick::File(render)) => this.pick_render(render, window, cx),
+                        None => {}
                     }
                     this.pick_stage(*stage, cx);
                 }
