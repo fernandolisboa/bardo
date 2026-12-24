@@ -432,13 +432,14 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// The notes on each picture or clip of scene `index` that was read, the
-    /// one waiting for the user first.
+    /// The clip scene `index` has in use.
     fn scene_clip(&self, index: usize) -> Option<&SceneClip> {
         let plan = self.scenes.as_ref()?.plan.as_ref()?;
         plan.scenes().get(index)?.clip()
     }
 
+    /// The notes on each picture or clip of scene `index` that was read, the
+    /// one waiting for the user first.
     pub(super) fn made_note_sections(
         &self,
         of: Made,
