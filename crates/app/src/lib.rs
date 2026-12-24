@@ -132,6 +132,7 @@ mod shortcuts;
 mod shot_looks;
 mod showcase;
 mod soundtracks;
+mod source_match;
 mod source_videos;
 mod speakers;
 mod stage_help;
@@ -451,6 +452,7 @@ pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, Showca
 pub use soundtracks::{
     SOUNDTRACK_PROMPT_LIMIT, SoundtrackError, SoundtrackImport, SoundtrackPlayer,
 };
+pub use source_match::SourceMatch;
 pub use source_videos::{
     Located, SourceField, SourceVideoError, SourceVideoForm, SourceVideoRow, SourceWorker,
     lookup_message, origin_text,
@@ -1703,6 +1705,7 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let staged_in_use = crate::style_learning::StagedInUse::default();
         let finding_handler = crate::highlights::FindingHandler {
             owner: profile.id,
             sources: Arc::clone(&source_videos),
@@ -1712,6 +1715,10 @@ impl Bardo {
             engines: decision_engines.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
+            media: Arc::clone(&providers.media),
+            analyst: Arc::clone(&providers.analyst),
+            provider_files: Arc::clone(&provider_files),
+            in_use: Arc::clone(&staged_in_use),
         };
         let local_models = product_cutouts::LocalModels::default();
         let analysis_handler = crate::take_analysis::TakeAnalysisHandler {
@@ -1752,7 +1759,6 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
-        let staged_in_use = crate::style_learning::StagedInUse::default();
         let staging_handler = crate::performed_takes::StagingCleanupHandler {
             owner: profile.id,
             staging: Arc::clone(&staging),

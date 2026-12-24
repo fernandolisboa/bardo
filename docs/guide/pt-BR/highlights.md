@@ -8,7 +8,7 @@ tour: highlights
 
 # Cortes: os melhores momentos de um vídeo longo
 
-**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito, sozinho ou [todos de uma vez](#batch), e depois você [agenda os posts](#posting) com uma revisão só. Ler um vídeo de origem e encontrar os cortes custam dinheiro, e os posts também, quando você pede para escrevê-los. [Mostrar a tela](bardo:tour/highlights).
+**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio, no que é dito ou [no que aparece](#seen). Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito, sozinho ou [todos de uma vez](#batch), e depois você [agenda os posts](#posting) com uma revisão só. Ler um vídeo de origem e encontrar os cortes custam dinheiro, e os posts também, quando você pede para escrevê-los. [Mostrar a tela](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Seus vídeos de origem
@@ -18,6 +18,7 @@ A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem 
 - **Não lido**: o arquivo está lá, e nada foi lido dele ainda.
 - **Lendo**, com quanto já foi; **Parando…**, enquanto a última resposta chega; **Lido em parte**, quando ainda falta algo; e **Lido**.
 - **Encontrando cortes…**, enquanto o Bardo procura, e depois quantos foram **sugeridos** e esperam você manter ou descartar.
+- **Só o link**: o vídeo de origem veio como um link do YouTube e ainda não tem arquivo. Veja [Começar por um link do YouTube](#from-link).
 - **Sem arquivo**: o arquivo não está onde estava. Veja [Encontrar um arquivo de novo](#locate).
 - **Sem créditos ainda**: ninguém recebeu os créditos. É um lembrete e não impede nada.
 
@@ -28,7 +29,9 @@ A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem 
 
 Clique em **Escolher o arquivo…** e escolha um arquivo de vídeo no seu computador. O Bardo lê o que o arquivo tem e algumas amostras dele, então um arquivo de muitos gigabytes fica pronto em instantes. O arquivo continua onde está: o Bardo não o copia, não o move e não o altera.
 
-Um vídeo de origem precisa de imagem e som, e dura 1 minuto ou mais. Os cortes são encontrados no que é dito, então um vídeo sem som ainda não é aceito.
+Um vídeo de origem precisa de imagem e dura 1 minuto ou mais. Sem som não há o que ler, e os cortes são encontrados [no que aparece](#seen).
+
+Com o link de um vídeo público do YouTube, você pode adicionar o vídeo de origem agora e [trazer o arquivo depois](#from-link).
 
 Você responde pelo direito de usar o vídeo. O Bardo não pede comprovação e não bloqueia nada por causa disso.
 
@@ -45,13 +48,13 @@ O canal em que os cortes serão vídeos. Um projeto com um só canal já começa
 <a id="link"></a>
 ## O link do original
 
-O link é opcional e serve só para os créditos: o vídeo em si sempre vem do seu arquivo. Cole o endereço de um vídeo no YouTube, TikTok, X ou Vimeo, e o Bardo pergunta a essa rede quem o fez:
+O link é opcional quando você tem o arquivo. Cole o endereço de um vídeo no YouTube, TikTok, X ou Vimeo, e o Bardo pergunta a essa rede quem o fez:
 
 - **YouTube** e **Vimeo** informam o título e o autor.
 - **X** informa o autor e não informa o título.
 - **TikTok** não informa nenhum dos dois no momento, então o autor é o `@nome` que está no link. Um link curto, como os de `vm.tiktok.com`, não traz o nome: abra-o no navegador e copie o endereço completo.
 
-O Bardo pergunta só quando você coloca um link ali, e só a essa rede. Ele não baixa vídeo, página nem imagem. Um endereço de outro site fica como o endereço dos créditos, e nada é perguntado.
+O Bardo pergunta só quando você coloca um link ali, e só a essa rede. Ele não baixa vídeo, página nem imagem. Com um link público do YouTube, também dá para encontrar cortes [antes de ter o arquivo](#from-link), e isso é pedido à parte. Um endereço de outro site fica como o endereço dos créditos, e nada é perguntado.
 
 Quando o vídeo é privado, a rede não responde ou você está sem conexão, o formulário avisa e os campos ficam para você digitar. Nada espera por isso. O que é enviado está em [Privacidade](privacy.md).
 
@@ -103,8 +106,9 @@ O provedor distingue as vozes dentro de um pedaço de som por vez: cerca de uma 
 <a id="find"></a>
 ## Encontrar cortes
 
-Depois que um vídeo de origem é lido, abra a aba **Cortes**. Escolha:
+Abra a aba **Cortes** de um vídeo de origem. Escolha:
 
+- **Procurar**: **No que é dito**, depois que o vídeo é lido, ou [**No que aparece**](#seen), que não precisa de leitura. O resto desta parte é sobre o que é dito.
 - **Quantos**: **Automático** pede mais ou menos um a cada seis minutos de fala, de 3 a 30. Um número é o máximo que você recebe: o Bardo sugere menos quando há menos trechos bons.
 - **Duração**: o mais curto e o mais longo que cada um pode ser. **Outra faixa** aceita a sua, de 10 segundos a 10 minutos.
 - **O que procurar**, se você tiver algo em mente: um assunto, um clima, uma pessoa.
@@ -115,7 +119,32 @@ Todo corte começa e termina em uma pausa entre palavras que foram ditas, nunca 
 
 O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). **Parar** guarda as respostas já recebidas, e **Continuar** pede só o resto. Uma resposta que ainda estava sendo escrita quando você parou é abandonada, e o que já tinha sido escrito dela é cobrado.
 
-**Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas.
+**Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas, se vieram do mesmo lugar: o que é dito ou [o que aparece](#seen).
+
+<a id="seen"></a>
+## Encontrar o que aparece
+
+Alguns momentos têm pouca ou nenhuma fala: um gol, uma manobra, uma queda, um rosto que reage. Em **Procurar**, escolha **No que aparece**, e o Gemini, do Google, vê o vídeo em vez de ler as palavras. Isso pede uma chave do Gemini em [Configurações › Chaves de API](bardo:go/settings/keys) e nenhuma transcrição, então também funciona em um vídeo em que ninguém fala.
+
+- **O que é enviado**: uma cópia pequena do trecho que você escolheu, com o som, mais ou menos uma hora por vez. O Bardo pede ao Google que remova cada cópia assim que ela é vista. A tela diz isso, com o custo, antes de você clicar em **Encontrar cortes**.
+- **O que volta** entra na lista, com nota como os outros. **Quantos** e **Duração** valem aqui também; o modelo responde em segundos inteiros, então reproduza cada um e ajuste as pontas.
+- Os dois tipos de busca convivem. Buscar de novo em um substitui só as sugestões daquele tipo em que você não mexeu, e nenhum sugere outra vez o que o outro encontrou.
+
+<a id="from-link"></a>
+## Começar por um link do YouTube
+
+Você pode procurar cortes antes de ter o arquivo do vídeo. Em um novo vídeo de origem, cole o link de um vídeo **público** do YouTube, deixe o arquivo vazio e clique em **Adicionar o vídeo**. A lista mostra **Só o link**.
+
+1. Em **Cortes**, clique em **Encontrar cortes**. O Bardo envia o endereço ao Google, e o modelo dele vê o vídeo por lá. O próprio Bardo não baixa nada. Ninguém informa ao Bardo quanto o vídeo dura, então, com **Ver a partir de** e **Ver até** vazios, é vista a primeira hora. Defina os dois em **Detalhes** para outro trecho, de até 4 horas.
+2. Mantenha ou descarte o que é sugerido. O botão ao lado de cada um abre o YouTube naquele momento.
+3. Para criar os vídeos, escolha o arquivo: com **Escolher o arquivo…** em **Detalhes**, em um corte mantido, ou soltando o arquivo na tela.
+
+<a id="match"></a>
+## Alinhar o arquivo com o link
+
+O arquivo pode começar antes ou depois do vídeo no YouTube, por exemplo com uma abertura cortada. Por isso o Bardo mostra um dos momentos no seu arquivo: reproduza e, se ele não começar ali, mova com os botões ou digite onde começa. Todos os cortes andam pela mesma diferença. Os cortes que ficariam fora do arquivo são contados antes de você confirmar, e removidos quando você confirma.
+
+Quando um vídeo é privado, não listado, bloqueado ou saiu do ar, a busca falha, e **Detalhes** ao lado dela mostra o que o Google respondeu. O resto do Bardo continua como antes, e com o arquivo você ainda pode procurar nele.
 
 <a id="review"></a>
 ## Revisar os cortes
@@ -141,7 +170,7 @@ O que está marcado aparece em cima do player, onde você pode reproduzir. Cliqu
 <a id="make"></a>
 ## Criar um vídeo de um corte
 
-Todo corte em **Mantidos** tem **Criar vídeo**. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, enquadrado em [quem fala](highlight.md#who-speaks), com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
+Todo corte em **Mantidos** tem **Criar vídeo**. Um vídeo de origem que só tem o link [pede o arquivo](#match) antes. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, enquadrado em [quem fala](highlight.md#who-speaks), com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
 
 - Quando o que é dito nele já foi lido, criar o vídeo não custa nada.
 - Quando não foi, como em um corte marcado antes de o vídeo ser lido, o corte aberto diz quanto som vai para o provedor de transcrição e quanto custa. **Criar vídeo** manda ouvir para fazer as legendas, e **Criar sem legendas** não envia nada.

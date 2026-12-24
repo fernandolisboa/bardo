@@ -109,7 +109,12 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// checks, and what that model finds wrong to the writer's (#788).
 /// Version 33: the policy says that the script check sends the script and
 /// what the video is to the provider of the AI checks (#790).
-pub const PRIVACY_POLICY_VERSION: u32 = 34;
+/// Version 34: the policy says that looking for highlights in what is seen
+/// sends Google a small copy of the source, or the address of a public
+/// YouTube video (#716).
+/// Version 35: the policy says that the picture check sends the scenes'
+/// pictures, narration and prompts to the provider of the AI checks (#791).
+pub const PRIVACY_POLICY_VERSION: u32 = 35;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

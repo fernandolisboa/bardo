@@ -538,8 +538,12 @@ impl ProjectsScreen {
         let folded = long && !self.highlight_form.all_words;
         let words = if stage.words.is_empty() {
             (stage.making == MakingState::Ready).then(|| {
-                kit::notice(Tone::Neutral, tr(bardo, Text::HighlightVideoNoWords), cx)
-                    .into_any_element()
+                let why = if stage.silent {
+                    Text::HighlightVideoSilent
+                } else {
+                    Text::HighlightVideoNoWords
+                };
+                kit::notice(Tone::Neutral, tr(bardo, why), cx).into_any_element()
             })
         } else {
             let unfold = long.then(|| {
@@ -615,6 +619,8 @@ impl ProjectsScreen {
                 };
                 return Some(kit::field_note(tr(bardo, says), cx).into_any_element());
             }
+            // With no sound nobody is heard, and there is nobody to follow.
+            FollowingState::NotLooked(_) if stage.silent => return None,
             FollowingState::NotLooked(failure) => failure.as_ref(),
         };
         let says = match failure.map(|failure| failure.kind) {

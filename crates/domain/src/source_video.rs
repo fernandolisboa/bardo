@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use crate::source_link::SourceLink;
-use crate::{ChannelId, ProfileId, ProjectId, RepositoryError};
+use crate::{ChannelId, ProfileId, ProjectId, RepositoryError, YouTubeVideo, shifted};
 
 uuid_id!(
     /// Identifies a source video.
@@ -18,6 +18,8 @@ uuid_id!(
 pub const SHORTEST_SOURCE: Duration = Duration::from_secs(60);
 /// The longest stretch that is read. A longer video needs a range.
 pub const LONGEST_SOURCE_RANGE: Duration = Duration::from_secs(4 * 60 * 60);
+/// How much of a video at a link is watched when the user names no part.
+const FIRST_WATCHED: Duration = Duration::from_secs(60 * 60);
 /// The most characters a credit's author or title holds.
 pub const MAX_CREDIT_CHARS: usize = 500;
 /// The most characters a link, or a credit's address, holds.
@@ -294,8 +296,6 @@ impl SourceRange {
 pub enum SourceRefusal {
     #[error("the file has no picture")]
     NoPicture,
-    #[error("the file has no sound")]
-    NoSound,
     #[error("the video is shorter than a minute")]
     TooShort,
     #[error("a video longer than four hours needs a range")]
@@ -319,6 +319,7 @@ pub struct SourceFacts {
     /// Frames per second, as a fraction.
     pub frame_rate: (u32, u32),
     pub video_codec: String,
+    /// Empty when the file has no sound, with no rate and no channels.
     pub audio_codec: String,
     pub sample_rate: u32,
     pub audio_channels: u32,
@@ -326,7 +327,7 @@ pub struct SourceFacts {
 
 impl SourceFacts {
     /// Checks the length alone: what the bundled ffmpeg found already has
-    /// a picture and sound.
+    /// a picture.
     pub fn check(&self) -> Result<(), SourceRefusal> {
         if self.length < SHORTEST_SOURCE {
             return Err(SourceRefusal::TooShort);
@@ -386,6 +387,74 @@ pub struct SourceFile {
     pub tags: CreditFound,
 }
 
+/// How the fingerprint of a file the user has not given yet starts: what
+/// follows is the id of the YouTube video that stands for it. No real
+/// file's starts like it.
+const AWAITED: &str = "youtube:";
+
+impl SourceFile {
+    /// What stands for the file of a source that only has a link so far
+    /// (#716): highlights are looked for in the video at the link, and
+    /// making one asks for the file. Nothing is known of it, its length
+    /// included.
+    pub fn awaited(video: &YouTubeVideo) -> Self {
+        Self {
+            path: None,
+            name: video.address(),
+            size: 0,
+            fingerprint: format!("{AWAITED}{}", video.id()),
+            facts: SourceFacts {
+                length: Duration::ZERO,
+                width: 0,
+                height: 0,
+                frame_rate: (0, 1),
+                video_codec: String::new(),
+                audio_codec: String::new(),
+                sample_rate: 0,
+                audio_channels: 0,
+            },
+            tags: CreditFound::default(),
+        }
+    }
+
+    /// The video at the link that stands for the file, while the user has
+    /// not given one.
+    pub fn awaited_video(&self) -> Option<YouTubeVideo> {
+        Self::video_of(&self.fingerprint)
+    }
+
+    /// The video a file's `fingerprint` stands for; `None` for a real
+    /// file's.
+    pub fn video_of(fingerprint: &str) -> Option<YouTubeVideo> {
+        YouTubeVideo::from_id(fingerprint.strip_prefix(AWAITED)?)
+    }
+
+    pub fn is_awaited(&self) -> bool {
+        self.fingerprint.starts_with(AWAITED)
+    }
+
+    /// Whether it is known to have no sound: nothing is said in it, and
+    /// its highlights are the ones seen in the picture.
+    pub fn is_silent(&self) -> bool {
+        !self.is_awaited() && self.facts.audio_channels == 0
+    }
+}
+
+/// Checks the part of a video at a link to watch. How long the video is
+/// nobody knows, so only the part itself is checked.
+pub fn check_link_range(range: SourceRange) -> Result<(), SourceRefusal> {
+    if range.end <= range.start {
+        return Err(SourceRefusal::RangeBackwards);
+    }
+    if range.length() < SHORTEST_SOURCE {
+        return Err(SourceRefusal::RangeTooShort);
+    }
+    if range.length() > LONGEST_SOURCE_RANGE {
+        return Err(SourceRefusal::RangeTooLong);
+    }
+    Ok(())
+}
+
 /// A source video.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceVideo {
@@ -413,12 +482,43 @@ impl SourceVideo {
         }
     }
 
-    /// The stretch of the file that is read: the range, or all of it.
+    /// The stretch of the file that is read: the range, or all of it. Of a
+    /// video at a link, whose length nobody knows, the first hour.
     pub fn stretch(&self) -> SourceRange {
         self.range.unwrap_or(SourceRange {
             start: Duration::ZERO,
-            end: self.file.facts.length,
+            end: if self.file.is_awaited() {
+                FIRST_WATCHED
+            } else {
+                self.file.facts.length
+            },
         })
+    }
+
+    /// All of the video, for the ends of a highlight to move in. One at a
+    /// link has no end Bardo knows: two days stand for it, longer than
+    /// any.
+    pub fn whole(&self) -> SourceRange {
+        SourceRange {
+            start: Duration::ZERO,
+            end: if self.file.is_awaited() {
+                Duration::from_secs(48 * 60 * 60)
+            } else {
+                self.file.facts.length
+            },
+        }
+    }
+
+    /// Takes the `file` its link stood for, which starts `later`
+    /// milliseconds after the video at the link does. The range goes with
+    /// the difference, or back to what a new source starts with when the
+    /// file does not hold it.
+    pub fn take_awaited_file(&mut self, file: SourceFile, later: i64) {
+        self.range = self.range.map(|range| SourceRange {
+            start: shifted(range.start, later),
+            end: shifted(range.end, later).min(file.facts.length),
+        });
+        self.replace_file(file);
     }
 
     /// Takes `file` in place of the one it had. The credit follows the new
@@ -461,6 +561,19 @@ pub trait SourceVideoRepository: Send + Sync {
         fingerprint: &str,
         found: &CreditFound,
     ) -> Result<(), RepositoryError>;
+
+    /// Saves `source`, which was given the file its link stood for, and
+    /// puts each of its highlights where it is in that file, which starts
+    /// `later` milliseconds after the link does ([`crate::moved_to_file`]).
+    /// One the file does not hold goes; how many did is returned. All or
+    /// nothing, and `None` with nothing changed once the source is gone or
+    /// its file is not the one with the fingerprint `awaited` any more.
+    fn give_awaited_file(
+        &self,
+        source: &SourceVideo,
+        awaited: &str,
+        later: i64,
+    ) -> Result<Option<usize>, RepositoryError>;
 
     /// Removes the record. The file is not Bardo's to touch.
     fn delete_source_video(&self, id: SourceVideoId) -> Result<(), RepositoryError>;
@@ -728,5 +841,67 @@ mod tests {
         assert!(source.replace_file(file(1200, "")));
         assert_eq!(source.range, None);
         assert_eq!(source.title(), "a.mp4");
+    }
+
+    fn at_a_link(range: Option<SourceRange>) -> SourceVideo {
+        let link = SourceLink::parse("https://youtu.be/dQw4w9WgXcQ").unwrap();
+        let video = YouTubeVideo::parse(link.address()).unwrap();
+        let now = SystemTime::UNIX_EPOCH;
+        SourceVideo {
+            id: SourceVideoId::new(),
+            owner: ProfileId::new(),
+            owner_project: None,
+            channel: None,
+            file: SourceFile::awaited(&video),
+            range,
+            link: Some(link),
+            credit: SourceCredit::default(),
+            added_at: now,
+            updated_at: now,
+        }
+    }
+
+    #[test]
+    fn a_link_stands_for_the_file_until_it_is_given() {
+        let mut source = at_a_link(range(600, 3000));
+        assert!(source.file.is_awaited());
+        assert_eq!(source.file.awaited_video().unwrap().id(), "dQw4w9WgXcQ");
+        assert_eq!(Some(source.stretch()), range(600, 3000));
+        assert_eq!(Some(at_a_link(None).stretch()), range(0, 3600));
+
+        let given = SourceFile {
+            path: Some("/v/a.mp4".into()),
+            name: "a.mp4".into(),
+            size: 1,
+            fingerprint: "abc".into(),
+            facts: facts(2500),
+            tags: found("", "", ""),
+        };
+        assert!(!given.is_awaited());
+        assert_eq!(given.awaited_video(), None);
+        // The file starts a minute after the link does, and ends sooner.
+        source.take_awaited_file(given.clone(), 60_000);
+        assert_eq!(source.range, range(540, 2500));
+        assert_eq!(source.file, given);
+        // One that does not hold the part watched is read whole.
+        let mut source = at_a_link(range(600, 3000));
+        source.take_awaited_file(
+            SourceFile {
+                facts: facts(300),
+                ..given
+            },
+            0,
+        );
+        assert_eq!(source.range, None);
+    }
+
+    #[test]
+    fn the_part_of_a_link_to_watch_is_checked_with_no_length_known() {
+        let check = |start, end| check_link_range(range(start, end).unwrap());
+        assert_eq!(check(0, 60), Ok(()));
+        assert_eq!(check(100_000, 114_400), Ok(()));
+        assert_eq!(check(60, 60), Err(SourceRefusal::RangeBackwards));
+        assert_eq!(check(0, 59), Err(SourceRefusal::RangeTooShort));
+        assert_eq!(check(0, 14_401), Err(SourceRefusal::RangeTooLong));
     }
 }

@@ -7,9 +7,9 @@ use std::time::Duration;
 use bardo_domain::{
     ChannelId, CreditField, CreditFound, CreditOrigin, ProfileId, ProjectId, RepositoryError,
     SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange, SourceVideo, SourceVideoId,
-    SourceVideoRepository,
+    SourceVideoRepository, moved_to_file,
 };
-use rusqlite::{OptionalExtension, Row, named_params};
+use rusqlite::{Connection, OptionalExtension, Row, named_params};
 use uuid::Uuid;
 
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
@@ -125,89 +125,92 @@ impl SourceRow {
     }
 }
 
+/// Inserts `source`, or writes it whole.
+fn save(conn: &Connection, source: &SourceVideo) -> rusqlite::Result<()> {
+    let file = &source.file;
+    let facts = &file.facts;
+    let credit = |field| source.credit.stored(field).map(|held| held.text.as_str());
+    let origin = |field| source.credit.stored(field).map(|held| held.origin.code());
+    conn.execute(
+        "INSERT INTO source_video (id, profile_id, owner_project_id, channel_id, path,
+                 file_name, size_bytes, fingerprint, length_ms, width, height, rate_num,
+                 rate_den, video_codec, audio_codec, sample_rate, audio_channels, tag_author,
+                 tag_title, tag_address, range_start_ms, range_end_ms, link, author,
+                 author_origin, title, title_origin, address, address_origin, added_at,
+                 updated_at)
+             VALUES (:id, :owner, :project, :channel, :path, :name, :size, :fingerprint,
+                 :length, :width, :height, :rate_num, :rate_den, :video_codec, :audio_codec,
+                 :sample_rate, :audio_channels, :tag_author, :tag_title, :tag_address,
+                 :range_start, :range_end, :link, :author, :author_origin, :title,
+                 :title_origin, :address, :address_origin, :added_at, :updated_at)
+             ON CONFLICT (id) DO UPDATE SET
+                 channel_id = excluded.channel_id,
+                 path = excluded.path,
+                 file_name = excluded.file_name,
+                 size_bytes = excluded.size_bytes,
+                 fingerprint = excluded.fingerprint,
+                 length_ms = excluded.length_ms,
+                 width = excluded.width,
+                 height = excluded.height,
+                 rate_num = excluded.rate_num,
+                 rate_den = excluded.rate_den,
+                 video_codec = excluded.video_codec,
+                 audio_codec = excluded.audio_codec,
+                 sample_rate = excluded.sample_rate,
+                 audio_channels = excluded.audio_channels,
+                 tag_author = excluded.tag_author,
+                 tag_title = excluded.tag_title,
+                 tag_address = excluded.tag_address,
+                 range_start_ms = excluded.range_start_ms,
+                 range_end_ms = excluded.range_end_ms,
+                 link = excluded.link,
+                 author = excluded.author,
+                 author_origin = excluded.author_origin,
+                 title = excluded.title,
+                 title_origin = excluded.title_origin,
+                 address = excluded.address,
+                 address_origin = excluded.address_origin,
+                 updated_at = excluded.updated_at",
+        named_params! {
+            ":id": source.id.to_string(),
+            ":owner": source.owner.to_string(),
+            ":project": source.owner_project.map(|id| id.to_string()),
+            ":channel": source.channel.map(|id| id.to_string()),
+            ":path": file.path.as_ref().map(|path| path.to_string_lossy()),
+            ":name": file.name,
+            ":size": i64::try_from(file.size).unwrap_or(i64::MAX),
+            ":fingerprint": file.fingerprint,
+            ":length": millis(facts.length),
+            ":width": facts.width,
+            ":height": facts.height,
+            ":rate_num": facts.frame_rate.0,
+            ":rate_den": facts.frame_rate.1,
+            ":video_codec": facts.video_codec,
+            ":audio_codec": facts.audio_codec,
+            ":sample_rate": facts.sample_rate,
+            ":audio_channels": facts.audio_channels,
+            ":tag_author": file.tags.author,
+            ":tag_title": file.tags.title,
+            ":tag_address": file.tags.address,
+            ":range_start": source.range.map(|range| millis(range.start)),
+            ":range_end": source.range.map(|range| millis(range.end)),
+            ":link": source.link.as_ref().map(|link| link.address()),
+            ":author": credit(CreditField::Author),
+            ":author_origin": origin(CreditField::Author),
+            ":title": credit(CreditField::Title),
+            ":title_origin": origin(CreditField::Title),
+            ":address": credit(CreditField::Address),
+            ":address_origin": origin(CreditField::Address),
+            ":added_at": to_unix_millis(source.added_at),
+            ":updated_at": to_unix_millis(source.updated_at),
+        },
+    )?;
+    Ok(())
+}
+
 impl SourceVideoRepository for Database {
     fn save_source_video(&self, source: &SourceVideo) -> Result<(), RepositoryError> {
-        let file = &source.file;
-        let facts = &file.facts;
-        let credit = |field| source.credit.stored(field).map(|held| held.text.as_str());
-        let origin = |field| source.credit.stored(field).map(|held| held.origin.code());
-        self.conn()
-            .execute(
-                "INSERT INTO source_video (id, profile_id, owner_project_id, channel_id, path,
-                     file_name, size_bytes, fingerprint, length_ms, width, height, rate_num,
-                     rate_den, video_codec, audio_codec, sample_rate, audio_channels, tag_author,
-                     tag_title, tag_address, range_start_ms, range_end_ms, link, author,
-                     author_origin, title, title_origin, address, address_origin, added_at,
-                     updated_at)
-                 VALUES (:id, :owner, :project, :channel, :path, :name, :size, :fingerprint,
-                     :length, :width, :height, :rate_num, :rate_den, :video_codec, :audio_codec,
-                     :sample_rate, :audio_channels, :tag_author, :tag_title, :tag_address,
-                     :range_start, :range_end, :link, :author, :author_origin, :title,
-                     :title_origin, :address, :address_origin, :added_at, :updated_at)
-                 ON CONFLICT (id) DO UPDATE SET
-                     channel_id = excluded.channel_id,
-                     path = excluded.path,
-                     file_name = excluded.file_name,
-                     size_bytes = excluded.size_bytes,
-                     fingerprint = excluded.fingerprint,
-                     length_ms = excluded.length_ms,
-                     width = excluded.width,
-                     height = excluded.height,
-                     rate_num = excluded.rate_num,
-                     rate_den = excluded.rate_den,
-                     video_codec = excluded.video_codec,
-                     audio_codec = excluded.audio_codec,
-                     sample_rate = excluded.sample_rate,
-                     audio_channels = excluded.audio_channels,
-                     tag_author = excluded.tag_author,
-                     tag_title = excluded.tag_title,
-                     tag_address = excluded.tag_address,
-                     range_start_ms = excluded.range_start_ms,
-                     range_end_ms = excluded.range_end_ms,
-                     link = excluded.link,
-                     author = excluded.author,
-                     author_origin = excluded.author_origin,
-                     title = excluded.title,
-                     title_origin = excluded.title_origin,
-                     address = excluded.address,
-                     address_origin = excluded.address_origin,
-                     updated_at = excluded.updated_at",
-                named_params! {
-                    ":id": source.id.to_string(),
-                    ":owner": source.owner.to_string(),
-                    ":project": source.owner_project.map(|id| id.to_string()),
-                    ":channel": source.channel.map(|id| id.to_string()),
-                    ":path": file.path.as_ref().map(|path| path.to_string_lossy()),
-                    ":name": file.name,
-                    ":size": i64::try_from(file.size).unwrap_or(i64::MAX),
-                    ":fingerprint": file.fingerprint,
-                    ":length": millis(facts.length),
-                    ":width": facts.width,
-                    ":height": facts.height,
-                    ":rate_num": facts.frame_rate.0,
-                    ":rate_den": facts.frame_rate.1,
-                    ":video_codec": facts.video_codec,
-                    ":audio_codec": facts.audio_codec,
-                    ":sample_rate": facts.sample_rate,
-                    ":audio_channels": facts.audio_channels,
-                    ":tag_author": file.tags.author,
-                    ":tag_title": file.tags.title,
-                    ":tag_address": file.tags.address,
-                    ":range_start": source.range.map(|range| millis(range.start)),
-                    ":range_end": source.range.map(|range| millis(range.end)),
-                    ":link": source.link.as_ref().map(|link| link.address()),
-                    ":author": credit(CreditField::Author),
-                    ":author_origin": origin(CreditField::Author),
-                    ":title": credit(CreditField::Title),
-                    ":title_origin": origin(CreditField::Title),
-                    ":address": credit(CreditField::Address),
-                    ":address_origin": origin(CreditField::Address),
-                    ":added_at": to_unix_millis(source.added_at),
-                    ":updated_at": to_unix_millis(source.updated_at),
-                },
-            )
-            .map_err(boxed)?;
-        Ok(())
+        save(&self.conn(), source).map_err(boxed)
     }
 
     fn source_video(&self, id: SourceVideoId) -> Result<Option<SourceVideo>, RepositoryError> {
@@ -293,6 +296,56 @@ impl SourceVideoRepository for Database {
             )
             .map_err(boxed)?;
         transaction.commit().map_err(boxed)
+    }
+
+    fn give_awaited_file(
+        &self,
+        source: &SourceVideo,
+        awaited: &str,
+        later: i64,
+    ) -> Result<Option<usize>, RepositoryError> {
+        let id = source.id.to_string();
+        let mut conn = self.conn();
+        let transaction = conn.transaction().map_err(boxed)?;
+        let waits: bool = transaction
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM source_video WHERE id = ?1 AND fingerprint = ?2)",
+                [&id, awaited],
+                |row| row.get(0),
+            )
+            .map_err(boxed)?;
+        if !waits {
+            return Ok(None);
+        }
+        save(&transaction, source).map_err(boxed)?;
+        let highlights: Vec<(String, i64, i64)> = transaction
+            .prepare("SELECT id, start_ms, end_ms FROM highlight WHERE source_id = ?1")
+            .and_then(|mut statement| {
+                statement
+                    .query_map([&id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                    .collect()
+            })
+            .map_err(boxed)?;
+        let mut left_out = 0;
+        for (highlight, start, end) in highlights {
+            let stretch = SourceRange {
+                start: duration(start),
+                end: duration(end),
+            };
+            match moved_to_file(stretch, later, source.file.facts.length) {
+                Some(moved) => transaction.execute(
+                    "UPDATE highlight SET start_ms = ?2, end_ms = ?3 WHERE id = ?1",
+                    (&highlight, millis(moved.start), millis(moved.end)),
+                ),
+                None => {
+                    left_out += 1;
+                    transaction.execute("DELETE FROM highlight WHERE id = ?1", [&highlight])
+                }
+            }
+            .map_err(boxed)?;
+        }
+        transaction.commit().map_err(boxed)?;
+        Ok(Some(left_out))
     }
 
     fn delete_source_video(&self, id: SourceVideoId) -> Result<(), RepositoryError> {

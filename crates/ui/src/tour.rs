@@ -723,7 +723,7 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every style alike.
-    const SCREENS: [&str; 63] = [
+    const SCREENS: [&str; 64] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
@@ -755,6 +755,7 @@ mod tests {
         include_str!("highlights/batch.rs"),
         include_str!("highlights/posting.rs"),
         include_str!("highlights/finding.rs"),
+        include_str!("highlights/matching.rs"),
         include_str!("highlights/transcript.rs"),
         include_str!("styles.rs"),
         include_str!("style_reference.rs"),
