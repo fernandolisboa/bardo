@@ -267,6 +267,7 @@ fn plan(clips: &[PathBuf], sources: &Sources) -> RenderPlan {
                 framing: Framing::Crop { x: 0.5, y: 0.5 },
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: Finish::None,

@@ -778,7 +778,8 @@ pub(crate) fn walk(dir: &Path, entry: &str, files: &mut Vec<MediaFile>) -> Resul
 }
 
 /// Whether `name` is a preview copy of a file beside it, which the editor
-/// makes again: `proxy-<file>.mkv`, `proxy-<file>.jpg`, `peaks-<file>.json`.
+/// makes again: `proxy-<file>.mkv`, `proxy-<file>.jpg`, `peaks-<file>.json`,
+/// `depth-<file>.png`.
 fn is_rebuilt(name: &str, present: &std::collections::HashSet<&str>) -> bool {
     let source = name
         .strip_prefix("proxy-")
@@ -789,6 +790,10 @@ fn is_rebuilt(name: &str, present: &std::collections::HashSet<&str>) -> bool {
         .or_else(|| {
             name.strip_prefix("peaks-")
                 .and_then(|rest| rest.strip_suffix(".json"))
+        })
+        .or_else(|| {
+            name.strip_prefix("depth-")
+                .and_then(|rest| rest.strip_suffix(".png"))
         });
     source.is_some_and(|source| present.contains(source))
 }
@@ -1885,6 +1890,7 @@ mod tests {
         install.file("p1/peaks-narration.mp3.json", b"[]");
         install.file("p1/scene-2.png", b"image");
         install.file("p1/proxy-scene-2.png.jpg", b"small");
+        install.file("p1/depth-scene-2.png.png", b"depth");
         install.file("p1/render-1.mp4.partial", b"half");
         // A preview copy with no source beside it is the user's file.
         install.file("p2/proxy-gone.mp4.mkv", b"kept");

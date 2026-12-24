@@ -86,6 +86,7 @@ fn plan(picture: &Path, sound: &Path, from: Duration, length: f64) -> RenderPlan
             framing: Framing::Fit,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish: Finish::None,

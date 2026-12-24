@@ -229,6 +229,8 @@ transition_length = "Length"
 motion = "Motion on stills"
 motion_hint = "How new cuts move the view over each still picture, the Ken Burns effect. Varied gives the next scene another motion. Any still can use another in the editor."
 motion_strength = "Strength"
+motion_depth = "Depth"
+motion_depth_hint = "What is near moves a little more than what is far. Styles with thin lines or flat areas stay without it."
 thumbnail_look = "Thumbnail look"
 thumbnail_look_hint = "How the text of this channel's new thumbnails looks. Each video can pick another."
 text_model = "Text model"
@@ -392,6 +394,10 @@ chalkboard = "Chalkboard"
 stretch = "Shorter clip, slowed to fit"
 cover = "Always cover the scene"
 
+[motion_depth]
+on = "With depth"
+off = "Without depth"
+
 [clip_drafts]
 off = "Final clips straight away"
 on = "A 480p draft first"
@@ -532,6 +538,7 @@ take_prompt = "Take prompt"
 performed_take = "Performed take"
 staging_cleanup = "Staged files cleanup"
 look_framing = "Look framing"
+still_depth = "Depth of stills"
 ad_angle_suggestion = "Ad angle suggestion"
 ad_angle_ranking = "Ad angle ranking"
 claims_check = "Claims check"
@@ -2302,7 +2309,17 @@ everywhere = "Use on every still"
 vary = "Vary every still"
 hint = "A slow zoom or pan over the picture as framed, for as long as the clip shows."
 clip = "This clip has motion of its own. Motion plays on stills."
-composed = "A picture composed from a product image only zooms, so the product stays whole in the frame and clear of the captions."
+composed = "A picture composed from a product image only zooms, so the product stays whole in the frame and clear of the captions. It takes no depth, which would bend the product."
+depth = "With depth"
+depth_hint = "What is near moves a little more than what is far. This still takes about 2 to 3 times as long to render."
+depth_bends = "This picture's style has thin lines or flat areas, and depth may bend them."
+depth_watch = "Watch the clip before you render."
+depth_leaves_out = "With depth, both leave it off on the other stills whose style may bend."
+depth_reading = "Reading this still's depth. Until it is ready, the preview moves the picture without it."
+depth_failed = "This still's depth could not be read, so it moves without it."
+depth_cancelled = "Reading the depth was cancelled, so the still moves without it."
+depth_retry = "Try again"
+depth_jobs = "Depth of stills: {ready} of {total}"
 
 [editor.tool]
 select = "Select (V)"
@@ -2930,6 +2947,7 @@ loudness = "Mix loudness"
 captions = "Captions"
 
 [render.gate]
+depth_left_out = "Stills shown without depth because it could not be read: {n}. They still move. Render again to try once more, or turn depth off for them."
 still_stretches = "Long still stretches: {n}. The longest lasts {longest}, and the limit is {limit}."
 values_flagged = "Values of the composed scenes not backed by the dossier as shown: {n}. Check them on Scenes."
 too_long = "Longer than this network takes ({limit}). Shorten the cut or raise the length limit in this video's settings."
@@ -4379,7 +4397,7 @@ body = "The frame shape of the whole cut. In 9:16, the selected clip shows its c
 
 [tour.editor-more.motion]
 title = "Motion on stills"
-body = "A still moves: a slow zoom or pan over its picture while it shows, so the video does not play as a slideshow. Select a still to pick its motion and strength in the inspector, or vary every still at once."
+body = "A still moves: a slow zoom or pan over its picture while it shows, so the video does not play as a slideshow. Select a still to pick its motion and strength in the inspector, or vary every still at once. With depth, what is near moves a little more than what is far."
 
 [tour.editor-more.performed]
 title = "Performed clips"

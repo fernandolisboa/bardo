@@ -492,6 +492,7 @@ mod tests {
             }),
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish: bardo_domain::Finish::None,

@@ -88,6 +88,9 @@ pub enum JobKind {
     /// copies of clips and images, waveform peaks of the narration), one
     /// file after another. A file that fails does not stop the others.
     Proxies,
+    /// Reads the depth of the stills a cut moves with depth, on this
+    /// computer (#480).
+    StillDepth,
     /// Has Claude write the prompt for a video project's music, for the
     /// user to take to a music tool.
     MusicPrompt,
@@ -330,7 +333,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 69] = [
+    pub const ALL: [JobKind; 70] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -343,6 +346,7 @@ impl JobKind {
         JobKind::SceneClips,
         JobKind::BridgeClip,
         JobKind::Proxies,
+        JobKind::StillDepth,
         JobKind::MusicPrompt,
         JobKind::Music,
         JobKind::Render,
@@ -417,6 +421,7 @@ impl JobKind {
             JobKind::SceneClips => "scene_clips",
             JobKind::BridgeClip => "bridge_clip",
             JobKind::Proxies => "proxies",
+            JobKind::StillDepth => "still_depth",
             JobKind::MusicPrompt => "music_prompt",
             JobKind::Music => "music",
             JobKind::Render => "render",

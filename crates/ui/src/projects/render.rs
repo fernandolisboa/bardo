@@ -964,6 +964,12 @@ impl ProjectsScreen {
                     .children(on_target)
                     .into_any_element(),
             );
+            // What only the render could tell: the rest was among the checks.
+            last.extend(
+                (render.warnings.iter())
+                    .filter(|warning| warning.known_once_rendered())
+                    .map(|warning| gate_line(bardo, warning, cx)),
+            );
             let path = bardo.render_path(render);
             if path.exists() {
                 let reveal = path.clone();

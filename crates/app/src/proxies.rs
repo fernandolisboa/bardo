@@ -58,11 +58,20 @@ pub(crate) fn proxy_name(file: &str, kind: ProxyKind) -> String {
     }
 }
 
+/// The names of all the editor may have made from the project file `file`:
+/// its proxies, and its depth (#480).
+pub(crate) fn made_from(file: &str) -> impl Iterator<Item = String> {
+    ProxyKind::ALL
+        .map(|kind| proxy_name(file, kind))
+        .into_iter()
+        .chain([crate::still_depths::depth_name(file)])
+}
+
 /// Removes a project file and anything made from it.
 pub(crate) fn remove_media(files: &dyn ProjectFiles, project: VideoProjectId, file: &str) {
     let _ = files.remove(project, file);
-    for kind in ProxyKind::ALL {
-        let _ = files.remove(project, &proxy_name(file, kind));
+    for made in made_from(file) {
+        let _ = files.remove(project, &made);
     }
     let _ = files.remove(project, &crate::scenes::reference_name(file));
     // What was heard of a narration (#795).
@@ -231,12 +240,18 @@ mod tests {
     fn removing_a_file_takes_its_proxies_along() {
         let files = bardo_storage::MemoryProjectFiles::default();
         let project = VideoProjectId::new();
-        for name in ["scene-1.png", "proxy-scene-1.png.jpg", "scene-2.png"] {
+        for name in [
+            "scene-1.png",
+            "proxy-scene-1.png.jpg",
+            "depth-scene-1.png.png",
+            "scene-2.png",
+        ] {
             files.write(project, name, b"x").unwrap();
         }
         remove_media(&files, project, "scene-1.png");
         assert!(!files.exists(project, "scene-1.png"));
         assert!(!files.exists(project, "proxy-scene-1.png.jpg"));
+        assert!(!files.exists(project, "depth-scene-1.png.png"));
         assert!(files.exists(project, "scene-2.png"));
     }
 }

@@ -10,6 +10,11 @@
 //! over the clip's whole time on screen, transitions included, so a clip
 //! never stops moving while it shows.
 //!
+//! A motion can have depth (#480): what is near moves a little more than
+//! what is far, read from the still by a model on this computer
+//! ([`crate::still_depth`]). It holds on most pictures; thin lines and flat
+//! areas may bend, and a product must keep its shape ([`DepthFit`]).
+//!
 //! A motion belongs to its clip and plays on stills only: a clip of a scene
 //! that gets animated keeps its motion unplayed, and footage has none. A
 //! channel's default ([`MotionDefault`]) gives each new rough cut its
@@ -130,16 +135,36 @@ impl FromStr for MotionStrength {
     }
 }
 
-/// A clip's motion: which way, and how far.
+/// How depth sits on a still (#480).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DepthFit {
+    /// The picture has depth to show: a cut takes its channel's choice.
+    #[default]
+    Holds,
+    /// Drawn with thin lines or flat areas, which may bend: only where the
+    /// user turns it on.
+    Bends,
+    /// Never: it shows a product, whose shape must not change, or it is no
+    /// picture a motion plays on.
+    Never,
+}
+
+/// A clip's motion: which way, how far, and whether with depth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Motion {
     pub kind: MotionKind,
     pub strength: MotionStrength,
+    /// What is near moves a little more than what is far (#480).
+    pub depth: bool,
 }
 
 impl Motion {
     pub fn new(kind: MotionKind, strength: MotionStrength) -> Motion {
-        Motion { kind, strength }
+        Motion {
+            kind,
+            strength,
+            depth: false,
+        }
     }
 
     /// Where the view starts and where it ends.
@@ -172,6 +197,11 @@ impl Motion {
     /// The same way, another strength.
     pub fn with_strength(self, strength: MotionStrength) -> Motion {
         Motion { strength, ..self }
+    }
+
+    /// The same motion, with depth or without.
+    pub fn with_depth(self, depth: bool) -> Motion {
+        Motion { depth, ..self }
     }
 }
 
@@ -265,16 +295,35 @@ impl FromStr for MotionPattern {
     }
 }
 
-/// A channel's motions for new rough cuts: the pattern, at one strength.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+/// A channel's motions for new rough cuts: the pattern, at one strength,
+/// with depth or without. A new channel's have depth.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MotionDefault {
     pub pattern: MotionPattern,
     pub strength: MotionStrength,
+    /// Whether the stills it holds on ([`DepthFit::Holds`]) move with
+    /// depth.
+    pub depth: bool,
+}
+
+impl Default for MotionDefault {
+    fn default() -> Self {
+        MotionDefault::new(MotionPattern::default(), MotionStrength::default()).with_depth(true)
+    }
 }
 
 impl MotionDefault {
     pub fn new(pattern: MotionPattern, strength: MotionStrength) -> MotionDefault {
-        MotionDefault { pattern, strength }
+        MotionDefault {
+            pattern,
+            strength,
+            depth: false,
+        }
+    }
+
+    /// The same motions, with depth or without.
+    pub fn with_depth(self, depth: bool) -> MotionDefault {
+        MotionDefault { depth, ..self }
     }
 
     /// No motion: what a channel made before motions existed keeps, so its
@@ -287,7 +336,7 @@ impl MotionDefault {
     pub fn at(self, position: usize) -> Option<Motion> {
         self.pattern
             .kind_at(position)
-            .map(|kind| Motion::new(kind, self.strength))
+            .map(|kind| Motion::new(kind, self.strength).with_depth(self.depth))
     }
 }
 
@@ -358,6 +407,8 @@ mod tests {
         let default = MotionDefault::default();
         assert_eq!(default.pattern, MotionPattern::Varied);
         assert_eq!(default.strength, MotionStrength::Medium);
+        assert!(default.at(0).unwrap().depth, "a new channel's have depth");
+        assert!(!MotionDefault::still().depth, "one from before does not");
         let kinds: Vec<MotionKind> = (0..9).map(|n| default.at(n).unwrap().kind).collect();
         assert!(kinds.windows(2).all(|pair| pair[0] != pair[1]), "{kinds:?}");
         assert_eq!(kinds[0], MotionKind::ZoomIn);

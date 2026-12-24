@@ -469,10 +469,8 @@ impl Bardo {
         if let Err(error) = self.files.remove(video, &asset.file) {
             tracing::warn!("could not remove a declared import's file: {error}");
         }
-        for kind in crate::proxies::ProxyKind::ALL {
-            let _ = self
-                .files
-                .remove(video, &crate::proxies::proxy_name(&asset.file, kind));
+        for made in crate::proxies::made_from(&asset.file) {
+            let _ = self.files.remove(video, &made);
         }
         Ok(())
     }

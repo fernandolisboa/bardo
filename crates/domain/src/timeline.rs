@@ -38,8 +38,8 @@ use std::time::{Duration, SystemTime};
 
 use crate::part_cut::CutPart;
 use crate::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, Dub, DuckEnvelope, Edge,
-    Finish, Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DepthFit, Dub, DuckEnvelope,
+    Edge, Finish, Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion,
     MotionDefault, MotionKind, NarratedPart, Narration, NarrationId, PartPlace, PlayedTransition,
     ProfileId, ReadWord, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
     ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
@@ -661,11 +661,18 @@ impl Timeline {
 
     /// This timeline with each scene's motion from `default` (a channel's,
     /// for a new cut): the scene at each place of the video track gets the
-    /// pattern's motion for that place. Footage keeps none.
-    pub fn with_motion(mut self, default: MotionDefault) -> Timeline {
+    /// pattern's motion for that place. Footage keeps none. Depth goes only
+    /// where `plan`'s still holds it (#480).
+    pub fn with_motion(mut self, default: MotionDefault, plan: &ScenePlan) -> Timeline {
         for (position, item) in self.video.iter_mut().enumerate() {
-            if item.scene().is_some() {
-                item.motion = default.at(position);
+            if let Some(scene) = item.scene() {
+                let holds = plan
+                    .scenes()
+                    .get(scene)
+                    .is_some_and(|scene| scene.depth_fit() == DepthFit::Holds);
+                item.motion = default
+                    .at(position)
+                    .map(|motion| motion.with_depth(motion.depth && holds));
             }
         }
         self
@@ -677,7 +684,8 @@ impl Timeline {
     /// would carry it out of the frame or under the captions, and a
     /// window of another shape would cut it: a pan becomes a zoom in of
     /// the same strength, and the picture is fitted to the frame, which
-    /// a picture composed in the frame's own shape fills exactly.
+    /// a picture composed in the frame's own shape fills exactly. It never
+    /// has depth (#480), which would bend the product.
     pub fn with_composed_whole(mut self, plan: &ScenePlan) -> Timeline {
         for item in &mut self.video {
             let composed = item
@@ -705,6 +713,9 @@ impl Timeline {
             });
             if let Some(motion) = panned {
                 item.motion = Some(motion.with_kind(MotionKind::ZoomIn));
+            }
+            if composed {
+                item.motion = item.motion.map(|motion| motion.with_depth(false));
             }
         }
         self
@@ -2572,7 +2583,7 @@ pub(crate) mod tests {
         let narration = narration(3_000);
         let rough = Timeline::rough_cut(&plan, &narration, AspectRatio::Landscape);
         assert!(rough.video().iter().all(|item| item.motion.is_none()));
-        let varied = rough.with_motion(crate::MotionDefault::default());
+        let varied = rough.with_motion(crate::MotionDefault::default(), &plan);
         let kinds: Vec<_> = varied
             .video()
             .iter()
@@ -2592,10 +2603,10 @@ pub(crate) mod tests {
             Timeline::restore(&saved, &plan, &narration, &[]),
             Some(varied.clone())
         );
-        let none = varied.with_motion(crate::MotionDefault::new(
-            crate::MotionPattern::None,
-            crate::MotionStrength::Medium,
-        ));
+        let none = varied.with_motion(
+            crate::MotionDefault::new(crate::MotionPattern::None, crate::MotionStrength::Medium),
+            &plan,
+        );
         assert!(none.video().iter().all(|item| item.motion.is_none()));
     }
 
@@ -2812,6 +2823,47 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_new_cut_has_depth_on_the_stills_that_hold_it() {
+        use crate::{MotionDefault, StyleChoice, VisualStyle};
+        let narration = narration(3_000);
+        let depths = |plan: &ScenePlan, default: MotionDefault| -> Vec<_> {
+            Timeline::rough_cut(plan, &narration, AspectRatio::Vertical)
+                .with_motion(default, plan)
+                .with_composed_whole(plan)
+                .video()
+                .iter()
+                .map(|item| item.motion.map(|motion| motion.depth))
+                .collect()
+        };
+        let styled = |styles: [Option<VisualStyle>; 3]| {
+            let mut scenes = vec![scene(0, 1_000), scene(1_000, 2_000), scene(2_000, 3_000)];
+            for (scene, style) in scenes.iter_mut().zip(styles) {
+                let choice = style.map_or(StyleChoice::FromNotes, StyleChoice::Catalog);
+                let mut drawn = image("a.png");
+                drawn.generation.prompt = choice.applied("A ship.");
+                scene.image = Some(drawn);
+            }
+            plan(scenes)
+        };
+        let deep = MotionDefault::default();
+        // No style follows the channel; manga only when the user says so.
+        let mixed = styled([
+            Some(VisualStyle::Photorealistic),
+            Some(VisualStyle::Manga),
+            None,
+        ]);
+        assert_eq!(depths(&mixed, deep), [Some(true), Some(false), Some(true)]);
+        assert_eq!(depths(&mixed, deep.with_depth(false)), [Some(false); 3]);
+        // A product keeps its shape, whatever a cut says.
+        let plan = plan_with_a_product_shot();
+        assert_eq!(depths(&plan, deep)[1], Some(false));
+        let bending = VisualStyle::ALL
+            .into_iter()
+            .filter(|style| style.bends_with_depth());
+        assert_eq!(bending.count(), 8);
+    }
+
+    #[test]
     fn a_composed_scene_plays_its_clip_whole_and_takes_no_motion() {
         let mut plan = plan_with_a_product_shot();
         let narration = narration(3_000);
@@ -2835,10 +2887,10 @@ pub(crate) mod tests {
         .unwrap();
         let strong = crate::MotionStrength::Strong;
         let cut = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical)
-            .with_motion(crate::MotionDefault::new(
-                crate::MotionPattern::Same(MotionKind::ZoomIn),
-                strong,
-            ))
+            .with_motion(
+                crate::MotionDefault::new(crate::MotionPattern::Same(MotionKind::ZoomIn), strong),
+                &plan,
+            )
             .with_composed_whole(&plan);
         let item = &cut.video()[2];
         assert_eq!(
@@ -2873,6 +2925,7 @@ pub(crate) mod tests {
         // The varied pattern pans the second scene.
         let varied = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical).with_motion(
             crate::MotionDefault::new(crate::MotionPattern::Varied, strong),
+            &plan,
         );
         assert_eq!(
             varied.video()[1].motion.map(|m| m.kind),
@@ -2893,7 +2946,7 @@ pub(crate) mod tests {
             crate::MotionPattern::None,
         ] {
             let cut = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical)
-                .with_motion(crate::MotionDefault::new(pattern, strong));
+                .with_motion(crate::MotionDefault::new(pattern, strong), &plan);
             assert_eq!(kinds(&cut.clone().with_composed_whole(&plan)), kinds(&cut));
         }
         // Framed whole in a frame of any shape; a drawn scene keeps its
@@ -2910,6 +2963,7 @@ pub(crate) mod tests {
         // A drawn scene pans as it did.
         let panned = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical).with_motion(
             crate::MotionDefault::new(crate::MotionPattern::Same(MotionKind::PanUp), strong),
+            &plan,
         );
         assert_eq!(
             kinds(&panned.with_composed_whole(&plan)),

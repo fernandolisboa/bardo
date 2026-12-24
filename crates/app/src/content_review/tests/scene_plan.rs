@@ -241,7 +241,10 @@ fn a_long_still_the_pacing_check_lists_is_said_only_there() {
     // With its picture moving, the cut has nothing to say of it.
     app.edit(
         &mut editor,
-        EditAction::VaryMotion(bardo_domain::MotionStrength::Subtle),
+        EditAction::VaryMotion {
+            strength: bardo_domain::MotionStrength::Subtle,
+            depth: false,
+        },
     )
     .unwrap();
     assert_eq!(open(&app), both);

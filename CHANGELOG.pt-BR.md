@@ -260,6 +260,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   segundos em um Short e 10 em um vídeo longo, os dois em
   **Configurações › Dossiê**, ou a mediana dos planos do estilo aprendido
   em uso. Roda neste computador, não custa nada e não bloqueia nada.
+- **Movimento nas imagens com profundidade** (#480): o que está perto numa
+  imagem pode se mover um pouco mais do que o que está longe, em qualquer
+  zoom ou pan. Uma chave no editor para cada imagem, e **Profundidade** ao
+  lado da intensidade no canal. Ligada nos canais novos e desligada nos
+  que você já tem, para os cortes deles ficarem como estão. Estilos de
+  linha fina ou área chapada (pixel art, flat, desenho animado 2D, lousa,
+  lápis, nanquim, mangá, quadrinhos) ficam sem, a menos que você ligue. A
+  profundidade é lida neste computador, uma vez por imagem, sem custo;
+  essas imagens levam cerca de 2 a 3 vezes mais para renderizar.
 
 ### Anúncios
 

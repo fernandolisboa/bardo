@@ -318,6 +318,10 @@ impl VisionModels for OnnxVision {
         tracing::info!("not enough free memory for Video Depth Anything: Depth Anything V2 runs");
         self.depth_of_kind(vertical, DepthKind::PerFrame)
     }
+
+    fn still_depth(&self, vertical: bool) -> Result<Box<dyn DepthEstimator>, VisionError> {
+        self.depth_of_kind(vertical, DepthKind::PerFrame)
+    }
 }
 
 #[cfg(test)]

@@ -238,6 +238,18 @@ The motion moves over the picture as it is framed: the 9:16 window in a vertical
 
 The preview and the render draw the motion the same way, smoothly to a fraction of a pixel; a moving still takes a little longer to render than one that stays still.
 
+<a id="motion-depth"></a>
+## Motion with depth
+
+With **With depth** on, what is near in the picture moves a little more than what is far, so the still looks less flat. The switch is under the motion's strength, for each still, and works with all six motions. **Use on every still** and **Vary every still** carry it to the others.
+
+- **Styles that hold it.** Photos, paintings, 3D and most other [visual styles](channels.md#style) take depth well. Pixel art, flat illustration, 2D cartoon, chalkboard, pencil, ink, manga and comic pictures have thin lines or flat areas that depth may bend: a new cut leaves it off for them. You can still turn it on for one of them; the inspector says what to look for. The two buttons keep it on the still you selected and leave it off on the others of that kind, unless every still is of that kind.
+- **Reading the depth.** This computer reads each still once, with a model that comes with Bardo: nothing is sent and nothing is charged. It takes about a second per still on most computers and shows in Jobs as **Depth of stills**. Until it is ready the preview moves the still without depth. A new picture for the scene is read again.
+- **When it fails.** The inspector says why and offers **Try again**. A render tries once more by itself; if the depth still cannot be read, the still moves without it, and **Last render** says how many did.
+- **What it costs.** Time: a still with depth takes about 2 to 3 times as long to render as one that only moves.
+
+A picture Bardo composed from a product image takes no depth, which would bend the product.
+
 <a id="performed"></a>
 ## Performed clips
 

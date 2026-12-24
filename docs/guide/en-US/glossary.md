@@ -143,6 +143,8 @@ The words Bardo uses, in plain terms.
 
 **Motion (Ken Burns)**: a slow zoom or pan over a still picture while it shows, so a video of stills does not play as a slideshow. Set per still, with a strength; a channel's new cuts vary it from scene to scene.
 
+**Depth (on motion)**: moving what is near in a still a little more than what is far, so it looks less flat. Read from the picture on this computer. Set per still and per channel.
+
 **In sync**: a performed clip that plays where the cut plays the narration it performs, frame for frame. Trimming, moving or removing a clip before it puts it early or late; **Put back in sync** brings it back.
 
 **Cover (B-roll)**: a scene picture shown over part of a performed clip, from the playhead, while the rest of the take plays on in sync.
