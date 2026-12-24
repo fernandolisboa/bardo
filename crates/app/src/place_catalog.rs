@@ -153,6 +153,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // *New ad…* beside *New loose video* (ADR-0064): the Videos tour
     // holds its seven steps, and its loose videos step names it.
     (GuidePlace::Screen(Destination::Videos), Control::LooseNewAd),
+    // The check of the post texts (#796): the Publish tour holds its seven
+    // steps, and its metadata step names it.
+    (
+        GuidePlace::Stage(Stage::Publish),
+        Control::PublishTextsCheck,
+    ),
     // Who does the AI work (#570), named by pointers on its own too.
     (
         GuidePlace::Settings(SettingsTab::Keys),
@@ -505,7 +511,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 285] = [
+    pub const ALL: [Control; 287] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -573,6 +579,7 @@ impl Control {
         Control::NarrationStatus,
         Control::NarrationGenerate,
         Control::NarrationPlayer,
+        Control::NarrationCheck,
         Control::NarrationImport,
         Control::NarrationCapture,
         Control::CaptureSummary,
@@ -699,6 +706,7 @@ impl Control {
         Control::CredentialsAudits,
         Control::CredentialsState,
         Control::PublishMetadata,
+        Control::PublishTextsCheck,
         Control::PublishDisclosure,
         Control::PublishCredits,
         Control::PublishThumbnail,
@@ -865,6 +873,7 @@ impl Control {
             Control::NarrationStatus => "narration-status",
             Control::NarrationGenerate => "narration-generate",
             Control::NarrationPlayer => "narration-player",
+            Control::NarrationCheck => "narration-check",
             Control::NarrationImport => "narration-import",
             Control::NarrationCapture => "narration-capture",
             Control::CaptureSummary => "capture-summary",
@@ -991,6 +1000,7 @@ impl Control {
             Control::CredentialsAudits => "credentials-audits",
             Control::CredentialsState => "credentials-state",
             Control::PublishMetadata => "publish-metadata",
+            Control::PublishTextsCheck => "publish-texts-check",
             Control::PublishDisclosure => "publish-disclosure",
             Control::PublishCredits => "publish-credits",
             Control::PublishThumbnail => "publish-thumbnail",

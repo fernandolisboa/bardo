@@ -218,6 +218,8 @@ pub enum Control {
     NarrationGenerate,
     /// Narration: the player and the narrated words.
     NarrationPlayer,
+    /// Narration: what is heard in it against its script (#795).
+    NarrationCheck,
     /// Narration: importing a recording.
     NarrationImport,
     /// Narration: importing a capture, a recording of the user on camera.
@@ -495,6 +497,9 @@ pub enum Control {
     /// Publish: the picked network's title, description and tags, or the
     /// line saying they are not written yet.
     PublishMetadata,
+    /// Publish: what the model of the AI checks says of the post texts
+    /// (#796).
+    PublishTextsCheck,
     /// Publish: the synthetic-content disclosure reminder.
     PublishDisclosure,
     /// Publish: where the picked network's credits go, their block and the
@@ -1173,7 +1178,7 @@ pub const NARRATION: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Narration,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // A running job, or a narrator whose voice cannot read yet,
@@ -1184,6 +1189,9 @@ pub const NARRATION: Tour = {
             at_stage(AT, "play", control(Control::NarrationPlayer))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "play"),
+            at_stage(AT, "check", control(Control::NarrationCheck))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "check"),
             at_stage(AT, "stale", control(Control::NarrationStatus))
                 .missing(PAGE_PART)
                 .learn(PAGE, "stale"),
@@ -1778,7 +1786,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 6,
+        version: 7,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),

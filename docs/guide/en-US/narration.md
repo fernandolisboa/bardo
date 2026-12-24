@@ -26,6 +26,11 @@ The button waits until there is a script and a narrator whose voice its provider
 
 A narration made while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**.
 
+<a id="check"></a>
+## Checking it against the script
+
+The **Narration check** card, under the player ([show me](bardo:show/videos/narration#narration-check)), compares what is heard with the script, word by word, and lists what was skipped, repeated or said otherwise, each with its time and **Play from here**. For a Google voice nothing is sent; for the others the price is under the button. [AI checks of your work](ai-reviews.md#narration) says what it finds and what it leaves out.
+
 <a id="delivery-notes"></a>
 ## Delivery notes from the style
 

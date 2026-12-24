@@ -48,6 +48,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [revisão do roteiro](ai-reviews.md), que lê como um roteiro se sustenta, quando você pede ou onde você liga;
 - a [revisão das imagens](ai-reviews.md#pictures), que olha as imagens desenhadas das cenas, quando você pede ou onde você liga;
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
+- a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
 Clipes, planos de cenas e narração não são conferidos por IA.
@@ -103,7 +104,7 @@ Uma cena que escolheu o seu modelo de vídeo fica com ele nos dois casos.
 <a id="transcription"></a>
 ## Transcrição
 
-**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem [lê um vídeo de origem](highlights.md#reading):
+**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem ouve uma narração para a [revisão da narração](ai-reviews.md#narration), e quem [lê um vídeo de origem](highlights.md#reading):
 
 - **ElevenLabs**, o padrão, com a sua chave da ElevenLabs. Em um vídeo de origem, também diz quem fala, e risadas, aplausos e outros sons.
 - **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.

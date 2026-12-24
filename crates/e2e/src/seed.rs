@@ -181,6 +181,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
     composed_scene(bardo, &probe)?;
+    post_texts_review(bardo, &db, &probe, now)?;
     declared_imports(bardo, &probe, &ffmpeg)?;
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
@@ -669,6 +670,7 @@ fn dossier(
             what: what.into(),
             why: why.into(),
             mend: mend.into(),
+            heard: None,
             dismissed: false,
         };
         ContentReviewRepository::save_review(
@@ -769,6 +771,7 @@ fn picture_notes(
         what: what.into(),
         why: why.into(),
         mend: mend.into(),
+        heard: None,
         dismissed: false,
     };
     let scenes = plan.scenes();
@@ -1553,6 +1556,83 @@ fn capture(
     Ok(())
 }
 
+/// The narration compared with its script (#795): a word that was not said,
+/// a silence, and a name put aside.
+fn narration_check(
+    db: &bardo_storage::Database,
+    narration: &Narration,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let sentences = narration.text.sentences();
+    let place = |said: &str| {
+        sentences
+            .iter()
+            .position(|sentence| sentence.contains(said))
+    };
+    let when = |word: &str| {
+        narration
+            .words()
+            .find(|(said, _)| said.trim_matches(|c: char| !c.is_alphanumeric()) == word)
+            .map(|(_, timed)| timed.start)
+            .unwrap_or_default()
+    };
+    let note = |place, kind, weight, what: &str, heard| Finding {
+        place,
+        kind: Some(kind),
+        weight,
+        what: what.into(),
+        why: String::new(),
+        mend: String::new(),
+        heard: Some(heard),
+        dismissed: false,
+    };
+    let at_word = |word: &str, lasts: u64, words: &str| {
+        let from = when(word);
+        HeardAt {
+            from,
+            to: from + Duration::from_millis(lasts),
+            words: words.into(),
+        }
+    };
+    ContentReviewRepository::save_review(
+        db,
+        &ContentReview {
+            thing: ReviewedThing::narration(narration.project),
+            subject: narration_subject(narration),
+            findings: vec![
+                note(
+                    place("faint"),
+                    FindingKind::SaidOtherwise,
+                    FindingWeight::Serious,
+                    "faint",
+                    at_word("faint", 500, "loud"),
+                ),
+                note(
+                    place("Engineers"),
+                    FindingKind::Silence,
+                    FindingWeight::Minor,
+                    "night … for",
+                    at_word("night", 2_400, ""),
+                ),
+                Finding {
+                    dismissed: true,
+                    ..note(
+                        place("Mars"),
+                        FindingKind::SaidOtherwise,
+                        FindingWeight::Minor,
+                        "Mars",
+                        at_word("Mars", 400, "Marse"),
+                    )
+                },
+            ],
+            reviewed_at: at,
+            model: "scribe_v3".into(),
+            job: None,
+        },
+    )?;
+    Ok(())
+}
+
 /// The project ready to render: what the script, narration, scene and
 /// image steps would have saved, and imported media on the cut.
 fn render_ready(
@@ -1644,6 +1724,7 @@ fn render_ready(
     };
     db.save_narration(&narration)?;
     capture(db, ffmpeg, &dir, profile, &project, &narration, voice, now)?;
+    narration_check(db, &narration, now)?;
 
     let prompts = [
         "A small probe on a launch pad, archival photo, 1977",
@@ -1871,6 +1952,82 @@ fn composed_scene(bardo: &Bardo, project: &VideoProject) -> anyhow::Result<()> {
         }
         std::thread::sleep(Duration::from_millis(200));
     }
+}
+
+/// How the render-ready video's post texts read (#796): notes on YouTube's,
+/// one put aside, and on TikTok's; the other networks have none.
+fn post_texts_review(
+    bardo: &Bardo,
+    db: &Database,
+    project: &VideoProject,
+    now: SystemTime,
+) -> anyhow::Result<()> {
+    let note =
+        |field: Option<PostField>, kind, weight, what: &str, why: &str, mend: &str| Finding {
+            place: field.map(PostField::place),
+            kind: Some(kind),
+            weight,
+            what: what.into(),
+            why: why.into(),
+            mend: mend.into(),
+            dismissed: false,
+            heard: None,
+        };
+    let reviews: Vec<ContentReview> = bardo
+        .post_text_subjects(project.id)
+        .map_err(|error| anyhow!("the post texts: {error}"))?
+        .into_iter()
+        .map(|(part, subject)| ContentReview {
+            thing: ReviewedThing::post_part(project.id, part),
+            subject,
+            findings: match part {
+                PostPart::Network(Network::YouTube) => vec![
+                    note(
+                        Some(PostField::Title),
+                        FindingKind::BrokenPromise,
+                        FindingWeight::Serious,
+                        "The title says the probe never came back, and the video ends with it \
+                            heard again.",
+                        "Whoever came for a loss feels misled at the end.",
+                        "Name the silence, not the loss.",
+                    ),
+                    note(
+                        Some(PostField::Tags),
+                        FindingKind::OffTopic,
+                        FindingWeight::Minor,
+                        "\u{201c}history\u{201d} is too wide to say what the video is about.",
+                        "It places the video beside ones on wars and kings.",
+                        "Name the probe or the mission.",
+                    ),
+                    Finding {
+                        dismissed: true,
+                        ..note(
+                            Some(PostField::Description),
+                            FindingKind::WastedLine,
+                            FindingWeight::Minor,
+                            "The first line gives the year before the story.",
+                            "It is all most people see before they open the rest.",
+                            "Open on the antennas that heard it again.",
+                        )
+                    },
+                ],
+                PostPart::Network(Network::TikTok) => vec![note(
+                    Some(PostField::Description),
+                    FindingKind::NetworkTone,
+                    FindingWeight::Minor,
+                    "The caption reads like an encyclopedia.",
+                    "People on TikTok expect somebody talking to them.",
+                    "Ask the question the video answers.",
+                )],
+                _ => Vec::new(),
+            },
+            reviewed_at: now,
+            model: "claude-fixture".into(),
+            job: None,
+        })
+        .collect();
+    db.save_reviews(&reviews)?;
+    Ok(())
 }
 
 /// This month's spend: two budgets, one near and one reached, and a call

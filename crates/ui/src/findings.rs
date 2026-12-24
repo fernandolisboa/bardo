@@ -31,10 +31,6 @@ pub(crate) fn note_well(
     cx: &App,
 ) -> Div {
     let faint = cx.theme().muted_foreground;
-    let weight = match note.weight {
-        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
-        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
-    };
     let line = |label: Text, text: &str| {
         (!text.trim().is_empty()).then(|| {
             div()
@@ -48,27 +44,7 @@ pub(crate) fn note_well(
         .flex()
         .flex_col()
         .gap_1()
-        .child(
-            h_flex()
-                .gap_2()
-                .items_center()
-                .child(
-                    h_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .flex_wrap()
-                        .gap_2()
-                        .items_center()
-                        .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
-                        .children(note.kind.map(|kind| {
-                            div()
-                                .text_caption()
-                                .font_semibold()
-                                .child(tr(bardo, Text::FindingKindName(kind)))
-                        })),
-                )
-                .child(turn),
-        )
+        .child(note_head(bardo, note.kind, note.weight, None, turn, cx))
         .children(about)
         .child(
             div()
@@ -78,6 +54,56 @@ pub(crate) fn note_well(
         )
         .children(line(Text::ScriptReviewWhy, note.why))
         .children(line(Text::ScriptReviewMend, note.mend))
+}
+
+/// The line a note starts with: how much it matters, of what kind it is
+/// and, for what is heard, `when`; then what can be done with it.
+pub(crate) fn note_head(
+    bardo: &Bardo,
+    kind: Option<FindingKind>,
+    weight: FindingWeight,
+    when: Option<SharedString>,
+    acts: impl IntoElement,
+    cx: &App,
+) -> Div {
+    let (tone, weight) = match weight {
+        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
+        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
+    };
+    h_flex()
+        .gap_2()
+        .items_center()
+        .child(
+            h_flex()
+                .flex_1()
+                .min_w_0()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(kit::chip(tone, tr(bardo, weight), cx))
+                // The kind and its time go to the next line together.
+                .child(
+                    // Wraps where the panel is narrow, clear of `acts`.
+                    h_flex()
+                        .max_w_full()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .text_caption()
+                        .children(kind.map(|kind| {
+                            div()
+                                .max_w_full()
+                                .font_semibold()
+                                .child(tr(bardo, Text::FindingKindName(kind)))
+                        }))
+                        .children(
+                            when.map(|when| {
+                                div().text_color(cx.theme().muted_foreground).child(when)
+                            }),
+                        ),
+                ),
+        )
+        .child(acts)
 }
 
 /// A line that shows and hides the notes behind it, in line with the notes'

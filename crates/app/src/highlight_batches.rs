@@ -346,7 +346,7 @@ impl Bardo {
             its.extend(said);
             plan.narrator = plan.narrator.or(narrator);
             if batch.goal.writes_posts() {
-                its.push(self.posts_call_ahead(&new, &text, unread)?);
+                its.extend(self.posts_calls_ahead(&new, &text, unread)?);
             }
             // Each video keeps its own cap: one that would pass it is asked
             // about with the rest.
@@ -433,14 +433,15 @@ impl Bardo {
             .collect())
     }
 
-    /// The call that writes the posts of a video not made yet, as long as
-    /// the request will be.
-    fn posts_call_ahead(
+    /// The calls that write the posts of a video not made yet, as long as
+    /// the request will be, and review them where that follows by itself
+    /// (#796).
+    fn posts_calls_ahead(
         &self,
         new: &NewHighlightVideo,
         text: &ReadText,
         unread: Duration,
-    ) -> Result<PlannedCall, HighlightError> {
+    ) -> Result<Vec<PlannedCall>, HighlightError> {
         let mut words = said_in(text, new.video.stretch);
         words.push_str(&" ".repeat((unread.as_secs() * CHARS_PER_SECOND) as usize));
         // A loose video has no settings to read before it is saved: what
@@ -471,7 +472,13 @@ impl Bardo {
             .render(&values)
             .map_err(|missing| HighlightError::Repository(RepositoryError(Box::new(missing))))?;
         rendered.instructions = with_post_rules(&rendered.instructions);
-        Ok(metadata_call(&rendered))
+        let mut calls = vec![metadata_call(&rendered)];
+        calls.extend(self.posts_review_ahead(
+            &new.project,
+            accounts.len(),
+            Some(words.chars().count()),
+        )?);
+        Ok(calls)
     }
 
     /// Makes every kept highlight of `source` a video and takes each as far
@@ -1154,7 +1161,7 @@ impl Bardo {
                 parts: Vec::new(),
                 video,
             };
-            calls.push(self.posts_call_ahead(&new, &text, unread)?);
+            calls.extend(self.posts_calls_ahead(&new, &text, unread)?);
         }
         Ok(calls)
     }
