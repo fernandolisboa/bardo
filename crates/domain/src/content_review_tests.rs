@@ -63,11 +63,11 @@ fn codes_name_one_thing_each() {
     for kind in ReviewKind::ALL {
         assert_eq!(ReviewKind::from_code(kind.code()), Some(kind));
     }
-    for kind in FindingKind::ALL {
+    for kind in FindingKind::all() {
         assert_eq!(FindingKind::from_code(kind.code()), Some(kind));
     }
     for kind in FindingKind::VERSION.into_iter().chain(FindingKind::POSTS) {
-        assert!(FindingKind::ALL.contains(&kind), "{kind:?}");
+        assert!(FindingKind::all().any(|other| other == kind), "{kind:?}");
     }
     let parts = Network::ALL.map(PostPart::Network);
     for part in [PostPart::Whole, PostPart::Thumbnail, PostPart::Chapters]

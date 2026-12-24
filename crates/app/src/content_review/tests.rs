@@ -193,6 +193,11 @@ fn with_every_switch_off_a_script_costs_and_asks_for_what_it_did() {
                 followed: true,
             },
             ReviewSwitchView {
+                kind: ReviewKind::Dossier,
+                own: None,
+                followed: false,
+            },
+            ReviewSwitchView {
                 kind: ReviewKind::PostTexts,
                 own: None,
                 followed: false,

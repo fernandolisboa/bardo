@@ -46,6 +46,7 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found;
 - the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
+- the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the [post texts check](ai-reviews.md#post-texts), which reads titles, descriptions, tags, thumbnail and chapters, the same way;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 

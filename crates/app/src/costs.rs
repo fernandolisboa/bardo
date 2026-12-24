@@ -225,6 +225,7 @@ impl Role {
             | CostPurpose::ClaimsCheck
             | CostPurpose::MediaReview
             | CostPurpose::ScriptReview
+            | CostPurpose::DossierReview
             | CostPurpose::PostTextsReview => Role::Checks,
             _ => Role::Writes,
         }
@@ -554,6 +555,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A script of about ten minutes in, a short list of findings as
         // JSON out, with the thought before it (#790).
         CostPurpose::ScriptReview => tokens(3_500, 3_000),
+        // The notes of a research's passes and the entries it wrote in, a
+        // line for each with something wrong as JSON out (#794).
+        CostPurpose::DossierReview => tokens(30_000, 4_000),
         // The script, each network's texts and the thumbnail in, a short
         // list of findings as JSON out (#796).
         CostPurpose::PostTextsReview => tokens(2_000, 1_100),

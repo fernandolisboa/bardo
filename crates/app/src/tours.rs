@@ -118,6 +118,8 @@ pub enum Control {
     DossierQuestions,
     /// Dossier: the research runs and what each cost (#436).
     DossierRuns,
+    /// Dossier: the AI review of the entries a research wrote (#794).
+    DossierReview,
     /// Dossier: writing the story bible, the video's fiction (#437).
     DossierBible,
     /// Dossier › Media: adding a declared import (#439).
@@ -2148,7 +2150,7 @@ pub const DOSSIER_RESEARCH: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierResearch,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "research", control(Control::DossierResearch))
@@ -2163,6 +2165,10 @@ pub const DOSSIER_RESEARCH: Tour = {
             at_stage(AT, "runs", control(Control::DossierRuns))
                 .missing(PAGE_PART)
                 .learn(PAGE, "runs"),
+            // On the Entries tab, once a research wrote some.
+            at_stage(AT, "check", control(Control::DossierReview))
+                .missing(PAGE_PART)
+                .learn(PAGE, "check"),
         ],
     }
 };

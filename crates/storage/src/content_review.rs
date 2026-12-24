@@ -152,10 +152,6 @@ impl ContentReviewRepository for Database {
         }
     }
 
-    fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError> {
-        self.save_reviews(std::slice::from_ref(review))
-    }
-
     fn save_reviews(&self, reviews: &[ContentReview]) -> Result<(), RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
@@ -323,7 +319,7 @@ impl ContentReviewRepository for Database {
 mod tests {
     use std::time::Duration;
 
-    use bardo_domain::{CheckedScript, Network, PostPart};
+    use bardo_domain::CheckedScript;
 
     use super::*;
     fn started_video() -> (Database, VideoProjectId) {
@@ -388,25 +384,24 @@ mod tests {
     }
 
     #[test]
-    fn the_reviews_of_one_answer_are_saved_together_or_not_at_all() {
+    fn what_one_answer_says_of_several_things_is_saved_whole_or_not_at_all() {
         let (db, project) = started_video();
-        let of = |project, part| ContentReview {
-            thing: ReviewedThing::post_part(project, part),
-            ..review(project, CheckedScript::Current, "One.")
+        let entry = |project| ContentReview {
+            thing: ReviewedThing::entry(project, bardo_domain::DossierEntryId::new()),
+            findings: vec![Finding {
+                kind: Some(FindingKind::NotInNotes),
+                ..finding(None, "No note says so.")
+            }],
+            ..review(project, CheckedScript::Current, "{}")
         };
-        let both = [
-            of(project, PostPart::Network(Network::TikTok)),
-            of(project, PostPart::Thumbnail),
-        ];
+        let both = [entry(project), entry(project)];
         db.save_reviews(&both).unwrap();
-        assert_eq!(db.review(&both[0].thing).unwrap().as_ref(), Some(&both[0]));
-        assert_eq!(db.review(&both[1].thing).unwrap().as_ref(), Some(&both[1]));
+        let mut kept = db.reviews(project).unwrap();
+        kept.sort_by_key(|review| review.thing != both[0].thing);
+        assert_eq!(kept, both);
         // The second is of a video that is gone.
-        let torn = [
-            of(project, PostPart::Chapters),
-            of(VideoProjectId::new(), PostPart::Chapters),
-        ];
-        assert!(db.save_reviews(&torn).is_err());
+        let more = [entry(project), entry(VideoProjectId::new())];
+        assert!(db.save_reviews(&more).is_err());
         assert_eq!(db.reviews(project).unwrap().len(), 2);
     }
 

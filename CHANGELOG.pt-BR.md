@@ -457,6 +457,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   então o Bardo pede que você a aceite de novo antes de usar o YouTube
   (#796).
 
+- **As entradas que uma pesquisa escreveu podem ser revisadas com as notas
+  dela** (#794): na aba Entradas de um dossiê, **Pedir revisão da IA** faz
+  o modelo da sua revisão por IA ler cada entrada que aguarda ao lado das
+  notas da pesquisa de onde ela foi escrita. Ele marca as linhas em que nenhuma nota
+  sustenta a entrada, em que as notas dizem outra coisa, em que um número,
+  uma data ou um nome é diferente, em que duas entradas se contradizem e em
+  que um mito está marcado como fato. Ele lê as notas e não as páginas, e
+  diz isso. Não confirma nem muda nada.
+- **Confirmar todas as que aguardam** (#794) agora também pula as entradas
+  com uma nota grave da IA ainda aberta, e diz quantas. Cada uma ainda pode ser
+  confirmada na própria linha.
+- **Pedir revisão da IA para as entradas de cada pesquisa** (#794), em
+  **Revisões que começam sozinhas**, faz isso quando uma pesquisa termina,
+  com o preço na mesma estimativa. Desligada até você ligar.
+- A política de privacidade diz o que a revisão das entradas de um dossiê
+  envia, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube (#794).
+
 ## 0.9.0
 
 ### Clipes

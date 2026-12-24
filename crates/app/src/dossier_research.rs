@@ -72,7 +72,7 @@ const PLAN_ANSWER_TOKENS: u64 = 2_000;
 /// Room for the writing call's answer: some 80 entries of JSON.
 const WRITING_ANSWER_TOKENS: u64 = 16_000;
 /// How many entries one writing call is asked for at most.
-const WRITTEN_ENTRIES_MAX: usize = 80;
+pub(crate) const WRITTEN_ENTRIES_MAX: usize = 80;
 /// What the list of a pass's pages is counted as when a run is estimated:
 /// room for some forty addresses with their titles.
 const PAGES_LIST_TOKENS: u64 = 2_000;
@@ -347,6 +347,64 @@ struct SavedTaken {
     /// Bardo closed before it was kept: they are the user's to look at.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     entries: Vec<String>,
+}
+
+/// What one pass of the video's researches learned, for whoever reads the
+/// entries beside it (#794).
+#[derive(Debug, Clone)]
+pub(crate) struct NotesOfPass {
+    pub(crate) notes: String,
+    /// The addresses of the pages it read.
+    pages: Vec<String>,
+}
+
+/// The notes the video's researches kept, by run.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ResearchNotes {
+    passes: Vec<NotesOfPass>,
+    /// The entries each run added and which of `passes` are its own, the
+    /// latest run first.
+    runs: Vec<(HashSet<String>, std::ops::Range<usize>)>,
+}
+
+impl ResearchNotes {
+    pub(crate) fn pass(&self, pass: usize) -> &NotesOfPass {
+        &self.passes[pass]
+    }
+
+    /// The passes `entry` came from: of the run that wrote it, those that
+    /// read a page it names, or all of them when none did. An entry whose
+    /// run is not known goes by the pages of the latest run that read one.
+    /// Empty when its notes are not here.
+    pub(crate) fn of(&self, entry: &bardo_domain::DossierEntry) -> Vec<usize> {
+        let read_a_page = |passes: &std::ops::Range<usize>| -> Vec<usize> {
+            passes
+                .clone()
+                .filter(|pass| {
+                    self.passes[*pass].pages.iter().any(|page| {
+                        entry
+                            .sources
+                            .iter()
+                            .any(|source| names_address(page, &source.address))
+                    })
+                })
+                .collect()
+        };
+        let id = entry.id.to_string();
+        if let Some((_, passes)) = self.runs.iter().find(|(wrote, _)| wrote.contains(&id)) {
+            let some = read_a_page(passes);
+            return if some.is_empty() {
+                passes.clone().collect()
+            } else {
+                some
+            };
+        }
+        self.runs
+            .iter()
+            .map(|(_, passes)| read_a_page(passes))
+            .find(|passes| !passes.is_empty())
+            .unwrap_or_default()
+    }
 }
 
 /// The ids of the entries `dossier` has now and did not have in `before`.
@@ -1747,6 +1805,31 @@ impl Bardo {
         .unwrap_or(self.profile.research_depth)
     }
 
+    /// The notes the researches of `video` kept. A video from another
+    /// computer has none: its jobs stayed there.
+    pub(crate) fn research_notes(&self, video: VideoProjectId) -> ResearchNotes {
+        let mut kept = ResearchNotes::default();
+        for job in self.jobs().iter().rev() {
+            let Some((_, payload)) = job_of(job).filter(|(of, _)| *of == video) else {
+                continue;
+            };
+            let saved = held(job);
+            if payload.bible || saved.passes.is_empty() {
+                continue;
+            }
+            let from = kept.passes.len();
+            kept.passes
+                .extend(saved.passes.into_iter().map(|pass| NotesOfPass {
+                    notes: pass.notes,
+                    pages: pass.pages.into_iter().map(|page| page.url).collect(),
+                }));
+            let wrote = saved.taken.map(|taken| taken.entries).unwrap_or_default();
+            kept.runs
+                .push((wrote.into_iter().collect(), from..kept.passes.len()));
+        }
+        kept
+    }
+
     /// Whether a run of the video's dossier is at work: queued or running,
     /// or cancelled and still stopping. The dossier is not edited
     /// meanwhile (`Work::Dossier`).
@@ -1835,21 +1918,9 @@ impl Bardo {
             .collect())
     }
 
-    /// The paid calls of a run: every pass, the planning and the writing.
-    /// `at_most` counts each at its ceiling, as the estimate before a run
-    /// shows it; otherwise at what such calls usually use. `passes` and
-    /// `plan` and `write` say which ones are still to pay.
-    #[allow(clippy::too_many_arguments)]
-    fn dossier_research_calls(
-        &self,
-        topic: &Topic,
-        passes: usize,
-        all_passes: usize,
-        plan: bool,
-        write: bool,
-        at_most: bool,
-        indexes: &[IndexKind],
-    ) -> Vec<PlannedCall> {
+    /// The most one pass on `topic` can use, and the most tokens its notes
+    /// can hold with the pages they list.
+    fn pass_at_most(&self, topic: &Topic, indexes: &[IndexKind]) -> (Metered, u64) {
         // The longest a pass's request can be: its focus at the longest an
         // instruction or a question is, in the longer of their wrappers,
         // with every lead its indexes can give, each at its caps.
@@ -1875,6 +1946,25 @@ impl Bardo {
             LEAD_PAGES_TOKENS
         };
         let notes = pass_ceiling.output_tokens + PAGES_LIST_TOKENS + lead_pages;
+        (pass_ceiling, notes)
+    }
+
+    /// The paid calls of a run: every pass, the planning and the writing.
+    /// `at_most` counts each at its ceiling, as the estimate before a run
+    /// shows it; otherwise at what such calls usually use. `passes` and
+    /// `plan` and `write` say which ones are still to pay.
+    #[allow(clippy::too_many_arguments)]
+    fn dossier_research_calls(
+        &self,
+        topic: &Topic,
+        passes: usize,
+        all_passes: usize,
+        plan: bool,
+        write: bool,
+        at_most: bool,
+        indexes: &[IndexKind],
+    ) -> Vec<PlannedCall> {
+        let (pass_ceiling, notes) = self.pass_at_most(topic, indexes);
         let topic_tokens = text_tokens(topic.text().chars().count() + 200);
         let mut calls = Vec::new();
         for _ in 0..passes {
@@ -1951,8 +2041,10 @@ impl Bardo {
         let topic = topic_of(&*self.themes, &*self.channels, video, dossier)?;
         let passes = depth.passes();
         let indexes = self.index_leads_for(self.payer_of(video.id)?);
-        let research =
+        let mut research =
             self.dossier_research_calls(&topic, passes, passes, true, true, true, &indexes);
+        let (_, notes) = self.pass_at_most(&topic, &indexes);
+        research.extend(self.dossier_review_ahead(video, dossier, Some(notes * passes as u64))?);
         Ok((
             research,
             bible_call(&bible_topic(topic, dossier), dossier, true),
@@ -1985,19 +2077,26 @@ impl Bardo {
     ) -> Result<(SpendEstimate, Option<Money>), DossierError> {
         let _writing = self.writing_for(video);
         let video = self.dossier_video(video)?;
-        let topic = self.research_topic(&video)?;
+        let dossier = self
+            .dossiers
+            .dossier(video.id)?
+            .ok_or(DossierError::NoDossier)?;
+        let topic = topic_of(&*self.themes, &*self.channels, &video, &dossier)?;
         let passes = depth.passes();
         let owner = video
             .channel
             .and_then(|channel| self.project_of_channel(channel));
         let indexes = self.index_leads_for(owner);
-        let ceiling = self.estimate_for(
-            owner,
-            &self.dossier_research_calls(&topic, passes, passes, true, true, true, &indexes),
-        )?;
-        let (usual, partial) = self.cost_book.price(
-            &self.dossier_research_calls(&topic, passes, passes, true, true, false, &indexes),
-        )?;
+        let calls = |at_most: bool| {
+            let mut calls =
+                self.dossier_research_calls(&topic, passes, passes, true, true, at_most, &indexes);
+            let notes = at_most.then(|| self.pass_at_most(&topic, &indexes).1 * passes as u64);
+            // The review that follows it by itself (#794).
+            calls.extend(self.dossier_review_ahead(&video, &dossier, notes)?);
+            Ok::<_, RepositoryError>(calls)
+        };
+        let ceiling = self.estimate_for(owner, &calls(true)?)?;
+        let (usual, partial) = self.cost_book.price(&calls(false)?)?;
         Ok((ceiling, (!partial).then_some(usual)))
     }
 
@@ -2045,7 +2144,10 @@ impl Bardo {
         // The indexes switched on with a key saved, as of now: the run's
         // ceiling is counted with their leads, so the run keeps to them.
         let indexes = self.index_leads_for(owner);
-        let calls = self.dossier_research_calls(&topic, passes, passes, true, true, true, &indexes);
+        let mut calls =
+            self.dossier_research_calls(&topic, passes, passes, true, true, true, &indexes);
+        let (_, notes) = self.pass_at_most(&topic, &indexes);
+        calls.extend(self.dossier_review_ahead(&video, &dossier, Some(notes * passes as u64))?);
         if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
             return Err(DossierError::OverBudget(Box::new(estimate)));
         }
@@ -2060,6 +2162,7 @@ impl Bardo {
                 .collect(),
         };
         let job = Job::new(self.profile.id, JobKind::DossierResearch, to_json(&payload));
+        self.note_due_review(&video, bardo_domain::ReviewKind::Dossier, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -2156,8 +2259,18 @@ impl Bardo {
         let video = self.dossier_video(id).ok()?;
         let topic = self.research_topic(&video).ok()?;
         let saved = held(job);
+        let all = payload.depth().passes();
+        // The review that follows it by itself (#794), its writing paid for
+        // or not.
+        let review = match self.dossiers.dossier(id).ok()? {
+            Some(dossier) => {
+                let (_, notes) = self.pass_at_most(&topic, &payload.indexes());
+                self.dossier_review_due(job.id(), &dossier, notes * all as u64)
+            }
+            None => Vec::new(),
+        };
         if saved.written.is_some() {
-            return None;
+            return (!review.is_empty()).then_some((id, review));
         }
         if payload.bible {
             let dossier = self.dossiers.dossier(id).ok()??;
@@ -2168,13 +2281,12 @@ impl Bardo {
             let topic = bible_topic(topic, &dossier);
             return Some((id, vec![bible_call(&topic, &dossier, true)]));
         }
-        let all = payload.depth().passes();
         let passes = if saved.ended {
             0
         } else {
             all.saturating_sub(saved.passes.len())
         };
-        let calls = self.dossier_research_calls(
+        let mut calls = self.dossier_research_calls(
             &topic,
             passes,
             all,
@@ -2183,6 +2295,7 @@ impl Bardo {
             true,
             &payload.indexes(),
         );
+        calls.extend(review);
         Some((id, calls))
     }
 }

@@ -814,6 +814,7 @@ impl Bardo {
             version: false,
             prompt: String::new(),
             posts: orders,
+            batches: Vec::new(),
             after: None,
         }
     }

@@ -287,24 +287,21 @@ impl ProjectsScreen {
             self.render_post_note(part, review, finding, dismissed, cx)
         };
         notes.extend(stand.into_iter().map(|finding| each(finding, false)));
-        notes.extend(line.map(IntoElement::into_any_element));
+        notes.extend(line);
         if unfolded {
             notes.extend(behind.into_iter().map(|finding| each(finding, false)));
         }
-        notes.extend(
-            dismissed_line(
-                bardo,
-                format!("post-notes-dismissed-{}", part.code()),
-                review,
-                shown,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let panel = &mut this.post_review;
-                    panel.dismissed = (panel.dismissed != Some(part)).then_some(part);
-                    cx.notify();
-                }),
-            )
-            .map(IntoElement::into_any_element),
-        );
+        notes.extend(dismissed_line(
+            bardo,
+            format!("post-notes-dismissed-{}", part.code()),
+            review,
+            shown,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                let panel = &mut this.post_review;
+                panel.dismissed = (panel.dismissed != Some(part)).then_some(part);
+                cx.notify();
+            }),
+        ));
         if shown {
             notes.extend(review.dismissed.iter().map(|finding| each(finding, true)));
         }
