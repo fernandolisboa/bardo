@@ -129,17 +129,20 @@ pub enum SyntheticReason {
     /// The people of a highlight speak in a voice that is not theirs
     /// (#714).
     ChangedVoice,
+    /// They are dubbed into another language (#718).
+    Dub,
     /// A narrator speaks around a highlight in a voice that could be taken
     /// for a person's (#715).
     NarratedPart,
 }
 
 impl SyntheticReason {
-    pub const ALL: [SyntheticReason; 5] = [
+    pub const ALL: [SyntheticReason; 6] = [
         SyntheticReason::Reconstruction,
         SyntheticReason::PhotographicLook,
         SyntheticReason::DerivedClip,
         SyntheticReason::ChangedVoice,
+        SyntheticReason::Dub,
         SyntheticReason::NarratedPart,
     ];
 }

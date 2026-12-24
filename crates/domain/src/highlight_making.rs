@@ -14,10 +14,11 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AspectRatio, ChannelId, CreditPlaces, Framing, Gate, GateLevel, JobId, MaxDuration, Network,
-    OnScreenCredit, OpeningLine, PartBackdrop, PartChoice, PartKind, PersonaId, ProfileId,
-    Provider, RepositoryError, SoundtrackId, SourceVideoId, TouchChoice, TranscriptionProvider,
-    VideoCodec, VideoFormat, VideoProjectId, VoiceChoice, VoiceTreatment,
+    AspectRatio, CaptionLanguage, ChannelId, ContentLanguage, CreditPlaces, Framing, Gate,
+    GateLevel, JobId, MaxDuration, Network, OnScreenCredit, OpeningLine, PartBackdrop, PartChoice,
+    PartKind, PersonaId, ProfileId, Provider, RepositoryError, SoundtrackId, SourceVideoId,
+    TouchChoice, TranscriptionProvider, TranslationShown, VideoCodec, VideoFormat, VideoProjectId,
+    VoiceChoice, VoiceTreatment,
 };
 
 /// How a highlight's picture fills a vertical frame.
@@ -72,6 +73,8 @@ pub struct HighlightOptions {
     pub format: VideoFormat,
     pub frame: HighlightFrame,
     pub captions: bool,
+    /// The other language the captions are shown in (#718).
+    pub language: CaptionLanguage,
     pub places: CreditPlaces,
     /// Its text and rhythm (#713).
     pub touches: TouchChoice,
@@ -94,6 +97,7 @@ impl Default for HighlightOptions {
             format: VideoFormat::Short,
             frame: HighlightFrame::default(),
             captions: true,
+            language: CaptionLanguage::default(),
             places: CreditPlaces::default(),
             touches: TouchChoice::default(),
             sound: SoundOptions::default(),
@@ -165,6 +169,8 @@ struct StoredOptions {
     format: Option<String>,
     frame: Option<String>,
     captions: Option<bool>,
+    captions_in: Option<String>,
+    captions_show: Option<String>,
     credit_in_text: Option<bool>,
     credit_on_screen: Option<String>,
     credit_card: Option<bool>,
@@ -182,6 +188,7 @@ struct StoredOptions {
     /// to is chosen with the source, and never kept.
     voice: Option<String>,
     narrator: Option<String>,
+    dubbed_into: Option<String>,
     soundtrack: Option<String>,
     said_before: Option<String>,
     said_after: Option<String>,
@@ -194,6 +201,10 @@ fn identified<T: From<uuid::Uuid>>(id: &Option<String>) -> Option<T> {
     uuid::Uuid::parse_str(id.as_deref()?).ok().map(T::from)
 }
 
+fn language(code: &Option<String>) -> ContentLanguage {
+    (code.as_deref().and_then(|code| code.parse().ok())).unwrap_or_default()
+}
+
 impl StoredOptions {
     fn of(BatchOptions { options, goal }: &BatchOptions) -> Self {
         let touches = &options.touches;
@@ -202,6 +213,8 @@ impl StoredOptions {
             format: Some(options.format.code().to_owned()),
             frame: Some(options.frame.code().to_owned()),
             captions: Some(options.captions),
+            captions_in: Some(options.language.language.code().to_owned()),
+            captions_show: Some(options.language.shown.code().to_owned()),
             credit_in_text: Some(options.places.in_text),
             credit_on_screen: Some(options.places.on_screen.code().to_owned()),
             credit_card: Some(options.places.card),
@@ -217,6 +230,7 @@ impl StoredOptions {
             closer: Some(touches.closer),
             voice: Some(options.sound.voice.treatment.code().to_owned()),
             narrator: options.sound.voice.narrator.map(|id| id.to_string()),
+            dubbed_into: Some(options.sound.voice.language.code().to_owned()),
             soundtrack: options.sound.soundtrack.map(|id| id.to_string()),
             said_before: options.narration.opening.map(|kind| kind.code().to_owned()),
             said_after: options.narration.closing.map(|kind| kind.code().to_owned()),
@@ -240,6 +254,14 @@ impl StoredOptions {
                 .map(HighlightFrame::from_code_or_default)
                 .unwrap_or_default(),
             captions: self.captions.unwrap_or(first.captions),
+            language: CaptionLanguage {
+                shown: self
+                    .captions_show
+                    .as_deref()
+                    .map(TranslationShown::from_code_or_default)
+                    .unwrap_or_default(),
+                language: language(&self.captions_in),
+            },
             places: CreditPlaces {
                 in_text: self.credit_in_text.unwrap_or(first.places.in_text),
                 on_screen: self
@@ -274,6 +296,7 @@ impl StoredOptions {
                         .unwrap_or_default(),
                     narrator: identified::<PersonaId>(&self.narrator),
                     speaker: None,
+                    language: language(&self.dubbed_into),
                 },
                 soundtrack: identified(&self.soundtrack),
             },
@@ -346,15 +369,19 @@ pub enum MakingStep {
     Voice,
     /// What a narrator says around it is written and read (#715).
     Narration,
+    /// Its captions are translated (#718): after the voice, because a dub
+    /// brings its own, and after the narrator, whose words are captions too.
+    Captions,
     Render,
     Posts,
 }
 
 impl MakingStep {
-    pub const ALL: [MakingStep; 5] = [
+    pub const ALL: [MakingStep; 6] = [
         MakingStep::Cut,
         MakingStep::Voice,
         MakingStep::Narration,
+        MakingStep::Captions,
         MakingStep::Render,
         MakingStep::Posts,
     ];
@@ -363,6 +390,7 @@ impl MakingStep {
         match self {
             MakingStep::Cut => "cut",
             MakingStep::Voice => "voice",
+            MakingStep::Captions => "captions",
             MakingStep::Narration => "narration",
             MakingStep::Render => "render",
             MakingStep::Posts => "posts",
@@ -390,6 +418,8 @@ pub struct StepStandings {
     pub cut: StepStanding,
     /// Done where nothing is asked of the voice.
     pub voice: StepStanding,
+    /// Done where they are shown in no other language.
+    pub captions: StepStanding,
     /// Done where the narrator says nothing.
     pub narration: StepStanding,
     pub render: StepStanding,
@@ -401,6 +431,7 @@ impl StepStandings {
         match step {
             MakingStep::Cut => self.cut,
             MakingStep::Voice => self.voice,
+            MakingStep::Captions => self.captions,
             MakingStep::Narration => self.narration,
             MakingStep::Render => self.render,
             MakingStep::Posts => self.posts,
@@ -428,6 +459,7 @@ pub fn next_move(goal: MakingGoal, standings: &StepStandings) -> NextMove {
         (MakingStep::Cut, standings.cut, true),
         (MakingStep::Voice, standings.voice, true),
         (MakingStep::Narration, standings.narration, true),
+        (MakingStep::Captions, standings.captions, true),
         (MakingStep::Render, standings.render, goal.renders()),
         (MakingStep::Posts, standings.posts, goal.writes_posts()),
     ];
@@ -760,6 +792,7 @@ mod tests {
         StepStandings {
             cut,
             voice: StepStanding::Done,
+            captions: StepStanding::Done,
             narration: StepStanding::Done,
             render,
             posts,
@@ -775,6 +808,7 @@ mod tests {
                 &StepStandings {
                     cut: Done,
                     voice,
+                    captions: Done,
                     narration,
                     ..StepStandings::default()
                 },
@@ -805,6 +839,7 @@ mod tests {
                 &StepStandings {
                     cut,
                     voice,
+                    captions: Done,
                     narration: Done,
                     ..StepStandings::default()
                 },
@@ -822,6 +857,36 @@ mod tests {
             assert_eq!(next(goal, Done, Working), NextMove::Wait(MakingStep::Voice));
         }
         assert_eq!(next(MakingGoal::Edit, Done, Done), NextMove::Reached);
+    }
+
+    #[test]
+    fn captions_are_translated_after_the_voice_and_after_a_narrator_speaks() {
+        use StepStanding::{Done, NotStarted};
+        let next = |voice, narration, captions| {
+            next_move(
+                MakingGoal::Edit,
+                &StepStandings {
+                    cut: Done,
+                    voice,
+                    narration,
+                    captions,
+                    ..StepStandings::default()
+                },
+            )
+        };
+        assert_eq!(
+            next(NotStarted, NotStarted, NotStarted),
+            NextMove::Start(MakingStep::Voice)
+        );
+        assert_eq!(
+            next(Done, NotStarted, NotStarted),
+            NextMove::Start(MakingStep::Narration)
+        );
+        assert_eq!(
+            next(Done, Done, NotStarted),
+            NextMove::Start(MakingStep::Captions)
+        );
+        assert_eq!(next(Done, Done, Done), NextMove::Reached);
     }
 
     #[test]
@@ -880,6 +945,10 @@ mod tests {
                 format: VideoFormat::Long,
                 frame: HighlightFrame::Blur,
                 captions: false,
+                language: CaptionLanguage {
+                    shown: TranslationShown::Under,
+                    language: ContentLanguage::Spanish,
+                },
                 places: CreditPlaces {
                     in_text: false,
                     on_screen: OnScreenCredit::Throughout,
@@ -902,6 +971,7 @@ mod tests {
                         treatment: VoiceTreatment::Change,
                         narrator: Some(PersonaId::new()),
                         speaker: None,
+                        language: ContentLanguage::French,
                     },
                     soundtrack: Some(SoundtrackId::new()),
                 },

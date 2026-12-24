@@ -1,0 +1,5 @@
+HTTP/2 200
+server: uvicorn
+content-type: application/json
+
+{"project_id":"dubprj_4k2n8v","status":"failed","reference":"bardo-7f3a","source_language":null,"model_id":"dubbing_v2.5","media":null,"language_ids":["dublng_9x1c7m"],"webhook_ids":[],"revision":0,"error":{"code":"no_speech_detected","message":"No speech was found in the source.","retryable":false},"warnings":[],"created_at":"2026-12-24T10:00:00Z"}

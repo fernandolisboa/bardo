@@ -54,6 +54,9 @@ fn highlight_is_off(highlight: &CaptionHighlight) -> bool {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CaptionLine {
     pub text: String,
+    /// The same in another language, smaller under it (#718).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub under: Option<String>,
     pub at: Duration,
     pub duration: Duration,
     /// When each word of the text starts to light up, on the plan's
@@ -125,6 +128,7 @@ impl CaptionTrack {
                     let skip = from.saturating_sub(line.at);
                     CaptionLine {
                         text: line.text.clone(),
+                        under: line.under.clone(),
                         at: line.at.saturating_sub(from),
                         duration: line.duration - skip,
                         words: line
@@ -267,6 +271,27 @@ pub fn caption_look(style: CaptionStyle) -> CaptionLook {
     }
 }
 
+/// The letters of the other language under a caption, as a share of the
+/// caption's own: small enough to come second, and never smaller than the
+/// source's credit, which nobody has to read.
+pub(super) fn under_share(style: CaptionStyle) -> f32 {
+    match style {
+        CaptionStyle::Clean => 0.85,
+        CaptionStyle::Boxed => 0.92,
+        CaptionStyle::Punch => UNDER_SHARE_LONG,
+    }
+}
+
+/// The same for a text that would take a second row at its style's share.
+const UNDER_SHARE_LONG: f32 = 0.72;
+
+/// How wide a letter of the captions' fonts is, on average and a little
+/// over, as a share of its size.
+const UNDER_LETTER: f32 = 0.33;
+
+/// The colour of the letters under a caption, whatever its own are.
+const UNDER_FILL: u32 = 0xFFFFFF;
+
 /// The fonts Bardo ships for captions.
 const FONTS: [(&str, &[u8]); 2] = [
     (
@@ -386,7 +411,28 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
             script.push_str(&format!("Dialogue: 0,{from},{to},Caption,,0,0,0,,{text}\n"));
         }
     };
+    // How wide the letters under a caption may go, as a share of the short
+    // side.
+    let room = (1.0 - 2.0 * place.side) * width / short;
+    let under_size = |text: &str| {
+        let usual = look.size * under_share(track.style);
+        if text.chars().count() as f32 * usual * UNDER_LETTER <= room {
+            px(usual)
+        } else {
+            px(look.size * UNDER_SHARE_LONG)
+        }
+    };
     for line in &track.lines {
+        // Part of the same event, so the two never lie on each other
+        // however many rows either takes.
+        let under = line.under.as_ref().map_or(String::new(), |under| {
+            format!(
+                "\\N{{\\fs{}\\1c{}}}{}",
+                under_size(under),
+                ass_tag_colour(UNDER_FILL),
+                ass_text(under, look.uppercase)
+            )
+        });
         let end = line.at + line.duration;
         let spot = line.middle.map_or(String::new(), |middle| {
             let (x, y) = ((width / 2.0).round(), (middle * height).round());
@@ -399,13 +445,13 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
             .filter(|_| !line.words.is_empty() && line.words.len() == words.len())
         else {
             let text = ass_text(&line.text, look.uppercase);
-            event(line.at, end, format!("{spot}{text}"));
+            event(line.at, end, format!("{spot}{text}{under}"));
             continue;
         };
         // The line whole until its first word lights up.
         let first = line.words[0].clamp(line.at, end);
         let whole = ass_text(&line.text, look.uppercase);
-        event(line.at, first, format!("{spot}{whole}"));
+        event(line.at, first, format!("{spot}{whole}{under}"));
         for (index, start) in line.words.iter().enumerate() {
             let from = (*start).clamp(line.at, end);
             let to = line
@@ -417,7 +463,7 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
             }
             let spoken = words[index].clone();
             let text = format!(
-                "{spot}{}{{\\1c{lit}}}{}{{\\1c{unlit}}}{}",
+                "{spot}{}{{\\1c{lit}}}{}{{\\1c{unlit}}}{}{under}",
                 ass_text(&line.text[..spoken.start], look.uppercase),
                 ass_text(&line.text[spoken.clone()], look.uppercase),
                 ass_text(&line.text[spoken.end..], look.uppercase),
@@ -591,6 +637,7 @@ mod tests {
     fn line(text: &str, at: u64, duration: u64) -> CaptionLine {
         CaptionLine {
             text: text.into(),
+            under: None,
             at: ms(at),
             duration: ms(duration),
             words: Vec::new(),
@@ -747,6 +794,62 @@ mod tests {
                 ),
             ]
             .map(|(from, to, text)| (from.to_owned(), to.to_owned(), text))
+        );
+    }
+
+    #[test]
+    fn the_line_under_a_caption_outsizes_the_credit_unless_it_needs_the_row() {
+        let size = FrameSize::new(1080, 1920);
+        let under = |style, letters: usize| -> f32 {
+            let script = script(
+                &CaptionTrack {
+                    style,
+                    highlight: CaptionHighlight::Off,
+                    lines: vec![CaptionLine {
+                        under: Some("a".repeat(letters)),
+                        ..line("The lamp", 0, 500)
+                    }],
+                },
+                size,
+            );
+            let size = script.split("\\fs").nth(1).unwrap();
+            size[..size.find('\\').unwrap()].parse().unwrap()
+        };
+        // The source's credit is 49 there.
+        for (style, usual, long) in [
+            (CaptionStyle::Clean, 53.0, 45.0),
+            (CaptionStyle::Boxed, 52.0, 40.0),
+            (CaptionStyle::Punch, 70.0, 70.0),
+        ] {
+            assert_eq!(under(style, 38), usual, "{style:?}");
+            assert_eq!(under(style, 52), long, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn another_language_goes_under_the_line_and_never_lights_up() {
+        let track = |highlight| CaptionTrack {
+            style: CaptionStyle::Clean,
+            highlight,
+            lines: vec![CaptionLine {
+                under: Some("O {farol}".into()),
+                ..lit("The lamp", 0, 1_000, &[0, 500])
+            }],
+        };
+        let size = FrameSize::new(1080, 1920);
+        let under = "\\N{\\fs53\\1c&HFFFFFF&}O \\{farol\\}";
+        let plain = script(&track(CaptionHighlight::Off), size);
+        assert_eq!(events(&plain)[0].2, format!("The lamp{under}"));
+        let lit = script(&track(CaptionHighlight::Yellow), size);
+        let events = events(&lit);
+        assert_eq!(events.len(), 2);
+        assert!(events.iter().all(|(.., text)| text.ends_with(under)));
+        // A plan with one language is written down as before.
+        let one = serde_json::to_string(&line("Then", 0, 500)).unwrap();
+        assert!(!one.contains("under"), "{one}");
+        assert_eq!(
+            track(CaptionHighlight::Off).starting_at(ms(500)).lines[0].under,
+            Some("O {farol}".to_owned())
         );
     }
 

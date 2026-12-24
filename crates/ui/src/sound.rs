@@ -6,8 +6,8 @@
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    JobState, PersonaId, ProjectId, Provider, Soundtrack, SoundtrackId, UiLanguage, VoiceChoice,
-    VoiceTreatment,
+    ContentLanguage, JobState, PersonaId, ProjectId, Provider, Soundtrack, SoundtrackId,
+    UiLanguage, VoiceChoice, VoiceTreatment,
 };
 use bardo_app::{
     Bardo, BudgetConsent, MusicUnavailable, SoundtrackError, SoundtrackPlayer, Speaker,
@@ -62,6 +62,16 @@ pub(crate) fn speaker_name(bardo: &Bardo, speaker: &Speaker) -> String {
     called(bardo, speaker.number, speaker.name.as_deref())
 }
 
+/// The languages a dub or captions can be in, as a picker's rows.
+pub(crate) fn language_choices(bardo: &Bardo) -> Vec<Choice<ContentLanguage>> {
+    ContentLanguage::ALL
+        .map(|language| Choice {
+            value: language,
+            title: tr(bardo, Text::ContentLanguageName(language)),
+        })
+        .to_vec()
+}
+
 /// The user asks something else of the voice.
 pub(crate) struct VoiceAsked(pub(crate) VoiceChoice);
 
@@ -74,10 +84,13 @@ pub(crate) struct VoiceFields {
     people: Vec<Speaker>,
     narrator: Picker<PersonaId>,
     speaker: Picker<Option<u32>>,
+    /// The language a dub is into (#718), and the one it starts as.
+    dub: Picker<ContentLanguage>,
+    published: ContentLanguage,
     /// The language the pickers are in; `None` when they show something
     /// else than what is chosen.
     shown_in: Option<UiLanguage>,
-    _picked: [Subscription; 2],
+    _picked: [Subscription; 3],
 }
 
 impl EventEmitter<VoiceAsked> for VoiceFields {}
@@ -85,6 +98,7 @@ impl EventEmitter<VoiceAsked> for VoiceFields {}
 impl VoiceFields {
     pub(crate) fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (narrator, speaker) = (picker(window, cx), picker(window, cx));
+        let dub = picker(window, cx);
         let picked = [
             cx.subscribe(
                 &narrator,
@@ -107,6 +121,18 @@ impl VoiceFields {
                     }
                 },
             ),
+            cx.subscribe(
+                &dub,
+                |this: &mut Self,
+                 _,
+                 event: &SelectEvent<SearchableVec<Choice<ContentLanguage>>>,
+                 cx| {
+                    if let SelectEvent::Confirm(Some(language)) = event {
+                        let language = *language;
+                        this.ask(|choice| choice.language = language, cx);
+                    }
+                },
+            ),
         ];
         Self {
             bardo,
@@ -115,9 +141,16 @@ impl VoiceFields {
             people: Vec::new(),
             narrator,
             speaker,
+            dub,
+            published: ContentLanguage::default(),
             shown_in: None,
             _picked: picked,
         }
+    }
+
+    /// The language a dub starts as: the channel's.
+    pub(crate) fn publish_in(&mut self, language: ContentLanguage) {
+        self.published = language;
     }
 
     /// Shows `choice`, with the narrators whose voice can be lent and the
@@ -189,6 +222,14 @@ impl VoiceFields {
             window,
             cx,
         );
+        let languages = language_choices(self.bardo.read(cx));
+        fill(
+            &self.dub,
+            languages,
+            Some(&self.choice.language),
+            window,
+            cx,
+        );
     }
 }
 
@@ -205,7 +246,16 @@ impl Render for VoiceFields {
                 .position(|choice| choice == treatment),
             cx.listener(|this, picked: &usize, _, cx| {
                 if let Some(treatment) = VoiceTreatment::ALL.get(*picked).copied() {
-                    this.ask(|choice| choice.treatment = treatment, cx);
+                    let published = this.published;
+                    this.ask(
+                        |choice| {
+                            if choice.treatment != treatment && treatment == VoiceTreatment::Dub {
+                                choice.language = published;
+                            }
+                            choice.treatment = treatment;
+                        },
+                        cx,
+                    );
                 }
             }),
             cx,
@@ -234,7 +284,8 @@ impl Render for VoiceFields {
         });
         // With one person there is nobody to leave as filmed.
         let several = self.people.len() > 1 || self.choice.speaker.is_some();
-        let whose = (treatment != VoiceTreatment::AsFilmed && several).then(|| {
+        let one_of_them = matches!(treatment, VoiceTreatment::Clean | VoiceTreatment::Change);
+        let whose = (one_of_them && several).then(|| {
             kit::field(
                 tr(
                     bardo,
@@ -250,9 +301,14 @@ impl Render for VoiceFields {
                 }),
             )
         });
+        let dub = (treatment == VoiceTreatment::Dub).then(|| {
+            let control = kit::select(&self.dub).into_any_element();
+            kit::field(tr(bardo, Text::SoundDubLanguage), None, control, None)
+        });
         v_flex()
             .gap_3()
             .child(voice)
+            .children(dub)
             .children(whose)
             .children(narrator)
     }

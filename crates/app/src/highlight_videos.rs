@@ -310,6 +310,8 @@ pub struct HighlightStage {
     pub words: String,
     /// The language its posts are written in, its credit's words too.
     pub language: ContentLanguage,
+    /// The language of its channel, or of its own settings.
+    pub channel_language: ContentLanguage,
     /// Why the batch that made it stopped short of where it was to go, in
     /// the user's language.
     pub halted: Option<String>,
@@ -532,6 +534,7 @@ impl Bardo {
                 options.frame
             },
             captions: options.captions,
+            language: options.language,
             touches: self.new_touches(
                 &options.touches,
                 &highlight.opening,
@@ -726,6 +729,9 @@ impl Bardo {
                 .unwrap_or_default(),
             (None, None) => String::new(),
         };
+        let channel_language = (self.video_details(&project)?)
+            .map(|details| details.language())
+            .unwrap_or_default();
         Ok(Some(HighlightStage {
             following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
@@ -741,10 +747,8 @@ impl Bardo {
                 .filter(|source| source.owner_project == open)
                 .map(|source| source.id),
             words,
-            language: self
-                .video_details(&project)?
-                .map(|details| details.language())
-                .unwrap_or_default(),
+            language: self.published_language(project.id, channel_language)?,
+            channel_language,
             title: project.title,
             video,
         }))

@@ -122,6 +122,8 @@ Captions are made from the narration's words and sit on the CC track. Select one
 - **Style**: pick one of the caption styles. The style applies to every caption in the project. In a 9:16 video every style sits about a quarter of the way up, over what TikTok, Reels and Shorts write at the bottom; in 16:9, all but the large capitals sit near the bottom.
 - **Spoken word**: the color the word being said lights up in, while the rest of the line shows in white, as in most Shorts; **Off** shows each line in its style's own color. Only the color changes, so a line never moves or rewraps. Each word lights up when the narrator starts saying it. If you rewrite a caption with more or fewer words than were spoken, its time is shared out over the new words by their length; mending a word keeps the timing. It applies to every caption in the project.
 
+A highlight with [captions in another language](highlight.md#languages) has a second field, the translation, and the choice of what shows. Mending what is said leaves the translation as it is until you have that sentence translated again. While the opening line shows in the other language, **Text and rhythm** has a field for it there too.
+
 **Remove from the cut** takes a caption out.
 
 **Show captions** turns them all on or off in the preview and the render; the [Render stage](render.md#review) says when they are off.

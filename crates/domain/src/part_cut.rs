@@ -44,7 +44,7 @@ const LAST: Duration = SLOT.saturating_mul(3);
 
 /// What `time` is told from: zero for the piece's own times, the start of a
 /// part's for one of them.
-fn slot_of(time: Duration) -> Duration {
+pub(crate) fn slot_of(time: Duration) -> Duration {
     if time >= SLOT * 2 {
         SLOT * 2
     } else if time >= SLOT {

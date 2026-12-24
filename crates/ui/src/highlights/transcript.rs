@@ -119,6 +119,7 @@ impl SourceTab {
             | Control::SourceBatch
             | Control::BatchTouches
             | Control::BatchSound
+            | Control::BatchLanguages
             | Control::SourceResults
             | Control::SourcePosting
             | Control::SourceHighlights => Some(Self::Highlights),

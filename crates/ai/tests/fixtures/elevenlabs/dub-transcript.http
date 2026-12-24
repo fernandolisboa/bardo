@@ -1,0 +1,5 @@
+HTTP/2 200
+server: uvicorn
+content-type: application/json
+
+{"source_language":"en","target_language":"pt-BR","revision":0,"segments":[{"id":"seg_1","speaker_id":"speaker_0","start_s":0.12,"end_s":2.4,"source_text":"I never thought it would open.","translation":"Nunca pensei que fosse abrir.","disabled":false,"disabled_reason":null},{"id":"seg_2","speaker_id":"speaker_0","start_s":2.9,"end_s":3.5,"source_text":"It did.","translation":" Abriu. ","disabled":false,"disabled_reason":null},{"id":"seg_3","speaker_id":"speaker_0","start_s":4.0,"end_s":9.0,"source_text":"La la la","translation":"Lá lá lá","disabled":true,"disabled_reason":"licensed_lyrics"},{"id":"seg_4","speaker_id":"speaker_0","start_s":9.5,"end_s":9.9,"source_text":"Hm.","translation":null,"disabled":false,"disabled_reason":null}]}

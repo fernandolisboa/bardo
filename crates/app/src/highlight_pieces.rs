@@ -166,6 +166,7 @@ impl PieceCutter {
                     .map(|sound| in_piece(*sound, cut.start, cut.length))
                     .collect(),
                 made_at: SystemTime::now(),
+                dub: None,
             };
             let before = self.pieces.highlight_piece(order.project)?;
             let voices = match &before {

@@ -10,7 +10,7 @@ use std::time::Duration;
 use bardo_domain::{CARD_SIDE, CARD_TEXT, CARD_TOP};
 use serde::{Deserialize, Serialize};
 
-use super::captions::{ass_colour, ass_text, ass_time, caption_look};
+use super::captions::{CaptionTrack, ass_colour, ass_text, ass_time, caption_look, under_share};
 use super::extras::{Extras, MARK_ROOM};
 use super::frames::FrameSize;
 use super::render::{Framing, RenderPlan};
@@ -48,6 +48,8 @@ const OPENING_PAD: f64 = 0.018;
 /// for on [`TWO_LINES`].
 const OPENING_TEXTS_BETWEEN: [f64; 4] = [0.055, 0.05, 0.046, 0.042];
 const TWO_LINES: usize = 2;
+/// How much of the upper window is under the chin of the person in it.
+const UNDER_THE_CHIN: f64 = 0.32;
 /// How wide a letter of the font is, on average and a little over, as a
 /// share of its size.
 const LETTER: f64 = 0.4;
@@ -123,16 +125,32 @@ struct Meeting {
     /// What the captions on it take on each side, as a share of the short
     /// side.
     captions: f64,
+    /// They are in two languages.
+    two_languages: bool,
+}
+
+/// What the captions of `track` take on each side of their middle, as a
+/// share of the short side: a row of them, and one of the other language
+/// where they have it.
+fn half_of_captions(track: &CaptionTrack) -> f64 {
+    let look = caption_look(track.style);
+    let rows = if in_two_languages(track) {
+        1.0 + under_share(track.style)
+    } else {
+        1.0
+    };
+    f64::from(look.size * rows) / 2.0 + look.band.map_or(0.0, |(.., pad)| f64::from(pad))
+}
+
+fn in_two_languages(track: &CaptionTrack) -> bool {
+    track.lines.iter().any(|line| line.under.is_some())
 }
 
 /// The stretches of `plan` with the same meeting, each up to its end.
 fn meetings(plan: &RenderPlan) -> Vec<(Duration, Option<Meeting>)> {
-    let captions = (plan.captions.as_ref())
-        .filter(|track| !track.lines.is_empty())
-        .map_or(0.0, |track| {
-            let look = caption_look(track.style);
-            f64::from(look.size) / 2.0 + look.band.map_or(0.0, |(.., pad)| f64::from(pad))
-        });
+    let track = (plan.captions.as_ref()).filter(|track| !track.lines.is_empty());
+    let captions = track.map_or(0.0, half_of_captions);
+    let two_languages = track.is_some_and(in_two_languages);
     let mut end = Duration::ZERO;
     let mut stretches: Vec<(Duration, Option<Meeting>)> = Vec::new();
     for clip in &plan.video {
@@ -146,6 +164,7 @@ fn meetings(plan: &RenderPlan) -> Vec<(Duration, Option<Meeting>)> {
                 middle: f64::from(top_share),
                 above: text_above,
                 captions,
+                two_languages,
             }),
             _ => None,
         };
@@ -224,8 +243,18 @@ fn beside(
     } else {
         away += source.map_or(0.0, |source| source_rows(source) + BETWEEN_GAP) + OPENING_PAD;
         let room = width / short * (1.0 - 2.0 * OPENING_SIDE);
+        // Captions in two languages push it towards the upper person's face,
+        // when it goes on that side.
+        let clears = |text: f64, rows: usize| {
+            let taken = away + rows as f64 * text + OPENING_PAD;
+            !(meeting.two_languages && meeting.above)
+                || taken * short <= meeting.middle * height * UNDER_THE_CHIN
+        };
         let text = (OPENING_TEXTS_BETWEEN.into_iter())
-            .find(|text| rows(&credit.lines, *text, room) <= TWO_LINES)
+            .find(|text| {
+                let rows = rows(&credit.lines, *text, room);
+                rows <= TWO_LINES && clears(*text, rows)
+            })
             .unwrap_or(OPENING_TEXTS_BETWEEN[3]);
         tags = format!("\\fs{}", (text * short).round());
     }
@@ -502,20 +531,59 @@ mod tests {
     }
 
     #[test]
+    fn an_opening_line_under_the_meeting_keeps_its_size_in_two_languages() {
+        let size = FrameSize::new(1080, 1920);
+        let opening = CreditText {
+            lines: vec!["And everybody stood up".into()],
+            ..credit(CreditPlace::Opening, 0, 3)
+        };
+        let tags = |above, two_languages| {
+            let meeting = Meeting {
+                middle: 0.4,
+                above,
+                captions: 0.07,
+                two_languages,
+            };
+            let tags = beside(&opening, meeting, None, size);
+            tags.split("\\fs").nth(1).unwrap().to_owned()
+        };
+        assert_eq!(tags(false, true), tags(false, false));
+    }
+
+    #[test]
     fn what_goes_over_two_people_stays_under_the_upper_ones_chin() {
         // A face is a quarter to a third of a window's height, its middle at
         // two fifths of it: in half of an upright frame the chin is over 34%.
         let size = FrameSize::new(1080, 1920);
-        let meeting = Meeting {
-            middle: 0.5,
-            above: true,
-            captions: 0.05,
-        };
         let source = CreditText {
             lines: vec!["Video: The Night Sky Live Channel".into()],
             ..credit(CreditPlace::Source, 0, 5)
         };
-        for letters in [10, 40, 62, 90] {
+        // Captions in one language, and in two in every style.
+        let two = bardo_domain::CaptionStyle::ALL.map(|style| {
+            half_of_captions(&CaptionTrack {
+                style,
+                highlight: bardo_domain::CaptionHighlight::Off,
+                lines: vec![super::super::CaptionLine {
+                    text: "The lamp".into(),
+                    under: Some("O farol".into()),
+                    at: Duration::ZERO,
+                    duration: Duration::from_secs(1),
+                    words: Vec::new(),
+                    middle: Some(0.5),
+                }],
+            })
+        });
+        for (letters, captions) in [10, 40, 62, 90]
+            .into_iter()
+            .flat_map(|letters| [0.05, two[0], two[1], two[2]].map(|half| (letters, half)))
+        {
+            let meeting = Meeting {
+                middle: 0.5,
+                above: true,
+                captions,
+                two_languages: captions != 0.05,
+            };
             let opening = CreditText {
                 lines: vec!["a".repeat(letters)],
                 ..credit(CreditPlace::Opening, 0, 3)
@@ -527,8 +595,15 @@ mod tests {
                 rest[..end].parse().unwrap()
             };
             let (foot, text) = (number("pos(540,"), number("\\fs"));
-            let top = foot - TWO_LINES as f64 * text - OPENING_PAD * 1080.0;
-            assert!(top > 0.34 * 1920.0, "{letters}: {top} in {tags}");
+            let rows = match meeting.two_languages {
+                true => rows(&opening.lines, text / 1080.0, 1.0 - 2.0 * OPENING_SIDE),
+                false => TWO_LINES,
+            };
+            let top = foot - rows as f64 * text - OPENING_PAD * 1080.0;
+            assert!(
+                top > 0.34 * 1920.0,
+                "{letters}, {captions}: {top} in {tags}"
+            );
         }
     }
 }

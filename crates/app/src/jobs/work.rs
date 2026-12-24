@@ -101,6 +101,8 @@ pub(crate) enum Work {
         project: String,
         place: PartPlace,
     },
+    /// A highlight's captions, being translated (#718).
+    Captions(String),
     /// A soundtrack being composed (#714): one at a time.
     Soundtrack,
 }
@@ -187,6 +189,7 @@ impl Work {
                 | JobKind::HighlightMaking
                 | JobKind::HighlightVoice
                 | JobKind::NarratedPart
+                | JobKind::CaptionTranslation
                 | JobKind::Soundtrack
         ) {
             return None;
@@ -246,6 +249,7 @@ impl Work {
                 project: on.project?,
                 place: on.place?,
             },
+            JobKind::CaptionTranslation => Self::Captions(on.project?),
             JobKind::Soundtrack => Self::Soundtrack,
             // One that hears its stretch first works on the file's reading.
             JobKind::HighlightMaking => match on.fingerprint {

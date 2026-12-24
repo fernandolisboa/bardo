@@ -1897,6 +1897,7 @@ mod tests {
     fn no_caption_shows_over_the_end_card() {
         let line = |at: u64, duration: u64, words: &[u64]| CaptionLine {
             text: "a line".into(),
+            under: None,
             at: Duration::from_millis(at),
             duration: Duration::from_millis(duration),
             words: words.iter().map(|w| Duration::from_millis(*w)).collect(),

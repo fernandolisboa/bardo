@@ -85,7 +85,7 @@ impl Bardo {
 
     /// Why `timeline` turns the synthetic-content disclosure on in
     /// `project`: a video whose dossier uses *Real facts*, or a highlight
-    /// with a changed voice or a realistic narrator; empty for any other.
+    /// with a changed voice, a dub or a realistic narrator; empty for any other.
     pub(crate) fn synthetic_reasons_of(
         &self,
         project: &VideoProject,
@@ -96,10 +96,7 @@ impl Bardo {
         // voice was changed (#714) or a narrator speaks too (#715); nothing
         // in it is drawn.
         if project.is_highlight() {
-            let mut reasons = Vec::new();
-            if self.voice_is_changed(project.id)? {
-                reasons.push(SyntheticReason::ChangedVoice);
-            }
+            let mut reasons: Vec<_> = self.synthetic_voice(project.id)?.into_iter().collect();
             if self.narrated_realistically(project.id, timeline)? {
                 reasons.push(SyntheticReason::NarratedPart);
             }

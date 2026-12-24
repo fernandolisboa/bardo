@@ -548,6 +548,7 @@ highlight_making = "Making a highlight"
 highlight_voice = "A new voice for a highlight"
 soundtrack = "Composing a soundtrack"
 narrated_part = "What the narrator says around a highlight"
+caption_translation = "Translating a highlight's captions"
 
 [job.state]
 queued = "Queued"
@@ -2171,12 +2172,15 @@ source_narrated = "What a narrator says, over the picture of the highlight. Its 
 
 [editor.captions]
 text = "Text"
+spoken = "As spoken"
 text_hint = "Enter applies the text; the timing stays."
 style = "Style"
 style_hint = "The style applies to every caption in this project."
 highlight = "Spoken word"
 highlight_hint = "The word being said lights up in this color, the rest of the line in white; the line never moves. Off shows each line in its style's own color."
 show = "Show captions"
+caption_translation = "In {language}"
+caption_translation_hint = "Press Enter to save. Cleared, this line shows none."
 
 [editor.framing]
 title = "Framing"
@@ -4043,7 +4047,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses, stacks two people and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses, stacks two people and more. Under it, Sound cleans, changes or dubs the voice and lays a soundtrack, and another card puts the captions in another language."
 
 [tour.highlight.parts]
 title = "What your channel adds"
@@ -8357,6 +8361,7 @@ photographic = "drawn scenes in a look that reads as a photograph"
 derived = "a clip a video model made from found media"
 changed_voice = "The synthetic-content disclosure starts on because the voice was changed into a narrator's."
 narrated_part = "The synthetic-content disclosure starts on because a narrator with a realistic voice speaks in the video."
+dub = "The synthetic-content disclosure starts on because the voices are a dub in another language."
 
 [finish.name]
 none = "None"
@@ -9176,7 +9181,7 @@ disk = "Takes about {size} on disk; {free} are free."
 disk_alone = "Takes about {size} on disk."
 disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
 no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys, or untick Read what is missing first."
-no_key_for_voice = "Cleaning or changing the voice needs a key for {provider}. Save it in Settings › API keys, or keep the voice as filmed."
+no_key_for_voice = "Cleaning, changing or dubbing the voice needs a key for {provider}. Save it in Settings › API keys, or keep the voice as filmed."
 no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › API keys, or choose to go only as far as Rendered."
 start_one = "Make {count} video"
 start_many = "Make {count} videos"
@@ -9219,6 +9224,10 @@ narration_sends_unpriced = "For what the narrator says, the text of each highlig
 no_key_for_narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys, or choose Nothing before and after."
 no_narrator = "Choose who reads what is said before and after, or set the channel's narrator."
 waits_for_you = "Waits for you"
+dubs_send = "For the dubs, {length} of sound goes to {provider}: about {cost}."
+captions_send = "To translate the captions, what is said goes as text to {text_provider}: about {cost}."
+captions_send_unpriced = "To translate the captions, what is said goes as text to {text_provider}."
+no_key_for_captions = "Translating the captions needs a key for {provider}. Save it in Settings › API keys, or keep the captions as spoken."
 
 [highlight.sound]
 title = "Sound"
@@ -9251,7 +9260,7 @@ stopped = "Stopped before it was made: {voice}. What was paid for is kept."
 no_narrator = "Choose the narrator whose voice they get."
 not_heard = "Nobody chosen speaks in this highlight."
 busy = "This highlight's voice is already being made."
-no_key = "Save an ElevenLabs key in Settings › API keys to clean or change the voice."
+no_key = "Save an ElevenLabs key in Settings › API keys to clean, change or dub the voice."
 voice_gone = "That voice's file is missing from the video's folder."
 track = "Soundtrack"
 track_none = "None"
@@ -9281,16 +9290,52 @@ track_no_room = "Music you placed takes up the music track. Move or delete it in
 track_removed = "One you deleted, still in this video"
 track_short = "Shorter than asked: it plays again to fill"
 track_too_long = "{provider} composes up to {length}, and that is not enough here."
+dub_language = "Into"
+apply_dub = "Dub the highlight"
+version_dubbed = "Dubbed into {language}"
+dub_sends = "Goes to {provider}: {length} of sound, for about {cost}."
+uncovered = "Some words were covered after this dub was made, and it still says them. Dub it again to leave them out."
 
 [highlight.sound.treatment]
 as_filmed = "As filmed"
 clean = "Clean it"
 change = "Change it"
+dub = "Dub it"
 
 [highlight.sound.treatment_hint]
 as_filmed = "The sound of the source, as it is."
 clean = "Takes out the noise, music and echo around the voice. That sound goes to ElevenLabs."
 change = "The same words at the same times, in a narrator's voice. That sound goes to ElevenLabs, and the synthetic-content disclosure starts on in the upload review."
+dub = "Everyone speaks another language in a voice like their own, and the highlight stays as long. That sound goes to ElevenLabs. It costs far more than the others, and the synthetic-content disclosure starts on in the upload review."
+
+[highlight.languages]
+title = "Captions in another language"
+hint = "Translated sentence by sentence, each at the time it is said. The opening line, the posts, the credit and the narrator follow the language. Edit corrects any line."
+show = "Captions"
+language = "Into"
+sends = "Sentences to translate: {count}. They go as text to {text_provider}. Until then they show as spoken."
+sends_opening = "The opening line is not translated yet. It goes as text to {text_provider}. Until then it shows as written."
+translate = "Translate the captions"
+translate_opening = "Translate the opening line"
+working = "Translating the captions"
+failed = "The captions were not translated."
+stopped = "Stopped before the captions were translated."
+ready = "Every sentence is translated."
+nobody = "Nobody speaks in this highlight, so there are no captions to translate."
+hidden = "This cut hides its captions. Show them in Edit first."
+dubbed = "The dub in use speaks this language, so its captions come with it."
+busy = "These captions are already being translated."
+no_key = "Save a key for {text_provider} in Settings › API keys to translate the captions."
+
+[highlight.languages.shown]
+off = "As spoken"
+instead = "Translated"
+under = "Both"
+
+[highlight.languages.shown_hint]
+off = "The captions say what is said."
+instead = "The translation takes the place of what is said."
+under = "The translation goes under what is said, in smaller letters."
 
 [highlight.touches]
 text = "Text"
@@ -9299,6 +9344,7 @@ tab = "Text and rhythm"
 opening_label = "Opening line on screen"
 line = "What it says"
 line_empty = "Write the line: with none, nothing shows."
+line_translation_hint = "This is what shows on screen. Blank, it shows what was translated or, before that, the line as written."
 progress_bar = "Progress bar"
 progress_bar_hint = "A thin line along the bottom that fills as the video plays."
 mark = "Channel mark in the corner"
@@ -9366,6 +9412,7 @@ voice = "Making the voice"
 render = "Rendering"
 posts = "Writing the posts"
 narration = "Making what the narrator says"
+captions = "Translating the captions"
 
 [highlight.batch.waiting]
 cut = "Waiting to be cut"
@@ -9373,6 +9420,7 @@ voice = "Waiting for its voice"
 render = "Waiting to be rendered"
 posts = "Waiting for its posts"
 narration = "Waiting for what the narrator says"
+captions = "Waiting for its captions"
 
 [highlight.batch.failed]
 cut = "It was not cut."
@@ -9380,6 +9428,7 @@ voice = "Its voice was not made."
 render = "It was not rendered."
 posts = "Its posts were not written."
 narration = "What the narrator says was not made."
+captions = "Its captions were not translated."
 
 [highlight.batch.stopped]
 cut = "Stopped before it was cut."
@@ -9387,6 +9436,7 @@ voice = "Stopped before its voice was made."
 render = "Stopped before it was rendered."
 posts = "Stopped before its posts were written."
 narration = "Stopped before what the narrator says was made."
+captions = "Stopped before its captions were translated."
 
 [highlight.batch.over_budget]
 cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
@@ -9394,6 +9444,7 @@ voice = "Making its voice would pass a budget or the video's cap."
 render = "Rendering it would pass a budget."
 posts = "Writing its posts would pass a budget or the video's cap."
 narration = "Making what the narrator says would pass a budget or the video's cap."
+captions = "Translating its captions would pass a budget or the video's cap."
 
 [highlight.batch.disk_full]
 cut = "There is no room on disk to cut it: it takes about {size}."
@@ -9401,6 +9452,7 @@ voice = "There is no room on disk for its voice: it takes about {size}."
 render = "There is no room on disk to render it: it takes about {size}."
 posts = "There is no room on disk."
 narration = "There is no room on disk for what the narrator says."
+captions = "There is no room on disk."
 
 [highlight.batch.missing_key]
 cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
@@ -9408,6 +9460,7 @@ voice = "Making its voice needs a key for {provider}. Save it in Settings › AP
 render = "It needs a key for {provider}."
 posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
 narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys."
+captions = "Translating its captions needs a key for {provider}. Save it in Settings › API keys."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -9596,7 +9649,7 @@ body = "Bardo suggests the best moments here: in what is said, once the video is
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm and framing of the cut, a narrated opening, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm and framing of the cut, a narrated opening, the voice, a soundtrack and captions in another language, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"

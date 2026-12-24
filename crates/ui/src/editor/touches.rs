@@ -25,6 +25,10 @@ pub(super) struct TouchesForm {
     line: Entity<InputState>,
     /// The line the field was given last.
     shown_line: Option<String>,
+    /// The line in the captions' other language, and what its field was
+    /// given last; `None` while the line shows as written.
+    translated: Entity<InputState>,
+    shown_translated: Option<String>,
     masked: WordField,
     fillers: WordField,
     dialog: Option<Task<()>>,
@@ -35,6 +39,8 @@ impl TouchesForm {
         Self {
             line: cx.new(|cx| InputState::new(window, cx)),
             shown_line: None,
+            translated: cx.new(|cx| InputState::new(window, cx)),
+            shown_translated: None,
             masked: WordField::new(window, cx),
             fillers: WordField::new(window, cx),
             dialog: None,
@@ -42,8 +48,14 @@ impl TouchesForm {
     }
 
     /// Saves each field on Enter and when it loses the focus.
-    pub(super) fn subscribe(&self, cx: &mut Context<EditorScreen>) -> [Subscription; 3] {
-        [&self.line, &self.masked.input, &self.fillers.input].map(|input| {
+    pub(super) fn subscribe(&self, cx: &mut Context<EditorScreen>) -> [Subscription; 4] {
+        [
+            &self.line,
+            &self.translated,
+            &self.masked.input,
+            &self.fillers.input,
+        ]
+        .map(|input| {
             cx.subscribe(input, |this, _, event, cx| {
                 if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
                     this.keep_typed(cx);
@@ -56,6 +68,7 @@ impl TouchesForm {
     pub(super) fn is_typing(&self, window: &Window, cx: &gpui_kit::App) -> bool {
         use gpui_kit::Focusable as _;
         self.line.focus_handle(cx).is_focused(window)
+            || self.translated.focus_handle(cx).is_focused(window)
             || self.masked.is_focused(window, cx)
             || self.fillers.is_focused(window, cx)
     }
@@ -67,6 +80,13 @@ fn touches(editor: Option<&Editor>) -> Option<&Touches> {
     timeline.is_tied().then(|| timeline.touches())
 }
 
+/// What the opening line says in the captions' other language, where it
+/// shows in it.
+fn translated_opening(editor: Option<&Editor>) -> Option<String> {
+    let timeline = editor?.view().timeline.as_ref()?;
+    timeline.translated_opening().map(str::to_owned)
+}
+
 impl EditorScreen {
     /// Puts what the cut has in the fields when it changed: an undo changes
     /// it too.
@@ -74,7 +94,16 @@ impl EditorScreen {
         let Some(now) = touches(self.editor.as_ref()).cloned() else {
             return;
         };
+        let translated = translated_opening(self.editor.as_ref());
         let form = &mut self.touches;
+        if form.shown_translated != translated {
+            if let Some(says) = &translated {
+                form.translated.update(cx, |input, cx| {
+                    input.set_value(says.clone(), window, cx);
+                });
+            }
+            form.shown_translated = translated;
+        }
         if form.shown_line.as_ref() != Some(&now.line) {
             form.line.update(cx, |input, cx| {
                 input.set_value(now.line.clone(), window, cx);
@@ -124,6 +153,15 @@ impl EditorScreen {
             // Shown again as it was kept.
             self.touches.shown_line = None;
             self.touch(cx, |bardo, editor| bardo.set_opening_line(editor, &typed));
+        }
+        let typed = self.touches.translated.read(cx).value();
+        if (self.touches.shown_translated.as_ref())
+            .is_some_and(|shown| typed.as_ref() != shown.as_str())
+        {
+            self.touches.shown_translated = None;
+            self.touch(cx, |bardo, editor| {
+                bardo.set_translated_opening(editor, &typed)
+            });
         }
         let bardo = self.bardo.read(cx);
         let form = &mut self.touches;
@@ -240,6 +278,13 @@ impl EditorScreen {
         };
         let block = || v_flex().gap_1();
 
+        // The language it shows in, when that is another (#718).
+        let translated = (timeline.translated_opening())
+            .and(timeline.captions().target())
+            .map(|language| {
+                let language = bardo.text(Text::ContentLanguageName(language));
+                bardo.text_with(Text::EditorCaptionTranslation, &[("language", &language)])
+            });
         let line = v_flex()
             .gap_1()
             .child(label(tr(bardo, Text::TouchesOpening), TEXT_2).whitespace_normal())
@@ -257,6 +302,12 @@ impl EditorScreen {
                     .child(field(&self.touches.line))
                     .when(touches.line.trim().is_empty(), |block| {
                         block.child(hint(Text::TouchesLineEmpty))
+                    })
+                    .when_some(translated, |block, named| {
+                        block
+                            .child(label(SharedString::from(named), TEXT_2))
+                            .child(field(&self.touches.translated))
+                            .child(hint(Text::TouchesLineTranslationHint))
                     })
             });
 

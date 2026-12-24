@@ -1,0 +1,5 @@
+HTTP/2 401
+server: uvicorn
+content-type: application/json
+
+{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission dubbing_write to execute this operation."}}

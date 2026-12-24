@@ -115,6 +115,11 @@ audio_seconds = "7.20"
 [elevenlabs."audio_isolation"]
 audio_seconds = "7.20"
 
+# ElevenLabs dubbing over the API: US$ 2.20 per minute of the source for each
+# language (checked on 2026-12-24), per hour here like the other audio.
+[elevenlabs."dubbing"]
+audio_seconds = "132.00"
+
 # ElevenLabs Music over the API: US$ 0.15 per minute of music (checked on
 # 2026-12-22), per hour here like the other audio. Version 1, which
 # ElevenLabs removes on 2027-01-31, had the same price.
