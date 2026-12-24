@@ -100,11 +100,36 @@ pub struct BrowserTested {
     pub result: Result<String, BrowserFailure>,
 }
 
+/// Whether this computer films custom scenes, as far as Bardo knows now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BrowserStanding {
+    /// No browser was tested for the choice in force.
+    Unknown,
+    /// The browsers are being tested, and none had passed before.
+    Testing,
+    Passes,
+    NonePasses,
+    /// The one picked by hand did not pass, and another did.
+    PickedFails,
+}
+
+/// What this run of Bardo saw of the browsers: never kept.
+#[derive(Default)]
+struct Seen {
+    /// The last test of each, `None` before the first.
+    tested: Option<Vec<BrowserTested>>,
+    /// The browser picked when that test began: it is not tested again by
+    /// itself, whatever the test said of it.
+    asked: Option<PathBuf>,
+    testing: bool,
+}
+
 /// The filmer with the computer's browsers. Clones share both.
 #[derive(Clone)]
 pub struct FilmRoom {
     filmer: Arc<dyn PageFilmer>,
     browsers: Arc<Mutex<Browsers>>,
+    seen: Arc<Mutex<Seen>>,
     /// Where the browsers are kept; `None` keeps them for this run alone.
     file: Option<PathBuf>,
 }
@@ -119,6 +144,7 @@ impl FilmRoom {
         Self {
             filmer,
             browsers: Arc::new(Mutex::new(kept)),
+            seen: Arc::default(),
             file,
         }
     }
@@ -178,13 +204,74 @@ impl FilmRoom {
         })
     }
 
-    /// Tests every browser found, and the one picked, now.
+    fn seen<T>(&self, with: impl FnOnce(&mut Seen) -> T) -> T {
+        with(&mut self.seen.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Whether custom scenes can be filmed here, for whoever offers them.
+    pub fn standing(&self) -> BrowserStanding {
+        if self.has_passed() {
+            return BrowserStanding::Passes;
+        }
+        let chosen = self.chosen();
+        self.seen(|seen| match (&seen.tested, &chosen) {
+            _ if seen.testing => BrowserStanding::Testing,
+            (None, _) => BrowserStanding::Unknown,
+            (Some(tested), Some(chosen))
+                if seen.asked.as_ref() != Some(chosen)
+                    && !tested.iter().any(|browser| browser.program.path == *chosen) =>
+            {
+                BrowserStanding::Unknown
+            }
+            (Some(tested), Some(_)) if tested.iter().any(|b| b.result.is_ok()) => {
+                BrowserStanding::PickedFails
+            }
+            (Some(_), _) => BrowserStanding::NonePasses,
+        })
+    }
+
+    /// The browsers as last tested in this run; `None` before the first
+    /// test.
+    pub fn tested(&self) -> Option<Vec<BrowserTested>> {
+        self.seen(|seen| seen.tested.clone())
+    }
+
+    pub fn is_testing(&self) -> bool {
+        self.seen(|seen| seen.testing)
+    }
+
+    /// Takes the test for the caller, who runs [`Self::test_all`] next on a
+    /// background thread; `false` while another test runs.
+    pub fn begin_test(&self) -> bool {
+        self.seen(|seen| !std::mem::replace(&mut seen.testing, true))
+    }
+
+    /// Tests every browser found, and the one picked, now. Reads the disk
+    /// and starts browsers: for a background thread.
     pub fn test_all(&self, monitor: &dyn Monitor) -> Vec<BrowserTested> {
+        /// Said over however the test ends.
+        struct Over<'a>(&'a FilmRoom);
+        impl Drop for Over<'_> {
+            fn drop(&mut self) {
+                self.0.seen(|seen| seen.testing = false);
+            }
+        }
+        let _over = Over(self);
+        let asked = self.chosen();
+        let tested = self.test_each(asked.as_deref(), monitor);
+        self.seen(|seen| {
+            seen.tested = Some(tested.clone());
+            seen.asked = asked;
+        });
+        tested
+    }
+
+    fn test_each(&self, chosen: Option<&Path>, monitor: &dyn Monitor) -> Vec<BrowserTested> {
         let mut programs = self.filmer.found();
-        if let Some(chosen) = self.chosen()
+        if let Some(chosen) = chosen
             && !programs.iter().any(|program| program.path == chosen)
         {
-            programs.push(BrowserProgram::at(&chosen));
+            programs.push(BrowserProgram::at(chosen));
         }
         let mut tested = Vec::new();
         for program in programs {
@@ -230,15 +317,35 @@ impl FilmRoom {
                     None => browsers.automatic = true,
                 });
             }
-            Err(FilmError::CannotRun(tried)) => self.learn(|browsers| {
-                for (program, _) in tried {
-                    browsers.passed.remove(&program.path);
-                }
-                if chosen.is_none() {
-                    browsers.automatic = false;
-                    browsers.passed.clear();
-                }
-            }),
+            Err(FilmError::CannotRun(tried)) => {
+                self.learn(|browsers| {
+                    for (program, _) in tried {
+                        browsers.passed.remove(&program.path);
+                    }
+                    if chosen.is_none() {
+                        browsers.automatic = false;
+                        browsers.passed.clear();
+                    }
+                });
+                // Settings then says the step that failed, not the test
+                // that passed before. Before the first test there is nothing
+                // to correct: that test is still to run.
+                self.seen(|seen| {
+                    let Some(tested) = &mut seen.tested else {
+                        return;
+                    };
+                    for (program, failure) in tried {
+                        let now = BrowserTested {
+                            program: program.clone(),
+                            result: Err(failure.clone()),
+                        };
+                        match tested.iter_mut().find(|b| b.program.path == program.path) {
+                            Some(browser) => *browser = now,
+                            None => tested.push(now),
+                        }
+                    }
+                });
+            }
             Err(_) => {}
         }
         filmed

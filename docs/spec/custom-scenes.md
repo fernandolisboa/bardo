@@ -356,9 +356,23 @@ What the slice settled, or does otherwise than the sections above:
 - **What a scene keeps as a custom scene is saved apart from the rest of it**, so that a job that saves its clip never writes over an answer that was paid for, nor the other way round.
 - **A restored backup** fails the writing jobs that were under way in it: what they had still to pay may have been paid after it was made. The scenes read *Stopped* or *To write*.
 - **A version in another language always asks about its words**, even when they fall on the same places or the page waits for none: its texts are in the source's language.
-- **Left to #742**, with the screens: *Written for this scene, never animated* on the Clips stage, which says of a custom scene what it says of a composed one until then.
 - **The files** of a custom scene are `filmed-<id>.mp4` and `attempt-<id>.jpg`, in the video's folder.
 - Nothing ran with a real key. The cost table stands as estimated until the comparison of the twenty briefs is approved and run (`Q741.09`).
+
+## As built (#742)
+
+What the screens settled, or do otherwise than the sections above:
+
+- **The field is called *What it must show*** (*O que deve mostrar*). *What it shows* is already the name of the row that picks the scene's kind, right above it.
+- **Picking *Custom* changes nothing yet.** The scene becomes custom with *Write it*, or with *Save for later*, which leaves it *To write* for *Write custom scenes (n)*. *Cancel* closes the field. A scene that was custom before comes back at once with what it had, whatever the browsers do.
+- **The browser is a tab of its own in Settings**, *Custom scenes*, with a tour and a guide page. *Scene writing* stays beside *AI checks* on *API keys*.
+- **The test starts by itself**, once each time Bardo runs: when that tab opens, or the Scenes stage of a video that may have a custom scene shows its plan, or *Propose custom scenes* is switched on; and again when the browser picked was not in that test. One that ends with no answer is not repeated by itself. It is hidden and free. What it found is kept in memory; between runs only which version of which browser passed is.
+- **Without a browser that passes, what is paid is off**, with the reason and the way to that tab: *Write it*, *Write the change*, *Go on* and *Write custom scenes (n)*. While the first test runs they are off too, and say so. What is free stays: turning the scene to another kind, *Save for later*, *Use new*, *Discard*, *Keep this clip*. A browser picked by hand that fails while another passes has words of its own: pick *Automatic* or that one.
+- **A state for a clip that could not be made**, *Not filmed*, apart from *To film*: it says why, and offers *Film now* and, where there is a clip, *Keep this clip*.
+- **What a writing leaves on a scene that is another kind by now** comes first in the inspector, above that kind's own sections, and shows in the grid as *Review custom*, *Stopped custom* or *Failed custom*, short enough for the list's column. Turning a scene to another kind marks what a run ahead left unseen there as seen.
+- **A clip shows by one of its frames**, from four fifths of its length, where what it draws has arrived. *Play* opens the clip in the computer's player, as for a composed scene.
+- **The price beside *Propose custom scenes*** is the most one scene may cost with the text model and the checker of that channel or video; without a price (a plan), the line says that it is told before writing.
+- **The two figures come in the cost line of every paid step**, *about X, at most Y*, with who checks when that is another model. That of *Write custom scenes (n)* stands in full right under the stage's bar, not beside the button. The question before a step past the cap calls the highest figure *up to*, and says that what is left of the video, this step included, is the usual one.
 
 ## Not in this feature
 

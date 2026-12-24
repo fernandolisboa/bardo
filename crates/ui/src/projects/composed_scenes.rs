@@ -270,8 +270,9 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> gpui_kit::component::button::Button {
         let bardo = self.bardo.read(cx);
-        let selected = scene.kind() == bardo_app::bardo_domain::SceneKind::Composed
-            || self.composed_form_open(index);
+        let selected = !self.shows_custom(index, scene)
+            && (scene.kind() == bardo_app::bardo_domain::SceneKind::Composed
+                || self.composed_form_open(index));
         let keeps = scene.composition().is_some();
         kit::button(
             ("scene-shows-composed", index),
@@ -284,6 +285,7 @@ impl ProjectsScreen {
         .selected(selected)
         .disabled(locked && !selected)
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.close_new_custom_form(index);
             if keeps {
                 this.scene_action(window, cx, |bardo, id| bardo.turn_composed(id, index));
             } else {
@@ -1182,7 +1184,7 @@ fn cue_id(slot: CueSlot) -> usize {
 }
 
 /// An entry as a picker names it: when, then what it says, cut short.
-fn entry_name(choice: &bardo_app::EntryChoice) -> String {
+pub(super) fn entry_name(choice: &bardo_app::EntryChoice) -> String {
     const SHOWN: usize = 80;
     let text: String = choice.text.chars().take(SHOWN).collect();
     let text = if choice.text.chars().count() > SHOWN {

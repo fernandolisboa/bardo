@@ -103,6 +103,7 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | O corte mostra clipes cujo arquivo sumiu | Eles sairiam pretos: traga os arquivos de volta ou faça esses clipes de novo |
 | Nenhuma rede pode ter o arquivo renderizado | Mude o corte, ou os [ajustes](render.md#settings) da rede, na etapa Render |
 | O produto, o cartão final ou uma cena composta espera por algo | Confira ou componha em [Cenas](scenes.md) |
+| Uma cena livre está a escrever, parada, ou as palavras dela mudaram | Escreva, continue, filme com as novas palavras ou volte atrás em [Cenas](scenes.md#custom) |
 | A revisão de um anúncio espera por você | Revise e exporte na etapa Publicação |
 | Uma rede não tem texto de post e outras têm | Gere de novo por lá, o que troca todos, ou siga sem ela |
 | Um texto de post quebra uma regra da rede, ou os créditos não cabem nele | Corrija ou encurte por lá; o que podia ser exportado já foi |

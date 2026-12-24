@@ -51,7 +51,8 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [revisão dos clipes](ai-reviews.md#clips), que olha cinco quadros de cada clipe, do mesmo jeito;
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
 - a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
-- a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
+- a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato;
+- a conferência dos quadros de uma [cena livre](scenes.md#custom).
 
 Nenhum modelo de texto lê a narração: a [revisão da narração](ai-reviews.md#narration) é feita por quem faz a sua **Transcrição**.
 
@@ -68,6 +69,13 @@ O que muda quando outro modelo confere:
 - **Cada conferência diz quem a fez**, ao lado da data. Mudar esta escolha não deixa nenhuma desatualizada; conferir de novo usa o modelo novo.
 
 A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review); qual olha as imagens e os clipes das cenas é **Quem revisa imagens e clipes** ([mostrar](bardo:show/settings/keys#picture-check-model)), embaixo de **Revisão por IA**.
+
+<a id="scene-writing"></a>
+## Escrita de cenas
+
+**Escrita de cenas** ([mostrar](bardo:show/settings/keys#scene-writing)) escolhe quem escreve e corrige as [cenas livres](scenes.md#custom). **O mesmo do texto**, o padrão, é o modelo de texto em vigor para o vídeo. Quantas cenas saem certas depende do modelo que as escreve, então esse trabalho pode ter um mais forte só para ele; o menu mostra cerca de quanto uma cena custa com cada um. Os modelos rápidos não são oferecidos: eles não fazem esse trabalho.
+
+Quem confere os quadros é a [Revisão por IA](#checks): **O mesmo que escreve** ali quer dizer este modelo. O [plano Google AI](google-plan.md) não recebe imagens, então uma escrita que precisa dele passa para a chave do Gemini quando você deixa, ou para antes de qualquer coisa ser escrita.
 
 <a id="research"></a>
 ## Pesquisa na web

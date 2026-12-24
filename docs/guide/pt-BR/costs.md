@@ -41,6 +41,8 @@ Nas etapas de um vídeo e em Temas, Mundo, Estilos, Narradores e Produtos, um bo
 
 O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a partir de 80% são ditos uma vez por tela: em um vídeo, no cabeçalho, junto do aviso do teto; em Temas, Mundo, Estilos, Narradores e Produtos, no topo da tela; no editor, embaixo de **Sugerir cortes**. Embaixo de um botão, o orçamento só aparece quando aquele passo seria o primeiro a passar dele, e a linha diz o que acontece ao clicar: o Bardo pergunta antes. Depois que um orçamento é atingido, a linha de custo de cada passo pago por ele termina em *pergunta antes*.
 
+Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o máximo: três conferências dos quadros e duas correções. Aparece aqui como **Cenas livres**, com uma linha para cada provedor quando outro modelo confere. Uma correção que não é necessária não é paga, e filmar é grátis.
+
 <a id="budgets"></a>
 ## Orçamentos
 

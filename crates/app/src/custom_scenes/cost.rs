@@ -97,6 +97,8 @@ pub(crate) fn writing_calls(
     let left = calls_left(writing, changes, apart);
     WritingCalls {
         usual: planned(&left.usual),
-        most: planned(&left.highest),
+        most: (planned(&left.highest).into_iter())
+            .map(|call| call.at_most(true))
+            .collect(),
     }
 }

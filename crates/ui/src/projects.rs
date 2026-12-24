@@ -68,6 +68,7 @@ mod capture;
 mod claims;
 mod composed_scenes;
 mod credits;
+mod custom_scenes;
 mod dossier_check;
 mod end_card;
 mod export;
@@ -335,6 +336,10 @@ pub struct ProjectsScreen {
     found_slider: Option<found_scenes::InPointSlider>,
     /// The form of the composed scene the inspector shows (#473).
     composed_form: Option<composed_scenes::ComposedForm>,
+    /// What the inspector holds open of a custom scene (#742).
+    custom_form: Option<custom_scenes::CustomForm>,
+    /// The frames that stand for the custom scenes' clips.
+    custom_frames: crate::miniatures::MiniatureLoader,
     scene_editor: Entity<TextareaState>,
     scene_field_error: Option<SceneFieldError>,
     /// The picked scene's chat, while open (#368).
@@ -918,6 +923,8 @@ impl ProjectsScreen {
             editing_scene: None,
             found_slider: None,
             composed_form: None,
+            custom_form: None,
+            custom_frames: Default::default(),
             scene_editor,
             scene_field_error: None,
             scene_chat: scene_chat::SceneChat::new(),
@@ -4600,6 +4607,7 @@ impl Render for ProjectsScreen {
             Stage::Scenes | Stage::Clips => {
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
+                self.prepare_custom_form(current, window, cx);
                 self.scene_parts(current, &mut parts, cx)
             }
             Stage::Render => self.render_parts(&mut parts, cx),

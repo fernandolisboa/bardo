@@ -216,12 +216,14 @@ impl ProjectsScreen {
             return None;
         }
         let plan = view.plan.as_ref()?;
-        let found = scene.is_found();
+        // While *Custom* is being filled in, the scene shows as one.
+        let writing = self.shows_custom(index, scene);
+        let found = scene.is_found() && !writing;
         // Composed is offered to every scene (#473), found media while
         // the dossier has some.
-        let composing = scene.is_composed_scene() || self.composed_form_open(index);
-        let drawn = !found && !composing && !scene.is_custom_scene();
-        let offers_found = !view.found.is_empty() || found;
+        let composing = !writing && (scene.is_composed_scene() || self.composed_form_open(index));
+        let drawn = !found && !composing && !writing;
+        let offers_found = !view.found.is_empty() || scene.is_found();
         // Only a neighbour whose media has a look line to send: a declared
         // import or an unreviewed piece has none.
         let next_to_found = [index.checked_sub(1), Some(index + 1)]
@@ -240,6 +242,7 @@ impl ProjectsScreen {
         // A clip job saving a scene meanwhile would be written over.
         let locked = busy || view.is_animating();
         let composed = self.composed_choice(index, scene, locked, cx);
+        let (custom, no_custom) = self.custom_choice(index, scene, locked, cx);
         let view = self.scenes.as_ref()?;
         let bardo = self.bardo.read(cx);
         let kept = scene
@@ -260,6 +263,7 @@ impl ProjectsScreen {
                     guide::refs::SCENES_FOUND,
                 ));
             let choices = h_flex()
+                .flex_wrap()
                 .gap_1()
                 .child(
                     kit::button(
@@ -272,6 +276,7 @@ impl ProjectsScreen {
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
                             this.close_new_composed_form(index, cx);
+                            this.close_new_custom_form(index);
                             this.scene_action(window, cx, |bardo, id| {
                                 bardo.set_scene_drawn(id, index)
                             });
@@ -290,6 +295,7 @@ impl ProjectsScreen {
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
                                 this.close_new_composed_form(index, cx);
+                                this.close_new_custom_form(index);
                                 if let Some(asset) = kept {
                                     this.scene_action(window, cx, |bardo, id| {
                                         bardo.set_scene_found(id, index, asset)
@@ -302,10 +308,18 @@ impl ProjectsScreen {
                 .child(kit::anchor(
                     TourAnchor::Control(Control::SceneComposed),
                     composed,
+                ))
+                .child(kit::anchor(
+                    TourAnchor::Control(Control::SceneCustom),
+                    custom,
                 ));
             body = body.child(kit::anchor(
                 TourAnchor::Control(Control::SceneFound),
-                v_flex().gap_1().child(label).child(choices),
+                v_flex()
+                    .gap_1()
+                    .child(label)
+                    .child(choices)
+                    .children(no_custom),
             ));
             if found && view.found.is_empty() {
                 body = body.child(div().text_caption().child(tr(bardo, Text::SceneFoundNone)));

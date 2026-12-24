@@ -264,8 +264,8 @@ pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
 };
 pub use custom_scenes::{
-    BrowserTested, CustomHold, CustomHolds, CustomOrder, CustomSceneError, CustomSceneView,
-    CustomScenesView, FilmRoom, PageFilmer, WritingEstimate,
+    BrowserStanding, BrowserTested, CustomHold, CustomHolds, CustomOrder, CustomSceneError,
+    CustomSceneView, CustomScenesView, FilmRoom, PageFilmer, SceneWriterOption, WritingEstimate,
 };
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,

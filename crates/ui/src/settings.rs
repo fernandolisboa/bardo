@@ -54,6 +54,8 @@ use crate::parts::{FieldHint, Form, FormField, FormGroup, Header, PlaceTabs, Scr
 use crate::shell::tr;
 use crate::{guide, layout};
 
+#[path = "settings_custom_scenes.rs"]
+mod custom_scenes;
 #[path = "settings_motion_guides.rs"]
 mod motion_guides;
 
@@ -238,6 +240,10 @@ pub struct SettingsScreen {
     choice_said: Option<AiChoiceError>,
     /// Why the last choice of who does the AI checks was refused.
     checker_said: Option<AiChoiceError>,
+    /// Why *Scene writing* could not be changed (#742).
+    scene_writing_said: Option<AiChoiceError>,
+    /// Why another browser could not be picked (#742).
+    browser_said: Option<Text>,
     /// Why who researches was not changed (#570).
     research_said: Option<AiChoiceError>,
     /// Why who transcribes was not changed (#574).
@@ -489,6 +495,8 @@ impl SettingsScreen {
             route_said: None,
             choice_said: None,
             checker_said: None,
+            scene_writing_said: None,
+            browser_said: None,
             research_said: None,
             transcription_said: None,
             narration_said: None,
@@ -2695,6 +2703,38 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::AiChecks))
     }
 
+    /// Who writes custom scenes (#742): whoever writes the text, or a model
+    /// of its own, each with what a scene usually costs.
+    fn scene_writing_field(&self, cx: &mut Context<Self>) -> FormField {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let picker = crate::priced_picker::scene_writer_picker(
+            bardo,
+            "scene-writing",
+            bardo.ai_choice().scene_writing.clone(),
+            Rc::new(move |model, _, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let set = bardo.set_scene_writing(model);
+                        cx.notify();
+                        set
+                    });
+                    this.scene_writing_said = set.err();
+                    cx.notify();
+                });
+            }),
+        );
+        FormField::new(tr(bardo, Text::SceneWritingLabel), picker)
+            .failed(Self::choice_message(self.scene_writing_said, bardo))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::SceneWritingHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::SCENE_WRITING,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::SceneWriting))
+    }
+
     /// Which of the checker's models looks at the scenes' pictures (#791).
     fn picture_checker_field(&self, cx: &mut Context<Self>) -> FormField {
         let bardo = self.bardo.read(cx);
@@ -3346,6 +3386,7 @@ impl SettingsScreen {
         }
         work = work.field(self.checker_field(cx));
         work = work.field(self.picture_checker_field(cx));
+        work = work.field(self.scene_writing_field(cx));
         work = work.field(self.research_provider_field(cx));
         work = work.field(self.picture_model_field(cx));
         work = work.field(self.models_per_video_field(cx));
@@ -3392,6 +3433,7 @@ impl SettingsScreen {
             SettingsTab::Dossier => self.render_dossier(cx),
             SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
             SettingsTab::MotionGuides => self.render_motion_guides(cx),
+            SettingsTab::CustomScenes => self.render_custom_scenes(cx),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
