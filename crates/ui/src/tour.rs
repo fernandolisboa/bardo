@@ -737,7 +737,7 @@ mod tests {
         include_str!("projects/music.rs"),
         include_str!("projects/capture.rs"),
         include_str!("projects/scenes.rs"),
-        include_str!("projects/picture_review.rs"),
+        include_str!("projects/made_review.rs"),
         include_str!("projects/scene_chat.rs"),
         include_str!("projects/found_scenes.rs"),
         include_str!("projects/render.rs"),

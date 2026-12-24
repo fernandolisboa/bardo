@@ -129,6 +129,12 @@ pub enum SceneError {
     /// The video's pictures are being looked over already (#791).
     #[error("the pictures are already being checked")]
     ReviewBusy,
+    /// Its clips are being looked over already (#792).
+    #[error("the clips are already being checked")]
+    ClipReviewBusy,
+    /// There is no clip to look over.
+    #[error("no clip to check")]
+    NoClips,
     /// There is no drawn picture to look over.
     #[error("no picture to check")]
     NoPictures,
@@ -262,6 +268,8 @@ impl SceneError {
             SceneError::WouldDiscardImages(_) => Text::ScenesWouldDiscardImages,
             SceneError::Checker(error) => error.message(),
             SceneError::ReviewBusy => Text::PictureReviewBusy,
+            SceneError::ClipReviewBusy => Text::ClipReviewBusy,
+            SceneError::NoClips => Text::ClipReviewNoClips,
             SceneError::NoPictures => Text::PictureReviewNoPictures,
             SceneError::NothingToGenerate => Text::ScenesNothingToGenerate,
             SceneError::OverBudget(_) => Text::BudgetReachedTitle,
@@ -385,7 +393,9 @@ pub struct ScenesView {
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
     /// What the AI check of its drawn pictures said (#791).
-    pub reviews: crate::PictureReviews,
+    pub reviews: crate::MadeReviews,
+    /// The AI reviews of its clips (#792).
+    pub clip_reviews: crate::MadeReviews,
 }
 
 /// What planning the scenes again takes with the plan it replaces: what
@@ -3330,8 +3340,10 @@ impl Bardo {
             None => None,
         };
         let reviews = self.picture_reviews(&project, plan.as_ref())?;
+        let clip_reviews = self.clip_reviews(&project, plan.as_ref())?;
         Ok(ScenesView {
             reviews,
+            clip_reviews,
             clips,
             version,
             narration: narration.as_ref().map(|narration| narration.id),

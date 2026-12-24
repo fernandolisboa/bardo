@@ -232,6 +232,7 @@ impl ProjectsScreen {
     pub(super) fn open_scene_chat_with(
         &mut self,
         index: usize,
+        target: ChatTarget,
         said: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -243,7 +244,7 @@ impl ProjectsScreen {
             .filter(|_| self.scene_chat.open_index() == Some(index))
             .map(|input| input.read(cx).value().trim().to_owned())
             .filter(|typed| !typed.is_empty() && !typed.contains(&said));
-        self.open_scene_chat(index, ChatTarget::Image, window, cx);
+        self.open_scene_chat(index, target, window, cx);
         let text = match typed {
             Some(typed) => format!("{typed}\n{said}"),
             None => said,
@@ -1065,20 +1066,28 @@ impl ProjectsScreen {
                                         |line| bardo.cost_line_text(&line.bare()),
                                     )
                             });
-                            // The check that follows a drawing by itself is
-                            // in the price, and said (#791).
-                            let checked = matches!(
+                            // The checks that follow a drawing or a clip by
+                            // themselves are in the price, and said (#791,
+                            // #792).
+                            let follows = |clips: bool| {
+                                self.scenes.as_ref().is_some_and(|view| match clips {
+                                    true => view.clip_reviews.follows,
+                                    false => view.reviews.follows,
+                                })
+                            };
+                            let draws = matches!(
                                 choice.kind,
                                 ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip
-                            ) && self
-                                .scenes
-                                .as_ref()
-                                .is_some_and(|view| view.reviews.follows);
-                            let price = price.map(|price| match checked {
-                                true => {
-                                    format!("{price} · {}", bardo.text(Text::PictureReviewIncluded))
-                                }
-                                false => price,
+                            );
+                            let checks = [
+                                (draws && follows(false)).then_some(Text::PictureReviewIncluded),
+                                (choice.kind.makes_clip() && follows(true))
+                                    .then_some(Text::ClipReviewIncluded),
+                            ];
+                            let price = price.map(|price| {
+                                checks.into_iter().flatten().fold(price, |price, with| {
+                                    format!("{price} · {}", bardo.text(with))
+                                })
                             });
                             let label = match &price {
                                 Some(price) => {

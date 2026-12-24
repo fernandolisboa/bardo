@@ -434,6 +434,7 @@ fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload
         posts: Vec::new(),
         after: None,
         pictures: None,
+        clips: None,
     }
 }
 

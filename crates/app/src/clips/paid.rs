@@ -649,8 +649,14 @@ impl Bardo {
             .copied()
             .filter(|scene| !paid.contains(scene))
             .collect();
+        // With the review that follows them all by itself (#792), of the
+        // fetched ones too.
+        let video = self.scenes_project(project).ok()?;
+        let review = self.clip_review_ahead(&video, scenes.len()).ok()?;
         let estimate = |scenes: &[usize]| {
-            self.estimate(&clip_calls(&view.scenes, scenes, full))
+            let mut calls = clip_calls(&view.scenes, scenes, full);
+            calls.extend(review.iter().cloned());
+            self.estimate(&calls)
                 .inspect_err(|error| tracing::warn!("could not price the clips: {error}"))
                 .ok()
         };
@@ -753,15 +759,19 @@ impl Bardo {
     /// by stopped jobs instead of sending their scenes: they leave those
     /// jobs, which are then done with the scenes for good. `Busy` when one
     /// of them is not there to take any more (its job was retried, or is
-    /// still stopping), with nothing queued.
+    /// still stopping), with nothing queued. The review that follows the
+    /// job of `video` by itself (#792) is noted with it.
     pub(super) fn enqueue_with_paid(
         &self,
         payload: &ClipsPayload,
         held: Vec<HeldRequest>,
         plan: &ScenePlan,
         models: &[ClipModel],
+        (video, consent): (&VideoProject, BudgetConsent),
     ) -> Result<JobId, SceneError> {
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(payload));
+        // Before it is queued, so that it never ends with nobody waiting.
+        self.note_due_review(video, bardo_domain::ReviewKind::Clips, job.id(), consent)?;
         if held.is_empty() {
             return Ok(self.jobs.enqueue(job)?);
         }

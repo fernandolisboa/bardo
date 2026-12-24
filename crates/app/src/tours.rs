@@ -260,6 +260,8 @@ pub enum Control {
     SceneComposed,
     /// Scenes: the AI check of the drawn pictures, over the list (#791).
     PictureCheck,
+    /// Clips: the AI check of the clips, over the list (#792).
+    ClipCheck,
     /// Scenes: *Compose now*, the composed scenes and pictures that wait
     /// for their clip, made for free (#473).
     ComposeNow,
@@ -1291,7 +1293,7 @@ pub const CLIPS: Tour = {
     const SCENE: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Clips,
-        version: 11,
+        version: 12,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "animate", control(Control::ClipsAnimate))

@@ -418,6 +418,7 @@ impl Bardo {
                 posts: Vec::new(),
                 after: None,
                 pictures: None,
+                clips: None,
             },
             call(prompt, version.is_some()),
         ))
