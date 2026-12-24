@@ -108,17 +108,17 @@ An entry you type is confirmed at once. Typing one with a mark the video does no
 
 Each entry is one row: its kind, name and when, with its state (**Confirmed**, **Waiting** or **Rejected**) and its warnings beside them; what it says; and its sources beside **Sources**, with who wrote it. A source opens in the browser on click, and only `http` and `https` addresses do. At the right of the row stands the one action its state calls for: **Confirm** on a waiting or a rejected entry, and on a confirmed fiction person or place [**Save to World**](#save-to-the-world), with **Save to global library** under the menu in a project's video. **Edit**, **Reject** and **Delete** are under the row's **⋯** menu. **Edit** opens the form where the entry is; editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, on the row, then removes it for good; a later research run may bring it back.
 
-One row of filters stands over the list: the mark, when the video uses more than one, the kind, **Waiting only**, and **With notes** when a [check](#check) left some. **Add an entry** and **Confirm all waiting** stand beside the list's title.
+One row of filters stands over the list: the mark, when the video uses more than one, the kind, **Waiting only**, and **With AI notes** when a [check](#check) left some. **Add an entry** and **Confirm all waiting** stand beside the list's title.
 
 <a id="review"></a>
 ## Confirming the waiting entries
 
-Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. It also passes over the entries a [check](#check) left a serious note on, and says how many. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
+Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. It also passes over the entries a [check](#check) left a serious AI note on, and says how many. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
 
 <a id="check"></a>
-## Checking the entries against the notes
+## Checking the entries against the research
 
-Over the list, **Check against the notes** has the model of your [AI checks](ai-providers.md#checks) read each waiting entry beside the notes of the research that wrote it, and leaves a note on the rows where the two part. It is paid, runs when you ask or [by itself](ai-reviews.md#by-itself) where you switch it on, and confirms nothing. See [the check of a dossier's entries](ai-reviews.md#dossier).
+Over the list, **Check against the research** has the model of your [AI checks](ai-providers.md#checks) read each waiting entry beside the research notes it came from, and leaves an AI note on the rows where the two part. It is paid, runs when you ask or [by itself](ai-reviews.md#by-itself) where you switch it on, and confirms nothing. See [the check of a dossier's entries](ai-reviews.md#dossier).
 
 <a id="run-ahead"></a>
 ## Leaving it to Bardo

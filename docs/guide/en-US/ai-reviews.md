@@ -47,28 +47,28 @@ A new script waiting for review has its own check inside its card. Accepting the
 <a id="dossier"></a>
 ## The check of a dossier's entries
 
-A [research run](dossier.md#research) reads web pages, keeps notes, and has the entries written from those notes. **Check the entries**, in the **Check against the notes** card over the list of the **Entries** tab ([show me](bardo:show/videos/dossier#dossier-check)), sends each entry that waits for you beside the notes of the passes it came from. The model says of each:
+A [research run](dossier.md#research) reads web pages, keeps notes, and has the entries written from those notes. **Check the entries**, in the **Check against the research** card over the list of the **Entries** tab ([show me](bardo:show/videos/dossier#dossier-check)), sends each entry that waits for you beside the notes of the passes it came from. The model says of each:
 
-- **The notes hold it**: nothing to point out;
-- **The notes say otherwise**: they say less than the entry, or something else;
-- **Not in the notes**: no note holds what it says;
-- **Number, date or name differs**: a number, a date, a place or a name is not the one in the notes;
+- **Matches the research**: nothing to point out;
+- **The research notes say otherwise**: they say less than the entry, or something else;
+- **Not in the research notes**: none of them holds what it says;
+- **Number, date or name differs**: a number, a date, a place or a name is not the one in the research notes;
 - **Contradicts another entry**: two entries cannot both be so. The note stands on both rows and quotes the other entry; dismiss it once;
 - **Myth marked as fact**: the notes tell it as a legend, a rumour or a disputed claim.
 
-**It reads the notes, not the pages.** A note that misread its page passes, and the card says so. To check the page itself, open the entry's source.
+**It reads the research notes, not the pages.** If the research misread a page, this check does not see it, and the card says so. To check the page itself, open the entry's source.
 
-Each note stands on its entry's row, above **Confirm**, and can be dismissed and brought back like any other. The **With notes** filter lists only those entries. Nothing is confirmed, rejected or changed: **Confirm** works on an entry with a note as on any other. Only [**Confirm all waiting**](dossier.md#review) passes over the entries with a serious note still open, and says how many.
+What it finds is an **AI note**, apart from the research notes. It stands under its entry and can be dismissed and brought back like any other. The **With AI notes** filter lists only those entries. Nothing is confirmed, rejected or changed: **Confirm** works on an entry with a note as on any other. Only [**Confirm all waiting**](dossier.md#review) passes over the entries with a serious AI note still open, and says how many. It confirms those with only minor ones, and says how many before you answer.
 
 - **What it reads.** The entries a research wrote that wait for you, and those a [run ahead](run-ahead.md) confirmed that you have not looked at. An entry you typed or edited came from you, not from a note, so it is not read; one you edit loses its note. Fiction is not read either.
 - **A large research** goes in groups of up to 40 entries, each with only the notes those entries need. Each answer is kept before the next is asked for, so running a stopped check again from [Jobs](jobs.md) pays only for what is left.
 - **After another research**, the button reads the entries not read yet, and says how many. With none left, **Check them all again** reads them all.
-- **The notes stay on the computer where the research ran.** In a video that came in a package, or in a version in another language, the entries are there and the notes are not: the card says so and offers no check. What a check had already said comes with the package.
+- **The research notes stay on the computer where the research ran.** In a video that came in a package, or in a version in another language, the entries are there and the research notes are not: the card says so and offers no check. What a check had already said comes with the package, and the card still shows when it was made.
 
 <a id="by-itself"></a>
 ## Checks that run by themselves
 
-Every check is off until you ask for it. Tick **Check each new script** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends. **Check the entries of each research** does the same for the entries a research run writes. In a video's settings, the same group follows the channel or answers for that video alone; a loose video answers there too.
+Every check is off until you ask for it. Tick **Check each new script** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends. **Check the entries of each research** does the same for the entries a research run writes. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
 
 - Its price joins the estimate of the script, or of the research, so you see both before you start.
 - It starts only when that work ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the card says why. Nothing is asked in the middle of your work, and nothing is held.

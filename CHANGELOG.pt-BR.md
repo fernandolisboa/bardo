@@ -173,6 +173,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diz o que YouTube, Instagram e TikTok pedem de vídeos reaproveitados, e
   por que esta é a opção que responde a isso. A política de privacidade
   (versão 30) diz o que é enviado.
+- **Cortes no que aparece, e a partir de um link do YouTube** (#716): além
+  do que é dito, o Bardo pode procurar cortes na imagem, como um gol, uma
+  queda ou uma reação. O Gemini, do Google, vê uma cópia pequena do vídeo,
+  que é removida depois, e os momentos dele entram com nota junto das
+  outras sugestões. Nada precisa ser lido antes, então um vídeo em que
+  ninguém fala, ou sem som, agora também funciona. Cole o link de um vídeo
+  público do YouTube e as sugestões vêm antes de você ter o arquivo: o
+  Bardo não baixa nada, e criar um vídeo pede o arquivo e reproduz um
+  momento nele, para você acertar a diferença entre os tempos dele e os do
+  link. A política de privacidade (versão 34) diz o que é enviado.
 
 ### Legendas
 
@@ -434,13 +444,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **As entradas que uma pesquisa escreveu podem ser revisadas com as notas
   dela** (#794): na aba Entradas de um dossiê, **Pedir revisão da IA** faz
   o modelo da sua revisão por IA ler cada entrada que aguarda ao lado das
-  notas de onde ela foi escrita. Ele marca as linhas em que nenhuma nota
+  notas da pesquisa de onde ela foi escrita. Ele marca as linhas em que nenhuma nota
   sustenta a entrada, em que as notas dizem outra coisa, em que um número,
   uma data ou um nome é diferente, em que duas entradas se contradizem e em
   que um mito está marcado como fato. Ele lê as notas e não as páginas, e
   diz isso. Não confirma nem muda nada.
 - **Confirmar todas as que aguardam** (#794) agora também pula as entradas
-  com uma nota grave ainda aberta, e diz quantas. Cada uma ainda pode ser
+  com uma nota grave da IA ainda aberta, e diz quantas. Cada uma ainda pode ser
   confirmada na própria linha.
 - **Pedir revisão da IA para as entradas de cada pesquisa** (#794), em
   **Revisões que começam sozinhas**, faz isso quando uma pesquisa termina,

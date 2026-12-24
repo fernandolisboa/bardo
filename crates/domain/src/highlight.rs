@@ -144,10 +144,27 @@ pub enum HighlightKind {
     Emotional,
     Argument,
     Explanation,
+    /// Something is done: seen, not said (#716).
+    Action,
+    /// A face, a gesture or a crowd answers something: seen, not said.
+    Reaction,
 }
 
 impl HighlightKind {
-    pub const ALL: [HighlightKind; 7] = [
+    pub const ALL: [HighlightKind; 9] = [
+        Self::Story,
+        Self::Opinion,
+        Self::Tip,
+        Self::Funny,
+        Self::Emotional,
+        Self::Argument,
+        Self::Explanation,
+        Self::Action,
+        Self::Reaction,
+    ];
+
+    /// The kinds a search of what is said answers with.
+    pub const SAID: [HighlightKind; 7] = [
         Self::Story,
         Self::Opinion,
         Self::Tip,
@@ -167,11 +184,38 @@ impl HighlightKind {
             Self::Emotional => "emotional",
             Self::Argument => "argument",
             Self::Explanation => "explanation",
+            Self::Action => "action",
+            Self::Reaction => "reaction",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+}
+
+/// What a search for highlights goes by (#716).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum FoundIn {
+    /// The words, as they were read.
+    #[default]
+    Speech,
+    /// The picture with its sound, as a model that watches videos sees it.
+    Picture,
+}
+
+impl FoundIn {
+    pub const ALL: [FoundIn; 2] = [Self::Speech, Self::Picture];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Speech => "speech",
+            Self::Picture => "picture",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|found| found.code() == code)
     }
 }
 
@@ -315,6 +359,8 @@ pub struct Highlight {
     pub ranking: Option<HighlightRanking>,
     /// The job that proposed it.
     pub found_by: Option<JobId>,
+    /// What that job went by. One the user marked is of the speech.
+    pub found_in: FoundIn,
     pub created_at: SystemTime,
     pub updated_at: SystemTime,
 }
@@ -324,7 +370,7 @@ impl Highlight {
     pub fn suggested(
         source: SourceVideoId,
         proposed: ProposedHighlight,
-        found_by: JobId,
+        (found_by, found_in): (JobId, FoundIn),
         now: SystemTime,
     ) -> Self {
         Self {
@@ -341,6 +387,7 @@ impl Highlight {
             edited: false,
             ranking: None,
             found_by: Some(found_by),
+            found_in,
             created_at: now,
             updated_at: now,
         }
@@ -367,6 +414,7 @@ impl Highlight {
             edited: false,
             ranking: None,
             found_by: None,
+            found_in: FoundIn::Speech,
             created_at: now,
             updated_at: now,
         }
@@ -378,7 +426,7 @@ impl Highlight {
 
     /// Whether the user had a hand in it. Finding again leaves such a one
     /// alone and proposes nothing like it; the others give their place to
-    /// what the new run finds.
+    /// what the new run finds, when it goes by the same.
     pub fn stays(&self) -> bool {
         self.state != HighlightState::Suggested || self.edited
     }
@@ -494,8 +542,25 @@ pub fn finding_window(
     Some((first..last, next))
 }
 
-/// How many highlights to look for in a source with `talk` of talk: the
-/// number asked, or one for each six minutes.
+/// The parts of `range` a model watches, one request each: as long as a
+/// request about the words, and overlapping as much, so a moment on the
+/// line between two is whole in one of them.
+pub fn watching_windows(range: SourceRange) -> Vec<SourceRange> {
+    let mut windows = Vec::new();
+    let mut start = range.start;
+    while start < range.end {
+        let end = (start + FINDING_WINDOW).min(range.end);
+        windows.push(SourceRange { start, end });
+        if end == range.end {
+            break;
+        }
+        start = end - FINDING_OVERLAP;
+    }
+    windows
+}
+
+/// How many highlights to look for in a source with `talk` of talk, or
+/// that long to watch: the number asked, or one for each six minutes.
 pub fn highlights_wanted(asked: Option<u32>, talk: Duration) -> u32 {
     match asked {
         Some(asked) => asked.clamp(1, MOST_HIGHLIGHTS),
@@ -745,6 +810,9 @@ pub enum ProposalRefusal {
     /// It names a sentence the request did not hold, or ends before it
     /// starts.
     NoSuchSentence,
+    /// It names a time the part watched did not hold, or ends before it
+    /// starts.
+    NoSuchTime,
     /// Its length is not the one asked.
     Length,
     /// It would start or end inside a word.
@@ -794,6 +862,95 @@ pub fn check_proposal(
         reason: one_line(&answer.reason, MAX_HIGHLIGHT_REASON).unwrap_or_default(),
         kind: answer.kind,
     })
+}
+
+/// A moment as a model that watched a part of the video answered it: its
+/// times are in seconds from the start of that part.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MomentAnswer {
+    pub start: f64,
+    pub end: f64,
+    pub title: String,
+    pub opening: String,
+    pub reason: String,
+    pub kind: HighlightKind,
+}
+
+/// Checks a moment seen in `window` of the source, and works out its
+/// stretch. Where `whole`, all that is read of the file, has words, an end
+/// that falls inside one goes past it: a moment seen cuts a word no more
+/// than one said does.
+pub fn check_moment(
+    whole: &ReadText,
+    window: SourceRange,
+    length: HighlightLength,
+    answer: &MomentAnswer,
+) -> Result<ProposedHighlight, ProposalRefusal> {
+    // A second of grace: the model watches a frame a second.
+    let last = window.length().as_secs_f64() + 1.0;
+    let times = [answer.start, answer.end];
+    if !times.iter().all(|at| (0.0..=last).contains(at)) || answer.end <= answer.start {
+        return Err(ProposalRefusal::NoSuchTime);
+    }
+    let [start, end] =
+        times.map(|at| whole_millis(window.start + Duration::from_secs_f64(at)).min(window.end));
+    if !length.holds(end.saturating_sub(start)) {
+        return Err(ProposalRefusal::Length);
+    }
+    let stretch = out_of_words(whole, SourceRange { start, end }, window);
+    if !may_be_highlight(stretch) {
+        return Err(ProposalRefusal::Length);
+    }
+    if cuts_a_word(whole, stretch) {
+        return Err(ProposalRefusal::CutsAWord);
+    }
+    let title = one_line(&answer.title, MAX_HIGHLIGHT_TITLE).ok_or(ProposalRefusal::NoTitle)?;
+    Ok(ProposedHighlight {
+        stretch,
+        title,
+        opening: one_line(&answer.opening, MAX_OPENING_LINE).unwrap_or_default(),
+        // A sentence: a moment seen has none to name.
+        strongest: None,
+        reason: one_line(&answer.reason, MAX_HIGHLIGHT_REASON).unwrap_or_default(),
+        kind: answer.kind,
+    })
+}
+
+/// `stretch` with each end that is inside a word moved to that word's own
+/// edge: the word is in whole.
+fn out_of_words(text: &ReadText, stretch: SourceRange, within: SourceRange) -> SourceRange {
+    let around = |at: Duration| {
+        text.words
+            .iter()
+            .position(|word| at > word.start && at < word.end)
+    };
+    SourceRange {
+        start: around(stretch.start).map_or(stretch.start, |word| start_at(text, word, within)),
+        end: around(stretch.end).map_or(stretch.end, |word| end_at(text, word, within)),
+    }
+}
+
+/// `stretch`, timed on a source's link, as it is in a file that starts
+/// `later` milliseconds after the link does: what comes before the file's
+/// start, or after its end at `length`, is cut off. `None` when what is
+/// left is no highlight.
+pub fn moved_to_file(stretch: SourceRange, later: i64, length: Duration) -> Option<SourceRange> {
+    let place = |at: Duration| shifted(at, later).min(length);
+    let moved = SourceRange {
+        start: place(stretch.start),
+        end: place(stretch.end),
+    };
+    may_be_highlight(moved).then_some(moved)
+}
+
+/// The time on the file of `at` on the link, no earlier than its start.
+pub fn shifted(at: Duration, later: i64) -> Duration {
+    let by = Duration::from_millis(later.unsigned_abs());
+    if later >= 0 {
+        at.saturating_sub(by)
+    } else {
+        at + by
+    }
 }
 
 /// Whether two stretches are the same highlight told twice: they share more
@@ -856,13 +1013,14 @@ pub trait HighlightRepository: Send + Sync {
     /// meanwhile stays.
     fn save_highlight(&self, highlight: &Highlight) -> Result<(), RepositoryError>;
 
-    /// Puts `found` in the place of the suggestions of `source` the user
-    /// has not touched, all or none. `false`, and nothing changed, once
+    /// Puts `found` in the place of the suggestions of `source` that were
+    /// `found_in` the same and the user has not touched, all or none. `false`, and nothing changed, once
     /// the source is gone or has another file than `fingerprint`'s.
     fn replace_suggestions(
         &self,
         source: SourceVideoId,
         fingerprint: &str,
+        found_in: FoundIn,
         found: &[Highlight],
     ) -> Result<bool, RepositoryError>;
 
@@ -1410,7 +1568,7 @@ mod tests {
         Highlight::suggested(
             SourceVideoId::new(),
             proposal(start, end, title),
-            JobId::new(),
+            (JobId::new(), FoundIn::Speech),
             SystemTime::UNIX_EPOCH,
         )
     }
@@ -1486,5 +1644,112 @@ mod tests {
         for state in HighlightState::ALL {
             assert_eq!(HighlightState::from_code(state.code()), Some(state));
         }
+    }
+
+    fn moment(start: f64, end: f64) -> MomentAnswer {
+        MomentAnswer {
+            start,
+            end,
+            title: " The  catch ".into(),
+            opening: "Watch his left hand".into(),
+            reason: "He drops it and catches it behind his back".into(),
+            kind: HighlightKind::Action,
+        }
+    }
+
+    #[test]
+    fn a_moment_is_timed_from_the_part_watched_and_checked() {
+        let window = range(3_600_000, 7_200_000);
+        let length = HighlightLength::OFFERED[0];
+        let check = |start, end| {
+            check_moment(&ReadText::default(), window, length, &moment(start, end))
+                .map(|found| found.stretch)
+        };
+        let found =
+            check_moment(&ReadText::default(), window, length, &moment(60.0, 80.0)).unwrap();
+        assert_eq!(found.stretch, range(3_660_000, 3_680_000));
+        assert_eq!(found.title, "The catch");
+        assert_eq!(found.strongest, None);
+        // A second past the end is the end; more is a time that is not
+        // there, and so is one before the start, or no time at all.
+        assert_eq!(check(3580.0, 3600.8), Ok(range(7_180_000, 7_200_000)));
+        for (start, end) in [
+            (3590.0, 3612.0),
+            (-3.0, 20.0),
+            (40.0, 20.0),
+            (f64::NAN, 20.0),
+            (0.0, f64::INFINITY),
+        ] {
+            assert_eq!(check(start, end), Err(ProposalRefusal::NoSuchTime));
+        }
+        assert_eq!(check(0.0, 14.0), Err(ProposalRefusal::Length));
+        assert_eq!(check(0.0, 31.0), Err(ProposalRefusal::Length));
+        let untitled = MomentAnswer {
+            title: " ".into(),
+            ..moment(0.0, 20.0)
+        };
+        assert_eq!(
+            check_moment(&ReadText::default(), window, length, &untitled),
+            Err(ProposalRefusal::NoTitle)
+        );
+    }
+
+    #[test]
+    fn a_moment_leaves_no_word_cut_in_half() {
+        // Said from 1.0 s on, 400 ms a word.
+        let whole = text("One two three. -15000 Four five six.");
+        let words = &whole.words;
+        // Both ends inside a word: "two" and "five".
+        let inside = |word: usize| (words[word].start + ms(150)).as_secs_f64();
+        let found = check_moment(
+            &whole,
+            range(0, 60_000),
+            HighlightLength::OFFERED[0],
+            &moment(inside(1), inside(4)),
+        )
+        .unwrap();
+        assert!(found.stretch.start <= words[1].start);
+        assert!(found.stretch.end >= words[4].end);
+        assert!(!super::cuts_a_word(&whole, found.stretch));
+    }
+
+    #[test]
+    fn a_long_video_is_watched_in_parts_that_share_some_minutes() {
+        let hour = 3_600_000;
+        assert_eq!(watching_windows(range(0, hour)), [range(0, hour)]);
+        assert_eq!(
+            watching_windows(range(60_000, 7_000_000)),
+            [
+                range(60_000, 60_000 + hour),
+                range(60_000 + hour - 180_000, 7_000_000)
+            ]
+        );
+        assert!(watching_windows(range(5, 5)).is_empty());
+    }
+
+    #[test]
+    fn a_stretch_of_the_link_is_found_in_a_file_that_starts_elsewhere() {
+        let length = secs(600);
+        let said = range(30_000, 60_000);
+        assert_eq!(moved_to_file(said, 0, length), Some(said));
+        // The file starts 12.5 s after the link: everything is earlier.
+        assert_eq!(
+            moved_to_file(said, 12_500, length),
+            Some(range(17_500, 47_500))
+        );
+        // It has something before what the link shows.
+        assert_eq!(
+            moved_to_file(said, -5_000, length),
+            Some(range(35_000, 65_000))
+        );
+        // Cut at the file's start and end, while enough is left.
+        assert_eq!(moved_to_file(said, 45_000, length), Some(range(0, 15_000)));
+        assert_eq!(moved_to_file(said, 55_000, length), None);
+        assert_eq!(moved_to_file(said, 90_000, length), None);
+        assert_eq!(
+            moved_to_file(said, 0, secs(45)),
+            Some(range(30_000, 45_000))
+        );
+        assert_eq!(moved_to_file(said, 0, secs(20)), None);
     }
 }

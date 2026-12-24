@@ -49,26 +49,26 @@ Um roteiro novo à espera de revisão tem a própria revisão por IA dentro do c
 
 Uma [pesquisa](dossier.md#research) lê páginas da web, guarda notas, e as entradas são escritas a partir dessas notas. **Pedir revisão da IA**, no cartão **Revisão das entradas**, acima da lista da aba **Entradas** ([mostrar](bardo:show/videos/dossier#dossier-check)), envia cada entrada que aguarda você ao lado das notas das passadas de onde ela veio. O modelo diz de cada uma:
 
-- **As notas sustentam**: nada a apontar;
-- **As notas dizem outra coisa**: elas dizem menos do que a entrada, ou algo diferente;
-- **Não está nas notas**: nenhuma nota sustenta o que ela diz;
-- **Número, data ou nome diferente**: um número, uma data, um lugar ou um nome não é o das notas;
+- **Confere com a pesquisa**: nada a apontar;
+- **As notas da pesquisa dizem outra coisa**: elas dizem menos do que a entrada, ou algo diferente;
+- **Não está nas notas da pesquisa**: nenhuma delas sustenta o que ela diz;
+- **Número, data ou nome diferente**: um número, uma data, um lugar ou um nome não é o das notas da pesquisa;
 - **Contradiz outra entrada**: duas entradas não podem ser verdade juntas. A nota fica nas duas linhas e cita a outra entrada; dispense uma vez só;
 - **Mito marcado como fato**: as notas contam aquilo como lenda, boato ou afirmação contestada.
 
-**Ela lê as notas, não as páginas.** Uma nota que leu a página errado passa, e o cartão diz isso. Para conferir a página, abra a fonte da entrada.
+**Ela lê as notas da pesquisa, não as páginas.** Se a pesquisa leu uma página errado, esta revisão não percebe, e o cartão diz isso. Para conferir a página, abra a fonte da entrada.
 
-Cada nota fica na linha da entrada, acima de **Confirmar**, e pode ser dispensada e trazida de volta como qualquer outra. O filtro **Com notas** lista só essas entradas. Nada é confirmado, rejeitado ou mudado: **Confirmar** funciona em uma entrada com nota como em qualquer outra. Só [**Confirmar todas as que aguardam**](dossier.md#review) pula as entradas com uma nota grave ainda aberta, e diz quantas.
+O que ela encontra é uma **nota da IA**, diferente das notas da pesquisa. Ela fica embaixo da entrada e pode ser dispensada e trazida de volta como qualquer outra. O filtro **Com notas da IA** lista só essas entradas. Nada é confirmado, rejeitado ou mudado: **Confirmar** funciona em uma entrada com nota como em qualquer outra. Só [**Confirmar todas as que aguardam**](dossier.md#review) pula as entradas com uma nota grave da IA ainda aberta, e diz quantas. As que só têm notas leves são confirmadas, e ele diz quantas antes de você responder.
 
 - **O que ela lê.** As entradas que uma pesquisa escreveu e que aguardam você, e as que o Bardo confirmou ao [adiantar](run-ahead.md) e você ainda não viu. Uma entrada que você digitou ou editou veio de você, não de uma nota, então não é lida; a que você edita perde a nota. Ficção também não é lida.
 - **Uma pesquisa grande** vai em grupos de até 40 entradas, cada um só com as notas de que elas precisam. Cada resposta é guardada antes de pedir a próxima, então rodar de novo pelas [Tarefas](jobs.md) uma revisão que parou paga só o que falta.
 - **Depois de outra pesquisa**, o botão lê as entradas que faltam e diz quantas são. Quando não falta nenhuma, **Pedir outra revisão da IA** lê todas.
-- **As notas ficam no computador onde a pesquisa rodou.** Em um vídeo que veio em um pacote, ou em uma versão em outro idioma, as entradas estão lá e as notas não: o cartão diz isso e não oferece a revisão. O que uma revisão já tinha dito vem com o pacote.
+- **As notas da pesquisa ficam no computador onde ela rodou.** Em um vídeo que veio em um pacote, ou em uma versão em outro idioma, as entradas estão lá e as notas da pesquisa não: o cartão diz isso e não oferece a revisão. O que uma revisão já tinha dito vem com o pacote, e o cartão ainda mostra quando ela foi feita.
 
 <a id="by-itself"></a>
 ## Revisões que começam sozinhas
 
-Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve. Nas configurações de um vídeo, o mesmo grupo segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
+Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
 
 - O preço entra na estimativa do roteiro, ou da pesquisa, então você vê os dois antes de começar.
 - Ela só começa quando esse trabalho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o cartão diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.

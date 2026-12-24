@@ -45,7 +45,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note, check_note, check_refusal};
+use crate::spend::{budget_question, ceiling_note, ceiling_note_with, check_note, check_refusal};
 
 /// How often the panel looks at its research run while one is shown.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1328,14 +1328,10 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
-            .children(
-                self.estimate
-                    .as_ref()
-                    .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
-            )
-            .when(view.review_follows, |card| {
-                card.child(hint(tr(bardo, Text::DossierReviewIncluded)))
-            })
+            .children(self.estimate.as_ref().and_then(|(estimate, usual)| {
+                let with = view.review_follows.then_some(Text::DossierReviewIncluded);
+                ceiling_note_with(bardo, estimate, *usual, with, cx)
+            }))
             // The index lookups a run makes cost nothing: said beside
             // what the run can cost.
             .children((!leads.is_empty()).then(|| {
@@ -2190,12 +2186,9 @@ impl DossierPanel {
                 .children(lead)
                 .child(more)
         });
-        h_flex()
+        let row = h_flex()
             .items_start()
             .gap_3()
-            .py_2()
-            .border_t_1()
-            .border_color(theme.border)
             .child(
                 // A long address is cut at the column's edge, never run
                 // under the row's buttons.
@@ -2214,10 +2207,17 @@ impl DossierPanel {
                             .child(SharedString::from(entry.text.clone())),
                     )
                     .child(sources)
-                    .children(notes.into_iter().flatten())
                     .children(ask),
             )
-            .children(actions)
+            .children(actions);
+        // The notes run under the row's button too: words need the width.
+        v_flex()
+            .gap_1()
+            .py_2()
+            .border_t_1()
+            .border_color(theme.border)
+            .child(row)
+            .children(notes.into_iter().flatten())
             .into_any_element()
     }
 
@@ -2362,6 +2362,10 @@ impl DossierPanel {
         let unreadable = review.without_notes == review.entries;
         let status = match (review.flagged, review.read) {
             (_, 0) => None,
+            // Dismissed is not the same as nothing found.
+            (0, _) if review.said.values().any(|said| !said.dismissed.is_empty()) => Some(
+                kit::chip(Tone::Neutral, tr(bardo, Text::ScriptReviewNoOpen), cx),
+            ),
             (0, read) if read == review.entries => Some(kit::chip(
                 Tone::Success,
                 tr(bardo, Text::DossierReviewClean),
@@ -2398,14 +2402,14 @@ impl DossierPanel {
                 guide::refs::AI_REVIEWS_DOSSIER,
             ));
         // How far it got, when, and by whom.
-        let progress = if unreadable {
-            None
-        } else if review.read == 0 {
-            Some(counted(
-                Text::DossierReviewNotYetOne,
-                Text::DossierReviewNotYet,
-                review.entries,
-            ))
+        let progress = if review.read == 0 {
+            (!unreadable).then(|| {
+                counted(
+                    Text::DossierReviewNotYetOne,
+                    Text::DossierReviewNotYet,
+                    review.entries,
+                )
+            })
         } else {
             let mut said = bardo.text_with(
                 Text::DossierReviewSomeRead,
@@ -2430,7 +2434,14 @@ impl DossierPanel {
         };
         let without = (review.without_notes > 0).then(|| {
             faint(if unreadable {
-                tr(bardo, Text::DossierReviewNoNotesAll)
+                tr(
+                    bardo,
+                    if review.read > 0 {
+                        Text::DossierReviewNoNotesAgain
+                    } else {
+                        Text::DossierReviewNoNotesAll
+                    },
+                )
             } else {
                 counted(
                     Text::DossierReviewNoNotesOne,
@@ -2737,22 +2748,28 @@ impl DossierPanel {
         .on_click(
             cx.listener(|this, _: &ClickEvent, window, cx| this.open_form(Form::Add, window, cx)),
         );
-        let flagged = self
-            .review()
-            .map(|review| {
-                dossier
-                    .entries()
+        // Of the waiting ones with an open note: those a serious one holds
+        // back, and those that go with the rest.
+        let (mut flagged, mut minor) = (0, 0);
+        if let Some(review) = self.review() {
+            for entry in dossier.entries() {
+                let Some(said) = review.said.get(&entry.id) else {
+                    continue;
+                };
+                if entry.state != EntryState::Suggested || said.open.is_empty() {
+                    continue;
+                }
+                if said
+                    .open
                     .iter()
-                    .filter(|entry| entry.state == EntryState::Suggested)
-                    .filter_map(|entry| review.said.get(&entry.id))
-                    .filter(|said| {
-                        said.open
-                            .iter()
-                            .any(|note| note.weight == FindingWeight::Serious)
-                    })
-                    .count()
-            })
-            .unwrap_or_default();
+                    .any(|note| note.weight == FindingWeight::Serious)
+                {
+                    flagged += 1;
+                } else if !entry.checks_numbers() {
+                    minor += 1;
+                }
+            }
+        }
         let mut ask = bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]);
         if flagged > 0 {
             ask = format!(
@@ -2762,6 +2779,13 @@ impl DossierPanel {
                     &[("n", &flagged.to_string())],
                 )
             );
+        }
+        if minor > 0 {
+            let said = match minor {
+                1 => bardo.text(Text::DossierConfirmAllAskMinorOne).into_owned(),
+                n => bardo.text_with(Text::DossierConfirmAllAskMinor, &[("n", &n.to_string())]),
+            };
+            ask = format!("{ask} {said}");
         }
         let confirm = (waiting > 0).then(|| {
             if self.asking_confirm_all {

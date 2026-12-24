@@ -145,6 +145,16 @@ pub struct ReadStretches {
 }
 
 impl ReadStretches {
+    /// What is read of a file with no sound: there is nothing in it left
+    /// to hear.
+    pub fn of_silence(mut self) -> Self {
+        self.words = vec![SourceRange {
+            start: Duration::ZERO,
+            end: Duration::MAX,
+        }];
+        self
+    }
+
     /// What of `range` is still to be heard.
     pub fn missing_words(&self, range: SourceRange) -> Vec<SourceRange> {
         uncovered(range, &self.words)
@@ -177,7 +187,7 @@ fn uncovered(range: SourceRange, covered: &[SourceRange]) -> Vec<SourceRange> {
         if stretch.start >= range.end {
             break;
         }
-        if stretch.start >= at + SLACK {
+        if stretch.start >= at.saturating_add(SLACK) {
             missing.push(SourceRange {
                 start: at,
                 end: stretch.start,
@@ -185,7 +195,7 @@ fn uncovered(range: SourceRange, covered: &[SourceRange]) -> Vec<SourceRange> {
         }
         at = at.max(stretch.end);
     }
-    if range.end >= at + SLACK {
+    if range.end >= at.saturating_add(SLACK) {
         missing.push(SourceRange {
             start: at,
             end: range.end,
@@ -903,5 +913,15 @@ mod tests {
         }
         let _ = reading.person(1);
         assert_eq!(reading.people(range(0, 50)).len(), 1);
+    }
+
+    #[test]
+    fn a_file_with_no_sound_has_no_words_to_read() {
+        let silent = ReadStretches::default().of_silence();
+        let whole = range(0, 3_600);
+        assert_eq!(silent.missing_words(whole), []);
+        // Its shots are still to be found.
+        assert_eq!(silent.state(whole), ReadingState::Partly);
+        assert_eq!(silent.missing_shots(whole), [whole]);
     }
 }

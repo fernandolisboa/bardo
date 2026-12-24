@@ -119,6 +119,7 @@ fn a_source_is_kept_with_its_file_where_it_is() {
             reading: SourceReadingState::NotRead,
             finding: false,
             suggested: 0,
+            awaits_file: false,
         }]
     );
     // Nothing was copied, changed or left beside it.
@@ -220,7 +221,8 @@ fn a_file_that_cannot_be_a_source_says_why() {
     files.known(&h, &path, |info| info.video = None, HOUR);
     assert_eq!(message(&path), Text::SourceNoPicture);
     files.known(&h, &path, |info| info.audio = None, HOUR);
-    assert_eq!(message(&path), Text::SourceNoSound);
+    let silent = worker.inspect(&path).unwrap();
+    assert!(silent.is_silent(), "its moments are found by the picture");
     files.known(&h, &path, |_| {}, SHORTEST_SOURCE.as_secs() - 1);
     assert_eq!(message(&path), Text::SourceTooShort);
     files.known(&h, &path, |_| {}, 0);
@@ -264,6 +266,61 @@ fn the_form_needs_a_file_and_a_link_that_is_one() {
     form.set_link(" ");
     assert!(!form.link_unreadable());
     app.save_source_video(&form).unwrap();
+}
+
+#[test]
+fn a_youtube_link_stands_for_a_file_that_comes_later() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    project(&app, "Space");
+    let mut form = app.new_source_video();
+    // Another network's video cannot be watched at its link.
+    form.set_link(LINK);
+    assert_eq!(form.awaited_video(), None);
+    let error = app.save_source_video(&form).unwrap_err();
+    assert_eq!(error.message(), Text::SourceNoFile);
+
+    form.set_link("https://youtu.be/dQw4w9WgXcQ?t=12");
+    assert!(form.awaited_video().is_some());
+    for (start, end, refused) in [
+        ("0:10:00", "0:05:00", true),
+        ("0:10:00", "0:10:30", true),
+        ("0:00:00", "4:00:01", true),
+        ("soon", "", true),
+        ("9:00:00", "", false),
+        ("0:10:00", "1:00:00", false),
+        ("", "", false),
+    ] {
+        form.range_start = start.into();
+        form.range_end = end.into();
+        let saved = app.save_source_video(&form);
+        assert_eq!(saved.is_err(), refused, "{start} to {end}");
+        match saved {
+            Ok(id) => app.remove_source_video(id).unwrap(),
+            Err(error) => assert_eq!(error.field(), Some(SourceField::Range)),
+        }
+    }
+    let id = app.save_source_video(&form).unwrap();
+    let row = app.source_videos().unwrap().remove(0);
+    assert!(row.awaits_file);
+    assert_eq!((row.length, row.path), (Duration::ZERO, None));
+    // It opens as a form with no file, and the same link.
+    let mut form = app.source_video_form(id).unwrap();
+    assert!(form.file().is_none());
+    assert!(form.awaited_video().is_some());
+    // Without the link there is nothing left to stand for the file.
+    form.set_link("");
+    let error = app.save_source_video(&form).unwrap_err();
+    assert_eq!(error.field(), Some(SourceField::File));
+
+    let mut form = app.source_video_form(id).unwrap();
+    let path = files.file(&h, "talk.mp4", "a talk", HOUR);
+    form.set_file(app.source_worker().inspect(&path).unwrap());
+    app.save_source_video(&form).unwrap();
+    let row = app.source_videos().unwrap().remove(0);
+    assert!(!row.awaits_file);
+    assert_eq!(row.length, secs(HOUR));
 }
 
 #[test]
@@ -614,4 +671,23 @@ fn a_channel_is_the_projects_own() {
 fn a_miniature_is_a_frame_past_the_opening() {
     assert_eq!(miniature_at(secs(600)), secs(60));
     assert_eq!(miniature_at(secs(4 * HOUR)), secs(300));
+}
+
+#[test]
+fn a_source_with_no_sound_is_listed_and_read_with_nothing_sent() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    project(&app, "Space");
+    let path = files.file(&h, "launch.mp4", "a launch", HOUR);
+    files.known(&h, &path, |info| info.audio = None, HOUR);
+    let mut form = app.new_source_video();
+    form.set_file(app.source_worker().inspect(&path).unwrap());
+    let id = app.save_source_video(&form).unwrap();
+
+    let rows = app.source_videos().unwrap();
+    assert_eq!(rows.len(), 1);
+    let plan = app.reading_status(id).unwrap().plan.unwrap();
+    assert!(plan.silent && plan.sound.is_zero() && plan.missing_key.is_none());
+    assert!(app.source_highlights(id).unwrap().silent);
 }
