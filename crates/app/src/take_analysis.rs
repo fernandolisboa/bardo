@@ -1603,12 +1603,10 @@ pub(crate) mod testing {
             while self.seen.hold.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_millis(1));
             }
-            let fails = |left: u32| left.checked_sub(1);
+            // One still is read at a time, so nothing counts down between.
             let left = &self.seen.still_fails;
-            if left
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, fails)
-                .is_ok()
-            {
+            if left.load(Ordering::SeqCst) > 0 {
+                left.fetch_sub(1, Ordering::SeqCst);
                 return Err(VisionError::Failed("the model gave no output".into()));
             }
             self.seen.stills_read.fetch_add(1, Ordering::SeqCst);
