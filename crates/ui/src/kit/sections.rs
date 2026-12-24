@@ -4,9 +4,9 @@
 //! line with its action; and the inspector's **heading** and
 //! **sections**, which screens give as data.
 
-use gpui_kit::component::{ActiveTheme as _, Icon, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, ElementId, Stateful, div};
+use gpui_kit::{AnyElement, App, Div, ElementId, SharedString, Stateful, div};
 
 use super::{TextRoles as _, Tone, scaled, tip};
 use crate::appearance::look;
@@ -46,6 +46,16 @@ pub fn state(state: &State, cx: &App) -> Div {
                 .text_ellipsis()
                 .child(state.word.clone()),
         )
+}
+
+/// The eye beside what a run ahead made and nobody looked at yet, where
+/// *Unseen* has no room but in its tooltip, `says`.
+pub fn unseen_eye(says: SharedString, cx: &App) -> Stateful<Div> {
+    div().id("unseen-eye").flex_none().tooltip(tip(says)).child(
+        Icon::new(IconName::Eye)
+            .size(scaled(12.))
+            .text_color(look(cx).tokens.info),
+    )
 }
 
 /// A notice as one line in a panel: the tone's icon, what it says (cut
@@ -114,6 +124,7 @@ pub fn inspector_heading(heading: InspectorHeading, cx: &App) -> Div {
     let t = &look(cx).tokens;
     h_flex()
         .flex_none()
+        .flex_wrap()
         .min_w_0()
         .gap_2()
         .items_center()

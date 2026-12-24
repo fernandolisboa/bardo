@@ -177,7 +177,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a public YouTube video and the suggestions come before you have the
   file: Bardo downloads nothing, and making a video asks for the file and
   plays one moment in it, so that you can set how far its times are from
-  the link's. The privacy policy (version 32) says what is sent.
+  the link's. The privacy policy (version 33) says what is sent.
 
 ### Captions
 
@@ -257,6 +257,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that would replace your work. It never sends a lost answer again and
   goes on after Bardo is closed and opened. Everything it wrote or
   confirmed is marked **Unseen** and listed until you look.
+- **Run ahead now goes up to the clips** (#507): after the script, Bardo
+  can narrate, plan the scenes, draw them, animate them and put the
+  clips it made in their scenes. It never puts anything in place of a
+  picture or a clip in use, leaves alone what already waited for you,
+  and saves nothing to your World. When some scenes could not be made it
+  halts, and **Continue** makes only those. With a model that makes
+  drafts first, choose whether to stop at the drafts or carry on to the
+  finals. The unseen list shows small pictures and takes a whole stage
+  off at once.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or
@@ -392,8 +401,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   halts there too, and says it is the model that checks.
 - **Each check says which model made it** (#787), beside its date, the
   media review and the check of post texts included.
-- The privacy policy says what a second provider is sent, so Bardo asks
-  you to accept it again before using YouTube (#787).
+- **Motion guides are checked by the same model** (#788): with another
+  model under **AI checks**, it looks at the guide's contact sheet and says
+  what is wrong, and the model that wrote the guide corrects it, once. The
+  line under **Make a motion guide** says the usual cost, the most it can
+  cost and who checks. With **Same as the writer** nothing changes.
+- **A motion guide stopped midway pays only for what is missing** (#788),
+  also when its first answer was not a valid guide, and running it again
+  says what is left to pay.
+- The privacy policy says what a second provider is sent, a motion guide
+  included, so Bardo asks you to accept it again before using YouTube
+  (#787, #788).
 
 ## 0.9.0
 

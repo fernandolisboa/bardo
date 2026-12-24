@@ -658,7 +658,8 @@ pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synth
 pub use run_ahead::{
     AcceptedRisks, HaltReason, LAST_STAGES, RISK_STATEMENT, RunAhead, RunAheadChoices, RunAheadId,
     RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
-    RunStepKind, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing, last_stages_from,
+    RunStepKind, SceneToMake, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing,
+    last_stages_from,
 };
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,
@@ -681,11 +682,13 @@ pub use scene_chat::{
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
 pub use scene_guide::{
-    GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA, GUIDE_PROMPT_LINE, GuideCheck, GuideLeftOut,
-    GuideNote, GuideShotBrief, GuideShotSpan, SHOT_FIX_PROMPT, SceneGuide, ShapeNotDrawn, ShotFix,
+    GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA, GUIDE_FINDINGS_MAX, GUIDE_PROMPT_LINE,
+    GUIDE_REVIEW_INSTRUCTIONS, GUIDE_REVIEW_SCHEMA, GuideCheck, GuideLeftOut, GuideNote,
+    GuideShotBrief, GuideShotSpan, SHOT_FIX_PROMPT, SceneGuide, ShapeNotDrawn, ShotFix,
     ShotFixRefused, ShotModel, VideoReferenceLimits, guide_change_task, guide_check_task,
-    guide_fingerprint, guide_retry_task, guide_shape, guide_shot_spans, json_object,
-    prompt_with_guide, renderer_draws, shot_fix_instructions, shot_fix_prompt, shot_fixes,
+    guide_correction_task, guide_fingerprint, guide_retry_task, guide_review_task, guide_shape,
+    guide_shot_spans, json_object, prompt_with_guide, renderer_draws, shot_fix_instructions,
+    shot_fix_prompt, shot_fixes,
 };
 pub use scene_kind::{
     ComposedClip, ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,

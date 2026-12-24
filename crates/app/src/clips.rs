@@ -4002,6 +4002,12 @@ fn clip_payload(job: &Job) -> Option<ClipsPayload> {
         .flatten()
 }
 
+/// Whether a clip job makes the finals of drafts (#604) rather than clips.
+pub(crate) fn finishes_drafts(job: &Job) -> bool {
+    clip_payload(job)
+        .is_some_and(|payload| payload.scenes.iter().any(|order| order.finish.is_some()))
+}
+
 impl Bardo {
     /// Every model the video providers offer, each provider's default
     /// first, and the providers with a key saved before the others: the
@@ -4691,11 +4697,10 @@ impl Bardo {
         self.animate(&plan, &view, scenes, None, (full, paid), consent)
     }
 
-    /// The paid call of scene `index`'s final (#604), when its clip is a
-    /// draft that can still have one.
-    pub(crate) fn scene_final_call(
-        &self,
-        project: &VideoProject,
+    /// The paid call of the final of scene `index`'s draft (#604); `None`
+    /// when it has none to make.
+    fn final_call_in(
+        view: &ClipsView,
         plan: &ScenePlan,
         index: usize,
     ) -> Result<Option<PlannedCall>, SceneError> {
@@ -4706,7 +4711,6 @@ impl Bardo {
         else {
             return Ok(None);
         };
-        let view = self.clips_view(project, Some(plan))?;
         let offer = view.scenes[index].final_offer.as_ref();
         if offer.is_none_or(|offer| offer.expired || offer.unavailable) {
             return Ok(None);
@@ -4736,50 +4740,59 @@ impl Bardo {
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
+        self.finish_drafts(project, &[index], consent)
+    }
+
+    /// The same for several scenes in one job, held against the budget
+    /// together: what a run ahead that carries on to finals asks (#507).
+    pub(crate) fn finish_drafts(
+        &self,
+        project: VideoProjectId,
+        scenes: &[usize],
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
         let (plan, view) = self.clips_of(project)?;
-        let video = self.scenes_project(project)?;
-        let scene = plan.scene(index)?;
-        // One final at a time: a new clip waiting for review is the final
-        // already made, or another clip to decide on first.
-        if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
-            return Err(SceneError::Busy);
+        let mut calls = Vec::with_capacity(scenes.len());
+        let mut orders = Vec::with_capacity(scenes.len());
+        for &index in scenes {
+            let scene = plan.scene(index)?;
+            // One final at a time: a new clip waiting for review is the
+            // final already made, or another clip to decide on first.
+            if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
+                return Err(SceneError::Busy);
+            }
+            let call = Self::final_call_in(&view, &plan, index)?.ok_or(SceneError::NoDraftFinal)?;
+            let (clip, of) = scene
+                .clip()
+                .and_then(|clip| Some((clip, clip.draft.as_ref()?)))
+                .ok_or(SceneError::NoDraftFinal)?;
+            self.require_key(call.provider)?;
+            orders.push(ClipOrder {
+                scene: index,
+                provider: of.model.provider().code().to_owned(),
+                model: of.model.model().to_owned(),
+                had: Some(vec![clip.generation.id.to_string()]),
+                motion: None,
+                edit: None,
+                follows: false,
+                ends_on_image: false,
+                extends: false,
+                draft: false,
+                finish: Some(clip.generation.id.to_string()),
+                priced_as: Some(call.model.to_string()),
+                shot: None,
+            });
+            calls.push(call);
         }
-        let call = self
-            .scene_final_call(&video, &plan, index)?
-            .ok_or(SceneError::NoDraftFinal)?;
-        let (clip, of) = scene
-            .clip()
-            .and_then(|clip| Some((clip, clip.draft.as_ref()?)))
-            .ok_or(SceneError::NoDraftFinal)?;
-        self.require_key(call.provider)?;
-        self.check_video_budget(project, std::slice::from_ref(&call), consent)?
+        if orders.is_empty() {
+            return Err(SceneError::NoDraftFinal);
+        }
+        self.check_video_budget(project, &calls, consent)?
             .map_err(SceneError::OverBudget)?;
-        let order = ClipOrder {
-            scene: index,
-            provider: of.model.provider().code().to_owned(),
-            model: of.model.model().to_owned(),
-            had: Some(
-                scene
-                    .clip()
-                    .into_iter()
-                    .chain(scene.pending_clip())
-                    .map(|clip| clip.generation.id.to_string())
-                    .collect(),
-            ),
-            motion: None,
-            edit: None,
-            follows: false,
-            ends_on_image: false,
-            extends: false,
-            draft: false,
-            finish: Some(clip.generation.id.to_string()),
-            priced_as: Some(call.model.to_string()),
-            shot: None,
-        };
         let payload = ClipsPayload {
             project: plan.project.to_string(),
             plan: plan.id.to_string(),
-            scenes: vec![order],
+            scenes: orders,
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
             anew: false,
         };
@@ -5195,6 +5208,7 @@ impl Bardo {
             .set_clip_model(model)
         {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -5221,6 +5235,7 @@ impl Bardo {
         }
         if plan.set_follow_on(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -5236,6 +5251,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_ends_on_image(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -5251,6 +5267,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_extends_before(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -5273,6 +5290,7 @@ impl Bardo {
             .set_motion_prompt(prompt)
         {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -5292,12 +5310,30 @@ impl Bardo {
             .set_camera(field, text)
         {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
 
     /// Makes scene `index`'s new clip its clip; the replaced file goes.
     pub fn accept_scene_clip(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, SceneError> {
+        let plan = self.take_scene_clip(project, index)?;
+        if let Some(clip) = plan.scene(index)?.clip() {
+            self.saw_made(
+                bardo_domain::UnseenKind::Clip,
+                &clip.generation,
+                bardo_domain::SeenHow::Edited,
+            )?;
+        }
+        Ok(plan)
+    }
+
+    /// The same, for a run ahead (#507): the user has yet to look at it.
+    pub(crate) fn take_scene_clip(
         &self,
         project: VideoProjectId,
         index: usize,
@@ -5464,7 +5500,7 @@ pub(crate) fn draft_final_call(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     mod extend;
     mod paid;
 
@@ -5537,7 +5573,7 @@ mod tests {
 
     /// The channel's clips use `fake/range` on Higgsfield, drafts first
     /// when `drafts` (#604).
-    fn channel_drafts(app: &Bardo, project: &VideoProject, drafts: bool) {
+    pub(crate) fn channel_drafts(app: &Bardo, project: &VideoProject, drafts: bool) {
         let channel = app
             .channels()
             .unwrap()

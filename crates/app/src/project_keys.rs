@@ -14,7 +14,7 @@
 //! the provider, never the app's; spending with the app's key counts
 //! against the app's, as before (`Budgets::of`).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -37,6 +37,23 @@ struct Scope {
 
 thread_local! {
     static SCOPE: RefCell<Option<Scope>> = const { RefCell::new(None) };
+    /// The project whose keys this thread asks for in place of the open
+    /// one's ([`asking_for`]).
+    static ASKING: Cell<Option<Option<ProjectId>>> = const { Cell::new(None) };
+}
+
+/// Has the calls `work` makes ask for the keys of `project` rather than of
+/// the open one. A stage's calls are made on the open project's screens,
+/// but a run ahead (#506) makes them for a video of any project.
+pub(crate) fn asking_for<T>(project: Option<ProjectId>, work: impl FnOnce() -> T) -> T {
+    struct Reset(Option<Option<ProjectId>>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            ASKING.set(self.0);
+        }
+    }
+    let _reset = Reset(ASKING.replace(Some(project)));
+    work()
 }
 
 /// Marks this thread as working for `project` until dropped. Not `Send`:
@@ -349,9 +366,13 @@ impl Bardo {
         self.saved_key_state_for(project, provider)
     }
 
-    /// `key_state_for` the open project, where work screens queue.
+    /// `key_state_for` the open project, where work screens queue, or the
+    /// one the work is for ([`asking_for`]).
     pub(crate) fn work_key_state(&self, provider: Provider) -> KeyState {
-        self.key_state_for(self.open_project_id().ok().flatten(), provider)
+        let project = ASKING
+            .get()
+            .unwrap_or_else(|| self.open_project_id().ok().flatten());
+        self.key_state_for(project, provider)
     }
 
     /// Saves `project`'s own key for `provider`, replacing any earlier one.

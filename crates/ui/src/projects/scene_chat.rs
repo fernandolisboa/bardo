@@ -1018,9 +1018,19 @@ impl ProjectsScreen {
                                 }
                                 ChatOptionKind::ChangeGuide => Text::SceneChatOptionChangeGuide,
                             };
-                            let price = view
-                                .option_estimate(choice.kind)
-                                .map(|estimate| bardo.money(estimate.total()));
+                            // A guide checked by a model apart from the
+                            // writer has a usual price and a most (#788).
+                            let usual = view.option_usual(choice.kind);
+                            let price = view.option_estimate(choice.kind).map(|estimate| {
+                                usual
+                                    .and_then(|usual| {
+                                        estimate.ceiling_line(Text::EstimateCost, Some(usual))
+                                    })
+                                    .map_or_else(
+                                        || bardo.money(estimate.total()),
+                                        |line| bardo.cost_line_text(&line.bare()),
+                                    )
+                            });
                             let label = match &price {
                                 Some(price) => {
                                     bardo.text_with(Text::SceneChatApply, &[("price", price)])

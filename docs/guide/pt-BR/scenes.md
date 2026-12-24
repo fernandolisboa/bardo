@@ -37,6 +37,8 @@ As cenas aparecem em ordem, cada uma com o número, a imagem no formato do víde
 
 A barra acima das cenas traz, do começo, [Todas ou pendentes](#filter), [Tabela, galeria ou leitura](#view) e as ações da etapa: **Planejar de novo** e o próximo passo da etapa (**Gerar N imagens**, por exemplo) com a estimativa ao lado. Numa janela estreita a estimativa vai para a dica do botão e **Planejar de novo** aparece só como ícone. O que a etapa tem a dizer (as cenas estão desatualizadas, algumas estão em outro estilo) é uma linha embaixo da barra, com a ação no fim; uma linha comprida demais para a janela é cortada, e a dica dela diz tudo.
 
+Quando o Bardo planejou ou desenhou as cenas ao [adiantar](run-ahead.md#unseen) o vídeo, um olho marca cada cena cuja imagem você ainda não olhou, e a cena escolhida e cada retrato dizem **Não visto**. Uma linha acima das cenas diz que o próprio plano não foi visto, até você marcar como visto ou mudar uma cena.
+
 <a id="view"></a>
 ## Tabela, galeria ou leitura
 

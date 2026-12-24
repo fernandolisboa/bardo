@@ -447,14 +447,7 @@ impl Bardo {
         models: &[ClipModel],
         channel_model: Option<&ClipModel>,
     ) -> Result<ModeEstimate, RepositoryError> {
-        let default = match &work.own_clip {
-            OwnClip::Is(model, _) => Some(&**model),
-            OwnClip::Gone => None,
-            OwnClip::Follows => Self::mode_clip_model(mode, models, channel_model),
-        };
-        let retired = self.retired_clip_models();
         let mut calls = work.calls.clone();
-        let mut clips = 0;
         // The pictures' provider first: without its key nothing is drawn.
         let mut missing_key = work
             .calls
@@ -469,6 +462,43 @@ impl Bardo {
                 .iter()
                 .filter_map(|scene| scene.owed_final.clone()),
         );
+        let (of_clips, clips) = self.clip_calls_ahead(work, mode, models, channel_model);
+        for (call, new_clip) in of_clips {
+            if new_clip
+                && missing_key.is_none()
+                && self.work_key_state(call.provider) == KeyState::NotSet
+            {
+                missing_key = Some(call.provider);
+            }
+            calls.push(call);
+        }
+        let (remaining, partial) = self.cost_book.price(&calls)?;
+        Ok(ModeEstimate {
+            mode,
+            remaining,
+            partial,
+            clips,
+            missing_key,
+        })
+    }
+
+    /// The calls of the clips `mode` makes of what is left of `work`, each
+    /// with whether it makes a new clip, and how many clips those are.
+    fn clip_calls_ahead(
+        &self,
+        work: &VideoWork,
+        mode: ProductionMode,
+        models: &[ClipModel],
+        channel_model: Option<&ClipModel>,
+    ) -> (Vec<(PlannedCall, bool)>, usize) {
+        let default = match &work.own_clip {
+            OwnClip::Is(model, _) => Some(&**model),
+            OwnClip::Gone => None,
+            OwnClip::Follows => Self::mode_clip_model(mode, models, channel_model),
+        };
+        let retired = self.retired_clip_models();
+        let mut calls = Vec::new();
+        let mut clips = 0;
         for scene in work
             .scenes
             .iter()
@@ -481,14 +511,11 @@ impl Bardo {
             };
             let Some(model) = model else { continue };
             if let Some(paid) = scene.paid.as_ref().filter(|paid| paid.model == model.id) {
-                calls.extend(paid.owed_final.clone());
+                calls.extend(paid.owed_final.clone().map(|call| (call, false)));
                 continue;
             }
             clips += 1;
             let provider = model.id.provider();
-            if missing_key.is_none() && self.work_key_state(provider) == KeyState::NotSet {
-                missing_key = Some(provider);
-            }
             // An extension counts the most it may bill (#494).
             let extended = scene.extends.and_then(|before| {
                 Some(self.extending(&model.id)?.most_seconds(
@@ -508,28 +535,38 @@ impl Bardo {
                 .filter(|_| work.drafts && extended.is_none())
             {
                 Some(tier) => {
-                    calls.push(
-                        PlannedCall::new(provider, CostPurpose::ClipDraft, 1)
-                            .with_model(tier.model.model())
-                            .with_video_seconds(seconds),
-                    );
-                    calls.push(crate::clips::draft_final_call(model, tier, seconds));
+                    let draft = PlannedCall::new(provider, CostPurpose::ClipDraft, 1)
+                        .with_model(tier.model.model())
+                        .with_video_seconds(seconds);
+                    calls.push((draft, true));
+                    calls.push((crate::clips::draft_final_call(model, tier, seconds), false));
                 }
-                None => calls.push(
-                    PlannedCall::new(provider, CostPurpose::SceneClip, 1)
+                None => {
+                    let clip = PlannedCall::new(provider, CostPurpose::SceneClip, 1)
                         .with_model(model.id.model())
-                        .with_video_seconds(seconds),
-                ),
+                        .with_video_seconds(seconds);
+                    calls.push((clip, true));
+                }
             }
         }
-        let (remaining, partial) = self.cost_book.price(&calls)?;
-        Ok(ModeEstimate {
-            mode,
-            remaining,
-            partial,
-            clips,
-            missing_key,
-        })
+        (calls, clips)
+    }
+
+    /// The paid calls left of `project` in its mode, stage by stage: what a
+    /// run ahead of it would pay for (#507). The final of a draft the video
+    /// has already is the user's to ask for, and not in it.
+    pub(crate) fn calls_ahead(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Vec<PlannedCall>, RepositoryError> {
+        let work = self.video_work(project)?;
+        let models = self.clip_models();
+        let channel_model = self.channel_clip_model(&models, project)?;
+        let mode = self.production_mode(project)?;
+        let (clips, _) = self.clip_calls_ahead(&work, mode, &models, channel_model.as_ref());
+        let mut calls = work.calls;
+        calls.extend(clips.into_iter().map(|(call, _)| call));
+        Ok(calls)
     }
 
     /// The model of `mode`'s clips for scenes without their own: the

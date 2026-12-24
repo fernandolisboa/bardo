@@ -26,7 +26,7 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 | **Guide** (data) | The JSON the text model writes: `fps`, `world`, `shots` (each with camera keys), `shapes` (each with keys at scene frames, optional `parent`, `repeat`, `cycle`, `from`/`until`, `detail`, `taper`, `unlit`). Read into `MotionGuide` in `domain`; the format is described in the spike. |
 | **Pass** | One of the engine's five pictures of a frame: *guide* (sent to the model), *clean* (the empty set), *wire*, *depth*, *ids*. |
 | **Guide renderer** | *Motion guide (Rust)* or *Motion guide (C++)*. On screen: *Rust* / *C++* inside the *Motion guides* section. |
-| **Contact sheet** | One frame per shot of a guide, shown in the scene before approval and given once to the text model to check its own guide against the shot list. |
+| **Contact sheet** | One frame per shot of a guide, shown in the scene before approval and given once to the model that checks the guide: the text model that wrote it, or the one *AI checks* names (#788). |
 
 ## Settings: *Motion guides* / *Guias de movimento*
 
@@ -38,7 +38,7 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 ## Flow
 
 1. A scene whose clip model takes reference videos offers *Make a motion guide*. The text model turns the scene's shot (camera and lens from #605's plan, the narration's length) into a guide, with the format's prompt; an invalid answer is retried once with the check's message.
-2. Bardo draws the guide's contact sheet with the chosen renderer and gives it once to the text model to check against the shot list (one more try at most).
+2. Bardo draws the guide's contact sheet with the chosen renderer and has it checked once against the shot list, with one correction at most: by the text model in the same answer, or, when *AI checks* names another model, by that one's verdict and the text model's correction (*Settled in #788*).
 3. The user sees the contact sheet and plays the guide; the scene chat can change it; *Approve guide* marks it approved. A changed guide needs approval again.
 4. The clip request carries the approved guide as a reference video (one job: "camera, lens, framing and timing"); the clip's provenance names the guide's fingerprint and its renderer.
 5. A guide for one shot may replace part of a scene's clip, as the reference workflow's fix of one shot.
@@ -91,6 +91,16 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 
 - **The chat changes a guide.** A scene with a guide opens the clip chat even without a clip. The chat sees the guide's shots, whether it is approved, and its contact sheet; it may offer `change_guide` (with no clip, only that). Applying it queues the `scene_guide` job with the current guide and the request in the task (`guide_change_task`: same total frames, keep what was not asked to change), the same check and one retry, drawn with the renderer that drew the guide. The changed guide replaces it unapproved; the chat line follows its job (`SceneGuide.job`) to *waits for approval* and *approved*. An option proposed for another guide (fingerprint) does not apply.
 - **A guide for one shot.** `shot_fixes` lists a guide's shots (`guide_shot_spans`, from each shot's frames at the guide's rate) and whether each can be fixed: only with two or more shots, an approved guide, a final clip that is not slowed, a model that takes reference videos and starts on an exact frame beside them, a shot whose length the model takes, and a shot that ends within the clip. *Fix this shot* (`Bardo::fix_scene_shot`) makes a clip of the shot's length (`shot_call`) from the clip's own frame at the shot's start, with that stretch of the guide cut on the computer (`MediaEngine::join_video`) as its reference video and a prompt that keeps the clip's look. Its first seconds are joined into the clip in place of the stretch (before + new + after, at the clip's size and rate, silent) as a pending clip whose notes say `Shot fix of shot N "name" (a–b s) in <file>`. A clip or guide that changed before submission fails the scene and sends nothing.
+
+## Settled in #788
+
+- **Who checks.** The model in force under *AI checks* (#787), when it is not the one that writes. *Same as the writer*, and the writer's own model named there, send the two requests of slice E, byte for byte.
+- **The checker judges.** It gets the task the writer was given, the shots, the guide and the contact sheet, all as data, under instructions of its own (`GUIDE_REVIEW_INSTRUCTIONS`: another model wrote the guide), and answers `fits` and `note`, no guide. A note is cut at 2,000 characters. An answer that cannot be read counts as one that found nothing, as in slice E.
+- **The writer corrects, once.** When the guide does not fit, the text model gets its task, its guide, the contact sheet and the note in `<findings>`, marked as data with `<` escaped (`guide_correction_task`), and answers the whole guide. Bardo draws it in place of the first. It is not checked again. An answer that is no valid guide, or changes nothing, keeps the first guide with the note, and nothing more is paid.
+- **Paid once.** The job keeps each answer before the next step: a first answer that was no valid guide (so a stop before its retry does not pay it again), the guide, the verdict, the correction. A job that goes on sends a check to who checks now, and a correction already owed to the writer, whatever *AI checks* says by then. What is left to pay is said when a stopped job is run again.
+- **What it costs.** With a checker apart: usually one text call of each, at most three of the writer (the guide, its retry, the correction) and one of the checker. The button shows both figures and who checks; the budgets and the cap are held against the most.
+- **The Google AI plan** takes no pictures. When a call with the contact sheet (the check, or the writer's correction) would go to it, the job follows the plan's rule for such a request before the guide is written.
+- **A checker with no key, or no longer offered**, refuses the start under the button; nobody checks in its place.
 
 ## Not in this work
 

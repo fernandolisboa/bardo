@@ -721,6 +721,13 @@ impl LocalizationHandler {
                 )
                 .map_err(unexpected)?;
             }
+            // And the scenes it carries may have yet to say what nobody
+            // looked at (#507).
+            let plan = |video| self.plans.scene_plan(video).map_err(unexpected);
+            if let (Some(source), Some(carried)) = (plan(source_id)?, plan(version)?) {
+                crate::run_ahead::carry_unseen_scenes(&*self.runs_ahead, &source, &carried)
+                    .map_err(unexpected)?;
+            }
             // Its adaptation may still be counted on the channel alone.
             if let Some((_, cost)) = answer.kept() {
                 self.applied(cost, version, answer);
@@ -1057,6 +1064,7 @@ impl LocalizationHandler {
                 return Ok(false);
             }
             let starts = adaptation.starts;
+            let carried_plan = new_plan.clone();
             if let Err(error) = self.localizations.start_version(&NewVersion {
                 theme,
                 project,
@@ -1088,6 +1096,8 @@ impl LocalizationHandler {
                     .set_video_style(version, bardo_domain::VideoStyle::NoStyle)
                     .map_err(unexpected)?;
             }
+            crate::run_ahead::carry_unseen_scenes(&*self.runs_ahead, &plan, &carried_plan)
+                .map_err(unexpected)?;
             // And a copy of its source's dossier (#435): the entries stay
             // as they are, and a version's real people are its source's.
             crate::dossiers::carry_dossier_to_version(

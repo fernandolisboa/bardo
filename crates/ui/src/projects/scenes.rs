@@ -15,8 +15,9 @@ use bardo_app::bardo_domain::{
     ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobState, Money,
     ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind,
     ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind,
-    VideoProjectId,
+    UnseenKind, VideoProjectId,
 };
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -47,7 +48,7 @@ use crate::parts::{
 };
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
-use crate::spend::{budget_question_about, estimate_note};
+use crate::spend::{budget_question_about, check_refusal, estimate_note, written_and_checked_note};
 
 /// A scene action that starts a paid job.
 #[derive(Clone, Copy)]
@@ -1327,6 +1328,25 @@ impl ProjectsScreen {
             kit::notice(Tone::Warning, tr(bardo, Text::ScenesNarrationTooLong), cx)
                 .into_any_element()
         });
+        // The plan is every scene's: a run ahead made it, on the stage that
+        // shows it whole.
+        let plan_unseen = (stage == Stage::Scenes)
+            .then(|| {
+                let mark = self
+                    .run_ahead
+                    .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Plan, cx))?;
+                let label = self.run_ahead.read(cx).unseen_label(UnseenKind::Plan)?;
+                Some(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .items_center()
+                        .child(div().text_body().child(label))
+                        .child(mark)
+                        .into_any_element(),
+                )
+            })
+            .flatten();
         let place = self.render_place_scenes(view, cx);
         let fit = self.render_fit_scenes(view, cx);
         let restyled = self.render_restyled(view, cx);
@@ -1339,6 +1359,7 @@ impl ProjectsScreen {
             .into_iter()
             .chain(job)
             .chain(stopping)
+            .chain(plan_unseen)
             .chain(no_narration)
             .chain(too_long)
             .chain(place)
@@ -1452,6 +1473,15 @@ impl ProjectsScreen {
         };
         let image_states = scene_states(view, Stage::Scenes);
         let clip_states = scene_states(view, Stage::Clips);
+        // What a run ahead made of a scene on this stage that nobody looked
+        // at yet.
+        let unseen: HashSet<usize> = self
+            .run_ahead
+            .read(cx)
+            .unseen()
+            .at(stage)
+            .filter_map(|item| item.scene)
+            .collect();
         collection.headings = Headings {
             picture: Some(tr(bardo, Text::SceneColumnPicture)),
             time: Some(tr(bardo, Text::SceneColumnTime)),
@@ -1528,13 +1558,22 @@ impl ProjectsScreen {
                         }
                     },
                 ));
-                tile.marks = mark(Lucide::Image, scene.picture().is_some() || scene.is_found())
-                    .into_iter()
-                    .chain(mark(
-                        Lucide::Film,
-                        scene.clip().is_some() && !scene.is_undrawn(),
-                    ))
-                    .collect();
+                tile.unseen = unseen
+                    .contains(&index)
+                    .then(|| tr(bardo, Text::UnseenLabel));
+                // The eye stands for the stage's own mark: it says there is
+                // one, and a gallery's caption has little room.
+                let marked = |of: Stage| !(tile.unseen.is_some() && stage == of);
+                tile.marks = mark(
+                    Lucide::Image,
+                    marked(Stage::Scenes) && (scene.picture().is_some() || scene.is_found()),
+                )
+                .into_iter()
+                .chain(mark(
+                    Lucide::Film,
+                    marked(Stage::Clips) && scene.clip().is_some() && !scene.is_undrawn(),
+                ))
+                .collect();
                 tile.attention = state == SceneState::Review;
                 tile.failed = state == SceneState::Failed;
                 // A composed scene draws nothing: the prompt it kept from
@@ -1702,6 +1741,13 @@ impl ProjectsScreen {
                 cx,
             )
         };
+        let unseen = self.run_ahead.update(cx, |panel, cx| {
+            let kind = match stage {
+                Stage::Clips => UnseenKind::Clip,
+                _ => UnseenKind::Picture,
+            };
+            panel.scene_unseen_mark(kind, index, cx)
+        });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
 
@@ -1718,6 +1764,7 @@ impl ProjectsScreen {
                 .is_edited()
                 .then(|| kit::chip(Tone::Info, tr(bardo, Text::SceneEdited), cx).into_any_element())
                 .into_iter()
+                .chain(unseen)
                 .collect(),
         };
         let narration = InspectorSection::new(tr(bardo, Text::NarrationTitle))
@@ -3107,6 +3154,14 @@ impl ProjectsScreen {
                     .then(|| self.render_prompt_editor(index, None, cx))
             })
             .collect();
+        let marks: Vec<Option<AnyElement>> = members
+            .iter()
+            .map(|(_, cast)| {
+                let made = cast.portrait()?.generation.id;
+                self.run_ahead
+                    .update(cx, |panel, cx| panel.portrait_unseen_mark(made, cx))
+            })
+            .collect();
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let theme = cx.theme();
@@ -3114,10 +3169,8 @@ impl ProjectsScreen {
             .scenes
             .as_ref()
             .and_then(|view| view.sheet_estimate.as_ref());
-        let rows = members
-            .into_iter()
-            .zip(editors)
-            .map(|((member, cast), editor)| {
+        let rows = members.into_iter().zip(editors).zip(marks).map(
+            |(((member, cast), editor), unseen)| {
                 let portrait = div()
                     .w(kit::scaled_px(56.))
                     .h(kit::scaled_px(84.))
@@ -3136,7 +3189,9 @@ impl ProjectsScreen {
                     None => portrait.into_any_element(),
                 };
                 let name = h_flex()
-                    .gap_2()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .gap_y_1()
                     .items_center()
                     .child(
                         div()
@@ -3147,6 +3202,7 @@ impl ProjectsScreen {
                     .when(cast.character().is_some(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastFromWorld), cx))
                     })
+                    .children(unseen)
                     .when(cast.is_edited(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastEdited), cx))
                     })
@@ -3427,7 +3483,8 @@ impl ProjectsScreen {
                             .children(save),
                     )
                     .into_any_element()
-            });
+            },
+        );
         let title = h_flex()
             .gap_1()
             .items_center()
@@ -3633,9 +3690,11 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// Runs a motion guide action (#625) and shows what went wrong.
+    /// Runs a motion guide action (#625) of scene `index` and shows what
+    /// went wrong.
     fn guide_action<T>(
         &mut self,
+        index: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
         action: impl FnOnce(&bardo_app::Bardo, VideoProjectId) -> Result<T, SceneGuideError>,
@@ -3644,7 +3703,16 @@ impl ProjectsScreen {
             return;
         };
         let result = action(self.bardo.read(cx), id);
-        self.scenes_error = result.as_ref().err().map(SceneGuideError::message);
+        // Who was to check cannot: said at the scene's own button.
+        self.guide_refused = match &result {
+            Err(SceneGuideError::Checker(error)) => Some((index, error.message())),
+            _ => None,
+        };
+        self.scenes_error = result
+            .as_ref()
+            .err()
+            .filter(|_| self.guide_refused.is_none())
+            .map(SceneGuideError::message);
         self.load(window, cx);
         cx.notify();
     }
@@ -3707,6 +3775,7 @@ impl ProjectsScreen {
                 drawable,
                 refused,
                 estimate,
+                usual,
                 ..
             } if !making => {
                 let again = view.guide.is_some();
@@ -3737,7 +3806,7 @@ impl ProjectsScreen {
                             kit::Rank::Secondary,
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.guide_action(window, cx, |bardo, project| {
+                            this.guide_action(index, window, cx, |bardo, project| {
                                 bardo.make_scene_guide(project, index, id, BudgetConsent::Ask)
                             });
                         }))
@@ -3770,7 +3839,19 @@ impl ProjectsScreen {
                                 })
                                 .children(buttons),
                         )
-                        .children(estimate_note(bardo, estimate, Text::MotionGuideCost, cx))
+                        .children(written_and_checked_note(
+                            bardo,
+                            estimate,
+                            *usual,
+                            Text::MotionGuideCost,
+                            self.checker_name(),
+                            cx,
+                        ))
+                        .children(
+                            self.guide_refused
+                                .filter(|(at, _)| *at == index)
+                                .map(|(_, why)| check_refusal(bardo, why, cx)),
+                        )
                         .into_any_element(),
                 )
             }
@@ -3852,7 +3933,7 @@ impl ProjectsScreen {
                     kit::Rank::Secondary,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.guide_action(window, cx, |bardo, project| {
+                    this.guide_action(index, window, cx, |bardo, project| {
                         bardo.approve_scene_guide(project, index)
                     });
                 }))
@@ -3864,7 +3945,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.guide_action(window, cx, |bardo, project| {
+                    this.guide_action(index, window, cx, |bardo, project| {
                         bardo.remove_scene_guide(project, index)
                     });
                 }))
