@@ -323,12 +323,19 @@ impl Bardo {
                     None => named(Text::RunPostingNow, &[]),
                 }
             });
+        // A draft goes without its texts: the user adds them in the app.
+        let texts = ticked
+            .iter()
+            .any(|network| !network.uploads_drafts())
+            .then_some(Text::RunPostingTexts);
         std::iter::once(self.text(Text::RunPostingUnwatched).into_owned())
             .chain(accounts)
-            .chain([
-                self.text(Text::RunPostingTexts).into_owned(),
-                self.text(Text::RunPostingRules).into_owned(),
-            ])
+            .chain(
+                texts
+                    .into_iter()
+                    .chain([Text::RunPostingRules])
+                    .map(|text| self.text(text).into_owned()),
+            )
             .collect()
     }
 

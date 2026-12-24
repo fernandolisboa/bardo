@@ -609,6 +609,9 @@ fn the_statement_names_every_account_its_visibility_and_its_time() {
     let says = app.posting_statement(&form, &[Network::YouTube], &settings);
     assert!(says[1].contains(&app.publish_time_text(at)));
     assert_eq!(says.len(), 4);
+    // A draft goes without its texts, so nothing is said of them.
+    let says = app.posting_statement(&form, &[Network::TikTok], &settings);
+    assert_eq!(says.len(), 3);
 }
 
 #[test]

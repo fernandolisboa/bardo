@@ -273,7 +273,7 @@ impl RunAheadPanel {
                 .on_click(pick),
             )
             .children(blocked)
-            .children(settings.map(|settings| div().pl_6().child(settings)))
+            .children(settings.map(|settings| div().pl_6().pb_2().child(settings)))
             .into_any_element()
     }
 

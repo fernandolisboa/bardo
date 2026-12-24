@@ -1279,12 +1279,13 @@ impl UnseenKind {
         UnseenKind::Picture,
         UnseenKind::Clip,
         UnseenKind::Render,
+        // What is out already comes before what its texts say.
+        UnseenKind::Post,
         UnseenKind::PostText(Network::YouTube),
         UnseenKind::PostText(Network::TikTok),
         UnseenKind::PostText(Network::InstagramReels),
         UnseenKind::PostText(Network::X),
         UnseenKind::PostText(Network::Kick),
-        UnseenKind::Post,
     ];
 
     pub fn code(self) -> &'static str {
