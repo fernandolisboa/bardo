@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    ChannelId, DossierEntryId, JobId, KeyOf, Marks, ProfileId, ProjectId, RepositoryError,
-    ResearchDepth, Stage, StepKind, VideoProjectId,
+    ChannelId, DossierEntryId, GenerationId, JobId, KeyOf, Marks, NarrationId, ProfileId,
+    ProjectId, RepositoryError, ResearchDepth, ScenePlanId, Stage, StepKind, VideoProjectId,
 };
 
 uuid_id!(
@@ -27,10 +27,16 @@ uuid_id!(
 /// The version of the risk statement the run form shows. A tick is kept
 /// with it: a statement that says something else takes a new number, and
 /// asks again.
-pub const RISK_STATEMENT: u32 = 1;
+pub const RISK_STATEMENT: u32 = 2;
 
 /// The stages a run ahead may be asked to go through, in order.
-pub const LAST_STAGES: [Stage; 2] = [Stage::Dossier, Stage::Script];
+pub const LAST_STAGES: [Stage; 5] = [
+    Stage::Dossier,
+    Stage::Script,
+    Stage::Narration,
+    Stage::Scenes,
+    Stage::Clips,
+];
 
 /// Whether `stage` comes after `other` in a video.
 fn after(stage: Stage, other: Stage) -> bool {
@@ -66,17 +72,22 @@ pub struct RunAheadChoices {
     pub marks: Marks,
     /// *Halt when the script has flagged statements*.
     pub halt_on_flags: bool,
+    /// *Carry on to finals*, where the channel asks for drafts first
+    /// (#604): each draft it accepted is finished. Off, it stops at the
+    /// drafts.
+    pub finals: bool,
 }
 
 impl Default for RunAheadChoices {
     fn default() -> Self {
         Self {
-            last: Stage::Script,
+            last: Stage::Clips,
             research: false,
             depth: ResearchDepth::default(),
             bible: false,
             marks: Marks::default(),
             halt_on_flags: true,
+            finals: false,
         }
     }
 }
@@ -93,6 +104,7 @@ struct StoredChoices {
     bible: Option<bool>,
     marks: Option<String>,
     halt_on_flags: Option<bool>,
+    finals: Option<bool>,
 }
 
 impl RunAheadChoices {
@@ -115,6 +127,7 @@ impl RunAheadChoices {
             bible: Some(self.bible),
             marks: Some(self.marks.codes()),
             halt_on_flags: Some(self.halt_on_flags),
+            finals: Some(self.finals),
         })
         .expect("choices become JSON")
     }
@@ -142,6 +155,7 @@ impl RunAheadChoices {
                 .map(Marks::from_codes)
                 .unwrap_or(first.marks),
             halt_on_flags: stored.halt_on_flags.unwrap_or(first.halt_on_flags),
+            finals: stored.finals.unwrap_or(first.finals),
         }
     }
 }
@@ -164,14 +178,34 @@ pub enum RunStepKind {
     /// Confirm the entries its own jobs wrote.
     ConfirmEntries,
     WriteScript,
+    /// Record the narration, with the video's narrator.
+    RecordNarration,
+    PlanScenes,
+    /// Place a version's scenes on its narration.
+    PlaceScenes,
+    /// Draw the scenes with no picture, portraits first.
+    DrawImages,
+    /// Accept the clips its own clip jobs made.
+    AcceptClips,
+    /// Animate the scenes the production mode animates.
+    AnimateClips,
+    /// Make the finals of the drafts it accepted.
+    MakeFinals,
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 4] = [
+    pub const ALL: [RunStepKind; 11] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
         RunStepKind::WriteScript,
+        RunStepKind::RecordNarration,
+        RunStepKind::PlanScenes,
+        RunStepKind::PlaceScenes,
+        RunStepKind::DrawImages,
+        RunStepKind::AcceptClips,
+        RunStepKind::AnimateClips,
+        RunStepKind::MakeFinals,
     ];
 
     pub fn code(self) -> &'static str {
@@ -180,6 +214,13 @@ impl RunStepKind {
             RunStepKind::StoryBible => "story_bible",
             RunStepKind::ConfirmEntries => "confirm_entries",
             RunStepKind::WriteScript => "write_script",
+            RunStepKind::RecordNarration => "record_narration",
+            RunStepKind::PlanScenes => "plan_scenes",
+            RunStepKind::PlaceScenes => "place_scenes",
+            RunStepKind::DrawImages => "draw_images",
+            RunStepKind::AcceptClips => "accept_clips",
+            RunStepKind::AnimateClips => "animate_clips",
+            RunStepKind::MakeFinals => "make_finals",
         }
     }
 
@@ -194,8 +235,23 @@ impl RunStepKind {
                 Stage::Dossier
             }
             RunStepKind::WriteScript => Stage::Script,
+            RunStepKind::RecordNarration => Stage::Narration,
+            RunStepKind::PlanScenes | RunStepKind::PlaceScenes | RunStepKind::DrawImages => {
+                Stage::Scenes
+            }
+            RunStepKind::AcceptClips | RunStepKind::AnimateClips | RunStepKind::MakeFinals => {
+                Stage::Clips
+            }
         }
     }
+}
+
+/// A scene of a plan, as a step names it. Another plan's scene is another
+/// thing, at the same place or not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SceneToMake {
+    pub plan: ScenePlanId,
+    pub index: usize,
 }
 
 /// A step with the things it is for.
@@ -205,6 +261,15 @@ pub enum RunStep {
     StoryBible,
     ConfirmEntries(Vec<DossierEntryId>),
     WriteScript,
+    RecordNarration,
+    PlanScenes,
+    PlaceScenes,
+    DrawImages(Vec<SceneToMake>),
+    /// By the generation of each clip.
+    AcceptClips(Vec<GenerationId>),
+    AnimateClips(Vec<SceneToMake>),
+    /// By the generation of each draft.
+    MakeFinals(Vec<GenerationId>),
 }
 
 impl RunStep {
@@ -214,20 +279,37 @@ impl RunStep {
             RunStep::StoryBible => RunStepKind::StoryBible,
             RunStep::ConfirmEntries(_) => RunStepKind::ConfirmEntries,
             RunStep::WriteScript => RunStepKind::WriteScript,
+            RunStep::RecordNarration => RunStepKind::RecordNarration,
+            RunStep::PlanScenes => RunStepKind::PlanScenes,
+            RunStep::PlaceScenes => RunStepKind::PlaceScenes,
+            RunStep::DrawImages(_) => RunStepKind::DrawImages,
+            RunStep::AcceptClips(_) => RunStepKind::AcceptClips,
+            RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
+            RunStep::MakeFinals(_) => RunStepKind::MakeFinals,
         }
     }
 
     /// What it is for, as one text: the same step for the same things has
     /// the same one. Empty when the step is for the whole video.
     pub fn things(&self) -> String {
-        match self {
-            RunStep::ConfirmEntries(entries) => {
-                let mut ids: Vec<String> = entries.iter().map(ToString::to_string).collect();
-                ids.sort();
-                ids.join(",")
+        let mut things: Vec<String> = match self {
+            RunStep::ConfirmEntries(entries) => entries.iter().map(ToString::to_string).collect(),
+            RunStep::DrawImages(scenes) | RunStep::AnimateClips(scenes) => scenes
+                .iter()
+                .map(|scene| format!("{}:{}", scene.plan, scene.index))
+                .collect(),
+            RunStep::AcceptClips(clips) | RunStep::MakeFinals(clips) => {
+                clips.iter().map(ToString::to_string).collect()
             }
-            RunStep::Research | RunStep::StoryBible | RunStep::WriteScript => String::new(),
-        }
+            RunStep::Research
+            | RunStep::StoryBible
+            | RunStep::WriteScript
+            | RunStep::RecordNarration
+            | RunStep::PlanScenes
+            | RunStep::PlaceScenes => Vec::new(),
+        };
+        things.sort();
+        things.join(",")
     }
 }
 
@@ -243,6 +325,22 @@ pub struct RunAheadStep {
     /// How it ended was answered by the user's *Continue*: it no longer
     /// halts anything.
     pub settled: bool,
+}
+
+impl RunAheadStep {
+    /// Whether it was for `thing`, one of [`RunStep::things`].
+    pub fn was_for(&self, thing: &str) -> bool {
+        self.things.split(',').any(|one| one == thing)
+    }
+
+    /// Whether it did, or was to do, some of what `step` would: a scene
+    /// drawn with others is not paid for again on its own.
+    /// One found by its job alone, after Bardo closed in between, may have
+    /// been for any of them.
+    fn did_some_of(&self, step: &RunStep) -> bool {
+        self.kind == step.kind()
+            && (self.things.is_empty() || step.things().split(',').any(|thing| self.was_for(thing)))
+    }
 }
 
 /// How a step it took ended.
@@ -285,8 +383,46 @@ pub struct RunFacts {
     pub others_waiting: usize,
     /// Open flags of the check of the script, when this run ahead wrote it.
     pub flags: usize,
+    /// The scenes with a picture to draw or compose.
+    pub to_draw: Vec<SceneToMake>,
+    /// How many pictures drawing them would first draw for the World, and
+    /// keep there.
+    pub world_pictures: usize,
+    /// The scenes *Animate missing* would animate.
+    pub to_animate: Vec<SceneToMake>,
+    /// The clips waiting for review that its own jobs made, for scenes with
+    /// no clip in use but a draft it accepted itself.
+    pub own_clips: Vec<GenerationId>,
+    /// The other clips waiting for review.
+    pub others_clips: usize,
+    /// The drafts in use that it accepted, whose final can be made.
+    pub drafts: Vec<GenerationId>,
+    /// Those whose final can no longer be made.
+    pub lost_drafts: Vec<GenerationId>,
     /// The steps it took, the first one first, and how each ended.
     pub taken: Vec<(RunAheadStep, StepOutcome)>,
+}
+
+impl RunFacts {
+    /// A video at `next`, with nothing taken and nothing waiting.
+    pub fn at(next: RunNext) -> Self {
+        Self {
+            gone: false,
+            busy: false,
+            next,
+            own_waiting: Vec::new(),
+            others_waiting: 0,
+            flags: 0,
+            to_draw: Vec::new(),
+            world_pictures: 0,
+            to_animate: Vec::new(),
+            own_clips: Vec::new(),
+            others_clips: 0,
+            drafts: Vec::new(),
+            lost_drafts: Vec::new(),
+            taken: Vec::new(),
+        }
+    }
 }
 
 /// What a run ahead does next.
@@ -326,6 +462,11 @@ pub enum HaltReason {
     NoStepTwice,
     /// The step is the user's to take.
     Yours { step: StepKind },
+    /// Drawing would keep pictures in the World, where a run ahead saves
+    /// nothing.
+    WorldPictures,
+    /// Drafts it accepted can no longer be finished by their model.
+    DraftsLost { drafts: usize },
     /// The step's own stage refused to start it.
     NotStarted,
     /// There is nothing left to run ahead.
@@ -493,6 +634,30 @@ impl RunAheadChoices {
                 return RunMove::Take(RunStep::StoryBible);
             }
         }
+        // No stage says a draft waits for its final, so it is read here:
+        // once every clip is made and accepted, before the video leaves
+        // its clips.
+        if self.finals && after(stage, Stage::Clips) && !after(Stage::Clips, self.last) {
+            if !facts.drafts.is_empty() {
+                return self.take_once(facts, RunStep::MakeFinals(facts.drafts.clone()));
+            }
+            let lost = facts
+                .lost_drafts
+                .iter()
+                .filter(|draft| {
+                    let draft = draft.to_string();
+                    !facts.taken.iter().any(|(step, _)| {
+                        step.settled && step.kind == RunStepKind::MakeFinals && step.was_for(&draft)
+                    })
+                })
+                .count();
+            if lost > 0 {
+                return RunMove::Halt(RunHalt::at(
+                    HaltReason::DraftsLost { drafts: lost },
+                    RunStepKind::MakeFinals,
+                ));
+            }
+        }
         if after(stage, self.last) {
             return RunMove::Reached;
         }
@@ -505,6 +670,29 @@ impl RunAheadChoices {
                 RunStep::ConfirmEntries(facts.own_waiting.clone())
             }
             StepKind::WriteScript => RunStep::WriteScript,
+            StepKind::RecordNarration => RunStep::RecordNarration,
+            StepKind::PlanScenes => RunStep::PlanScenes,
+            StepKind::PlaceScenes => RunStep::PlaceScenes,
+            StepKind::DrawImages(_) if facts.world_pictures > 0 => {
+                return RunMove::Halt(RunHalt::at(
+                    HaltReason::WorldPictures,
+                    RunStepKind::DrawImages,
+                ));
+            }
+            StepKind::DrawImages(_) if !facts.to_draw.is_empty() => {
+                RunStep::DrawImages(facts.to_draw.clone())
+            }
+            StepKind::ReviewClips(_) => {
+                if facts.others_clips > 0 || facts.own_clips.is_empty() {
+                    return yours;
+                }
+                RunStep::AcceptClips(facts.own_clips.clone())
+            }
+            // Those left may wait for something of the user's first, as a
+            // picture with a product in use does for its check (ADR-0042).
+            StepKind::AnimateClips(_) if !facts.to_animate.is_empty() => {
+                RunStep::AnimateClips(facts.to_animate.clone())
+            }
             // A step that would replace work, or that is the user's by
             // another decision, and every step no slice gave a row yet.
             StepKind::CutHighlight
@@ -513,15 +701,11 @@ impl RunAheadChoices {
             | StepKind::CompleteBrief
             | StepKind::ReviewScript
             | StepKind::RewriteScript
-            | StepKind::RecordNarration
             | StepKind::RecordAgain
             | StepKind::FixTakes(_)
-            | StepKind::PlanScenes
-            | StepKind::PlaceScenes
             | StepKind::PlanAgain
             | StepKind::ReviewImages(_)
             | StepKind::DrawImages(_)
-            | StepKind::ReviewClips(_)
             | StepKind::AnimateClips(_)
             | StepKind::BuildCut
             | StepKind::Render
@@ -533,9 +717,16 @@ impl RunAheadChoices {
             | StepKind::ResumeExport
             | StepKind::Post => return yours,
         };
-        let again = facts.taken.last().is_some_and(|(last, _)| {
-            !last.settled && last.kind == step.kind() && last.things == step.things()
-        });
+        self.take_once(facts, step)
+    }
+
+    /// Takes `step`, unless the run ahead took one for some of the same
+    /// things and the user has not answered how it ended since.
+    fn take_once(&self, facts: &RunFacts, step: RunStep) -> RunMove {
+        let again = facts
+            .taken
+            .iter()
+            .any(|(taken, _)| !taken.settled && taken.did_some_of(&step));
         if again {
             return RunMove::Halt(RunHalt::at(HaltReason::NoStepTwice, step.kind()));
         }
@@ -550,15 +741,38 @@ pub enum UnseenKind {
     DossierEntry,
     /// A script it wrote, by the generation it came from.
     Script,
+    /// A narration it recorded.
+    Narration,
+    /// A scene plan, by the generation it came from.
+    Plan,
+    /// A portrait of the cast.
+    Portrait,
+    /// A scene's picture.
+    Picture,
+    /// A scene's clip.
+    Clip,
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 2] = [UnseenKind::DossierEntry, UnseenKind::Script];
+    pub const ALL: [UnseenKind; 7] = [
+        UnseenKind::DossierEntry,
+        UnseenKind::Script,
+        UnseenKind::Narration,
+        UnseenKind::Plan,
+        UnseenKind::Portrait,
+        UnseenKind::Picture,
+        UnseenKind::Clip,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
             UnseenKind::DossierEntry => "dossier_entry",
             UnseenKind::Script => "script",
+            UnseenKind::Narration => "narration",
+            UnseenKind::Plan => "plan",
+            UnseenKind::Portrait => "portrait",
+            UnseenKind::Picture => "picture",
+            UnseenKind::Clip => "clip",
         }
     }
 
@@ -571,6 +785,9 @@ impl UnseenKind {
         match self {
             UnseenKind::DossierEntry => Stage::Dossier,
             UnseenKind::Script => Stage::Script,
+            UnseenKind::Narration => Stage::Narration,
+            UnseenKind::Plan | UnseenKind::Portrait | UnseenKind::Picture => Stage::Scenes,
+            UnseenKind::Clip => Stage::Clips,
         }
     }
 }
@@ -590,9 +807,21 @@ impl UnseenThing {
         }
     }
 
-    pub fn script(id: crate::GenerationId) -> Self {
+    pub fn script(id: GenerationId) -> Self {
+        Self::made(UnseenKind::Script, id)
+    }
+
+    pub fn narration(id: NarrationId) -> Self {
         Self {
-            kind: UnseenKind::Script,
+            kind: UnseenKind::Narration,
+            id: id.as_uuid(),
+        }
+    }
+
+    /// What a generation made: a plan, a portrait, a picture or a clip.
+    pub fn made(kind: UnseenKind, id: GenerationId) -> Self {
+        Self {
+            kind,
             id: id.as_uuid(),
         }
     }

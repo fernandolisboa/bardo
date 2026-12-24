@@ -254,6 +254,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Nunca reenvia uma resposta perdida e segue depois que o Bardo é
   fechado e aberto. Tudo o que ele escreveu ou confirmou fica marcado
   como **Não visto** e em uma lista até você olhar.
+- **Adiantar agora vai até os clipes** (#507): depois do roteiro, o Bardo
+  pode narrar, planejar as cenas, desenhá-las, animá-las e pôr nas cenas
+  os clipes que fez. Ele nunca põe nada no lugar de uma imagem ou de um
+  clipe em uso, não mexe no que já esperava por você e não salva nada no
+  seu Mundo. Quando algumas cenas não puderam ser feitas, ele para, e
+  **Continuar** faz só essas. Com um modelo que faz rascunhos primeiro,
+  escolha se ele para nos rascunhos ou segue até as versões finais. A
+  lista do que não foi visto mostra miniaturas e tira uma etapa inteira
+  de uma vez.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

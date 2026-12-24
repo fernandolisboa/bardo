@@ -44,6 +44,14 @@ pub(crate) fn running_ahead<T>(run: RunAheadId, step: impl FnOnce() -> T) -> T {
     step()
 }
 
+/// `job`, marked with the run ahead this thread takes a step of, if any.
+fn of_its_run(job: Job) -> Job {
+    match RUNNING_AHEAD.get() {
+        Some(run) => job.of_run_ahead(Some(run)),
+        None => job,
+    }
+}
+
 /// Runs one kind of job. Handlers run on a worker thread, read their payload
 /// and resume point from the context, and should return soon after
 /// `JobContext::should_stop` turns true.
@@ -1123,10 +1131,7 @@ impl JobQueue {
     }
 
     pub(crate) fn enqueue(&self, job: Job) -> Result<JobId, RepositoryError> {
-        let job = match RUNNING_AHEAD.get() {
-            Some(run) => job.of_run_ahead(Some(run)),
-            None => job,
-        };
+        let job = of_its_run(job);
         let mut state = self.shared.state();
         self.shared.repository.save(&job)?;
         let id = job.id();
@@ -1155,7 +1160,7 @@ impl JobQueue {
         take: impl FnOnce(&mut [Job]) -> Option<Job>,
     ) -> Result<Option<JobId>, RepositoryError> {
         self.change_stopped(from, |stopped| {
-            let job = take(stopped)?;
+            let job = of_its_run(take(stopped)?);
             let id = job.id();
             stopped.push(job);
             Some(id)

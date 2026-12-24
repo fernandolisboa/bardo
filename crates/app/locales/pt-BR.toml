@@ -4132,7 +4132,7 @@ body = "Planejar cenas transforma a narração num storyboard: cenas pelas frase
 
 [tour.scenes.list]
 title = "As cenas"
-body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, para revisar, com falha ou pronta. ↑ e ↓ percorrem as cenas."
+body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, para revisar, com falha ou pronta. ↑ e ↓ percorrem as cenas. Um olho marca a que tem uma imagem ou um clipe que o Bardo fez ao adiantar o vídeo e você ainda não olhou."
 
 [tour.scenes.scene]
 title = "Uma cena"
@@ -5813,7 +5813,7 @@ body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos co
 
 [tour.dossier.run-ahead]
 title = "Adiantar"
-body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
+body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro aos clipes. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
 
 [tour.brief]
 name = "Tour do Briefing"
@@ -8610,6 +8610,11 @@ depth = "Profundidade da pesquisa"
 checks = "Checagens"
 halt_on_flags = "Parar quando o roteiro tiver afirmações sinalizadas"
 halt_on_flags_hint = "Desmarcado, ele segue e lista as afirmações para você olhar depois."
+drafts = "Rascunhos dos clipes"
+drafts_stop = "Parar nos rascunhos"
+drafts_finals = "Seguir até as versões finais"
+drafts_stop_hint = "Cada clipe fica como rascunho até você fazer a versão final dele."
+drafts_finals_hint = "O Bardo faz a versão final de cada rascunho que ele fez, sem você olhar o rascunho antes."
 money = "Dinheiro"
 spent = "Gasto até agora"
 estimate = "Este adiantamento"
@@ -8651,6 +8656,9 @@ not_accepted = "Leia o que pode acontecer e aceite para começar."
 not_saved = "Não deu certo. Nada foi iniciado."
 
 [run_ahead.halt]
+world = "o Mundo ainda não tem imagem de algo que estas cenas mostram"
+draft_lost = "um rascunho não pode mais ser finalizado"
+drafts_lost = "{n} rascunhos não podem mais ser finalizados"
 cap = "passaria do teto de gastos do vídeo"
 budget = "o orçamento de {provider} foi atingido"
 no_price = "{model} não tem preço"
@@ -8666,6 +8674,8 @@ not_started = "o próximo passo não pôde começar"
 gone = "o vídeo mudou de lugar, foi arquivado ou postado"
 
 [run_ahead.advice]
+world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
+drafts_lost = "Na etapa Clipes, faça um clipe novo em resolução total para cada um que quiser melhor. Continuar deixa os outros como rascunho."
 cap = "Aumente o teto nas configurações do vídeo (o lápis, no alto) ou dê o passo você mesmo, e continue."
 budget = "Aumente o orçamento em Custos ou espere o próximo mês, e continue."
 no_price = "Defina o preço dele em Custos, e continue."
@@ -8689,10 +8699,18 @@ cap = "Antes de cada passo pago, ele compara a estimativa com o teto do vídeo (
 no_cap = "O vídeo não tem teto de gastos: só param o Bardo os orçamentos mensais que você definiu, e um provedor sem orçamento não é parado."
 lost = "Um passo cuja resposta se perde ainda pode ser cobrado, e não é enviado de novo."
 models = "O que os modelos escrevem é usado como vem: um fato pode estar errado, e um roteiro pode dizer o que o dossiê não sustenta."
+pictures = "O que os modelos desenham e animam também é usado como vem: uma imagem ou um clipe pode mostrar um rosto errado, texto solto ou um logotipo."
 unseen = "Tudo o que ele faz ou aceita fica marcado como Não visto e listado, para você olhar depois."
 stop = "Você pode parar quando quiser."
 
 [run_ahead.unseen]
+narration = "Narração, {length}"
+plan = "Plano de cenas, {n} cenas"
+plan_one = "Plano de cenas, 1 cena"
+portrait = "Retrato: {name}"
+scene = "Cena {n}: {text}"
+scene_draft = "Cena {n}, rascunho: {text}"
+mark_stage = "Marcar estes como vistos"
 label = "Não visto"
 count = "Não vistos: {n}"
 title = "Não vistos"
@@ -8712,12 +8730,26 @@ research = "pesquisando o assunto"
 story_bible = "escrevendo a bíblia da história"
 confirm_entries = "confirmando entradas"
 write_script = "escrevendo o roteiro"
+record_narration = "gravando a narração"
+plan_scenes = "planejando as cenas"
+place_scenes = "posicionando as cenas"
+draw_images = "desenhando as imagens"
+accept_clips = "aceitando os clipes novos"
+animate_clips = "animando os clipes"
+make_finals = "fazendo as versões finais dos clipes"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
 story_bible = "a bíblia da história falhou"
 confirm_entries = "confirmar as entradas falhou"
 write_script = "escrever o roteiro falhou"
+record_narration = "gravar a narração falhou"
+plan_scenes = "planejar as cenas falhou"
+place_scenes = "posicionar as cenas falhou"
+draw_images = "algumas imagens não puderam ser desenhadas"
+accept_clips = "aceitar os clipes novos falhou"
+animate_clips = "alguns clipes não puderam ser feitos"
+make_finals = "algumas versões finais não puderam ser feitas"
 
 [highlight.batch]
 one = "Criar {count} corte…"

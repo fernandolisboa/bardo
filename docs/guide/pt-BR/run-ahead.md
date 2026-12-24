@@ -6,7 +6,7 @@ group: production
 
 # Adiantar
 
-**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele passa por [Dossiê](dossier.md) e [Roteiro](script.md); as etapas seguintes ainda são suas.
+**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele vai do [Dossiê](dossier.md), passando por [Roteiro](script.md), [Narração](narration.md) e [Cenas](scenes.md), até [Clipes](clips.md); o que vem depois ainda é seu.
 
 <a id="start"></a>
 ## Começar
@@ -15,7 +15,8 @@ group: production
 
 - **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.
-- **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto.
+- **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto. Só aparece enquanto o roteiro ainda vai ser escrito.
+- **Rascunhos dos clipes**: quando o modelo do vídeo faz [rascunhos primeiro](clips.md#drafts), se ele para nos rascunhos ou segue e faz a versão final de cada rascunho que fez. Só quando a última etapa é Clipes.
 - **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
 
 Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca a caixa.
@@ -27,7 +28,9 @@ Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance
 
 Uma linha sob as etapas do vídeo diz até onde ele vai, o passo em andamento, quanto o vídeo gastou do teto e quanto disso foi agora. A [Visão geral](overview.md#next-steps) mostra **Adiantando** no lugar do próximo passo do vídeo, e [Tarefas](jobs.md) marca com **Adiantado** as tarefas que ele começou.
 
-Você pode continuar trabalhando. Enquanto uma tarefa sua roda no vídeo, ele espera; depois segue do vídeo como você deixou. O que você escreve, confirma ou aceita continua seu. Ele nunca substitui um roteiro ou uma entrada sua: quando um passo faria isso, ele para.
+Você pode continuar trabalhando. Enquanto uma tarefa sua roda no vídeo, ele espera; depois segue do vídeo como você deixou. O que você escreve, confirma ou aceita continua seu. Ele nunca substitui um roteiro, uma entrada, uma imagem ou um clipe em uso: quando um passo faria isso, ele para. Os clipes que as tarefas dele fizeram entram nas cenas sozinhos; um que já esperava por você continua seu para manter ou descartar, e uma cena que mostra um rosto antigo também fica com você.
+
+Ele não acrescenta nada ao seu [Mundo](world.md). Uma cena que mostra alguém ou algo que ainda não tem imagem no Mundo faria essa imagem ser desenhada para lá, então ele para e deixa o desenho com você.
 
 **Parar** não começa nada novo, e um passo que ainda esperava a vez em Tarefas é cancelado. Um passo já enviado a um provedor termina sozinho, porque já foi pago, e o que ele salva fica como não visto. Para cancelar esse também, use [Tarefas](jobs.md#cancel).
 
@@ -49,18 +52,20 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | Um passo falhou, ou a resposta se perdeu | Leia o motivo em Tarefas e tente de novo por lá, ou continue |
 | Você parou, ou cancelou a tarefa dele | Continue quando quiser |
 | O último passo não mudou nada | Veja o que ele deixou; continuar dá o passo mais uma vez |
-| O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, confirmar um briefing |
+| O Mundo ainda não tem imagem de algo que as cenas mostram | Desenhe as imagens você desta vez, ou desenhe essa imagem em [Mundo](world.md), e continue |
+| Um rascunho não pode mais virar versão final | Faça um clipe novo para os que você quer melhores; continuar deixa como rascunho |
+| O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, uma imagem nova ou um clipe que espera por você, escolher um narrador, uma narração em que as cenas não foram planejadas |
 | O vídeo foi arquivado, movido ou postado | Nada: esta vez termina aqui |
 
-**Continuar** segue dali, com as mesmas escolhas. Depois de um passo que falhou, ele dá o passo de novo, e paga de novo, a menos que você tenha tentado de novo em Tarefas antes; uma pesquisa ou bíblia da história que falhou não é refeita pelo Bardo, e ele segue sem ela. Uma resposta perdida pode ter sido cobrada, por isso o Bardo nunca a envia outra vez sozinho.
+**Continuar** segue dali, com as mesmas escolhas. Depois de um passo que falhou, ele dá o passo de novo, e paga de novo, a menos que você tenha tentado de novo em Tarefas antes; uma pesquisa ou bíblia da história que falhou não é refeita pelo Bardo, e ele segue sem ela. Quando algumas imagens ou clipes de um passo falharam, os outros ficam, e continuar faz só o que ainda falta. Uma resposta perdida pode ter sido cobrada, por isso o Bardo nunca a envia outra vez sozinho.
 
 O preço de um provedor só é conhecido depois da chamada, então o vídeo pode terminar um pouco acima do teto.
 
 <a id="unseen"></a>
 ## O que você não viu
 
-Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, e o roteiro. As etapas mostram quantos são, a entrada ou o roteiro diz isso, e **Não vistos** na linha sob as etapas abre a lista, por etapa, com quando cada um foi feito e, no roteiro, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou também são contadas ali.
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena e cada clipe. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo.
 
-**Abrir** leva à etapa. **Marcar como visto** tira um da lista, e **Marcar tudo como visto** pergunta antes. Editar uma entrada ou o roteiro, ou aceitar outro roteiro, também marca como visto. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
+**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena da lista abre essa cena. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro ou o plano de cenas também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
 
 As marcas ficam com o vídeo: uma cópia em outro idioma, um [backup](backup.md) e um vídeo compartilhado as mantêm. Um backup traz de volta parado o que estava adiantando, nunca em andamento.

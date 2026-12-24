@@ -37,6 +37,8 @@ The scenes appear in order, each with its number, its picture in the video's sha
 
 The bar above the scenes holds, from its start, [All or pending](#filter), [Table, gallery or reading](#view) and the stage's actions: **Plan again**, and the stage's next step (**Generate N images**, for instance) with its estimate beside it. In a narrow window the estimate goes into the button's tooltip and **Plan again** shows as its icon. What the stage has to tell you (the scenes are out of date, some are in another style) is one line under the bar, with its action at the end; a line too long for the window is cut and its tooltip says it whole.
 
+When Bardo planned or drew the scenes while the video [ran ahead](run-ahead.md#unseen), an eye marks each scene whose picture you have not looked at, and the picked scene and each portrait say **Unseen**. A line above the scenes says the plan itself is unseen until you mark it seen or change a scene.
+
 <a id="view"></a>
 ## Table, gallery or reading
 

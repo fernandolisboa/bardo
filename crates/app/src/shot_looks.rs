@@ -181,6 +181,7 @@ impl Bardo {
             return Ok(None);
         }
         self.scene_plans.save_scene(&plan, index)?;
+        self.saw_plan(&plan)?;
         Ok(Some(self.compose_scenes(&plan, &project, vec![index])?))
     }
 

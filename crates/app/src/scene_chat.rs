@@ -1707,6 +1707,7 @@ impl Bardo {
                         .edit_prompt(prompt)
                 {
                     self.scene_plans.save_scene(plan, index)?;
+                    self.saw_plan(plan)?;
                 }
             }
             // Likewise a motion prompt the user changed since.
@@ -1730,6 +1731,7 @@ impl Bardo {
                         .set_motion_prompt(Some(motion))
                 {
                     self.scene_plans.save_scene(plan, index)?;
+                    self.saw_plan(plan)?;
                 }
                 Ok(())
             };

@@ -70,3 +70,74 @@ place = "Videos, Overview, Jobs"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q507"
+title = "Run ahead through narration, scenes and clips"
+built = true
+issues = [507]
+why = "The steps are the stages' own calls: the recordings of a narration, a plan, pictures and clips cover them, and nothing here needs a key or a person."
+
+[[check]]
+id = "Q507.01"
+text = "A narrated video with an empty dossier, **Run ahead…** with **Clips** as last stage: it writes the script, narrates, plans, draws the portraits and the pictures, animates the scenes of the video's production mode and puts each clip in its scene, one job at a time, each marked **Run ahead** in Jobs. It ends as reached, the requests at the providers are one per call the steps make, and what Costs adds up to is within the form's estimate."
+place = "Videos, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.02"
+text = "After Q507.01 the narration, the plan, each portrait, each picture and each clip are **Unseen**: the stages' counts, the mark beside the narration's title and the picked scene's number, the eye in the table and the gallery and the list agree, with small pictures in the list. **Open** picks the first scene with something to look at, **Mark these seen** takes a stage's off, and changing a scene's prompt takes the plan off."
+place = "Narration, Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.03"
+text = "A provider that declines one picture halts the run on Scenes with the reason and the other pictures kept, and no clip is asked for; **Continue** draws only the missing one. The same with a clip on Clips: the clips that were made wait, and **Continue** animates only the missing one and accepts all of its own."
+place = "Scenes, Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.04"
+text = "A video with a clip or a new picture that waits for the user: the form says the next step is the user's, the run halts there before any request leaves, and nothing in use changed. Once it is kept or discarded, **Continue** goes on."
+place = "Videos, Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.05"
+text = "With a model that makes drafts first, the form asks what to do with drafts: stopping leaves every clip a draft in use, carrying on makes the final of each draft of its own in one job and puts it in the draft's place, and a draft the user had made before keeps being one."
+place = "Videos, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.06"
+text = "A video that shows a character or a place picked from the World with no picture yet halts before drawing and says so; the World holds nothing new. With the picture drawn on World, **Continue** goes on."
+place = "Videos, World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.07"
+text = "Bardo is closed while the pictures are drawn, and again, by ending its process, while clips are made at the provider: on opening, the run goes on, the clips sent are fetched and none is asked for twice."
+place = "Videos, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q507.08"
+text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, and the marks are read by the keyboard's order."
+place = "Videos, Narration, Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

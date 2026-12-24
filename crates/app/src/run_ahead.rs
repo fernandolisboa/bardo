@@ -11,28 +11,35 @@
 //! twice (ADR-0030).
 
 use std::collections::{HashMap, HashSet};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AcceptedRisks, CostPurpose, Dossier, DossierEntryId, EntryState, Generation, HaltReason, Job,
-    JobFailureKind, JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError,
-    Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadStep,
-    RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Script, SeenHow, Stage,
-    StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoProject, VideoProjectId,
-    last_stages_from,
+    AcceptedRisks, CastMember, CostPurpose, Dossier, DossierEntryId, EntryState, Generation,
+    GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind, JobState, KeyOf, LAST_STAGES,
+    Mark, Marks, Money, MoneyError, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
+    RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
+    RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, Script,
+    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat,
+    VideoProject, VideoProjectId, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
 use crate::claims_check::NarrationClaims;
-use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::clips::finishes_drafts;
+use crate::costs::{BudgetConsent, PlannedCall, Role, SpendEstimate};
 use crate::dossier_check::NarrationDossier;
 use crate::jobs::running_ahead;
 use crate::overview::{NextStep, Posts, capitalized, next_step};
 use crate::production::typed_cap;
+use crate::project_keys::asking_for;
 use crate::publications::whole_millis;
 use crate::readings::reading_failure;
+use crate::scenes::clock;
 use crate::video_models::video_of_payload;
-use crate::{Bardo, CheckerError, DossierError, KeyState, ScriptError, Text};
+use crate::{
+    Bardo, CheckerError, DossierError, KeyState, LocalizationError, NarrationError, Pictured,
+    PicturesConsent, SceneError, ScriptError, Text,
+};
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
 /// steps that are done at once come one after another.
@@ -138,6 +145,9 @@ pub struct RunForm {
     /// The choices it starts with: the last ones of its channel, as far as
     /// this video has them.
     pub choices: RunAheadChoices,
+    /// Whether it asks what becomes of the drafts: the video's clips start
+    /// as drafts (#604).
+    pub drafts: bool,
     pub spent: Money,
     pub cap: Option<Money>,
 }
@@ -194,14 +204,19 @@ pub struct RunView {
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnseenItem {
     pub thing: UnseenThing,
-    /// What an entry says, or how a script starts.
+    /// What an entry says, how a script starts, whose portrait it is, or
+    /// which scene and what is said over it.
     pub label: String,
+    /// The picture that stands for it.
+    pub picture: Option<Pictured>,
+    /// The scene it is of.
+    pub scene: Option<usize>,
     /// A fact or a myth with a digit in it: *Confirm all waiting* would have
     /// left it to be read.
     pub numbers: bool,
     pub made_at: SystemTime,
-    /// What the job that wrote it cost; `None` for an entry, which came
-    /// with others.
+    /// What the job that made it cost; `None` for one that came with
+    /// others: an entry, a portrait, a picture, a clip.
     pub cost: Option<Money>,
 }
 
@@ -212,6 +227,8 @@ pub struct UnseenList {
     pub items: Vec<UnseenItem>,
     /// The flags the check of a script nobody looked at left open.
     pub flags: usize,
+    /// The video's, which its pictures have the shape of.
+    pub format: VideoFormat,
 }
 
 impl UnseenList {
@@ -248,6 +265,11 @@ pub fn can_run_ahead(next: &NextStep) -> bool {
 fn step_of(job: &Job) -> Option<RunStepKind> {
     match job.kind() {
         JobKind::ScriptGeneration | JobKind::Localization => Some(RunStepKind::WriteScript),
+        JobKind::Narration => Some(RunStepKind::RecordNarration),
+        JobKind::ScenePlan => Some(RunStepKind::PlanScenes),
+        JobKind::SceneImages => Some(RunStepKind::DrawImages),
+        JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
+        JobKind::SceneClips => Some(RunStepKind::AnimateClips),
         JobKind::DossierResearch => Bardo::dossier_job_wrote(job).map(|(bible, _)| {
             if bible {
                 RunStepKind::StoryBible
@@ -277,6 +299,154 @@ fn asked(estimate: &SpendEstimate) -> HaltReason {
         },
         None => HaltReason::NotStarted,
     }
+}
+
+/// The step of a run ahead a paid call belongs to.
+fn step_paying(call: &PlannedCall) -> RunStepKind {
+    match call.purpose {
+        CostPurpose::Script
+        | CostPurpose::ScriptCheck
+        | CostPurpose::ClaimsCheck
+        | CostPurpose::DossierCheck => RunStepKind::WriteScript,
+        CostPurpose::ScenePlan => RunStepKind::PlanScenes,
+        CostPurpose::SceneImage => RunStepKind::DrawImages,
+        CostPurpose::ClipFinal => RunStepKind::MakeFinals,
+        CostPurpose::SceneClip | CostPurpose::ClipDraft => RunStepKind::AnimateClips,
+        _ => RunStepKind::RecordNarration,
+    }
+}
+
+fn scenes_of(plan: &ScenePlan, scenes: Vec<usize>) -> Vec<SceneToMake> {
+    scenes
+        .into_iter()
+        .map(|index| SceneToMake {
+            plan: plan.id,
+            index,
+        })
+        .collect()
+}
+
+/// A video's scenes that did not read.
+fn unread(error: SceneError) -> RepositoryError {
+    match error {
+        SceneError::Repository(error) => error,
+        error => RepositoryError(Box::new(error)),
+    }
+}
+
+/// Whether `stage` is within a run ahead through `last`.
+fn within(stage: Stage, last: Stage) -> bool {
+    let place = |wanted: Stage| Stage::ALL.iter().position(|stage| *stage == wanted);
+    place(stage) <= place(last)
+}
+
+/// A thing of a video that a job may have made, with that job.
+struct Made {
+    thing: UnseenThing,
+    job: Option<JobId>,
+    at: SystemTime,
+    item: MadeItem,
+}
+
+/// What the unseen list says of it.
+struct MadeItem {
+    label: MadeLabel,
+    picture: Option<Pictured>,
+    scene: Option<usize>,
+}
+
+enum MadeLabel {
+    /// How a script starts.
+    Said(String),
+    Narration(Duration),
+    Plan(usize),
+    Portrait(String),
+    Scene {
+        index: usize,
+        text: String,
+        draft: bool,
+    },
+}
+
+impl Made {
+    fn of(kind: UnseenKind, generation: &Generation, label: MadeLabel) -> Self {
+        Self {
+            thing: UnseenThing::made(kind, generation.id),
+            job: generation.job,
+            at: generation.generated_at,
+            item: MadeItem {
+                label,
+                picture: None,
+                scene: None,
+            },
+        }
+    }
+
+    fn unseen(&self, video: VideoProjectId, run: RunAheadId) -> Unseen {
+        Unseen {
+            project: video,
+            thing: self.thing,
+            run: Some(run),
+            made_at: self.at,
+            seen: None,
+        }
+    }
+}
+
+/// The pictures and clips of a plan, each with its kind, its file and the
+/// generation it came from: those in use and those waiting for review.
+fn media_of(plan: &ScenePlan) -> Vec<(UnseenKind, &str, &Generation)> {
+    let portraits = plan.cast().iter().filter_map(CastMember::portrait);
+    let shown = || plan.scenes().iter().filter(|scene| !scene.is_undrawn());
+    let pictures = shown().flat_map(|scene| [scene.image(), scene.pending()].into_iter().flatten());
+    let clips =
+        shown().flat_map(|scene| [scene.clip(), scene.pending_clip()].into_iter().flatten());
+    portraits
+        .map(|portrait| (UnseenKind::Portrait, &*portrait.file, &portrait.generation))
+        .chain(pictures.map(|image| (UnseenKind::Picture, &*image.file, &image.generation)))
+        .chain(clips.map(|clip| (UnseenKind::Clip, &*clip.file, &clip.generation)))
+        .collect()
+}
+
+/// Gives a version what nobody looked at yet of the scenes it carries: its
+/// copies are unseen too, each with a state of its own from here on (#507).
+/// A copy keeps its file's name, so it is found again however often this
+/// runs.
+pub(crate) fn carry_unseen_scenes(
+    runs: &dyn RunAheadRepository,
+    source: &ScenePlan,
+    version: &ScenePlan,
+) -> Result<(), RepositoryError> {
+    let unseen: HashMap<UnseenThing, Unseen> = runs
+        .unseen(source.project)?
+        .into_iter()
+        .map(|unseen| (unseen.thing, unseen))
+        .collect();
+    let copies = media_of(version);
+    let mut carried = Vec::new();
+    let mut carry = |kind, from: &Generation, to: &Generation| {
+        if let Some(unseen) = unseen.get(&UnseenThing::made(kind, from.id)) {
+            carried.push(Unseen {
+                project: version.project,
+                thing: UnseenThing::made(kind, to.id),
+                run: None,
+                ..unseen.clone()
+            });
+        }
+    };
+    carry(UnseenKind::Plan, &source.generation, &version.generation);
+    for (kind, file, from) in media_of(source) {
+        for (_, _, to) in copies
+            .iter()
+            .filter(|copy| copy.0 == kind && copy.1 == file)
+        {
+            carry(kind, from, to);
+        }
+    }
+    if carried.is_empty() {
+        return Ok(());
+    }
+    runs.note_unseen(&carried)
 }
 
 /// Why a model that cannot do the AI checks halts a run ahead (#787).
@@ -407,13 +577,14 @@ impl Bardo {
             choices.marks = choices.marks.with(Mark::Fact, true);
         }
         choices = self.asked_of(before_script, choices);
+        let drafts = self.channel_clip_drafts(&video)?;
         // Through Dossier there is nothing to do without one of them.
         if choices.last == Stage::Dossier
             && !choices.research
             && !choices.bible
-            && last_stages.contains(&Stage::Script)
+            && let Some(last) = last_stages.last()
         {
-            choices.last = Stage::Script;
+            choices.last = *last;
         }
         Ok(RunForm {
             project: video.id,
@@ -423,6 +594,7 @@ impl Bardo {
             marks,
             waiting: dossier.as_ref().map_or(0, Dossier::waiting),
             choices,
+            drafts,
             spent: self.project_spend(video.id)?,
             cap: video.spend_cap.amount(self.video_format(&video)?),
         })
@@ -466,7 +638,7 @@ impl Bardo {
                 steps.push((RunStepKind::StoryBible, vec![bible]));
             }
         }
-        if choices.last != Stage::Dossier {
+        if self.scripts.script(video.id)?.is_none() && within(Stage::Script, choices.last) {
             match self.script_calls_ahead(video) {
                 Ok(mut calls) => {
                     // The dossier it is about to fill is checked against too.
@@ -487,23 +659,95 @@ impl Bardo {
                 Err(error) => tracing::warn!(%error, "could not price a run ahead's script"),
             }
         }
+        if !within(Stage::Narration, choices.last) {
+            return Ok(steps);
+        }
+        let ahead = self.calls_ahead(video)?;
+        for step in [
+            RunStepKind::RecordNarration,
+            RunStepKind::PlanScenes,
+            RunStepKind::DrawImages,
+            RunStepKind::AnimateClips,
+            RunStepKind::MakeFinals,
+        ] {
+            if !within(step.stage(), choices.last)
+                || (step == RunStepKind::MakeFinals && !choices.finals)
+            {
+                continue;
+            }
+            let calls: Vec<PlannedCall> = ahead
+                .iter()
+                .filter(|call| step_paying(call) == step)
+                .cloned()
+                .collect();
+            if !calls.is_empty() {
+                steps.push((step, calls));
+            }
+        }
         Ok(steps)
     }
 
-    /// The key the step needs and nobody saved.
+    /// The key `calls`, those of `step`, need and nobody saved. Its checks
+    /// may be another model's: [`Self::step_lacks`] asks for theirs.
     fn missing_key(
         &self,
         video: VideoProjectId,
         step: RunStepKind,
+        calls: &[PlannedCall],
     ) -> Result<Option<Provider>, RepositoryError> {
         let payer = self.payer_of(video)?;
         if step == RunStepKind::Research && self.research_key_state_for(payer) == KeyState::NotSet {
             return Ok(Some(self.claude_route.choice.research().provider()));
         }
-        Ok(
-            (self.key_state_for(payer, Provider::Claude) == KeyState::NotSet)
-                .then(|| self.claude_route.choice.text().provider()),
-        )
+        Ok(calls
+            .iter()
+            .filter(|call| call.role != Role::Checks)
+            .map(|call| call.provider)
+            .find(|provider| self.key_state_for(payer, *provider) == KeyState::NotSet)
+            .map(|provider| self.asked_provider(provider)))
+    }
+
+    /// The provider whose key a call of `provider` asks for: a text task is
+    /// the chosen text provider's (#570).
+    fn asked_provider(&self, provider: Provider) -> Provider {
+        match provider {
+            Provider::Claude => self.claude_route.choice.text().provider(),
+            provider => provider,
+        }
+    }
+
+    /// The first thing of the video's now that a run ahead would leave to
+    /// the user: it would halt there before anything else.
+    fn halts_at_once(
+        &self,
+        video: &VideoProject,
+        choices: &RunAheadChoices,
+    ) -> Result<Option<RunHalt>, RepositoryError> {
+        let jobs = self.jobs();
+        if self.video_busy(video.id, &jobs) {
+            return Ok(None);
+        }
+        let Some(NextStep::Do(next)) = self.next_of(video.id) else {
+            return Ok(None);
+        };
+        let facts = self.run_facts(None, video, &jobs, (next.stage, next.step))?;
+        Ok(match choices.decide(&facts) {
+            RunMove::Halt(halt) => Some(halt),
+            RunMove::Take(RunStep::RecordNarration) => self.no_narrator(video)?.then(|| {
+                RunHalt::new(HaltReason::Yours {
+                    step: StepKind::RecordNarration,
+                })
+            }),
+            _ => None,
+        })
+    }
+
+    /// Whether nobody can read the video's narration: no narrator is
+    /// chosen, or the voice of the one chosen is flagged.
+    fn no_narrator(&self, video: &VideoProject) -> Result<bool, RepositoryError> {
+        Ok(self
+            .narrator(video)?
+            .is_none_or(|persona| persona.voice_flag.is_some()))
     }
 
     /// What the step's `calls` lack before they can be sent: the key that
@@ -514,15 +758,17 @@ impl Bardo {
         step: RunStepKind,
         calls: &[PlannedCall],
     ) -> Result<Option<HaltReason>, RepositoryError> {
-        if let Some(provider) = self.missing_key(video, step)? {
+        if let Some(provider) = self.missing_key(video, step, calls)? {
             return Ok(Some(HaltReason::MissingKey {
                 provider: KeyOf(provider),
             }));
         }
         Ok(match self.checks_ready(self.payer_of(video)?, calls) {
+            Ok(()) => None,
             Err(CheckHeld::Checker(error)) => Some(checker_halt(error)),
-            // The writer checks, and its key was looked for above.
-            Ok(()) | Err(CheckHeld::WriterKey) => None,
+            Err(CheckHeld::WriterKey) => Some(HaltReason::MissingKey {
+                provider: KeyOf(self.asked_provider(Provider::Claude)),
+            }),
         })
     }
 
@@ -539,21 +785,15 @@ impl Bardo {
         let _writing = self.writing_for(video.id);
         let payer = self.payer_of(video.id)?;
         let spent = self.project_spend(video.id)?;
-        let waiting = if video.is_ad() {
-            0
-        } else {
-            self.dossiers
-                .dossier(video.id)?
-                .map_or(0, |dossier| dossier.waiting())
-        };
-        let mut halt = (waiting > 0).then(|| {
-            RunHalt::new(HaltReason::Yours {
-                step: StepKind::ReviewDossier(waiting),
-            })
-        });
+        let (mut halt, steps) = asking_for(payer, || {
+            Ok::<_, RunAheadError>((
+                self.halts_at_once(&video, choices)?,
+                self.run_calls(&video, choices)?,
+            ))
+        })?;
         let mut calls = Vec::new();
         let mut estimate = SpendEstimate::default();
-        for (step, of_step) in self.run_calls(&video, choices)? {
+        for (step, of_step) in steps {
             let lacks = match halt {
                 Some(_) => None,
                 None => self.step_lacks(video.id, step, &of_step)?,
@@ -561,6 +801,12 @@ impl Bardo {
             calls.extend(of_step);
             estimate = self.estimate_for(payer, &calls)?;
             if halt.is_some() {
+                continue;
+            }
+            if step == RunStepKind::RecordNarration && self.no_narrator(&video)? {
+                halt = Some(RunHalt::new(HaltReason::Yours {
+                    step: StepKind::RecordNarration,
+                }));
                 continue;
             }
             halt = if lacks.is_some() {
@@ -608,6 +854,7 @@ impl Bardo {
             return Err(RunAheadError::NoMark);
         }
         choices = self.asked_of(form.before_script, choices);
+        choices.finals &= form.drafts;
         if choices.last == Stage::Dossier && !choices.research && !choices.bible {
             return Err(RunAheadError::NothingAsked);
         }
@@ -647,6 +894,7 @@ impl Bardo {
             } else {
                 order.choices.bible
             },
+            finals: order.choices.finals,
             ..choices
         };
         if let Err(error) =
@@ -713,6 +961,20 @@ impl Bardo {
         }
         let jobs = self.jobs();
         self.adopt_jobs(&run, &jobs)?;
+        // Drafts that can no longer be finished are left as they are.
+        if let RunState::Halted(RunHalt {
+            reason: HaltReason::DraftsLost { .. },
+            ..
+        }) = &run.state
+        {
+            let (_, lost) = self.own_drafts(&run, &video, &jobs)?;
+            self.note_step(
+                &run,
+                RunStepKind::MakeFinals,
+                RunStep::MakeFinals(lost).things(),
+                None,
+            )?;
+        }
         let taken = self.taken(&run, &jobs)?;
         let steps: Vec<RunAheadStep> = taken
             .into_iter()
@@ -810,8 +1072,13 @@ impl Bardo {
     }
 
     /// Decides once: the state it ends in, if it does, and whether it took
-    /// a step.
+    /// a step. The keys are those of the project that pays for the video,
+    /// whichever is open.
     fn advance_once(&self, run: &RunAhead) -> Result<(Option<RunState>, bool), RepositoryError> {
+        asking_for(run.owner_project, || self.advance_now(run))
+    }
+
+    fn advance_now(&self, run: &RunAhead) -> Result<(Option<RunState>, bool), RepositoryError> {
         let jobs = self.jobs();
         self.adopt_jobs(run, &jobs)?;
         self.note_made(run.project)?;
@@ -847,30 +1114,193 @@ impl Bardo {
                 }
             }
         };
-        let (own_waiting, others_waiting) = if busy || video.is_ad() || video.is_highlight() {
-            (Vec::new(), 0)
-        } else {
-            self.waiting_entries(run, &jobs)?
+        let facts = match next {
+            RunNext::Do { stage, step } => {
+                self.run_facts(Some(run), &video, &jobs, (stage, step))?
+            }
+            next => RunFacts::at(next),
         };
         let facts = RunFacts {
             gone,
             busy,
-            next,
-            own_waiting,
-            others_waiting,
-            flags: if busy { 0 } else { self.open_flags(&video)? },
             taken,
+            ..facts
+        };
+        let step = match next {
+            RunNext::Do { step, .. } => Some(step),
+            _ => None,
         };
         Ok(match run.choices.decide(&facts) {
             RunMove::Wait => (None, false),
             RunMove::Reached => (Some(RunState::Reached), false),
             RunMove::Halt(halt) => (Some(RunState::Halted(halt)), false),
-            RunMove::Take(step) => match self.take(run, &video, &step)? {
+            RunMove::Take(taking) => match self.take(run, &video, &taking, step)? {
                 Taken::Yes => (None, true),
                 Taken::Later => (None, false),
                 Taken::Halted(halt) => (Some(RunState::Halted(halt)), false),
             },
         })
+    }
+
+    /// What `run` decides from, for a video at `next` with nothing of it at
+    /// work; with no run, what a new one would. Only what `next` asks about
+    /// is read.
+    fn run_facts(
+        &self,
+        run: Option<&RunAhead>,
+        video: &VideoProject,
+        jobs: &[Job],
+        (stage, step): (Stage, StepKind),
+    ) -> Result<RunFacts, RepositoryError> {
+        let mut facts = RunFacts::at(RunNext::Do { stage, step });
+        facts.flags = self.open_flags(video)?;
+        match step {
+            StepKind::ReviewDossier(waiting) => {
+                (facts.own_waiting, facts.others_waiting) = match run {
+                    Some(run) => self.waiting_entries(run, jobs)?,
+                    None => (Vec::new(), waiting),
+                };
+            }
+            StepKind::DrawImages(_) => {
+                if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
+                    facts.to_draw = self.scenes_to_draw(video, &plan)?;
+                    facts.world_pictures = self.world_pictures_to_draw(video, &plan)?;
+                }
+            }
+            StepKind::AnimateClips(_) => {
+                if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
+                    let view = self.clips_view(video, Some(&plan)).map_err(unread)?;
+                    facts.to_animate = scenes_of(&plan, view.missing);
+                }
+            }
+            StepKind::ReviewClips(waiting) => match run {
+                Some(run) => {
+                    (facts.own_clips, facts.others_clips) = self.waiting_clips(run, video, jobs)?;
+                }
+                None => facts.others_clips = waiting,
+            },
+            _ => {}
+        }
+        if let Some(run) = run.filter(|run| run.choices.finals && !within(stage, Stage::Clips)) {
+            (facts.drafts, facts.lost_drafts) = self.own_drafts(run, video, jobs)?;
+        }
+        Ok(facts)
+    }
+
+    /// The scenes the image job would draw or compose.
+    fn scenes_to_draw(
+        &self,
+        video: &VideoProject,
+        plan: &ScenePlan,
+    ) -> Result<Vec<SceneToMake>, RepositoryError> {
+        let aspect = self.video_format(video)?.aspect();
+        let mut scenes = plan.missing_images();
+        scenes.extend(self.missing_shots(video, plan, aspect)?);
+        scenes.extend(self.scenes_to_compose(video, plan)?);
+        scenes.sort_unstable();
+        scenes.dedup();
+        Ok(scenes_of(plan, scenes))
+    }
+
+    /// How many pictures of the World's people, places and objects drawing
+    /// the video's missing pictures would draw first. The World keeps
+    /// those, and a run ahead saves nothing there.
+    fn world_pictures_to_draw(
+        &self,
+        video: &VideoProject,
+        plan: &ScenePlan,
+    ) -> Result<usize, RepositoryError> {
+        let missing = plan.missing_images();
+        let style = self.video_look(video)?;
+        let look = self.world_book.look_of(video, &style);
+        let mut people = 0;
+        for member in plan.missing_portraits(&missing, &style) {
+            let Some(character) = plan.cast()[member].character() else {
+                continue;
+            };
+            // One whose picture the World has is lent it for free.
+            if let Some(item) = self.world_book.world.character(character)?
+                && self.world_book.usable(&item, &look)?.is_none()
+            {
+                people += 1;
+            }
+        }
+        Ok(people + self.world_book.missing_pictures(plan, &missing, &look))
+    }
+
+    /// The clip jobs of the run ahead.
+    fn own_clip_jobs(
+        &self,
+        run: &RunAhead,
+        jobs: &[Job],
+    ) -> Result<HashSet<JobId>, RepositoryError> {
+        Ok(self
+            .own_jobs(run, jobs)?
+            .into_iter()
+            .filter(|job| job.kind() == JobKind::SceneClips)
+            .map(Job::id)
+            .collect())
+    }
+
+    /// The clips waiting for review that the run ahead may accept, and how
+    /// many others wait: those its own jobs made, for a scene with no clip
+    /// in use, or the final of a draft it made itself.
+    fn waiting_clips(
+        &self,
+        run: &RunAhead,
+        video: &VideoProject,
+        jobs: &[Job],
+    ) -> Result<(Vec<GenerationId>, usize), RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(video.id)? else {
+            return Ok((Vec::new(), 0));
+        };
+        let own = self.own_clip_jobs(run, jobs)?;
+        let made = |clip: &SceneClip| clip.generation.job.is_some_and(|job| own.contains(&job));
+        let (mut mine, mut others) = (Vec::new(), 0);
+        for scene in plan.scenes().iter().filter(|scene| !scene.is_undrawn()) {
+            let Some(waiting) = scene.pending_clip() else {
+                continue;
+            };
+            let free = scene
+                .clip()
+                .is_none_or(|used| used.is_draft() && made(used) && !waiting.is_draft());
+            if free && made(waiting) {
+                mine.push(waiting.generation.id);
+            } else {
+                others += 1;
+            }
+        }
+        Ok((mine, others))
+    }
+
+    /// The drafts in use that the run ahead's own jobs made: those whose
+    /// final can be made, and those whose final no longer can.
+    fn own_drafts(
+        &self,
+        run: &RunAhead,
+        video: &VideoProject,
+        jobs: &[Job],
+    ) -> Result<(Vec<GenerationId>, Vec<GenerationId>), RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(video.id)? else {
+            return Ok(Default::default());
+        };
+        let own = self.own_clip_jobs(run, jobs)?;
+        let view = self.clips_view(video, Some(&plan)).map_err(unread)?;
+        let (mut drafts, mut lost) = (Vec::new(), Vec::new());
+        for (scene, clips) in plan.scenes().iter().zip(&view.scenes) {
+            let draft = scene.clip().filter(|clip| {
+                !scene.is_undrawn()
+                    && clip.is_draft()
+                    && clip.generation.job.is_some_and(|job| own.contains(&job))
+            });
+            let Some(draft) = draft else { continue };
+            let can_finish = clips
+                .final_offer
+                .as_ref()
+                .is_some_and(|offer| !offer.expired && !offer.unavailable);
+            if can_finish { &mut drafts } else { &mut lost }.push(draft.generation.id);
+        }
+        Ok((drafts, lost))
     }
 
     /// The jobs the run ahead queued.
@@ -1007,6 +1437,7 @@ impl Bardo {
         run: &RunAhead,
         video: &VideoProject,
         step: &RunStep,
+        next: Option<StepKind>,
     ) -> Result<Taken, RepositoryError> {
         let kind = step.kind();
         let queued = match step {
@@ -1041,6 +1472,91 @@ impl Bardo {
                     }
                 }
             }
+            RunStep::RecordNarration => {
+                match running_ahead(run.id, || {
+                    self.generate_narration(video.id, PicturesConsent::Ask, BudgetConsent::Ask)
+                }) {
+                    Ok(job) => Ok(job),
+                    Err(NarrationError::Busy | NarrationError::ScenesBusy) => {
+                        return Ok(Taken::Later);
+                    }
+                    Err(NarrationError::OverBudget(estimate)) => Err(asked(&estimate)),
+                    Err(NarrationError::MissingKey(provider)) => Err(HaltReason::MissingKey {
+                        provider: KeyOf(self.asked_provider(provider)),
+                    }),
+                    Err(NarrationError::Repository(error)) => return Err(error),
+                    // Who reads it is the user's to choose, and so is
+                    // whether pictures it would put out of date go.
+                    Err(
+                        NarrationError::NoPersona
+                        | NarrationError::VoiceFlagged(_)
+                        | NarrationError::WouldOutdatePictures(_),
+                    ) => Err(HaltReason::Yours {
+                        step: StepKind::RecordNarration,
+                    }),
+                    Err(error) => {
+                        tracing::warn!(%error, "a run ahead's narration did not start");
+                        Err(HaltReason::NotStarted)
+                    }
+                }
+            }
+            RunStep::PlaceScenes => {
+                // The composed scenes it starts composing again, for free,
+                // are the plan's: the run ahead waits for them as for any
+                // job of the video.
+                return match self.place_scenes(video.id) {
+                    Ok(_) => {
+                        self.note_step(run, kind, step.things(), None)?;
+                        Ok(Taken::Yes)
+                    }
+                    Err(LocalizationError::ScenesBusy) => Ok(Taken::Later),
+                    Err(LocalizationError::Repository(error)) => Err(error),
+                    Err(error) => {
+                        tracing::warn!(%error, "a run ahead's scenes were not placed");
+                        Ok(Taken::Halted(RunHalt::at(HaltReason::NotStarted, kind)))
+                    }
+                };
+            }
+            RunStep::PlanScenes => {
+                match self.scene_step(run, next, || {
+                    self.plan_scenes(video.id, false, BudgetConsent::Ask)
+                })? {
+                    Some(queued) => queued,
+                    None => return Ok(Taken::Later),
+                }
+            }
+            RunStep::DrawImages(_) => {
+                match self.scene_step(run, next, || {
+                    self.generate_scene_images(video.id, BudgetConsent::Ask)
+                })? {
+                    Some(queued) => queued,
+                    None => return Ok(Taken::Later),
+                }
+            }
+            RunStep::AnimateClips(_) => {
+                match self.scene_step(run, next, || {
+                    self.generate_missing_clips(video.id, BudgetConsent::Ask)
+                })? {
+                    Some(queued) => queued,
+                    None => return Ok(Taken::Later),
+                }
+            }
+            RunStep::MakeFinals(drafts) => {
+                let scenes = self.scenes_with(video.id, |scene| {
+                    scene
+                        .clip()
+                        .is_some_and(|clip| drafts.contains(&clip.generation.id))
+                })?;
+                match self.scene_step(run, next, || {
+                    self.finish_drafts(video.id, &scenes, BudgetConsent::Ask)
+                })? {
+                    Some(queued) => queued,
+                    None => return Ok(Taken::Later),
+                }
+            }
+            RunStep::AcceptClips(clips) => {
+                return self.accept_clips(run, video.id, clips, step.things());
+            }
         };
         match queued {
             Ok(job) => {
@@ -1051,13 +1567,101 @@ impl Bardo {
         }
     }
 
+    /// Queues a job of the video's scenes, asking what their stage asks.
+    /// `None` when something else is at work on them; else the job, or why
+    /// there is none.
+    fn scene_step(
+        &self,
+        run: &RunAhead,
+        next: Option<StepKind>,
+        queue: impl FnOnce() -> Result<JobId, SceneError>,
+    ) -> Result<Option<Result<JobId, HaltReason>>, RepositoryError> {
+        let halted = |reason| Ok(Some(Err(reason)));
+        match running_ahead(run.id, queue) {
+            Ok(job) => Ok(Some(Ok(job))),
+            Err(SceneError::Busy | SceneError::NarrationBusy) => Ok(None),
+            Err(SceneError::OverBudget(estimate)) => halted(asked(&estimate)),
+            Err(SceneError::MissingKey(provider)) => halted(HaltReason::MissingKey {
+                provider: KeyOf(self.asked_provider(provider)),
+            }),
+            Err(SceneError::Repository(error)) => Err(error),
+            Err(error) => {
+                tracing::warn!(%error, "a run ahead's scenes did not start");
+                // What would replace work, or waits for a look of the
+                // user's, is a step of theirs.
+                let yours = matches!(
+                    error,
+                    SceneError::WouldDiscardImages(_)
+                        | SceneError::NothingToAnimate
+                        | SceneError::ProductUnchecked
+                        | SceneError::PlanOutOfDate
+                        | SceneError::NoFollowOnStart
+                        | SceneError::FoundFrame(_)
+                );
+                halted(match next.filter(|_| yours) {
+                    Some(step) => HaltReason::Yours { step },
+                    None => HaltReason::NotStarted,
+                })
+            }
+        }
+    }
+
+    /// The scenes of the video's plan that `are`.
+    fn scenes_with(
+        &self,
+        video: VideoProjectId,
+        are: impl Fn(&Scene) -> bool,
+    ) -> Result<Vec<usize>, RepositoryError> {
+        Ok(self
+            .scene_plans
+            .scene_plan(video)?
+            .iter()
+            .flat_map(|plan| plan.scenes().iter().enumerate())
+            .filter(|(_, scene)| are(scene))
+            .map(|(index, _)| index)
+            .collect())
+    }
+
+    /// Accepts clips the run ahead's own jobs made. They are unseen from
+    /// before ([`Self::note_made`]): Bardo closing in between leaves none
+    /// accepted and taken for looked at.
+    fn accept_clips(
+        &self,
+        run: &RunAhead,
+        video: VideoProjectId,
+        clips: &[GenerationId],
+        things: String,
+    ) -> Result<Taken, RepositoryError> {
+        let scenes = self.scenes_with(video, |scene| {
+            scene
+                .pending_clip()
+                .is_some_and(|clip| clips.contains(&clip.generation.id))
+        })?;
+        for index in scenes {
+            match self.take_scene_clip(video, index) {
+                Ok(_) => {}
+                Err(SceneError::Repository(error)) => return Err(error),
+                Err(error) => {
+                    tracing::warn!(%error, "a run ahead's clip was not accepted");
+                    return Ok(Taken::Halted(RunHalt::at(
+                        HaltReason::NotStarted,
+                        RunStepKind::AcceptClips,
+                    )));
+                }
+            }
+        }
+        self.note_step(run, RunStepKind::AcceptClips, things, None)?;
+        Ok(Taken::Yes)
+    }
+
     fn no_key(
         &self,
         video: VideoProjectId,
         step: RunStepKind,
     ) -> Result<HaltReason, RepositoryError> {
         let _writing = self.writing_for(video);
-        Ok(match self.missing_key(video, step)? {
+        let text = PlannedCall::new(Provider::Claude, CostPurpose::Script, 1);
+        Ok(match self.missing_key(video, step, &[text])? {
             Some(provider) => HaltReason::MissingKey {
                 provider: KeyOf(provider),
             },
@@ -1139,54 +1743,192 @@ impl Bardo {
 
     // What is unseen.
 
-    /// The run ahead whose job wrote a script.
-    fn run_that_wrote(&self, generation: &Generation) -> Option<RunAheadId> {
-        let wrote = generation.job?;
-        self.jobs()
-            .iter()
-            .find(|job| job.id() == wrote)
-            .and_then(Job::run_ahead)
+    /// The things of the video that jobs make, as they are now.
+    fn made(&self, video: VideoProjectId) -> Result<Vec<Made>, RepositoryError> {
+        let mut made = Vec::new();
+        if let Some(script) = self.scripts.script(video)? {
+            let first = script
+                .text()
+                .sentences()
+                .first()
+                .map(|first| (*first).to_owned());
+            made.push(Made::of(
+                UnseenKind::Script,
+                script.source().generation(),
+                MadeLabel::Said(first.unwrap_or_default()),
+            ));
+        }
+        if let Some(narration) = self.narrations.narration(video)? {
+            made.push(Made {
+                thing: UnseenThing::narration(narration.id),
+                job: narration.job,
+                at: narration.generated_at,
+                item: MadeItem {
+                    label: MadeLabel::Narration(narration.duration),
+                    picture: None,
+                    scene: None,
+                },
+            });
+        }
+        let Some(plan) = self.scene_plans.scene_plan(video)? else {
+            return Ok(made);
+        };
+        made.push(Made::of(
+            UnseenKind::Plan,
+            &plan.generation,
+            MadeLabel::Plan(plan.scenes().len()),
+        ));
+        for (kind, file, generation) in media_of(&plan) {
+            let of = |scene: &Scene| {
+                [scene.image(), scene.pending()]
+                    .into_iter()
+                    .flatten()
+                    .map(|image| &image.generation)
+                    .chain(
+                        [scene.clip(), scene.pending_clip()]
+                            .into_iter()
+                            .flatten()
+                            .map(|clip| &clip.generation),
+                    )
+                    .any(|one| one.id == generation.id)
+            };
+            let scene = plan.scenes().iter().position(of);
+            let label = match scene {
+                Some(index) => {
+                    let scene = &plan.scenes()[index];
+                    MadeLabel::Scene {
+                        index,
+                        text: scene.text.clone(),
+                        draft: [scene.clip(), scene.pending_clip()]
+                            .into_iter()
+                            .flatten()
+                            .any(|clip| clip.generation.id == generation.id && clip.is_draft()),
+                    }
+                }
+                None => MadeLabel::Portrait(
+                    plan.cast()
+                        .iter()
+                        .find(|member| {
+                            member
+                                .portrait()
+                                .is_some_and(|portrait| portrait.generation.id == generation.id)
+                        })
+                        .map(|member| member.name.clone())
+                        .unwrap_or_default(),
+                ),
+            };
+            let mut one = Made::of(kind, generation, label);
+            one.item.scene = scene;
+            // A clip is shown by its first frame.
+            let frame = (kind == UnseenKind::Clip).then_some(Duration::ZERO);
+            one.item.picture = Some((self.files.path(video, file), frame));
+            made.push(one);
+        }
+        Ok(made)
     }
 
-    /// Notes the script a run ahead's job wrote as unseen, unless it has a
-    /// state already. The job may end after its run ahead was stopped, or be
-    /// retried from Jobs, so it is read from the script and not from a step.
-    fn note_made(&self, video: VideoProjectId) -> Result<(), RepositoryError> {
-        if self.runs_ahead.latest_run(video)?.is_none() {
-            return Ok(());
+    /// The runs ahead of the video whose jobs these are. A version's things
+    /// name the jobs of the video it came from, whose runs ahead are not
+    /// its own.
+    fn runs_that_made(
+        &self,
+        video: VideoProjectId,
+        made: impl IntoIterator<Item = JobId>,
+    ) -> Result<HashMap<JobId, RunAheadId>, RepositoryError> {
+        let made: HashSet<JobId> = made.into_iter().collect();
+        let mut runs: HashMap<JobId, RunAheadId> = HashMap::new();
+        if made.is_empty() {
+            return Ok(runs);
         }
-        let Some(script) = self.scripts.script(video)? else {
-            return Ok(());
-        };
-        let generation = script.source().generation();
-        let Some(run) = self.run_that_wrote(generation) else {
-            return Ok(());
-        };
-        self.runs_ahead.note_unseen(&[Unseen {
-            project: video,
-            thing: UnseenThing::script(generation.id),
-            run: Some(run),
-            made_at: generation.generated_at,
-            seen: None,
-        }])
+        let mut of_video: HashMap<RunAheadId, bool> = HashMap::new();
+        // A job of the user's that kept an answer goes on for a run ahead
+        // that takes the same step: its step alone says so.
+        if let Some(latest) = self.runs_ahead.latest_run(video)? {
+            of_video.insert(latest.id, true);
+            for step in self.runs_ahead.run_steps(latest.id)? {
+                if let Some(job) = step.job.filter(|job| made.contains(job)) {
+                    runs.insert(job, latest.id);
+                }
+            }
+        }
+        for job in self.jobs().iter().filter(|job| made.contains(&job.id())) {
+            let Some(run) = job.run_ahead() else { continue };
+            let is_its = match of_video.get(&run) {
+                Some(is_its) => *is_its,
+                None => {
+                    let is_its = self
+                        .runs_ahead
+                        .run(run)?
+                        .is_some_and(|run| run.project == video);
+                    of_video.insert(run, is_its);
+                    is_its
+                }
+            };
+            if is_its {
+                runs.insert(job.id(), run);
+            }
+        }
+        Ok(runs)
+    }
+
+    /// Notes what the jobs of the video's runs ahead made as unseen, unless
+    /// it has a state already. A job may end after its run ahead was
+    /// stopped, or be retried from Jobs, so it is read from the video and
+    /// not from a step.
+    fn note_made(&self, video: VideoProjectId) -> Result<Vec<Made>, RepositoryError> {
+        let made = self.made(video)?;
+        if self.runs_ahead.latest_run(video)?.is_none() {
+            return Ok(made);
+        }
+        let known: HashSet<UnseenThing> = self
+            .runs_ahead
+            .unseen(video)?
+            .into_iter()
+            .map(|unseen| unseen.thing)
+            .collect();
+        let new = || made.iter().filter(|made| !known.contains(&made.thing));
+        let runs = self.runs_that_made(video, new().filter_map(|made| made.job))?;
+        let unseen: Vec<Unseen> = new()
+            .filter_map(|made| Some(made.unseen(video, *runs.get(&made.job?)?)))
+            .collect();
+        if !unseen.is_empty() {
+            self.runs_ahead.note_unseen(&unseen)?;
+        }
+        Ok(made)
     }
 
     /// The user did something with `script` themselves.
     pub(crate) fn saw_script(&self, script: &Script, how: SeenHow) -> Result<(), RepositoryError> {
-        let generation = script.source().generation();
-        let thing = UnseenThing::script(generation.id);
+        self.saw_made(UnseenKind::Script, script.source().generation(), how)
+    }
+
+    /// The user changed the video's scene plan.
+    pub(crate) fn saw_plan(&self, plan: &ScenePlan) -> Result<(), RepositoryError> {
+        self.saw_made(UnseenKind::Plan, &plan.generation, SeenHow::Edited)
+    }
+
+    /// The user did something themselves with what `generation` made.
+    pub(crate) fn saw_made(
+        &self,
+        kind: UnseenKind,
+        generation: &Generation,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
+        let video = generation.project;
+        let thing = UnseenThing::made(kind, generation.id);
         let now = whole_millis(SystemTime::now());
-        if let Some(run) = self.run_that_wrote(generation) {
+        // It may not be noted yet: its job ended a moment ago.
+        let run = self.runs_that_made(video, generation.job)?;
+        if let Some(run) = generation.job.and_then(|job| run.get(&job)) {
             self.runs_ahead.note_unseen(&[Unseen {
-                project: generation.project,
+                project: video,
                 thing,
-                run: Some(run),
+                run: Some(*run),
                 made_at: generation.generated_at,
                 seen: Some((now, how)),
             }])?;
         }
-        self.runs_ahead
-            .mark_seen(generation.project, &[thing], now, how)
+        self.runs_ahead.mark_seen(video, &[thing], now, how)
     }
 
     /// The user did something with entries of the video's dossier
@@ -1225,7 +1967,11 @@ impl Bardo {
 
     /// What of the video nobody looked at yet.
     pub fn unseen_list(&self, video: VideoProjectId) -> Result<UnseenList, RepositoryError> {
-        self.note_made(video)?;
+        let mut made: HashMap<UnseenThing, Made> = self
+            .note_made(video)?
+            .into_iter()
+            .map(|made| (made.thing, made))
+            .collect();
         let unseen: Vec<Unseen> = self
             .runs_ahead
             .unseen(video)?
@@ -1239,7 +1985,6 @@ impl Bardo {
             return Ok(UnseenList::default());
         };
         let dossier = self.dossiers.dossier(video)?;
-        let script = self.scripts.script(video)?;
         let mut items = Vec::new();
         let mut flags = 0;
         for one in unseen {
@@ -1258,33 +2003,38 @@ impl Bardo {
                                 Some(name) => format!("{name}: {}", entry.text),
                                 None => entry.text.clone(),
                             },
+                            picture: None,
+                            scene: None,
                             numbers: entry.checks_numbers(),
                             made_at: one.made_at,
                             cost: None,
                         });
                     }
                 }
-                UnseenKind::Script => {
-                    if let Some(script) = script.as_ref().filter(|script| {
-                        UnseenThing::script(script.source().generation().id) == one.thing
-                    }) {
+                kind => {
+                    // One that something took the place of is gone.
+                    let Some(made) = made.remove(&one.thing) else {
+                        continue;
+                    };
+                    if kind == UnseenKind::Script {
                         flags = self.open_flags(&project)?;
-                        items.push(UnseenItem {
-                            thing: one.thing,
-                            label: script
-                                .text()
-                                .sentences()
-                                .first()
-                                .map(|first| (*first).to_owned())
-                                .unwrap_or_default(),
-                            numbers: false,
-                            made_at: one.made_at,
-                            cost: match script.source().generation().job {
-                                Some(job) => Some(self.spent_by(video, &HashSet::from([job]))?),
-                                None => None,
-                            },
-                        });
                     }
+                    let alone = matches!(
+                        kind,
+                        UnseenKind::Script | UnseenKind::Narration | UnseenKind::Plan
+                    );
+                    items.push(UnseenItem {
+                        thing: one.thing,
+                        label: self.made_text(made.item.label),
+                        picture: made.item.picture,
+                        scene: made.item.scene,
+                        numbers: false,
+                        made_at: one.made_at,
+                        cost: match made.job.filter(|_| alone) {
+                            Some(job) => Some(self.spent_by(video, &HashSet::from([job]))?),
+                            None => None,
+                        },
+                    });
                 }
             }
         }
@@ -1292,9 +2042,38 @@ impl Bardo {
         items.sort_by_key(|item| {
             let stage = item.thing.kind.stage();
             let place = Stage::ALL.iter().position(|one| *one == stage);
-            (place, !item.numbers)
+            let kind = UnseenKind::ALL
+                .iter()
+                .position(|one| *one == item.thing.kind);
+            (place, !item.numbers, kind, item.scene)
         });
-        Ok(UnseenList { items, flags })
+        Ok(UnseenList {
+            items,
+            flags,
+            format: self.video_format(&project)?,
+        })
+    }
+
+    fn made_text(&self, label: MadeLabel) -> String {
+        match label {
+            MadeLabel::Said(said) => said,
+            MadeLabel::Portrait(name) => self.text_with(Text::UnseenPortrait, &[("name", &name)]),
+            MadeLabel::Narration(length) => {
+                self.text_with(Text::UnseenNarration, &[("length", &clock(length))])
+            }
+            MadeLabel::Plan(1) => self.text(Text::UnseenPlanOne).into_owned(),
+            MadeLabel::Plan(scenes) => {
+                self.text_with(Text::UnseenPlan, &[("n", &scenes.to_string())])
+            }
+            MadeLabel::Scene { index, text, draft } => self.text_with(
+                if draft {
+                    Text::UnseenSceneDraft
+                } else {
+                    Text::UnseenScene
+                },
+                &[("n", &(index + 1).to_string()), ("text", text.trim())],
+            ),
+        }
     }
 
     /// The user looked at these.
@@ -1473,6 +2252,11 @@ impl Bardo {
             HaltReason::Yours { step } => {
                 self.text_with(Text::RunHaltYours, &[("step", &self.step_text(*step))])
             }
+            HaltReason::WorldPictures => self.text(Text::RunHaltWorld).into_owned(),
+            HaltReason::DraftsLost { drafts: 1 } => self.text(Text::RunHaltDraftLost).into_owned(),
+            HaltReason::DraftsLost { drafts } => {
+                self.text_with(Text::RunHaltDraftsLost, &[("n", &drafts.to_string())])
+            }
             HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
@@ -1519,6 +2303,8 @@ impl Bardo {
             HaltReason::Stopped => Text::RunAdviceStopped,
             HaltReason::NoStepTwice => Text::RunAdviceTwice,
             HaltReason::Yours { .. } => Text::RunAdviceYours,
+            HaltReason::WorldPictures => Text::RunAdviceWorld,
+            HaltReason::DraftsLost { .. } => Text::RunAdviceDraftsLost,
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,
         })
@@ -1530,7 +2316,8 @@ impl Bardo {
     /// it says takes a new one.
     pub fn risk_statement(&self, last: Stage, cap: Option<Money>) -> Vec<String> {
         let text = |text| self.text(text).into_owned();
-        vec![
+        let pictures = within(Stage::Scenes, last).then(|| text(Text::RunRiskPictures));
+        let lines = [
             self.text_with(
                 Text::RunRiskSteps,
                 &[("stage", &self.text(Text::StageName(last)))],
@@ -1541,12 +2328,19 @@ impl Bardo {
             },
             text(Text::RunRiskLost),
             text(Text::RunRiskModels),
-            text(Text::RunRiskUnseen),
-            text(Text::RunRiskStop),
-        ]
+        ];
+        lines
+            .into_iter()
+            .chain(pictures)
+            .chain([text(Text::RunRiskUnseen), text(Text::RunRiskStop)])
+            .collect()
     }
 }
 
 #[cfg(test)]
 #[path = "run_ahead_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "run_ahead_scenes_tests.rs"]
+mod scenes_tests;

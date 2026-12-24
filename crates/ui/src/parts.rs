@@ -727,6 +727,9 @@ pub struct Tile {
     pub state: Option<State>,
     /// Small state marks: image and clip icons.
     pub marks: Vec<AnyElement>,
+    /// A run ahead made something of it that nobody looked at yet (#507):
+    /// an eye at its number, whose tooltip says this.
+    pub unseen: Option<SharedString>,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,
     /// Whether the state is a failure (drawn edged in danger).
@@ -755,6 +758,7 @@ impl Tile {
             status: None,
             state: None,
             marks: Vec::new(),
+            unseen: None,
             attention: false,
             failed: false,
             detail: None,

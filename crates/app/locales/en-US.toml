@@ -4133,7 +4133,7 @@ body = "Plan scenes turns the narration into a storyboard: scenes on its sentenc
 
 [tour.scenes.list]
 title = "The scenes"
-body = "Each scene in order, with its time, its image and where it stands: to draw, to review, failed or ready. ↑ and ↓ move through them."
+body = "Each scene in order, with its time, its image and where it stands: to draw, to review, failed or ready. ↑ and ↓ move through them. An eye marks one whose picture or clip Bardo made while running ahead and you have not looked at."
 
 [tour.scenes.scene]
 title = "A scene"
@@ -5814,7 +5814,7 @@ body = "Confirms every waiting entry at once, but facts and myths that hold a nu
 
 [tour.dossier.run-ahead]
 title = "Run ahead"
-body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the clips. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -8611,6 +8611,11 @@ depth = "Research depth"
 checks = "Checks"
 halt_on_flags = "Halt when the script has flagged statements"
 halt_on_flags_hint = "Off, it goes on and lists them for you to look at later."
+drafts = "Clip drafts"
+drafts_stop = "Stop at drafts"
+drafts_finals = "Carry on to finals"
+drafts_stop_hint = "Each clip stays a draft until you make its final."
+drafts_finals_hint = "Bardo makes the final of every draft it made, without you looking at the draft first."
 money = "Money"
 spent = "Spent so far"
 estimate = "This run ahead"
@@ -8652,6 +8657,9 @@ not_accepted = "Read what may happen and accept it to start."
 not_saved = "That did not work. Nothing was started."
 
 [run_ahead.halt]
+world = "the World has no picture yet of something these scenes show"
+draft_lost = "a draft can no longer be finished"
+drafts_lost = "{n} drafts can no longer be finished"
 cap = "it would pass the video's spend cap"
 budget = "the {provider} budget is reached"
 no_price = "{model} has no price"
@@ -8667,6 +8675,8 @@ not_started = "the next step could not start"
 gone = "the video moved, was archived or was posted"
 
 [run_ahead.advice]
+world = "Draw the images yourself this once, or draw that picture in World, then continue. The World keeps it, and Bardo never saves there by itself."
+drafts_lost = "On the Clips stage, make a new clip at full resolution for each one you want better. Continuing leaves the others as drafts."
 cap = "Raise the cap in the video's settings (the pencil above) or take the step yourself, then continue."
 budget = "Raise the budget in Costs or wait for next month, then continue."
 no_price = "Set its price in Costs, then continue."
@@ -8690,10 +8700,18 @@ cap = "Before each paid step it checks the estimate against the video's cap ({ca
 no_cap = "The video has no spend cap: only the monthly budgets you set stop it, and a provider with no budget is not stopped at all."
 lost = "A step whose answer is lost may still be charged, and is not sent again."
 models = "What models write is used as it comes: a fact can be wrong, and a script can say what the dossier does not back."
+pictures = "What models draw and animate is used as it comes too: a picture or a clip can show a wrong face, stray text or a logo."
 unseen = "Everything it makes or accepts is marked Unseen and listed, so you can look at it afterwards."
 stop = "You can stop it at any time."
 
 [run_ahead.unseen]
+narration = "Narration, {length}"
+plan = "Scene plan, {n} scenes"
+plan_one = "Scene plan, 1 scene"
+portrait = "Portrait: {name}"
+scene = "Scene {n}: {text}"
+scene_draft = "Scene {n}, draft: {text}"
+mark_stage = "Mark these seen"
 label = "Unseen"
 count = "Unseen: {n}"
 title = "Unseen"
@@ -8713,12 +8731,26 @@ research = "researching the topic"
 story_bible = "writing the story bible"
 confirm_entries = "confirming entries"
 write_script = "writing the script"
+record_narration = "recording the narration"
+plan_scenes = "planning the scenes"
+place_scenes = "placing the scenes"
+draw_images = "drawing the images"
+accept_clips = "accepting the new clips"
+animate_clips = "animating the clips"
+make_finals = "making the final clips"
 
 [run_ahead.failed]
 research = "the research failed"
 story_bible = "the story bible failed"
 confirm_entries = "confirming entries failed"
 write_script = "writing the script failed"
+record_narration = "recording the narration failed"
+plan_scenes = "planning the scenes failed"
+place_scenes = "placing the scenes failed"
+draw_images = "some images could not be drawn"
+accept_clips = "accepting the new clips failed"
+animate_clips = "some clips could not be made"
+make_finals = "some final clips could not be made"
 
 [highlight.batch]
 one = "Make {count} highlight…"

@@ -217,6 +217,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             title,
             text,
             state,
+            unseen,
             failed,
             attention,
             detail,
@@ -263,11 +264,18 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             })
             .when(numbered, |row| {
                 row.child(
+                    // The eye goes under the number, which every width
+                    // shows; the state keeps its room.
                     cell(NUMBER_WIDTH)
+                        .flex()
+                        .flex_col()
+                        .items_start()
+                        .gap_1()
                         .text_caption()
                         .text_color(t.text2)
                         .font_family(mono.clone())
-                        .children(number),
+                        .children(number)
+                        .children(unseen.map(|says| kit::unseen_eye(says, cx))),
                 )
             })
             .when(pictured, |row| {
@@ -433,6 +441,7 @@ pub fn reading(
             title,
             text,
             state,
+            unseen,
             failed,
             attention,
             detail,
@@ -470,7 +479,13 @@ pub fn reading(
                         .w(kit::scaled(READING_TIME_WIDTH))
                         .flex_none()
                         .font_family(mono.clone())
-                        .children(number.map(|number| div().font_semibold().child(number)))
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .children(number.map(|number| div().font_semibold().child(number)))
+                                .children(unseen.map(|says| kit::unseen_eye(says, cx))),
+                        )
                         .children(time.map(|time| {
                             div()
                                 .text_caption()
@@ -791,6 +806,7 @@ fn card(tile: Tile, upright: bool, focus: Option<&FocusHandle>, cx: &App) -> Any
                 .child(number)
         }))
         .children(tile.marks)
+        .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
         .child(div().flex_1())
         .map(|line| match waits {
             Some(state) => line.child(kit::state(state, cx).flex_shrink(1.).min_w_0()),
