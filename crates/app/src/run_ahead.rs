@@ -256,6 +256,8 @@ pub struct UnseenList {
     pub format: VideoFormat,
     /// The findings its AI review left open (#790).
     pub findings: usize,
+    /// Those the AI check of the scenes' pictures left open (#791).
+    pub picture_findings: usize,
     /// Those the review of its dossier's entries left open on the entries
     /// nobody looked at (#794).
     pub entry_findings: usize,
@@ -354,7 +356,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         | CostPurpose::ClaimsCheck
         | CostPurpose::DossierCheck => RunStepKind::WriteScript,
         CostPurpose::ScenePlan => RunStepKind::PlanScenes,
-        CostPurpose::SceneImage => RunStepKind::DrawImages,
+        CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft => RunStepKind::AnimateClips,
         CostPurpose::Metadata => RunStepKind::WritePosts,
@@ -2251,6 +2253,14 @@ impl Bardo {
                 .position(|one| *one == item.thing.kind);
             (place, !item.numbers, kind, item.scene)
         });
+        let picture_findings = if items
+            .iter()
+            .any(|item| item.thing.kind == UnseenKind::Picture)
+        {
+            self.open_picture_findings(video)?
+        } else {
+            0
+        };
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
@@ -2266,6 +2276,9 @@ impl Bardo {
             items,
             flags,
             findings,
+            // Of pictures that are on the list, so that a note always has
+            // something under it.
+            picture_findings,
             entry_findings,
             format: self.video_format(&project)?,
         })

@@ -413,6 +413,7 @@ impl Bardo {
                 prompt: prompt.clone(),
                 batches: Vec::new(),
                 after: None,
+                pictures: None,
             },
             call(prompt, version.is_some()),
         ))
