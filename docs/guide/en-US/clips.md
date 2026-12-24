@@ -75,6 +75,8 @@ Each scene uses the video's default model unless you pick another one for it und
 
 A new clip waits beside the current one as **New clip to review**. **Play** it first, then **Use new clip** or **Discard**. A scene's clip shows its length and model; **Use the still image** drops the clip and goes back to the image. When the scene's image changes after its clip was made, the clip is marked **Image changed**.
 
+The [clip check](ai-reviews.md#clips) has the model of your AI checks look at five frames of each clip. A scene with a note reads **To look at**, and the notes stand under its clip. It is one more opinion: it sees frames, not the video, and it makes and changes nothing.
+
 A clip made while the video [ran ahead](run-ahead.md#unseen) is put in its scene without waiting for you, never in place of one in use. An eye marks its scene, and the picked scene says **Unseen**, until you mark it seen.
 
 <a id="drafts"></a>

@@ -242,7 +242,7 @@ pub use connections::{
     Disconnection, TokenConnect, TokenConnectResult, TokenConnected, YouTubeUpkeep,
 };
 pub use content_review::{
-    DossierReview, EntryFindingView, EntryReviewView, FindingView, PictureReview, PictureReviews,
+    DossierReview, EntryFindingView, EntryReviewView, FindingView, MadeReview, MadeReviews,
     ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews,
 };
 pub use control_videos::{
@@ -1564,6 +1564,8 @@ impl Bardo {
             reviews: Arc::clone(&reviews),
             scripts: Arc::clone(&scripts),
             plans: Arc::clone(&scene_plans),
+            bridges: Arc::clone(&bridges),
+            media: Arc::clone(&providers.media),
             files: Arc::clone(&files),
             folders: Arc::clone(&folder_book.watch),
             dossiers: Arc::clone(&dossiers),

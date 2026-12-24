@@ -3269,6 +3269,18 @@ pub(crate) mod testing {
 
     /// The bytes of a board still the fake takes at `at`: a JPEG header
     /// and a mark no other picture holds.
+    /// A real JPEG of 1280 × 720: what reads a frame may decode it.
+    fn frame_bytes() -> &'static [u8] {
+        static FRAME: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        FRAME.get_or_init(|| {
+            let mut png = std::io::Cursor::new(Vec::new());
+            image::GrayImage::new(1280, 720)
+                .write_to(&mut png, image::ImageFormat::Png)
+                .expect("a picture is written to memory");
+            bardo_media::bounded_jpeg(png.get_ref(), 1280).expect("a PNG reads")
+        })
+    }
+
     pub(crate) fn board_still_bytes(at: Duration) -> Vec<u8> {
         let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08];
         jpeg.extend(360u16.to_be_bytes());
@@ -3702,11 +3714,7 @@ pub(crate) mod testing {
                 .lock()
                 .unwrap()
                 .push((source.to_path_buf(), at, max_bytes));
-            // A baseline JPEG header of a 1280 × 720 frame.
-            let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08];
-            jpeg.extend(720u16.to_be_bytes());
-            jpeg.extend(1280u16.to_be_bytes());
-            std::fs::write(destination, jpeg)?;
+            std::fs::write(destination, frame_bytes())?;
             Ok(())
         }
 

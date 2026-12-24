@@ -75,10 +75,10 @@ pub(crate) mod found_scenes;
 mod highlight;
 mod list;
 mod loose;
+mod made_review;
 mod models;
 mod music;
 mod narration_ask;
-mod picture_review;
 mod placements;
 mod render;
 mod scene_chat;
@@ -351,7 +351,7 @@ pub struct ProjectsScreen {
     guide_refused: Option<(usize, Text)>,
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
-    picture_review: picture_review::PicturePanel,
+    made_review: made_review::MadePanel,
     /// Which reviews run by themselves on the open video.
     review_switches: Vec<bardo_app::ReviewSwitchView>,
     /// Versions in other languages, at the Script stage.
@@ -903,7 +903,7 @@ impl ProjectsScreen {
             claims_ask: None,
             dossier_check_ask: None,
             script_review: Default::default(),
-            picture_review: Default::default(),
+            made_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
             guide_refused: None,
@@ -1244,7 +1244,7 @@ impl ProjectsScreen {
         self.check_refused = None;
         self.guide_refused = None;
         self.script_review = Default::default();
-        self.picture_review = Default::default();
+        self.made_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1353,7 +1353,7 @@ impl ProjectsScreen {
                 self.check_refused = None;
                 self.guide_refused = None;
                 self.script_review = Default::default();
-                self.picture_review = Default::default();
+                self.made_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;

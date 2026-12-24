@@ -8,7 +8,7 @@ group: production
 
 Bardo can have a model read what was made for a video and say what would make it better. It is one more opinion, from the model of your [AI checks](ai-providers.md#checks): it changes nothing, holds nothing back and starts nothing paid. You read each note and decide.
 
-Today it reads three things: the **script**, on the [Script](bardo:go/videos/script) stage, the **pictures** of the scenes, on the [Scenes](bardo:go/videos/scenes) stage, and the **entries a research wrote** in a [dossier](bardo:go/videos/dossier). What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
+Today it reads four things: the **script**, on the [Script](bardo:go/videos/script) stage, the **pictures** of the scenes, on the [Scenes](bardo:go/videos/scenes) stage, their **clips**, on the [Clips](bardo:go/videos/clips) stage, and the **entries a research wrote** in a [dossier](bardo:go/videos/dossier). What the script states is checked elsewhere: the [dossier check](script.md#dossier-check) and an ad's [claims check](script.md#claims).
 
 <a id="script"></a>
 ## The script check
@@ -51,12 +51,35 @@ Composed scenes, found media and what you import are not sent. Nothing is said o
 
 On [Clips](clips.md#animate), the scenes whose picture has a serious note open are named beside the price of animating them. You can animate them anyway.
 
-**Who checks the pictures**, in [Settings › API keys](bardo:show/settings/keys#picture-check-model), picks the **main model** of your AI checks (the default) or the **quick model** of the same provider, cheaper, which misses more. The [Google AI plan](google-plan.md) takes no pictures: the check goes to the Gemini key when you let it, or stops before anything is sent.
+**Who checks pictures and clips**, in [Settings › API keys](bardo:show/settings/keys#picture-check-model), picks the **main model** of your AI checks (the default) or the **quick model** of the same provider, cheaper, which misses more. The [Google AI plan](google-plan.md) takes no pictures: the check goes to the Gemini key when you let it, or stops before anything is sent.
+
+<a id="clips"></a>
+## The clip check
+
+**Check the clips**, on the **Clip check** line over the scenes of the Clips stage ([show me](bardo:show/videos/clips#clip-check)), looks at **five frames of each clip**, spread over what plays of it, beside the picture the clip started from and the motion you asked for. Clips go up to four at a time. The model looks for:
+
+- a face, a body or a thing that changes from one frame to the next;
+- people or things that appear, vanish or merge;
+- a motion other than the one asked for;
+- a frame that breaks from the picture it started from;
+- text that breaks.
+
+**It sees frames, not the video.** A fault between two frames, a jerk or a wrong speed goes unseen, and the line says so. Play a clip before you use it: a clip with no notes is not a clip without faults.
+
+Your computer takes the frames, at no cost, when the clips are about to be sent, and throws them away when the check ends. Only the frames and the pictures beside them are sent, never the clip. A [clip played in slow motion](clips.md#stretch) is looked at as it plays.
+
+**What it reads.** A clip in use and a new one waiting for you, a clip you [edited](clips.md#chat), and the [AI bridges](editor.md#bridge) that wait on the timeline. Composed scenes, found media, what you import and performed takes are not read. Whether an ad's product stays the same [is yours to check](clips.md#product-check).
+
+**The notes stand with their scene**, as on the pictures: its row and its card say how many and how many are serious, and **To look at** when nothing else waits for you there. **Change this clip** opens the [scene's chat](clips.md#chat) on the clip with the note written in it, unsent. A bridge's notes stand under it, in the editor, while it waits.
+
+**Each clip is paid for once.** The notes belong to that clip: a new one starts with none, and is the only one **Check the new clips** sends. A [draft](clips.md#drafts) is read once: its final is the same clip in full size, shows what was said of the draft and is not read again by itself. **Check them all again** reads everything, finals too.
+
+**Who checks pictures and clips** picks the model for both, and the [Google AI plan](google-plan.md) takes no frames either: see [The picture check](#pictures).
 
 <a id="notes"></a>
 ## The notes
 
-A note on a script quotes the sentence it is about, and one on a picture stands under it. Each says what is wrong, why it matters and what would fix it, and is **Serious** or **Minor**. One about the whole script, or whose sentence the model got wrong, stands under **On the whole script**. **Nothing to point out** means the model had no note.
+A note on a script quotes the sentence it is about, and one on a picture or a clip stands under it. Each says what is wrong, why it matters and what would fix it, and is **Serious** or **Minor**. One about the whole script, or whose sentence the model got wrong, stands under **On the whole script**. **Nothing to point out** means the model had no note.
 
 With more than five open, the minor notes fold behind one line under the serious ones; select it to read them.
 
@@ -91,11 +114,11 @@ What it finds is an **AI note**, apart from the research notes. It stands under 
 <a id="by-itself"></a>
 ## Checks that run by themselves
 
-Every check is off until you ask for it. Tick **Check each new script** or **Check each new picture** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, and each picture when the drawing does. **Check the entries of each research** does the same for the entries a research run writes. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
+Every check is off until you ask for it. Tick **Check each new script**, **Check each new picture** or **Check each new clip** under **Checks that run by themselves**, in a [channel's](channels.md#defaults) production defaults, and each script written for its videos is checked when the writing ends, each picture when the drawing does, and each clip, bridges too, when its job does. **Check the entries of each research** does the same for the entries a research run writes. In a video's settings, the same group, with shorter names, follows the channel or answers for that video alone; a loose video answers there too.
 
-- Its price joins the estimate of the script, of the pictures or of the research, so you see both before you start.
+- Its price joins the estimate of the script, of the pictures, of the clips or of the research, so you see both before you start.
 - It starts only when that work ends well, and only if it still fits the video's [spend cap](projects.md#mode) and the budget of the provider that checks. When it does not fit, or that provider has no key, it does not start, and the place of its notes says why. Nothing is asked in the middle of your work, and nothing is held.
-- Editing or accepting a script, choosing between two pictures, or editing or confirming an entry, starts nothing.
+- Editing or accepting a script, choosing between two pictures or two clips, or editing or confirming an entry, starts nothing.
 - A video that [runs ahead](run-ahead.md) is checked too. The run does not wait for it or stop at its notes: the list of what you have not seen says how many are open.
 
 The switches go with the channel in the [settings file](backup.md#settings-file), and the checks of a video with its backup and its package. A version in another language starts with none.

@@ -8,7 +8,7 @@ group: production
 
 O Bardo pode pedir que um modelo leia o que foi feito para um vídeo e diga o que deixaria aquilo melhor. É mais uma opinião, do modelo da sua [revisão por IA](ai-providers.md#checks): ela não muda nada, não trava nada e não começa nada pago. Você lê cada nota e decide.
 
-Hoje ela lê três coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes), e as **entradas que uma pesquisa escreveu** em um [dossiê](bardo:go/videos/dossier). O que o roteiro afirma é conferido por outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
+Hoje ela lê quatro coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes), os **clipes** delas, na etapa [Clipes](bardo:go/videos/clips), e as **entradas que uma pesquisa escreveu** em um [dossiê](bardo:go/videos/dossier). O que o roteiro afirma é conferido por outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
 
 <a id="script"></a>
 ## A revisão do roteiro
@@ -51,12 +51,35 @@ Cenas compostas, mídia encontrada e o que você importa não são enviados. Nad
 
 Em [Clipes](clips.md#animate), as cenas cuja imagem tem uma nota grave aberta aparecem ao lado do preço de animar. Você pode animar mesmo assim.
 
-**Quem revisa as imagens**, em [Configurações › Chaves de API](bardo:show/settings/keys#picture-check-model), escolhe o **modelo principal** da sua revisão por IA (o padrão) ou o **modelo rápido** do mesmo provedor, mais barato, que deixa passar mais coisa. O [plano Google AI](google-plan.md) não recebe imagens: a revisão vai para a chave do Gemini quando você permite, ou para antes de enviar qualquer coisa.
+**Quem revisa imagens e clipes**, em [Configurações › Chaves de API](bardo:show/settings/keys#picture-check-model), escolhe o **modelo principal** da sua revisão por IA (o padrão) ou o **modelo rápido** do mesmo provedor, mais barato, que deixa passar mais coisa. O [plano Google AI](google-plan.md) não recebe imagens: a revisão vai para a chave do Gemini quando você permite, ou para antes de enviar qualquer coisa.
+
+<a id="clips"></a>
+## A revisão dos clipes
+
+**Pedir revisão da IA**, na linha **Revisão dos clipes** acima das cenas da etapa Clipes ([mostrar](bardo:show/videos/clips#clip-check)), olha **cinco quadros de cada clipe**, espalhados pelo trecho que toca, ao lado da imagem de onde o clipe partiu e do movimento que você pediu. Vão até quatro clipes por vez. O modelo procura:
+
+- rosto, corpo ou coisa que muda de um quadro para outro;
+- pessoas ou coisas que aparecem, somem ou se fundem;
+- movimento diferente do pedido;
+- quadro que foge da imagem de onde partiu;
+- texto que se desfaz.
+
+**Ela vê quadros, não o vídeo.** Um defeito entre dois quadros, um tranco ou uma velocidade errada passam sem ela ver, e a linha diz isso. Reproduza um clipe antes de usar: um clipe sem notas não é um clipe sem defeitos.
+
+O seu computador tira os quadros, sem custo, quando os clipes estão para ser enviados, e joga fora quando a revisão acaba. Só os quadros e as imagens ao lado deles são enviados, nunca o clipe. Um [clipe em câmera lenta](clips.md#stretch) é olhado como ele toca.
+
+**O que ela lê.** Um clipe em uso e um novo à sua espera, um clipe que você [editou](clips.md#chat) e as [pontes de IA](editor.md#bridge) que esperam na linha do tempo. Cenas compostas, mídia encontrada, o que você importa e tomadas interpretadas não são lidos. Se o produto de um anúncio continua igual, [quem confere é você](clips.md#product-check).
+
+**As notas ficam com a cena**, como nas imagens: a linha e o cartão dela dizem quantas são e quantas são graves, e **Para olhar** quando nada mais espera por você ali. **Mudar este clipe** abre o [chat da cena](clips.md#chat) sobre o clipe com a nota escrita, sem enviar. As notas de uma ponte ficam embaixo dela, no editor, enquanto ela espera.
+
+**Cada clipe é pago uma vez.** As notas pertencem àquele clipe: um novo começa sem nenhuma, e é o único que **Pedir revisão dos clipes novos** envia. Um [rascunho](clips.md#drafts) é lido uma vez: a versão final é o mesmo clipe em tamanho cheio, mostra o que foi dito do rascunho e não é lida de novo sozinha. **Pedir outra revisão de todos** lê tudo, as versões finais também.
+
+**Quem revisa imagens e clipes** escolhe o modelo dos dois, e o [plano Google AI](google-plan.md) também não recebe quadros: veja [A revisão das imagens](#pictures).
 
 <a id="notes"></a>
 ## As notas
 
-Uma nota do roteiro cita a frase de que trata, e uma nota de imagem fica embaixo dela. Cada uma diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
+Uma nota do roteiro cita a frase de que trata, e uma nota de imagem ou de clipe fica embaixo dele. Cada uma diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
 
 Com mais de cinco abertas, as notas leves ficam recolhidas em uma linha sob as graves; selecione a linha para ler.
 
@@ -91,11 +114,11 @@ O que ela encontra é uma **nota da IA**, diferente das notas da pesquisa. Ela f
 <a id="by-itself"></a>
 ## Revisões que começam sozinhas
 
-Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** ou **Pedir revisão da IA para cada imagem nova** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, e cada imagem, quando o desenho termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
+Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo**, **Pedir revisão da IA para cada imagem nova** ou **Pedir revisão da IA para cada clipe novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, cada imagem, quando o desenho termina, e cada clipe, com as pontes, quando a tarefa dele termina. **Pedir revisão da IA para as entradas de cada pesquisa** faz o mesmo com as entradas que uma pesquisa escreve. Nas configurações de um vídeo, o mesmo grupo, com nomes mais curtos, segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
 
-- O preço entra na estimativa do roteiro, das imagens ou da pesquisa, então você vê os dois antes de começar.
+- O preço entra na estimativa do roteiro, das imagens, dos clipes ou da pesquisa, então você vê os dois antes de começar.
 - Ela só começa quando esse trabalho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o lugar das notas diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.
-- Editar ou aceitar um roteiro, escolher entre duas imagens, ou editar ou confirmar uma entrada, não começa nada.
+- Editar ou aceitar um roteiro, escolher entre duas imagens ou dois clipes, ou editar ou confirmar uma entrada, não começa nada.
 - Um vídeo que o Bardo [adianta](run-ahead.md) também é revisado. Ele não espera pela revisão nem para nas notas: a lista do que você não viu diz quantas estão abertas.
 
 As opções vão com o canal no [arquivo de configurações](backup.md#settings-file), e as revisões de um vídeo com o backup e o pacote dele. Uma versão em outro idioma começa sem nenhuma.

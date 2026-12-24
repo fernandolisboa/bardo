@@ -569,6 +569,13 @@ impl Bardo {
         let drawn = work.scenes.iter().filter(|scene| scene.needs_image);
         calls.extend(self.picture_review_ahead(project, drawn.count())?);
         calls.extend(clips.into_iter().map(|(call, _)| call));
+        // And that of the clips that follows their making (#792), of those
+        // a stopped job holds paid for too.
+        let made = work
+            .scenes
+            .iter()
+            .filter(|scene| scene.needs_clip && mode.animates(scene.start));
+        calls.extend(self.clip_review_ahead(project, made.count())?);
         Ok(calls)
     }
 

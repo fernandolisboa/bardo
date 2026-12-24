@@ -112,6 +112,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<Shared
             Text::PictureReviewUnseenOne,
             Text::PictureReviewUnseen,
         ),
+        Stage::Clips => (
+            unseen.clip_findings,
+            Text::ClipReviewUnseenOne,
+            Text::ClipReviewUnseen,
+        ),
         _ => return None,
     };
     match n {

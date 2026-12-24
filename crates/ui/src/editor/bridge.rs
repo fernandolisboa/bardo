@@ -5,10 +5,10 @@
 //! discarding go through `Bardo`; using lays it over the cut in one
 //! undoable edit.
 
-use bardo_app::bardo_domain::{BridgeId, timecode};
+use bardo_app::bardo_domain::{BridgeId, FindingWeight, ReviewedThing, timecode};
 use bardo_app::{
     Bardo, BridgeAsk, BridgeError, BridgeOptions, BridgeState, BridgeView, BudgetConsent,
-    EditorView, SpendEstimate, Text,
+    EditorView, FindingView, ReviewView, SpendEstimate, Text,
 };
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -34,6 +34,8 @@ pub(super) struct BridgeForm {
     seconds: u32,
     /// Asking would reach a budget: the ask and what it would cost.
     ask: Option<(BridgeAsk, Box<SpendEstimate>)>,
+    /// The notes put aside of the bridge on show are shown too.
+    aside: bool,
 }
 
 impl BridgeForm {
@@ -233,9 +235,133 @@ impl EditorScreen {
                 ))
                 .child(h_flex().gap_1().child(preview))
                 .child(h_flex().gap_1().child(use_it).child(discard))
+                .children(
+                    bridge
+                        .review
+                        .as_ref()
+                        .map(|review| self.render_bridge_notes(bardo, id, review, cx)),
+                )
                 .into_any_element()
             }
         }
+    }
+
+    /// What the check of the video's clips said of a made bridge (#792).
+    fn render_bridge_notes(
+        &self,
+        bardo: &Bardo,
+        id: BridgeId,
+        review: &ReviewView,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let said = |text: SharedString| {
+            div()
+                .text_size(px(11.))
+                .text_color(color(TEXT_2))
+                .child(text)
+        };
+        let part = |label: Text, text: &str| {
+            (!text.trim().is_empty())
+                .then(|| said(SharedString::from(format!("{}: {text}", bardo.text(label)))))
+        };
+        let note = |finding: &FindingView, dismissed: bool| {
+            let (at, index) = (review.reviewed_at, finding.index);
+            let (weight, ink) = match finding.weight {
+                FindingWeight::Serious => (Text::ScriptReviewSerious, ERROR),
+                FindingWeight::Minor => (Text::ScriptReviewMinor, TEXT_2),
+            };
+            let turn = tool_button(("bridge-note", index), true, false)
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(tr(
+                    bardo,
+                    if dismissed {
+                        Text::ScriptReviewRestore
+                    } else {
+                        Text::ScriptReviewDismiss
+                    },
+                ))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let Some(editor) = this.editor.as_ref() else {
+                        return;
+                    };
+                    let thing = ReviewedThing::bridge(editor.project(), id);
+                    this.error = this
+                        .bardo
+                        .read(cx)
+                        .dismiss_made_finding(&thing, at, index, !dismissed)
+                        .err()
+                        .map(|error| error.message());
+                    this.reload(cx);
+                }));
+            let kind = finding.kind.map(Text::FindingKindName);
+            v_flex()
+                .gap_1()
+                .pt_1p5()
+                .border_t_1()
+                .border_color(color(OUTLINE))
+                .child(
+                    h_flex()
+                        .gap_1p5()
+                        .flex_wrap()
+                        .child(label(tr(bardo, weight), ink))
+                        .children(kind.map(|kind| label(tr(bardo, kind), TEXT_2))),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(color(TEXT))
+                        .child(SharedString::from(finding.what.clone())),
+                )
+                .children(part(Text::ScriptReviewWhy, &finding.why))
+                .children(part(Text::ScriptReviewMend, &finding.mend))
+                .child(h_flex().child(turn))
+        };
+        let aside = self.bridge.aside;
+        let toggle = (!review.dismissed.is_empty()).then(|| {
+            let count = review.dismissed.len();
+            let text = match count {
+                1 => bardo.text(Text::ScriptReviewDismissedOne).into_owned(),
+                n => bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
+            };
+            h_flex().child(
+                tool_button("bridge-notes-aside", true, aside)
+                    .child(SharedString::from(text))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.bridge.aside = !this.bridge.aside;
+                        cx.notify();
+                    })),
+            )
+        });
+        let none = review.open.is_empty().then(|| {
+            let text = if review.dismissed.is_empty() {
+                Text::ScriptReviewClean
+            } else {
+                Text::ScriptReviewNoOpen
+            };
+            said(tr(bardo, text))
+        });
+        v_flex()
+            .gap_1p5()
+            .pt_1p5()
+            .child(label(tr(bardo, Text::ClipReviewBridge), TEXT_3))
+            .children(none)
+            .children(review.open.iter().map(|finding| note(finding, false)))
+            .children(toggle)
+            .children(
+                review
+                    .dismissed
+                    .iter()
+                    .filter(|_| aside)
+                    .map(|finding| note(finding, true)),
+            )
+            .child(
+                div()
+                    .text_size(px(11.))
+                    .text_color(color(TEXT_3))
+                    .child(tr(bardo, Text::ClipReviewFramesOnly)),
+            )
+            .into_any_element()
     }
 
     /// The open panel: the models that fit, the length, a note, the price,
@@ -331,6 +457,15 @@ impl EditorScreen {
                     .into(),
                 None => tr(bardo, Text::EditorBridgeNoPrice),
             });
+        // The check that follows it by itself, paid for besides (#792).
+        let check = options
+            .check
+            .as_ref()
+            .filter(|check| !check.is_partial())
+            .map(|check| {
+                let price = bardo.money(check.total());
+                SharedString::from(bardo.text_with(Text::ClipReviewAdds, &[("price", &price)]))
+            });
         let make = tool_button("bridge-make", picked.is_some(), true)
             .border_1()
             .border_color(color(ACCENT))
@@ -386,6 +521,7 @@ impl EditorScreen {
                     .child(text)
             }))
             .children(price.map(hint))
+            .children(check.map(hint))
             .child(hint(tr(bardo, Text::EditorBridgeHint)))
             .children(ask)
             .child(h_flex().gap_1().child(make).child(cancel))

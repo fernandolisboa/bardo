@@ -133,6 +133,7 @@ What is open today and what each will bring:
 | AI checks by another model | #787, #788 | `ai-checks.toml`: journeys on recordings with every pair of who writes and who checks, a missing key, a full budget and a job closed between the script and its check; the same for motion guides, judged by one model and corrected by the other, with a job closed at each call; one real check of two scripts with planted errors by each provider, and one of three contact sheets (each under US$ 1), are rows of their own, off unless approved by name |
 | Script check and what the AI reviews share | #790 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, notes dismissed and sent to the writer, a cap reached between the script and its check, a version beside its source and Bardo closed in the middle; one real reading of three scripts by four models (under US$ 1) is a row of its own, off unless approved by name |
 | Picture check | #791 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, a run closed between two requests, a picture drawn again, a note taken to the scene's chat, serious notes named before the clips, an ad's product left alone and the Google AI plan refusing pictures; one real reading of thirty pictures by seven models (under US$ 2) is a row of its own, off unless approved by name |
+| Clip check | #792 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, a run closed between two requests, a draft and its final, a stretched clip, an edit and a bridge, a note taken to the scene's chat; one real reading of twenty clips by seven models (under US$ 3) is a row of its own, off unless approved by name |
 | The check of a dossier's entries | #794 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, notes on the rows and *Confirm all waiting* passing over the serious ones, a research read in two requests with the second refused, a package and a version whose notes are not there; one real reading of a research with ten entries altered by hand, by four models (under US$ 1), is a row of its own, off unless approved by name |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
@@ -266,9 +267,9 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 1.00–2.50 |
-| AI checks by another model (#787, #788), the script check (#790), the picture check (#791) and the check of a dossier's entries (#794), rows off unless approved by name | `ai-checks.toml` | US$ 2.05–4.85 |
+| AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792) and the check of a dossier's entries (#794), rows off unless approved by name | `ai-checks.toml` | US$ 3.55–7.75 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
-| **One capture run, everything in** | | **About US$ 39–69** |
+| **One capture run, everything in** | | **About US$ 40–72** |
 
 Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22, which G08.01 reads again before the run. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
 

@@ -37,6 +37,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, ObjectFit, SharedString, Window, div, img, rgb,
 };
 
+use super::made_review::Made;
 use super::{ProjectsScreen, PromptShown, clock, composed_scenes, muted, scene_chat};
 use crate::appearance::look;
 use crate::guide;
@@ -403,8 +404,16 @@ impl ProjectsScreen {
         // model that took a retired one's place.
         parts.notices.extend(under);
         if stage == Stage::Scenes {
-            parts.notices.extend(self.render_picture_check(cx));
-            parts.scroll = Some(self.picture_review.over.clone());
+            parts
+                .notices
+                .extend(self.render_made_check(Made::Pictures, cx));
+            parts.scroll = Some(self.made_review.over.clone());
+        }
+        if stage == Stage::Clips {
+            parts
+                .notices
+                .extend(self.render_made_check(Made::Clips, cx));
+            parts.scroll = Some(self.made_review.over.clone());
         }
         // Who appears is picked before the plan: one line until it is
         // opened, so the scenes keep the room.
@@ -785,7 +794,7 @@ impl ProjectsScreen {
         let checked = view.reviews.follows && !plans_first;
         let cost = estimate
             .as_ref()
-            .map(|line| drawing_cost(bardo, line, checked));
+            .map(|line| cost_with(bardo, line, checked, Text::PictureReviewIncluded));
         let plan_action = can_plan.then(|| {
             Action::on(
                 "plan-scenes",
@@ -911,7 +920,12 @@ impl ProjectsScreen {
             )
             .anchor(TourAnchor::Control(Control::ClipsAnimate))
             .estimate(match &estimate {
-                Some(line) => Some(brief_cost(bardo, line)),
+                Some(line) => Some(cost_with(
+                    bardo,
+                    line,
+                    view.clip_reviews.follows,
+                    Text::ClipReviewIncluded,
+                )),
                 None => (view.clips.missing_paid > 0).then(|| tr(bardo, Text::ClipsPaidFree)),
             })
             .disabled(held)
@@ -1208,11 +1222,10 @@ impl ProjectsScreen {
                         this.run_scene(action, BudgetConsent::Ask, window, cx)
                     }),
                 )
-                .estimate(
-                    estimate
-                        .as_ref()
-                        .map(|line| drawing_cost(bardo, line, view.reviews.follows)),
-                )
+                .estimate(estimate.as_ref().map(|line| {
+                    let checked = view.reviews.follows;
+                    cost_with(bardo, line, checked, Text::PictureReviewIncluded)
+                }))
                 .disabled(held),
             );
         }
@@ -1571,14 +1584,20 @@ impl ProjectsScreen {
                 // its state.
                 let noted = view.reviews.to_look_at(index);
                 let serious = view.reviews.serious_to_look_at(index);
-                if noted > 0 && stage == Stage::Scenes {
-                    tile.noted = Some(notes_said(bardo, noted, serious));
+                let clip_noted = view.clip_reviews.to_look_at(index);
+                let clip_serious = view.clip_reviews.serious_to_look_at(index);
+                // On its own stage each says how many.
+                let (here, here_serious) = match stage {
+                    Stage::Clips => (clip_noted, clip_serious),
+                    _ => (noted, serious),
+                };
+                if here > 0 {
+                    tile.noted = Some(notes_said(bardo, here, here_serious));
                 }
-                // A picture that waits for the user still says so: the
-                // notes stand beside that, never in its place.
-                let state_said = if noted > 0 && stage == Stage::Scenes && state == SceneState::Done
-                {
-                    Some(to_look_at(bardo, serious > 0))
+                // One that waits for the user still says so: the notes
+                // stand beside that, never in its place.
+                let state_said = if here > 0 && state == SceneState::Done {
+                    Some(to_look_at(bardo, here_serious > 0))
                 } else {
                     scene_state(bardo, state, composes(scene))
                 };
@@ -1643,6 +1662,10 @@ impl ProjectsScreen {
                             _ if scene.is_undrawn() => dash(),
                             // Nothing to animate yet: the image column says why.
                             SceneState::ToDraw => dash(),
+                            SceneState::Done if clip_noted > 0 => {
+                                kit::state(&to_look_at(bardo, clip_serious > 0), cx)
+                                    .into_any_element()
+                            }
                             clip_state => state_word(bardo, clip_state, false, cx),
                         },
                         numeric: false,
@@ -1959,8 +1982,12 @@ impl ProjectsScreen {
             cx,
         );
         let clip = clip.unwrap_or_else(|| muted(cx, tr(bardo, no_clip)));
+        let notes = self.made_note_sections(Made::Clips, index, cx);
         (
-            vec![InspectorSection::of([picture])],
+            [InspectorSection::of([picture])]
+                .into_iter()
+                .chain(notes)
+                .collect(),
             vec![InspectorSection::of([clip]).ruled()],
         )
     }
@@ -2156,7 +2183,7 @@ impl ProjectsScreen {
             .estimate(
                 redraw_estimate
                     .and_then(|estimate| estimate.cost_line(Text::EstimateCost))
-                    .map(|line| drawing_cost(bardo, &line, checked)),
+                    .map(|line| cost_with(bardo, &line, checked, Text::PictureReviewIncluded)),
             )
             .disabled(held);
             prompt = prompt.body(kit::anchor_in(
@@ -2179,7 +2206,7 @@ impl ProjectsScreen {
         let lead = failure
             .into_iter()
             .chain(Some(media))
-            .chain(self.picture_note_sections(index, cx))
+            .chain(self.made_note_sections(Made::Pictures, index, cx))
             .collect();
         let rest = Some(prompt)
             .into_iter()
@@ -4317,6 +4344,22 @@ impl ProjectsScreen {
         let paid_note = paid.then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::SceneClipPaidNext), cx).text_caption()
         });
+        // The check that follows the clip by itself (#792) is paid for
+        // besides: its price is no part of the clip's.
+        let check_note = (view.seconds.is_some() && !view.is_busy())
+            .then_some(self.scenes.as_ref())
+            .flatten()
+            .and_then(|scenes| scenes.clips.check.as_ref())
+            .filter(|check| !check.is_partial())
+            .map(|check| {
+                let price = bardo.money(check.total());
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(
+                        bardo.text_with(Text::ClipReviewAdds, &[("price", &price)]),
+                    ))
+            });
         // Its picture has a serious note of the picture check open (#791):
         // said before the clip is paid for, and it holds nothing back.
         let serious_note = (!view.is_busy() && scene.pending_clip().is_none())
@@ -4935,6 +4978,7 @@ impl ProjectsScreen {
                     })),
             )
             .children(paid_note)
+            .children(check_note)
             .children(serious_note)
             .children(slowed_note)
             .children(follow_on)
@@ -5102,14 +5146,15 @@ fn composes(scene: &Scene) -> bool {
     scene.shows_composed_shot() || scene.is_composed_scene()
 }
 
-/// The state of a scene whose picture has notes of its check open (#791).
+/// The state of a scene whose picture or clip has notes of its check open
+/// (#791, #792).
 fn to_look_at(bardo: &Bardo, serious: bool) -> State {
     let tone = if serious { Tone::Warning } else { Tone::Info };
     State::toned(tone, tr(bardo, Text::PictureReviewToLookAt))
 }
 
-/// How many notes are `open` on a picture and how many are `serious`, in
-/// the few words a scene's row has room for (#791).
+/// How many notes are `open` on a picture or a clip and how many are
+/// `serious`, in the few words a scene's row has room for (#791, #792).
 fn notes_said(bardo: &Bardo, open: usize, serious: usize) -> (Tone, SharedString) {
     let text = match (open, serious) {
         (1, 0) => Text::ScriptReviewOpenOne,
@@ -5166,17 +5211,14 @@ fn brief_cost(bardo: &Bardo, line: &CostLine) -> SharedString {
     SharedString::from(bardo.cost_line_text(&line.clone().bare()))
 }
 
-/// `brief_cost` of drawing, saying so when the check that follows it by
-/// itself is in it (#791).
-fn drawing_cost(bardo: &Bardo, line: &CostLine, checked: bool) -> SharedString {
+/// `brief_cost` of drawing or animating, saying so in `with`'s words when
+/// the check that follows by itself is in it (#791, #792).
+fn cost_with(bardo: &Bardo, line: &CostLine, checked: bool, with: Text) -> SharedString {
     let cost = brief_cost(bardo, line);
     if !checked {
         return cost;
     }
-    SharedString::from(format!(
-        "{cost} · {}",
-        bardo.text(Text::PictureReviewIncluded)
-    ))
+    SharedString::from(format!("{cost} · {}", bardo.text(with)))
 }
 
 /// A small label over a field of the inspector.

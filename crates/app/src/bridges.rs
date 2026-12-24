@@ -145,6 +145,9 @@ pub struct BridgeOptions {
     /// plan set up, with a length that fits: the channel's clip model
     /// first when it is one of them.
     pub models: Vec<BridgeModel>,
+    /// What the AI review that follows it by itself costs besides (#792);
+    /// `None` while none follows.
+    pub check: Option<SpendEstimate>,
     /// Why no bridge fits, when none does: no cut, the pictures too
     /// short for every length, or one with nothing to show.
     pub refusal: Option<BridgeRefusal>,
@@ -196,6 +199,9 @@ pub struct BridgeView {
     pub state: BridgeState,
     /// Its clip in the project folder, once made.
     pub file: Option<String>,
+    /// What the AI review of the video's clips said of it (#792); `None`
+    /// until it is read.
+    pub review: Option<crate::ReviewView>,
 }
 
 impl BridgeView {
@@ -780,6 +786,7 @@ impl Bardo {
         let mut options = BridgeOptions {
             cut,
             models: Vec::new(),
+            check: None,
             refusal: None,
             found_frame: None,
             any_model,
@@ -837,6 +844,10 @@ impl Bardo {
         if options.models.is_empty() && !self.bridge_models(&view.project)?.is_empty() {
             options.refusal = Some(BridgeRefusal::TooLong);
         }
+        let check = self.clip_review_ahead(&view.project, 1)?;
+        if !check.is_empty() {
+            options.check = Some(self.estimate(&check)?);
+        }
         Ok(options)
     }
 
@@ -852,6 +863,7 @@ impl Bardo {
         }
         let jobs = self.jobs();
         let models = self.clip_models();
+        let reviews = self.reviews.reviews(project)?;
         Ok(bridges
             .into_iter()
             .map(|bridge| {
@@ -886,6 +898,7 @@ impl Bardo {
                     job: bridge.job,
                     state,
                     file: bridge.file.clone(),
+                    review: self.bridge_review(&reviews, bridge.id),
                 }
             })
             .collect())
@@ -943,7 +956,9 @@ impl Bardo {
         let call = PlannedCall::new(ask.provider, CostPurpose::BridgeClip, 1)
             .with_model(&ask.model)
             .with_video_seconds(ask.seconds);
-        self.check_video_budget(project.id, &[call], consent)?
+        let mut calls = vec![call];
+        calls.extend(self.clip_review_ahead(&project, 1)?);
+        self.check_video_budget(project.id, &calls, consent)?
             .map_err(|estimate| BridgeError::OverBudget(Box::new(estimate)))?;
         let cut =
             BridgeCut::of(timeline, ask.cut).ok_or(BridgeError::Refused(BridgeRefusal::NoCut))?;
@@ -973,6 +988,12 @@ impl Bardo {
             asked_at: SystemTime::now(),
         };
         self.bridges.save_bridge(&bridge)?;
+        self.note_due_review(
+            &project,
+            bardo_domain::ReviewKind::Clips,
+            bridge.job,
+            consent,
+        )?;
         if let Err(error) = self.jobs.enqueue(job) {
             self.bridges.delete_bridge(id)?;
             return Err(BridgeError::Queue(error.to_string()));
@@ -1041,6 +1062,7 @@ impl Bardo {
             return Err(BridgeError::CutChanged);
         }
         self.bridges.delete_bridge(id)?;
+        self.settle_clips_checked(project);
         remove_frames(self.files.as_ref(), project, id);
         self.refresh_editor(editor)?;
         editor.select(Some(ItemRef::video(placed.index)));
@@ -1165,6 +1187,7 @@ impl Bardo {
         }
         editor.preview_bridge(None);
         self.bridges.delete_bridge(id)?;
+        self.settle_clips_checked(project);
         // A clip already in the project's media (a Use cut short) stays.
         if let Some(file) = bridge
             .file
@@ -1200,14 +1223,13 @@ impl Bardo {
             return None;
         }
         let provider: Provider = payload.provider.parse().ok()?;
-        Some((
-            project,
-            vec![
-                PlannedCall::new(provider, CostPurpose::BridgeClip, 1)
-                    .with_model(&payload.model)
-                    .with_video_seconds(bridge.seconds),
-            ],
-        ))
+        let mut calls = vec![
+            PlannedCall::new(provider, CostPurpose::BridgeClip, 1)
+                .with_model(&payload.model)
+                .with_video_seconds(bridge.seconds),
+        ];
+        calls.extend(self.clip_review_after_retry(project, job.id(), 1)?);
+        Some((project, calls))
     }
 }
 

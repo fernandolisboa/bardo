@@ -348,7 +348,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q791.08"
-text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks the pictures** on *Quick model*: the price falls, and the request and Costs name the quick model."
+text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks pictures and clips** on *Quick model*: the price falls, and the request and Costs name the quick model."
 place = "Settings, Scenes, Jobs"
 route = "journey"
 ticket = 535
@@ -356,7 +356,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q791.09"
-text = "The line over the scenes, a scene with a serious, a minor and a dismissed note, one with seven notes, the serious scenes named on *Clips*, and **Who checks the pictures** in Settings, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+text = "The line over the scenes, a scene with a serious, a minor and a dismissed note, one with seven notes, the serious scenes named on *Clips*, and **Who checks pictures and clips** in Settings, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
 place = "Scenes, Clips, Settings"
 route = "journey"
 ticket = 535
@@ -384,6 +384,109 @@ estimate_usd = [0.15, 0.4]
 account = "google"
 what = "Q791.10, off unless approved by name: the same thirty pictures, by the main model, Gemini Helium and the quick one"
 estimate_usd = [0.3, 0.6]
+
+[[line]]
+id = "Q792"
+title = "The clip check"
+built = true
+issues = [792]
+why = "The clip is the dearest thing a video buys, and the check reads five frames of it. Recordings prove which frames are taken, what is sent, once, and that a note never lands on another clip; only real clips say how many faults five frames show, so that run is off unless a person approves this line by name."
+calls = ["Frames of clips looked over: Claude, OpenAI, Gemini, each by its main and its quick model"]
+
+[[check]]
+id = "Q792.01"
+text = "On recordings, a video of six scenes with clips, one with a new clip waiting, one composed and one performed: *Check the clips* shows its price and who checks, and sends five clips in two requests, five frames each in order, with the picture each started from and its motion. Neither the composed scene nor the performed one is sent. Scenes with a note read *To look at* with how many and how many are serious, the one with a new clip waiting still reads *Review*, and each note stands under its own clip. No frame is left on the disk after it."
+place = "Clips, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.02"
+text = "Bardo closed, and in another run the network cut, between the first request and the second: the notes of the first four clips are there after opening, and running the job again sends the other clips only."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.03"
+text = "A draft with a note, then *Make the final*: the final shows the draft's notes and says they were read on it, *Check the new clips* does not count it, and with *Check each new clip* on no check follows it. *Check them all again* reads the final."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.04"
+text = "A clip slowed to fit its scene: the last frame sent is of the end of what plays, and the seconds told are those of the scene, checked against the file on the real ffmpeg."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.05"
+text = "*Change this clip* on a note opens the scene's chat on *Clip*, wherever it is set to open, with the note written in it and nothing sent; words already typed there stay before it. The edit made from it is read as a clip of its own, with what was asked."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.06"
+text = "A bridge made and waiting: *Clips* counts it, the check reads it with its first and last frames, and its notes stand under it in the inspector, where they are dismissed and brought back. *Use* and *Discard* leave no trace of them."
+place = "Edit, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.07"
+text = "*Check each new clip* on, on a channel: the estimate of *Animate scenes without a clip* and the chat's options hold the check, a scene and the bridge panel say what it adds, it starts by itself when each job ends and reads only what that job made. The checker's key removed, or its budget reached meanwhile: the clips are made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
+place = "Channels, Clips, Edit, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.08"
+text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the clips* stops before anything is sent and says the plan takes no pictures. A clip whose file was deleted is not sent nor paid for, the others are read, and the job says so."
+place = "Settings, Clips, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q792.09"
+text = "The line over the scenes, what it says it cannot see, a scene with a serious, a minor and a dismissed note, one with seven notes, forty scenes, the cap's question and a bridge's notes in the inspector, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+place = "Clips, Edit"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q792.10"
+text = "Off unless approved by name (under US$ 3 in all). Twenty clips with their pictures and motions, half with one known fault each (a face that changes, a hand that merges, a thing that vanishes, another motion, text that breaks), five frames of each read once by the default main model of each provider, by Gemini Helium and by each provider's quick model. For each: faults found, notes on the good clips, and cost, written in the run's report. If the default model finds fewer than half of the faults, the line over the scenes has to say so in plain words, and an issue is opened for it."
+place = "Clips"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q792.10, off unless approved by name: twenty clips, five frames each, read by the main model and by the quick one"
+estimate_usd = [0.5, 0.8]
+
+[[capture]]
+account = "openai"
+what = "Q792.10, off unless approved by name: the same twenty clips, by the main model and the quick one"
+estimate_usd = [0.3, 0.9]
+
+[[capture]]
+account = "google"
+what = "Q792.10, off unless approved by name: the same twenty clips, by the main model, Gemini Helium and the quick one"
+estimate_usd = [0.7, 1.2]
 
 [[line]]
 id = "Q794"
