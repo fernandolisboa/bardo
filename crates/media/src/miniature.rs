@@ -38,6 +38,13 @@ pub fn miniature(source: &Path) -> Result<Vec<u8>, MiniatureError> {
     encode(&fitted(picture, MINIATURE_BOX))
 }
 
+/// The picture `bytes` hold as a JPEG no longer than `longest` pixels on
+/// its longest side, whole and never enlarged: what a model with vision is
+/// sent of it.
+pub fn bounded_jpeg(bytes: &[u8], longest: u32) -> Result<Vec<u8>, MiniatureError> {
+    encode(&fitted(image::load_from_memory(bytes)?, (longest, longest)))
+}
+
 /// `picture` scaled down to fit `fit`, on [`UNDER`] where it is
 /// transparent.
 fn fitted(picture: DynamicImage, fit: (u32, u32)) -> RgbImage {
@@ -142,6 +149,20 @@ mod tests {
         for channel in pixel.0 {
             assert!(channel.abs_diff(128) <= 3, "{pixel:?}");
         }
+    }
+
+    #[test]
+    fn a_bounded_picture_keeps_its_shape_under_the_longest_side() {
+        for ((width, height), expected) in [
+            ((1920, 1080), (1024, 576)),
+            ((1080, 1920), (576, 1024)),
+            ((640, 360), (640, 360)),
+        ] {
+            let (path, _dir) = saved(width, height, Rgba([40, 40, 200, 255]));
+            let jpeg = bounded_jpeg(&std::fs::read(path).unwrap(), 1024).unwrap();
+            assert_eq!(size(&jpeg), expected);
+        }
+        assert!(bounded_jpeg(b"not a picture", 1024).is_err());
     }
 
     #[test]

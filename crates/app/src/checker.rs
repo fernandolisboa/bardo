@@ -10,11 +10,12 @@
 //! other model checks in its place, not even the one that writes.
 
 use bardo_domain::{
-    ApiKey, Checker, JobFailure, JobFailureKind, ProfileId, ProjectId, Provider, SecretStore,
-    TextProvider,
+    ApiKey, Checker, ClaudeRoute, JobFailure, JobFailureKind, LimitReason, ProfileId, ProjectId,
+    Provider, SecretStore, TextProvider, VideoProjectId,
 };
 
-use crate::costs::{PlannedCall, Role};
+use crate::claude_route::{StopReason, StoppedBy, note_stopped_by};
+use crate::costs::{CostBook, PlannedCall, Role};
 use crate::text_choice::{AiChoiceHandle, Writing, checking_now, offered, writing_now};
 use crate::{Bardo, CheckerOption, KeyState, Text};
 
@@ -72,6 +73,54 @@ pub(crate) fn start_checking(
             )
         })?;
     Ok((checking, key))
+}
+
+/// Refuses, before anything is paid, a job with a call to Google that
+/// carries pictures while Google writes on the Google AI plan, which takes
+/// none, and that would not move to the Gemini key (#788): the rule such a
+/// request follows when it is sent (#578), applied before the job's first
+/// one. `carries` says which of its calls has pictures.
+pub(crate) fn plan_takes_pictures(
+    costs: &CostBook,
+    secrets: &dyn SecretStore,
+    owner: ProfileId,
+    calls: &[PlannedCall],
+    project: VideoProjectId,
+    carries: &str,
+) -> Result<(), JobFailure> {
+    if costs.route.google.now() != ClaudeRoute::Plan {
+        return Ok(());
+    }
+    for call in calls.iter().filter(|call| call.pictured) {
+        let sent = costs.routed(call);
+        let why = match sent.provider {
+            Provider::GooglePlan => None,
+            Provider::Gemini => {
+                let key = crate::text_choice::key_as_saved(secrets, owner, Provider::Gemini)
+                    .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?;
+                let may = match key {
+                    Some(_) => costs.may_pay(sent, Some(project)),
+                    None => Err("no gemini key is saved".to_owned()),
+                };
+                match may {
+                    Ok(()) => continue,
+                    Err(why) => Some(why),
+                }
+            }
+            _ => continue,
+        };
+        let mut detail =
+            format!("the Google AI plan takes text only, and {carries}; nothing was sent");
+        if let Some(why) = why {
+            detail.push_str(&format!(" (not moved to the Gemini key: {why})"));
+        }
+        note_stopped_by(Some(StoppedBy {
+            reason: StopReason::Google(LimitReason::PlanCannotTake),
+            detail: detail.clone(),
+        }));
+        return Err(JobFailure::new(JobFailureKind::LimitReached, detail));
+    }
+    Ok(())
 }
 
 impl Bardo {

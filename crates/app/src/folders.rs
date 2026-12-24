@@ -387,6 +387,12 @@ impl FolderWatch {
         reachable
     }
 
+    /// [`Self::reaches_now`] for the folder that holds `video`'s media.
+    pub(crate) fn reaches_video(&self, video: VideoProjectId) -> bool {
+        self.video_project(video)
+            .is_none_or(|project| self.reaches_now(project))
+    }
+
     /// The project whose folder holds `video`'s media, if any.
     pub(crate) fn video_project(&self, video: VideoProjectId) -> Option<ProjectId> {
         match self.folders.video_folder(video) {

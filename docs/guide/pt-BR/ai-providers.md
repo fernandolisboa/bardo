@@ -46,10 +46,11 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
 - a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas;
 - a [revisão do roteiro](ai-reviews.md), que lê como um roteiro se sustenta, quando você pede ou onde você liga;
+- a [revisão das imagens](ai-reviews.md#pictures), que olha as imagens desenhadas das cenas, quando você pede ou onde você liga;
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
-Imagens, clipes, planos de cenas e narração não são conferidos por IA.
+Clipes, planos de cenas e narração não são conferidos por IA.
 
 **O mesmo que escreve**, o padrão, faz o modelo de texto conferir o próprio trabalho. Qualquer outro modelo da lista pode conferir no lugar dele, e um modelo de outra empresa pode achar o que quem escreveu deixou passar; isso nunca é obrigatório. O menu mostra quanto custa conferir um roteiro com cada um. Um modelo cujo provedor está sem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar.
 
@@ -63,7 +64,7 @@ O que muda quando outro modelo confere:
 - **Um guia de movimento achado errado volta para quem o escreveu.** O modelo que confere diz o que está errado e não escreve guia nenhum; o que escreveu corrige uma vez. O preço ao lado do botão diz quanto um guia costuma custar e o máximo que pode custar. O [plano Google AI](google-plan.md) não recebe imagens, então um guia que precise dele para a conferência ou a correção passa para a chave do Gemini quando você permite, ou para antes de escrever qualquer coisa.
 - **Cada conferência diz quem a fez**, ao lado da data. Mudar esta escolha não deixa nenhuma desatualizada; conferir de novo usa o modelo novo.
 
-A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review).
+A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review); qual olha as imagens das cenas é **Quem revisa as imagens** ([mostrar](bardo:show/settings/keys#picture-check-model)), embaixo de **Revisão por IA**.
 
 <a id="research"></a>
 ## Pesquisa na web

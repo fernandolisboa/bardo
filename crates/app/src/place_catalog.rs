@@ -161,6 +161,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (GuidePlace::Settings(SettingsTab::Keys), Control::AiChecks),
     (
         GuidePlace::Settings(SettingsTab::Keys),
+        Control::PictureCheckModel,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
         Control::ResearchProvider,
     ),
     (
@@ -253,6 +257,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // Nor for Compose now, which shows only while a composed scene or
     // picture waits for its clip (#473).
     (GuidePlace::Stage(Stage::Scenes), Control::ComposeNow),
+    // Nor for the check of the pictures (#791): the step on the list, right
+    // under it, tells of it.
+    (GuidePlace::Stage(Stage::Scenes), Control::PictureCheck),
     // Nor has it a step for the switch between the table and the gallery,
     // which the Clips stage shows too (#395).
     (GuidePlace::Stage(Stage::Scenes), Control::ScenesViewSwitch),
@@ -498,7 +505,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 283] = [
+    pub const ALL: [Control; 285] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -584,6 +591,7 @@ impl Control {
         Control::SceneFound,
         Control::SceneComposed,
         Control::ComposeNow,
+        Control::PictureCheck,
         Control::SceneChat,
         Control::ShotLook,
         Control::EndCard,
@@ -742,6 +750,7 @@ impl Control {
         Control::OpenAiRoute,
         Control::TextProvider,
         Control::AiChecks,
+        Control::PictureCheckModel,
         Control::ResearchProvider,
         Control::PictureModel,
         Control::ModelsPerVideo,
@@ -874,6 +883,7 @@ impl Control {
             Control::SceneFound => "scene-found",
             Control::SceneComposed => "scene-composed",
             Control::ComposeNow => "compose-now",
+            Control::PictureCheck => "picture-check",
             Control::SceneChat => "scene-chat",
             Control::ShotLook => "shot-look",
             Control::EndCard => "end-card",
@@ -1032,6 +1042,7 @@ impl Control {
             Control::OpenAiRoute => "openai-route",
             Control::TextProvider => "text-provider",
             Control::AiChecks => "ai-checks",
+            Control::PictureCheckModel => "picture-check-model",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
             Control::ModelsPerVideo => "models-per-video",

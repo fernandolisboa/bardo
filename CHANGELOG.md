@@ -447,6 +447,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or the budget does not start, and says why.
 - The privacy policy says what the script check sends, so Bardo asks you
   to accept it again before using YouTube (#790).
+- **The drawn pictures can be looked over by AI** (#791): **Picture
+  check**, over the scenes, has the model of your AI checks look at each
+  picture beside what its scene says, its prompt and the portraits it was
+  drawn with, for the wrong scene, extra fingers, deformed faces, broken
+  text, watermarks, a character unlike the portrait and things out of
+  their time. A scene with a note reads **To look at**, and the notes
+  stand under its picture. **Change this picture** opens the scene's chat
+  with the note written in it; nothing is sent until you send it.
+- **Each picture is paid for once** (#791): a check that stopped goes on
+  with the pictures left, and one drawn again is the only one read again.
+  **Check each new picture** runs it by itself after each drawing, with
+  the price in the same estimate. Off until you turn it on.
+- **Before animating, serious notes are named** (#791) beside the price of
+  the clips. You can animate anyway.
+- **Who checks the pictures** (#791), under **AI checks** in Settings › API
+  keys, picks the main or the quick model of the provider that checks.
+- The privacy policy says what the picture check sends, so Bardo asks you
+  to accept it again before using YouTube (#791).
 
 - **The entries a research wrote can be checked against its notes**
   (#794): in a dossier's Entries tab, **Check the entries** has the model

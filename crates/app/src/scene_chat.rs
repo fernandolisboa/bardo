@@ -1086,13 +1086,16 @@ impl Bardo {
         project: &VideoProject,
         plan: &ScenePlan,
         index: usize,
-    ) -> Result<PlannedCall, SceneChatError> {
+    ) -> Result<Vec<PlannedCall>, SceneChatError> {
         let style = &self.video_look(project)?;
         let look = self.world_book.look_of(project, style);
         let first = plan.missing_portraits(&[index], style).len()
             + self.world_book.missing_pictures(plan, &[index], &look);
         let picture = self.estimate_picture_model(Some(project.id));
-        Ok(images_call(&picture, 1 + first))
+        let mut calls = vec![images_call(&picture, 1 + first)];
+        // And the check that follows it by itself (#791).
+        calls.extend(self.picture_review_ahead(project, 1)?);
+        Ok(calls)
     }
 
     /// The prices of scene `index`'s options: *Edit this image*, *New
@@ -1107,13 +1110,16 @@ impl Bardo {
         let edit = self.edit_calls(project, plan, index)?;
         let clip = self.scene_clip_call(project, plan, index)?;
         Ok((
-            self.estimate(std::slice::from_ref(&edit))?,
+            self.estimate(&edit)?,
             match &clip {
                 Some(clip) => Some(self.estimate(std::slice::from_ref(clip))?),
                 None => None,
             },
             match clip {
-                Some(clip) => Some(self.estimate(&[edit, clip])?),
+                Some(clip) => {
+                    let both: Vec<PlannedCall> = edit.into_iter().chain([clip]).collect();
+                    Some(self.estimate(&both)?)
+                }
                 None => None,
             },
         ))
@@ -1608,7 +1614,8 @@ impl Bardo {
                 }
                 let clip_price = self.estimate(std::slice::from_ref(&clip_call))?;
                 agreed = Some((!clip_price.is_partial()).then_some(clip_price.total()));
-                let calls = [self.edit_calls(&video, &plan, index)?, clip_call];
+                let mut calls = self.edit_calls(&video, &plan, index)?;
+                calls.push(clip_call);
                 if let Err(estimate) = self.check_video_budget(project, &calls, consent)? {
                     return Err(SceneChatError::OverBudget(estimate));
                 }

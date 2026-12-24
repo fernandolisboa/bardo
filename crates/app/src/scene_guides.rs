@@ -22,21 +22,19 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ClaudeRoute, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS,
-    GUIDE_CHECK_SCHEMA, GUIDE_FINDINGS_MAX, GUIDE_REVIEW_INSTRUCTIONS, GUIDE_REVIEW_SCHEMA,
-    GeneratedText, GuideCheck, GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, LimitReason, MOTION_GUIDE_PROMPT, Money,
-    MotionGuide, ProfileId, ProjectFiles, Provider, RepositoryError, SceneGuide, ScenePlan,
-    ScenePlanId, ScenePlanRepository, SecretStore, ShapeNotDrawn, ShotFix, ShotModel, TextEffort,
-    TextFormat, TextGenerator, TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task,
-    guide_correction_task, guide_retry_task, guide_review_task, guide_shape, json_object,
-    renderer_draws,
+    ApiKey, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA,
+    GUIDE_FINDINGS_MAX, GUIDE_REVIEW_INSTRUCTIONS, GUIDE_REVIEW_SCHEMA, GeneratedText, GuideCheck,
+    GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job, JobFailure, JobFailureKind,
+    JobId, JobKind, MOTION_GUIDE_PROMPT, Money, MotionGuide, ProfileId, ProjectFiles, Provider,
+    RepositoryError, SceneGuide, ScenePlan, ScenePlanId, ScenePlanRepository, SecretStore,
+    ShapeNotDrawn, ShotFix, ShotModel, TextEffort, TextFormat, TextGenerator, TextImage, TextModel,
+    TextRequest, VideoProjectId, guide_check_task, guide_correction_task, guide_retry_task,
+    guide_review_task, guide_shape, json_object, renderer_draws,
 };
 use bardo_media::motion_guide::{GuideDevice, sheet_size};
 use serde::{Deserialize, Serialize};
 
 use crate::checker::{CheckHeld, CheckerError, start_checking};
-use crate::claude_route::{StopReason, StoppedBy, note_stopped_by};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::motion_guides::{Drawn, GuidePayload, MotionGuideHandler};
@@ -399,53 +397,6 @@ impl SceneGuideHandler {
             })
     }
 
-    /// Refuses, before anything is paid, a job with a call to Google that
-    /// carries the contact sheet while Google writes on the Google AI
-    /// plan, which takes no pictures, and that would not move to the
-    /// Gemini key (#788): the rule such a request follows when it is sent
-    /// (#578), applied before the guide is written.
-    fn plan_takes(&self, calls: &[PlannedCall], project: VideoProjectId) -> Result<(), JobFailure> {
-        let route = &self.costs.route.google;
-        if route.now() != ClaudeRoute::Plan {
-            return Ok(());
-        }
-        for call in calls.iter().filter(|call| call.pictured) {
-            let sent = self.costs.routed(call);
-            let why = match sent.provider {
-                Provider::GooglePlan => None,
-                Provider::Gemini => {
-                    let key = crate::text_choice::key_as_saved(
-                        &*self.secrets,
-                        self.owner,
-                        Provider::Gemini,
-                    )
-                    .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?;
-                    let may = match key {
-                        Some(_) => self.costs.may_pay(sent, Some(project)),
-                        None => Err("no gemini key is saved".to_owned()),
-                    };
-                    match may {
-                        Ok(()) => continue,
-                        Err(why) => Some(why),
-                    }
-                }
-                _ => continue,
-            };
-            let mut detail = "the Google AI plan takes text only, and the check of a motion guide \
-                              carries its contact sheet; nothing was sent"
-                .to_owned();
-            if let Some(why) = why {
-                detail.push_str(&format!(" (not moved to the Gemini key: {why})"));
-            }
-            note_stopped_by(Some(StoppedBy {
-                reason: StopReason::Google(LimitReason::PlanCannotTake),
-                detail: detail.clone(),
-            }));
-            return Err(JobFailure::new(JobFailureKind::LimitReached, detail));
-        }
-        Ok(())
-    }
-
     /// Sends the writer `request`.
     fn ask(
         &self,
@@ -758,7 +709,14 @@ impl SceneGuideHandler {
         let mut steps = GuideSteps::of(cx);
         let apart = self.costs.route.choice.checks_apart();
         if apart {
-            self.plan_takes(&steps.calls_left(apart), project)?;
+            crate::checker::plan_takes_pictures(
+                &self.costs,
+                &*self.secrets,
+                self.owner,
+                &steps.calls_left(apart),
+                project,
+                "the check of a motion guide carries its contact sheet",
+            )?;
         }
         if steps.written.is_none() {
             let Some(written) = self.write(payload, &mut steps, project, cx)? else {
