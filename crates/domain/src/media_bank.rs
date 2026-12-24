@@ -1450,8 +1450,19 @@ pub trait MediaPoolRepository: Send + Sync {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// A NASA picture waiting in the pool, not reviewed.
+    pub(crate) fn waiting() -> MediaCandidate {
+        let sifted = sift(vec![result(BankCode::Nasa, 1)], true, &[], None);
+        candidate_of(
+            VideoProjectId::new(),
+            "t",
+            &sifted.kept[0],
+            SystemTime::UNIX_EPOCH,
+        )
+    }
 
     #[test]
     fn a_line_of_data_holds_no_tag_and_nothing_hidden() {
@@ -1787,7 +1798,7 @@ mod tests {
         assert!(!candidate.cleaned().title.contains(['<', '@', '#']));
     }
 
-    fn reviewed(warnings: &[Warning], fit: u8) -> CandidateReview {
+    pub(crate) fn reviewed(warnings: &[Warning], fit: u8) -> CandidateReview {
         CandidateReview {
             summary: "A rocket".into(),
             look: "1960s colour photo".into(),

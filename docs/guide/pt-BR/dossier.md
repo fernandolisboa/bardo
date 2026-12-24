@@ -123,7 +123,7 @@ Acima da lista, **Revisão das entradas** faz o modelo da sua [revisão por IA](
 <a id="run-ahead"></a>
 ## Deixar com o Bardo
 
-**Adiantar…**, no cabeçalho, pode pesquisar o assunto, escrever a bíblia da história, confirmar o que encontrar e seguir para o roteiro sozinho ([Adiantar](run-ahead.md)). Ele confirma só as entradas dele, inclusive as que têm números, e cada uma fica marcada como **Não visto** até você editar ou [marcar como vista](run-ahead.md#unseen).
+**Adiantar…**, no cabeçalho, pode pesquisar o assunto, escrever a bíblia da história, confirmar o que encontrar e seguir para o roteiro sozinho ([Adiantar](run-ahead.md)). Ele confirma só as entradas dele, inclusive as que têm números, e cada uma fica marcada como **Não visto** até você editar ou [marcar como vista](run-ahead.md#unseen). Com [**Usar mídias encontradas**](run-ahead.md#found), ele também busca nos acervos de mídia e aprova, por uma regra rígida, candidatos que a revisão de mídia leu.
 
 <a id="media"></a>
 ## Mídia
@@ -147,7 +147,7 @@ Cada candidato é um cartão com uma miniatura, o título e o autor, uma linha c
 <a id="media-review"></a>
 ## Revisar os candidatos
 
-**Revisar os candidatos** faz um modelo com visão olhar as miniaturas dos candidatos que aguardam e ainda não foram revisados, e escrever o que é bom saber antes de escolher. É um conselho: você ainda aprova cada candidato. O botão diz quantos ele lê e, ao lado, quanto a revisão custa no máximo (com cada miniatura no maior tamanho e todo o espaço para responder), antes de começar; acima de um orçamento, o Bardo pergunta antes. Roda em [Tarefas](jobs.md) como *Revisão de mídia*, doze miniaturas por chamada e no máximo 120 candidatos por revisão (uma próxima lê o resto), e uma revisão parada e retomada nunca paga de novo um lote que já guardou. Vai para o provedor da sua [revisão por IA](ai-providers.md#checks), precisa da chave dele e usa o modelo rápido dele, a menos que [Configurações › Dossiê](dossier-settings.md#media-review) escolha o principal.
+**Revisar os candidatos** faz um modelo com visão olhar as miniaturas dos candidatos que aguardam e ainda não foram revisados, e escrever o que é bom saber antes de escolher. É um conselho: você ainda aprova cada candidato, a não ser quando [adianta um vídeo](run-ahead.md#found) com mídias encontradas. O botão diz quantos ele lê e, ao lado, quanto a revisão custa no máximo (com cada miniatura no maior tamanho e todo o espaço para responder), antes de começar; acima de um orçamento, o Bardo pergunta antes. Roda em [Tarefas](jobs.md) como *Revisão de mídia*, doze miniaturas por chamada e no máximo 120 candidatos por revisão (uma próxima lê o resto), e uma revisão parada e retomada nunca paga de novo um lote que já guardou. Vai para o provedor da sua [revisão por IA](ai-providers.md#checks), precisa da chave dele e usa o modelo rápido dele, a menos que [Configurações › Dossiê](dossier-settings.md#media-review) escolha o principal.
 
 Cada candidato revisado passa a mostrar:
 
@@ -167,6 +167,8 @@ Os candidatos revisados aparecem pela adequação, do melhor para o pior, depois
 - **Abrir a página** abre o resultado no site do acervo.
 - **Aprovar** baixa o arquivo para a pasta do vídeo em segundo plano (*Download de mídia encontrada* em [Tarefas](jobs.md)), lê o arquivo e o guarda como mídia encontrada, com o registro de licença e a linha de crédito. Uma imagem é um JPEG, PNG ou WebP de no máximo 12.000 pixels por lado; uma filmagem é um arquivo que o Bardo consiga reproduzir. Um arquivo que não é o que o acervo disse é removido e o candidato volta a aguardar: **Aprovar** baixa de novo. Um download que falha por outro motivo mostra **O download falhou**, e **Baixar de novo** tenta outra vez. Um arquivo que o projeto já tem é guardado uma vez só.
 - **Rejeitar** deixa o candidato de lado: uma próxima busca não o traz de volta, e **Mostrar _n_ rejeitados** o lista de novo. Rejeitar um candidato durante o download interrompe o download. Um candidato cujo arquivo está no projeto não é rejeitado.
+
+Um cartão marcado **Não visto** foi aprovado pelo Bardo ao [adiantar o vídeo](run-ahead.md#unseen) e você ainda não olhou; **Marcar como visto** fica no menu **⋯** dele e na lista do que não foi visto.
 
 Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças CompartilhaIgual** esteja ligado em [Configurações › Dossiê](dossier-settings.md#share-alike). Uma imagem do Pixabay só pode ser aprovada depois que a [revisão de mídia](#media-review) a leu e não viu logotipo nem marca: até lá ela mostra **Aguarda a revisão de mídia** e, depois de uma revisão que viu um, **Mostra um logotipo: não pode ser aprovado**.
 

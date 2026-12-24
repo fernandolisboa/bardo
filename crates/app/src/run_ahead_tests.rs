@@ -1154,13 +1154,16 @@ fn a_version_starts_with_what_is_unseen_in_its_source() {
 #[test]
 fn the_risks_are_stated_by_the_last_stage() {
     let (_h, app, _) = ready();
-    let dossier = app.risk_statement(Stage::Dossier, None);
-    let script = app.risk_statement(Stage::Script, None);
+    let dossier = app.risk_statement(Stage::Dossier, false, None);
+    let script = app.risk_statement(Stage::Script, false, None);
     assert!(!dossier.is_empty());
     assert!(script.len() >= dossier.len());
+    // What nobody picked is said when it is asked for.
+    let found = app.risk_statement(Stage::Script, true, None);
+    assert_eq!(found.len(), script.len() + 1);
     assert_ne!(
         script,
-        app.risk_statement(Stage::Script, Some(Money::parse("5").unwrap()))
+        app.risk_statement(Stage::Script, false, Some(Money::parse("5").unwrap()))
     );
 }
 

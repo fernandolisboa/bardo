@@ -327,6 +327,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   beside **Approve** on Themes, starts the idea's video and opens it with
   the run ahead form. Nothing runs until you press **Start**; closing
   the form keeps the video.
+- **Run ahead can use found media** (#512): **Use found media**, under the
+  research on the form, searches the media banks after the research, has
+  the AI media review read what it found, and approves up to 30 pictures
+  and clips for the scene plan. Only those the review warned of nothing,
+  with a fit of 70 or more and a license Bardo offers. Each one is
+  **Unseen** in the list until you look, and the credits go with every
+  post as always. It is off until you tick it.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or

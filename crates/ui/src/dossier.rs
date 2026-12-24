@@ -44,6 +44,7 @@ use crate::findings::{Note, fold, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::media_pool::UnseenDecided;
 use crate::shell::tr;
 use crate::spend::{budget_question, ceiling_note, ceiling_note_with, check_note, check_refusal};
 
@@ -228,6 +229,9 @@ impl DossierPanel {
             }
         });
         let mut subscriptions = Vec::new();
+        let pool = media.read(cx).pool().clone();
+        subscriptions
+            .push(cx.subscribe(&pool, |_, _, _: &UnseenDecided, cx| cx.emit(DossierChanged)));
         // Typing clears what the last save was refused with.
         for input in [&name, &when, &address] {
             subscriptions.push(cx.subscribe(input, |this, _, event: &InputEvent, cx| {
@@ -716,6 +720,12 @@ impl DossierPanel {
         self.show(self.video, window, cx);
         cx.emit(DossierChanged);
         out
+    }
+
+    /// *Open*, on found media nobody looked at: the tab it is in.
+    pub fn show_found(&mut self, cx: &mut Context<Self>) {
+        self.tab = DossierTab::Media;
+        cx.notify();
     }
 
     /// A tour step or a pointer that lights a control of the Media tab

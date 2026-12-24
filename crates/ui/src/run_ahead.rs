@@ -27,6 +27,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
+use crate::projects::found_scenes::reuse_notice;
 use crate::shell::tr;
 use posting::PostFields;
 
@@ -48,6 +49,8 @@ pub enum UnseenPick {
     File(RenderId),
     /// The network this post is for.
     Post(Network),
+    /// The Media tab of the dossier.
+    Found,
 }
 
 impl UnseenPick {
@@ -56,6 +59,7 @@ impl UnseenPick {
             UnseenKind::Render => Some(Self::File(item.thing.id.into())),
             UnseenKind::PostText(network) => Some(Self::Post(network)),
             UnseenKind::Post => item.network.map(Self::Post),
+            UnseenKind::FoundMedia => Some(Self::Found),
             _ => item.scene.map(Self::Scene),
         }
     }
@@ -348,6 +352,21 @@ impl RunAheadPanel {
             open.error = None;
             self.estimate_again(cx);
             cx.notify();
+        }
+    }
+
+    /// The same for one the risk statement speaks of: when it comes to say
+    /// more, the tick under it goes, and is asked for again.
+    fn choose_risk(&mut self, change: impl FnOnce(&mut RunAheadChoices), cx: &mut Context<Self>) {
+        let used = |this: &Self| match &this.dialog {
+            Some(Dialog::Form(open)) => open.choices.found_media,
+            _ => false,
+        };
+        let before = used(self);
+        self.choose(change, cx);
+        let more = used(self) && !before;
+        if let Some(Dialog::Form(open)) = self.dialog.as_mut() {
+            open.accepted &= !more;
         }
     }
 
@@ -897,6 +916,7 @@ impl RunAheadPanel {
                             // What the marks leave no place for is unticked
                             // where the user sees it.
                             choices.research &= choices.can_research();
+                            choices.found_media &= choices.research;
                             choices.bible &= choices.can_write_bible();
                         },
                         cx,
@@ -919,7 +939,17 @@ impl RunAheadPanel {
         });
         let research = cx.listener(|this, on: &bool, _, cx| {
             let on = *on;
-            this.choose(|choices| choices.research = on, cx)
+            this.choose_risk(
+                |choices| {
+                    choices.research = on;
+                    choices.found_media &= on;
+                },
+                cx,
+            )
+        });
+        let found = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose_risk(|choices| choices.found_media = on, cx)
         });
         let bible = cx.listener(|this, on: &bool, _, cx| {
             let on = *on;
@@ -935,6 +965,11 @@ impl RunAheadPanel {
             Text::RunAheadResearchNone
         } else {
             Text::RunAheadResearchHint
+        };
+        let found_hint = if open.form.banks_on {
+            Text::RunAheadFoundHint
+        } else {
+            Text::RunAheadFoundNoBank
         };
         v_flex()
             .gap_2()
@@ -966,7 +1001,21 @@ impl RunAheadPanel {
                                 .position(|depth| *depth == choices.depth),
                             depth,
                             cx,
-                        )),
+                        ))
+                        .child(
+                            ticked(
+                                kit::checkbox(
+                                    "run-ahead-found",
+                                    tr(bardo, Text::RunAheadFound),
+                                    choices.found_media,
+                                )
+                                .disabled(!open.form.banks_on && !choices.found_media)
+                                .on_click(found),
+                                Some(tr(bardo, found_hint)),
+                                cx,
+                            )
+                            .pt_1(),
+                        ),
                 )
             })
             .child(ticked(
@@ -1127,7 +1176,7 @@ impl RunAheadPanel {
             Ok(run) => run.cap,
             Err(_) => open.form.cap,
         };
-        let lines = bardo.risk_statement(open.choices.last, cap);
+        let lines = bardo.risk_statement(open.choices.last, open.choices.found_media, cap);
         v_flex()
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadRisks), cx))
@@ -1309,7 +1358,8 @@ impl RunAheadPanel {
     }
 
     /// Over the rendered files: what goes for the cut they all show, and
-    /// each network left without one.
+    /// each network left without one, how much of it others made, and what
+    /// its licences ask for.
     fn render_notices(&self, cx: &App) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         let unopened = self
@@ -1330,6 +1380,13 @@ impl RunAheadPanel {
                     .text_caption()
                     .into_any_element()
             })
+            .chain(reuse_notice(bardo, self.unseen.reuse.as_ref(), cx))
+            // What the licences ask for is no warning: it is there to read.
+            .chain(self.unseen.licences.iter().map(|line| {
+                kit::notice(Tone::Info, SharedString::from(line.clone()), cx)
+                    .text_caption()
+                    .into_any_element()
+            }))
             .collect()
     }
 

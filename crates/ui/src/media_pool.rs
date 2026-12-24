@@ -15,11 +15,12 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LookProblem, MAX_MEDIA_TERMS,
-    MediaTerm, VideoProjectId, Warning, is_https, on_a_network,
+    MediaTerm, UnseenThing, VideoProjectId, Warning, is_https, on_a_network,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaReviewError,
-    MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text, TourAnchor,
+    Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaPoolError,
+    MediaReviewError, MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text,
+    TourAnchor, UnseenList,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::InputState;
@@ -29,8 +30,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, Image, ImageFormat, ObjectFit, SharedString, Task,
-    Window, div, img,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, Image, ImageFormat, ObjectFit,
+    SharedString, Task, Window, div, img,
 };
 
 use crate::guide;
@@ -104,6 +105,8 @@ pub struct MediaPoolPanel {
     look_input: Entity<InputState>,
     preview: Option<(CandidateId, Preview)>,
     _preview_task: Option<Task<()>>,
+    /// What a run ahead approved and nobody looked at.
+    unseen: UnseenList,
     /// Missing thumbnails being fetched, and what stops it.
     fetching: Option<(Task<()>, Arc<AtomicBool>)>,
     /// Thumbnails were fetched again since the pool last changed.
@@ -111,6 +114,12 @@ pub struct MediaPoolPanel {
     revision: u64,
     _poll: Task<()>,
 }
+
+/// The user decided on a candidate a run ahead had approved: it is no
+/// longer unseen (#512).
+pub struct UnseenDecided;
+
+impl EventEmitter<UnseenDecided> for MediaPoolPanel {}
 
 impl MediaPoolPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -153,6 +162,7 @@ impl MediaPoolPanel {
             look_input: cx.new(|cx| InputState::new(window, cx).placeholder(look_hint)),
             preview: None,
             _preview_task: None,
+            unseen: UnseenList::default(),
             fetching: None,
             fetched: false,
             revision: 0,
@@ -223,6 +233,7 @@ impl MediaPoolPanel {
                 self.editing = None;
             }
         }
+        self.unseen = bardo.unseen_list(video).unwrap_or_default();
         match bardo.media_pool(video) {
             Ok(pool) => self.pool = Some(pool),
             Err(error) => {
@@ -398,13 +409,32 @@ impl MediaPoolPanel {
         self.reload(cx);
     }
 
+    /// Reads the pool again after the user decided on `candidate`.
+    fn decided(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
+        let was_unseen = self.unseen.is_unseen(UnseenThing::found(candidate));
+        self.reload(cx);
+        if was_unseen && !self.unseen.is_unseen(UnseenThing::found(candidate)) {
+            cx.emit(UnseenDecided);
+        }
+    }
+
     fn approve(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
         let Some(video) = self.video else { return };
         self.said = match self.bardo.read(cx).approve_candidate(video, candidate) {
             Ok(_) => Some(Said::Done(Text::PoolApproved)),
             Err(error) => Some(Said::Error(error.message())),
         };
-        self.reload(cx);
+        self.decided(candidate, cx);
+    }
+
+    /// *Mark seen*, on one a run ahead approved.
+    fn mark_seen(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
+        let Some(video) = self.video else { return };
+        let seen = [UnseenThing::found(candidate)];
+        if let Err(error) = self.bardo.read(cx).mark_seen(video, &seen) {
+            self.said = Some(Said::Error(MediaPoolError::from(error).message()));
+        }
+        self.decided(candidate, cx);
     }
 
     fn download(&mut self, candidate: CandidateId, cx: &mut Context<Self>) {
@@ -429,7 +459,7 @@ impl MediaPoolPanel {
         {
             self.preview = None;
         }
-        self.reload(cx);
+        self.decided(candidate, cx);
     }
 
     /// Starts *Review the candidates*; past a budget it asks first.
@@ -473,7 +503,7 @@ impl MediaPoolPanel {
             }
             Err(error) => Some(Said::Error(error.message())),
         };
-        self.reload(cx);
+        self.decided(candidate, cx);
     }
 
     /// Fetches `candidate`'s preview off the UI thread; nothing is kept.
@@ -1087,11 +1117,13 @@ impl MediaPoolPanel {
         let reviewed = candidate.review.is_some();
         // One look line is edited at a time.
         let look_busy = self.editing_look.is_some();
-        let (preview, open_page, edit_look) = (
+        let (preview, open_page, edit_look, mark_seen) = (
             tr(bardo, Text::PoolPreview),
             tr(bardo, Text::PoolOpenPage),
             tr(bardo, Text::ReviewLookEdit),
+            tr(bardo, Text::UnseenMark),
         );
+        let unseen = self.unseen.is_unseen(UnseenThing::found(id));
         let more = kit::icon_button(
             ("pool-more", ix),
             IconName::Ellipsis,
@@ -1099,7 +1131,7 @@ impl MediaPoolPanel {
             kit::Rank::Quiet,
         )
         .opening(move |menu, _, _| {
-            let (previewing, editing) = (panel.clone(), panel.clone());
+            let (previewing, editing, seeing) = (panel.clone(), panel.clone(), panel.clone());
             let mut menu = menu.item(kit::menu_item(preview.clone()).on_click(move |_, _, cx| {
                 previewing.update(cx, |this, cx| this.open_preview(id, cx));
             }));
@@ -1117,6 +1149,11 @@ impl MediaPoolPanel {
                             editing.update(cx, |this, cx| this.edit_look(id, window, cx));
                         }),
                 );
+            }
+            if unseen {
+                menu = menu.item(kit::menu_item(mark_seen.clone()).on_click(move |_, _, cx| {
+                    seeing.update(cx, |this, cx| this.mark_seen(id, cx));
+                }));
             }
             menu
         });
@@ -1194,6 +1231,7 @@ impl MediaPoolPanel {
             bardo.bank_name(candidate.bank),
             bardo.text(Text::LicenceName(candidate.licence)),
         );
+        let unseen = self.unseen.is_unseen(UnseenThing::found(candidate.id));
         // The bank's restrictions have a line of their own.
         let warnings: Vec<AnyElement> = candidate
             .warnings()
@@ -1231,8 +1269,16 @@ impl MediaPoolPanel {
                     })
                     .child(Self::small(source, cx)),
             )
-            .when(!warnings.is_empty(), |card| {
-                card.child(h_flex().flex_wrap().gap_1().children(warnings))
+            .when(unseen || !warnings.is_empty(), |card| {
+                card.child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .when(unseen, |row| {
+                            row.child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
+                        })
+                        .children(warnings),
+                )
             })
             .when(!candidate.restrictions.is_empty(), |card| {
                 card.child(Self::small(

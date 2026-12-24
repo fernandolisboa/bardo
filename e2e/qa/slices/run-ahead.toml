@@ -385,3 +385,50 @@ place = "Themes, Videos, Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q512"
+title = "Found media in a run ahead"
+built = true
+issues = [512]
+why = "The approval rule and the steps are covered by the domain and app tests; what is left is the form, the banks answering for real, the cards and the list on screen."
+
+[[check]]
+id = "Q512.01"
+text = "On the run ahead form of a new video, **Use found media** shows only while **Research the topic first** is ticked, cannot be ticked with no media bank on and says where to switch one on, and ticking it takes off **I accept these risks**, adds its own line to the risks and raises the estimate by the media review's ceiling. After a **Start** the next video of the channel opens the form with it ticked."
+place = "Videos, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q512.02"
+text = "With the stand-in banks and review, a run ahead through Script with **Use found media**: Jobs shows, marked **Run ahead**, one media search, one media review and one download for each approved candidate, all before the script. Among candidates with a warning, a bank's restriction, a ShareAlike license while those are off, a fit of 69 and a fit of 70, only the last is approved; a candidate that was waiting before the run is neither read nor approved."
+place = "Videos, Jobs, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q512.03"
+text = "After Q512.02 the unseen list shows each approved candidate under Dossier with its picture, title, author and license; a click opens the Media tab, where its card says **Unseen**, and **Mark seen**, or editing its look, takes it off. A download made to fail halts the run with what to do, and **Continue** goes on to the script without that file."
+place = "Videos, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q512.04"
+text = "The form with **Use found media** ticked, and with no bank on; the list with approved media and with the reuse notice and license conditions over the rendered files; and the cards of the Media tab, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+place = "Videos, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q512.05"
+text = "Off unless approved by name (under US$ 3 in all). With a real key and Wikimedia Commons and NASA on: a Short on a historical topic run ahead through Scenes with the quick research and **Use found media**. What it approved suits the topic, shows no logo, watermark or identifiable person, and its page states the license on its card; a scene of the plan can show it, with its credit; and what it spent is under the form's estimate."
+place = "Videos, Dossier, Scenes, Costs"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen"]

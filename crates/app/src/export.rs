@@ -26,12 +26,12 @@ use bardo_domain::{
     ContentLanguage, Cost, CostPurpose, Credit, Export, ExportFiles, ExportRepository, Generation,
     GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
     MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
-    PostCredits, ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
-    RenderedPrompt, RepositoryError, SecretStore, SeenHow, Stop, TagPlacement, TemplateKind,
-    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
-    TextFormat, TextGenerator, TextRequest, UiLanguage, UnseenKind, VideoMetadata,
-    VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, footer_for, package_folder,
-    placement, problems_with, unacknowledged, video_file_name,
+    PostCredits, ProfileId, Progress, ProjectFiles, Provider, Render, RenderAttribution, RenderId,
+    RenderRepository, RenderedPrompt, RepositoryError, SecretStore, SeenHow, Stop, TagPlacement,
+    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
+    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage, UnseenKind,
+    VideoMetadata, VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, footer_for,
+    package_folder, placement, problems_with, unacknowledged, video_file_name,
 };
 use serde::{Deserialize, Serialize};
 
@@ -274,6 +274,35 @@ pub struct LicenceClaim {
     pub version: String,
     pub value: String,
     pub licence: bardo_domain::LicenceCode,
+}
+
+/// The conditions of the licences of what `attribution` credits, and the
+/// licences a custom bank's description read, each once.
+pub(crate) fn licences_shown(
+    attribution: &RenderAttribution,
+) -> (Vec<LicenceCondition>, Vec<LicenceClaim>) {
+    let mut conditions: Vec<LicenceCondition> = Vec::new();
+    let mut claims: Vec<LicenceClaim> = Vec::new();
+    for record in attribution.credits.iter().filter_map(Credit::record) {
+        for condition in &record.conditions {
+            if !conditions.contains(condition) {
+                conditions.push(*condition);
+            }
+        }
+        if let Some(mapping) = &record.mapping {
+            let claim = LicenceClaim {
+                title: record.title.clone(),
+                description: mapping.description.clone(),
+                version: mapping.version.clone(),
+                value: mapping.raw_value.clone(),
+                licence: record.licence,
+            };
+            if !claims.contains(&claim) {
+                claims.push(claim);
+            }
+        }
+    }
+    (conditions, claims)
 }
 
 impl ExportTarget {
@@ -1388,27 +1417,7 @@ impl Bardo {
                 let card = render
                     .as_ref()
                     .and_then(|render| render.credits.card.clone());
-                let mut conditions: Vec<LicenceCondition> = Vec::new();
-                let mut claims: Vec<LicenceClaim> = Vec::new();
-                for record in attribution.credits.iter().filter_map(Credit::record) {
-                    for condition in &record.conditions {
-                        if !conditions.contains(condition) {
-                            conditions.push(*condition);
-                        }
-                    }
-                    if let Some(mapping) = &record.mapping {
-                        let claim = LicenceClaim {
-                            title: record.title.clone(),
-                            description: mapping.description.clone(),
-                            version: mapping.version.clone(),
-                            value: mapping.raw_value.clone(),
-                            licence: record.licence,
-                        };
-                        if !claims.contains(&claim) {
-                            claims.push(claim);
-                        }
-                    }
-                }
+                let (conditions, claims) = licences_shown(&attribution);
                 let post_footer = |draft: &VideoMetadataDraft| {
                     let placement = if lost_credit {
                         Placement::Missing

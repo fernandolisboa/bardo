@@ -4,12 +4,16 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use bardo_domain::{
     BankCode, BankError, BankKey, BankResult, CandidateFiles, Downloaded, FileFormat, FoundKind,
     LicenceReading, MediaBank, SearchQuery, Stop, read_licence,
 };
+use bardo_media::ffmpeg::{MediaInfo, VideoStream};
 use sha2::{Digest, Sha256};
+
+use crate::scenes::tests::Harness;
 
 /// A bank whose answers the test sets.
 pub(crate) struct FakeBank {
@@ -200,4 +204,36 @@ fn hex(bytes: &[u8]) -> String {
 /// A reading Bardo refuses, for results that are left out.
 pub(crate) fn refused() -> LicenceReading {
     read_licence("cc-by-nc-4.0")
+}
+
+/// What a picture of this size probes as.
+pub(crate) fn picture(width: u32, height: u32) -> MediaInfo {
+    MediaInfo {
+        duration: Duration::ZERO,
+        video: Some(VideoStream {
+            codec: "mjpeg".into(),
+            width,
+            height,
+            frame_rate: (25, 1),
+        }),
+        audio: None,
+    }
+}
+
+/// The bytes a download of result `n` writes, probed as `info`.
+pub(crate) fn file_of(
+    h: &Harness,
+    bank: &FakeBank,
+    result: &BankResult,
+    info: MediaInfo,
+) -> Vec<u8> {
+    let mut bytes = JPEG.to_vec();
+    bytes.extend_from_slice(result.file.as_bytes());
+    h.media
+        .probes
+        .lock()
+        .unwrap()
+        .insert(String::from_utf8_lossy(&bytes).into_owned(), info);
+    bank.give(result, &bytes);
+    bytes
 }
