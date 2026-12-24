@@ -114,6 +114,10 @@ The words Bardo uses, in plain terms.
 
 **Scene**: a stretch of the narration with one image, and optionally a clip.
 
+**Custom scene**: a scene drawn by a moving page a text model writes for it
+alone, filmed by a browser on your computer and checked on its frames
+([Custom scenes](scenes.md#custom)).
+
 **Clip**: a short video a video model makes from a scene's image. Optional.
 
 **Slowed clip**: a clip made a little shorter than its scene and played slower to end with it, so fewer seconds are paid for. Only with video models of fixed lengths; the channel sets how far a clip may stretch, or turns it off ([Slowed clips](clips.md#stretch)).

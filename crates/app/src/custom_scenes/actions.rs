@@ -6,8 +6,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ChangeNote, ChangeOf, CustomError, CustomScene, CustomState, Job, JobId, JobKind, NoSuchScene,
-    Provider, RepositoryError, Scene, ScenePlan, SceneSubject, SeenHow, SubjectError, TextProvider,
-    ValueFlag, VideoProject, VideoProjectId, WritingMade, check_page_numbers,
+    Provider, RepositoryError, Scene, ScenePlan, SceneSubject, SeenHow, SubjectError, TextModelRef,
+    TextProvider, ValueFlag, VideoProject, VideoProjectId, WritingMade, check_page_numbers,
 };
 
 use super::cost::{WritingCalls, writing_calls};
@@ -110,6 +110,12 @@ pub struct CustomSceneView {
 /// What the Scenes stage knows of its custom scenes.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CustomScenesView {
+    /// What writing one scene from its subject costs, and changing one:
+    /// `None` in an ad, which has none, and with no plan.
+    pub whole: Option<WritingEstimate>,
+    pub change: Option<WritingEstimate>,
+    /// Who checks the frames, when it is another model than the writer.
+    pub checker: Option<TextModelRef>,
     /// Each scene's, by its place in the plan; `None` for another kind,
     /// unless a change of its page stopped or waits for review there.
     pub scenes: Vec<Option<CustomSceneView>>,
@@ -211,12 +217,24 @@ impl Bardo {
         video: &VideoProject,
         plan: Option<&ScenePlan>,
     ) -> Result<CustomScenesView, RepositoryError> {
-        let Some(plan) = plan.filter(|plan| plan.scenes().iter().any(|s| s.custom().is_some()))
-        else {
+        let Some(plan) = plan.filter(|_| !video.is_ad()) else {
             return Ok(CustomScenesView::default());
         };
         let _writing = self.writing_for(video.id);
         let apart = self.scenes_checked_apart();
+        let one = |changes| {
+            self.writing_estimate(video.id, &writing_calls(None, changes, apart), 0)
+                .map(Some)
+        };
+        let offered = CustomScenesView {
+            whole: one(false)?,
+            change: one(true)?,
+            checker: apart.then(|| self.scene_checker()).flatten(),
+            ..CustomScenesView::default()
+        };
+        if !plan.scenes().iter().any(|scene| scene.custom().is_some()) {
+            return Ok(offered);
+        }
         let facts = self.custom.facts_of(video.clone())?;
         let aspect = self.video_format(video)?.aspect();
         let narration = self.narrations.narration(video.id)?;
@@ -309,6 +327,7 @@ impl Bardo {
             estimate,
             writing,
             filming: job(JobKind::Filming),
+            ..offered
         })
     }
 
@@ -595,6 +614,13 @@ impl Bardo {
         Ok(())
     }
 
+    /// The user made scene `index` of `plan` another kind: they looked at
+    /// the plan, and at what a writing left on the scene.
+    pub(crate) fn saw_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        let written = plan.scenes().get(index).map(made_on).unwrap_or_default();
+        self.saw_custom(plan, &written)
+    }
+
     /// Changes what scene `index` keeps as a custom scene, and removes the
     /// files that go.
     fn change_custom(
@@ -738,6 +764,16 @@ impl Bardo {
         plan.scene(index)?;
         self.scenes_current(&plan)?;
         self.film_waiting(project, &[index])?
+            .ok_or(CustomSceneError::Nothing)
+    }
+
+    /// *Film now (n)*: every scene of `project` that waits for its clip,
+    /// those that would not film before included.
+    pub fn film_all_now(&self, project: VideoProjectId) -> Result<JobId, CustomSceneError> {
+        let plan = self.plan_to_change(project)?;
+        self.scenes_current(&plan)?;
+        let scenes = self.scenes_not_filmed(&self.scenes_project(project)?, &plan)?;
+        self.film_waiting(project, &scenes)?
             .ok_or(CustomSceneError::Nothing)
     }
 

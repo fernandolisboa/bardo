@@ -114,6 +114,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Cena**: um trecho da narração com uma imagem e, se quiser, um clipe.
 
+**Cena livre**: uma cena desenhada por uma página que se move, escrita só para ela por um modelo de texto, filmada por um navegador do seu computador e conferida nos quadros ([Cenas livres](scenes.md#custom)).
+
 **Clipe**: um vídeo curto que um modelo de vídeo faz a partir da imagem de uma cena. Opcional.
 
 **Clipe em câmera lenta**: um clipe feito um pouco mais curto que a cena e reproduzido mais devagar para terminar junto com ela, pagando menos segundos. Só com modelos de vídeo de durações fixas; o canal define até quanto um clipe pode esticar, ou desliga ([Clipes em câmera lenta](clips.md#stretch)).

@@ -278,9 +278,14 @@ impl Bardo {
 
     /// The video's cap, when the job would pass it, as one line.
     pub fn cap_reached_text(&self, estimate: &SpendEstimate) -> Option<String> {
+        // The highest a step may cost is no part of what usually is left.
+        let line = match estimate.at_most() {
+            true => Text::CapReachedMostLine,
+            false => Text::CapReachedLine,
+        };
         estimate.cap.map(|cap| {
             self.text_with(
-                Text::CapReachedLine,
+                line,
                 &[
                     ("spent", &self.money(cap.spent)),
                     ("cap", &self.money(cap.cap)),

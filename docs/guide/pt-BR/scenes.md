@@ -109,6 +109,48 @@ Ele não sabe se um número foi usado para a coisa certa, nem se uma citação f
 
 Com um dossiê, até 60 das entradas confirmadas vão com o pedido, numeradas, para um valor poder citar a sua; o plano já as lia. O plano custa um pouco mais, e a estimativa conta isso. Uma narração longa é planejada sem cenas compostas, para a resposta ainda caber: acima de cerca de 165 cenas (uns 11 minutos de frases curtas) com o Claude ou a OpenAI, e de cerca de 80 cenas (mais de 5 minutos) com o Google, cujas respostas são menores.
 
+<a id="custom"></a>
+## Cenas livres
+
+Uma **cena livre** é um desenho que se move, feito só para uma cena: uma manivela que gira um pistão, linhas que se cruzam onde devem, uma fila que cresce enquanto você fala. Ela serve para o que nenhum design de uma [cena composta](#composed) desenha. Um modelo de texto a escreve, um navegador deste computador a filma, e o clipe toca no corte. Ela nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Escrita para esta cena, nunca animada") e não tem [chat](#chat). Escrever uma é pago; filmar é grátis.
+
+**Livre** ([mostrar](bardo:show/videos/scenes#scene-custom)) fica ao lado de **Composta** em **O que mostra**, em todo vídeo que não é anúncio. Ela precisa de um [navegador que passe em um teste](custom-scene-settings.md); enquanto nenhum passa, não pode ser escolhida e diz o que fazer. Tornar uma cena livre e voltar atrás guarda tudo o que ela tinha.
+
+1. Escreva **O que deve mostrar**: de uma a três frases sobre o que se vê e o que cada parte faz enquanto a cena é narrada. Ela não consegue desenhar mapas, bandeiras, logos nem pessoas reais.
+2. Leia quanto custa: o valor de costume e o máximo. O máximo conta duas correções. Quando a [Revisão por IA](ai-providers.md#checks) indica outro modelo, a linha diz quem confere, e os dois entram na conta.
+3. **Escrever** começa. **Guardar para depois** a deixa como **A escrever**: **Escrever cenas livres (n)**, no topo, escreve depois todas as que esperam, uma de cada vez.
+
+O modelo recebe o que a cena deve mostrar, a narração dela palavra por palavra, as fontes e as entradas confirmadas do [dossiê](dossier.md), e escreve uma página. O Bardo lê a página, tira seis quadros dela e os manda conferir: o que está desenhado é verdade, está tudo no lugar, legível e na hora certa? O que está errado é corrigido, no máximo duas vezes. A cena então mostra **quem a escreveu**, quem conferiu os quadros quando é outro modelo, e com quantas correções. A primeira versão é usada na hora; toda versão seguinte espera por você.
+
+**Nada além dessa conferência e dos seus próprios olhos diz se um desenho é verdadeiro.** Uma roda pode girar para o lado errado e parecer certa. Reproduza cada cena livre antes de publicar.
+
+| Estado | O que ela espera |
+| --- | --- |
+| **A escrever** | **Escrever** |
+| **Escrevendo** | Nada: o painel diz a etapa, e **Parar** encerra |
+| **Parada** | A escrita acabou antes do veredito. **Continuar** paga só o que falta, e mostra quanto é antes. Quando uma resposta se perdeu, avisa que o provedor pode cobrar duas vezes por ela |
+| **A filmar** | Nada: o Bardo a filma sozinho, de graça. **Filmar agora** recomeça depois de uma parada |
+| **Não filmada** | O clipe dela não pôde ser feito: a cena diz por quê, e **Manter este clipe** fica com o que ela tem |
+| **Palavras mudaram** | A narração mudou. **Filmar com as novas palavras** é grátis; se a cena mostra um texto ou número que mudou, peça uma mudança |
+| **Revisar** | Uma nova versão espera: **Usar a nova** ou **Manter a atual** |
+
+**Pedir uma mudança** diz com as suas palavras o que deve ser diferente, com a estimativa mostrada antes. A nova versão espera ao lado da que está em uso. **Escrever do zero** recomeça a partir do que a cena deve mostrar.
+
+**Quando não dá certo** depois da segunda correção, ou o modelo diz que não consegue desenhar, nada mais é pago. Uma cena escrita pela primeira vez volta ao que era antes, e a tentativa fica nela com os quadros e o que estava errado: **Usar assim mesmo**, **Pedir uma mudança** ou **Descartar**.
+
+Novos tempos das mesmas palavras, ou novas cores no [grafismo](channels.md#graphics) do canal, filmam o clipe de novo, de graça. Uma página feita por um Bardo mais novo toca e não pode ser editada.
+
+<a id="custom-checks"></a>
+## O que conferir em uma cena livre
+
+- **Confira esta cena** lista o que as conferências gratuitas do próprio Bardo acharam na versão em uso: texto fora da área livre, texto em cima de texto, texto pequeno demais para o celular, algo ainda se movendo quando a cena acaba, um primeiro meio segundo vazio, um número sem origem. Nada é bloqueado.
+- **Números na tela** lista cada número com de onde quem escreveu diz que ele vem: a narração, uma entrada do dossiê, ou **Não vem do roteiro** para a marca de um eixo ou uma contagem. Em um vídeo cujo dossiê usa *Fatos reais*, um número que nenhuma entrada confirmada sustenta é sinalizado aqui, na contagem da etapa e na [revisão da renderização](render.md#gates), como em uma cena composta. Ninguém confere se uma barra tem a altura do número dela além da conferência dos quadros e de você.
+- **O texto da página** é o que o modelo escreveu, para ler e copiar. Não dá para editar aqui.
+
+Uma [versão](#place) em outro idioma leva a cena com os textos no idioma de origem, e avisa: peça uma mudança para tê-los no idioma da versão.
+
+Com **Propor cenas livres** ligado no [grafismo do canal](channels.md#graphics) ou nas [configurações de um vídeo avulso](projects.md#graphics), **Planejar cenas** pode pedir algumas, no máximo uma cena em cada cinco e nunca duas seguidas. Vem desligado até você ligar. O plano não escreve nenhuma: cada uma chega como **A escrever**, com o que deve mostrar para você ler e mudar, e volta a **Desenhada** com um clique.
+
 <a id="ad"></a>
 ## As cenas de um anúncio
 

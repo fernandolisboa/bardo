@@ -131,6 +131,7 @@ Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo
 - Embaixo de uma cor difícil de ler no fundo, o Bardo avisa: texto com contraste abaixo de 4,5 para 1, destaque ou texto secundário abaixo de 3 para 1. É um aviso: você pode salvar mesmo assim.
 - **Fontes** é um par de fontes, uma para títulos e números grandes e outra para o resto: **Cartaz**, **Limpa**, **Editorial** ou **Técnica**. **Cantos** e **Espessura das linhas** dão forma às barras, caixas e linhas.
 - **Propor cenas compostas** deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número, uma data, uma lista ou uma citação ([como](scenes.md#composed-proposed)). Vem ligado em canais novos e desligado nos que você já tinha, e o plano de cenas custa um pouco mais com ele.
+- **Propor cenas livres** deixa que ele peça também [cenas livres](scenes.md#custom), onde a narração explica algo que precisa ser visto em movimento. Vem desligado em todo canal até você ligar, porque escrever uma é pago: a linha abaixo diz o máximo que uma custa com os modelos do canal. O planejamento não escreve nenhuma; cada uma espera por você em Cenas.
 
 Os vídeos do canal seguem o grafismo dele. Antes de você salvar uma mudança, o formulário diz quantas cenas são compostas de novo; ao salvar, o Bardo as compõe em segundo plano, de graça.
 
