@@ -59,13 +59,15 @@ Com **Publicação** como última etapa, o formulário lista as contas do canal 
 | Instagram | assim que processar ou em um horário, Mostrar também no Feed e o quadro da capa |
 | TikTok | nada: um rascunho chega na caixa de entrada do app, e você termina e posta por lá |
 
-**O que vai ser postado** diz então, conta por conta, o que sai, e que talvez ninguém tenha assistido ao vídeo nem lido os textos dele. Isso pede um aceite próprio, **Aceito que o Bardo poste este vídeo sem a minha revisão**, que se desmarca quando você muda algo ali. O Bardo lembra os ajustes para o próximo vídeo do canal, nunca quais contas você marcou. Um vídeo que já foi exportado pode ser adiantado só para ser postado.
+**O que vai ser postado** diz então, conta por conta, o que sai, que talvez ninguém tenha assistido ao vídeo nem lido os textos dele, e que o que já chegou a uma rede só pode ser removido lá. Isso pede um aceite próprio, **Aceito que o Bardo poste este vídeo sem a minha revisão**, que se desmarca quando você muda algo ali. O Bardo lembra os ajustes para o próximo vídeo do canal, nunca quais contas você marcou. Um vídeo que já foi exportado pode ser adiantado só para ser postado.
 
-O X não está na lista: ele pede que os apps mostrem cada post a você antes de publicar, e aqui o texto é escrito depois do seu aceite. Poste lá pela [etapa Publicação](connect-x.md#upload). O Kick não recebe envios de apps.
+O X não está na lista: ele pede que os apps mostrem cada post a você antes de publicar, e um adiantamento não para para mostrar. Poste lá pela [etapa Publicação](connect-x.md#upload). O Kick não recebe envios de apps.
 
 Depois da exportação, o Bardo confere os arquivos e começa todos os envios de uma vez. Uma conta que algo bloqueia fica de fora, com o nome dela na linha, e as outras vão: ela não está mais conectada, há outro canal conectado no lugar, o vídeo já tem um post lá, ou o horário que você escolheu passou antes de o vídeo ficar pronto. O rótulo de [conteúdo sintético](uploading.md#disclosure) é definido como na revisão do envio, e nunca é tirado. Um post agendado segue as [regras](uploading.md#schedule) de sempre, então um Reel precisa do Bardo aberto ou do [agente em segundo plano](background-agent.md) na hora dele.
 
-Cada conta recebe o vídeo uma vez. Se um envio falha, o Bardo para e não envia o vídeo de novo, nem quando você continua: veja a etapa Publicação, onde você pode tentar de novo.
+Cada conta recebe o vídeo uma vez. Se um envio falha, o Bardo para e não envia o vídeo de novo, nem quando você continua: veja a etapa Publicação, onde você pode tentar de novo. A linha sob as etapas diz qual é a rede, e quais posts já saíram.
+
+Se todas as contas ficaram de fora porque o horário passou, ou porque o vídeo já tem um post lá, continuar não mudaria nada e o botão não aparece: poste pela etapa Publicação, ou feche a linha e adiante de novo com outro horário.
 
 <a id="halts"></a>
 ## Quando ele para

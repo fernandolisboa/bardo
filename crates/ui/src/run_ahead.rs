@@ -579,12 +579,19 @@ impl RunAheadPanel {
                 ),
                 bardo.text_with(
                     Text::RunAheadStripHalted,
-                    &[("reason", &bardo.run_halt_reason(halt))],
+                    &[("reason", &bardo.run_halt_title(halt, view.job.as_deref()))],
                 ),
                 bardo.run_halt_detail(halt, view.job.as_deref()),
             ),
             (RunState::Reached, _) => (
-                tone_mark(Tone::Success, cx),
+                tone_mark(
+                    if bardo.run_fell_short(&view.run) {
+                        Tone::Warning
+                    } else {
+                        Tone::Success
+                    },
+                    cx,
+                ),
                 bardo.run_reached_text(&view.run),
                 bardo.run_reached_hint(&view.run),
             ),
@@ -633,6 +640,7 @@ impl RunAheadPanel {
             // left without a post, under how it ended.
             .children(
                 std::iter::once(detail)
+                    .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
                     .chain(bardo.run_left_out(&view.run))
                     .chain(bardo.run_posts_left_out(&view.run))
                     .map(|line| {
@@ -1135,9 +1143,11 @@ impl RunAheadPanel {
             Ok(_) if !open.accepted => {
                 Some(kit::field_note(tr(bardo, Text::RunAheadNotAccepted), cx).into_any_element())
             }
-            Ok(_) => {
-                posting_lacks.map(|lacks| kit::field_note(tr(bardo, lacks), cx).into_any_element())
-            }
+            Ok(_) => posting_lacks
+                .map(|lacks| tr(bardo, lacks))
+                // What starts, once it can: the statement may be too.
+                .or_else(|| self.posting_summary(open, cx))
+                .map(|says| kit::field_note(says, cx).into_any_element()),
         };
         Some(
             v_flex()

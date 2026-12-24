@@ -292,10 +292,11 @@ fn the_ticked_accounts_get_the_video_with_the_settings_of_the_form() {
     }
     assert_eq!(
         reached(&s),
-        "Posted on YouTube, Instagram Reels. The draft is in your TikTok inbox: open the \
+        "Posted on YouTube (Unlisted), Instagram Reels. The draft is in your TikTok inbox: open the \
          notification in the TikTok app to finish and post it. Yours to post: X."
     );
     assert!(left_out(&s).is_empty());
+    assert!(!app.run_fell_short(&app.run_ahead(video).unwrap().unwrap().run));
 
     // Each post is unseen, with its link, until it is marked seen.
     let list = app.unseen_list(video).unwrap();
@@ -305,7 +306,7 @@ fn the_ticked_accounts_get_the_video_with_the_settings_of_the_form() {
         .filter(|item| item.thing.kind == UnseenKind::Post)
         .collect();
     assert_eq!(unseen.len(), 3);
-    assert_eq!(unseen[0].label, "Post on YouTube: Uploaded");
+    assert_eq!(unseen[0].label, "Post on YouTube: Uploaded (Unlisted)");
     assert!(unseen[0].link.as_ref().unwrap().contains("youtube.com"));
     let things: Vec<_> = unseen.iter().map(|item| item.thing).collect();
     app.mark_seen(video, &things).unwrap();
@@ -396,14 +397,25 @@ fn a_video_that_failed_there_is_not_sent_again() {
          the video there again by itself. See it on the Publish stage; Continue only ends this \
          run ahead."
     );
+    assert_eq!(
+        app.run_halt_title(halted, view.job.as_deref()),
+        "the upload to YouTube failed"
+    );
     // The other one's upload goes on.
     wait_until("the draft is in the inbox", || {
         app.jobs().iter().all(|job| !job.state().is_active())
     });
+    // Whoever returns to the halt reads that the draft went.
+    assert!(
+        app.run_posts_at_halt(&view.run, view.job.as_deref())
+            .unwrap()
+            .starts_with("The draft is in your TikTok inbox")
+    );
     app.continue_run_ahead(video).unwrap();
     assert_eq!(to_the_end(app, video), RunState::Reached);
     assert_eq!(sent(&s), [1, 0, 1]);
-    assert!(reached(&s).contains("Look on the Publish stage: YouTube."));
+    assert!(reached(&s).contains("The upload to YouTube failed: see it on the Publish stage."));
+    assert!(app.run_fell_short(&app.run_ahead(video).unwrap().unwrap().run));
     // A post of the video that failed keeps its account from the form.
     let row = &app.run_ahead_form(video).unwrap().post_rows[0];
     assert_eq!(row.block, Some(PostBlock::Posted));
@@ -456,10 +468,18 @@ fn scheduled_posts_end_the_run_ahead_and_wait_for_their_time() {
             Some(UploadState::Scheduled(when) | UploadState::Due(when)) if when == at
         ));
     }
+    let when = app.short_time_text(at);
+    assert_eq!(
+        reached(&s),
+        format!(
+            "Scheduled: YouTube ({when}), Instagram Reels ({when}). Keep Bardo open then: it \
+             posts to Instagram Reels itself. Yours to post: TikTok."
+        )
+    );
+    let list = app.unseen_list(video).unwrap();
     assert!(
-        reached(&s).starts_with("Waiting for its time: YouTube, Instagram Reels."),
-        "{}",
-        reached(&s)
+        (list.items.iter())
+            .any(|item| item.label == format!("Post on YouTube: Scheduled ({when})"))
     );
 
     // The next form keeps that they wait for a time, never an old one.
@@ -586,7 +606,7 @@ fn a_file_the_network_refuses_is_named_before_anything_is_sent() {
     }
     let halted = halt(to_the_end(app, video));
     assert!(matches!(halted.reason, HaltReason::PostHeld { .. }));
-    assert!(left_out(&s)[0].contains("doesn't meet the network's video specs"));
+    assert!(left_out(&s)[0].contains("the Publish stage lists them"));
     assert_eq!(sent(&s), [0; 3]);
 }
 
@@ -597,21 +617,53 @@ fn the_statement_names_every_account_its_visibility_and_its_time() {
     let form = app.run_ahead_form(s.project.id).unwrap();
     let mut settings = PostSettings::default();
     let says = app.posting_statement(&form, &EVERYWHERE, &settings);
-    assert_eq!(says.len(), 6);
+    assert_eq!(says.len(), 7);
     assert_eq!(
         says[1],
-        "YouTube, @youtube: visibility Public, once YouTube has processed it."
+        "YouTube, @youtube: visibility Public, once YouTube has processed it. You answer \
+         that it is not made for kids."
     );
     assert!(says[2].starts_with("Instagram Reels, @instagram_reels: published for everyone"));
     assert!(says[3].starts_with("TikTok, @tiktok: a draft in the inbox."));
+    assert!(says[4].starts_with("What a network already has can only be removed there"));
+    assert_eq!(
+        app.posting_summary(&form, &EVERYWHERE, &settings),
+        "Posts to YouTube (Public), Instagram Reels. Sends a draft to TikTok."
+    );
+    assert_eq!(app.posting_accept(&EVERYWHERE), Text::RunPostingAccept);
     let at = SystemTime::now() + 48 * HOUR;
     settings.youtube.at = Some(at);
+    settings.youtube.made_for_kids = true;
     let says = app.posting_statement(&form, &[Network::YouTube], &settings);
-    assert!(says[1].contains(&app.publish_time_text(at)));
-    assert_eq!(says.len(), 4);
+    assert!(says[1].contains(&app.short_time_text(at)));
+    assert!(says[1].ends_with("You answer that it is made for kids."));
+    assert_eq!(says.len(), 5);
     // A draft goes without its texts, so nothing is said of them.
     let says = app.posting_statement(&form, &[Network::TikTok], &settings);
-    assert_eq!(says.len(), 3);
+    assert_eq!(says.len(), 4);
+    assert_eq!(
+        app.posting_accept(&[Network::TikTok]),
+        Text::RunPostingAcceptDraft
+    );
+}
+
+#[test]
+fn a_halt_that_going_on_cannot_mend_offers_no_continue() {
+    let left = |why: &str| bardo_domain::PostLeftOut {
+        network: Network::YouTube,
+        why: why.into(),
+    };
+    let held = |left_out| RunHalt::at(HaltReason::PostHeld { left_out }, RunStepKind::Post);
+    // The time stays the one chosen at the start.
+    let over = held(vec![left("past"), left("posted")]);
+    assert!(!over.can_continue());
+    assert!(held(vec![left("past"), left("not_connected")]).can_continue());
+    let s = ready();
+    assert!(
+        s.app
+            .run_halt_advice(&over)
+            .contains("run ahead again with a new time")
+    );
 }
 
 #[test]

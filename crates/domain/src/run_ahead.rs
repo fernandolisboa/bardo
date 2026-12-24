@@ -318,6 +318,19 @@ pub struct PostLeftOut {
     pub why: String,
 }
 
+impl PostLeftOut {
+    /// The time chosen for it went by.
+    pub const PAST: &str = "past";
+    /// The network has a post of the video already.
+    pub const POSTED: &str = "posted";
+
+    /// Whether going on would leave it out again whatever the user does:
+    /// what was chosen for it stays with the run ahead.
+    fn is_over(&self) -> bool {
+        [Self::PAST, Self::POSTED].contains(&self.why.as_str())
+    }
+}
+
 /// What the user accepted in the tick under the posting statement: the
 /// accounts it named, when, and under which version of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -919,7 +932,13 @@ impl RunHalt {
 
     /// Whether *Continue* can take it on.
     pub fn can_continue(&self) -> bool {
-        self.reason != HaltReason::Gone
+        match &self.reason {
+            HaltReason::Gone => false,
+            HaltReason::PostHeld { left_out } => {
+                left_out.is_empty() || !left_out.iter().all(PostLeftOut::is_over)
+            }
+            _ => true,
+        }
     }
 }
 

@@ -59,13 +59,15 @@ With **Publish** as the last stage, the form lists the channel's YouTube, Instag
 | Instagram | once processed or at a time, Also show in Feed, and the cover frame |
 | TikTok | nothing: a draft arrives in the app's inbox, and you finish and post it there |
 
-**What gets posted** then says, account by account, what goes out, and that nobody may have watched the video or read its texts. It takes a tick of its own, **I accept that Bardo posts this video without my review**, which comes off when you change anything in it. Bardo remembers the settings for the channel's next video, never which accounts you ticked. A video that is already exported can run ahead just to be posted.
+**What gets posted** then says, account by account, what goes out, that nobody may have watched the video or read its texts, and that what a network already has can only be removed there. It takes a tick of its own, **I accept that Bardo posts this video without my review**, which comes off when you change anything in it. Bardo remembers the settings for the channel's next video, never which accounts you ticked. A video that is already exported can run ahead just to be posted.
 
-X is not on the list: it asks apps to show you each post before it goes out, and here the text is written after you accept. Post there from the [Publish stage](connect-x.md#upload). Kick takes no uploads from apps.
+X is not on the list: it asks apps to show you each post before it goes out, and a run ahead does not stop to show it. Post there from the [Publish stage](connect-x.md#upload). Kick takes no uploads from apps.
 
 After the export, Bardo checks the files and starts every upload at once. An account that something blocks is left out and named, and the others go: it is no longer connected, another channel is connected in its place, the video already has a post there, or the time you chose went by before the video was ready. The label for [synthetic content](uploading.md#disclosure) is set as the upload review sets it, and never taken off. A scheduled post follows the usual [rules](uploading.md#schedule), so a Reel needs Bardo open or the [background agent](background-agent.md) at its time.
 
-Each account is posted to once. If an upload fails, the run halts and does not send the video again, not even when you continue: look at the Publish stage, where you can try again.
+Each account is posted to once. If an upload fails, the run halts and does not send the video again, not even when you continue: look at the Publish stage, where you can try again. The line under the stages names the network, and says which posts went out.
+
+If every account was left out because its time went by, or because the video already has a post there, continuing would change nothing and is not offered: post from the Publish stage, or close the line and run ahead again with a new time.
 
 <a id="halts"></a>
 ## When it halts

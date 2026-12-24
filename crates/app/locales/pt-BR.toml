@@ -9049,6 +9049,7 @@ export_no_text = "não há texto de post para {networks}"
 export_texts = "o texto do post para {networks} quebra uma regra da rede"
 export_credits = "os créditos não cabem no post para {networks}"
 post = "nenhuma conta que você marcou pode receber o post"
+post_failed = "o envio para o {network} falhou"
 
 [run_ahead.advice]
 world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
@@ -9081,6 +9082,7 @@ export_credits = "Encurte o texto na etapa Publicação, ou renderize essa rede 
 failed_render = "Continuar renderiza os arquivos que faltam, de graça."
 failed_export = "Continuar exporta as redes que faltam, de graça."
 post = "Corrija o que está dito abaixo, e continue. Ou poste pela etapa Publicação."
+post_over = "Poste pela etapa Publicação, ou feche este aviso e adiante de novo com outro horário."
 failed_post = "O Bardo não envia o vídeo de novo para lá sozinho. Veja na etapa Publicação; Continuar só encerra este adiantamento."
 
 [run_ahead.risk]
@@ -9165,10 +9167,10 @@ draft_note = "Chega como rascunho na caixa de entrada do TikTok, e você termina
 thumbnail = "Enviar a miniatura salva"
 thumbnail_hint = "Só um vídeo longo com miniatura salva na etapa Publicação tem o que enviar."
 cover_hint = "O quadro que a capa mostra, em segundos ou m:ss. Se o vídeo acabar antes dele, a capa é o primeiro quadro."
-x_by_hand = "O X fica com você: ele pede que o app mostre cada post antes de publicar, e aqui o texto só é escrito depois que você começa."
+x_by_hand = "O X fica com você: ele pede que o app mostre cada post antes de publicar, e um adiantamento não para para mostrar."
 kick_by_hand = "O Kick fica com você: ele não recebe envios de apps."
 statement = "O que vai ser postado"
-unwatched = "O Bardo envia este vídeo sem revisão de envio: um vídeo que ninguém assistiu sai nas suas contas, em seu nome."
+unwatched = "O Bardo envia este vídeo às contas abaixo sem revisão de envio: pode ser que ninguém tenha assistido."
 visible = "{network}, {channel}: visibilidade {visibility}, assim que o {network} processar."
 now = "{network}, {channel}: publicado para todos, assim que o {network} processar."
 at = "{network}, {channel}: público em {when}. Se o vídeo não estiver pronto até lá, não é postado."
@@ -9176,14 +9178,26 @@ draft = "{network}, {channel}: um rascunho na caixa de entrada. Nada fica públi
 texts = "O título, a descrição e as tags são os que estiverem na etapa Publicação naquele momento. Os que o Bardo escreve saem sem ninguém ler."
 rules = "As regras das redes sobre rótulos de IA, conteúdo reutilizado, conteúdo para crianças e anúncios valem como em qualquer post. Um que as quebre pode ser removido ou contar contra o seu canal."
 accept = "Aceito que o Bardo poste este vídeo sem a minha revisão"
+final = "O que já chegou a uma rede só pode ser removido lá: parar o adiantamento não desfaz o envio."
+kids = "Você responde que é conteúdo para crianças."
+not_kids = "Você responde que não é conteúdo para crianças."
+accept_draft = "Aceito que o Bardo envie este rascunho sem a minha revisão"
+detail = "{name} ({detail})"
+summary = "Posta em: {networks}."
+summary_draft = "Envia rascunho para: {networks}."
 left_out = "Não postado no {network}. {reason}"
 
 [run_ahead.posted]
 on = "Postado em: {networks}."
-later = "Esperando a hora: {networks}."
+later = "Agendado: {networks}."
 going = "A caminho: {networks}."
 draft = "O rascunho está na sua caixa de entrada do {networks}: abra a notificação no app do {networks} para terminar e postar."
 look = "Veja na etapa Publicação: {networks}."
+failed = "O envio falhou em: {networks}. Veja na etapa Publicação."
+stopped = "O envio foi parado em: {networks}. Veja na etapa Publicação."
+missed = "A hora passou sem o post em: {networks}. Veja na etapa Publicação."
+keep_open = "Deixe o Bardo aberto nessa hora: é ele que posta em: {networks}."
+agent = "Se o Bardo estiver fechado nessa hora, o agente em segundo plano posta em: {networks}."
 by_hand = "Para você postar: {networks}."
 
 [run_ahead.post_why]
@@ -9195,6 +9209,8 @@ uploads_a_day = "Os envios de hoje do YouTube acabaram, e amanhã é tarde para 
 other_channel = "O canal conectado agora não é o que você aceitou."
 ad_review = "A revisão do anúncio espera você na etapa Publicação."
 not_started = "O envio não pôde começar. Abra a etapa Publicação para ver por quê."
+specs = "O arquivo não atende aos requisitos de vídeo da rede: a etapa Publicação mostra quais."
+problems = "O texto do post quebra uma regra da rede: a etapa Publicação diz qual."
 
 [highlight.batch]
 one = "Criar {count} corte…"

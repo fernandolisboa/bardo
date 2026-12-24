@@ -473,6 +473,8 @@ enum MadeLabel {
     Sent {
         network: Network,
         state: UploadState,
+        /// What was asked for it.
+        seen_by: Option<bardo_domain::Visibility>,
         link: Option<String>,
     },
 }
@@ -2080,6 +2082,7 @@ impl Bardo {
                     label: MadeLabel::Sent {
                         network: publication.network(),
                         state,
+                        seen_by: publication.upload().map(|upload| upload.visibility),
                         link: publication.link.map(|link| link.url().to_owned()),
                     },
                     picture: None,
@@ -2468,11 +2471,16 @@ impl Bardo {
                     ("text", &says),
                 ],
             ),
-            MadeLabel::Sent { network, state, .. } => self.text_with(
+            MadeLabel::Sent {
+                network,
+                state,
+                seen_by,
+                ..
+            } => self.text_with(
                 Text::UnseenPost,
                 &[
                     ("network", &self.text(Text::NetworkName(network))),
-                    ("state", &self.post_state_text(&state)),
+                    ("state", &self.post_state_text(network, &state, seen_by)),
                 ],
             ),
             MadeLabel::Plan(1) => self.text(Text::UnseenPlanOne).into_owned(),
@@ -2700,6 +2708,17 @@ impl Bardo {
         }
     }
 
+    /// The same with the network its post failed on, when `job` still tells.
+    pub fn run_halt_title(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        match job.and_then(|job| self.network_of_post(job)) {
+            Some(network) if halt.reason == HaltReason::JobFailed => self.text_with(
+                Text::RunHaltPostFailed,
+                &[("network", &self.text(Text::NetworkName(network)))],
+            ),
+            _ => self.run_halt_reason(halt),
+        }
+    }
+
     /// Why its step failed, when `job` still tells, and what the user does
     /// about a halt. A run ahead tries nothing again by itself, whatever
     /// the job says of its kind.
@@ -2762,6 +2781,7 @@ impl Bardo {
             HaltReason::DraftsLost { .. } => Text::RunAdviceDraftsLost,
             HaltReason::RenderHeld { by } => Self::render_hold_advice(*by),
             HaltReason::ExportHeld { by } => Self::export_hold_advice(by),
+            HaltReason::PostHeld { .. } if !halt.can_continue() => Text::RunAdvicePostOver,
             HaltReason::PostHeld { .. } => Text::RunAdvicePost,
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,

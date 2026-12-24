@@ -180,6 +180,18 @@ impl RunAheadPanel {
             .or((!open.posting_accepted).then_some(Text::RunAheadPostingNotAccepted))
     }
 
+    /// What gets posted, in one line for beside *Start*.
+    pub(super) fn posting_summary(&self, open: &OpenForm, cx: &App) -> Option<SharedString> {
+        (open.choices.last == Stage::Publish && !open.post_to.is_empty()).then(|| {
+            let settings = &open.choices.posting;
+            SharedString::from(self.bardo.read(cx).posting_summary(
+                &open.form,
+                &open.post_to,
+                settings,
+            ))
+        })
+    }
+
     /// The accounts of the channel, each with its tick and, once ticked,
     /// the settings its upload review would ask for.
     pub(super) fn post_accounts(
@@ -489,7 +501,7 @@ impl RunAheadPanel {
                 .child(
                     kit::checkbox(
                         "run-ahead-posting-accept",
-                        tr(bardo, Text::RunPostingAccept),
+                        tr(bardo, bardo.posting_accept(&open.post_to)),
                         open.posting_accepted,
                     )
                     .disabled(wrong)

@@ -9050,6 +9050,7 @@ export_no_text = "there is no post text for {networks}"
 export_texts = "the post text for {networks} breaks a rule of the network"
 export_credits = "the credits do not fit in the post for {networks}"
 post = "no account you ticked can take the post"
+post_failed = "the upload to {network} failed"
 
 [run_ahead.advice]
 world = "Draw the images yourself this once, or draw that picture in World, then continue. The World keeps it, and Bardo never saves there by itself."
@@ -9082,6 +9083,7 @@ export_credits = "Shorten the text on the Publish stage, or render that network 
 failed_render = "Continuing renders the files that are left, for free."
 failed_export = "Continuing exports the networks that are left, for free."
 post = "Fix what is said below, then continue. Or post from the Publish stage."
+post_over = "Post from the Publish stage, or close this and run ahead again with a new time."
 failed_post = "Bardo does not send the video there again by itself. See it on the Publish stage; Continue only ends this run ahead."
 
 [run_ahead.risk]
@@ -9166,10 +9168,10 @@ draft_note = "It arrives as a draft in the TikTok inbox, and you finish and post
 thumbnail = "Send the saved thumbnail"
 thumbnail_hint = "Only a long video with a thumbnail saved on the Publish stage has one to send."
 cover_hint = "The frame the cover shows, as seconds or m:ss. If the video ends before it, the cover is the first frame."
-x_by_hand = "X stays with you: it asks apps to show you each post before it goes out, and here the text is only written after you start."
+x_by_hand = "X stays with you: it asks apps to show you each post before it goes out, and a run ahead does not stop to show it."
 kick_by_hand = "Kick stays with you: it takes no uploads from apps."
 statement = "What gets posted"
-unwatched = "Bardo uploads this video without an upload review: a video nobody watched goes out on your accounts, under your name."
+unwatched = "Bardo sends this video to the accounts below without an upload review: nobody may have watched it."
 visible = "{network}, {channel}: visibility {visibility}, once {network} has processed it."
 now = "{network}, {channel}: published for everyone, once {network} has processed it."
 at = "{network}, {channel}: public on {when}. If the video is not ready by then, it is not posted."
@@ -9177,14 +9179,26 @@ draft = "{network}, {channel}: a draft in the inbox. Nothing is public until you
 texts = "The title, description and tags are those on the Publish stage at that moment. The ones Bardo writes go out without anyone reading them."
 rules = "The networks' rules on AI labels, reused content, content for kids and ads apply as to any post. One that breaks them can be removed or count against your channel."
 accept = "I accept that Bardo posts this video without my review"
+final = "What a network already has can only be removed there: stopping the run ahead does not take it back."
+kids = "You answer that it is made for kids."
+not_kids = "You answer that it is not made for kids."
+accept_draft = "I accept that Bardo sends this draft without my review"
+detail = "{name} ({detail})"
+summary = "Posts to {networks}."
+summary_draft = "Sends a draft to {networks}."
 left_out = "Not posted to {network}. {reason}"
 
 [run_ahead.posted]
 on = "Posted on {networks}."
-later = "Waiting for its time: {networks}."
+later = "Scheduled: {networks}."
 going = "On its way: {networks}."
 draft = "The draft is in your {networks} inbox: open the notification in the {networks} app to finish and post it."
 look = "Look on the Publish stage: {networks}."
+failed = "The upload to {networks} failed: see it on the Publish stage."
+stopped = "The upload to {networks} was stopped: see it on the Publish stage."
+missed = "The time passed without the post to {networks}: see it on the Publish stage."
+keep_open = "Keep Bardo open then: it posts to {networks} itself."
+agent = "If Bardo is closed then, its background agent posts to {networks}."
 by_hand = "Yours to post: {networks}."
 
 [run_ahead.post_why]
@@ -9196,6 +9210,8 @@ uploads_a_day = "Today's YouTube uploads ran out, and tomorrow is too late for t
 other_channel = "Another channel is connected now than the one you agreed to."
 ad_review = "The ad's review waits for you on the Publish stage."
 not_started = "The upload could not start. Open the Publish stage to see why."
+specs = "The file does not meet the network's video specs: the Publish stage lists them."
+problems = "The post's text breaks a rule of the network: the Publish stage says which."
 
 [highlight.batch]
 one = "Make {count} highlight…"

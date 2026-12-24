@@ -15,7 +15,7 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AcceptedRisks, AccountToPost, Job, JobKind, JobState, Network, NetworkAccountId,
+    AcceptedRisks, AccountToPost, HaltReason, Job, JobKind, JobState, Network, NetworkAccountId,
     POSTING_NETWORKS, POSTING_STATEMENT, PostLeftOut, PostSettings, PostTo, PostingFacts,
     Publication, RepositoryError, RunAhead, RunAheadStep, RunPosting, RunState, RunStep,
     RunStepKind, Stage, StepOutcome, UnseenThing, VideoProject, Visibility, check_publish_time,
@@ -88,14 +88,25 @@ impl PostWhy {
     pub fn code(self) -> &'static str {
         match self {
             PostWhy::Upload(block) => block.code(),
-            PostWhy::Posted => "posted",
+            PostWhy::Posted => PostLeftOut::POSTED,
             PostWhy::Privacy => "privacy",
-            PostWhy::Past => "past",
+            PostWhy::Past => PostLeftOut::PAST,
             PostWhy::PublishingLimit => "publishing_limit",
             PostWhy::UploadsADay => "uploads_a_day",
             PostWhy::OtherChannel => "other_channel",
             PostWhy::AdReview => "ad_review",
             PostWhy::NotStarted => "not_started",
+        }
+    }
+
+    /// The strip lists no specs and no text problems, as the upload review
+    /// does: it says where they are.
+    fn text(self) -> Text {
+        match self {
+            PostWhy::Upload(UploadBlock::Specs) => Text::RunPostSpecs,
+            PostWhy::Upload(UploadBlock::Problems) => Text::RunPostProblems,
+            PostWhy::Upload(block) => Text::UploadBlocked(block),
+            why => Text::RunPostWhy(why),
         }
     }
 
@@ -149,6 +160,15 @@ pub(super) fn things_of(job: &Job) -> String {
     job_account(job)
         .map(|(network, account)| thing_of(network, account))
         .unwrap_or_default()
+}
+
+/// The time a post of `state` waits for.
+fn comes_at(state: &UploadState) -> Option<SystemTime> {
+    match state {
+        UploadState::Scheduled(at) | UploadState::Due(at) => Some(*at),
+        UploadState::OverLimit { until, .. } => Some(*until),
+        _ => None,
+    }
 }
 
 /// Whether a post of `state` went out, waits for its time or is on its way.
@@ -314,14 +334,24 @@ impl Bardo {
                 if row.network.uploads_drafts() {
                     return named(Text::RunPostingDraft, &[]);
                 }
-                match settings.at(row.network) {
-                    Some(at) => named(Text::RunPostingAt, &[("when", &self.publish_time_text(at))]),
+                // The zone stands by the fields of the time.
+                let says = match settings.at(row.network) {
+                    Some(at) => named(Text::RunPostingAt, &[("when", &self.short_time_text(at))]),
                     None if row.network == Network::YouTube => named(
                         Text::RunPostingVisible,
                         &[("visibility", &self.text(Text::VisibilityName(visibility)))],
                     ),
                     None => named(Text::RunPostingNow, &[]),
+                };
+                if row.network != Network::YouTube {
+                    return says;
                 }
+                let kids = if settings.youtube.made_for_kids {
+                    Text::RunPostingKids
+                } else {
+                    Text::RunPostingNotKids
+                };
+                format!("{says} {}", self.text(kids))
             });
         // A draft goes without its texts: the user adds them in the app.
         let texts = ticked
@@ -330,6 +360,7 @@ impl Bardo {
             .then_some(Text::RunPostingTexts);
         std::iter::once(self.text(Text::RunPostingUnwatched).into_owned())
             .chain(accounts)
+            .chain([self.text(Text::RunPostingFinal).into_owned()])
             .chain(
                 texts
                     .into_iter()
@@ -337,6 +368,68 @@ impl Bardo {
                     .map(|text| self.text(text).into_owned()),
             )
             .collect()
+    }
+
+    /// What the tick under the posting statement says for the accounts
+    /// `ticked`.
+    pub fn posting_accept(&self, ticked: &[Network]) -> Text {
+        if ticked.iter().all(|network| network.uploads_drafts()) {
+            Text::RunPostingAcceptDraft
+        } else {
+            Text::RunPostingAccept
+        }
+    }
+
+    /// What gets posted in one line, for beside *Start*, where the
+    /// statement may be out of sight.
+    pub fn posting_summary(
+        &self,
+        form: &RunForm,
+        ticked: &[Network],
+        settings: &PostSettings,
+    ) -> String {
+        let (drafts, posts): (Vec<&RunPostRow>, Vec<_>) = form
+            .post_rows
+            .iter()
+            .filter(|row| ticked.contains(&row.network))
+            .partition(|row| row.network.uploads_drafts());
+        let posts: Vec<String> = posts
+            .into_iter()
+            .map(|row| {
+                let asked = settings.youtube.visibility.unwrap_or(row.visibility);
+                self.detailed(row.network, settings.at(row.network), asked)
+            })
+            .collect();
+        let drafts: Vec<String> = drafts
+            .into_iter()
+            .map(|row| self.text(Text::NetworkName(row.network)).into_owned())
+            .collect();
+        [
+            (Text::RunPostingSummary, posts),
+            (Text::RunPostingSummaryDraft, drafts),
+        ]
+        .into_iter()
+        .filter(|(_, names)| !names.is_empty())
+        .map(|(says, names)| self.text_with(says, &[("networks", &names.join(", "))]))
+        .collect::<Vec<_>>()
+        .join(" ")
+    }
+
+    /// `network` with when its post goes, or who sees it where that is
+    /// chosen: *YouTube (Private)*.
+    fn detailed(&self, network: Network, at: Option<SystemTime>, seen_by: Visibility) -> String {
+        let name = self.text(Text::NetworkName(network));
+        let detail = match at {
+            Some(at) => self.short_time_text(at),
+            None if network == Network::YouTube => {
+                self.text(Text::VisibilityName(seen_by)).into_owned()
+            }
+            None => return name.into_owned(),
+        };
+        self.text_with(
+            Text::RunPostingDetail,
+            &[("name", &name), ("detail", &detail)],
+        )
     }
 
     // How it goes.
@@ -608,81 +701,139 @@ impl Bardo {
             .collect()
     }
 
-    fn network_names(&self, networks: &[Network]) -> String {
-        networks
+    /// The posts of `run`, as they stand now, to say so.
+    fn posts_to_say(&self, run: &RunAhead) -> Vec<(Publication, UploadState)> {
+        self.own_posts(run, &self.jobs()).unwrap_or_else(|error| {
+            tracing::warn!(%error, "could not read a run ahead's posts");
+            Vec::new()
+        })
+    }
+
+    /// Where the posts of `own` stand, a sentence for each way.
+    fn post_lines(&self, own: &[(Publication, UploadState)]) -> Vec<String> {
+        let line = |says: Text, is: fn(&UploadState) -> bool| {
+            let names: Vec<String> = own
+                .iter()
+                .filter(|(_, state)| is(state))
+                .map(|(post, state)| match (state, post.upload()) {
+                    (UploadState::Published, Some(upload)) => {
+                        self.detailed(post.network(), None, upload.visibility)
+                    }
+                    (state, Some(upload)) if comes_at(state).is_some() => {
+                        self.detailed(post.network(), comes_at(state), upload.visibility)
+                    }
+                    _ => self.text(Text::NetworkName(post.network())).into_owned(),
+                })
+                .collect();
+            (!names.is_empty()).then(|| self.text_with(says, &[("networks", &names.join(", "))]))
+        };
+        // Bardo itself sends these at their time.
+        let by_bardo: Vec<String> = own
             .iter()
-            .map(|network| self.text(Text::NetworkName(*network)))
-            .collect::<Vec<_>>()
-            .join(", ")
+            .filter(|(_, state)| {
+                matches!(state, UploadState::Due(_) | UploadState::OverLimit { .. })
+            })
+            .map(|(post, _)| self.text(Text::NetworkName(post.network())).into_owned())
+            .collect();
+        let open = (!by_bardo.is_empty()).then(|| {
+            let says = if self.background_agent_on() {
+                Text::RunPostedAgent
+            } else {
+                Text::RunPostedKeepOpen
+            };
+            self.text_with(says, &[("networks", &by_bardo.join(", "))])
+        });
+        [
+            line(Text::RunPostedOn, |state| {
+                matches!(state, UploadState::Published)
+            }),
+            line(Text::RunPostedLater, |state| comes_at(state).is_some()),
+            open,
+            line(Text::RunPostedGoing, |state| {
+                matches!(
+                    state,
+                    UploadState::Waiting
+                        | UploadState::Uploading(_)
+                        | UploadState::Retrying
+                        | UploadState::Processing
+                )
+            }),
+            line(Text::RunPostedDraft, |state| {
+                matches!(state, UploadState::DraftSent)
+            }),
+            line(Text::RunPostedFailed, |state| {
+                matches!(state, UploadState::Failed { .. })
+            }),
+            line(Text::RunPostedStopped, |state| {
+                matches!(state, UploadState::Stopped)
+            }),
+            line(Text::RunPostedMissed, |state| {
+                matches!(state, UploadState::Missed(_))
+            }),
+            line(Text::RunPostedLook, |state| {
+                matches!(
+                    state,
+                    UploadState::StillProcessing | UploadState::Restricted
+                )
+            }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     /// What became of the posts of a run ahead that reached Publish, as they
     /// stand now.
     pub(super) fn posts_reached_text(&self, run: &RunAhead) -> String {
-        let jobs = self.jobs();
-        let own = self.own_posts(run, &jobs).unwrap_or_else(|error| {
-            tracing::warn!(%error, "could not read a run ahead's posts");
-            Vec::new()
-        });
-        let of = |is: fn(&UploadState) -> bool| -> Vec<Network> {
-            own.iter()
-                .filter(|(_, state)| is(state))
-                .map(|(post, _)| post.network())
-                .collect()
-        };
-        let lines = [
-            (
-                Text::RunPostedOn,
-                of(|state| matches!(state, UploadState::Published)),
-            ),
-            (
-                Text::RunPostedLater,
-                of(|state| {
-                    matches!(
-                        state,
-                        UploadState::Scheduled(_)
-                            | UploadState::Due(_)
-                            | UploadState::OverLimit { .. }
-                            | UploadState::Waiting
-                    )
-                }),
-            ),
-            (
-                Text::RunPostedGoing,
-                of(|state| {
-                    matches!(
-                        state,
-                        UploadState::Uploading(_) | UploadState::Retrying | UploadState::Processing
-                    )
-                }),
-            ),
-            (
-                Text::RunPostedDraft,
-                of(|state| matches!(state, UploadState::DraftSent)),
-            ),
-            (
-                Text::RunPostedLook,
-                of(|state| {
-                    matches!(
-                        state,
-                        UploadState::StillProcessing
-                            | UploadState::Restricted
-                            | UploadState::Missed(_)
-                            | UploadState::Stopped
-                            | UploadState::Failed { .. }
-                    )
-                }),
-            ),
-            (Text::RunPostedByHand, self.left_to_post(run, &own)),
-        ];
-        lines
+        let own = self.posts_to_say(run);
+        let by_hand: Vec<String> = self
+            .left_to_post(run, &own)
             .into_iter()
-            .filter(|(_, networks)| !networks.is_empty())
-            .map(|(says, networks)| {
-                self.text_with(says, &[("networks", &self.network_names(&networks))])
-            })
+            .map(|network| self.text(Text::NetworkName(network)).into_owned())
+            .collect();
+        self.post_lines(&own)
+            .into_iter()
+            .chain((!by_hand.is_empty()).then(|| {
+                self.text_with(Text::RunPostedByHand, &[("networks", &by_hand.join(", "))])
+            }))
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// Where the posts of a run ahead that halted stand: some may be out.
+    /// The one it halted for, whose upload is `job`, is in its reason.
+    pub fn run_posts_at_halt(&self, run: &RunAhead, job: Option<&Job>) -> Option<String> {
+        let RunState::Halted(halt) = &run.state else {
+            return None;
+        };
+        let named = job
+            .filter(|_| halt.reason == HaltReason::JobFailed)
+            .and_then(job_publication);
+        let mut own = self.posts_to_say(run);
+        own.retain(|(post, _)| Some(post.id) != named);
+        let lines = self.post_lines(&own);
+        (!lines.is_empty()).then(|| lines.join(" "))
+    }
+
+    /// Whether an account the user ticked did not get its post in a run
+    /// ahead that got to its end.
+    pub fn run_fell_short(&self, run: &RunAhead) -> bool {
+        run.posting.as_ref().is_some_and(|posting| {
+            !posting.left_out.is_empty()
+                || self
+                    .posts_to_say(run)
+                    .iter()
+                    .any(|(_, state)| !is_sent(state) || matches!(state, UploadState::Restricted))
+        })
+    }
+
+    /// The network of the post whose upload is `job`.
+    pub(super) fn network_of_post(&self, job: &Job) -> Option<Network> {
+        let post = self
+            .publications
+            .publication(job_publication(job)?)
+            .ok()??;
+        Some(post.network())
     }
 
     /// The ticked accounts a run ahead that ended did not post to, one line
@@ -699,10 +850,7 @@ impl Bardo {
             .left_out
             .iter()
             .map(|left| {
-                let reason = match PostWhy::from_code(&left.why) {
-                    PostWhy::Upload(block) => Text::UploadBlocked(block),
-                    why => Text::RunPostWhy(why),
-                };
+                let reason = PostWhy::from_code(&left.why).text();
                 self.text_with(
                     Text::RunPostLeftOut,
                     &[
@@ -729,9 +877,15 @@ impl Bardo {
         }
     }
 
-    /// Where a post stands, in a few words.
-    pub(super) fn post_state_text(&self, state: &UploadState) -> String {
-        self.text(match state {
+    /// Where a post on `network` stands, in a few words, with when it goes
+    /// or who sees it.
+    pub(super) fn post_state_text(
+        &self,
+        network: Network,
+        state: &UploadState,
+        seen_by: Option<Visibility>,
+    ) -> String {
+        let name = self.text(match state {
             UploadState::Waiting => Text::UploadStateWaiting,
             // How far it is moves on, and a list is read once.
             UploadState::Uploading(_) => Text::RunAheadStep(RunStepKind::Post),
@@ -747,7 +901,19 @@ impl Bardo {
             UploadState::Restricted => Text::UploadStateRestricted,
             UploadState::Stopped => Text::UploadStateStopped,
             UploadState::Failed { .. } => Text::UploadStateFailed,
-        })
-        .into_owned()
+        });
+        let detail = match (state, seen_by) {
+            (UploadState::Published, Some(seen_by)) if network == Network::YouTube => {
+                self.text(Text::VisibilityName(seen_by)).into_owned()
+            }
+            _ => match comes_at(state) {
+                Some(at) => self.short_time_text(at),
+                None => return name.into_owned(),
+            },
+        };
+        self.text_with(
+            Text::RunPostingDetail,
+            &[("name", &name), ("detail", &detail)],
+        )
     }
 }
