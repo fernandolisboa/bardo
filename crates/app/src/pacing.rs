@@ -341,7 +341,7 @@ mod tests {
         assert!(review.gates.contains(&gate));
         assert!(!gate.blocks(), "a warning, never a lock");
         let text = app.gate_text(&gate);
-        assert!(text.contains("2.0 s"), "{text}");
+        assert!(text.contains("limit is 2 s"), "{text}");
         assert!(text.contains(&app.seconds(found.longest())), "{text}");
     }
 

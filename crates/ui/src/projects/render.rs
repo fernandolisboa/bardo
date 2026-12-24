@@ -576,14 +576,13 @@ impl ProjectsScreen {
             });
         let more = pacing.is_long().then(|| {
             let n = pacing.stretches.len().to_string();
-            kit::button(
+            kit::link(
                 "render-stretches-all",
                 if all {
                     tr(bardo, Text::PacingShowFewer)
                 } else {
                     SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
                 },
-                kit::Rank::Quiet,
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.stretches_shown = (!all).then_some(project);
@@ -609,8 +608,14 @@ impl ProjectsScreen {
                         guide::refs::EDITOR_PACING,
                     )),
             )
-            .child(h_flex().flex_wrap().gap_x_3().gap_y_1().children(rows))
-            .children(more.map(|more| h_flex().child(more)))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_3()
+                    .gap_y_1()
+                    .children(rows)
+                    .children(more),
+            )
             .into_any_element()
     }
 
