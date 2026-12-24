@@ -3,7 +3,7 @@
 //! it. Each stage puts it beside the thing it read.
 
 use bardo_app::bardo_domain::{FindingKind, FindingWeight};
-use bardo_app::{Bardo, Text};
+use bardo_app::{Bardo, FindingView, ReviewView, Text};
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
@@ -125,4 +125,83 @@ pub(crate) fn fold(
             .on_click(on_click),
         )
         .into_any_element()
+}
+
+/// The most open notes a card shows at once: past it the minor ones fold
+/// behind a line, so what comes after the card stays near.
+const SHOWN: usize = 5;
+
+/// The open notes of `review` that stand on their own, and those folded
+/// behind a line: the minor ones, or past the first when none is serious.
+pub(crate) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
+    if review.open.len() <= SHOWN {
+        return (review.open.iter().collect(), Vec::new());
+    }
+    let (serious, minor): (Vec<_>, Vec<_>) = review
+        .open
+        .iter()
+        .partition(|finding| finding.weight == FindingWeight::Serious);
+    if serious.is_empty() {
+        (minor[..SHOWN].to_vec(), minor[SHOWN..].to_vec())
+    } else {
+        (serious, minor)
+    }
+}
+
+/// What the line over the folded notes says: `stand` are those before it.
+pub(crate) fn folded_said(bardo: &Bardo, stand: &[&FindingView], behind: usize) -> SharedString {
+    let said = if stand
+        .iter()
+        .all(|finding| finding.weight == FindingWeight::Minor)
+    {
+        Text::ScriptReviewFolded
+    } else if behind == 1 {
+        Text::ScriptReviewFoldedMinorOne
+    } else {
+        Text::ScriptReviewFoldedMinor
+    };
+    SharedString::from(bardo.text_with(said, &[("n", &behind.to_string())]))
+}
+
+/// What the line over the dismissed notes says.
+pub(crate) fn dismissed_said(bardo: &Bardo, dismissed: usize) -> SharedString {
+    match dismissed {
+        1 => tr(bardo, Text::ScriptReviewDismissedOne),
+        n => SharedString::from(
+            bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
+        ),
+    }
+}
+
+/// Who read what a review is of, and when.
+pub(crate) fn checked_said(bardo: &Bardo, review: &ReviewView) -> SharedString {
+    SharedString::from(bardo.text_with(
+        Text::ScriptReviewCheckedAt,
+        &[
+            ("when", &bardo.time_ago(review.reviewed_at)),
+            ("model", bardo_app::model_name(&review.model)),
+        ],
+    ))
+}
+
+/// How many notes are `open` on a picture or a clip and how many are
+/// `serious`, in the few words a scene's row has room for (#791, #792).
+pub(crate) fn notes_said(bardo: &Bardo, open: usize, serious: usize) -> (Tone, SharedString) {
+    let text = match (open, serious) {
+        (1, 0) => Text::ScriptReviewOpenOne,
+        (_, 0) => Text::ScriptReviewOpen,
+        (1, _) => Text::PictureReviewNotesSeriousOne,
+        (open, serious) if open == serious => Text::PictureReviewNotesSerious,
+        _ => Text::PictureReviewNotesSome,
+    };
+    let said = bardo.text_with(
+        text,
+        &[("n", &open.to_string()), ("s", &serious.to_string())],
+    );
+    let tone = if serious > 0 {
+        Tone::Warning
+    } else {
+        Tone::Info
+    };
+    (tone, SharedString::from(said))
 }

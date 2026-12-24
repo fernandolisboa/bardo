@@ -468,6 +468,7 @@ fn a_bridge_is_read_as_a_clip_between_its_two_pictures() {
     assert_eq!(review.open[0].what, "A door.");
     let view = clips(&app, &video);
     assert_eq!((view.open(), view.bridges_to_look_at()), (1, 1));
+    assert_eq!(view.bridges_serious(), 1);
     assert_eq!(view.scenes_to_look_at(), 0);
     // Once its cut changed it can only be discarded: it is no longer counted
     // nor read again, here or in what that would cost.

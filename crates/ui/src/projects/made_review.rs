@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use bardo_app::bardo_domain::{ChatTarget, JobState};
+use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip};
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindingView, MadeReview, MadeReviews, ReviewView, SceneError,
     ScenesView, SpendEstimate, Text, TourAnchor,
@@ -18,10 +18,8 @@ use gpui_kit::{
 };
 
 use super::ProjectsScreen;
-use super::script_review::{
-    checked_at, dismissed_said, folded, folded_said, held_notice, running, status, stopped_notice,
-};
-use crate::findings::{Note, fold, note_well};
+use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
+use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -233,8 +231,16 @@ impl ProjectsScreen {
         let bridges = Some(reviews.bridges_to_look_at())
             .filter(|bridges| *bridges > 0)
             .map(|bridges| {
-                let said = bardo.text_with(Text::ClipReviewBridges, &[("n", &bridges.to_string())]);
-                kit::chip(Tone::Info, SharedString::from(said), cx)
+                let serious = reviews.bridges_serious();
+                let (tone, text) = match serious {
+                    0 => (Tone::Info, Text::ClipReviewBridges),
+                    _ => (Tone::Warning, Text::ClipReviewBridgesSerious),
+                };
+                let said = bardo.text_with(
+                    text,
+                    &[("n", &bridges.to_string()), ("s", &serious.to_string())],
+                );
+                kit::chip(tone, SharedString::from(said), cx)
             });
         let line = h_flex()
             .gap_2()
@@ -428,6 +434,11 @@ impl ProjectsScreen {
 
     /// The notes on each picture or clip of scene `index` that was read, the
     /// one waiting for the user first.
+    fn scene_clip(&self, index: usize) -> Option<&SceneClip> {
+        let plan = self.scenes.as_ref()?.plan.as_ref()?;
+        plan.scenes().get(index)?.clip()
+    }
+
     pub(super) fn made_note_sections(
         &self,
         of: Made,
@@ -493,6 +504,29 @@ impl ProjectsScreen {
                         .text_color(cx.theme().muted_foreground)
                         .child(tr(bardo, Text::ClipReviewOnDraft))
                 });
+                // The chat changes the clip in use, so the one waiting has
+                // no way there; its *Play* stands right above.
+                let first =
+                    (of == Made::Clips && made.pending && !review.open.is_empty()).then(|| {
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(tr(bardo, Text::ClipReviewUseFirst))
+                    });
+                let play =
+                    (of == Made::Clips && !made.pending)
+                        .then(|| self.scene_clip(index).cloned())
+                        .flatten()
+                        .map(|clip| {
+                            kit::button(
+                                SharedString::from(format!("play-noted-{id}")),
+                                tr(bardo, Text::PlayClip),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.play_clip(&clip, cx),
+                            ))
+                        });
                 let notes = v_flex()
                     .gap_2()
                     .children(stand.iter().map(|finding| note(finding, false)))
@@ -504,13 +538,16 @@ impl ProjectsScreen {
                     .when(shown, |notes| {
                         notes.children(review.dismissed.iter().map(|finding| note(finding, true)))
                     })
+                    .children(first)
                     .children(on_draft)
                     .child(checked_at(bardo, review, cx));
-                Some(
-                    InspectorSection::new(tr(bardo, title))
-                        .beside(status(bardo, review, cx))
-                        .body(notes),
-                )
+                let section = InspectorSection::new(tr(bardo, title))
+                    .beside(status(bardo, review, cx))
+                    .body(notes);
+                Some(match play {
+                    Some(play) => section.action(play),
+                    None => section,
+                })
             })
             .collect()
     }

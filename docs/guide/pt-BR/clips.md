@@ -75,7 +75,7 @@ Cada cena usa o modelo padrão do vídeo, a menos que você escolha outro para e
 
 Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reproduza-o** primeiro (**Reproduzir**), depois **Usar o novo clipe** ou **Descartar**. O clipe de uma cena mostra a duração e o modelo; **Usar a imagem parada** tira o clipe e volta à imagem. Quando a imagem da cena muda depois que o clipe foi feito, o clipe fica marcado como **Imagem mudou**.
 
-A [revisão dos clipes](ai-reviews.md#clips) faz o modelo da sua revisão por IA olhar cinco quadros de cada clipe. Uma cena com nota mostra **Para olhar**, e as notas ficam embaixo do clipe. É mais uma opinião: ela vê quadros, não o vídeo, e não faz nem muda nada.
+A [revisão dos clipes](ai-reviews.md#clips) faz o modelo da sua revisão por IA olhar cinco quadros de cada clipe. Uma cena com nota mostra **Para olhar**, e as notas ficam embaixo da imagem, as do clipe novo logo abaixo de **Novo clipe para revisar**. É mais uma opinião: ela vê quadros, não o vídeo, e não faz nem muda nada.
 
 Um clipe feito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo entra na cena sem esperar por você, nunca no lugar de um em uso. Um olho marca a cena, e a cena escolhida diz **Não visto**, até você marcar como visto.
 

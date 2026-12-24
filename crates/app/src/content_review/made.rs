@@ -163,6 +163,11 @@ impl MadeReviews {
         self.bridges.iter().filter(|one| one.open() > 0).count()
     }
 
+    /// How many of those bridges have a serious note.
+    pub fn bridges_serious(&self) -> usize {
+        self.bridges.iter().filter(|one| one.is_serious()).count()
+    }
+
     /// The scenes whose one in use has a serious note open: for a picture,
     /// the one that would be animated.
     pub fn serious(&self) -> Vec<usize> {

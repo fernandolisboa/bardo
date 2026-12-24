@@ -40,6 +40,7 @@ use gpui_kit::{
 use super::made_review::Made;
 use super::{ProjectsScreen, PromptShown, clock, composed_scenes, muted, scene_chat};
 use crate::appearance::look;
+use crate::findings::notes_said;
 use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
@@ -1943,8 +1944,8 @@ impl ProjectsScreen {
     }
 
     /// The Clips stage of the inspector: the picture the clip starts
-    /// from, then how it moves, its model and price, and the clip (the
-    /// current one beside a new one to review).
+    /// from, a new clip to review and what the check noted, then how it
+    /// moves, its model and price, and the clip in use.
     fn scene_clip_sections(
         &self,
         index: usize,
@@ -1982,10 +1983,16 @@ impl ProjectsScreen {
             cx,
         );
         let clip = clip.unwrap_or_else(|| muted(cx, tr(bardo, no_clip)));
+        let waiting = scene
+            .can_animate()
+            .then(|| self.render_pending_clip(index, scene, cx))
+            .flatten()
+            .map(|waiting| InspectorSection::of([waiting]));
         let notes = self.made_note_sections(Made::Clips, index, cx);
         (
             [InspectorSection::of([picture])]
                 .into_iter()
+                .chain(waiting)
                 .chain(notes)
                 .collect(),
             vec![InspectorSection::of([clip]).ruled()],
@@ -4190,9 +4197,117 @@ impl ProjectsScreen {
     }
 
     /// Opens a clip in the system's video player.
-    fn play_clip(&mut self, clip: &SceneClip, cx: &mut Context<Self>) {
+    pub(super) fn play_clip(&mut self, clip: &SceneClip, cx: &mut Context<Self>) {
         let path = self.bardo.read(cx).scene_clip_path(clip);
         cx.open_with_system(&path);
+    }
+
+    /// A new clip waiting beside the one in use, with its decision: what it
+    /// is, playing it, using it or not. It leads the inspector, over what
+    /// the check noted on it: that is judged by playing it.
+    fn render_pending_clip(
+        &self,
+        index: usize,
+        scene: &Scene,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let models = &self.scenes.as_ref()?.clips.models;
+        let clip = scene.pending_clip()?;
+        let played = clip.clone();
+        let card = kit::card(cx)
+            .p_2()
+            .gap_2()
+            .border_color(look(cx).tokens.accent_edge)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::ScenePendingClipTitle)),
+                    )
+                    .child(kit::fact(
+                        &crate::parts::Fact::new(clip_record(bardo, models, clip)),
+                        cx,
+                    ))
+                    .children(clip_references(
+                        bardo,
+                        ("pending-clip-references", index),
+                        clip,
+                    ))
+                    .when(clip.follows.is_some(), |row| {
+                        row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
+                    })
+                    .when(
+                        clip.played_over(scene.duration()) > clip.recorded(),
+                        |row| {
+                            row.child(kit::chip(
+                                Tone::Neutral,
+                                tr(bardo, Text::SceneClipSlowed),
+                                cx,
+                            ))
+                        },
+                    )
+                    .child(guide::info(
+                        bardo,
+                        ("pending-clip-info", index),
+                        tr(bardo, Text::ScenePendingClipHint),
+                        guide::refs::CLIPS_REVIEW,
+                    )),
+            )
+            .child(
+                kit::buttons()
+                    .child(
+                        kit::button(
+                            ("play-pending-clip", index),
+                            tr(bardo, Text::PlayClip),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.play_clip(&played, cx),
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("accept-scene-clip", index),
+                            tr(bardo, Text::AcceptSceneClip),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.scene_action(window, cx, |bardo, id| {
+                                    bardo.accept_scene_clip(id, index)
+                                });
+                            },
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("reject-scene-clip", index),
+                            tr(bardo, Text::RejectSceneClip),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.scene_action(window, cx, |bardo, id| {
+                                    bardo.reject_scene_clip(id, index)
+                                });
+                            },
+                        )),
+                    ),
+            );
+        Some(
+            kit::anchor_in(
+                TourAnchor::Control(Control::ClipReview),
+                card,
+                Some(&self.inspector_scroll),
+            )
+            .into_any_element(),
+        )
     }
 
     /// Scene `index`'s clip part: how it moves, which model animates it,
@@ -4229,7 +4344,6 @@ impl ProjectsScreen {
             .as_ref()
             .and_then(|scenes| scenes.clips.default_model.clone());
         let screen = cx.entity().downgrade();
-        let accent_edge = look(cx).tokens.accent_edge;
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
 
@@ -4786,89 +4900,6 @@ impl ProjectsScreen {
                 })
         });
 
-        let pending = scene.pending_clip().map(|clip| {
-            let played = clip.clone();
-            kit::card(cx)
-                .p_2()
-                .gap_2()
-                .border_color(accent_edge)
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .items_center()
-                        .child(
-                            div()
-                                .text_body()
-                                .font_semibold()
-                                .child(tr(bardo, Text::ScenePendingClipTitle)),
-                        )
-                        .child(kit::fact(&crate::parts::Fact::new(record(clip)), cx))
-                        .children(clip_references(
-                            bardo,
-                            ("pending-clip-references", index),
-                            clip,
-                        ))
-                        .when(clip.follows.is_some(), |row| {
-                            row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
-                        })
-                        .when(plays_slowed(clip), |row| {
-                            row.child(kit::chip(
-                                Tone::Neutral,
-                                tr(bardo, Text::SceneClipSlowed),
-                                cx,
-                            ))
-                        })
-                        .child(guide::info(
-                            bardo,
-                            ("pending-clip-info", index),
-                            tr(bardo, Text::ScenePendingClipHint),
-                            guide::refs::CLIPS_REVIEW,
-                        )),
-                )
-                .child(
-                    kit::buttons()
-                        .child(
-                            kit::button(
-                                ("play-pending-clip", index),
-                                tr(bardo, Text::PlayClip),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| this.play_clip(&played, cx),
-                            )),
-                        )
-                        .child(
-                            kit::button(
-                                ("accept-scene-clip", index),
-                                tr(bardo, Text::AcceptSceneClip),
-                                kit::Lead::Decision,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.scene_action(window, cx, |bardo, id| {
-                                        bardo.accept_scene_clip(id, index)
-                                    });
-                                },
-                            )),
-                        )
-                        .child(
-                            kit::button(
-                                ("reject-scene-clip", index),
-                                tr(bardo, Text::RejectSceneClip),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.scene_action(window, cx, |bardo, id| {
-                                        bardo.reject_scene_clip(id, index)
-                                    });
-                                },
-                            )),
-                        ),
-                )
-        });
-
         let scroll = Some(&self.inspector_scroll);
         // Checking a clip waits for every job of the stage (#279).
         let stage_busy = self
@@ -4934,12 +4965,13 @@ impl ProjectsScreen {
                 )
                 .into_any_element()
             });
-        let review = (current.is_some() || pending.is_some()).then(|| {
-            kit::anchor_in(
-                TourAnchor::Control(Control::ClipReview),
-                v_flex().gap_2().children(current).children(pending),
-                scroll,
-            )
+        // With a new one waiting, the review is that one's, in the lead.
+        let review = current.map(|current| {
+            if scene.pending_clip().is_some() {
+                return current.into_any_element();
+            }
+            kit::anchor_in(TourAnchor::Control(Control::ClipReview), current, scroll)
+                .into_any_element()
         });
         v_flex()
             .gap_2()
@@ -5151,28 +5183,6 @@ fn composes(scene: &Scene) -> bool {
 fn to_look_at(bardo: &Bardo, serious: bool) -> State {
     let tone = if serious { Tone::Warning } else { Tone::Info };
     State::toned(tone, tr(bardo, Text::PictureReviewToLookAt))
-}
-
-/// How many notes are `open` on a picture or a clip and how many are
-/// `serious`, in the few words a scene's row has room for (#791, #792).
-fn notes_said(bardo: &Bardo, open: usize, serious: usize) -> (Tone, SharedString) {
-    let text = match (open, serious) {
-        (1, 0) => Text::ScriptReviewOpenOne,
-        (_, 0) => Text::ScriptReviewOpen,
-        (1, _) => Text::PictureReviewNotesSeriousOne,
-        (open, serious) if open == serious => Text::PictureReviewNotesSerious,
-        _ => Text::PictureReviewNotesSome,
-    };
-    let said = bardo.text_with(
-        text,
-        &[("n", &open.to_string()), ("s", &serious.to_string())],
-    );
-    let tone = if serious > 0 {
-        Tone::Warning
-    } else {
-        Tone::Info
-    };
-    (tone, SharedString::from(said))
 }
 
 /// A scene's state at a stage in a word, "Ready" when nothing is left.

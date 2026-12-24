@@ -53,6 +53,7 @@ These are the Graphite values. The editor follows the interface theme (#59): lig
 | border | `#2A2F35` / `#3A4048` | hairlines / control outlines |
 | text | `#E7E9EC` / `#A3AAB3` / `#8A929C` | primary / secondary / tertiary |
 | accent | `#F2A33A` (ink `#1A1206`) | playhead, selection, focused suggestion, primary button. Nothing else. |
+| warning | `#F2C14E` | what deserves a look and stops nothing: a serious note of the clip check |
 | error | `#E5534B` on `#2A1416` | error banner, broken clips |
 | video | fill `#2B3D54`, edge `#4F6E94` | V1 clips |
 | narration | `#2FA295`, fill `#14302D` | A1 |

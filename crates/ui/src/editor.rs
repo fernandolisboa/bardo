@@ -93,6 +93,7 @@ pub(crate) mod tokens {
     pub const TEXT_2: EditorColor = EditorColor::Text2;
     pub const TEXT_3: EditorColor = EditorColor::Text3;
     pub const ACCENT: EditorColor = EditorColor::Accent;
+    pub const WARNING: EditorColor = EditorColor::Warning;
     pub const ERROR: EditorColor = EditorColor::Error;
     pub const ERROR_FILL: EditorColor = EditorColor::ErrorFill;
     pub const VIDEO_FILL: EditorColor = EditorColor::VideoFill;

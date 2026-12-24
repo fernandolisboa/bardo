@@ -115,7 +115,7 @@ It reads frames of every clip a video model made for the plan, the one in use an
 
 **The model** is the pictures' choice, main or quick: one field for both, *Who checks pictures and clips*. The Google AI plan refuses frames as it does pictures.
 
-**Where the notes stand.** With their scene on Clips, by the pictures' rules, under the clip each is about. *Change this clip* opens the scene's chat on its clip side with the finding, unsent. A bridge has no scene: its notes stand under it in the editor's inspector, and the line over the scenes counts them.
+**Where the notes stand.** With their scene on Clips, by the pictures' rules, under the scene's picture: with a new clip waiting, its decision (*Play*, *Use new clip*, *Discard*) leads and its notes follow, then those of the clip in use, with a *Play* of its own. *Change this clip* opens the scene's chat on its clip side with the finding, unsent. A bridge has no scene: its notes stand under it in the editor's inspector, folded by the same rule, its band over the cut shows how many they are, and the line over the scenes counts them, in the scenes' tone.
 
 **Cost.** Forty clips, with one picture beside each, guessed at 205,000 tokens in for Claude, 185,000 for OpenAI and 390,000 for Gemini by the table of *The pictures*, and 12,000 out: GPT-6.2 Sol US$ 0.49, Gemini Helium 0.68, Claude Opus 5.6 1.06, Gemini 4 Neon 1.35, GPT-6.3 Astra 1.96.
 

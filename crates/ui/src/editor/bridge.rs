@@ -19,6 +19,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
+use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
 use crate::icons::Lucide;
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -36,6 +37,8 @@ pub(super) struct BridgeForm {
     ask: Option<(BridgeAsk, Box<SpendEstimate>)>,
     /// The notes put aside of the bridge on show are shown too.
     aside: bool,
+    /// So are the notes folded behind the first ones.
+    unfolded: bool,
 }
 
 impl BridgeForm {
@@ -43,6 +46,12 @@ impl BridgeForm {
     fn cut(&self) -> Option<usize> {
         self.options.as_ref().map(|options| options.cut)
     }
+}
+
+/// How many of a review's open notes are serious.
+fn serious(review: &ReviewView) -> usize {
+    let serious = |finding: &&FindingView| finding.weight == FindingWeight::Serious;
+    review.open.iter().filter(serious).count()
 }
 
 /// The bridge the clip at `index` shows: the one over the cut into it, or
@@ -267,7 +276,7 @@ impl EditorScreen {
         let note = |finding: &FindingView, dismissed: bool| {
             let (at, index) = (review.reviewed_at, finding.index);
             let (weight, ink) = match finding.weight {
-                FindingWeight::Serious => (Text::ScriptReviewSerious, ERROR),
+                FindingWeight::Serious => (Text::ScriptReviewSerious, WARNING),
                 FindingWeight::Minor => (Text::ScriptReviewMinor, TEXT_2),
             };
             let turn = tool_button(("bridge-note", index), true, false)
@@ -317,16 +326,23 @@ impl EditorScreen {
                 .children(part(Text::ScriptReviewMend, &finding.mend))
                 .child(h_flex().child(turn))
         };
+        let (stand, behind) = folded(review);
+        let unfolded = self.bridge.unfolded;
+        let more = (!behind.is_empty()).then(|| {
+            h_flex().child(
+                tool_button("bridge-notes-folded", true, unfolded)
+                    .child(folded_said(bardo, &stand, behind.len()))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.bridge.unfolded = !this.bridge.unfolded;
+                        cx.notify();
+                    })),
+            )
+        });
         let aside = self.bridge.aside;
         let toggle = (!review.dismissed.is_empty()).then(|| {
-            let count = review.dismissed.len();
-            let text = match count {
-                1 => bardo.text(Text::ScriptReviewDismissedOne).into_owned(),
-                n => bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
-            };
             h_flex().child(
                 tool_button("bridge-notes-aside", true, aside)
-                    .child(SharedString::from(text))
+                    .child(dismissed_said(bardo, review.dismissed.len()))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.bridge.aside = !this.bridge.aside;
                         cx.notify();
@@ -346,7 +362,14 @@ impl EditorScreen {
             .pt_1p5()
             .child(label(tr(bardo, Text::ClipReviewBridge), TEXT_3))
             .children(none)
-            .children(review.open.iter().map(|finding| note(finding, false)))
+            .children(stand.iter().map(|finding| note(finding, false)))
+            .children(more)
+            .children(
+                behind
+                    .iter()
+                    .filter(|_| unfolded)
+                    .map(|finding| note(finding, false)),
+            )
             .children(toggle)
             .children(
                 review
@@ -355,11 +378,17 @@ impl EditorScreen {
                     .filter(|_| aside)
                     .map(|finding| note(finding, true)),
             )
-            .child(
-                div()
-                    .text_size(px(11.))
-                    .text_color(color(TEXT_3))
-                    .child(tr(bardo, Text::ClipReviewFramesOnly)),
+            .children(
+                [
+                    checked_said(bardo, review),
+                    tr(bardo, Text::ClipReviewFramesOnly),
+                ]
+                .map(|text| {
+                    div()
+                        .text_size(px(11.))
+                        .text_color(color(TEXT_3))
+                        .child(text)
+                }),
             )
             .into_any_element()
     }
@@ -647,7 +676,14 @@ impl EditorScreen {
             .enumerate()
             .filter_map(|(n, bridge)| {
                 let left = self.timeline.x(bridge.from);
-                let width = (self.timeline.x(bridge.to) - left).max(8.);
+                let noted = bridge
+                    .review
+                    .as_ref()
+                    .filter(|review| bridge.cut.is_some() && !review.open.is_empty())
+                    .map(|review| (review.open.len(), serious(review)));
+                // One with notes keeps room for how many they are.
+                let least = if noted.is_some() { 18. } else { 8. };
+                let width = (self.timeline.x(bridge.to) - left).max(least);
                 if left + width < 0. || left > self.timeline.width() {
                     return None;
                 }
@@ -693,7 +729,21 @@ impl EditorScreen {
                         .border_1()
                         .border_color(color(ink))
                         .cursor_pointer()
+                        .children(noted.map(|(open, serious)| {
+                            label(
+                                SharedString::from(open.to_string()),
+                                if serious > 0 { WARNING } else { TEXT },
+                            )
+                            .flex_none()
+                            .text_size(px(9.))
+                            .px_1()
+                            .rounded(px(2.))
+                            .bg(color(APP))
+                        }))
                         .children(name)
+                        .when_some(noted, |mark, (open, serious)| {
+                            mark.tooltip(crate::kit::tip(notes_said(bardo, open, serious).1))
+                        })
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(move |this, _: &MouseDownEvent, _, cx| {

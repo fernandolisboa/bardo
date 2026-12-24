@@ -70,7 +70,7 @@ Your computer takes the frames, at no cost, when the clips are about to be sent,
 
 **What it reads.** A clip in use and a new one waiting for you, a clip you [edited](clips.md#chat), and the [AI bridges](editor.md#bridge) that wait on the timeline. Composed scenes, found media, what you import and performed takes are not read. Whether an ad's product stays the same [is yours to check](clips.md#product-check).
 
-**The notes stand with their scene**, as on the pictures: its row and its card say how many and how many are serious, and **To look at** when nothing else waits for you there. **Change this clip** opens the [scene's chat](clips.md#chat) on the clip with the note written in it, unsent. A bridge's notes stand under it, in the editor, while it waits.
+**The notes stand with their scene**, as on the pictures: its row and its card say how many and how many are serious, and **To look at** when nothing else waits for you there. **Change this clip** opens the [scene's chat](clips.md#chat) on the clip with the note written in it, unsent. The chat changes the clip in use, so use a new clip first to change it there. A bridge's notes stand under it, in the editor, while it waits, and its band over the cut shows how many they are.
 
 **Each clip is paid for once.** The notes belong to that clip: a new one starts with none, and is the only one **Check the new clips** sends. A [draft](clips.md#drafts) is read once: its final is the same clip in full size, shows what was said of the draft and is not read again by itself. **Check them all again** reads everything, finals too.
 

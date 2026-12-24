@@ -70,7 +70,7 @@ O seu computador tira os quadros, sem custo, quando os clipes estão para ser en
 
 **O que ela lê.** Um clipe em uso e um novo à sua espera, um clipe que você [editou](clips.md#chat) e as [pontes de IA](editor.md#bridge) que esperam na linha do tempo. Cenas compostas, mídia encontrada, o que você importa e tomadas interpretadas não são lidos. Se o produto de um anúncio continua igual, [quem confere é você](clips.md#product-check).
 
-**As notas ficam com a cena**, como nas imagens: a linha e o cartão dela dizem quantas são e quantas são graves, e **Para olhar** quando nada mais espera por você ali. **Mudar este clipe** abre o [chat da cena](clips.md#chat) sobre o clipe com a nota escrita, sem enviar. As notas de uma ponte ficam embaixo dela, no editor, enquanto ela espera.
+**As notas ficam com a cena**, como nas imagens: a linha e o cartão dela dizem quantas são e quantas são graves, e **Para olhar** quando nada mais espera por você ali. **Mudar este clipe** abre o [chat da cena](clips.md#chat) sobre o clipe com a nota escrita, sem enviar. O chat muda o clipe em uso, então use o clipe novo primeiro para mudá-lo ali. As notas de uma ponte ficam embaixo dela, no editor, enquanto ela espera, e a faixa dela sobre o corte mostra quantas são.
 
 **Cada clipe é pago uma vez.** As notas pertencem àquele clipe: um novo começa sem nenhuma, e é o único que **Pedir revisão dos clipes novos** envia. Um [rascunho](clips.md#drafts) é lido uma vez: a versão final é o mesmo clipe em tamanho cheio, mostra o que foi dito do rascunho e não é lida de novo sozinha. **Pedir outra revisão de todos** lê tudo, as versões finais também.
 

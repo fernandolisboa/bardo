@@ -208,6 +208,8 @@ pub struct EditorPalette {
     pub text3: Rgb,
     pub accent: Rgb,
     pub accent_ink: Rgb,
+    /// What deserves a look and stops nothing.
+    pub warning: Rgb,
     pub error: Rgb,
     pub error_fill: Rgb,
     pub tracks: TrackColors,
@@ -242,6 +244,7 @@ const GRAPHITE_EDITOR: EditorPalette = EditorPalette {
     text3: Rgb(0x8A929C),
     accent: Rgb(0xF2A33A),
     accent_ink: Rgb(0x1A1206),
+    warning: Rgb(0xF2C14E),
     error: Rgb(0xE5534B),
     error_fill: Rgb(0x2A1416),
     tracks: STANDARD_TRACKS,
@@ -304,6 +307,7 @@ impl EditorPalette {
                 text3: p.text3,
                 accent: p.accent,
                 accent_ink: p.on_accent,
+                warning: p.warning,
                 error: p.danger,
                 error_fill: p.danger_bg,
                 tracks: STANDARD_TRACKS,
@@ -320,6 +324,7 @@ impl EditorPalette {
                 text3: p.text3,
                 accent: p.accent,
                 accent_ink: p.on_accent,
+                warning: p.warning,
                 error: p.danger,
                 error_fill: p.danger_bg,
                 tracks: match mode {
@@ -596,7 +601,11 @@ mod tests {
         for theme in UiTheme::ALL {
             let editor = EditorPalette::for_theme(theme);
             let minimum = text_minimum(theme);
-            for (what, ink) in [("text", editor.text), ("text2", editor.text2)] {
+            for (what, ink) in [
+                ("text", editor.text),
+                ("text2", editor.text2),
+                ("warning", editor.warning),
+            ] {
                 for (ground_name, ground) in [("app", editor.app), ("panel", editor.panel)] {
                     let what = format!("editor {what} on {ground_name}");
                     assert_contrast(theme, &what, ink, ground, minimum);

@@ -15,7 +15,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
-use crate::findings::{Note, fold, note_well};
+use crate::findings::{Note, checked_said, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -40,27 +40,6 @@ pub(super) struct ReviewPanel {
     dismissed: Option<CheckedScript>,
     /// The script whose folded notes are on show.
     unfolded: Option<CheckedScript>,
-}
-
-/// The most open notes a card shows at once: past it the minor ones fold
-/// behind a line, so what comes after the card stays near.
-const SHOWN: usize = 5;
-
-/// The open notes of `review` that stand on their own, and those folded
-/// behind a line: the minor ones, or past the first when none is serious.
-pub(super) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
-    if review.open.len() <= SHOWN {
-        return (review.open.iter().collect(), Vec::new());
-    }
-    let (serious, minor): (Vec<_>, Vec<_>) = review
-        .open
-        .iter()
-        .partition(|finding| finding.weight == FindingWeight::Serious);
-    if serious.is_empty() {
-        (minor[..SHOWN].to_vec(), minor[SHOWN..].to_vec())
-    } else {
-        (serious, minor)
-    }
 }
 
 /// Where a review stands: out of date, or how many notes are open.
@@ -97,42 +76,10 @@ pub(super) fn running(bardo: &Bardo, said: Text) -> Div {
 
 /// Who read what a review is of, and when.
 pub(super) fn checked_at(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
-    let checked = bardo.text_with(
-        Text::ScriptReviewCheckedAt,
-        &[
-            ("when", &bardo.time_ago(review.reviewed_at)),
-            ("model", bardo_app::model_name(&review.model)),
-        ],
-    );
     div()
         .text_caption()
         .text_color(cx.theme().muted_foreground)
-        .child(SharedString::from(checked))
-}
-
-/// What the line over the folded notes says: `stand` are those before it.
-pub(super) fn folded_said(bardo: &Bardo, stand: &[&FindingView], behind: usize) -> SharedString {
-    let said = if stand
-        .iter()
-        .all(|finding| finding.weight == FindingWeight::Minor)
-    {
-        Text::ScriptReviewFolded
-    } else if behind == 1 {
-        Text::ScriptReviewFoldedMinorOne
-    } else {
-        Text::ScriptReviewFoldedMinor
-    };
-    SharedString::from(bardo.text_with(said, &[("n", &behind.to_string())]))
-}
-
-/// What the line over the dismissed notes says.
-pub(super) fn dismissed_said(bardo: &Bardo, dismissed: usize) -> SharedString {
-    match dismissed {
-        1 => tr(bardo, Text::ScriptReviewDismissedOne),
-        n => SharedString::from(
-            bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
-        ),
-    }
+        .child(checked_said(bardo, review))
 }
 
 /// Why the latest review did not start by itself.
