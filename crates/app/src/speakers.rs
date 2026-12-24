@@ -22,8 +22,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Metered, Provider, ProviderFailure, ProviderFailureKind, Speech,
-    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, TranscriptionExtras, TranscriptionRequest,
-    VoiceReader, align_heard,
+    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript, TranscriptionExtras,
+    TranscriptionRequest, VoiceReader, align_heard,
 };
 use bardo_media::MediaEngine;
 
@@ -175,13 +175,14 @@ impl GoogleNarration {
     }
 
     /// Gemini Transcribe hears a part's MP3 and its words time `text`:
-    /// the alignment and what hearing billed.
+    /// the alignment, what hearing billed and the words themselves, which
+    /// the narration's review compares with the text (#795).
     pub(crate) fn hear(
         &self,
         key: &ApiKey,
         text: &str,
         audio: &[u8],
-    ) -> Result<(Alignment, BilledUse), ProviderFailure> {
+    ) -> Result<(Alignment, BilledUse, Transcript), ProviderFailure> {
         let Some(transcriber) = &self.transcriber else {
             return Err(unexpected(
                 "Bardo hears Google's narration with no transcriber",
@@ -208,7 +209,7 @@ impl GoogleNarration {
             ))
             .billed(listened.model.clone(), listened.usage)
         })?;
-        Ok((alignment, listened))
+        Ok((alignment, listened, transcript))
     }
 }
 
@@ -266,18 +267,20 @@ impl SpeechSynthesizer for GoogleNarration {
                 billed: vec![voiced],
             });
         }
-        let (alignment, listened) = self.hear(key, &request.text, &audio).map_err(|failure| {
-            // A transcription that may have been made is billed too.
-            let lost = failure.kind == ProviderFailureKind::AnswerLost && failure.billed.is_none();
-            let failure = also(failure, &voiced);
-            if lost {
-                let length = audio_length(&audio).unwrap_or_default();
-                let estimate = heard(bardo_ai::gemini_transcribe::MODEL, length);
-                failure.billed_too(estimate.model, estimate.usage)
-            } else {
-                failure
-            }
-        })?;
+        let (alignment, listened, _) =
+            self.hear(key, &request.text, &audio).map_err(|failure| {
+                // A transcription that may have been made is billed too.
+                let lost =
+                    failure.kind == ProviderFailureKind::AnswerLost && failure.billed.is_none();
+                let failure = also(failure, &voiced);
+                if lost {
+                    let length = audio_length(&audio).unwrap_or_default();
+                    let estimate = heard(bardo_ai::gemini_transcribe::MODEL, length);
+                    failure.billed_too(estimate.model, estimate.usage)
+                } else {
+                    failure
+                }
+            })?;
         Ok(Speech {
             audio,
             alignment,

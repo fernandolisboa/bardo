@@ -464,6 +464,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   keys, picks the main or the quick model of the provider that checks.
 - The privacy policy says what the picture check sends, so Bardo asks you
   to accept it again before using YouTube (#791).
+- **A narration can be compared with its script, word by word** (#795):
+  the **Narration check** card lists the words skipped, repeated, added or
+  said otherwise, sentences cut short and long silences, each with its
+  time and **Play from here**. What reads the same aloud, such as "1943"
+  or "US$ 5", gives no note. A narration by a Google voice was already
+  heard, so its check sends nothing; any other is heard once by the
+  provider picked under Transcription, at the price shown first. It can
+  also run by itself on each new narration, off until you turn it on.
+- The privacy policy says what the narration check sends, so Bardo asks
+  you to accept it again before using YouTube (#795).
 
 - **The entries a research wrote can be checked against its notes**
   (#794): in a dossier's Entries tab, **Check the entries** has the model

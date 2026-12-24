@@ -669,6 +669,7 @@ fn dossier(
             what: what.into(),
             why: why.into(),
             mend: mend.into(),
+            heard: None,
             dismissed: false,
         };
         ContentReviewRepository::save_review(
@@ -769,6 +770,7 @@ fn picture_notes(
         what: what.into(),
         why: why.into(),
         mend: mend.into(),
+        heard: None,
         dismissed: false,
     };
     let scenes = plan.scenes();
@@ -1553,6 +1555,83 @@ fn capture(
     Ok(())
 }
 
+/// The narration compared with its script (#795): a word that was not said,
+/// a silence, and a name put aside.
+fn narration_check(
+    db: &bardo_storage::Database,
+    narration: &Narration,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let sentences = narration.text.sentences();
+    let place = |said: &str| {
+        sentences
+            .iter()
+            .position(|sentence| sentence.contains(said))
+    };
+    let when = |word: &str| {
+        narration
+            .words()
+            .find(|(said, _)| said.trim_matches(|c: char| !c.is_alphanumeric()) == word)
+            .map(|(_, timed)| timed.start)
+            .unwrap_or_default()
+    };
+    let note = |place, kind, weight, what: &str, heard| Finding {
+        place,
+        kind: Some(kind),
+        weight,
+        what: what.into(),
+        why: String::new(),
+        mend: String::new(),
+        heard: Some(heard),
+        dismissed: false,
+    };
+    let at_word = |word: &str, lasts: u64, words: &str| {
+        let from = when(word);
+        HeardAt {
+            from,
+            to: from + Duration::from_millis(lasts),
+            words: words.into(),
+        }
+    };
+    ContentReviewRepository::save_review(
+        db,
+        &ContentReview {
+            thing: ReviewedThing::narration(narration.project),
+            subject: narration_subject(narration),
+            findings: vec![
+                note(
+                    place("faint"),
+                    FindingKind::SaidOtherwise,
+                    FindingWeight::Serious,
+                    "faint",
+                    at_word("faint", 500, "loud"),
+                ),
+                note(
+                    place("Engineers"),
+                    FindingKind::Silence,
+                    FindingWeight::Minor,
+                    "night … for",
+                    at_word("night", 2_400, ""),
+                ),
+                Finding {
+                    dismissed: true,
+                    ..note(
+                        place("Mars"),
+                        FindingKind::SaidOtherwise,
+                        FindingWeight::Minor,
+                        "Mars",
+                        at_word("Mars", 400, "Marse"),
+                    )
+                },
+            ],
+            reviewed_at: at,
+            model: "scribe_v3".into(),
+            job: None,
+        },
+    )?;
+    Ok(())
+}
+
 /// The project ready to render: what the script, narration, scene and
 /// image steps would have saved, and imported media on the cut.
 fn render_ready(
@@ -1644,6 +1723,7 @@ fn render_ready(
     };
     db.save_narration(&narration)?;
     capture(db, ffmpeg, &dir, profile, &project, &narration, voice, now)?;
+    narration_check(db, &narration, now)?;
 
     let prompts = [
         "A small probe on a launch pad, archival photo, 1977",

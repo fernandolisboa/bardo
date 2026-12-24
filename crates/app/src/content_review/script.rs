@@ -412,6 +412,8 @@ impl Bardo {
                 version: version.is_some(),
                 prompt: prompt.clone(),
                 batches: Vec::new(),
+                transcription: None,
+                language: None,
                 after: None,
                 pictures: None,
             },

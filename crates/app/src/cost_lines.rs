@@ -162,9 +162,7 @@ impl Catalog {
                 let unknown = self.get(Text::EstimateUnknown).into_owned();
                 return self.asking(line, unknown);
             }
-            CostAmount::About(amount) => {
-                self.format(Text::EstimateAbout, &[("amount", &self.money(amount))])
-            }
+            CostAmount::About(amount) => self.about(amount),
             CostAmount::AtMost(most) => {
                 self.format(Text::EstimateMost, &[("most", &self.money(most))])
             }
@@ -184,6 +182,16 @@ impl Catalog {
             text = self.format(Text::EstimateUnpriced, &[("line", &text)]);
         }
         self.asking(line, text)
+    }
+
+    /// "about $1.40"; one that rounds to nothing reads "under $0.01", which
+    /// says it is no exact amount already.
+    fn about(&self, amount: Money) -> String {
+        let money = self.money(amount);
+        if !amount.is_zero() && amount < Money::from_micros(5_000) {
+            return money;
+        }
+        self.format(Text::EstimateAbout, &[("amount", &money)])
     }
 
     fn asking(&self, line: &CostLine, text: String) -> String {
@@ -247,7 +255,7 @@ impl Bardo {
     pub(crate) fn amount_text(&self, amount: Money, at_most: bool) -> String {
         match at_most {
             true => self.text_with(Text::EstimateMost, &[("most", &self.money(amount))]),
-            false => self.text_with(Text::EstimateAbout, &[("amount", &self.money(amount))]),
+            false => self.catalog.about(amount),
         }
     }
 
@@ -312,6 +320,13 @@ mod tests {
     use super::*;
     use crate::costs::ProviderEstimate;
     use bardo_domain::UiLanguage;
+
+    #[test]
+    fn an_amount_under_a_cent_is_not_about_it() {
+        let english = Catalog::load(UiLanguage::EnUs);
+        assert_eq!(english.about(cents(3)), "about $0.03");
+        assert_eq!(english.about(Money::from_micros(1_333)), "under $0.01");
+    }
 
     fn cents(cents: u64) -> Money {
         Money::from_cents(cents)

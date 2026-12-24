@@ -474,6 +474,7 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A ten-minute recording.
         CostPurpose::NarrationAlignment
         | CostPurpose::ScriptCheck
+        | CostPurpose::NarrationReview
         | CostPurpose::VoiceChange
         | CostPurpose::VoiceIsolation => Metered::audio_seconds(600),
         // A short paragraph.

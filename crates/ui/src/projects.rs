@@ -57,7 +57,7 @@ use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::budget_question;
 use crate::style_in_use::{StyleTarget, StyleUseChanged, StyleUsePanel};
 use crate::who_appears::{WhoAppearsChanged, WhoAppearsPanel};
 use crate::{guide, layout, variety};
@@ -78,6 +78,7 @@ mod loose;
 mod models;
 mod music;
 mod narration_ask;
+mod narration_check;
 mod picture_review;
 mod placements;
 mod render;
@@ -351,6 +352,7 @@ pub struct ProjectsScreen {
     guide_refused: Option<(usize, Text)>,
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
+    narration_check: narration_check::CheckPanel,
     picture_review: picture_review::PicturePanel,
     /// Which reviews run by themselves on the open video.
     review_switches: Vec<bardo_app::ReviewSwitchView>,
@@ -904,6 +906,7 @@ impl ProjectsScreen {
             claims_ask: None,
             dossier_check_ask: None,
             script_review: Default::default(),
+            narration_check: Default::default(),
             picture_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
@@ -1245,6 +1248,7 @@ impl ProjectsScreen {
         self.check_refused = None;
         self.guide_refused = None;
         self.script_review = Default::default();
+        self.narration_check = Default::default();
         self.picture_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
@@ -1354,6 +1358,7 @@ impl ProjectsScreen {
                 self.check_refused = None;
                 self.guide_refused = None;
                 self.script_review = Default::default();
+                self.narration_check = Default::default();
                 self.picture_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
@@ -2132,6 +2137,9 @@ impl ProjectsScreen {
     fn choose_recording(&mut self, cx: &mut Context<Self>) {
         self.narration_error = None;
         self.import_ask = None;
+        let Some(project) = self.project else {
+            return;
+        };
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -2166,7 +2174,7 @@ impl ProjectsScreen {
                 this.choosing_recording = None;
                 this.reading_recording = false;
                 match read.and_then(|recording| {
-                    let estimate = this.bardo.read(cx).import_estimate(&recording)?;
+                    let estimate = this.bardo.read(cx).import_estimate(project, &recording)?;
                     Ok((recording, estimate))
                 }) {
                     Ok(chosen) => this.recording = Some(chosen),
@@ -2233,7 +2241,17 @@ impl ProjectsScreen {
     }
 
     fn toggle_playback(&mut self, cx: &mut Context<Self>) {
+        self.narration_check.playing = None;
         let result = self.player(cx).map(|player| player.toggle());
+        self.after_playback(result, cx);
+    }
+
+    /// Says how what the player was asked for went.
+    fn after_playback(
+        &mut self,
+        result: Option<Result<(), NarrationError>>,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(Err(error)) = result {
             self.narration_error = Some(error.message());
         } else if result.is_some() {
@@ -2244,19 +2262,15 @@ impl ProjectsScreen {
 
     /// Plays from word `index`.
     fn play_from(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.narration_check.playing = None;
         let result = self.player(cx).map(|player| {
             player.seek_to_word(index)?;
             if !player.is_playing() {
                 player.toggle()?;
             }
-            Ok::<_, bardo_app::NarrationError>(())
+            Ok(())
         });
-        if let Some(Err(error)) = result {
-            self.narration_error = Some(error.message());
-        } else if result.is_some() {
-            self.narration_error = None;
-        }
-        cx.notify();
+        self.after_playback(result, cx);
     }
 
     fn running(&self) -> bool {
@@ -3891,6 +3905,10 @@ impl ProjectsScreen {
         let player =
             player.map(|player| tagged(TourAnchor::Control(Control::NarrationPlayer), player));
 
+        let check = self
+            .render_narration_check(cx)
+            .map(|check| tagged(TourAnchor::Control(Control::NarrationCheck), check));
+
         let title_row = h_flex()
             .gap_2()
             .items_center()
@@ -4034,6 +4052,7 @@ impl ProjectsScreen {
                     panel.child(muted(cx, tr(bardo, Text::NarrationEmpty)))
                 })
                 .children(player)
+                .children(check)
                 .children(delivery)
                 .child(
                     v_flex()
@@ -4085,12 +4104,15 @@ impl ProjectsScreen {
                                     };
                                     kit::notice(tone, text, cx).text_caption()
                                 }))
-                                .children(view.estimate.as_ref().and_then(|estimate| {
-                                    estimate_note(bardo, estimate, Text::EstimateCost, cx)
-                                }))
+                                .children(
+                                    view.estimate
+                                        .as_ref()
+                                        .and_then(|estimate| self.narration_estimate(estimate, cx)),
+                                )
                         })
                         .child(
                             h_flex()
+                                .flex_wrap()
                                 .gap_1()
                                 .items_center()
                                 .when(can_generate, |row| {
@@ -4403,7 +4425,7 @@ impl ProjectsScreen {
                         .child(tr(bardo, Text::RecordingReplaces)),
                 )
             })
-            .children(estimate_note(bardo, estimate, Text::EstimateCost, cx))
+            .children(self.checked_estimate(estimate, true, cx))
             .child(
                 h_flex()
                     .gap_2()
