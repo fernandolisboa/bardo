@@ -7,17 +7,18 @@
 //! shot measured in the references of the learned style in use, while its
 //! *Pacing* is not switched off.
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use bardo_domain::{
     Gate, Narration, RepositoryError, ScenePlan, StillLimit, StillLimits, StillStretch,
-    StyleSection, Timeline, UserProfile, VideoFormat, VideoMeasures, VideoProject, entrances,
-    style_still_limit,
+    StyleSection, Timeline, UserProfile, VideoFormat, VideoMeasures, VideoProject, VideoProjectId,
+    entrances, style_still_limit,
 };
 
 use crate::composed_scenes::scene_words;
 use crate::i18n::Text;
-use crate::{AppError, Bardo};
+use crate::{AppError, Bardo, ClipShows};
 
 /// The stretches of a cut over its limit, as the editor and the render
 /// review list them.
@@ -121,6 +122,25 @@ impl Bardo {
             basis,
             stretches,
         }))
+    }
+
+    /// The scenes of `project`, by index in its plan, whose picture the
+    /// check lists in the cut the editor shows; none without a cut.
+    pub(crate) fn scenes_held_still(&self, project: VideoProjectId) -> BTreeSet<usize> {
+        let Ok(view) = self.editor_view(project) else {
+            return BTreeSet::new();
+        };
+        let stretches = view.pacing.map_or(Vec::new(), |pacing| pacing.stretches);
+        (view.clips.iter())
+            .filter(|clip| {
+                (stretches.iter())
+                    .any(|stretch| clip.at < stretch.end() && stretch.at < clip.at + clip.duration)
+            })
+            .filter_map(|clip| match clip.shows {
+                ClipShows::Scene(index) => Some(index),
+                _ => None,
+            })
+            .collect()
     }
 
     /// The limit `project` is held to, and where it comes from.
