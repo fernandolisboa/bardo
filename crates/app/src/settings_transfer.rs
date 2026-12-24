@@ -953,6 +953,10 @@ struct ChannelEntry {
     /// keeps it. Missing, or a model this copy does not offer: Settings'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     checker: Option<String>,
+    /// The AI reviews that run by themselves on the channel's videos
+    /// (#790), by their codes. Missing: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    reviews: String,
     /// Missing from files made before performed takes: the default one.
     #[serde(default)]
     take_model: Option<ClipEntry>,
@@ -1194,6 +1198,7 @@ impl ChannelEntry {
                 None => None,
             },
             checker: self.checker(),
+            reviews: bardo_domain::ReviewSwitches::from_codes(&self.reviews),
             caption_style: match &self.caption_style {
                 Some(style) => style.parse().ok()?,
                 None => Default::default(),
@@ -1752,6 +1757,7 @@ impl Bardo {
                     model: model.model().to_owned(),
                 }),
                 checker: details.checker().map(ToString::to_string),
+                reviews: details.reviews().codes(),
                 caption_style: Some(details.caption_style().code().to_owned()),
                 caption_highlight: Some(details.caption_highlight().code().to_owned()),
                 thumbnail_look: Some(details.thumbnail_look().code().to_owned()),
@@ -2931,6 +2937,39 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!(channel.details.graphics(), chosen);
         assert!(channel.details.propose_composed(), "on, as in the source");
+    }
+
+    #[test]
+    fn a_channels_review_switches_travel_in_the_settings_file() {
+        // One this copy does not do yet is kept as it is.
+        let on = bardo_domain::ReviewSwitches::default()
+            .with(bardo_domain::ReviewKind::Script, true)
+            .with(bardo_domain::ReviewKind::Narration, true);
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        app.create_channel(ChannelDraft {
+            name: "Canal".into(),
+            reviews: on,
+            ..ChannelDraft::default()
+        })
+        .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+        let target = Harness::new();
+        let mut other = target.start();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        let channels = other.all_channels().unwrap();
+        let brought = |name: &str| {
+            channels
+                .iter()
+                .find(|channel| channel.details.same_name(name))
+                .unwrap()
+                .details
+                .reviews()
+        };
+        assert_eq!(brought("Canal"), on);
     }
 
     #[test]

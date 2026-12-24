@@ -544,7 +544,7 @@ mod tests {
             .unwrap();
         let narration: Narration = app.narrations.narration(video.id).unwrap().unwrap();
         [
-            app.render_script(&video, &script).unwrap().0,
+            app.render_script(&video, &script, None).unwrap().0,
             app.render_plan(&video, &narration, &plan).unwrap().0,
             app.render_music_prompt(&video, &music).unwrap(),
         ]
@@ -921,7 +921,7 @@ mod tests {
         let template = app
             .channel_template(TemplateKind::Script, video.channel)
             .unwrap();
-        let next = app.render_script(&video, &template).unwrap().0;
+        let next = app.render_script(&video, &template, None).unwrap().0;
         assert!(next.prompt.contains("Opens on a number."));
         assert!(!next.prompt.contains(SCRIPT_NOTES));
     }
@@ -1040,7 +1040,7 @@ mod tests {
         app.set_style_for_video(styled.id, VideoStyle::Own(all_on(&global)))
             .unwrap();
         let template = app.channel_template(TemplateKind::Script, None).unwrap();
-        let sent = app.render_script(&styled, &template).unwrap().0;
+        let sent = app.render_script(&styled, &template, None).unwrap().0;
         assert!(sent.prompt.contains(&block("style_script", SCRIPT_NOTES)));
 
         // In a project each keeps its choice: the one with none does not

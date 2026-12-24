@@ -2023,6 +2023,36 @@ fn a_video_s_own_cut_settings_and_models_travel_with_it() {
         .db
         .set_own_models(source.seeded.video, &models)
         .unwrap();
+    // Its own switches and the reviews made travel; one that waits for
+    // its work does not, or it would start, and be paid for, there.
+    use bardo_domain::{ContentReviewRepository, ReviewKind};
+    let reviews = bardo_domain::OwnReviewSwitches::default().with(ReviewKind::Script, Some(true));
+    source
+        .db
+        .set_own_reviews(source.seeded.video, reviews)
+        .unwrap();
+    let review = bardo_domain::ContentReview {
+        thing: bardo_domain::ReviewedThing::script(
+            source.seeded.video,
+            bardo_domain::CheckedScript::Current,
+        ),
+        subject: "One. Two.".into(),
+        findings: Vec::new(),
+        reviewed_at: SystemTime::UNIX_EPOCH,
+        model: "gpt-6.3-astra".into(),
+        job: None,
+    };
+    source.db.save_review(&review).unwrap();
+    source
+        .db
+        .save_due_review(&bardo_domain::DueReview {
+            after: bardo_domain::JobId::new(),
+            kind: ReviewKind::Script,
+            project: source.seeded.video,
+            confirmed: false,
+            held: None,
+        })
+        .unwrap();
     let (package, _) = source.export();
 
     let (db, imported) = import_into_clean(&source, package);
@@ -2034,6 +2064,11 @@ fn a_video_s_own_cut_settings_and_models_travel_with_it() {
     let video = bardo_domain::VideoProjectId::from(uuid::Uuid::parse_str(&video).unwrap());
     assert_eq!(db.own_cut(video).unwrap(), own);
     assert_eq!(db.own_models(video).unwrap(), models);
+    assert_eq!(db.own_reviews(video).unwrap(), reviews);
+    let brought = db.reviews(video).unwrap();
+    assert_eq!(brought.len(), 1);
+    assert_eq!(brought[0].subject, review.subject);
+    assert!(db.due_reviews().unwrap().is_empty());
 }
 
 #[test]

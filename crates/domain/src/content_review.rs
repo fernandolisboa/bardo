@@ -1,0 +1,548 @@
+//! AI reviews of what was made for a video (#789, #790,
+//! docs/spec/ai-reviews.md, ADR-0071): one more opinion, from the model
+//! that does the AI checks, on a thing the user already has.
+//!
+//! A review reads one thing (a script, and later a picture, a clip, a scene
+//! plan, a dossier, a narration, the post texts) and answers with findings.
+//! It changes, locks and starts nothing: the user reads the findings,
+//! mends what they agree with and dismisses the rest. It belongs to what it
+//! read, so once that changes it is out of date, and reviewing again
+//! replaces it.
+
+use std::fmt;
+use std::time::SystemTime;
+
+use crate::{CheckedScript, JobId, RepositoryError, VideoProjectId};
+
+/// What a review reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ReviewKind {
+    Script,
+    Pictures,
+    Clips,
+    ScenePlan,
+    Dossier,
+    Narration,
+    PostTexts,
+}
+
+impl ReviewKind {
+    pub const ALL: [ReviewKind; 7] = [
+        ReviewKind::Script,
+        ReviewKind::Pictures,
+        ReviewKind::Clips,
+        ReviewKind::ScenePlan,
+        ReviewKind::Dossier,
+        ReviewKind::Narration,
+        ReviewKind::PostTexts,
+    ];
+
+    /// The reviews this version does. The switches of the others are kept
+    /// as they are saved and shown nowhere.
+    pub const BUILT: [ReviewKind; 1] = [ReviewKind::Script];
+
+    /// The stable code it is stored under.
+    pub fn code(self) -> &'static str {
+        match self {
+            ReviewKind::Script => "script",
+            ReviewKind::Pictures => "pictures",
+            ReviewKind::Clips => "clips",
+            ReviewKind::ScenePlan => "scene_plan",
+            ReviewKind::Dossier => "dossier",
+            ReviewKind::Narration => "narration",
+            ReviewKind::PostTexts => "post_texts",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Which reviews run by themselves, when the work they read ends: one
+/// switch for each, on a channel or on a loose video. All off until the
+/// user turns one on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct ReviewSwitches([bool; 7]);
+
+impl ReviewSwitches {
+    pub fn is_on(self, kind: ReviewKind) -> bool {
+        self.0[kind.index()]
+    }
+
+    #[must_use]
+    pub fn with(mut self, kind: ReviewKind, on: bool) -> Self {
+        self.0[kind.index()] = on;
+        self
+    }
+
+    /// Those that are on, as saved: their codes, apart by commas.
+    pub fn codes(self) -> String {
+        ReviewKind::ALL
+            .into_iter()
+            .filter(|kind| self.is_on(*kind))
+            .map(ReviewKind::code)
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    /// The switches saved as `codes`. A code this version does not know is
+    /// left off: nothing is paid for that nobody asked for.
+    pub fn from_codes(codes: &str) -> Self {
+        codes
+            .split(',')
+            .filter_map(ReviewKind::from_code)
+            .fold(Self::default(), |switches, kind| switches.with(kind, true))
+    }
+}
+
+/// What a video says of each review for itself: on, off, or nothing, and
+/// then it follows its channel (or what a loose video holds).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct OwnReviewSwitches([Option<bool>; 7]);
+
+impl OwnReviewSwitches {
+    pub fn get(self, kind: ReviewKind) -> Option<bool> {
+        self.0[kind.index()]
+    }
+
+    #[must_use]
+    pub fn with(mut self, kind: ReviewKind, on: Option<bool>) -> Self {
+        self.0[kind.index()] = on;
+        self
+    }
+
+    /// The switches in force over `followed`.
+    pub fn over(self, followed: ReviewSwitches) -> ReviewSwitches {
+        ReviewKind::ALL
+            .into_iter()
+            .fold(followed, |switches, kind| match self.get(kind) {
+                Some(on) => switches.with(kind, on),
+                None => switches,
+            })
+    }
+
+    /// As saved: `script=on,clips=off`, empty for a video that follows in
+    /// all of them.
+    pub fn codes(self) -> String {
+        ReviewKind::ALL
+            .into_iter()
+            .filter_map(|kind| {
+                let on = self.get(kind)?;
+                Some(format!("{}={}", kind.code(), if on { "on" } else { "off" }))
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    /// The choices saved as `codes`; what does not read follows the
+    /// channel.
+    pub fn from_codes(codes: &str) -> Self {
+        codes
+            .split(',')
+            .filter_map(|entry| {
+                let (kind, on) = entry.split_once('=')?;
+                let on = match on {
+                    "on" => true,
+                    "off" => false,
+                    _ => return None,
+                };
+                Some((ReviewKind::from_code(kind)?, on))
+            })
+            .fold(Self::default(), |own, (kind, on)| own.with(kind, Some(on)))
+    }
+}
+
+/// What a finding is about, from the fixed list of its review.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FindingKind {
+    /// The opening gives no reason to stay.
+    Opening,
+    /// A part is out of order, or the thread is lost.
+    Order,
+    /// The same thing is said again.
+    Repetition,
+    /// A stretch that drags.
+    Drags,
+    /// Hard to say, or to follow by ear.
+    HardToSay,
+    /// Something the title, the angle or the script promises is not kept.
+    BrokenPromise,
+    /// It stops short, or goes on once it is over.
+    Ending,
+    /// Wording that sounds made by a machine.
+    MachineMade,
+    /// A version: the meaning of the source is lost or changed.
+    MeaningChanged,
+    /// A version: an idiom carried over word by word.
+    Idiom,
+    /// A version: a unit, a name or a format left as the source had it.
+    LeftAsWas,
+}
+
+impl FindingKind {
+    /// What the review of a script looks for.
+    pub const SCRIPT: [FindingKind; 8] = [
+        FindingKind::Opening,
+        FindingKind::Order,
+        FindingKind::Repetition,
+        FindingKind::Drags,
+        FindingKind::HardToSay,
+        FindingKind::BrokenPromise,
+        FindingKind::Ending,
+        FindingKind::MachineMade,
+    ];
+
+    /// What the review of a version in another language looks for: what
+    /// was lost on the way, before what any script is read for.
+    pub const VERSION: [FindingKind; 11] = [
+        FindingKind::MeaningChanged,
+        FindingKind::Idiom,
+        FindingKind::LeftAsWas,
+        FindingKind::Opening,
+        FindingKind::Order,
+        FindingKind::Repetition,
+        FindingKind::Drags,
+        FindingKind::HardToSay,
+        FindingKind::BrokenPromise,
+        FindingKind::Ending,
+        FindingKind::MachineMade,
+    ];
+
+    /// The stable code it is stored and asked under.
+    pub fn code(self) -> &'static str {
+        match self {
+            FindingKind::Opening => "opening",
+            FindingKind::Order => "order",
+            FindingKind::Repetition => "repetition",
+            FindingKind::Drags => "drags",
+            FindingKind::HardToSay => "hard_to_say",
+            FindingKind::BrokenPromise => "broken_promise",
+            FindingKind::Ending => "ending",
+            FindingKind::MachineMade => "machine_made",
+            FindingKind::MeaningChanged => "meaning_changed",
+            FindingKind::Idiom => "idiom",
+            FindingKind::LeftAsWas => "left_as_was",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::VERSION.into_iter().find(|kind| kind.code() == code)
+    }
+}
+
+/// How much a finding matters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum FindingWeight {
+    /// Viewers would leave, misunderstand, or feel cheated.
+    Serious,
+    /// It would be better otherwise.
+    Minor,
+}
+
+impl FindingWeight {
+    pub const ALL: [FindingWeight; 2] = [FindingWeight::Serious, FindingWeight::Minor];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            FindingWeight::Serious => "serious",
+            FindingWeight::Minor => "minor",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|weight| weight.code() == code)
+    }
+}
+
+/// One thing a review found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// Where, counted from 0: the sentence of a script. `None` for a
+    /// finding on the whole of it, or whose place does not exist.
+    pub place: Option<usize>,
+    /// `None` when the reviewer named none of its list.
+    pub kind: Option<FindingKind>,
+    pub weight: FindingWeight,
+    /// What is wrong.
+    pub what: String,
+    /// Why it matters to who watches.
+    pub why: String,
+    /// What would mend it.
+    pub mend: String,
+    /// The user put it aside.
+    pub dismissed: bool,
+}
+
+impl Finding {
+    /// Each of its texts, in characters. The reviewer is asked for a
+    /// sentence; a longer answer is cut.
+    pub const MAX_TEXT_CHARS: usize = 600;
+}
+
+/// What a video keeps a review of: the kind of thing, and which one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ReviewedThing {
+    pub project: VideoProjectId,
+    pub kind: ReviewKind,
+    /// Which of the video's things of that kind: `current` or `pending`
+    /// for its scripts. A review sent in batches keeps each batch's answer
+    /// under a name of its own.
+    pub name: String,
+}
+
+impl ReviewedThing {
+    pub fn script(project: VideoProjectId, of: CheckedScript) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Script,
+            name: of.code().to_owned(),
+        }
+    }
+}
+
+/// A review: what one thing read like to the model that does the AI
+/// checks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentReview {
+    pub thing: ReviewedThing,
+    /// What it read: a text whole, or the fingerprint of a file. The
+    /// review is of this and of nothing that came after.
+    pub subject: String,
+    /// In the order of what it read; one on the whole of it goes first.
+    pub findings: Vec<Finding>,
+    pub reviewed_at: SystemTime,
+    /// The model that reviewed it.
+    pub model: String,
+    /// The job that reviewed it, so a resumed job does not pay twice.
+    pub job: Option<JobId>,
+}
+
+impl ContentReview {
+    /// The most findings a review keeps, the serious ones first.
+    pub const MAX_FINDINGS: usize = 40;
+
+    /// Whether `subject` is what it read. Otherwise it is out of date.
+    pub fn reads(&self, subject: &str) -> bool {
+        self.subject == subject
+    }
+
+    /// The findings the user has not put aside, each with its number.
+    pub fn open(&self) -> impl Iterator<Item = (usize, &Finding)> {
+        self.findings
+            .iter()
+            .enumerate()
+            .filter(|(_, finding)| !finding.dismissed)
+    }
+
+    /// The sentence of the script it read that `finding` is about.
+    pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
+        crate::script::script_sentences(&self.subject)
+            .get(finding.place?)
+            .copied()
+    }
+}
+
+/// The shape a reviewer answers in: each finding with its place (0 for the
+/// whole), its kind out of `kinds`, its weight and its three texts.
+pub fn findings_schema(kinds: &[FindingKind]) -> String {
+    let kinds: Vec<&str> = kinds.iter().map(|kind| kind.code()).collect();
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            "findings": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "sentence": {"type": "integer"},
+                        "kind": {"type": "string", "enum": kinds},
+                        "weight": {
+                            "type": "string",
+                            "enum": FindingWeight::ALL.map(FindingWeight::code),
+                        },
+                        "what": {"type": "string"},
+                        "why": {"type": "string"},
+                        "mend": {"type": "string"},
+                    },
+                    "required": ["sentence", "kind", "weight", "what", "why", "mend"],
+                    "additionalProperties": false,
+                },
+            },
+        },
+        "required": ["findings"],
+        "additionalProperties": false,
+    })
+    .to_string()
+}
+
+/// The reviewer's answer is not in the shape it was asked for.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unreadable review: {0}")]
+pub struct ReviewAnswerError(pub String);
+
+/// The findings of the reviewer's `answer` about a thing of `places`
+/// places (the sentences of a script).
+///
+/// A finding is never lost to a slip: one that names a place that does not
+/// exist keeps its words and no place, and one whose kind or weight is off
+/// the list keeps them without a kind, and as minor. One that says nothing
+/// is left out. Past [`ContentReview::MAX_FINDINGS`] the serious ones stay.
+pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, ReviewAnswerError> {
+    let root: serde_json::Value =
+        serde_json::from_str(answer).map_err(|error| ReviewAnswerError(error.to_string()))?;
+    let listed = root
+        .get("findings")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| ReviewAnswerError("no list of findings".to_owned()))?;
+    let mut findings = Vec::new();
+    for item in listed {
+        if !item.is_object() {
+            return Err(ReviewAnswerError("a finding is not an object".to_owned()));
+        }
+        let field = |name: &str| item.get(name).and_then(serde_json::Value::as_str);
+        let text = |name: &str| -> String {
+            field(name)
+                .unwrap_or_default()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .chars()
+                .take(Finding::MAX_TEXT_CHARS)
+                .collect()
+        };
+        let (what, why, mend) = (text("what"), text("why"), text("mend"));
+        if what.is_empty() && why.is_empty() && mend.is_empty() {
+            continue;
+        }
+        findings.push(Finding {
+            place: item
+                .get("sentence")
+                .and_then(serde_json::Value::as_i64)
+                .and_then(|number| usize::try_from(number).ok())
+                .and_then(|number| number.checked_sub(1))
+                .filter(|index| *index < places),
+            kind: field("kind").and_then(FindingKind::from_code),
+            weight: field("weight")
+                .and_then(FindingWeight::from_code)
+                .unwrap_or(FindingWeight::Minor),
+            what,
+            why,
+            mend,
+            dismissed: false,
+        });
+    }
+    // Both sorts keep the reviewer's order among equals.
+    findings.sort_by_key(|finding| finding.weight);
+    findings.truncate(ContentReview::MAX_FINDINGS);
+    findings.sort_by_key(|finding| finding.place);
+    Ok(findings)
+}
+
+/// Why a review that was to run by itself did not start. Nothing was sent
+/// or paid for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ReviewHeld {
+    /// It would pass the video's spend cap.
+    Cap,
+    /// It would reach a provider's budget.
+    Budget,
+    /// The model that does the AI checks has no price here.
+    NoPrice,
+    /// No key is saved for who does the AI checks.
+    NoKey,
+    /// Its provider offers the model of the AI checks no more.
+    Gone,
+}
+
+impl ReviewHeld {
+    pub const ALL: [ReviewHeld; 5] = [
+        ReviewHeld::Cap,
+        ReviewHeld::Budget,
+        ReviewHeld::NoPrice,
+        ReviewHeld::NoKey,
+        ReviewHeld::Gone,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            ReviewHeld::Cap => "cap",
+            ReviewHeld::Budget => "budget",
+            ReviewHeld::NoPrice => "no_price",
+            ReviewHeld::NoKey => "no_key",
+            ReviewHeld::Gone => "gone",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.code() == code)
+    }
+}
+
+impl fmt::Display for ReviewHeld {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+/// A review that runs by itself once the work it reads ends: what the
+/// switch asked for when that work was started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DueReview {
+    /// The work it waits for.
+    pub after: JobId,
+    pub kind: ReviewKind,
+    /// The video whose thing it reads. A version being made has none
+    /// saved until its work ends.
+    pub project: VideoProjectId,
+    /// The user saw the estimate, with the review in it, and chose to go
+    /// past a limit: the review does not stop at that limit.
+    pub confirmed: bool,
+    /// Why it did not start, once its time came.
+    pub held: Option<ReviewHeld>,
+}
+
+/// Where reviews are kept.
+pub trait ContentReviewRepository: Send + Sync {
+    /// The reviews of a video, of every kind.
+    fn reviews(&self, project: VideoProjectId) -> Result<Vec<ContentReview>, RepositoryError>;
+
+    fn review(&self, thing: &ReviewedThing) -> Result<Option<ContentReview>, RepositoryError>;
+
+    /// Saves a review in place of the thing's earlier one.
+    fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError>;
+
+    fn drop_review(&self, thing: &ReviewedThing) -> Result<(), RepositoryError>;
+
+    /// Moves a thing's review to another name, in place of the one there:
+    /// a new script was accepted.
+    fn move_review(&self, from: &ReviewedThing, to: &str) -> Result<(), RepositoryError>;
+
+    /// Puts finding `index` of the review made at `reviewed_at` aside, or
+    /// back. Nothing changes when another review took its place.
+    fn dismiss_finding(
+        &self,
+        thing: &ReviewedThing,
+        reviewed_at: SystemTime,
+        index: usize,
+        dismissed: bool,
+    ) -> Result<bool, RepositoryError>;
+
+    /// The reviews that wait for their work to end, and those that did not
+    /// start.
+    fn due_reviews(&self) -> Result<Vec<DueReview>, RepositoryError>;
+
+    /// Notes a review that is due once its work ends, or what became of
+    /// it.
+    fn save_due_review(&self, due: &DueReview) -> Result<(), RepositoryError>;
+
+    fn drop_due_review(&self, after: JobId, kind: ReviewKind) -> Result<(), RepositoryError>;
+}
+
+#[cfg(test)]
+#[path = "content_review_tests.rs"]
+mod tests;

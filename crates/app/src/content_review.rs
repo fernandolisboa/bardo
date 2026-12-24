@@ -1,0 +1,539 @@
+//! AI reviews of what was made for a video (#789, #790,
+//! docs/spec/ai-reviews.md, ADR-0071): the model that does the AI checks
+//! (#787) reads one thing the user already has and says what would make it
+//! better. It changes, locks and starts nothing.
+//!
+//! What every review shares is here: the job (its own, so that its failure
+//! is never that of the work it read), one at a time for each thing, the
+//! switches that have a review start when that work ends
+//! ([`Bardo::start_due_reviews`]), and what became of one that did not
+//! start. What each review reads and asks is in its own module: the
+//! script's in [`script`].
+
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::SystemTime;
+
+use bardo_domain::{
+    ContentReview, ContentReviewRepository, CostPurpose, DueReview, FindingKind, FindingWeight,
+    GeneratedText, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, OwnReviewSwitches,
+    ProfileId, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches, ScriptRepository,
+    SecretStore, Stop, TextGenerator, TextRequest, VideoProject, VideoProjectId,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::Bardo;
+use crate::checker::{CheckHeld, CheckerError};
+use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::jobs::{JobContext, JobHandler, Work};
+
+mod script;
+
+#[cfg(test)]
+pub(crate) use script::is_review;
+pub(crate) use script::{ScriptNotes, call_ahead, settle_script_reviews, source_chars};
+pub use script::{ScriptReview, ScriptReviews};
+
+/// What a review job is asked for: the thing as it read then, and the
+/// prompt that shows it. `project` and `review` name its work
+/// ([`Work::Review`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ReviewPayload {
+    pub(crate) project: String,
+    /// The kind of review, by its code.
+    pub(crate) review: String,
+    /// What it reads ([`ContentReview::subject`]).
+    subject: String,
+    /// Whether it is a version in another language, read beside the script
+    /// it was adapted from.
+    #[serde(default)]
+    version: bool,
+    prompt: String,
+    /// The work it followed by itself; `None` when the user asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    after: Option<String>,
+}
+
+impl ReviewPayload {
+    pub(crate) fn parse(payload: &str) -> Result<Self, JobFailure> {
+        serde_json::from_str(payload)
+            .map_err(|e| JobFailure::unexpected(format!("invalid review payload: {e}")))
+    }
+
+    fn of(job: &Job) -> Option<Self> {
+        (job.kind() == JobKind::ContentReview)
+            .then(|| Self::parse(job.payload()).ok())
+            .flatten()
+    }
+
+    fn project_id(&self) -> Result<VideoProjectId, JobFailure> {
+        uuid::Uuid::parse_str(&self.project)
+            .map(VideoProjectId::from)
+            .map_err(unexpected)
+    }
+
+    fn kind(&self) -> Result<ReviewKind, JobFailure> {
+        ReviewKind::from_code(&self.review)
+            .filter(|kind| ReviewKind::BUILT.contains(kind))
+            .ok_or_else(|| JobFailure::unexpected(format!("no such review: {}", self.review)))
+    }
+}
+
+fn unexpected(error: impl std::fmt::Display) -> JobFailure {
+    JobFailure::unexpected(error.to_string())
+}
+
+/// What a review's call is paid as.
+pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
+    match kind {
+        ReviewKind::Script => Some(CostPurpose::ScriptReview),
+        ReviewKind::Pictures
+        | ReviewKind::Clips
+        | ReviewKind::ScenePlan
+        | ReviewKind::Dossier
+        | ReviewKind::Narration
+        | ReviewKind::PostTexts => None,
+    }
+}
+
+/// Whether `purpose` pays for a review: work never waits for one, nor is
+/// it held by what a review lacks.
+pub(crate) fn pays_a_review(purpose: CostPurpose) -> bool {
+    ReviewKind::ALL
+        .into_iter()
+        .any(|kind| purpose_of(kind) == Some(purpose))
+}
+
+/// Runs review jobs.
+pub(crate) struct ReviewHandler {
+    pub(crate) owner: ProfileId,
+    pub(crate) reviews: Arc<dyn ContentReviewRepository>,
+    pub(crate) scripts: Arc<dyn ScriptRepository>,
+    pub(crate) text: Arc<dyn TextGenerator>,
+    pub(crate) secrets: Arc<dyn SecretStore>,
+    pub(crate) costs: CostBook,
+}
+
+impl JobHandler for ReviewHandler {
+    fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let payload = ReviewPayload::parse(payload)?;
+        match payload.kind()? {
+            ReviewKind::Script => self.review_script(&payload, cx.id(), &cx.stop()),
+            // `kind` lets only the built ones through.
+            other => Err(JobFailure::unexpected(format!(
+                "no such review: {}",
+                other.code()
+            ))),
+        }
+    }
+}
+
+impl ReviewHandler {
+    /// Sends `request` once to the model that does the AI checks, paid and
+    /// recorded under `purpose` on `project`.
+    fn ask(
+        &self,
+        request: &TextRequest,
+        purpose: CostPurpose,
+        project: VideoProjectId,
+        job: JobId,
+        stop: &Stop,
+    ) -> Result<GeneratedText, JobFailure> {
+        let (_checking, key) =
+            crate::checker::start_checking(&self.costs.route.choice, &*self.secrets, self.owner)?;
+        let call = PlannedCall::text(purpose, request);
+        let paying = self.costs.paying_for_project(job, &call, project)?;
+        let generated = self
+            .text
+            .generate_until(&key, request, stop)
+            .map_err(|failure| {
+                // An answer that was lost or cut may still have been billed.
+                self.costs
+                    .record_failed_for_project(&failure, &call, Some(job), project);
+                JobFailure::new(
+                    failure.kind.into(),
+                    crate::text_choice::failed_detail(&failure),
+                )
+            });
+        drop(paying);
+        let generated = generated?;
+        self.costs.record_for_project(
+            PaidCall {
+                provider: generated.provider,
+                model: &generated.model,
+                purpose,
+                usage: generated.usage.into(),
+                job: Some(job),
+                reported: None,
+            },
+            project,
+        );
+        Ok(generated)
+    }
+}
+
+/// An answer that is no review.
+fn unreadable(provider: Provider, error: &impl std::fmt::Display) -> JobFailure {
+    JobFailure::new(
+        JobFailureKind::UnexpectedAnswer,
+        format!("{}: {error}", crate::text_choice::provider_name(provider)),
+    )
+}
+
+/// A finding as its stage shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FindingView {
+    /// Its number in the review, to put it aside by.
+    pub index: usize,
+    /// The sentence it is about, with its number from 1; `None` for one on
+    /// the whole, or whose sentence does not exist.
+    pub sentence: Option<(usize, String)>,
+    pub kind: Option<FindingKind>,
+    pub weight: FindingWeight,
+    pub what: String,
+    pub why: String,
+    pub mend: String,
+}
+
+/// A review as its stage shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewView {
+    /// What it read changed since.
+    pub outdated: bool,
+    pub open: Vec<FindingView>,
+    /// Those the user put aside.
+    pub dismissed: Vec<FindingView>,
+    pub reviewed_at: SystemTime,
+    pub model: String,
+}
+
+impl ReviewView {
+    fn of(review: &ContentReview, subject: &str) -> Self {
+        let (mut open, mut dismissed) = (Vec::new(), Vec::new());
+        for (index, finding) in review.findings.iter().enumerate() {
+            let view = FindingView {
+                index,
+                sentence: finding
+                    .place
+                    .zip(review.sentence_of(finding))
+                    .map(|(place, sentence)| (place + 1, sentence.to_owned())),
+                kind: finding.kind,
+                weight: finding.weight,
+                what: finding.what.clone(),
+                why: finding.why.clone(),
+                mend: finding.mend.clone(),
+            };
+            if finding.dismissed {
+                dismissed.push(view);
+            } else {
+                open.push(view);
+            }
+        }
+        Self {
+            outdated: !review.reads(subject),
+            open,
+            dismissed,
+            reviewed_at: review.reviewed_at,
+            model: review.model.clone(),
+        }
+    }
+}
+
+/// One review's switch, as a video shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReviewSwitchView {
+    pub kind: ReviewKind,
+    /// The video's own answer; `None` follows its channel.
+    pub own: Option<bool>,
+    /// What its channel, or a loose video's settings, says.
+    pub followed: bool,
+}
+
+/// Why an estimate that asks holds a review: nobody is there to answer.
+fn held_by(estimate: &SpendEstimate) -> ReviewHeld {
+    if estimate.cap.is_some() {
+        ReviewHeld::Cap
+    } else if estimate.over_budget().next().is_some() {
+        ReviewHeld::Budget
+    } else {
+        ReviewHeld::NoPrice
+    }
+}
+
+impl From<CheckHeld> for ReviewHeld {
+    fn from(held: CheckHeld) -> Self {
+        match held {
+            CheckHeld::WriterKey | CheckHeld::Checker(CheckerError::MissingKey(_)) => {
+                ReviewHeld::NoKey
+            }
+            CheckHeld::Checker(CheckerError::Gone(_)) => ReviewHeld::Gone,
+        }
+    }
+}
+
+impl Bardo {
+    /// Which reviews run by themselves on `video`: its own answer, then its
+    /// channel's (or what a loose video holds).
+    pub(crate) fn reviews_on(
+        &self,
+        video: &VideoProject,
+    ) -> Result<ReviewSwitches, RepositoryError> {
+        let followed = self
+            .video_details(video)?
+            .map(|details| details.reviews())
+            .unwrap_or_default();
+        Ok(self.themes.own_reviews(video.id)?.over(followed))
+    }
+
+    /// The switches of the reviews this Bardo does, for `video`.
+    pub fn review_switches(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Vec<ReviewSwitchView>, RepositoryError> {
+        let Some(project) = self.themes.project(video)? else {
+            return Ok(Vec::new());
+        };
+        let followed = self
+            .video_details(&project)?
+            .map(|details| details.reviews())
+            .unwrap_or_default();
+        let own = self.themes.own_reviews(video)?;
+        Ok(ReviewKind::BUILT
+            .into_iter()
+            .map(|kind| ReviewSwitchView {
+                kind,
+                own: own.get(kind),
+                followed: followed.is_on(kind),
+            })
+            .collect())
+    }
+
+    /// Has `video` answer for itself whether the review of `kind` runs by
+    /// itself, or follow its channel with `None`.
+    pub fn set_video_review(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+        on: Option<bool>,
+    ) -> Result<(), RepositoryError> {
+        let own: OwnReviewSwitches = self.themes.own_reviews(video)?;
+        self.themes.set_own_reviews(video, own.with(kind, on))
+    }
+
+    /// The latest review job of `kind` of the video.
+    fn latest_review_job(&self, project: VideoProjectId, kind: ReviewKind) -> Option<Job> {
+        let work = Work::Review {
+            project: project.to_string(),
+            kind: kind.code().to_owned(),
+        };
+        self.jobs()
+            .into_iter()
+            .rev()
+            .find(|job| Work::of(job).as_ref() == Some(&work))
+    }
+
+    /// The review call that joins the estimate of the work it follows;
+    /// `None` while its switch is off, or while nobody could do it: that is
+    /// said once the work ends, and holds nothing.
+    fn follows(&self, video: &VideoProject, kind: ReviewKind) -> Result<bool, RepositoryError> {
+        Ok(self.reviews_on(video)?.is_on(kind)
+            && self.checker_ready(self.payer_of(video.id)?).is_ok())
+    }
+
+    /// Notes that a review of `kind` is due once job `after` ends, when its
+    /// switch is on. It takes the place of the video's earlier notes of
+    /// that kind.
+    pub(crate) fn note_due_review(
+        &self,
+        video: &VideoProject,
+        kind: ReviewKind,
+        after: JobId,
+        consent: BudgetConsent,
+    ) -> Result<(), RepositoryError> {
+        self.forget_due_reviews(video.id, kind)?;
+        if !self.reviews_on(video)?.is_on(kind) {
+            return Ok(());
+        }
+        self.reviews.save_due_review(&DueReview {
+            after,
+            kind,
+            project: video.id,
+            confirmed: consent == BudgetConsent::Confirmed,
+            held: None,
+        })
+    }
+
+    /// Lets go of what is noted of the video's reviews of `kind`: another
+    /// takes their place.
+    fn forget_due_reviews(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+    ) -> Result<(), RepositoryError> {
+        self.forget_reviews(video, kind, |_| true)
+    }
+
+    /// Lets go of those that did not start: the user has one made.
+    fn forget_held_reviews(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+    ) -> Result<(), RepositoryError> {
+        self.forget_reviews(video, kind, |due| due.held.is_some())
+    }
+
+    fn forget_reviews(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+        which: impl Fn(&DueReview) -> bool,
+    ) -> Result<(), RepositoryError> {
+        for due in self.reviews.due_reviews()? {
+            if due.project == video && due.kind == kind && which(&due) {
+                self.reviews.drop_due_review(due.after, due.kind)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether job `after` ends in a review of `kind` still to be paid for.
+    pub(crate) fn review_due_after(&self, after: JobId, kind: ReviewKind) -> bool {
+        self.reviews.due_reviews().is_ok_and(|due| {
+            due.iter()
+                .any(|due| due.after == after && due.kind == kind && due.held.is_none())
+        })
+    }
+
+    /// The review that was to follow the video's latest work of `kind` and
+    /// did not start: why, and the work it was to follow.
+    fn review_held(
+        &self,
+        video: VideoProjectId,
+        kind: ReviewKind,
+    ) -> Result<Option<(ReviewHeld, JobId)>, RepositoryError> {
+        Ok(self
+            .reviews
+            .due_reviews()?
+            .into_iter()
+            .find(|due| due.project == video && due.kind == kind)
+            .and_then(|due| Some((due.held?, due.after))))
+    }
+
+    /// Starts the reviews whose work ended: call it when Bardo opens and
+    /// whenever a job ends. One whose work failed or was stopped waits for
+    /// it to be run again; one that would pass the video's cap or a budget,
+    /// or that nobody can do, does not start and keeps why. Whether
+    /// anything changed.
+    pub fn start_due_reviews(&self) -> bool {
+        let due = match self.reviews.due_reviews() {
+            Ok(due) => due,
+            Err(error) => {
+                tracing::warn!(%error, "could not read the reviews that are due");
+                return false;
+            }
+        };
+        let due: Vec<DueReview> = due.into_iter().filter(|due| due.held.is_none()).collect();
+        if due.is_empty() {
+            return false;
+        }
+        let jobs = self.jobs();
+        // One queued as Bardo closed has its job and its note still.
+        let followed: HashSet<String> = jobs
+            .iter()
+            .filter_map(|job| Some((ReviewPayload::of(job)?.after?, job)))
+            .map(|(after, _)| after)
+            .collect();
+        let mut moved = false;
+        for due in due {
+            let work = jobs.iter().find(|job| job.id() == due.after);
+            let ended = match work {
+                Some(work) if self.at_work(work) || work.state() != JobState::Done => continue,
+                Some(_) => !followed.contains(&due.after.to_string()),
+                None => false,
+            };
+            // One is at work already, perhaps on this very text: it is
+            // looked at again once that one ends, so no text is paid twice.
+            if ended
+                && self.work_busy(&Work::Review {
+                    project: due.project.to_string(),
+                    kind: due.kind.code().to_owned(),
+                })
+            {
+                continue;
+            }
+            let done = if ended {
+                self.start_due(&due)
+            } else {
+                self.reviews.drop_due_review(due.after, due.kind)
+            };
+            match done {
+                Ok(()) => moved = true,
+                Err(error) => {
+                    tracing::warn!(%error, video = %due.project, "could not start a review");
+                }
+            }
+        }
+        moved
+    }
+
+    /// Starts one, or says why it does not.
+    fn start_due(&self, due: &DueReview) -> Result<(), RepositoryError> {
+        let _writing = self.writing_for(due.project);
+        let drop = || self.reviews.drop_due_review(due.after, due.kind);
+        let Some(video) = self.themes.project(due.project)? else {
+            return drop();
+        };
+        // Turned off meanwhile.
+        if !self.reviews_on(&video)?.is_on(due.kind) {
+            return drop();
+        }
+        let Some((mut payload, call)) = (match due.kind {
+            ReviewKind::Script => self.script_review_after(&video, due.after)?,
+            _ => None,
+        }) else {
+            return drop();
+        };
+        let hold = |held| {
+            self.reviews.save_due_review(&DueReview {
+                held: Some(held),
+                ..due.clone()
+            })
+        };
+        if let Err(held) = self.checker_ready(self.payer_of(video.id)?) {
+            return hold(held.into());
+        }
+        let consent = if due.confirmed {
+            BudgetConsent::Confirmed
+        } else {
+            BudgetConsent::Ask
+        };
+        if let Err(estimate) = self.check_video_budget(video.id, &[call], consent)? {
+            return hold(held_by(&estimate));
+        }
+        payload.after = Some(due.after.to_string());
+        self.queue_review(&payload)?;
+        drop()
+    }
+
+    fn queue_review(&self, payload: &ReviewPayload) -> Result<JobId, RepositoryError> {
+        self.jobs.enqueue(Job::new(
+            self.profile.id,
+            JobKind::ContentReview,
+            serde_json::to_string(payload).expect("a review payload serializes"),
+        ))
+    }
+
+    /// The call a review job run again still pays for, if any.
+    pub(crate) fn review_call_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+        let payload = ReviewPayload::of(job)?;
+        let project = payload.project_id().ok()?;
+        let call = match payload.kind().ok()? {
+            ReviewKind::Script => self.script_review_left(&payload, project, job.id())?,
+            _ => return None,
+        };
+        Some((project, vec![call]))
+    }
+}
+
+#[cfg(test)]
+mod tests;

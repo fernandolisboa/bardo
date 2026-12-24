@@ -1,8 +1,8 @@
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, Checker, ClipFit,
     ClipModelRef, Finish, Graphics, ImageModelRef, MotionDefault, PersonaId, ProfileId, ProjectId,
-    Provider, RepositoryError, ResearchDepth, StretchLimit, StyleChoice, TextModelRef,
-    TextProvider, Transition, TransitionKind, VideoSettings,
+    Provider, RepositoryError, ResearchDepth, ReviewSwitches, StretchLimit, StyleChoice,
+    TextModelRef, TextProvider, Transition, TransitionKind, VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -15,7 +15,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
      picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, \
-     checker FROM channel";
+     checker, reviews FROM channel";
 
 /// A channel row before its themes are attached.
 struct ChannelRow {
@@ -28,6 +28,7 @@ struct ChannelRow {
     picture_model: (Option<String>, Option<String>),
     text_model: (Option<String>, Option<String>),
     checker: Option<String>,
+    reviews: String,
     caption_style: String,
     caption_highlight: String,
     thumbnail_look: String,
@@ -59,6 +60,7 @@ impl ChannelRow {
                 picture_model: (row.get(28)?, row.get(29)?),
                 text_model: (row.get(32)?, row.get(33)?),
                 checker: row.get(34)?,
+                reviews: row.get(35)?,
                 caption_style: row.get(10)?,
                 caption_highlight: row.get(16)?,
                 thumbnail_look: row.get(17)?,
@@ -127,6 +129,7 @@ impl ChannelRow {
         draft.picture_model = picture_model(self.picture_model)?;
         draft.text_model = text_model(self.text_model)?;
         draft.checker = checker(self.checker)?;
+        draft.reviews = ReviewSwitches::from_codes(&self.reviews);
         draft.caption_style = self.caption_style.parse().map_err(boxed)?;
         draft.caption_highlight = self.caption_highlight.parse().map_err(boxed)?;
         draft.thumbnail_look = self.thumbnail_look.parse().map_err(boxed)?;
@@ -171,7 +174,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     clip_drafts, propose_composed, text_provider, text_model, checker, angle \
+     clip_drafts, propose_composed, text_provider, text_model, checker, reviews, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -181,7 +184,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(35)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(36)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -208,9 +211,10 @@ pub(crate) fn save_video_settings(
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
              picture_model, clip_drafts, propose_composed, text_provider, text_model,
-             checker)
+             checker, reviews)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
+                 ?34)",
         params![
             video,
             settings.angle,
@@ -245,6 +249,7 @@ pub(crate) fn save_video_settings(
             details.text_model().map(|model| model.provider().code()),
             details.text_model().map(TextModelRef::model),
             details.checker().map(Checker::to_string),
+            details.reviews().codes(),
         ],
     )
     .map_err(boxed)?;
@@ -371,10 +376,10 @@ impl ChannelRepository for Database {
                                   clip_fit, clip_stretch_percent, owner_project_id,
                                   research_depth, finish, graphics, picture_provider,
                                   picture_model, clip_drafts, propose_composed,
-                                  text_provider, text_model, checker)
+                                  text_provider, text_model, checker, reviews)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                      ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32,
-                     ?33, ?34, ?35)
+                     ?33, ?34, ?35, ?36)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -409,6 +414,7 @@ impl ChannelRepository for Database {
                  text_provider = excluded.text_provider,
                  text_model = excluded.text_model,
                  checker = excluded.checker,
+                 reviews = excluded.reviews,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -446,6 +452,7 @@ impl ChannelRepository for Database {
                 details.text_model().map(|model| model.provider().code()),
                 details.text_model().map(TextModelRef::model),
                 details.checker().map(Checker::to_string),
+                details.reviews().codes(),
             ],
         )
         .map_err(boxed)?;
@@ -498,6 +505,7 @@ mod tests {
             checker: Some(Checker::Model(
                 TextModelRef::new(TextProvider::Google, "gemini-helium").unwrap(),
             )),
+            reviews: ReviewSwitches::default().with(bardo_domain::ReviewKind::Script, true),
             picture_model: Some(
                 ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-sunburst/high").unwrap(),
             ),

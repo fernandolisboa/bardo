@@ -70,6 +70,9 @@ pub struct ChannelDraft {
     /// Who checks what is written for the channel's videos (#787); `None`
     /// uses Settings'.
     pub checker: Option<crate::Checker>,
+    /// Which AI reviews run by themselves on the channel's videos (#789);
+    /// none until the user turns one on.
+    pub reviews: crate::ReviewSwitches,
     /// How the captions of the channel's new projects look.
     pub caption_style: CaptionStyle,
     /// Whether the captions of the channel's new projects light the
@@ -156,6 +159,7 @@ pub struct ChannelDetails {
     picture_model: Option<ImageModelRef>,
     text_model: Option<crate::TextModelRef>,
     checker: Option<crate::Checker>,
+    reviews: crate::ReviewSwitches,
     caption_style: CaptionStyle,
     caption_highlight: CaptionHighlight,
     thumbnail_look: ThumbnailLook,
@@ -231,6 +235,7 @@ impl ChannelDetails {
             picture_model: draft.picture_model,
             text_model: draft.text_model,
             checker: draft.checker,
+            reviews: draft.reviews,
             caption_style: draft.caption_style,
             caption_highlight: draft.caption_highlight,
             thumbnail_look: draft.thumbnail_look,
@@ -307,6 +312,11 @@ impl ChannelDetails {
     /// Who checks what is written for the channel's videos (#787).
     pub fn checker(&self) -> Option<&crate::Checker> {
         self.checker.as_ref()
+    }
+
+    /// Which AI reviews run by themselves on the channel's videos (#789).
+    pub fn reviews(&self) -> crate::ReviewSwitches {
+        self.reviews
     }
 
     /// How the captions of the channel's new projects look.
@@ -423,6 +433,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             picture_model: details.picture_model.clone(),
             text_model: details.text_model.clone(),
             checker: details.checker.clone(),
+            reviews: details.reviews,
             caption_style: details.caption_style,
             caption_highlight: details.caption_highlight,
             thumbnail_look: details.thumbnail_look,
@@ -635,6 +646,7 @@ mod tests {
                 crate::TextModelRef::new(crate::TextProvider::Google, "gemini-4-neon").unwrap(),
             ),
             checker: Some(crate::Checker::SameAsWriter),
+            reviews: crate::ReviewSwitches::default().with(crate::ReviewKind::Script, true),
             take_model: Some(
                 ClipModelRef::new(
                     crate::Provider::Higgsfield,
