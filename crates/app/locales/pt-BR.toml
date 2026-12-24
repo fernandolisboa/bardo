@@ -9917,9 +9917,9 @@ to_film = "A filmar"
 filming = "Filmando"
 not_filmed = "Não filmada"
 words = "Palavras mudaram"
-aside_review = "Versão livre para revisar"
-aside_stopped = "Versão livre parada"
-aside_attempt = "Versão livre não deu certo"
+aside_review = "Revisar livre"
+aside_stopped = "Livre parada"
+aside_attempt = "Livre falhou"
 
 [scenes.custom.step]
 waiting = "Esperando a vez"

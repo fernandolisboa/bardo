@@ -9918,9 +9918,9 @@ to_film = "To film"
 filming = "Filming"
 not_filmed = "Not filmed"
 words = "Words changed"
-aside_review = "Custom version to review"
-aside_stopped = "Custom version stopped"
-aside_attempt = "Custom version not right"
+aside_review = "Review custom"
+aside_stopped = "Stopped custom"
+aside_attempt = "Failed custom"
 
 [scenes.custom.step]
 waiting = "Waiting for its turn"

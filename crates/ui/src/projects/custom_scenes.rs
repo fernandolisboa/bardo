@@ -1256,7 +1256,8 @@ impl ProjectsScreen {
         .held(busy);
         let mut buttons = kit::buttons().child(kit::action(&write, cx));
         // One saved as it reads has nothing left to save.
-        if !started && (form.is_new() || form.touched(cx)) {
+        let saves = !started && (form.is_new() || form.touched(cx));
+        if saves {
             buttons = buttons.child(
                 kit::button(
                     ("custom-later", index),
@@ -1274,8 +1275,8 @@ impl ProjectsScreen {
         }
         let wrong = form.wrong.filter(|_| form.change.is_none());
         let after = match started {
-            true => Text::CustomFromScratchHint,
-            false => Text::CustomWriteLaterHint,
+            true => Some(Text::CustomFromScratchHint),
+            false => saves.then_some(Text::CustomWriteLaterHint),
         };
         let body = v_flex()
             .relative()
@@ -1285,7 +1286,7 @@ impl ProjectsScreen {
             .child(kit::field_note(tr(bardo, Text::CustomSubjectHint), cx))
             .children(self.writing_cost(view.custom.whole.as_ref(), cx))
             .child(buttons)
-            .child(kit::field_note(tr(bardo, after), cx))
+            .children(after.map(|after| kit::field_note(tr(bardo, after), cx)))
             .children(
                 self.no_browser(cx)
                     .map(|why| self.browser_note(index, why, cx)),
@@ -1742,12 +1743,21 @@ fn made_by(bardo: &Bardo, page: &PageVersion) -> SharedString {
 
 /// What the free checks found, in the user's words.
 fn findings_list(bardo: &Bardo, findings: &[CodeFinding], cx: &App) -> Option<AnyElement> {
-    (!findings.is_empty()).then(|| {
+    // Two motions that end together read the same: said once.
+    let mut said: Vec<String> = Vec::new();
+    for finding in findings {
+        let line = finding_said(bardo, finding);
+        if !said.contains(&line) {
+            said.push(line);
+        }
+    }
+    (!said.is_empty()).then(|| {
         v_flex()
             .gap_1()
-            .children(findings.iter().map(|finding| {
-                kit::notice(Tone::Warning, finding_said(bardo, finding), cx).text_caption()
-            }))
+            .children(
+                said.into_iter()
+                    .map(|line| kit::notice(Tone::Warning, line, cx).text_caption()),
+            )
             .into_any_element()
     })
 }
