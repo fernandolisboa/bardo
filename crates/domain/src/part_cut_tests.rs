@@ -36,6 +36,7 @@ fn piece() -> HighlightPiece {
             start: ms(40_000),
             end: ms(43_000),
         }),
+        strong: Vec::new(),
         sounds: Vec::new(),
         made_at: SystemTime::UNIX_EPOCH,
     }

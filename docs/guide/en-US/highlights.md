@@ -188,7 +188,7 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **Shape**: 9:16 or 16:9.
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
-- **Text** and **Rhythm**: what goes over the picture and what is left out of the cut, all of it off to start with. See [Text and rhythm](#touches).
+- **Text**, **Rhythm** and **Framing**: what goes over the picture, what is left out of the cut and how the picture is framed, all of it off to start with. See [Text and rhythm](#touches).
 - **Narrated opening and closing**: one or two sentences of your channel's own before the highlight, after it, or both. See [What your channel adds](#narrated).
 - **Sound**: the voice cleaned or changed, and a soundtrack under it. See [Voice and soundtrack](#sound).
 
@@ -217,11 +217,19 @@ Every highlight can carry text over its picture and lose what slows it down. Cho
 - **Leave out filler words**: *um*, *uh*, *you know* and the like go, with their picture. A word that also has a meaning, such as *like*, goes only when it is said apart from the rest, between commas or silences. To bring one back, drag the end of the clip beside it over the gap.
 - **Open on the strongest line**: the line that carries the highlight plays first, and then the highlight from its start. It is not offered when Bardo knows no such line, as in a highlight marked by hand, or when it is said in the first 3 seconds.
 
-Pauses, fillers and covered words are found from what was said, so a video made without captions has none of them.
+Pauses, fillers and covered words are found from what was said, so a video made without captions has none of them, and no strong lines either.
 
 The list of words to cover is one for everything, and there is a list of fillers for each language Bardo makes videos in. Separate the words with commas. A list you change is used by every highlight made from then on, and by the one you are editing; the others keep the words they were made with. **Put the original list back** undoes your changes to the fillers. The lists go in the [settings file](backup.md).
 
 **On TikTok**, the mark and the end card are left out: TikTok does not let an app post files with a name, a logo or an invitation added over them. Its file is made without the two, and the other networks' files carry them. A video of no channel has neither, since both are the channel's.
+
+<a id="framing"></a>
+## Framing
+
+The two options under **Framing** are chosen where [Text and rhythm](#touches) is, and start off too:
+
+- **Two windows where they fit**, for a 9:16 video that follows who speaks: where two people share a shot and one window cannot hold both, one goes above the other. Where a small camera lies over a screen, as in a stream or a lesson, the camera goes above and the screen below. Every other shot keeps its one window. Bardo looks for the people and the camera on your computer; [change any shot](editor.md#two-windows) in the editor.
+- **Closer on strong lines**: the picture comes a step closer while the sentences that carry the highlight are said, and goes back after. In the editor, the list under the switch shows those sentences: press one to go to it, remove it, or add the one at the playhead. A highlight marked by hand starts with none.
 
 <a id="narrated"></a>
 ## What your channel adds

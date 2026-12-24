@@ -276,7 +276,8 @@ pub use dossiers::{
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, ComposedInCut,
     EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
-    PREVIEW_PORTRAIT, ShotInHand, SlowedClip, WordMark, media_framing, preview_size,
+    PREVIEW_PORTRAIT, ShotInHand, SlowedClip, TwoInHand, WindowInHand, WordMark, media_framing,
+    preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{

@@ -413,3 +413,34 @@ fn a_picture_next_to_a_change_belongs_to_the_shot_that_starts() {
     let ranges: Vec<_> = shots.iter().map(|shot| shot.range).collect();
     assert_eq!(ranges, [range(0.0, 5.0), range(5.0, 10.0)]);
 }
+
+#[test]
+fn the_camera_of_a_stream_is_found_in_its_shots_and_kept() {
+    use crate::camera::tests::{face_in, stream};
+    let camera = (16, 200, 192, 108);
+    let mut seen = FacesSeen::new(at(12.0), &[at(6.0)]);
+    for frame in 0..12 * FOLLOWING_FPS {
+        let now = at(frame as f32 / FOLLOWING_FPS as f32);
+        seen.starts_shot(now);
+        seen.look(&stream(frame / 6, Some(camera)), now);
+        let face = SeenFace {
+            track: 0,
+            region: face_in(camera),
+            mouth: 0.02,
+        };
+        seen.saw(now, &[face]);
+    }
+    let faces = seen.finish(HighlightPieceId::new(), HD, &[]);
+    let found = faces.shots[0].camera.expect("found");
+    assert!(found.x + found.width / 2.0 <= 208.5 / 640.0 && found.width > 0.28);
+    assert_eq!(faces.shots[1].camera, Some(found), "the same all along");
+
+    // Two people in a room have none.
+    let two = look(
+        8.0,
+        &[],
+        &[Someone::sitting(0.2, &[]), Someone::sitting(0.8, &[])],
+        &[],
+    );
+    assert_eq!(two.shots[0].camera, None);
+}

@@ -1608,6 +1608,19 @@ fn what_a_run_ahead_left_unseen_travels_and_the_run_ahead_does_not() {
     );
 }
 
+/// The faces of `piece`: none, and a camera over its one shot (#717).
+fn with_camera(piece: &bardo_domain::HighlightPiece) -> bardo_domain::PieceFaces {
+    use bardo_domain::{PictureSize, PieceFaces, Region};
+    let mut faces = PieceFaces::unseen(piece.id, PictureSize::new(1280, 720), piece.length);
+    faces.shots[0].camera = Some(Region {
+        x: 0.125,
+        y: 0.875,
+        width: 0.25,
+        height: 0.25,
+    });
+    faces
+}
+
 #[test]
 fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     use bardo_domain::*;
@@ -1638,6 +1651,10 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
                 start: Duration::from_secs(21),
                 end: Duration::from_secs(26),
             }),
+            strong: vec![SourceRange {
+                start: Duration::from_secs(40),
+                end: Duration::from_secs(44),
+            }],
             sounds: vec![SourceRange {
                 start: Duration::from_secs(30),
                 end: Duration::from_secs(31),
@@ -1647,14 +1664,7 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
         source.db.save_highlight_piece(&piece).unwrap();
         // What was found of the faces goes too: it costs minutes to find
         // again, and says no more of anyone than the picture does.
-        source
-            .db
-            .save_piece_faces(&PieceFaces::unseen(
-                id,
-                PictureSize::new(1280, 720),
-                piece.length,
-            ))
-            .unwrap();
+        source.db.save_piece_faces(&with_camera(&piece)).unwrap();
         // What a narrator says before it goes too (#715).
         let part = narrated(&piece);
         assert!(source.db.save_narrated_part(&part).unwrap());
@@ -1703,6 +1713,7 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     assert_ne!(piece.id, pieces[0].id);
     assert_eq!(piece.picture, format!("piece-{}.mp4", piece.id));
     assert_eq!(piece.words, pieces[0].words);
+    assert_eq!(piece.strong, pieces[0].strong);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_piece"), 1);
     let voices = db.piece_voices(piece.id).unwrap();
     assert_eq!(voices.len(), 1);
@@ -1710,10 +1721,7 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     assert_eq!(voices[0].file, piece.voice);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_voice"), 1);
     let faces = db.piece_faces(piece.id).unwrap().unwrap();
-    assert_eq!(
-        faces,
-        PieceFaces::unseen(piece.id, PictureSize::new(1280, 720), piece.length)
-    );
+    assert_eq!(faces, with_camera(&piece));
     assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_faces"), 1);
     let saved = db.saved_timeline(project).unwrap().unwrap();
     let parts = db.narrated_parts(project).unwrap();

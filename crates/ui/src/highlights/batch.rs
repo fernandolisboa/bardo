@@ -688,7 +688,7 @@ impl HighlightsScreen {
 
     /// The groups of the form for what goes over the picture and for what is
     /// left out of the cut.
-    fn touch_groups(&self, cx: &Context<Self>) -> [FormGroup; 2] {
+    fn touch_groups(&self, cx: &Context<Self>) -> [FormGroup; 3] {
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
         let touches = batch.options.options.touches;
@@ -806,7 +806,32 @@ impl HighlightsScreen {
                 .after([note(Text::TouchesStrongestHint)])
                 .wide(),
             );
-        [text, rhythm]
+        let options = &batch.options.options;
+        // Only a tall video that follows who speaks has windows.
+        let windows =
+            options.format != VideoFormat::Long && options.frame == HighlightFrame::Follow;
+        let framing = FormGroup::new(tr(bardo, Text::TouchesFrame))
+            .fields(windows.then(|| {
+                FormField::unlabeled(tick(
+                    "batch-two-windows",
+                    Text::TouchesTwoWindows,
+                    touches.two_windows,
+                    |touches, on| touches.two_windows = on,
+                ))
+                .after([note(Text::TouchesTwoWindowsHint)])
+                .wide()
+            }))
+            .field(
+                FormField::unlabeled(tick(
+                    "batch-closer",
+                    Text::TouchesCloser,
+                    touches.closer,
+                    |touches, on| touches.closer = on,
+                ))
+                .after([note(Text::TouchesCloserHint)])
+                .wide(),
+            );
+        [text, rhythm, framing]
     }
 
     /// Why `what` was not kept, to go under it.
@@ -1206,7 +1231,7 @@ impl HighlightsScreen {
             self.batch.relabel(&bardo, window, cx);
         }
         let sets = self.sets_field(cx);
-        let [text, rhythm] = self.touch_groups(cx);
+        let [text, rhythm, framing] = self.touch_groups(cx);
         let sound = FormGroup::new(tr(self.bardo.read(cx), Text::SoundTitle))
             .body(self.batch.voice.clone())
             .body(self.batch.soundtrack.clone());
@@ -1215,6 +1240,7 @@ impl HighlightsScreen {
         let touches = [
             text.anchor(TourAnchor::Control(Control::BatchTouches)),
             rhythm,
+            framing,
             parts.anchor(TourAnchor::Control(Control::BatchParts)),
             sound.anchor(TourAnchor::Control(Control::BatchSound)),
         ];

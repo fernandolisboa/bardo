@@ -479,6 +479,8 @@ struct KeptProposal {
     title: String,
     opening: String,
     strongest: Option<(u64, u64)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    strong: Vec<(u64, u64)>,
     reason: String,
     kind: String,
 }
@@ -493,6 +495,9 @@ impl From<ProposedHighlight> for KeptProposal {
             strongest: proposed
                 .strongest
                 .map(|said| (millis(said.start), millis(said.end))),
+            strong: (proposed.strong.iter())
+                .map(|said| (millis(said.start), millis(said.end)))
+                .collect(),
             reason: proposed.reason,
             kind: proposed.kind.code().to_owned(),
         }
@@ -510,6 +515,9 @@ impl KeptProposal {
             title: self.title,
             opening: self.opening,
             strongest: self.strongest.map(|(start, end)| range(start, end)),
+            strong: (self.strong.into_iter())
+                .map(|(start, end)| range(start, end))
+                .collect(),
             reason: self.reason,
             kind: HighlightKind::from_code(&self.kind)?,
         })
@@ -568,12 +576,18 @@ fn finding_schema() -> String {
                         "title": {"type": "string"},
                         "opening_line": {"type": "string"},
                         "strongest_sentence": {"type": "integer"},
+                        "strong_sentences": {
+                            "type": "array",
+                            "items": {"type": "integer"},
+                            "description": "Up to three other sentences that carry the \
+                                highlight, by number; none when no other stands out.",
+                        },
                         "reason": {"type": "string"},
                         "kind": {"type": "string", "enum": kinds},
                     },
                     "required": [
                         "first_sentence", "last_sentence", "title", "opening_line",
-                        "strongest_sentence", "reason", "kind",
+                        "strongest_sentence", "strong_sentences", "reason", "kind",
                     ],
                     "additionalProperties": false,
                 },
@@ -603,6 +617,8 @@ struct AnsweredHighlight {
     title: String,
     opening_line: String,
     strongest_sentence: i64,
+    #[serde(default)]
+    strong_sentences: Vec<i64>,
     reason: String,
     kind: String,
 }
@@ -1419,6 +1435,7 @@ fn usable(
                     title: highlight.title,
                     opening: highlight.opening_line,
                     strongest: highlight.strongest_sentence,
+                    strong: highlight.strong_sentences,
                     reason: highlight.reason,
                     kind,
                 },

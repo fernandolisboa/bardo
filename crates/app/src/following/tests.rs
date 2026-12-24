@@ -2,8 +2,9 @@
 //! goes after them, in the preview and in the render, as the user leaves it.
 
 use bardo_domain::{
-    AspectRatio, CropPosition, Framing, ItemRef, PIECE_SPARE, Region, SeenFace, ShotWindow,
-    frame_time,
+    AspectRatio, CropPosition, Framing, ItemRef, OpeningLine, PIECE_SPARE, Pane, Provider,
+    ReadWord, ReadingPart, ReadingRepository, Region, SeenFace, ShotWindow, SourceRange, Split,
+    TouchChoice, TranscriptionExtras, TwoKind, TwoWindows, frame_time,
 };
 use bardo_media::ffmpeg::{self, AudioStream, MediaInfo, VideoStream};
 use std::sync::atomic::Ordering;
@@ -13,7 +14,7 @@ use crate::highlight_videos::tests::{Setup, loose};
 use crate::source_videos::tests::secs;
 use crate::take_analysis::testing::FacesAt;
 use crate::testing::arriving;
-use crate::{BudgetConsent, EditAction, Editor, HighlightStage, Stage, StageState};
+use crate::{BudgetConsent, EditAction, Editor, HighlightStage, Stage, StageState, WindowInHand};
 
 /// `seconds` into the highlight, on the clock of its piece.
 fn cut(seconds: u64) -> Duration {
@@ -43,6 +44,11 @@ fn two_people(at: Duration) -> Vec<SeenFace> {
 fn ready(faces: Option<FacesAt>) -> Setup {
     let s = loose();
     s.read();
+    looked_at(s, faces)
+}
+
+/// `s` with those pictures, and these faces in them.
+fn looked_at(s: Setup, faces: Option<FacesAt>) -> Setup {
     s.h.media.probes.lock().unwrap().insert(
         "proxy".into(),
         MediaInfo {
@@ -339,4 +345,264 @@ fn a_picture_is_looked_at_small_and_in_its_shape() {
     assert_eq!(size(1080, 1920), (720, 1280));
     assert_eq!(size(640, 360), (640, 360));
     assert_eq!(size(853, 481), (854, 482));
+}
+
+/// Four words and a second of silence, over and over, by nobody known.
+fn say(s: &Setup) {
+    let source = s.app.own_source(s.source).unwrap();
+    let words = (0..600)
+        .filter(|at| at % 5 != 4)
+        .map(|at| ReadWord {
+            text: format!("word{at}{}", if at % 5 == 3 { "." } else { "" }),
+            start: secs(at),
+            end: secs(at + 1),
+            speaker: None,
+        })
+        .collect();
+    let part = ReadingPart {
+        range: SourceRange {
+            start: Duration::ZERO,
+            end: secs(600),
+        },
+        provider: Provider::ElevenLabs,
+        model: "scribe_v2".into(),
+        told: TranscriptionExtras::default(),
+        words,
+        sounds: Vec::new(),
+    };
+    s.h.db
+        .save_reading_part(source.owner, &source.file.fingerprint, &part)
+        .unwrap();
+}
+
+/// The two of [`two_people`], talking across the change of picture too: the
+/// word passes from one to the other inside the first shot of the picture.
+fn two_turns(at: Duration) -> Vec<SeenFace> {
+    let mut faces = two_people(at);
+    let speaks = usize::from(at >= cut(5));
+    let open = (at.as_secs_f32() * 4.0).fract() < 0.5;
+    for (index, face) in faces.iter_mut().enumerate() {
+        face.mouth = if index == speaks && open { 0.12 } else { 0.01 };
+    }
+    faces
+}
+
+#[test]
+fn a_window_goes_a_step_each_way_and_stops_at_the_edge() {
+    let window = WindowInHand {
+        size: 500,
+        share: (0.4, 1.0),
+        position: CropPosition::new(980, 500),
+    };
+    assert_eq!(window.zoom(), 200);
+    let place = |pane: Option<Pane>| match pane {
+        Some(Pane::At { position, size }) => Some((position.x(), position.y(), size)),
+        _ => None,
+    };
+    assert_eq!(place(window.nudged(50, 0)), Some((1_000, 500, 500)));
+    assert_eq!(place(window.nudged(-50, 0)), Some((930, 500, 500)));
+    // As tall as the picture, it has no way up or down.
+    assert_eq!(window.nudged(0, 50), None);
+}
+
+fn choose(s: &Setup, editor: &mut Editor, set: fn(&mut TouchChoice)) {
+    let mut choice = editor.view().timeline.as_ref().unwrap().touches().choice();
+    set(&mut choice);
+    s.app.choose_touches(editor, &choice).unwrap();
+    editor.select(Some(ItemRef::video(0)));
+}
+
+fn render_plan(s: &Setup, editor: &Editor) -> ffmpeg::RenderPlan {
+    crate::editor::timeline_plan(
+        editor.view(),
+        &*s.app.files,
+        AspectRatio::Vertical,
+        crate::editor::PlanMedia::Originals,
+    )
+    .unwrap()
+}
+
+/// The framings of the preview, which the render has too.
+fn framings(s: &Setup, editor: &Editor) -> Vec<ffmpeg::Framing> {
+    let of = |plan: ffmpeg::RenderPlan| -> Vec<(ffmpeg::Framing, Duration, Duration)> {
+        plan.video
+            .into_iter()
+            .map(|clip| (clip.framing, clip.start, clip.duration))
+            .collect()
+    };
+    let preview = of(editor.preview_plan().unwrap());
+    assert_eq!(preview, of(render_plan(s, editor)));
+    let whole: Duration = preview.iter().map(|(.., duration)| *duration).sum();
+    assert_eq!(whole, editor.view().timeline.as_ref().unwrap().duration());
+    preview.into_iter().map(|(framing, ..)| framing).collect()
+}
+
+#[test]
+fn two_people_go_one_above_the_other_where_they_fit_and_back_in_one_edit() {
+    let s = looked_at(loose(), Some(two_turns));
+    say(&s);
+    let video = s.make();
+    let mut editor = editing(&s, video);
+    assert_eq!(framings(&s, &editor).len(), 1, "nothing changes by itself");
+    let shot = editor.shot_in_hand().unwrap();
+    assert_eq!(shot.two, None);
+    assert_eq!(shot.proposal, Some(TwoWindows::people(0, 1)));
+
+    choose(&s, &mut editor, |choice| choice.two_windows = true);
+    let shown = framings(&s, &editor);
+    assert!(
+        (shown.iter()).all(|framing| matches!(framing, ffmpeg::Framing::Stacked { .. })),
+        "{shown:?}"
+    );
+    let middles = |editor: &Editor| -> Vec<Option<f32>> {
+        let lines = render_plan(&s, editor).captions.unwrap().lines;
+        lines.iter().map(|line| line.middle).collect()
+    };
+    let between = middles(&editor);
+    assert!(!between.is_empty() && between.iter().all(|middle| *middle == Some(0.5)));
+    // One window for the first shot of the picture: for both its turns, in
+    // one edit.
+    let set = |editor: &mut Editor, window| {
+        let shot = editor.shot_in_hand().unwrap().starts;
+        s.app
+            .edit(editor, EditAction::SetShotWindow { shot, window })
+            .unwrap();
+    };
+    set(&mut editor, Some(ShotWindow::Speaker));
+    let windows = |editor: &Editor| editor.view().timeline.as_ref().unwrap().windows().clone();
+    assert_eq!(windows(&editor).len(), 2);
+    assert_eq!(editor.shot_in_hand().unwrap().two, None);
+    assert_eq!(middles(&editor)[0], None, "back where its style has it");
+    assert!(matches!(
+        framings(&s, &editor)[..],
+        [
+            ffmpeg::Framing::Path(_),
+            ffmpeg::Framing::Stacked { .. },
+            ..
+        ]
+    ));
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert!(windows(&editor).is_empty());
+    assert_eq!(framings(&s, &editor), shown);
+
+    // Swapped and split elsewhere, kept with the cut.
+    let two = TwoWindows {
+        split: Split::new(60),
+        ..TwoWindows::people(0, 1).swapped()
+    };
+    set(&mut editor, Some(ShotWindow::Two(two)));
+    let hand = editor.shot_in_hand().unwrap().two.unwrap();
+    assert_eq!(hand.windows, two);
+    let [upper, lower] = hand.seen.map(|window| window.unwrap().region());
+    assert!((upper.x - 0.75).abs() < 0.03 && (lower.x - 0.25).abs() < 0.03);
+    let kept = s.app.open_editor(video).unwrap();
+    assert_eq!(framings(&s, &kept), framings(&s, &editor));
+    // A wide cut shows every picture whole, and its shots are not in hand.
+    s.app
+        .edit(&mut editor, EditAction::SetAspect(AspectRatio::Landscape))
+        .unwrap();
+    assert_eq!(framing(&editor), ffmpeg::Framing::Fit);
+    assert_eq!(editor.shot_in_hand(), None);
+}
+
+/// A game with a small camera in the bottom left corner.
+fn streamer(at: Duration) -> Vec<SeenFace> {
+    let open = (at.as_secs_f32() * 4.0).fract() < 0.5;
+    vec![SeenFace {
+        track: 1,
+        region: Region {
+            x: 0.175,
+            y: 0.67,
+            width: 0.06,
+            height: 0.12,
+        },
+        mouth: if open { 0.12 } else { 0.01 },
+    }]
+}
+
+#[test]
+fn a_camera_not_found_is_placed_by_hand_over_its_screen() {
+    let s = ready(Some(streamer));
+    let video = s.make();
+    let mut editor = editing(&s, video);
+    let shot = editor.shot_in_hand().unwrap();
+    assert!(!shot.camera && shot.proposal.is_none());
+    let [_, camera] = shot.asked;
+    assert_eq!(camera.kind, TwoKind::Camera);
+    let set = |editor: &mut Editor, two| {
+        let shot = editor.shot_in_hand().unwrap().starts;
+        let window = Some(ShotWindow::Two(two));
+        s.app
+            .edit(editor, EditAction::SetShotWindow { shot, window })
+            .unwrap();
+    };
+    // It starts around the face there is.
+    set(&mut editor, camera);
+    let around = |editor: &Editor| {
+        let two = editor.shot_in_hand().unwrap().two.unwrap();
+        two.seen[0].unwrap().region()
+    };
+    let first = around(&editor);
+    assert!((first.x - 0.175).abs() < 0.05 && first.width < 0.35);
+    let position = CropPosition::new(0, 1_000);
+    set(
+        &mut editor,
+        camera.with_pane(
+            true,
+            Pane::At {
+                position,
+                size: 260,
+            },
+        ),
+    );
+    let placed = around(&editor);
+    assert!(placed.x - placed.width / 2.0 < 0.001);
+    let ffmpeg::Framing::Stacked { top, .. } = &framings(&s, &editor)[0] else {
+        panic!("two windows");
+    };
+    let ffmpeg::Pane::Window(top) = top else {
+        panic!("a window");
+    };
+    assert_eq!((top.across, top.down), (placed.width, placed.height));
+}
+
+#[test]
+fn the_window_comes_closer_for_the_lines_the_user_leaves() {
+    let s = looked_at(loose(), Some(two_people));
+    say(&s);
+    let video = s.make();
+    let mut editor = editing(&s, video);
+    choose(&s, &mut editor, |choice| {
+        choice.closer = true;
+        choice.progress_bar = true;
+        choice.opening = OpeningLine::Throughout;
+    });
+    s.app.set_opening_line(&mut editor, "Listen").unwrap();
+    // One marked by hand has no strong line of its own.
+    assert_eq!(framings(&s, &editor).len(), 1);
+    let line = {
+        let timeline = editor.view().timeline.as_ref().unwrap();
+        assert!(timeline.closer_lines().is_empty());
+        (0..10)
+            .find_map(|at| timeline.line_at(secs(at)))
+            .expect("somebody speaks")
+    };
+    let closer = EditAction::SetCloser { line, closer: true };
+    s.app.edit(&mut editor, closer).unwrap();
+    let shown = framings(&s, &editor);
+    assert!((shown.iter()).any(|framing| matches!(framing, ffmpeg::Framing::Close(_))));
+    assert!(shown.len() <= 3, "{shown:?}");
+    // All of the picture is shown while a shot is in hand, line or not.
+    editor.select(None);
+    editor.select(Some(ItemRef::video(0)));
+    let whole = s.h.media.previews().pop().unwrap();
+    assert_eq!(whole.plan.video[0].framing, ffmpeg::Framing::Fit);
+    // Nothing of the cut is written over it.
+    let cut = render_plan(&s, &editor);
+    assert!(!cut.credits.is_empty() && cut.extras.bar.is_some());
+    assert!(whole.plan.credits.is_empty() && whole.plan.extras.bar.is_none());
+    let kept = s.app.open_editor(video).unwrap();
+    assert_eq!(framings(&s, &kept), shown);
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(framings(&s, &editor).len(), 1);
 }

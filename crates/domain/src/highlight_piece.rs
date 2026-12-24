@@ -52,6 +52,9 @@ pub struct HighlightPiece {
     /// Where its strongest sentence is said, in the piece's time; none for
     /// a highlight marked by hand.
     pub strongest: Option<SourceRange>,
+    /// Where the other sentences that carry the highlight are said (#717),
+    /// in the piece's time.
+    pub strong: Vec<SourceRange>,
     /// Where something other than speech was heard in it (laughter, say),
     /// in its time.
     pub sounds: Vec<SourceRange>,

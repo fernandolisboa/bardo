@@ -54,6 +54,7 @@ mod board;
 mod bridge;
 mod budget;
 mod byteplus;
+mod camera;
 mod caption;
 mod capture;
 mod channel;
@@ -97,6 +98,9 @@ mod highlight_piece;
 mod highlight_video;
 mod image;
 mod job;
+mod layouts;
+#[cfg(test)]
+mod layouts_tests;
 mod learned_style;
 mod licence;
 mod localization;
@@ -416,11 +420,11 @@ pub use highlight::{
     EndMove, EndStep, FINDING_OVERLAP, FINDING_WINDOW, FoundIn, Highlight, HighlightAnswer,
     HighlightEnd, HighlightId, HighlightKind, HighlightLength, HighlightOrigin, HighlightRanking,
     HighlightRepository, HighlightState, LONGEST_HIGHLIGHT, LengthRefusal, MAX_HIGHLIGHT_REASON,
-    MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MOST_HIGHLIGHTS, MomentAnswer,
-    ProposalRefusal, ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_moment,
-    check_proposal, choose_proposals, finding_window, highlights_wanted, may_be_highlight,
-    moved_end, moved_to_file, moves_by_words, order_highlights, room_for_words, same_highlight,
-    shifted, stretch_of_words, watching_windows,
+    MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MAX_STRONG_LINES, MOST_HIGHLIGHTS,
+    MomentAnswer, ProposalRefusal, ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT,
+    check_moment, check_proposal, choose_proposals, finding_window, highlights_wanted,
+    may_be_highlight, moved_end, moved_to_file, moves_by_words, order_highlights, room_for_words,
+    same_highlight, shifted, stretch_of_words, watching_windows,
 };
 pub use highlight_making::{
     BatchOptions, BlockedNetwork, HighlightFrame, HighlightMaking, HighlightMakingRepository,
@@ -445,6 +449,10 @@ pub use job::{
     InconsistentJob, InvalidJobTransition, Job, JobFailure, JobFailureKind, JobId, JobKind,
     JobRecord, JobRepository, JobState, Progress, RetryPolicy, UnknownJobFailureKind,
     UnknownJobKind, UnknownJobState,
+};
+pub use layouts::{
+    CLOSER_SIZE, FramedPicture, FramedStretch, Pane, PaneView, SMALLEST_WINDOW, Split, TwoKind,
+    TwoWindows, WINDOW_STEPS, WindowWay, window_centred, window_region, window_share,
 };
 pub use learned_style::{
     LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository, LearnedStyleText,

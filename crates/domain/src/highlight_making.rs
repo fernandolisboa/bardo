@@ -176,6 +176,8 @@ struct StoredOptions {
     pauses: Option<bool>,
     fillers: Option<bool>,
     strongest: Option<bool>,
+    two_windows: Option<bool>,
+    closer: Option<bool>,
     /// What is done to the voice, for everyone: who of a source it is done
     /// to is chosen with the source, and never kept.
     voice: Option<String>,
@@ -211,6 +213,8 @@ impl StoredOptions {
             pauses: Some(touches.pauses),
             fillers: Some(touches.fillers),
             strongest: Some(touches.strongest),
+            two_windows: Some(touches.two_windows),
+            closer: Some(touches.closer),
             voice: Some(options.sound.voice.treatment.code().to_owned()),
             narrator: options.sound.voice.narrator.map(|id| id.to_string()),
             soundtrack: options.sound.soundtrack.map(|id| id.to_string()),
@@ -258,6 +262,8 @@ impl StoredOptions {
                 pauses: self.pauses.unwrap_or_default(),
                 fillers: self.fillers.unwrap_or_default(),
                 strongest: self.strongest.unwrap_or_default(),
+                two_windows: self.two_windows.unwrap_or_default(),
+                closer: self.closer.unwrap_or_default(),
             },
             sound: SoundOptions {
                 voice: VoiceChoice {
@@ -888,6 +894,8 @@ mod tests {
                     pauses: true,
                     fillers: true,
                     strongest: true,
+                    two_windows: true,
+                    closer: true,
                 },
                 sound: SoundOptions {
                     voice: VoiceChoice {

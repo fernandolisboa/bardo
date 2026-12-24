@@ -14,7 +14,7 @@ use crate::source_video::{duration, millis};
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT: &str = "SELECT id, source_id, start_ms, end_ms, title, opening, \
-     strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, \
+     strongest_start_ms, strongest_end_ms, strong, kind, reason, origin, state, edited, \
      stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, \
      payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, found_by, found_in, \
      created_at, updated_at FROM highlight";
@@ -41,6 +41,17 @@ fn coded<T>(
             format!("unknown {column} of a highlight: {code}").into(),
         )
     })
+}
+
+/// The stretches of a column of `[[start_ms, end_ms], …]`.
+fn ranges(column: &str) -> rusqlite::Result<Vec<SourceRange>> {
+    let rows: Vec<(i64, i64)> = serde_json::from_str(column).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, error.into())
+    })?;
+    Ok(rows
+        .into_iter()
+        .map(|(start, end)| stretch(start, end))
+        .collect())
 }
 
 fn uuid<T: From<Uuid>>(text: &str) -> Option<T> {
@@ -87,6 +98,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<Highlight> {
             (Some(start), Some(end)) => Some(stretch(start, end)),
             _ => None,
         },
+        strong: ranges(&row.get::<_, String>("strong")?)?,
         kind: match row.get::<_, Option<String>>("kind")? {
             Some(_) => Some(coded(row, "kind", HighlightKind::from_code)?),
             None => None,
@@ -117,12 +129,12 @@ fn save(conn: &Connection, highlight: &Highlight) -> rusqlite::Result<()> {
     let fit = ranking.and_then(|ranking| ranking.fit);
     conn.execute(
         "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening,
-             strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited,
+             strongest_start_ms, strongest_end_ms, strong, kind, reason, origin, state, edited,
              stands_alone_score, stands_alone_confidence, hook_score, hook_confidence,
              payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at,
              found_by, found_in, created_at, updated_at)
          VALUES (:id, :source, :start, :end, :title, :opening, :strongest_start,
-             :strongest_end, :kind, :reason, :origin, :state, :edited, :stands_alone,
+             :strongest_end, :strong, :kind, :reason, :origin, :state, :edited, :stands_alone,
              :stands_alone_confidence, :hook, :hook_confidence, :payoff, :payoff_confidence,
              :fit, :fit_confidence, :ranked_by, :ranked_at, :found_by, :found_in,
              :created_at, :updated_at)
@@ -143,6 +155,10 @@ fn save(conn: &Connection, highlight: &Highlight) -> rusqlite::Result<()> {
             ":opening": highlight.opening,
             ":strongest_start": highlight.strongest.map(|said| millis(said.start)),
             ":strongest_end": highlight.strongest.map(|said| millis(said.end)),
+            ":strong": serde_json::Value::from_iter(highlight.strong.iter().map(|said| {
+                serde_json::json!([millis(said.start), millis(said.end)])
+            }))
+            .to_string(),
             ":kind": highlight.kind.map(HighlightKind::code),
             ":reason": highlight.reason,
             ":origin": highlight.origin.code(),
@@ -311,6 +327,10 @@ pub(crate) mod tests {
             title: format!("At {start}"),
             opening: "Look".into(),
             strongest: Some(seconds(start + 5, start + 9)),
+            strong: vec![
+                seconds(start + 12, start + 15),
+                seconds(start + 30, start + 40),
+            ],
             kind: Some(HighlightKind::Funny),
             reason: "It lands".into(),
             origin: HighlightOrigin::Suggested,

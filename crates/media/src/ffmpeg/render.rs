@@ -282,6 +282,77 @@ pub enum Framing {
     /// the same moment. Before the first point and after the last it stands
     /// still there.
     Path(Vec<PathPoint>),
+    /// A smaller window than those, on its way (#717).
+    Close(Window),
+    /// [`Framing::Fit`], or [`Framing::Blur`] where `blur`, of a part of the
+    /// picture in its own shape (#717): `share` of it each way, placed as a
+    /// window is.
+    Near {
+        share: f32,
+        x: f32,
+        y: f32,
+        blur: bool,
+    },
+    /// Two parts of the picture one above the other (#717), the upper one
+    /// with `top_share` of the output's height.
+    Stacked {
+        top_share: f32,
+        top: Pane,
+        bottom: Pane,
+        /// Whether a highlight's text goes at the foot of the upper one, and
+        /// not over the top of the lower.
+        text_above: bool,
+    },
+}
+
+/// A window of any size: the share of the picture it takes each way, of the
+/// shape of what it fills, and its way as in [`Framing::Path`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Window {
+    pub across: f32,
+    pub down: f32,
+    pub way: Vec<PathPoint>,
+}
+
+/// What one part of [`Framing::Stacked`] shows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Pane {
+    /// All of the picture, over a blur of itself.
+    Whole,
+    Window(Window),
+}
+
+impl Framing {
+    /// Its windows that are on a way.
+    fn windows(&self) -> impl Iterator<Item = &Window> {
+        fn pane(pane: &Pane) -> Option<&Window> {
+            match pane {
+                Pane::Window(window) => Some(window),
+                Pane::Whole => None,
+            }
+        }
+        match self {
+            Framing::Close(window) => [Some(window), None],
+            Framing::Stacked { top, bottom, .. } => [top, bottom].map(pane),
+            Framing::Crop { .. }
+            | Framing::Fit
+            | Framing::Blur
+            | Framing::Path(_)
+            | Framing::Near { .. } => [None, None],
+        }
+        .into_iter()
+        .flatten()
+    }
+
+    /// The ways of its windows.
+    fn ways(&self) -> impl Iterator<Item = &[PathPoint]> {
+        let own = match self {
+            Framing::Path(points) => Some(points.as_slice()),
+            _ => None,
+        };
+        own.into_iter()
+            .chain(self.windows().map(|window| window.way.as_slice()))
+    }
 }
 
 /// One place of a moving window.
@@ -516,17 +587,27 @@ impl RenderPlan {
             return Err(MediaError::InvalidPlan("a video clip has no length"));
         }
         let outside = |x: f32, y: f32| !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y);
+        let no_share = |share: f32| !(0.01..=1.0).contains(&share);
         let bad_crop = self.video.iter().any(|clip| match &clip.framing {
             Framing::Crop { x, y } => outside(*x, *y),
-            Framing::Path(points) => points.iter().any(|point| outside(point.x, point.y)),
-            Framing::Fit | Framing::Blur => false,
+            Framing::Near { share, x, y, .. } => outside(*x, *y) || no_share(*share),
+            Framing::Stacked { top_share, .. } if !(0.1..=0.9).contains(top_share) => true,
+            framing => {
+                framing
+                    .ways()
+                    .flatten()
+                    .any(|point| outside(point.x, point.y))
+                    || framing
+                        .windows()
+                        .any(|window| no_share(window.across) || no_share(window.down))
+            }
         });
         if bad_crop {
             return Err(MediaError::InvalidPlan("crop window outside the picture"));
         }
         let bad_path = self.video.iter().any(|clip| {
-            matches!(&clip.framing, Framing::Path(points)
-                if points.is_empty() || !points.is_sorted_by_key(|point| point.at))
+            (clip.framing.ways())
+                .any(|way| way.is_empty() || !way.is_sorted_by_key(|point| point.at))
         });
         if bad_path {
             return Err(MediaError::InvalidPlan("a window's way out of order"));
@@ -641,11 +722,11 @@ fn frame_seconds(frames: u64, (numerator, denominator): (u32, u32)) -> String {
 
 /// The filters that make a `width`x`height` picture from a source picture
 /// of any shape, as `framing` says: a run of filters that takes one stream
-/// and gives one, `index` telling its labels from other clips'. `frames`
+/// and gives one, `index` telling its labels from others'. `frames`
 /// says which frames of the output it makes.
 fn framing_filter(
     framing: &Framing,
-    index: usize,
+    index: &str,
     width: u32,
     height: u32,
     frames: &MadeFrames,
@@ -678,6 +759,40 @@ fn framing_filter(
                  [c{index}][p{index}]overlay=(W-w)/2:(H-h)/2"
             )
         }
+        Framing::Near { share, x, y, blur } => {
+            let framing = if *blur { Framing::Blur } else { Framing::Fit };
+            format!(
+                "crop=w='iw*{share:.5}':h='ih*{share:.5}':x='(iw-ow)*{x}':y='(ih-oh)*{y}',{}",
+                framing_filter(&framing, index, width, height, frames)
+            )
+        }
+        Framing::Close(window) => window_filter(window, width, height, frames),
+        Framing::Stacked {
+            top_share,
+            top,
+            bottom,
+            ..
+        } => {
+            // Whole pairs of rows: colour is kept for two at a time.
+            let upper = ((height as f32 * top_share / 2.0).round() as u32 * 2)
+                .clamp(2, height.saturating_sub(2).max(2));
+            let part = |pane: &Pane, name: &str, height: u32| match pane {
+                Pane::Whole => framing_filter(
+                    &Framing::Blur,
+                    &format!("{index}{name}"),
+                    width,
+                    height,
+                    frames,
+                ),
+                Pane::Window(window) => window_filter(window, width, height, frames),
+            };
+            format!(
+                "split[t{index}][u{index}];[t{index}]{},setsar=1[ta{index}];\
+                 [u{index}]{},setsar=1[ua{index}];[ta{index}][ua{index}]vstack",
+                part(top, "t", upper),
+                part(bottom, "u", height - upper),
+            )
+        }
         Framing::Path(points) => {
             let across = way(points, frames, |point| point.x);
             let down = way(points, frames, |point| point.y);
@@ -700,6 +815,53 @@ fn framing_filter(
             )
         }
     }
+}
+
+/// The filters that fill `width`x`height` with what `window` shows.
+fn window_filter(window: &Window, width: u32, height: u32, frames: &MadeFrames) -> String {
+    let axis = |place: fn(&PathPoint) -> f32, share: f32| {
+        let whole = way(&window.way, frames, place);
+        let (least, most) = match &whole {
+            Way::Still(place) => (*place, *place),
+            Way::Moves(_) => (window.way.iter().map(place))
+                .fold((1.0_f32, 0.0_f32), |(least, most), at| {
+                    (least.min(at), most.max(at))
+                }),
+        };
+        // All it comes over on its way.
+        let over = share + (most - least) * (1.0 - share);
+        let start = match 1.0 - over {
+            room if room > 1e-5 => (least * (1.0 - share) / room).clamp(0.0, 1.0),
+            _ => 0.0,
+        };
+        (whole, least, most - least, over, start)
+    };
+    let (across, left, wide, over_wide, x) = axis(|point| point.x, window.across);
+    let (down, top, high, over_high, y) = axis(|point| point.y, window.down);
+    let part = format!(
+        "crop=w='iw*{over_wide:.5}':h='ih*{over_high:.5}':x='(iw-ow)*{x:.5}':y='(ih-oh)*{y:.5}'"
+    );
+    if let (Way::Still(_), Way::Still(_)) = (&across, &down) {
+        return format!("{part},scale={width}:{height}:flags=bicubic");
+    }
+    // As in `Framing::Path`, sized first; but only what the window comes
+    // over, as the whole picture at the size of a small window is huge.
+    let size = |output: u32, over: f32, share: f32| {
+        let size = f64::from(output) * f64::from(over) / f64::from(share);
+        ((size / 2.0).round() as u32 * 2).max(output)
+    };
+    let within = |whole: Way, least: f32, room: f32| match whole {
+        Way::Moves(way) if room > 1e-5 => format!("(({way})-{least:.5})/{room:.5}"),
+        _ => "0".to_owned(),
+    };
+    format!(
+        "{part},scale={}:{}:flags=bicubic,\
+         crop={width}:{height}:x='(iw-ow)*({})':y='(ih-oh)*({})':exact=1",
+        size(width, over_wide, window.across),
+        size(height, over_high, window.down),
+        within(across, left, wide),
+        within(down, top, high),
+    )
 }
 
 /// How far the blur behind a whole picture reaches, as a share of the
@@ -935,7 +1097,7 @@ fn video_graph<'a>(
         if let (ClipSource::Still(path), Some(motion)) = (&clip.source, clip.motion) {
             let large = framing_filter(
                 &clip.framing,
-                index,
+                &index.to_string(),
                 width * MOTION_OVERSAMPLE,
                 height * MOTION_OVERSAMPLE,
                 &made,
@@ -955,7 +1117,7 @@ fn video_graph<'a>(
                 start: clip.offset + clip.start,
                 duration: HELD_READ,
             });
-            let framing = framing_filter(&clip.framing, index, width, height, &made);
+            let framing = framing_filter(&clip.framing, &index.to_string(), width, height, &made);
             let veil = if *blurred {
                 format!("{},", held_blur(size))
             } else {
@@ -1021,7 +1183,7 @@ fn video_graph<'a>(
                 )
             }
         };
-        let framing = framing_filter(&clip.framing, index, width, height, &made);
+        let framing = framing_filter(&clip.framing, &index.to_string(), width, height, &made);
         let held = if held > 0 {
             format!("start={held}:start_mode=clone:")
         } else {
@@ -2027,6 +2189,7 @@ mod tests {
                 at: secs(1.0),
                 duration: secs(2.0),
                 words: Vec::new(),
+                middle: None,
             }],
         });
         let later = plan.starting_at(secs(2.0));
@@ -2246,6 +2409,85 @@ mod tests {
             ],
         ] {
             assert_eq!(graph_with(Framing::Path(points)), still);
+        }
+    }
+
+    fn window(across: f32, down: f32, way: Vec<PathPoint>) -> Window {
+        Window { across, down, way }
+    }
+
+    #[test]
+    fn a_closer_window_is_cut_out_before_it_is_sized() {
+        let still = window(0.25, 0.8, vec![point(0.0, 0.25)]);
+        let graph = graph_with(Framing::Close(still));
+        assert!(
+            graph.contains(
+                "crop=w='iw*0.25000':h='ih*0.80000':x='(iw-ow)*0.25000':y='(ih-oh)*0.50000',\
+                 scale=1080:1920:flags=bicubic"
+            ),
+            "{graph}"
+        );
+        // Moving, all it comes over is: from 0 to 0.375 of the picture.
+        let moves = window(0.25, 0.8, vec![point(1.0, 0.0), point(3.0, 0.5 / 3.0)]);
+        let graph = graph_with(Framing::Close(moves));
+        assert!(
+            graph.contains(
+                "crop=w='iw*0.37500':h='ih*0.80000':x='(iw-ow)*0.00000':y='(ih-oh)*0.50000',\
+                 scale=1620:1920:flags=bicubic,crop=1080:1920:x='(iw-ow)*(("
+            ) && graph.contains(")-0.00000)/0.16667)':y='(ih-oh)*(0)':exact=1"),
+            "{graph}"
+        );
+    }
+
+    #[test]
+    fn two_windows_share_the_height_and_have_labels_of_their_own() {
+        let graph = graph_with(Framing::Stacked {
+            top_share: 0.35,
+            top: Pane::Window(window(0.2, 0.2, vec![point(0.0, 1.0)])),
+            bottom: Pane::Whole,
+            text_above: true,
+        });
+        for part in [
+            "split[t0][u0];[t0]crop=",
+            "scale=1080:672:flags=bicubic,setsar=1[ta0]",
+            "[u0]split[b0u][f0u]",
+            "[f0u]scale=1080:1248:",
+            "[ta0][ua0]vstack,setsar=1",
+        ] {
+            assert!(graph.contains(part), "{part} in {graph}");
+        }
+    }
+
+    #[test]
+    fn windows_of_no_size_and_shares_of_no_height_are_refused() {
+        let good = window(0.2, 0.2, vec![point(0.0, 1.0)]);
+        let near = |share, x| Framing::Near {
+            share,
+            x,
+            y: 0.5,
+            blur: false,
+        };
+        let stacked = |top_share, top: &Window| Framing::Stacked {
+            top_share,
+            top: Pane::Window(top.clone()),
+            bottom: Pane::Whole,
+            text_above: true,
+        };
+        let check = |framing| {
+            let mut plan = plan();
+            plan.video[0].framing = framing;
+            plan.check().is_ok()
+        };
+        assert!(check(near(0.87, 0.5)) && check(stacked(0.5, &good)));
+        for bad in [
+            near(0.0, 0.5),
+            near(0.87, 1.5),
+            stacked(1.0, &good),
+            stacked(0.5, &window(0.0, 0.2, good.way.clone())),
+            stacked(0.5, &window(0.2, 0.2, Vec::new())),
+            Framing::Close(window(0.2, 1.2, good.way.clone())),
+        ] {
+            assert!(!check(bad.clone()), "{bad:?}");
         }
     }
 

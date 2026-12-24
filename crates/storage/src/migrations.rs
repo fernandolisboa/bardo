@@ -165,6 +165,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0161_moments_seen.sql"),
     include_str!("../migrations/0162_run_ahead_render.sql"),
     include_str!("../migrations/0163_picture_review_model.sql"),
+    include_str!("../migrations/0164_more_frames.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1556,9 +1557,10 @@ mod tests {
         assert_eq!(
             text(
                 "SELECT strongest_start_ns || ' ' || strongest_end_ns || ' ' || sounds
+                     || ' ' || strong
                  FROM highlight_piece"
             ),
-            "30000000000 33000000000 []"
+            "30000000000 33000000000 [] []"
         );
     }
 
