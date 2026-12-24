@@ -419,6 +419,23 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - The privacy policy says what the script check sends, so Bardo asks you
   to accept it again before using YouTube (#790).
 
+- **The entries a research wrote can be checked against its notes**
+  (#794): in a dossier's Entries tab, **Check the entries** has the model
+  of your AI checks read each waiting entry beside the notes it was
+  written from. It marks the rows where no note holds the entry, where the
+  notes say otherwise, where a number, a date or a name differs, where two
+  entries contradict each other, and where a myth is marked as fact. It
+  reads the notes and not the pages, and says so. It confirms and changes
+  nothing.
+- **Confirm all waiting** (#794) now passes over the entries with a serious
+  note still open too, and says how many. Each can still be confirmed on
+  its own row.
+- **Check the entries of each research** (#794), under **Checks that run by
+  themselves**, does it when a research ends, with the price in the same
+  estimate. Off until you turn it on.
+- The privacy policy says what the check of a dossier's entries sends, so
+  Bardo asks you to accept it again before using YouTube (#794).
+
 ## 0.9.0
 
 ### Clips

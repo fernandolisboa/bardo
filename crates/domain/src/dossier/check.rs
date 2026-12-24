@@ -65,16 +65,7 @@ impl Dossier {
             .map(|entry| CheckedEntry {
                 id: entry.id,
                 mark: entry.mark,
-                line: format!(
-                    "[{}] {}",
-                    entry.mark.code(),
-                    entry
-                        .prompt_line()
-                        .trim_start_matches("- ")
-                        .split_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                ),
+                line: entry.check_line(),
             })
             .collect()
     }

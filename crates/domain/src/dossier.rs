@@ -15,6 +15,7 @@ use crate::{CheckedScript, RepositoryError, VideoProjectId, WorldItemId, WorldKi
 mod bible;
 mod check;
 mod research;
+mod review;
 
 pub use bible::{BIBLE_ENTRIES_MAX, BibleEntry};
 pub use check::{
@@ -27,6 +28,11 @@ pub use research::{
     MEDIA_TERM_MAX, MEDIA_TERM_SHOWS_MAX, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS,
     QUESTION_MAX, ResearchDepth, TakenIn, WrittenEntry, entry_key, names_address, next_focus,
     take_out_web_addresses,
+};
+
+pub use review::{
+    EntriesReview, EntryFinding, EntryNote, EntryNotes, ReadEntry, entry_review_schema,
+    read_entry_reviews,
 };
 
 uuid_id!(
@@ -580,6 +586,20 @@ impl DossierEntry {
         }
         format!("- {head}: {}", self.text)
     }
+
+    /// The entry on one line, as the checks read it: its mark, kind, name,
+    /// *when* and text.
+    pub fn check_line(&self) -> String {
+        format!(
+            "[{}] {}",
+            self.mark.code(),
+            self.prompt_line()
+                .trim_start_matches("- ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+    }
 }
 
 /// Where an event falls, for its order: the first number in its *when*
@@ -656,6 +676,9 @@ pub struct ConfirmedAll {
     pub confirmed: usize,
     /// Facts and myths that hold a digit, left for one by one.
     pub skipped: usize,
+    /// Those with a serious open finding of the AI review, left for one by
+    /// one, whether or not they hold a digit (#794).
+    pub flagged: usize,
 }
 
 /// The template a dossier's confirmed entries are rendered for.
@@ -927,14 +950,20 @@ impl Dossier {
     }
 
     /// Confirms every waiting entry but the facts and myths that hold a
-    /// digit, which stay for one by one.
-    pub fn confirm_all_waiting(&mut self, now: SystemTime) -> ConfirmedAll {
+    /// digit and those `flagged`, which stay for one by one.
+    pub fn confirm_all_waiting(
+        &mut self,
+        now: SystemTime,
+        flagged: impl Fn(DossierEntryId) -> bool,
+    ) -> ConfirmedAll {
         let mut done = ConfirmedAll::default();
         for entry in &mut self.entries {
             if entry.state != EntryState::Suggested {
                 continue;
             }
-            if entry.checks_numbers() {
+            if flagged(entry.id) {
+                done.flagged += 1;
+            } else if entry.checks_numbers() {
                 done.skipped += 1;
             } else {
                 entry.state = EntryState::Confirmed;
@@ -1351,12 +1380,13 @@ mod tests {
         for entry in entries {
             dossier.add_suggested(entry).unwrap();
         }
-        let done = dossier.confirm_all_waiting(at(9));
+        let done = dossier.confirm_all_waiting(at(9), |_| false);
         assert_eq!(
             done,
             ConfirmedAll {
                 confirmed: 2,
-                skipped: 3
+                skipped: 3,
+                flagged: 0
             }
         );
         let states: Vec<EntryState> = dossier.entries().iter().map(|e| e.state).collect();

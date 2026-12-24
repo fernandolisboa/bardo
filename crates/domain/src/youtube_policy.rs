@@ -109,7 +109,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// checks, and what that model finds wrong to the writer's (#788).
 /// Version 33: the policy says that the script check sends the script and
 /// what the video is to the provider of the AI checks (#790).
-pub const PRIVACY_POLICY_VERSION: u32 = 33;
+/// Version 34: the policy says that the check of a dossier's entries sends
+/// them and the notes of their research to the provider of the AI checks
+/// (#794).
+pub const PRIVACY_POLICY_VERSION: u32 = 34;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

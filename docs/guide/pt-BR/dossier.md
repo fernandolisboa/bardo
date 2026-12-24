@@ -8,7 +8,7 @@ tour: dossier
 
 # Dossiê
 
-O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) e uma [bíblia da história](#story-bible) são pagas. [Mostre a etapa para mim](bardo:tour/dossier), [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas, a bíblia da história e as execuções, ou [a parte 3](bardo:tour/dossier-media) para a aba Mídia.
+O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research), uma [bíblia da história](#story-bible), uma [revisão das entradas](#check) e uma [revisão dos candidatos](#media-review) são pagas. [Mostre a etapa para mim](bardo:tour/dossier), [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas, a bíblia da história, as execuções e a revisão das entradas, ou [a parte 3](bardo:tour/dossier-media) para a aba Mídia.
 
 <a id="start"></a>
 ## Começar o dossiê
@@ -113,7 +113,12 @@ Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de
 <a id="review"></a>
 ## Confirmar as entradas que aguardam
 
-As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum prompt até você confirmá-las. **Confirmar todas as que aguardam** pergunta antes e confirma todas, menos os fatos e mitos que têm um número: esses mostram **Confira os números com a fonte** e aguardam você confirmá-los um por um. Enquanto houver entradas aguardando, a etapa pede sua atenção e a visão geral a mostra como próximo passo.
+As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum prompt até você confirmá-las. **Confirmar todas as que aguardam** pergunta antes e confirma todas, menos os fatos e mitos que têm um número: esses mostram **Confira os números com a fonte** e aguardam você confirmá-los um por um. Ele também pula as entradas em que uma [revisão](#check) deixou uma nota grave, e diz quantas. Enquanto houver entradas aguardando, a etapa pede sua atenção e a visão geral a mostra como próximo passo.
+
+<a id="check"></a>
+## Revisar as entradas com as notas
+
+Acima da lista, **Revisão das entradas** faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler cada entrada que aguarda ao lado das notas da pesquisa que a escreveu, e deixa uma nota nas linhas em que as duas não batem. É paga, roda quando você pede ou [sozinha](ai-reviews.md#by-itself) onde você ligou, e não confirma nada. Veja [a revisão das entradas de um dossiê](ai-reviews.md#dossier).
 
 <a id="run-ahead"></a>
 ## Deixar com o Bardo
@@ -215,4 +220,4 @@ Uma pessoa marcada como fato ou mito é uma **pessoa real**. Uma pessoa real nun
 <a id="travel"></a>
 ## Versões, pacotes e backups
 
-Uma versão em outro idioma recebe uma cópia do dossiê, com as entradas ainda vinculadas aos itens do Mundo em que foram salvas. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele. As importações declaradas e as declarações delas, a mídia encontrada com os registros de licença, os candidatos e os vínculos dos clipes feitos a partir de imagens encontradas vão junto do mesmo jeito: uma versão os copia com ids próprios, e um pacote e um backup os levam. As miniaturas ficam neste computador.
+Uma versão em outro idioma recebe uma cópia do dossiê, com as entradas ainda vinculadas aos itens do Mundo em que foram salvas. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele. As importações declaradas e as declarações delas, a mídia encontrada com os registros de licença, os candidatos e os vínculos dos clipes feitos a partir de imagens encontradas vão junto do mesmo jeito: uma versão os copia com ids próprios, e um pacote e um backup os levam. As miniaturas ficam neste computador, e as notas que uma pesquisa guardou também: as entradas da cópia não podem ser [revisadas com elas](#check).

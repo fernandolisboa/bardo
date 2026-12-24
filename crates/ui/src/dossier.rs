@@ -11,18 +11,20 @@
 //! beside it. With *Fiction* ticked, the Research tab also writes the story
 //! bible (#437), paid the same way, and a confirmed fiction person or
 //! place on the Entries tab can be saved to the World.
+//! Over the entries stands their AI review (#794), read beside the notes of
+//! the research that wrote them, and on each row what it says of that one.
 
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind, EntryOrigin,
-    EntryState, Finish, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth,
-    ResearchLimits, UnseenThing, VideoProjectId,
+    ConfirmedAll, Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind,
+    EntryOrigin, EntryState, FindingWeight, Finish, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark,
+    Marks, Money, ResearchDepth, ResearchLimits, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierRun,
-    DossierShown, DossierView, EntryAction, GuideRef, SpendEstimate, Stage, Text, TourAnchor,
-    UnseenList, start_refusal,
+    Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierReview,
+    DossierRun, DossierShown, DossierView, EntryAction, EntryFindingView, EntryReviewView,
+    GuideRef, SpendEstimate, Stage, Text, TourAnchor, UnseenList, start_refusal,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
@@ -38,25 +40,29 @@ use gpui_kit::{
 };
 
 use crate::dossier_media::DossierMediaPanel;
+use crate::findings::{Note, fold, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note};
+use crate::spend::{budget_question, ceiling_note, check_note, check_refusal};
 
 /// How often the panel looks at its research run while one is shown.
 const POLL_EVERY: Duration = Duration::from_millis(250);
 
 /// What the panel last saw of the dossier's runs: each run's state and
 /// progress, whether one is at work and whether one is still stopping. A
-/// run retried from Jobs is an older one, so every run counts.
+/// run retried from Jobs is an older one, so every run counts. The review
+/// of the entries counts with them.
 type Seen = (Vec<(JobId, JobState, u16)>, bool, Option<bool>);
 
 fn seen(view: &DossierView) -> Seen {
     (
         view.runs
             .iter()
-            .map(|run| (run.job.id(), run.job.state(), run.job.progress().permille()))
+            .map(|run| &run.job)
+            .chain(view.review.iter().filter_map(|review| review.job.as_ref()))
+            .map(|job| (job.id(), job.state(), job.progress().permille()))
             .collect(),
         view.busy,
         view.stopping,
@@ -102,7 +108,7 @@ enum DossierTab {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Notice {
     Done(Text),
-    ConfirmedAll { confirmed: usize, skipped: usize },
+    ConfirmedAll(ConfirmedAll),
     Error(Text),
 }
 
@@ -117,13 +123,17 @@ enum Form {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Filter {
     waiting_only: bool,
+    /// Those the AI review left an open note on.
+    with_notes: bool,
     mark: Option<Mark>,
     kind: Option<EntryKind>,
 }
 
 impl Filter {
-    fn shows(self, entry: &DossierEntry) -> bool {
+    /// `noted`: whether the AI review left an open note on `entry`.
+    fn shows(self, entry: &DossierEntry, noted: bool) -> bool {
         (!self.waiting_only || entry.state == EntryState::Suggested)
+            && (!self.with_notes || noted)
             && self.mark.is_none_or(|mark| entry.mark == mark)
             && self.kind.is_none_or(|kind| entry.kind == kind)
     }
@@ -180,6 +190,14 @@ pub struct DossierPanel {
     /// The question being edited, by position, and its text.
     editing_question: Option<usize>,
     question_edit: Entity<InputState>,
+    /// Who does the video's AI checks.
+    checker: Option<String>,
+    /// A review of the entries past a budget, asking first.
+    review_ask: Option<SpendEstimate>,
+    /// Why the review asked for did not start.
+    review_refused: Option<Text>,
+    /// The entry whose dismissed notes are on show.
+    dismissed: Option<DossierEntryId>,
     /// What the panel last saw of the runs, and of the job list.
     seen: Seen,
     revision: u64,
@@ -258,6 +276,10 @@ impl DossierPanel {
             new_question,
             editing_question: None,
             question_edit,
+            checker: None,
+            review_ask: None,
+            review_refused: None,
+            dismissed: None,
             seen: (Vec::new(), false, None),
             revision: 0,
             _poll: poll,
@@ -293,6 +315,9 @@ impl DossierPanel {
             self.asking_confirm_all = false;
             self.ask = None;
             self.bible_ask = None;
+            self.review_ask = None;
+            self.review_refused = None;
+            self.dismissed = None;
             self.editing_question = None;
             self.instruction
                 .update(cx, |input, cx| input.set_value("", window, cx));
@@ -334,6 +359,17 @@ impl DossierPanel {
                 self.view = None;
                 self.unavailable = None;
             }
+        }
+        self.checker = self
+            .video
+            .and_then(|video| self.bardo.read(cx).video_models(video).ok())
+            .map(|models| {
+                let model = models.checker.model().unwrap_or(&models.text);
+                bardo_app::model_name(model.model()).to_owned()
+            });
+        // With no note left, its filter would hide everything.
+        if self.review().is_none_or(|review| review.flagged == 0) {
+            self.filter.with_notes = false;
         }
         // A mark the video no longer uses filters nothing: its tab is gone.
         if let Some(mark) = self.filter.mark
@@ -567,6 +603,19 @@ impl DossierPanel {
         }
     }
 
+    fn review(&self) -> Option<&DossierReview> {
+        self.view.as_ref()?.review.as_ref()
+    }
+
+    /// Whether the filters show `entry`.
+    fn shows(&self, entry: &DossierEntry) -> bool {
+        let noted = self
+            .review()
+            .and_then(|review| review.said.get(&entry.id))
+            .is_some_and(|said| !said.open.is_empty());
+        self.filter.shows(entry, noted)
+    }
+
     fn dossier(&self) -> Option<&Dossier> {
         self.view.as_ref().and_then(|view| view.dossier.as_ref())
     }
@@ -599,7 +648,7 @@ impl DossierPanel {
                         _ => None,
                     };
                     let save_to_world = dossier.entries().iter().any(|entry| {
-                        self.filter.shows(entry)
+                        self.shows(entry)
                             && editing != Some(entry.id)
                             && self.asking_delete != Some(entry.id)
                             && matches!(
@@ -693,6 +742,9 @@ impl DossierPanel {
         )) = anchor
         {
             self.tab = DossierTab::Media;
+        }
+        if anchor == Some(TourAnchor::Control(Control::DossierReview)) {
+            self.tab = DossierTab::Entries;
         }
     }
 
@@ -890,10 +942,7 @@ impl DossierPanel {
         let confirmed = self.bardo.read(cx).confirm_all_dossier_entries(video);
         self.changed(
             confirmed,
-            |(_, done)| Notice::ConfirmedAll {
-                confirmed: done.confirmed,
-                skipped: done.skipped,
-            },
+            |(_, done)| Notice::ConfirmedAll(*done),
             window,
             cx,
         );
@@ -904,25 +953,37 @@ impl DossierPanel {
         self.notice.as_ref().map(|notice| {
             match notice {
                 Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
-                Notice::ConfirmedAll { confirmed, skipped } => kit::notice(
-                    if *skipped == 0 {
-                        Tone::Success
-                    } else {
-                        Tone::Warning
-                    },
-                    SharedString::from(bardo.text_with(
-                        if *skipped == 0 {
+                Notice::ConfirmedAll(done) => {
+                    let mut said = bardo.text_with(
+                        if done.skipped == 0 {
                             Text::DossierConfirmAllDoneAll
                         } else {
                             Text::DossierConfirmAllDone
                         },
                         &[
-                            ("confirmed", &confirmed.to_string()),
-                            ("skipped", &skipped.to_string()),
+                            ("confirmed", &done.confirmed.to_string()),
+                            ("skipped", &done.skipped.to_string()),
                         ],
-                    )),
-                    cx,
-                ),
+                    );
+                    if done.flagged > 0 {
+                        said = format!(
+                            "{said} {}",
+                            bardo.text_with(
+                                Text::DossierConfirmAllFlagged,
+                                &[("n", &done.flagged.to_string())],
+                            )
+                        );
+                    }
+                    kit::notice(
+                        if done.skipped + done.flagged == 0 {
+                            Tone::Success
+                        } else {
+                            Tone::Warning
+                        },
+                        SharedString::from(said),
+                        cx,
+                    )
+                }
                 Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
             }
             .into_any_element()
@@ -1272,6 +1333,9 @@ impl DossierPanel {
                     .as_ref()
                     .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
             )
+            .when(view.review_follows, |card| {
+                card.child(hint(tr(bardo, Text::DossierReviewIncluded)))
+            })
             // The index lookups a run makes cost nothing: said beside
             // what the run can cost.
             .children((!leads.is_empty()).then(|| {
@@ -2040,6 +2104,15 @@ impl DossierPanel {
                 }
             }))
             .child(faint(SharedString::from(format!("· {origin}"))));
+        let said = view.review.as_ref().and_then(|review| review.said.get(&id));
+        let head = head.when(said.is_some_and(|said| said.held), |head| {
+            head.child(kit::chip(
+                Tone::Success,
+                tr(bardo, Text::DossierReviewHeld),
+                cx,
+            ))
+        });
+        let notes = said.map(|said| self.render_notes(ix, id, said, cx));
         let asking = self.asking_delete == Some(id);
         let ask = asking.then(|| {
             h_flex()
@@ -2141,10 +2214,347 @@ impl DossierPanel {
                             .child(SharedString::from(entry.text.clone())),
                     )
                     .child(sources)
+                    .children(notes.into_iter().flatten())
                     .children(ask),
             )
             .children(actions)
             .into_any_element()
+    }
+
+    /// Has the entries a research wrote read beside its notes.
+    fn check(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.review_ask = None;
+        self.review_refused = None;
+        self.notice = None;
+        match self.bardo.read(cx).review_dossier_entries(video, consent) {
+            Ok(_) => self.reload(false, cx),
+            Err(DossierError::OverBudget(estimate)) => self.review_ask = Some(*estimate),
+            Err(error) => self.review_refused = error.message(),
+        }
+        cx.notify();
+    }
+
+    fn dismiss(&mut self, note: &EntryFindingView, aside: bool, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let done = self.bardo.read(cx).dismiss_entry_finding(
+            video,
+            note.kept_with,
+            note.reviewed_at,
+            note.index,
+            aside,
+        );
+        self.notice = done
+            .err()
+            .and_then(|error| error.message())
+            .map(Notice::Error);
+        self.reload(false, cx);
+        cx.notify();
+    }
+
+    /// What the AI review says of an entry, under its text: the open notes,
+    /// and those put aside behind a line.
+    fn render_notes(
+        &self,
+        ix: usize,
+        id: DossierEntryId,
+        said: &EntryReviewView,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let well = |n: usize, note: &EntryFindingView, aside: bool| {
+            let turned = note.clone();
+            let turn = kit::button(
+                SharedString::from(format!("dossier-note-{ix}-{aside}-{n}")),
+                tr(
+                    bardo,
+                    if aside {
+                        Text::ScriptReviewRestore
+                    } else {
+                        Text::ScriptReviewDismiss
+                    },
+                ),
+                kit::Rank::Quiet,
+            )
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.dismiss(&turned, !aside, cx)),
+            );
+            let about = note.other.as_ref().map(|other| {
+                div().text_body().child(SharedString::from(
+                    bardo.text_with(Text::DossierReviewAgainst, &[("entry", other)]),
+                ))
+            });
+            note_well(
+                bardo,
+                &Note {
+                    kind: note.kind,
+                    weight: note.weight,
+                    what: &note.what,
+                    why: &note.why,
+                    mend: &note.mend,
+                },
+                about,
+                turn,
+                cx,
+            )
+            .into_any_element()
+        };
+        let mut notes: Vec<AnyElement> = said
+            .open
+            .iter()
+            .enumerate()
+            .map(|(n, note)| well(n, note, false))
+            .collect();
+        if !said.dismissed.is_empty() {
+            let shown = self.dismissed == Some(id);
+            let label = match said.dismissed.len() {
+                1 => tr(bardo, Text::ScriptReviewDismissedOne),
+                n => SharedString::from(
+                    bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
+                ),
+            };
+            notes.push(fold(
+                format!("dossier-notes-dismissed-{ix}"),
+                label,
+                shown,
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.dismissed = (this.dismissed != Some(id)).then_some(id);
+                    cx.notify();
+                }),
+            ));
+            if shown {
+                notes.extend(
+                    said.dismissed
+                        .iter()
+                        .enumerate()
+                        .map(|(n, note)| well(n, note, true)),
+                );
+            }
+        }
+        notes
+    }
+
+    /// The AI review of the entries (#794), over their list: where it
+    /// stands, what it reads and what asking for it costs. The notes stand
+    /// on the rows. Nothing while no entry a research wrote is there to
+    /// look at.
+    fn render_review(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let review = self.review()?;
+        let bardo = self.bardo.read(cx);
+        let faint = |text: SharedString| {
+            div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(text)
+        };
+        let counted = |one: Text, many: Text, n: usize| match n {
+            1 => tr(bardo, one),
+            n => SharedString::from(bardo.text_with(many, &[("n", &n.to_string())])),
+        };
+        let working = review
+            .job
+            .as_ref()
+            .is_some_and(|job| job.state().is_active());
+        let unreadable = review.without_notes == review.entries;
+        let status = match (review.flagged, review.read) {
+            (_, 0) => None,
+            (0, read) if read == review.entries => Some(kit::chip(
+                Tone::Success,
+                tr(bardo, Text::DossierReviewClean),
+                cx,
+            )),
+            (0, _) => None,
+            (n, _) => Some(kit::chip(
+                if review.serious > 0 {
+                    Tone::Warning
+                } else {
+                    Tone::Info
+                },
+                counted(Text::DossierReviewOpenOne, Text::DossierReviewOpen, n),
+                cx,
+            )),
+        };
+        let title = h_flex()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .child(
+                div()
+                    .font_semibold()
+                    .child(tr(bardo, Text::DossierReviewTitle)),
+            )
+            .children(status)
+            .when(review.serious > 0, |title| {
+                title.child(faint(counted(
+                    Text::DossierReviewSeriousOne,
+                    Text::DossierReviewSerious,
+                    review.serious,
+                )))
+            })
+            .child(guide::info(
+                bardo,
+                "dossier-review-info",
+                tr(bardo, Text::DossierReviewInfo),
+                guide::refs::AI_REVIEWS_DOSSIER,
+            ));
+        // How far it got, when, and by whom.
+        let progress = if unreadable {
+            None
+        } else if review.read == 0 {
+            Some(counted(
+                Text::DossierReviewNotYetOne,
+                Text::DossierReviewNotYet,
+                review.entries,
+            ))
+        } else {
+            let mut said = bardo.text_with(
+                Text::DossierReviewSomeRead,
+                &[
+                    ("read", &review.read.to_string()),
+                    ("n", &review.entries.to_string()),
+                ],
+            );
+            if let Some((at, model)) = &review.latest {
+                said = format!(
+                    "{said} · {}",
+                    bardo.text_with(
+                        Text::ScriptReviewCheckedAt,
+                        &[
+                            ("when", &bardo.time_ago(*at)),
+                            ("model", bardo_app::model_name(model)),
+                        ],
+                    )
+                );
+            }
+            Some(SharedString::from(said))
+        };
+        let without = (review.without_notes > 0).then(|| {
+            faint(if unreadable {
+                tr(bardo, Text::DossierReviewNoNotesAll)
+            } else {
+                counted(
+                    Text::DossierReviewNoNotesOne,
+                    Text::DossierReviewNoNotes,
+                    review.without_notes,
+                )
+            })
+        });
+        let act = review
+            .estimate
+            .as_ref()
+            .filter(|_| !working)
+            .map(|estimate| {
+                let label = if review.read == 0 {
+                    tr(bardo, Text::DossierReviewCheck)
+                } else if !review.again {
+                    SharedString::from(bardo.text_with(
+                        Text::DossierReviewCheckNew,
+                        &[("n", &review.to_read.to_string())],
+                    ))
+                } else {
+                    tr(bardo, Text::DossierReviewCheckAgain)
+                };
+                v_flex()
+                    .gap_1()
+                    .child(h_flex().child(
+                        kit::button("dossier-review", label, kit::Rank::Secondary).on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.check(BudgetConsent::Ask, cx)
+                            }),
+                        ),
+                    ))
+                    .children(check_note(bardo, estimate, self.checker.clone(), cx))
+                    .children(self.review_refused.map(|why| check_refusal(bardo, why, cx)))
+                    .children(self.review_ask.as_ref().map(|estimate| {
+                        budget_question(
+                            "dossier-review-budget",
+                            bardo,
+                            estimate,
+                            cx,
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.check(BudgetConsent::Confirmed, cx)
+                            }),
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.review_ask = None;
+                                cx.notify();
+                            }),
+                        )
+                    }))
+            });
+        let card = kit::card(cx)
+            .p_3()
+            .gap_2()
+            .child(title)
+            .when(!unreadable, |card| {
+                card.child(faint(tr(bardo, Text::DossierReviewNotesOnly)))
+            })
+            .children(self.render_review_job(review, cx))
+            .children(progress.map(faint))
+            .children(without)
+            .children(act);
+        Some(kit::anchor(TourAnchor::Control(Control::DossierReview), card).into_any_element())
+    }
+
+    /// What became of the latest review of the entries: being made,
+    /// stopped, or not started.
+    fn render_review_job(&self, review: &DossierReview, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        if let Some(job) = &review.job
+            && job.state().is_active()
+        {
+            return Some(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(
+                        div()
+                            .text_body()
+                            .child(tr(bardo, Text::DossierReviewRunning)),
+                    )
+                    .into_any_element(),
+            );
+        }
+        if let Some(held) = review.held {
+            return Some(
+                kit::notice(
+                    Tone::Warning,
+                    SharedString::from(format!(
+                        "{} {}",
+                        bardo.text(Text::DossierReviewHeldTitle),
+                        bardo.text(Text::ReviewHeldWhy(held))
+                    )),
+                    cx,
+                )
+                .text_caption()
+                .into_any_element(),
+            );
+        }
+        let failure = review
+            .job
+            .as_ref()
+            .filter(|job| job.state() == JobState::Failed)?
+            .failure()?;
+        Some(
+            v_flex()
+                .gap_1()
+                .child(kit::notice(
+                    Tone::Danger,
+                    tr(bardo, Text::DossierReviewStopped),
+                    cx,
+                ))
+                .child(kit::failure(
+                    "dossier-review-failure",
+                    tr(bardo, Text::JobFailureKindName(failure.kind)),
+                    tr(bardo, Text::Details),
+                    failure.detail.clone(),
+                ))
+                .into_any_element(),
+        )
     }
 
     /// The filters over the list, in one row of one kind of control: the
@@ -2234,6 +2644,23 @@ impl DossierPanel {
             this.filter.waiting_only = !this.filter.waiting_only;
             cx.notify();
         }));
+        let with_notes = self.filter.with_notes;
+        let noted = self
+            .review()
+            .is_some_and(|review| review.flagged > 0)
+            .then(|| {
+                kit::button(
+                    "dossier-filter-noted",
+                    tr(bardo, Text::DossierReviewFilter),
+                    kit::Rank::Secondary,
+                )
+                .selected(with_notes)
+                .when(with_notes, |button| button.icon(IconName::Check))
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.filter.with_notes = !this.filter.with_notes;
+                    cx.notify();
+                }))
+            });
         h_flex()
             .flex_wrap()
             .gap_2()
@@ -2241,6 +2668,7 @@ impl DossierPanel {
             .when(used.len() > 1, |row| row.child(marks))
             .child(kinds)
             .child(waiting)
+            .children(noted)
             .into_any_element()
     }
 
@@ -2252,7 +2680,7 @@ impl DossierPanel {
         let in_place = match self.form {
             Some(Form::Edit(id)) => dossier
                 .entry(id)
-                .filter(|entry| self.filter.shows(entry))
+                .filter(|entry| self.shows(entry))
                 .map(|entry| entry.id),
             _ => None,
         };
@@ -2264,7 +2692,7 @@ impl DossierPanel {
         let shown: Vec<&DossierEntry> = dossier
             .ordered()
             .into_iter()
-            .filter(|entry| self.filter.shows(entry))
+            .filter(|entry| self.shows(entry))
             .collect();
         let mut groups: Vec<AnyElement> = Vec::new();
         for mark in Mark::ALL {
@@ -2313,13 +2741,37 @@ impl DossierPanel {
         .on_click(
             cx.listener(|this, _: &ClickEvent, window, cx| this.open_form(Form::Add, window, cx)),
         );
+        let flagged = self
+            .review()
+            .map(|review| {
+                dossier
+                    .entries()
+                    .iter()
+                    .filter(|entry| entry.state == EntryState::Suggested)
+                    .filter_map(|entry| review.said.get(&entry.id))
+                    .filter(|said| {
+                        said.open
+                            .iter()
+                            .any(|note| note.weight == FindingWeight::Serious)
+                    })
+                    .count()
+            })
+            .unwrap_or_default();
+        let mut ask = bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]);
+        if flagged > 0 {
+            ask = format!(
+                "{ask} {}",
+                bardo.text_with(
+                    Text::DossierConfirmAllAskFlagged,
+                    &[("n", &flagged.to_string())],
+                )
+            );
+        }
         let confirm_all = (waiting > 0).then(|| {
             if self.asking_confirm_all {
                 v_flex()
                     .gap_2()
-                    .child(div().text_body().child(SharedString::from(
-                        bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]),
-                    )))
+                    .child(div().text_body().child(SharedString::from(ask)))
                     .child(
                         h_flex()
                             .gap_2()
@@ -2398,7 +2850,12 @@ impl DossierPanel {
             .children(filters)
             .children(empty)
             .children(groups);
-        vec![kit::anchor(TourAnchor::Control(Control::DossierEntries), list).into_any_element()]
+        self.render_review(cx)
+            .into_iter()
+            .chain([
+                kit::anchor(TourAnchor::Control(Control::DossierEntries), list).into_any_element(),
+            ])
+            .collect()
     }
 }
 
@@ -2521,21 +2978,26 @@ mod tests {
         let fact = entry(Mark::Fact, EntryKind::Person, EntryState::Suggested);
         let myth = entry(Mark::Myth, EntryKind::Place, EntryState::Confirmed);
         let all = Filter::default();
-        assert!(all.shows(&fact) && all.shows(&myth));
+        assert!(all.shows(&fact, false) && all.shows(&myth, false));
         let waiting = Filter {
             waiting_only: true,
             ..Filter::default()
         };
-        assert!(waiting.shows(&fact) && !waiting.shows(&myth));
+        assert!(waiting.shows(&fact, false) && !waiting.shows(&myth, false));
         let myths = Filter {
             mark: Some(Mark::Myth),
             ..Filter::default()
         };
-        assert!(!myths.shows(&fact) && myths.shows(&myth));
+        assert!(!myths.shows(&fact, false) && myths.shows(&myth, false));
         let people = Filter {
             kind: Some(EntryKind::Person),
             ..Filter::default()
         };
-        assert!(people.shows(&fact) && !people.shows(&myth));
+        assert!(people.shows(&fact, false) && !people.shows(&myth, false));
+        let noted = Filter {
+            with_notes: true,
+            ..Filter::default()
+        };
+        assert!(noted.shows(&fact, true) && !noted.shows(&fact, false));
     }
 }

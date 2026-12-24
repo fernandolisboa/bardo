@@ -31,7 +31,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next (none does yet).
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests holds them all in its payload (`ReviewPayload.batches`), so what the estimate priced is what is sent. It keeps each answer before it sends the next, and a run again skips the batches the job already saved.
 
 ## What is kept
 
@@ -66,11 +66,41 @@ It reads the script as numbered sentences, with the video's title, angle, target
 | Claude Opus 5.6 | US$ 0.07 |
 | GPT-6.3 Astra | US$ 0.15 |
 
+## The dossier
+
+It reads the entries a research wrote, beside the notes of the passes they came from, and says of each: the notes hold it; they say less, or something else; no note holds it; a number, a date, a place or a name differs; two entries contradict each other; a myth is marked as fact. The instructions are fixed.
+
+**It reads the notes, not the pages.** A note that misread its page passes, and the card says so.
+
+**Which entries.** Those that wait for the user, and those a run ahead confirmed that nobody has seen. Never one the user typed or edited, nor fiction: neither has a note. The entries a research wrote that the user already keeps go along to be compared with, and are not judged. So a contradiction with an entry the user typed is not looked for.
+
+**The notes** are in the research's job, and an entry's are those of the passes that read its sources. Where the job is not on this computer (a package, a version in another language, a job no longer kept) the entries are counted, the reason is said, and with none left to read there is no button.
+
+**Batches.** Up to 40 entries, those that need the same passes together, with only the notes of those passes. Each batch is compared with the ones before it, so a pair of entries is seen once. Asking again reads what was not read yet; with nothing left, everything.
+
+**One row for each entry**, named by its id, with no finding where the notes hold it. The subject is the entry's own line, so an entry that is edited loses what was said of it. There is no *out of date* here: a finding about words that are gone helps nobody. A contradiction is kept once, with the other entry and its line in the subject, and shown on both; it lapses when either changes, is rejected or is deleted.
+
+**What it changes.** Nothing. *Confirm all waiting* passes over an entry with a serious open finding, as it does over one with a number, and says how many. *Confirm* on the row works as before.
+
+**By itself** it follows a research, not a story bible, and reads only what that run wrote. In a run ahead the entries are confirmed without waiting for it, and its open notes are counted on the unseen list.
+
+**Cost.** Guessed at 30,000 tokens in and 4,000 out until past reviews say better. By the providers' pages of 2026-12-24:
+
+| Model | One research |
+| --- | ---: |
+| Gemini Helium | US$ 0.07 |
+| GPT-6.2 Sol | US$ 0.10 |
+| Gemini 4 Neon | US$ 0.15 |
+| Claude Opus 5.6 | US$ 0.20 |
+| GPT-6.3 Astra | US$ 0.40 |
+
 ## Where the notes stand
 
-One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the dossier, the narration and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
+One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the narration and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
 
-It does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote.
+The dossier's stand on the rows of its entries, above *Confirm*, where the decision is taken; a card over the list says what was read, what it costs and when it cannot be done, and a filter lists the entries with notes.
+
+One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote.
 
 ## Adding a review
 
@@ -79,8 +109,8 @@ It does not fit the pictures, the clips or the scene plan. Forty scenes with two
 3. Its kinds in `FindingKind`, and their names in both languages.
 4. The work it follows: the call in that work's estimate and budget check, and `note_due_review` before its job is queued. Then its arm in `start_due` and `review_call_left`.
 5. `ReviewKind::BUILT`, which shows its switch, and the switch's name.
-6. Its panel, its section of the guide page *AI checks of your work*, the privacy policy and `e2e/qa/slices/ai-checks.toml`.
+6. Its panel (a note is drawn by `note_well` in `crates/ui/src/findings.rs`), its section of the guide page *AI checks of your work*, the privacy policy and `e2e/qa/slices/ai-checks.toml`.
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10` and `Q794.01` to `Q794.08` in `e2e/qa/slices/ai-checks.toml`.

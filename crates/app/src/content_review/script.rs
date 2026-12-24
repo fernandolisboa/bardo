@@ -250,11 +250,7 @@ impl ReviewHandler {
             .map_err(|error| unreadable(generated.provider, &error))?;
         // The script went in with its `<` written as data; a finding quotes
         // it as the script has it.
-        for finding in &mut findings {
-            for text in [&mut finding.what, &mut finding.why, &mut finding.mend] {
-                *text = text.replace("&lt;", "<");
-            }
-        }
+        findings.iter_mut().for_each(super::as_written);
         // Where the text is now: a new script may have been accepted, put
         // aside or replaced, or the script edited, while it was read. A
         // text that is no script's any more takes no script's review.
@@ -415,6 +411,7 @@ impl Bardo {
                 subject: text.as_str().to_owned(),
                 version: version.is_some(),
                 prompt: prompt.clone(),
+                batches: Vec::new(),
                 after: None,
             },
             call(prompt, version.is_some()),
