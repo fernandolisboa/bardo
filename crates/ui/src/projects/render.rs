@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     AspectRatio, Gate, GateLevel, Job, JobState, NetworkAccountFieldError, NetworkAccountId,
-    PresetOverrides, RenderSettingsDraft, Resolution, VideoCodec, VideoProjectId,
+    PresetOverrides, RenderSettingsDraft, Resolution, UnseenThing, VideoCodec, VideoProjectId,
 };
 use bardo_app::{
     Bardo, Control, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
@@ -634,6 +634,10 @@ impl ProjectsScreen {
             let include = Self::can_choose(review, target, job)
                 .then(|| self.include_box(("render-include", tiles.len()), target, None, cx));
             let bardo = self.bardo.read(cx);
+            let unseen = target.last.as_ref().is_some_and(|last| {
+                let file = UnseenThing::render(last.id);
+                self.run_ahead.read(cx).unseen().is_unseen(file)
+            });
             let state = target_state(review, target);
             let mut tile = Tile::new(
                 ("render-target", tiles.len()),
@@ -652,9 +656,10 @@ impl ProjectsScreen {
             )));
             tile.time = Some(tr(bardo, last_state(target)));
             tile.status = Some(state_chip(bardo, state, cx));
-            tile.marks = include
-                .map(IntoElement::into_any_element)
+            tile.marks = unseen
+                .then(|| kit::unseen_eye(tr(bardo, Text::UnseenLabel), cx).into_any_element())
                 .into_iter()
+                .chain(include.map(IntoElement::into_any_element))
                 .collect();
             tile.attention = matches!(state, TargetState::Warnings(_));
             tile.failed = state == TargetState::Blocked;
@@ -689,6 +694,11 @@ impl ProjectsScreen {
                 .into_any_element()
         });
         let settings = self.render_settings_section(target, job, cx);
+        let unseen = target.last.as_ref().and_then(|last| {
+            let id = last.id;
+            self.run_ahead
+                .update(cx, |panel, cx| panel.render_unseen_mark(id, cx))
+        });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let state = target_state(review, target);
@@ -829,6 +839,7 @@ impl ProjectsScreen {
                     kit::chip(Tone::Warning, tr(bardo, Text::RenderLoudnessOffTarget), cx)
                 }
             });
+            last.extend(unseen);
             last.push(
                 h_flex()
                     .gap_2()

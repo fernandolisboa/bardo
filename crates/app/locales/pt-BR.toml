@@ -5813,7 +5813,7 @@ body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos co
 
 [tour.dossier.run-ahead]
 title = "Adiantar"
-body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro aos clipes. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
+body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, do roteiro ao render. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
 
 [tour.brief]
 name = "Tour do Briefing"
@@ -8642,6 +8642,9 @@ held = "esperando o projeto voltar"
 cap = "Teto do vídeo"
 cap_hint = "Vale para o vídeo inteiro, com o que já foi gasto. Mudar aqui muda a configuração do vídeo."
 estimate_most = "no máximo {amount}"
+drafts_keep = "Manter os rascunhos"
+drafts_keep_hint = "O vídeo é renderizado com os rascunhos, na qualidade menor deles."
+checking = "conferindo o corte antes de renderizar"
 
 [run_ahead.error]
 going = "Este vídeo já está sendo adiantado."
@@ -8672,6 +8675,11 @@ twice = "o último passo não mudou nada"
 yours = "cabe a você {step}"
 not_started = "o próximo passo não pôde começar"
 gone = "o vídeo mudou de lugar, foi arquivado ou postado"
+render_media = "o corte mostra clipes cujo arquivo sumiu ({n})"
+render_blocked = "nenhuma rede pode ter o arquivo renderizado"
+render_product = "o produto em algumas cenas espera você conferir"
+render_end_card = "o cartão final não foi composto no design atual"
+render_compose = "cenas compostas esperam o clipe delas"
 
 [run_ahead.advice]
 world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
@@ -8692,6 +8700,12 @@ not_started = "Abra a etapa para ver o que ela pede, e continue."
 gone = "Este adiantamento termina aqui."
 failed_known = "Tente de novo em Tarefas ou dê o passo você mesmo, e continue. Continuar direto refaz o passo e paga por ele de novo."
 failed_before_known = "Tente de novo em Tarefas, e continue. Continuar direto segue sem esse passo."
+render_media = "Eles sairiam pretos. Traga os arquivos de volta ou faça esses clipes de novo, e continue."
+render_blocked = "Mude o corte, ou as configurações da rede na etapa Render, e continue."
+render_product = "Confira em Cenas, ou use ali a imagem real, e continue."
+render_end_card = "Componha em Cenas, de graça, e continue."
+render_compose = "Componha em Cenas, de graça, e continue."
+failed_render = "Continuar renderiza os arquivos que faltam, de graça."
 
 [run_ahead.risk]
 steps = "O Bardo dá os passos até {stage} sem mostrá-los a você, e paga por trabalho que ninguém olhou antes."
@@ -8724,6 +8738,8 @@ numbers = "Tem números"
 made = "{date}"
 made_cost = "{date}, custou {amount}"
 flags = "O roteiro seguiu com afirmações sinalizadas: {n}."
+render = "Arquivo para {network}"
+cut_unopened = "O corte foi renderizado sem que você tenha aberto o editor."
 
 [run_ahead.step]
 research = "pesquisando o assunto"
@@ -8737,6 +8753,7 @@ draw_images = "desenhando as imagens"
 accept_clips = "aceitando os clipes novos"
 animate_clips = "animando os clipes"
 make_finals = "fazendo as versões finais dos clipes"
+render = "renderizando os arquivos"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
@@ -8750,6 +8767,7 @@ draw_images = "algumas imagens não puderam ser desenhadas"
 accept_clips = "aceitar os clipes novos falhou"
 animate_clips = "alguns clipes não puderam ser feitos"
 make_finals = "algumas versões finais não puderam ser feitas"
+render = "a renderização falhou"
 
 [highlight.batch]
 one = "Criar {count} corte…"

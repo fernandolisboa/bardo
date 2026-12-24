@@ -28,6 +28,7 @@ fn run(made: &Made, started: u64) -> RunAhead {
             statement: RISK_STATEMENT,
         },
         state: RunState::Going,
+        left_out: Vec::new(),
         started_at: at(started),
         continued_at: None,
         ended_at: None,
@@ -69,6 +70,10 @@ fn a_video_has_one_run_going_and_the_latest_is_the_one_shown() {
     }));
     first.ended_at = Some(at(12));
     first.continued_at = Some(at(11));
+    first.left_out = vec![bardo_domain::BlockedNetwork {
+        network: bardo_domain::Network::TikTok,
+        gate: bardo_domain::Gate::NoEncoder(bardo_domain::VideoCodec::Hevc),
+    }];
     db.save_run(&first).unwrap();
     assert_eq!(db.run(first.id).unwrap(), Some(first.clone()));
     assert!(db.runs_going(owner).unwrap().is_empty());

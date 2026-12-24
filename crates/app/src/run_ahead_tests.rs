@@ -108,12 +108,20 @@ pub(super) fn to_the_end(app: &Bardo, video: VideoProjectId) -> RunState {
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
         app.advance_runs_ahead();
+        check(app);
         let state = state(app, video);
         if state != RunState::Going {
             return state;
         }
         assert!(Instant::now() < deadline, "the run ahead never ended");
         std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Runs the check a run ahead asked for, as Bardo's window does.
+pub(super) fn check(app: &Bardo) {
+    if let Some(check) = app.take_run_check() {
+        app.run_checked(check.video, check.checks.run());
     }
 }
 
@@ -286,11 +294,15 @@ fn a_posted_video_and_a_performance_capture_are_refused() {
 }
 
 #[test]
-fn a_video_past_its_clips_has_nothing_to_run_ahead_to() {
+fn a_video_past_its_render_has_nothing_to_run_ahead_to() {
     let (h, app, _) = ready();
     let (video, _) = h.drawn_project(&app);
     app.set_project_production(video.id, Some(bardo_domain::ProductionMode::Economy))
         .unwrap();
+    // The cut is built by itself, so its render is all that is left.
+    let form = app.run_ahead_form(video.id).unwrap();
+    assert_eq!(form.last_stages, [Stage::Render]);
+    crate::render::tests::render_all(&app, video.id);
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(form.refusal, Some(RunRefusal::NothingAhead));
     assert!(form.last_stages.is_empty());
@@ -308,7 +320,7 @@ fn the_form_offers_what_the_video_has_a_place_for() {
     assert_eq!(form.last_stages, LAST_STAGES);
     assert!(form.before_script);
     assert_eq!(form.marks, None);
-    assert_eq!(form.choices.last, Stage::Clips, "as far as it goes");
+    assert_eq!(form.choices.last, Stage::Render, "as far as it goes");
     assert!(form.choices.halt_on_flags);
 
     // Through Dossier it needs something to do there.
@@ -340,7 +352,13 @@ fn the_form_offers_what_the_video_has_a_place_for() {
     assert!(!form.before_script);
     assert_eq!(
         form.last_stages,
-        [Stage::Script, Stage::Narration, Stage::Scenes, Stage::Clips]
+        [
+            Stage::Script,
+            Stage::Narration,
+            Stage::Scenes,
+            Stage::Clips,
+            Stage::Render
+        ]
     );
     assert_eq!(form.marks, Some(Marks::of(&[Mark::Fact])));
     assert!(matches!(

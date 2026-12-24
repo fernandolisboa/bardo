@@ -5814,7 +5814,7 @@ body = "Confirms every waiting entry at once, but facts and myths that hold a nu
 
 [tour.dossier.run-ahead]
 title = "Run ahead"
-body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the clips. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the render. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -8643,6 +8643,9 @@ held = "waiting for the project to be back"
 cap = "The video's cap"
 cap_hint = "For the whole video, what is already spent included. Changing it here changes the video's settings."
 estimate_most = "at most {amount}"
+drafts_keep = "Keep the drafts"
+drafts_keep_hint = "The video is rendered with its drafts, at their lower quality."
+checking = "checking the cut before the render"
 
 [run_ahead.error]
 going = "This video is already running ahead."
@@ -8673,6 +8676,11 @@ twice = "the last step changed nothing"
 yours = "it is up to you to {step}"
 not_started = "the next step could not start"
 gone = "the video moved, was archived or was posted"
+render_media = "the cut shows clips whose file is missing ({n})"
+render_blocked = "no network's file can be rendered"
+render_product = "the product in some scenes waits for your check"
+render_end_card = "the end card is not composed in its current design"
+render_compose = "composed scenes wait for their clip"
 
 [run_ahead.advice]
 world = "Draw the images yourself this once, or draw that picture in World, then continue. The World keeps it, and Bardo never saves there by itself."
@@ -8693,6 +8701,12 @@ not_started = "Open the stage to see what it asks for, then continue."
 gone = "This run ahead ends here."
 failed_known = "Retry it in Jobs or take the step yourself, then continue. Continuing right away takes the step again and pays for it again."
 failed_before_known = "Retry it in Jobs, then continue. Continuing right away goes on without it."
+render_media = "They would render black. Put the files back or make those clips again, then continue."
+render_blocked = "Change the cut or the network's settings on the Render stage, then continue."
+render_product = "Check it on Scenes, or use the real image there, then continue."
+render_end_card = "Compose it on Scenes, for free, then continue."
+render_compose = "Compose them on Scenes, for free, then continue."
+failed_render = "Continuing renders the files that are left, for free."
 
 [run_ahead.risk]
 steps = "Bardo takes the steps up to {stage} without showing them to you, and pays for work nobody looked at first."
@@ -8725,6 +8739,8 @@ numbers = "Has numbers"
 made = "{date}"
 made_cost = "{date}, cost {amount}"
 flags = "The script went on with flagged statements: {n}."
+render = "File for {network}"
+cut_unopened = "The cut was rendered without you ever opening it in the editor."
 
 [run_ahead.step]
 research = "researching the topic"
@@ -8738,6 +8754,7 @@ draw_images = "drawing the images"
 accept_clips = "accepting the new clips"
 animate_clips = "animating the clips"
 make_finals = "making the final clips"
+render = "rendering the files"
 
 [run_ahead.failed]
 research = "the research failed"
@@ -8751,6 +8768,7 @@ draw_images = "some images could not be drawn"
 accept_clips = "accepting the new clips failed"
 animate_clips = "some clips could not be made"
 make_finals = "some final clips could not be made"
+render = "the render failed"
 
 [highlight.batch]
 one = "Make {count} highlight…"

@@ -10,8 +10,8 @@
 //! cut, on one line, inside tags.
 
 use bardo_domain::{
-    HaltReason, JobFailureKind, JobKind, Network, Provider, RunState, RunStepKind, TemplateKind,
-    UiLanguage, VideoFormat, VideoProjectId,
+    HaltReason, JobFailureKind, JobKind, Network, Provider, RenderHold, RunState, RunStepKind,
+    TemplateKind, UiLanguage, VideoFormat, VideoProjectId,
 };
 
 use crate::ads::as_data;
@@ -182,6 +182,13 @@ fn halt_words(reason: &HaltReason) -> &'static str {
         HaltReason::Yours { .. } => "the next step is the user's to take",
         HaltReason::WorldPictures => "the World has no picture yet of something the scenes show",
         HaltReason::DraftsLost { .. } => "a clip draft it made can no longer be finished",
+        HaltReason::RenderHeld { by } => match by {
+            RenderHold::MissingMedia { .. } => "the cut shows clips whose files are missing",
+            RenderHold::EveryFile => "a quality gate blocks the file of every network",
+            RenderHold::ProductUnchecked => "a product in the scenes waits for the user's check",
+            RenderHold::EndCard => "the end card waits to be composed",
+            RenderHold::ToCompose => "composed scenes wait for their clip",
+        },
         HaltReason::NotStarted => "the next step did not start",
         HaltReason::Gone => "there is nothing left to run ahead",
     }
@@ -557,6 +564,9 @@ impl Bardo {
                 (RunState::Halted(halt), _) => RunFactState::Halted(halt_words(&halt.reason)),
                 (RunState::Reached, _) => RunFactState::Reached,
                 (RunState::Going, Some(RunNow::Step(step, _))) => RunFactState::Going(Some(*step)),
+                (RunState::Going, Some(RunNow::Checking)) => {
+                    RunFactState::Going(Some(RunStepKind::Render))
+                }
                 (RunState::Going, _) => RunFactState::Going(None),
             },
         })

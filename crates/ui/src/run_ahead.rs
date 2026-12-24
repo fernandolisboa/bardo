@@ -4,8 +4,8 @@
 //! run ahead does, and every word about it, comes from `bardo_app`.
 
 use bardo_app::bardo_domain::{
-    GenerationId, HaltReason, Mark, Marks, RISK_STATEMENT, ResearchDepth, RunAheadChoices,
-    RunState, UnseenKind, UnseenThing, VideoProjectId,
+    GenerationId, HaltReason, Mark, Marks, RISK_STATEMENT, RenderId, ResearchDepth,
+    RunAheadChoices, RunState, UnseenKind, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
     Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
@@ -361,6 +361,16 @@ impl RunAheadPanel {
         self.unseen_marks(|item| item.thing == portrait, true, cx)
     }
 
+    /// The same for the rendered file `render`.
+    pub fn render_unseen_mark(
+        &self,
+        render: RenderId,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let file = UnseenThing::render(render);
+        self.unseen_marks(|item| item.thing == file, false, cx)
+    }
+
     fn unseen_marks(
         &self,
         of: impl Fn(&UnseenItem) -> bool,
@@ -427,7 +437,9 @@ impl RunAheadPanel {
         let (mark, says, detail) = match (&view.run.state, &view.now) {
             (RunState::Going, now) => (
                 match now {
-                    Some(RunNow::Step(..)) => Spinner::new().small().into_any_element(),
+                    Some(RunNow::Step(..) | RunNow::Checking) => {
+                        Spinner::new().small().into_any_element()
+                    }
                     _ => tone_mark(Tone::Info, cx),
                 },
                 bardo.text_with(
@@ -459,6 +471,11 @@ impl RunAheadPanel {
                 bardo.text(Text::RunAheadReachedHint).into_owned(),
             ),
         };
+        // What it left out on the way goes with how it ended.
+        let detail = std::iter::once(detail)
+            .chain(bardo.run_left_out(&view.run))
+            .collect::<Vec<_>>()
+            .join(" ");
         let run_spent = bardo.money(view.run_spent);
         let spent = bardo.money(view.spent);
         let spend = match view.cap {
@@ -678,7 +695,7 @@ impl RunAheadPanel {
         if open.form.last_stages.contains(&Stage::Script) && open.choices.last != Stage::Dossier {
             body.push(self.checks(open, cx));
         }
-        if open.form.drafts && open.choices.last == Stage::Clips {
+        if open.form.drafts && matches!(open.choices.last, Stage::Clips | Stage::Render) {
             body.push(self.drafts(open, cx));
         }
         body.push(self.money(open, cx));
@@ -837,17 +854,23 @@ impl RunAheadPanel {
             this.choose(|choices| choices.finals = finals, cx)
         });
         let bardo = self.bardo.read(cx);
+        // Past the clips it does not stop at the drafts: it renders them.
+        let (keep, keep_hint) = if open.choices.last == Stage::Clips {
+            (Text::RunAheadDraftsStop, Text::RunAheadDraftsStopHint)
+        } else {
+            (Text::RunAheadDraftsKeep, Text::RunAheadDraftsKeepHint)
+        };
         let hint = if finals {
             Text::RunAheadDraftsFinalsHint
         } else {
-            Text::RunAheadDraftsStopHint
+            keep_hint
         };
         v_flex()
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadDrafts), cx))
             .child(kit::segmented(
                 "run-ahead-drafts",
-                [Text::RunAheadDraftsStop, Text::RunAheadDraftsFinals].map(|text| tr(bardo, text)),
+                [keep, Text::RunAheadDraftsFinals].map(|text| tr(bardo, text)),
                 Some(usize::from(finals)),
                 pick,
                 cx,
@@ -868,7 +891,10 @@ impl RunAheadPanel {
             Text::RunAheadEstimateAbout
         };
         let amount = bardo.text_with(says, &[("amount", &amount)]);
-        let amount = if run.estimate.is_partial() {
+        let amount = if open.form.last_stages == [Stage::Render] {
+            // Only the render is left, which this computer does.
+            bardo.text(Text::PoolFree).into_owned()
+        } else if run.estimate.is_partial() {
             bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
         } else {
             amount
@@ -1097,11 +1123,40 @@ impl RunAheadPanel {
                                     ),
                             ),
                     )
+                    .children(
+                        (stage == Stage::Render)
+                            .then(|| self.render_notices(cx))
+                            .into_iter()
+                            .flatten(),
+                    )
                     .children(rows)
                     .into_any_element(),
             );
         }
         body
+    }
+
+    /// Over the rendered files: what goes for the cut they all show, and
+    /// the networks left without one.
+    fn render_notices(&self, cx: &App) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let unopened = self
+            .unseen
+            .cut_unopened
+            .then(|| bardo.text(Text::UnseenCutUnopened).into_owned());
+        let cut: Vec<String> = unopened
+            .into_iter()
+            .chain(self.unseen.cut_warnings.iter().cloned())
+            .collect();
+        [cut, self.unseen.left_out.clone()]
+            .into_iter()
+            .filter(|lines| !lines.is_empty())
+            .map(|lines| {
+                kit::notice(Tone::Warning, SharedString::from(lines.join(" ")), cx)
+                    .text_caption()
+                    .into_any_element()
+            })
+            .collect()
     }
 
     fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {
@@ -1145,8 +1200,8 @@ impl RunAheadPanel {
                             .on_click(open)
                     })
                     .children(item.picture.as_ref().map(|picture| {
-                        let miniature =
-                            self.miniatures.miniature(Some(picture), self.unseen.format);
+                        let shape = item.shape.unwrap_or(self.unseen.format);
+                        let miniature = self.miniatures.miniature(Some(picture), shape);
                         kit::miniature_in_shape(&miniature, UNSEEN_PICTURE, UNSEEN_UPRIGHT, cx)
                     }))
                     .child(
@@ -1158,6 +1213,11 @@ impl RunAheadPanel {
                                 div()
                                     .text_body()
                                     .child(SharedString::from(item.label.clone())),
+                            )
+                            .children(
+                                item.warnings
+                                    .iter()
+                                    .map(|warning| kit::field_note(warning.clone(), cx)),
                             )
                             .child(
                                 h_flex()

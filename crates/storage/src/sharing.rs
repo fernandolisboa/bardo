@@ -486,7 +486,11 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE narrated_part;
+        "ALTER TABLE video_project DROP COLUMN cut_opened_at;
+         ALTER TABLE run_ahead DROP COLUMN left_out;
+         ALTER TABLE render DROP COLUMN warnings;
+         ALTER TABLE render DROP COLUMN job_id;
+         DROP TABLE narrated_part;
          ALTER TABLE timeline DROP COLUMN parts;
          ALTER TABLE timeline_item DROP COLUMN part;
          ALTER TABLE video_project DROP COLUMN own_checker;

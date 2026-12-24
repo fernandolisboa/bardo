@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use bardo_app::Bardo;
+use bardo_app::{Bardo, RunCheck};
 use gpui_kit::prelude::*;
 use gpui_kit::{Entity, EventEmitter, Task};
 
@@ -20,6 +20,8 @@ pub struct RunsAhead {
     bardo: Entity<Bardo>,
     /// The job queue's revision when they were last taken on.
     seen: u64,
+    /// The check of the cut one of them is about to render.
+    checking: Option<Task<()>>,
     _ticks: Task<()>,
 }
 
@@ -41,6 +43,7 @@ impl RunsAhead {
         Self {
             seen: bardo.read(cx).jobs_revision(),
             bardo,
+            checking: None,
             _ticks: ticks,
         }
     }
@@ -57,8 +60,29 @@ impl RunsAhead {
     /// Takes every one that goes as far as it goes now.
     pub fn go_on(&mut self, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
-        if bardo.runs_ahead_go_on() && bardo.advance_runs_ahead() {
+        if !bardo.runs_ahead_go_on() {
+            return;
+        }
+        let moved = bardo.advance_runs_ahead();
+        let check = bardo.take_run_check();
+        if moved || check.is_some() {
             cx.emit(RunsMoved);
+        }
+        // Measuring the mix takes a few seconds.
+        if let Some(check) = check {
+            self.checking = Some(cx.spawn(async move |this, cx| {
+                let RunCheck { video, checks } = check;
+                let found = cx
+                    .background_executor()
+                    .spawn(async move { checks.run() })
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    this.checking = None;
+                    this.bardo.read(cx).run_checked(video, found);
+                    this.go_on(cx);
+                    cx.emit(RunsMoved);
+                });
+            }));
         }
     }
 }

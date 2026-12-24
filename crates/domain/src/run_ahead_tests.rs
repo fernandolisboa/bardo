@@ -49,6 +49,13 @@ fn scene(plan: ScenePlanId, index: usize) -> SceneToMake {
     SceneToMake { plan, index }
 }
 
+fn file(cut: &str) -> FileToRender {
+    FileToRender {
+        account: NetworkAccountId::new(),
+        cut: cut.into(),
+    }
+}
+
 /// A step it took for what `step` is for, which its job did.
 fn did(step: &RunStep) -> (RunAheadStep, StepOutcome) {
     let (mut taken, outcome) = took(step.kind(), StepOutcome::Done);
@@ -85,6 +92,8 @@ fn every_step_is_taken_or_left_to_the_user() {
         facts.to_animate = vec![scene];
         let clip = GenerationId::new();
         facts.own_clips = vec![clip];
+        let file = file("one cut");
+        facts.render.files = vec![file.clone()];
         let expected = match step {
             StepKind::ReviewDossier(_) => RunMove::Take(RunStep::ConfirmEntries(vec![own])),
             StepKind::WriteScript => RunMove::Take(RunStep::WriteScript),
@@ -94,6 +103,9 @@ fn every_step_is_taken_or_left_to_the_user() {
             StepKind::DrawImages(_) => RunMove::Take(RunStep::DrawImages(vec![scene])),
             StepKind::ReviewClips(_) => RunMove::Take(RunStep::AcceptClips(vec![clip])),
             StepKind::AnimateClips(_) => RunMove::Take(RunStep::AnimateClips(vec![scene])),
+            StepKind::Render | StepKind::RenderAgain | StepKind::ResumeRender => {
+                RunMove::Take(RunStep::Render(vec![file]))
+            }
             step => RunMove::Halt(RunHalt::new(HaltReason::Yours { step })),
         };
         assert_eq!(choices.decide(&facts), expected, "{step:?}");
@@ -125,7 +137,7 @@ fn it_goes_through_its_last_stage_and_no_further() {
 #[test]
 fn the_last_stages_offered_start_at_the_next_step() {
     use Stage::*;
-    let from_script = [Script, Narration, Scenes, Clips];
+    let from_script = [Script, Narration, Scenes, Clips, Render];
     assert_eq!(last_stages_from(Script, false), from_script);
     assert_eq!(last_stages_from(Dossier, false), from_script);
     // What comes before the script.
@@ -133,10 +145,13 @@ fn the_last_stages_offered_start_at_the_next_step() {
     assert_eq!(last_stages_from(Dossier, true), LAST_STAGES);
     assert_eq!(
         last_stages_from(Narration, true),
-        [Narration, Scenes, Clips]
+        [Narration, Scenes, Clips, Render]
     );
-    assert_eq!(last_stages_from(Clips, true), [Clips]);
-    assert!(last_stages_from(Edit, true).is_empty());
+    assert_eq!(last_stages_from(Clips, true), [Clips, Render]);
+    // The cut is built by itself: nothing stops at it.
+    assert_eq!(last_stages_from(Edit, true), [Render]);
+    assert_eq!(last_stages_from(Render, true), [Render]);
+    assert!(last_stages_from(Publish, true).is_empty());
 }
 
 #[test]
@@ -303,6 +318,7 @@ fn run(state: RunState) -> RunAhead {
             statement: RISK_STATEMENT,
         },
         state,
+        left_out: Vec::new(),
         started_at: SystemTime::UNIX_EPOCH,
         continued_at: None,
         ended_at: None,
@@ -350,6 +366,21 @@ fn every_halt_reads_back_as_it_was_kept() {
         HaltReason::NoStepTwice,
         HaltReason::WorldPictures,
         HaltReason::DraftsLost { drafts: 2 },
+        HaltReason::RenderHeld {
+            by: RenderHold::MissingMedia { clips: 3 },
+        },
+        HaltReason::RenderHeld {
+            by: RenderHold::EveryFile,
+        },
+        HaltReason::RenderHeld {
+            by: RenderHold::ProductUnchecked,
+        },
+        HaltReason::RenderHeld {
+            by: RenderHold::EndCard,
+        },
+        HaltReason::RenderHeld {
+            by: RenderHold::ToCompose,
+        },
         HaltReason::NotStarted,
         HaltReason::Gone,
     ];
@@ -390,8 +421,8 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
     assert_eq!(RunAheadChoices::from_json("{}"), RunAheadChoices::default());
     // A last stage this Bardo does not reach yet.
     assert_eq!(
-        RunAheadChoices::from_json(r#"{"last":"render"}"#).last,
-        Stage::Clips
+        RunAheadChoices::from_json(r#"{"last":"publish"}"#).last,
+        Stage::Render
     );
 }
 
@@ -468,7 +499,10 @@ fn scenes_that_wait_for_something_of_the_users_halt_it() {
 
 #[test]
 fn the_drafts_it_accepted_are_finished_only_when_asked() {
-    let stopping = RunAheadChoices::default();
+    let stopping = RunAheadChoices {
+        last: Stage::Clips,
+        ..RunAheadChoices::default()
+    };
     let carrying_on = RunAheadChoices {
         finals: true,
         ..stopping
@@ -534,4 +568,124 @@ fn a_picture_the_world_would_keep_is_the_users_to_draw() {
         RunAheadChoices::default().decide(&facts),
         halted(HaltReason::WorldPictures, RunStepKind::DrawImages)
     );
+}
+
+fn rendering(step: StepKind, render: RenderFacts) -> RunFacts {
+    let mut facts = at(Stage::Render, step);
+    facts.render = render;
+    facts
+}
+
+#[test]
+fn it_renders_what_no_gate_blocks_and_then_has_arrived() {
+    let choices = RunAheadChoices::default();
+    let files = vec![file("one cut"), file("one cut")];
+    let mut facts = rendering(
+        StepKind::Render,
+        RenderFacts {
+            files: files.clone(),
+            blocked: 1,
+            ..RenderFacts::default()
+        },
+    );
+    let render = RunStep::Render(files);
+    assert_eq!(choices.decide(&facts), RunMove::Take(render.clone()));
+
+    // The file it left out is out of date, so the video asks for a render
+    // again: there is none to make.
+    facts.next = RunNext::Do {
+        stage: Stage::Render,
+        step: StepKind::RenderAgain,
+    };
+    facts.render.files.clear();
+    facts.taken = vec![did(&render)];
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+    // Nothing but what a gate blocks, and nothing rendered.
+    facts.taken.clear();
+    let every_file = halted(
+        HaltReason::RenderHeld {
+            by: RenderHold::EveryFile,
+        },
+        RunStepKind::Render,
+    );
+    assert_eq!(choices.decide(&facts), every_file);
+    // Its render failed: that is no arrival.
+    let (mut failed, outcome) = took(RunStepKind::Render, StepOutcome::Failed);
+    failed.settled = true;
+    facts.taken = vec![(failed, outcome)];
+    assert_eq!(choices.decide(&facts), every_file);
+}
+
+#[test]
+fn what_would_render_black_or_unchecked_halts_it() {
+    for by in [
+        RenderHold::MissingMedia { clips: 2 },
+        RenderHold::ProductUnchecked,
+        RenderHold::EndCard,
+        RenderHold::ToCompose,
+    ] {
+        let facts = rendering(
+            StepKind::Render,
+            RenderFacts {
+                held: Some(by),
+                files: vec![file("one cut")],
+                stopped: vec![file("one cut")],
+                ..RenderFacts::default()
+            },
+        );
+        assert_eq!(
+            RunAheadChoices::default().decide(&facts),
+            halted(HaltReason::RenderHeld { by }, RunStepKind::Render)
+        );
+    }
+}
+
+#[test]
+fn a_render_that_stopped_goes_on_only_after_the_user_said_so() {
+    let choices = RunAheadChoices::default();
+    let (done, left) = (file("one cut"), file("one cut"));
+    let mut facts = rendering(
+        StepKind::ResumeRender,
+        RenderFacts {
+            files: vec![left.clone()],
+            stopped: vec![left.clone()],
+            ..RenderFacts::default()
+        },
+    );
+    let mut first = did(&RunStep::Render(vec![done, left.clone()]));
+    for outcome in [StepOutcome::Failed, StepOutcome::Cancelled] {
+        first.0.settled = false;
+        first.1 = outcome;
+        facts.taken = vec![first.clone()];
+        assert!(matches!(choices.decide(&facts), RunMove::Halt(_)));
+        facts.taken[0].0.settled = true;
+        assert_eq!(
+            choices.decide(&facts),
+            RunMove::Take(RunStep::ResumeRender(vec![left.clone()]))
+        );
+    }
+}
+
+#[test]
+fn the_same_file_of_the_same_cut_is_rendered_once() {
+    let choices = RunAheadChoices::default();
+    let one = file("one cut");
+    let mut facts = rendering(
+        StepKind::RenderAgain,
+        RenderFacts {
+            files: vec![one.clone()],
+            ..RenderFacts::default()
+        },
+    );
+    facts.taken = vec![did(&RunStep::Render(vec![one.clone()]))];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::Render)
+    );
+    // The user changed the cut while it rendered.
+    facts.render.files = vec![FileToRender {
+        cut: "another".into(),
+        ..one
+    }];
+    assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
 }

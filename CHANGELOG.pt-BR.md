@@ -263,6 +263,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   escolha se ele para nos rascunhos ou segue até as versões finais. A
   lista do que não foi visto mostra miniaturas e tira uma etapa inteira
   de uma vez.
+- **Adiantar agora vai até o render** (#508): depois dos clipes, o Bardo
+  confere o corte e renderiza um arquivo para cada conta do canal, ou
+  para cada rede quando o vídeo não tem nenhuma. Uma rede que uma
+  verificação bloqueia fica sem arquivo, e o Bardo diz qual e por quê; ele
+  para quando todas estão bloqueadas ou quando o corte mostra clipes cujo
+  arquivo sumiu. Um render que parou só segue quando você aperta
+  **Continuar**. Os arquivos ficam na lista como **Não visto** com os
+  avisos das verificações deles, e a lista avisa quando você nunca abriu
+  o corte no editor. Um corte feito dos Destaques também pode ser
+  adiantado até o render dele.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

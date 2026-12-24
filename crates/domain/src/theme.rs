@@ -730,6 +730,12 @@ pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
         &self,
         owner: ProfileId,
     ) -> Result<Vec<(VideoProjectId, SystemTime)>, RepositoryError>;
+
+    /// Notes that the user opened the video's cut in the editor at `at`.
+    fn cut_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError>;
+
+    /// Whether the user ever opened the video's cut in the editor.
+    fn was_cut_opened(&self, id: VideoProjectId) -> Result<bool, RepositoryError>;
 }
 
 impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
@@ -791,6 +797,14 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
         owner: ProfileId,
     ) -> Result<Vec<(VideoProjectId, SystemTime)>, RepositoryError> {
         (**self).opened_projects(owner)
+    }
+
+    fn cut_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError> {
+        (**self).cut_opened(id, at)
+    }
+
+    fn was_cut_opened(&self, id: VideoProjectId) -> Result<bool, RepositoryError> {
+        (**self).was_cut_opened(id)
     }
 
     fn themes(&self, channel: ChannelId) -> Result<Vec<Theme>, RepositoryError> {
