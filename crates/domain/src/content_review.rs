@@ -12,7 +12,7 @@
 use std::fmt;
 use std::time::SystemTime;
 
-use crate::{CheckedScript, HeardAt, JobId, RepositoryError, VideoProjectId};
+use crate::{CheckedScript, DossierEntryId, HeardAt, JobId, RepositoryError, VideoProjectId};
 
 /// What a review reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,7 +39,11 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 2] = [ReviewKind::Script, ReviewKind::Narration];
+    pub const BUILT: [ReviewKind; 3] = [
+        ReviewKind::Script,
+        ReviewKind::Dossier,
+        ReviewKind::Narration,
+    ];
 
     /// The stable code it is stored under.
     pub fn code(self) -> &'static str {
@@ -182,6 +186,18 @@ pub enum FindingKind {
     Idiom,
     /// A version: a unit, a name or a format left as the source had it.
     LeftAsWas,
+    /// A dossier entry: the notes say less than it does, or something
+    /// else.
+    NotesDiffer,
+    /// A dossier entry: no note holds it.
+    NotInNotes,
+    /// A dossier entry: a number, a date or a name is not the notes'.
+    DetailDiffers,
+    /// Two dossier entries that cannot both be so.
+    Contradiction,
+    /// A dossier entry marked as fact, which the notes tell as a legend, a
+    /// rumour or a disputed claim.
+    MythAsFact,
     /// A narration: words of the script nobody says.
     Skipped,
     /// A narration: a sentence that stops before its end.
@@ -235,6 +251,24 @@ impl FindingKind {
         FindingKind::Silence,
     ];
 
+    /// What the review of a dossier's entries looks for (#794).
+    pub const DOSSIER: [FindingKind; 5] = [
+        FindingKind::NotInNotes,
+        FindingKind::NotesDiffer,
+        FindingKind::DetailDiffers,
+        FindingKind::MythAsFact,
+        FindingKind::Contradiction,
+    ];
+
+    /// Every kind, of every review.
+    pub fn all() -> impl Iterator<Item = FindingKind> {
+        // A version is looked at for all a script is.
+        Self::VERSION
+            .into_iter()
+            .chain(Self::DOSSIER)
+            .chain(Self::NARRATION)
+    }
+
     /// The stable code it is stored and asked under.
     pub fn code(self) -> &'static str {
         match self {
@@ -249,6 +283,11 @@ impl FindingKind {
             FindingKind::MeaningChanged => "meaning_changed",
             FindingKind::Idiom => "idiom",
             FindingKind::LeftAsWas => "left_as_was",
+            FindingKind::NotesDiffer => "notes_differ",
+            FindingKind::NotInNotes => "not_in_notes",
+            FindingKind::DetailDiffers => "detail_differs",
+            FindingKind::Contradiction => "contradiction",
+            FindingKind::MythAsFact => "myth_as_fact",
             FindingKind::Skipped => "skipped",
             FindingKind::SentenceCut => "sentence_cut",
             FindingKind::Repeated => "repeated",
@@ -259,10 +298,7 @@ impl FindingKind {
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        Self::VERSION
-            .into_iter()
-            .chain(Self::NARRATION)
-            .find(|kind| kind.code() == code)
+        Self::all().find(|kind| kind.code() == code)
     }
 }
 
@@ -293,8 +329,9 @@ impl FindingWeight {
 /// One thing a review found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// Where, counted from 0: the sentence of a script. `None` for a
-    /// finding on the whole of it, or whose place does not exist.
+    /// Where, counted from 0: the sentence of a script, or, for a dossier
+    /// entry, which of those it was held against. `None` for a finding on
+    /// the whole of it, or whose place does not exist.
     pub place: Option<usize>,
     /// `None` when the reviewer named none of its list.
     pub kind: Option<FindingKind>,
@@ -324,8 +361,8 @@ pub struct ReviewedThing {
     pub project: VideoProjectId,
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
-    /// for its scripts. A review sent in batches keeps each batch's answer
-    /// under a name of its own.
+    /// for its scripts, the id of a dossier's entry. A review sent in
+    /// batches keeps each batch's answer under names of its own.
     pub name: String,
 }
 
@@ -335,6 +372,15 @@ impl ReviewedThing {
             project,
             kind: ReviewKind::Script,
             name: of.code().to_owned(),
+        }
+    }
+
+    /// One entry of the video's dossier.
+    pub fn entry(project: VideoProjectId, entry: DossierEntryId) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Dossier,
+            name: entry.to_string(),
         }
     }
 }
@@ -424,6 +470,58 @@ pub fn findings_schema(kinds: &[FindingKind]) -> String {
 #[error("unreadable review: {0}")]
 pub struct ReviewAnswerError(pub String);
 
+/// The list `name` of a reviewer's answer.
+pub(crate) fn listed<'a>(
+    root: &'a serde_json::Value,
+    name: &str,
+) -> Result<&'a Vec<serde_json::Value>, ReviewAnswerError> {
+    root.get(name)
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| ReviewAnswerError(format!("no list of {name}")))
+}
+
+/// A number the prompt gave from 1, counted from 0; `None` for 0 and for
+/// what is no such number.
+pub(crate) fn number_in(value: Option<&serde_json::Value>) -> Option<usize> {
+    usize::try_from(value?.as_i64()?).ok()?.checked_sub(1)
+}
+
+/// The finding `item` of an answer holds, with no place yet; `None` when it
+/// says nothing. A kind off the list leaves it without one, and a weight
+/// off the list makes it minor.
+pub(crate) fn finding_in(item: &serde_json::Value) -> Result<Option<Finding>, ReviewAnswerError> {
+    if !item.is_object() {
+        return Err(ReviewAnswerError("a finding is not an object".to_owned()));
+    }
+    let field = |name: &str| item.get(name).and_then(serde_json::Value::as_str);
+    let text = |name: &str| -> String {
+        field(name)
+            .unwrap_or_default()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .chars()
+            .take(Finding::MAX_TEXT_CHARS)
+            .collect()
+    };
+    let (what, why, mend) = (text("what"), text("why"), text("mend"));
+    if what.is_empty() && why.is_empty() && mend.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Finding {
+        place: None,
+        kind: field("kind").and_then(FindingKind::from_code),
+        weight: field("weight")
+            .and_then(FindingWeight::from_code)
+            .unwrap_or(FindingWeight::Minor),
+        what,
+        why,
+        mend,
+        heard: None,
+        dismissed: false,
+    }))
+}
+
 /// The findings of the reviewer's `answer` about a thing of `places`
 /// places (the sentences of a script).
 ///
@@ -434,46 +532,14 @@ pub struct ReviewAnswerError(pub String);
 pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, ReviewAnswerError> {
     let root: serde_json::Value =
         serde_json::from_str(answer).map_err(|error| ReviewAnswerError(error.to_string()))?;
-    let listed = root
-        .get("findings")
-        .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| ReviewAnswerError("no list of findings".to_owned()))?;
     let mut findings = Vec::new();
-    for item in listed {
-        if !item.is_object() {
-            return Err(ReviewAnswerError("a finding is not an object".to_owned()));
-        }
-        let field = |name: &str| item.get(name).and_then(serde_json::Value::as_str);
-        let text = |name: &str| -> String {
-            field(name)
-                .unwrap_or_default()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-                .chars()
-                .take(Finding::MAX_TEXT_CHARS)
-                .collect()
-        };
-        let (what, why, mend) = (text("what"), text("why"), text("mend"));
-        if what.is_empty() && why.is_empty() && mend.is_empty() {
+    for item in listed(&root, "findings")? {
+        let Some(finding) = finding_in(item)? else {
             continue;
-        }
+        };
         findings.push(Finding {
-            place: item
-                .get("sentence")
-                .and_then(serde_json::Value::as_i64)
-                .and_then(|number| usize::try_from(number).ok())
-                .and_then(|number| number.checked_sub(1))
-                .filter(|index| *index < places),
-            kind: field("kind").and_then(FindingKind::from_code),
-            weight: field("weight")
-                .and_then(FindingWeight::from_code)
-                .unwrap_or(FindingWeight::Minor),
-            what,
-            why,
-            mend,
-            dismissed: false,
-            heard: None,
+            place: number_in(item.get("sentence")).filter(|index| *index < places),
+            ..finding
         });
     }
     findings.sort_by_key(|finding| finding.place);
@@ -562,7 +628,13 @@ pub trait ContentReviewRepository: Send + Sync {
     fn review(&self, thing: &ReviewedThing) -> Result<Option<ContentReview>, RepositoryError>;
 
     /// Saves a review in place of the thing's earlier one.
-    fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError>;
+    fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError> {
+        self.save_reviews(std::slice::from_ref(review))
+    }
+
+    /// Saves what one answer said of several things, each in place of the
+    /// thing's earlier review: all of them, or none.
+    fn save_reviews(&self, reviews: &[ContentReview]) -> Result<(), RepositoryError>;
 
     fn drop_review(&self, thing: &ReviewedThing) -> Result<(), RepositoryError>;
 

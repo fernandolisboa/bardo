@@ -445,6 +445,7 @@ impl Bardo {
                 prompt: String::new(),
                 transcription: Some(provider.code().to_owned()),
                 language: Some(language.code().to_owned()),
+                batches: Vec::new(),
                 after: None,
             },
             calls_left(&heard, narration, provider),

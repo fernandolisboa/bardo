@@ -262,7 +262,7 @@ impl ProjectsScreen {
             .iter()
             .map(|switch| {
                 (
-                    Text::ReviewSwitchName(switch.kind),
+                    Text::ReviewSwitchShort(switch.kind),
                     self.review_control(switch, cx),
                 )
             })

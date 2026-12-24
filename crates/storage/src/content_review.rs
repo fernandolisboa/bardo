@@ -173,9 +173,11 @@ impl ContentReviewRepository for Database {
         }
     }
 
-    fn save_review(&self, review: &ContentReview) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
+    fn save_reviews(&self, reviews: &[ContentReview]) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        for review in reviews {
+            tx.execute(
                 "INSERT OR REPLACE INTO content_review
                     (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -191,7 +193,8 @@ impl ContentReviewRepository for Database {
                 ],
             )
             .map_err(boxed)?;
-        Ok(())
+        }
+        tx.commit().map_err(boxed)
     }
 
     fn drop_review(&self, thing: &ReviewedThing) -> Result<(), RepositoryError> {
@@ -400,6 +403,28 @@ mod tests {
         assert_eq!(db.review(&first.thing).unwrap().unwrap().subject, "Three.");
         db.drop_review(&first.thing).unwrap();
         assert!(db.reviews(project).unwrap().is_empty());
+    }
+
+    #[test]
+    fn what_one_answer_says_of_several_things_is_saved_whole_or_not_at_all() {
+        let (db, project) = started_video();
+        let entry = |project| ContentReview {
+            thing: ReviewedThing::entry(project, bardo_domain::DossierEntryId::new()),
+            findings: vec![Finding {
+                kind: Some(FindingKind::NotInNotes),
+                ..finding(None, "No note says so.")
+            }],
+            ..review(project, CheckedScript::Current, "{}")
+        };
+        let both = [entry(project), entry(project)];
+        db.save_reviews(&both).unwrap();
+        let mut kept = db.reviews(project).unwrap();
+        kept.sort_by_key(|review| review.thing != both[0].thing);
+        assert_eq!(kept, both);
+        // The second is of a video that is gone.
+        let more = [entry(project), entry(VideoProjectId::new())];
+        assert!(db.save_reviews(&more).is_err());
+        assert_eq!(db.reviews(project).unwrap().len(), 2);
     }
 
     #[test]

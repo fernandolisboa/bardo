@@ -16,13 +16,14 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
-use super::script_review::{dismissed_said, fold, folded, folded_said, note_head, status};
+use super::script_review::{dismissed_said, folded, folded_said, status};
 use super::{ProjectsScreen, clock, muted};
+use crate::findings::{fold, note_head};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal, estimate_note};
+use crate::spend::{budget_question, ceiling_note_with, check_note, check_refusal};
 
 /// What the panel holds besides the review itself.
 #[derive(Default)]
@@ -262,7 +263,14 @@ impl ProjectsScreen {
             .flex()
             .flex_col()
             .gap_1()
-            .child(note_head(bardo, finding, when, acts, cx))
+            .child(note_head(
+                bardo,
+                finding.kind,
+                finding.weight,
+                when,
+                acts,
+                cx,
+            ))
             .when(!finding.what.is_empty(), |note| {
                 note.child(side(
                     bardo,
@@ -473,7 +481,7 @@ impl ProjectsScreen {
         &self,
         estimate: &SpendEstimate,
         cx: &Context<Self>,
-    ) -> Option<Div> {
+    ) -> Option<AnyElement> {
         let google = self
             .narration
             .as_ref()
@@ -489,23 +497,19 @@ impl ProjectsScreen {
         estimate: &SpendEstimate,
         paid: bool,
         cx: &Context<Self>,
-    ) -> Option<Div> {
+    ) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let follows = paid
             && self
                 .narration
                 .as_ref()
                 .is_some_and(|view| view.check_follows);
-        Some(
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .items_center()
-                .child(estimate_note(bardo, estimate, Text::EstimateCost, cx)?)
-                .children(follows.then(|| {
-                    let included = bardo.text(Text::NarrationCheckIncluded);
-                    faint(cx, format!("· {included}"))
-                })),
+        ceiling_note_with(
+            bardo,
+            estimate,
+            None,
+            follows.then_some(Text::NarrationCheckIncluded),
+            cx,
         )
     }
 

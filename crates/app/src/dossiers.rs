@@ -44,6 +44,15 @@ pub enum DossierError {
     /// Research calls Claude, and no key is saved for it.
     #[error("no Claude key saved")]
     MissingKey,
+    /// The model picked for the AI checks cannot do them (#787).
+    #[error(transparent)]
+    Checker(#[from] crate::CheckerError),
+    /// The AI review of its entries is at work already (#794).
+    #[error("the entries are being reviewed")]
+    Reviewing,
+    /// No entry waits with the notes it came from.
+    #[error("no entry to review")]
+    NothingToReview,
     /// The video uses only *Fiction*: there is nothing to research.
     #[error("nothing to research")]
     NothingToResearch,
@@ -64,6 +73,15 @@ pub enum DossierError {
 impl From<bardo_domain::DossierError> for DossierError {
     fn from(error: bardo_domain::DossierError) -> Self {
         DossierError::Dossier(error)
+    }
+}
+
+impl From<crate::checker::CheckHeld> for DossierError {
+    fn from(held: crate::checker::CheckHeld) -> Self {
+        match held {
+            crate::checker::CheckHeld::WriterKey => DossierError::MissingKey,
+            crate::checker::CheckHeld::Checker(error) => DossierError::Checker(error),
+        }
     }
 }
 
@@ -93,6 +111,9 @@ impl DossierError {
             DossierError::Dossier(Rule::TermNotFound) => Some(Text::DossierTermNotFound),
             DossierError::Busy => Some(Text::DossierBusy),
             DossierError::MissingKey => Some(Text::DossierMissingKey),
+            DossierError::Checker(error) => Some(error.message()),
+            DossierError::Reviewing => Some(Text::DossierReviewRunning),
+            DossierError::NothingToReview => Some(Text::DossierReviewNothing),
             DossierError::NothingToResearch => Some(Text::DossierNothingToResearch),
             DossierError::NoFiction => Some(Text::DossierBibleNoFiction),
             DossierError::InstructionTooLong => Some(Text::DossierInstructionTooLong),
@@ -126,7 +147,7 @@ pub enum DossierStanding {
 }
 
 /// The Dossier stage of a video.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DossierView {
     /// The depth a research starts at: the video's channel's, or the
     /// profile's default (#436).
@@ -149,6 +170,12 @@ pub struct DossierView {
     pub suggested_marks: Marks,
     /// `None` until the dossier is started.
     pub dossier: Option<Dossier>,
+    /// The AI review of the entries a research wrote (#794); `None` while
+    /// none is there to look at.
+    pub review: Option<crate::DossierReview>,
+    /// Whether the estimates of a research hold the review that follows it
+    /// by itself.
+    pub review_follows: bool,
     /// The entries saved to the World whose character or place is still
     /// there (#437).
     pub in_world: Vec<DossierEntryId>,
@@ -282,7 +309,13 @@ impl Bardo {
             .as_ref()
             .is_some_and(|dossier| dossier.marks().uses(bardo_domain::Mark::Fact))
             && self.photographic_look(&project)?;
+        let review = match &dossier {
+            Some(dossier) => self.dossier_review(&project, dossier)?,
+            None => None,
+        };
         Ok(DossierView {
+            review,
+            review_follows: self.dossier_review_follows(&project)?,
             suggests_drawn_look,
             suggests_finish: self.suggested_finish(&project)?,
             depth: self.default_research_depth(&project),
@@ -422,12 +455,18 @@ impl Bardo {
     }
 
     /// Confirms every waiting entry but the facts and myths that hold a
-    /// digit.
+    /// digit and those the AI review left a serious finding open on.
     pub fn confirm_all_dossier_entries(
         &self,
         project: VideoProjectId,
     ) -> Result<(Dossier, ConfirmedAll), DossierError> {
-        self.change_dossier(project, |dossier, now| Ok(dossier.confirm_all_waiting(now)))
+        let flagged = match self.dossiers.dossier(project)? {
+            Some(dossier) => self.seriously_flagged(&dossier)?,
+            None => Default::default(),
+        };
+        self.change_dossier(project, |dossier, now| {
+            Ok(dossier.confirm_all_waiting(now, |entry| flagged.contains(&entry)))
+        })
     }
 
     /// Adds a question for a later pass to research, last.

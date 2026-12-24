@@ -7,7 +7,6 @@ use bardo_app::bardo_domain::{CheckedScript, FindingWeight, JobState};
 use bardo_app::{
     Bardo, BudgetConsent, FindingView, ReviewView, ScriptError, ScriptReview, SpendEstimate, Text,
 };
-use gpui_kit::component::IconName;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -16,6 +15,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
+use crate::findings::{Note, fold, note_well};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -63,29 +63,6 @@ pub(super) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingVie
     }
 }
 
-/// A line that shows and hides the notes behind it, in line with the notes'
-/// edge.
-pub(super) fn fold(
-    id: String,
-    said: SharedString,
-    open: bool,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Div {
-    h_flex().child(
-        kit::button_with_icon(
-            SharedString::from(id),
-            if open {
-                IconName::ChevronDown
-            } else {
-                IconName::ChevronRight
-            },
-            said,
-            kit::Rank::Quiet,
-        )
-        .on_click(on_click),
-    )
-}
-
 /// Where a review stands: out of date, or how many notes are open.
 pub(super) fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
     if review.outdated {
@@ -108,51 +85,6 @@ pub(super) fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
             cx,
         ),
     }
-}
-
-/// The line a note starts with: how much it matters, of what kind it is
-/// and, for what is heard, `when`; then what can be done with it.
-pub(super) fn note_head(
-    bardo: &Bardo,
-    finding: &FindingView,
-    when: Option<SharedString>,
-    acts: Div,
-    cx: &App,
-) -> Div {
-    let (tone, weight) = match finding.weight {
-        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
-        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
-    };
-    h_flex()
-        .gap_2()
-        .items_center()
-        .child(
-            h_flex()
-                .flex_1()
-                .min_w_0()
-                .flex_wrap()
-                .gap_2()
-                .items_center()
-                .child(kit::chip(tone, tr(bardo, weight), cx))
-                // The kind and its time go to the next line together.
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .text_caption()
-                        .children(finding.kind.map(|kind| {
-                            div()
-                                .font_semibold()
-                                .child(tr(bardo, Text::FindingKindName(kind)))
-                        }))
-                        .children(
-                            when.map(|when| {
-                                div().text_color(cx.theme().muted_foreground).child(when)
-                            }),
-                        ),
-                ),
-        )
-        .child(acts)
 }
 
 /// The line the notes past the first few are behind.
@@ -270,7 +202,6 @@ impl ProjectsScreen {
         cx: &Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let faint = cx.theme().muted_foreground;
         let (at, index) = (review.reviewed_at, finding.index);
         let turn = kit::button(
             SharedString::from(format!("script-note-{}-{index}", slot(of))),
@@ -287,37 +218,29 @@ impl ProjectsScreen {
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.dismiss_finding(of, at, index, !dismissed, window, cx)
         }));
-        let line = |label: Text, text: &str| {
-            (!text.trim().is_empty()).then(|| {
-                div()
-                    .text_caption()
-                    .text_color(faint)
-                    .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
-            })
+        let about = match &finding.sentence {
+            Some((_, sentence)) => div()
+                .text_body()
+                .child(SharedString::from(format!("“{sentence}”"))),
+            None => div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::ScriptReviewWhole)),
         };
-        let sentence = match &finding.sentence {
-            Some((_, sentence)) => SharedString::from(format!("“{sentence}”")),
-            None => tr(bardo, Text::ScriptReviewWhole),
-        };
-        kit::well(cx)
-            .py_2()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(note_head(bardo, finding, None, h_flex().child(turn), cx))
-            .child(match &finding.sentence {
-                Some(_) => div().text_body().child(sentence),
-                None => div().text_caption().text_color(faint).child(sentence),
-            })
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(SharedString::from(finding.what.clone())),
-            )
-            .children(line(Text::ScriptReviewWhy, &finding.why))
-            .children(line(Text::ScriptReviewMend, &finding.mend))
-            .into_any_element()
+        note_well(
+            bardo,
+            &Note {
+                kind: finding.kind,
+                weight: finding.weight,
+                what: &finding.what,
+                why: &finding.why,
+                mend: &finding.mend,
+            },
+            Some(about),
+            turn,
+            cx,
+        )
+        .into_any_element()
     }
 
     fn render_findings(
