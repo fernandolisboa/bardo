@@ -143,6 +143,7 @@ fn an_attempt_is_kept_and_used_only_when_asked() {
             text: "the Moon covers the title".into(),
         }],
         cannot: None,
+        made: None,
     };
     custom.came_wrong(attempt(Some(version("last", &look.words, &[1]))));
     // Nothing of it is in the cut.

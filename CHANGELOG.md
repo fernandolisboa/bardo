@@ -581,6 +581,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - The privacy policy says what the check of a dossier's entries sends, so
   Bardo asks you to accept it again before using YouTube (#794).
 
+- **A text model can write a scene as a page, and correct it** (#741): the
+  second part of custom scenes, still with nothing on screen to start one.
+  Bardo has the model write the page, refuses what it does not allow, films
+  six frames and has a model look at them, with two corrections at most.
+  Each call is paid once, even if Bardo closes halfway. New timings or new
+  colours film the scene again for free. One that does not come out right
+  goes back to what it was and pays nothing more. A run ahead takes the new
+  steps too.
+- The privacy policy says what writing a custom scene sends, so Bardo asks
+  you to accept it again before using YouTube (#741).
+
 ## 0.9.0
 
 ### Clips

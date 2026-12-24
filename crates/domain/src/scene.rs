@@ -2601,7 +2601,8 @@ pub struct PaidPictures {
     /// Scene images, the new ones waiting for review and the cast's
     /// portraits.
     pub images: usize,
-    /// Clips, the new ones waiting for review included.
+    /// Clips, the new ones waiting for review included, and the custom
+    /// scenes whose page was paid for.
     pub clips: usize,
 }
 
@@ -3438,7 +3439,7 @@ impl ScenePlan {
                 }),
             clips: count(|scene| {
                 usize::from(scene.clip.is_some()) + usize::from(scene.pending_clip.is_some())
-            }),
+            }) + self.paid_custom_scenes(),
         }
     }
 

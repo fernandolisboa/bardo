@@ -8,11 +8,20 @@
 # screen is held on every pull request by `crates/media`: every way out of a
 # page, each step of a browser's test and six stored pages, with the
 # runner's Edge.
+#
+# The writing (#741) has no screen of its own either: its checks run from the
+# screens that #742 draws, on written recordings but for Q741.09.
 
 [[line]]
 id = "Q740"
 title = "The filmer"
 issues = [740]
+built = true
+
+[[line]]
+id = "Q741"
+title = "Custom scenes written and corrected by the text model"
+issues = [741]
 built = true
 
 [[line]]
@@ -60,6 +69,93 @@ place = "Scenes"
 route = "person-hardware"
 ticket = 543
 evidence = ["screen"]
+
+[[check]]
+id = "Q741.01"
+text = "On recordings, a custom scene is written: its usual and highest cost stand on screen before anything is sent, the page goes in one request and its frames in the next, and the scene plays its clip. Costs lists both calls under *Custom scenes*, and the sum is no more than the highest figure."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.02"
+text = "A recording whose check finds a fault twice and accepts the third time: the clip is of the last page, Costs lists four calls and no fifth, and the scene says how many corrections it took."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.03"
+text = "A recording that is still wrong after two corrections: the scene goes back to the kind it had, says what is wrong, keeps the attempt's frames, and is drawn as before; *Use it anyway* films the attempt and puts it in the cut with nothing sent."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.04"
+text = "Bardo ended during a call and opened again: the scene reads Stopped and says that the call may have been charged, nothing is sent by itself, and *Go on* sends the calls that are left. Ended while it films six frames instead, going on pays for nothing already answered."
+place = "Scenes, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.05"
+text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With one of its words changed in the script it reads Words changed, and films only when told to."
+place = "Scenes, Channels, Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.06"
+text = "*Propose custom scenes* switched on in a channel: on recordings, the plan of a video proposes one with what it shows, and the plan's estimate and the video's count its writing. Switched off, or in an ad, the plan proposes none."
+place = "Channels, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.07"
+text = "A run ahead to the Render stage in a video with a custom scene to write: it writes it within the cap, waits for its clip, and lists it as unseen with what the check left and the numbers with no origin. With a cap below the most it may cost, the run stops and says so before anything is sent."
+place = "Overview, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.08"
+text = "A video with a custom scene goes through a package, a backup, a move and a version in English: its clip plays in each before anything is filmed, the page is kept, and the version asks about its new words."
+place = "Videos, Settings, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q741.09"
+text = "Off unless approved by name (about US$ 6 a provider). The twenty briefs of docs/spikes/html-scenes.md written by the default main model of Anthropic, OpenAI and Google, each checking its own frames. For each provider: how many came out right with no correction, one, two, or not at all, and the cost of each scene. The clips are judged by a reviewer that did not write them. The spike's count for Claude was 6, 11, 2 and 1. The cost table of docs/spec/custom-scenes.md is corrected from it, and a provider with more than four of twenty not right gets an issue."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q741.09, off unless approved by name: twenty custom scenes written and checked by the main model"
+estimate_usd = [4.0, 8.0]
+
+[[capture]]
+account = "openai"
+what = "Q741.09, off unless approved by name: twenty custom scenes written and checked by the main model"
+estimate_usd = [3.0, 8.0]
+
+[[capture]]
+account = "google"
+what = "Q741.09, off unless approved by name: twenty custom scenes written and checked by the main model"
+estimate_usd = [2.0, 8.0]
 
 [[check]]
 id = "Q742.01"

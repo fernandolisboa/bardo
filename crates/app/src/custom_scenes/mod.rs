@@ -21,6 +21,8 @@ mod cost;
 mod filming;
 mod maker;
 pub(crate) mod plan;
+#[cfg(test)]
+mod plan_tests;
 mod room;
 #[cfg(test)]
 pub(crate) mod testing;

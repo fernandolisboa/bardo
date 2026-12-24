@@ -3294,9 +3294,7 @@ impl Bardo {
                     .ok()
                     .flatten()
                     .is_some_and(|plan| {
-                        !plan.paid_pictures().is_empty()
-                            || plan.composed_by_hand() > 0
-                            || plan.paid_custom_scenes() > 0
+                        !plan.paid_pictures().is_empty() || plan.composed_by_hand() > 0
                     }) =>
             {
                 Some(JobActionError::AsksFirst)

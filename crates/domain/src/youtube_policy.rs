@@ -130,7 +130,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 41: the policy says that the scene plan check sends the image
 /// prompts, with the narration, the characters and the names the dossier
 /// confirmed, to the provider of the AI checks (#793).
-pub const PRIVACY_POLICY_VERSION: u32 = 41;
+/// Version 42: the policy says that writing a custom scene sends its
+/// narration, the confirmed entries, its page and frames of it to the
+/// provider that writes scenes and to that of the AI checks (#741).
+pub const PRIVACY_POLICY_VERSION: u32 = 42;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

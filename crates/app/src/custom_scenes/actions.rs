@@ -710,7 +710,8 @@ impl Bardo {
         super::usual_calls(plan.scenes(), self.scenes_checked_apart())
     }
 
-    /// The most that writing the scenes of `project` *To write* pays for.
+    /// The most that writing the scenes of `project` *To write* pays for,
+    /// and going on with those that stopped.
     pub(crate) fn most_custom_calls(
         &self,
         project: VideoProjectId,

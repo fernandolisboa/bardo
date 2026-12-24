@@ -3025,6 +3025,10 @@ mod tests;
 mod scenes_tests;
 
 #[cfg(test)]
+#[path = "run_ahead_custom_tests.rs"]
+mod custom_tests;
+
+#[cfg(test)]
 #[path = "run_ahead_render_tests.rs"]
 mod render_tests;
 

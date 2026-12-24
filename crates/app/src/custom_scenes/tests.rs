@@ -5,13 +5,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
-    Checker, CostPurpose, CostRepository, CustomState, JobFailureKind, JobState, Money, Provider,
-    ProviderFailure, ProviderFailureKind, Scene, SceneKind, Stage, StepKind, TextModelRef,
-    TextProvider, TextRequest, VideoProjectId, VideoSource,
+    Checker, CodeFinding, CostPurpose, CostRepository, CustomState, JobFailureKind, JobState,
+    Money, NarrationRepository, Provider, ProviderFailure, ProviderFailureKind, Scene, SceneKind,
+    ScriptText, Stage, StepKind, TextModelRef, TextProvider, TextRequest, VideoProjectId,
+    VideoSource, WordTiming, WordTimings,
 };
 use serde_json::{Value, json};
 
 use super::testing::FakeFilmer;
+use crate::scenes::ReplanLoss;
 use crate::scenes::tests::{Harness, done, wait_done};
 use crate::testing::FakeTextGenerator;
 use crate::testing::arriving::wait_until;
@@ -275,7 +277,8 @@ fn a_clip_too_slow_after_its_page_was_accepted_asks_nobody_again() {
     let scene = s.scene();
     assert_eq!(scene.kind(), SceneKind::Drawn);
     let attempt = scene.custom_scene().unwrap().attempt().unwrap().clone();
-    assert!(attempt.page.is_some());
+    // Only its reasons are kept: a page this slow would not film later.
+    assert!(attempt.page.is_none());
     assert!(!attempt.faults.is_empty());
 }
 
@@ -359,9 +362,9 @@ fn a_job_cancelled_during_a_call_stops_the_scene() {
         Err(SceneError::Busy)
     ));
     s.app.cancel_job(job).unwrap();
-    s.h.text.let_go();
     assert_eq!(wait_done(&s.app, job).state(), JobState::Cancelled);
     wait_until("the scene stopped", || s.state() == CustomState::Stopped);
+    s.h.text.let_go();
     let view = s.app.scenes(s.video).unwrap();
     assert_eq!(view.custom.estimate.unwrap().lost, 1);
 }
@@ -528,4 +531,164 @@ fn a_page_plays_for_the_length_of_its_scene() {
     assert!(filmed.clip);
     assert_eq!(filmed.length, scene.duration());
     assert_eq!(filmed.words, [(0, Duration::ZERO)]);
+}
+
+/// Changes the words of the narration the scenes stand on, which stays the
+/// same one: what a version's own narration does to a page it copied.
+fn renarrated(s: &Set, change: impl FnOnce(String, Vec<WordTiming>) -> (String, Vec<WordTiming>)) {
+    let mut narration = s.h.db.narration(s.video).unwrap().unwrap();
+    let (text, words) = change(
+        narration.text.as_str().to_owned(),
+        narration.words.as_slice().to_vec(),
+    );
+    narration.words = WordTimings::restore(&text, words).unwrap();
+    narration.text = ScriptText::new(&text).unwrap();
+    s.h.db.save_narration(&narration).unwrap();
+}
+
+/// A page that waits for the first and the last words of the first scene,
+/// which has seven.
+fn two_words() -> String {
+    page("A sonda").replace(
+        "</div>",
+        "<b style=\"animation-delay:var(--w6)\">longe</b></div>",
+    )
+}
+
+#[test]
+fn a_word_that_changed_moves_no_entrance_by_itself() {
+    let s = Set::new();
+    s.answers([written(&two_words()), right()]);
+    s.write();
+    assert_eq!(s.state(), CustomState::Ready);
+    let paid = s.requests().len();
+    let word = |text: &str, n: usize| text.split_whitespace().nth(n).unwrap().to_owned();
+    renarrated(&s, |text, words| {
+        assert_eq!(word(&text, 0), "Era");
+        (text.replacen("Era", "Foi", 1), words)
+    });
+    assert_eq!(s.state(), CustomState::WordsChanged);
+    let filmed = s.filmer().clips();
+    // Neither by itself nor when asked to film as it is.
+    assert!(matches!(
+        s.app.film_now(s.video, 0),
+        Err(CustomSceneError::Nothing)
+    ));
+    assert_eq!(s.app.custom_holds(s.video).unwrap().words_changed, 1);
+
+    // Its words are what they are now, and so is its clip: only the word a
+    // page waits for differs, and its time does not.
+    s.app.film_with_new_words(s.video, 0).unwrap();
+    wait_until("the scene is ready", || s.state() == CustomState::Ready);
+    assert!(s.filmer().clips() <= filmed + 1);
+    assert_eq!(s.requests().len(), paid);
+}
+
+/// A page that waits for a word past the end of a shorter narration takes
+/// its last word: it is filmed, and not refused.
+#[test]
+fn slots_past_a_shorter_narration_are_filmed_with_its_last_word() {
+    let s = Set::new();
+    s.answers([written(&two_words()), right()]);
+    s.write();
+    let last = s.h.filmer.filmed.lock().unwrap().last().unwrap().clone();
+    assert_eq!(last.words.len(), 2);
+    renarrated(&s, |text, words| {
+        // The scene keeps its first three words.
+        (text, words.into_iter().take(3).collect())
+    });
+    assert_eq!(s.state(), CustomState::WordsChanged);
+    s.app.film_with_new_words(s.video, 0).unwrap();
+    wait_until("the scene is ready", || s.state() == CustomState::Ready);
+    let filmed = s.h.filmer.filmed.lock().unwrap().last().unwrap().clone();
+    let words = &s.h.db.narration(s.video).unwrap().unwrap().words;
+    assert_eq!(
+        filmed.words,
+        [(0, Duration::ZERO), (6, words.as_slice()[2].start)]
+    );
+    assert!(filmed.page.contains("--w6"), "its text is what it was");
+}
+
+/// New times film it again; *Keep this clip* takes the one it has.
+#[test]
+fn a_clip_can_be_kept_for_new_times() {
+    let s = Set::new();
+    s.answers([written(&two_words()), right()]);
+    s.write();
+    let clips = s.filmer().clips();
+    renarrated(&s, |text, mut words| {
+        words[6].start -= Duration::from_millis(1);
+        (text, words)
+    });
+    assert_eq!(s.state(), CustomState::ToFilm);
+    s.app.keep_custom_clip(s.video, 0).unwrap();
+    assert_eq!(s.state(), CustomState::Ready);
+    assert_eq!(s.filmer().clips(), clips);
+}
+
+/// The scene goes back to what it was, and to its page again, and pays for
+/// neither; planning again says what it would lose.
+#[test]
+fn a_page_paid_for_is_kept_while_its_scene_is_drawn() {
+    let s = Set::new();
+    s.answers([written(&page("A sonda")), right()]);
+    s.write();
+    s.app.leave_custom(s.video, 0).unwrap();
+    assert_eq!(s.scene().kind(), SceneKind::Drawn);
+    assert!(matches!(
+        s.app.plan_scenes(s.video, false, BudgetConsent::Ask),
+        Err(SceneError::WouldDiscardImages(_))
+    ));
+    let plan = s.app.scenes(s.video).unwrap().plan.unwrap();
+    assert_eq!(ReplanLoss::of(&plan).custom, 1);
+    let text = s.app.scripts.script(s.video).unwrap().unwrap();
+    let other = format!("{} Fim.", text.text().as_str());
+    let stake = s.app.pictures_at_stake(s.video, &other).unwrap().unwrap();
+    assert_eq!(stake.pictures.clips, 1);
+
+    s.app.turn_custom(s.video, 0).unwrap();
+    assert_eq!(s.state(), CustomState::Ready);
+    assert_eq!(s.requests().len(), 2);
+}
+
+/// Another model writes and checks when Settings says so; the text model is
+/// asked nothing.
+#[test]
+fn scene_writing_picks_who_writes_and_checks() {
+    let google = Arc::new(FakeTextGenerator::answering_as(
+        Provider::Gemini,
+        "gemini-4-neon",
+    ));
+    let mut h = Harness::new();
+    h.writers.push(TextWriter {
+        provider: TextProvider::Google,
+        main_model: "gemini-4-neon",
+        generator: Arc::clone(&google) as _,
+    });
+    let mut s = Set::of(h);
+    let model = TextModelRef::new(TextProvider::Google, "gemini-4-neon").unwrap();
+    s.app.set_scene_writing(Some(model)).unwrap();
+    *google.answers.lock().unwrap() = vec![written(&page("A sonda")), right()];
+    assert_eq!(s.write().state(), JobState::Done);
+    assert!(s.requests().is_empty());
+    assert_eq!(google.requests().len(), 2);
+    let used = s.scene().custom_scene().unwrap().in_use().unwrap().clone();
+    assert_eq!(used.writer, used.checker);
+    assert_eq!(used.writer.unwrap().model, "gemini-4-neon");
+}
+
+/// What the narration does not say, and no entry holds, is a finding of the
+/// check and stays with the scene.
+#[test]
+fn a_number_with_no_origin_is_said_to_the_checker_and_left_on_the_scene() {
+    let s = Set::new();
+    s.answers([written(&page("24 mil km")), right()]);
+    assert_eq!(s.write().state(), JobState::Done);
+    assert!(s.requests()[1].prompt.contains("24"));
+    let used = s.scene().custom_scene().unwrap().in_use().unwrap().clone();
+    assert!(
+        matches!(&used.findings[..], [CodeFinding::NoOrigin { number }] if number.contains("24")),
+        "{:?}",
+        used.findings
+    );
 }
