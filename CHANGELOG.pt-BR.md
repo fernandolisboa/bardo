@@ -183,6 +183,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Bardo não baixa nada, e criar um vídeo pede o arquivo e reproduz um
   momento nele, para você acertar a diferença entre os tempos dele e os do
   link. A política de privacidade (versão 34) diz o que é enviado.
+- **Mais quadros para um corte** (#717): um corte vertical pode mostrar
+  duas janelas do vídeo de origem, duas pessoas uma em cima da outra, ou a
+  câmera de uma live ou aula em cima da tela. Com *Duas janelas onde
+  couber*, o Bardo as usa nos planos que pedem, a partir das pessoas e da
+  câmera que encontra no seu computador. No editor, cada plano aceita uma
+  janela, duas pessoas, ou tela e câmera, e você arrasta as duas janelas
+  sobre a imagem, divide o quadro em outro ponto ou troca as duas de
+  lugar. As legendas ficam entre as duas. *Mais perto nas frases fortes*
+  traz a imagem um passo mais perto enquanto as frases que sustentam o
+  corte são ditas. As duas opções começam desligadas, e os cortes que você
+  já criou continuam iguais.
 
 ### Legendas
 

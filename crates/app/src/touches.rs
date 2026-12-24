@@ -181,6 +181,9 @@ impl Bardo {
             )?,
             language: before.language,
             strongest: choice.strongest,
+            two_windows: choice.two_windows,
+            closer: choice.closer,
+            closer_lines: before.closer_lines,
         })
     }
 

@@ -136,6 +136,7 @@ mod tests {
             },
             words: Vec::new(),
             strongest: None,
+            strong: Vec::new(),
             sounds: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
         };

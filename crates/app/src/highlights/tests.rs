@@ -76,6 +76,7 @@ fn answer(highlights: &[(i64, i64, &str)]) -> serde_json::Value {
                 "title": title,
                 "opening_line": format!("{title}?"),
                 "strongest_sentence": first,
+                "strong_sentences": [last],
                 "reason": "It says one thing whole.",
                 "kind": "tip",
             })
@@ -278,6 +279,9 @@ fn an_answer_with_wrong_numbers_lengths_and_overlaps_leaves_only_what_was_said()
     ]);
     odd["highlights"][10]["kind"] = "advert".into();
     odd["highlights"][8]["strongest_sentence"] = 99.into();
+    odd["highlights"][8]["strong_sentences"] = serde_json::json!([12, 11, 12, 99, 10]);
+    // Nor is one that is the strongest already.
+    odd["highlights"][0]["strong_sentences"] = serde_json::json!([1]);
     s.answers(odd);
     assert_eq!(s.find(id).state(), JobState::Done);
     let mut titles = s.titles(id);
@@ -294,7 +298,12 @@ fn an_answer_with_wrong_numbers_lengths_and_overlaps_leaves_only_what_was_said()
         }
     }
     // A strongest sentence outside the highlight is none.
-    assert_eq!(s.named(id, "Also good").strongest(), None);
+    let also = s.named(id, "Also good");
+    assert_eq!(also.strongest(), None);
+    let strong: Vec<_> = also.strong().iter().map(|said| said.start).collect();
+    assert_eq!(strong.len(), 3);
+    assert!(strong.is_sorted_by(|a, b| a < b), "in order, each once");
+    assert!(s.named(id, "Good").strong().is_empty());
 }
 
 #[test]

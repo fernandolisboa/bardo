@@ -911,7 +911,8 @@ and what is said.
 Find up to {{highlight_count}} highlights, each {{highlight_length}} long. For each, give: the \
 number of its first sentence and of its last; a working title under 80 characters; an opening \
 line, the words on screen in its first seconds that make people want to hear it, under 80 \
-characters; the number of its strongest sentence; why it was chosen, in one sentence under 200 \
+characters; the number of its strongest sentence; the numbers of up to three other sentences \
+that carry it, none when no other stands out; why it was chosen, in one sentence under 200 \
 characters; and its kind: story, opinion, tip, funny, emotional, argument or explanation.";
 
 const HIGHLIGHT_METADATA_INSTRUCTIONS: &str = "\

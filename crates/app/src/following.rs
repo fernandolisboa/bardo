@@ -158,6 +158,7 @@ impl FaceSearch {
             if seen.starts_shot(at) {
                 follower.new_shot();
             }
+            seen.look(&frame, at);
             let faces = follower
                 .follow(&frame, at)
                 .map_err(|error| vision(&error))?;

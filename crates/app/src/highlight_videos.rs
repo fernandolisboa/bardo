@@ -216,13 +216,12 @@ impl MakingHandler {
                 start: Duration::ZERO,
                 end: source.file.facts.length,
             });
-        // The highlight may be gone, or moved off its strongest line.
-        let strongest = match video.highlight {
+        // The highlight may be gone, or moved off its strong lines.
+        let found = match video.highlight {
             Some(id) => self.highlights.highlight(id).map_err(unexpected)?,
             None => None,
         }
-        .filter(|highlight| highlight.stretch == video.stretch)
-        .and_then(|highlight| highlight.strongest());
+        .filter(|highlight| highlight.stretch == video.stretch);
         Ok(PieceOrder {
             project: video.project,
             owner: self.owner,
@@ -231,7 +230,8 @@ impl MakingHandler {
             length: source.file.facts.length,
             stretch: video.stretch,
             words: read.words,
-            strongest,
+            strongest: found.as_ref().and_then(Highlight::strongest),
+            strong: found.as_ref().map(Highlight::strong).unwrap_or_default(),
             sounds: sound_ranges(&read.sounds),
         })
     }
