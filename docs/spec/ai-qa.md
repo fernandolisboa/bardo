@@ -272,6 +272,7 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 1.00–2.50 |
+| A pose sheet of ten pictures and one more first pose (#823; out of what the *Set aside* row holds) | `posed-characters.toml` | US$ 0.40–0.70 |
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name | `ai-checks.toml` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes.toml` | US$ 9.00–24.00 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |

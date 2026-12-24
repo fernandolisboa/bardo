@@ -764,7 +764,7 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         Look, PictureOrigin, PictureProvenance, ProductKind, ProductOwnership, ProjectColor,
         ProjectDraft, Provider, TemplateSource, VisualStyle, WorldItem, WorldKind,
@@ -784,7 +784,7 @@ mod tests {
     }
 
     /// Space shares, Sea imports; Sea is open at the end.
-    fn two_projects(app: &Bardo) -> (ProjectId, ProjectId) {
+    pub(crate) fn two_projects(app: &Bardo) -> (ProjectId, ProjectId) {
         let space = project(app, "Space");
         let sea = project(app, "Sea");
         (space, sea)

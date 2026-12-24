@@ -4560,6 +4560,7 @@ pub enum Text {
     JobRunsElsewhere,
     JobSuperseded,
     JobHighlightsMovedOn,
+    JobPosesMovedOn,
     JobRestyled,
     /// A scene plan job retried after a newer scene job of its project.
     JobScenesMovedOn,
@@ -12466,6 +12467,7 @@ impl Text {
             Text::JobRunsElsewhere => "job.error.runs_elsewhere",
             Text::JobSuperseded => "job.error.superseded",
             Text::JobHighlightsMovedOn => "job.error.highlights_moved_on",
+            Text::JobPosesMovedOn => "job.error.poses_moved_on",
             Text::JobRestyled => "job.error.restyled",
             Text::JobScenesMovedOn => "job.error.scenes_moved_on",
             Text::JobScenesTaken => "job.error.scenes_taken",
@@ -19559,6 +19561,7 @@ mod tests {
             Text::JobRunsElsewhere,
             Text::JobSuperseded,
             Text::JobHighlightsMovedOn,
+            Text::JobPosesMovedOn,
             Text::JobRestyled,
             Text::JobScenesMovedOn,
             Text::JobScenesTaken,

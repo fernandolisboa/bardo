@@ -611,6 +611,8 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE product_claim SET copied_from = NULL;
          UPDATE product_concept SET copied_from = NULL;
          UPDATE reference_picture SET copied_from = NULL;
+         UPDATE pose_sheet SET copied_from = NULL;
+         UPDATE pose_sheet_picture SET copied_from = NULL;
          UPDATE reference_video SET source = NULL;
          UPDATE source_video SET path = NULL;
          UPDATE template_share SET linked_from = NULL, follows_project = NULL;
@@ -1423,7 +1425,11 @@ impl LocalPackages {
                 .prepare(
                     "SELECT r.file FROM reference_picture r
                      JOIN character c ON c.id = r.character_id
-                     WHERE c.owner_project_id IS NULL AND r.file IS NOT NULL",
+                     WHERE c.owner_project_id IS NULL AND r.file IS NOT NULL
+                     UNION
+                     SELECT p.file FROM pose_sheet_picture p
+                     JOIN character c ON c.id = p.character_id
+                     WHERE c.owner_project_id IS NULL AND p.file IS NOT NULL",
                 )
                 .and_then(|mut statement| {
                     statement

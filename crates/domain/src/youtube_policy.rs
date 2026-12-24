@@ -133,7 +133,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 42: the policy says that writing a custom scene sends its
 /// narration, the confirmed entries, its page and frames of it to the
 /// provider that writes scenes and to that of the AI checks (#741).
-pub const PRIVACY_POLICY_VERSION: u32 = 42;
+/// Version 44: the policy says that drawing a character's pose sheet sends
+/// its description, the look, its portrait and its own poses to Google
+/// (#823).
+pub const PRIVACY_POLICY_VERSION: u32 = 44;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

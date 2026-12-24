@@ -196,6 +196,10 @@ pub enum JobActionError {
     /// after (#707): run again, it would replace what that one found.
     #[error("a newer search of the source came after this one")]
     HighlightsMovedOn,
+    /// A pose sheet job (#823) whose picture to draw from is no longer the
+    /// one kept: what it drew would match nothing.
+    #[error("the pose it draws from was replaced")]
+    PosesMovedOn,
     /// An image job started when its video had another visual style: its
     /// scenes are drawn again from the Scenes stage, in the style and at
     /// the cost shown there.

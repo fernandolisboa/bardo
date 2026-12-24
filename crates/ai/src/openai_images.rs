@@ -116,6 +116,8 @@ pub fn image_models() -> Vec<ImageModel> {
             id: ImageModelRef::new(Provider::OpenAi, entry.id).expect("catalog models are valid"),
             name: entry.name(),
             max_references: entry.max_references,
+            // Never tried at holding a character (#828).
+            see_through: false,
         })
         .collect()
 }

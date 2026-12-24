@@ -15,6 +15,7 @@ pub mod elevenlabs;
 pub mod elevenlabs_dubbing;
 pub mod firecrawl;
 pub mod gemini;
+pub mod gemini_figures;
 pub mod gemini_speech;
 pub mod gemini_stream;
 pub mod gemini_text;

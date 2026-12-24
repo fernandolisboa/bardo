@@ -607,6 +607,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - The privacy policy says what writing a custom scene sends, so Bardo asks
   you to accept it again before using YouTube (#741).
 
+- **A character of the World can have a pose sheet** (#823): the first part
+  of posed characters, still with nothing on screen to start one. Nano
+  Banana 3 draws the character at rest, then in other poses, then with its
+  mouth open, on a see-through ground. Each of the three steps shows its
+  estimate and waits for you to keep the pictures before it. Each picture is
+  paid once, even if Bardo closes halfway, and one refused or lost can be
+  asked for again. A copy, a linked copy, a project file and a backup carry
+  the sheet.
+- The privacy policy says what drawing a pose sheet sends, so Bardo asks you
+  to accept it again before using YouTube (#823).
+
 ## 0.9.0
 
 ### Clips
