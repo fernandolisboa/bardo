@@ -404,6 +404,26 @@ impl PostTextsReview {
             .sum()
     }
 
+    /// The parts of what goes to `networks` with findings open on them as
+    /// they read now, each once and with its own count: the networks in
+    /// their order, then the thumbnail, the chapters and all the texts.
+    pub fn open_by_part(
+        &self,
+        networks: impl IntoIterator<Item = Network>,
+    ) -> Vec<(PostPart, usize)> {
+        let networks: Vec<_> = networks.into_iter().collect();
+        networks
+            .iter()
+            .map(|network| PostPart::Network(*network))
+            .chain([PostPart::Thumbnail, PostPart::Chapters, PostPart::Whole])
+            .filter(|part| networks.iter().any(|network| goes_to(*part, *network)))
+            .filter_map(|part| {
+                let open = self.of(part).filter(|view| !view.outdated)?.open.len();
+                (open > 0).then_some((part, open))
+            })
+            .collect()
+    }
+
     /// How many are open on all of them, as they read now.
     pub fn open(&self) -> usize {
         self.parts

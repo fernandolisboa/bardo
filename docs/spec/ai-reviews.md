@@ -88,7 +88,7 @@ It reads, in one request, each network's title, description and tags, the thumbn
 
 A new review reads all the texts again: one request costs little, and the notes that compare texts need the others.
 
-**Where.** *Post texts check* under each network's fields, with the button; the thumbnail's notes in its card and the chapters' under them. *Edit* puts the cursor in the field. There is no *Write again with these notes*: these texts are short, and *Write again* replaces every network's. The export notice and the upload review say how many notes are open. Neither waits, and there is nothing to tick.
+**Where.** *Post texts check* under each network's fields, with the button; the thumbnail's notes in its card and the chapters' under them. *Edit* puts the cursor in the field. There is no *Write again with these notes*: these texts are short, and *Write again* replaces every network's. Notes on all the texts together stand under a heading of their own, with their own chip, since an edit to any one network puts them out of date. The export notice names each part with its open notes, each once; the upload review counts all that goes to its network. Neither waits, and there is nothing to tick.
 
 **By itself** it follows the writing of the metadata alone. Writing the thumbnail or the chapters does not start it, or the same texts would be paid for three times.
 

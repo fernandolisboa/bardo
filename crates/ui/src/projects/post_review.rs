@@ -228,7 +228,6 @@ impl ProjectsScreen {
             }),
         );
         let about = match (part, place) {
-            (PostPart::Whole, _) => Some(tr(bardo, Text::PostReviewWhole)),
             (PostPart::Network(network), Some(place)) => {
                 PostField::at(place).map(|field| tr(bardo, field_name(network, field)))
             }
@@ -249,13 +248,11 @@ impl ProjectsScreen {
     }
 
     /// The notes on one part of the texts, the minor ones folded past a
-    /// few, and those put aside behind a line. Being out of date is said
-    /// where `says_outdated`.
+    /// few, and those put aside behind a line.
     fn render_post_notes(
         &self,
         part: PostPart,
         review: &ReviewView,
-        says_outdated: bool,
         cx: &Context<Self>,
     ) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
@@ -263,12 +260,13 @@ impl ProjectsScreen {
         let unfolded = self.post_review.unfolded == Some(part);
         let (stand, behind) = folded(review);
         let mut notes = Vec::new();
-        if says_outdated
-            && review.outdated
-            && !(review.open.is_empty() && review.dismissed.is_empty())
-        {
+        if review.outdated && !(review.open.is_empty() && review.dismissed.is_empty()) {
+            let hint = match part {
+                PostPart::Whole => Text::PostReviewWholeOutdatedHint,
+                _ => Text::PostReviewOutdatedHint,
+            };
             notes.push(
-                kit::notice(Tone::Warning, tr(bardo, Text::PostReviewOutdatedHint), cx)
+                kit::notice(Tone::Warning, tr(bardo, hint), cx)
                     .text_caption()
                     .into_any_element(),
             );
@@ -313,8 +311,9 @@ impl ProjectsScreen {
         notes
     }
 
-    /// The notes on the thumbnail or on the chapters, in their own panel;
-    /// nothing before a check read them, or when it had none.
+    /// The notes on the thumbnail, on the chapters or on all the texts
+    /// together, under a heading and a chip of their own; nothing before a
+    /// check read them, or when it had none.
     pub(super) fn render_part_notes(
         &self,
         part: PostPart,
@@ -325,6 +324,10 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
+        let heading = match part {
+            PostPart::Whole => Text::PostReviewWhole,
+            _ => Text::PostReviewTitle,
+        };
         Some(
             v_flex()
                 .gap_2()
@@ -337,11 +340,11 @@ impl ProjectsScreen {
                             div()
                                 .text_caption()
                                 .font_semibold()
-                                .child(tr(bardo, Text::PostReviewTitle)),
+                                .child(tr(bardo, heading)),
                         )
                         .child(status(bardo, review, cx)),
                 )
-                .children(self.render_post_notes(part, review, true, cx))
+                .children(self.render_post_notes(part, review, cx))
                 .into_any_element(),
         )
     }
@@ -361,22 +364,17 @@ impl ProjectsScreen {
             return None;
         }
         let own = review.of(part);
-        let whole = review.of(PostPart::Whole);
-        // Notes on all the texts count here too, while they fit them.
-        let standing = own.map(|own| {
-            let mut standing = own.clone();
-            if let Some(whole) = whole.filter(|whole| !whole.outdated && !own.outdated) {
-                standing.open.extend(whole.open.iter().cloned());
-                standing.dismissed.extend(whole.dismissed.iter().cloned());
-            }
-            standing
-        });
+        // A check at work, or one that just stopped, says so by itself.
+        let said = review
+            .job
+            .as_ref()
+            .is_some_and(|job| job.state().is_active() || job.state() == JobState::Failed);
         let title = h_flex()
             .gap_2()
             .items_center()
             .flex_wrap()
             .child(kit::section_heading(tr(bardo, Text::PostReviewTitle)))
-            .children(standing.as_ref().map(|review| status(bardo, review, cx)))
+            .children(own.map(|review| status(bardo, review, cx)))
             .child(guide::info(
                 bardo,
                 "post-review-info",
@@ -388,16 +386,11 @@ impl ProjectsScreen {
             .child(title)
             .children(self.render_post_review_job(review, cx))
             .map(|section| match own {
+                None if said => section,
                 None => section.child(muted(cx, tr(bardo, Text::PostReviewNotYet))),
                 Some(own) => section
-                    .children(self.render_post_notes(part, own, true, cx))
-                    .children(
-                        whole
-                            .map(|whole| {
-                                self.render_post_notes(PostPart::Whole, whole, !own.outdated, cx)
-                            })
-                            .unwrap_or_default(),
-                    )
+                    .children(self.render_post_notes(part, own, cx))
+                    .children(self.render_part_notes(PostPart::Whole, cx))
                     .child(checked_at(bardo, own, cx)),
             })
             .children(self.render_post_review_act(network, review, cx));
@@ -543,18 +536,25 @@ impl ProjectsScreen {
         )
     }
 
-    /// The notes left open on each network, said once over the export:
+    /// The notes left open on each part of the texts, said once over the
+    /// export, each part where its notes stand:
     /// only one network's are on show at a time, and none holds it.
     pub(super) fn open_post_notes(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let view = self.export_view.as_ref()?;
         let review = view.texts_review.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let open: Vec<String> = view
-            .targets
-            .iter()
-            .map(|target| (target.network, review.open_on(target.network)))
-            .filter(|(_, open)| *open > 0)
-            .map(|(network, open)| format!("{} ({open})", bardo.text(Text::NetworkName(network))))
+        let open: Vec<String> = review
+            .open_by_part(view.targets.iter().map(|target| target.network))
+            .into_iter()
+            .map(|(part, open)| {
+                let name = match part {
+                    PostPart::Whole => Text::PostReviewWholePart,
+                    PostPart::Network(network) => Text::NetworkName(network),
+                    PostPart::Thumbnail => Text::PostReviewThumbnail,
+                    PostPart::Chapters => Text::PostReviewChapters,
+                };
+                format!("{} ({open})", bardo.text(name))
+            })
             .collect();
         (!open.is_empty()).then(|| {
             let said =

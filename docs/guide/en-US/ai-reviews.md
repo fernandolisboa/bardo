@@ -60,7 +60,7 @@ A new script waiting for review has its own check inside its card. Accepting the
 
 It does not judge length or number of tags, which Bardo already counts, an ad's claims, which have [their own check](uploading.md#ad-review), or the networks' policies. The credits, the footer and the disclosure Bardo adds are not read.
 
-Each note stands where its text is: under the network's fields, in the thumbnail's card or under the chapters. **Edit** goes to the field, and **Dismiss** puts the note aside. Nothing is rewritten for you. The [export and upload reviews](uploading.md#review) say how many notes are open; they do not wait for them, and there is nothing to tick.
+Each note stands where its text is: under the network's fields, in the thumbnail's card or under the chapters. A note on all the texts together shows under every network, with a heading of its own, and goes out of date when any of them changes. **Edit** goes to the field, and **Dismiss** puts the note aside. Nothing is rewritten for you. The [export and upload reviews](uploading.md#review) say how many notes are open; they do not wait for them, and there is nothing to tick.
 
 **Only what you change goes out of date.** Edit TikTok's caption and the notes on YouTube stay current. The thumbnail is read together with YouTube's title, so changing that title puts both out of date. Changing what is said in the video puts all of them out of date. Checking again reads all the texts once more.
 

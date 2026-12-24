@@ -60,7 +60,7 @@ Um roteiro novo à espera de revisão tem a própria revisão por IA dentro do c
 
 Ela não julga tamanho nem quantidade de tags, que o Bardo já conta, nem as afirmações de um anúncio, que têm [a própria checagem](uploading.md#ad-review), nem as políticas das redes. Os créditos, o rodapé e o aviso de IA que o Bardo acrescenta não são lidos.
 
-Cada nota fica onde está o texto dela: sob os campos da rede, no cartão da miniatura ou sob os capítulos. **Editar** leva ao campo, e **Dispensar** tira a nota da frente. Nada é reescrito por você. As [revisões de exportação e de envio](uploading.md#review) dizem quantas notas estão abertas; elas não esperam por isso, e não há nada para marcar.
+Cada nota fica onde está o texto dela: sob os campos da rede, no cartão da miniatura ou sob os capítulos. Uma nota sobre todos os textos juntos aparece sob cada rede, com um título próprio, e fica desatualizada quando qualquer um deles muda. **Editar** leva ao campo, e **Dispensar** tira a nota da frente. Nada é reescrito por você. As [revisões de exportação e de envio](uploading.md#review) dizem quantas notas estão abertas; elas não esperam por isso, e não há nada para marcar.
 
 **Só fica desatualizado o que você muda.** Edite a legenda do TikTok e as notas do YouTube continuam valendo. A miniatura é lida junto com o título do YouTube, então mudar esse título deixa as duas desatualizadas. Mudar o que é dito no vídeo deixa todas desatualizadas. Pedir outra revisão lê todos os textos de novo.
 

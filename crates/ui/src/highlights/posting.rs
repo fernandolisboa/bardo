@@ -1040,7 +1040,7 @@ impl HighlightsScreen {
                     .gap_1()
                     .child(kit::notice(
                         Tone::Danger,
-                        tr(bardo, Text::PostReviewStopped),
+                        tr(bardo, Text::PostReviewBatchStopped),
                         cx,
                     ))
                     .child(kit::failure(
@@ -1096,6 +1096,7 @@ impl HighlightsScreen {
                         )),
                 )
                 .children(check_note(bardo, &texts.estimate, checkers, cx))
+                .child(kit::field_note(tr(bardo, Text::PostReviewBatchReads), cx))
                 .children(
                     self.posting
                         .texts_refused

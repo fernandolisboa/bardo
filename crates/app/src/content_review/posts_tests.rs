@@ -144,6 +144,17 @@ fn one_call_reads_what_exists_and_each_finding_stands_with_its_text() {
     assert_eq!(review.of(PostPart::Whole).unwrap().open.len(), 2);
     assert_eq!(review.open_on(Network::YouTube), 3);
     assert_eq!(review.open(), 4);
+    let everywhere = [Network::YouTube, Network::TikTok, Network::X];
+    assert_eq!(
+        review.open_by_part(everywhere),
+        [(YOUTUBE, 1), (TIKTOK, 1), (PostPart::Whole, 2)],
+        "a finding on all the texts is counted once"
+    );
+    assert_eq!(
+        review.open_by_part([Network::X]),
+        [(PostPart::Whole, 2)],
+        "only of what goes out"
+    );
     let costs = s.h.db.project_costs(s.project.id).unwrap();
     let paid: Vec<_> = costs
         .iter()
