@@ -867,10 +867,11 @@ impl EditorScreen {
                     Text::EditorJobsDepths,
                     &[("ready", &ready.to_string()), ("total", &total.to_string())],
                 ))
-            } else if [&view.job, &view.depth_job]
-                .into_iter()
-                .flatten()
-                .any(|job| job.state() == bardo_app::bardo_domain::JobState::Failed)
+            } else if view.has_failed_depth()
+                || view
+                    .job
+                    .as_ref()
+                    .is_some_and(|job| job.state() == bardo_app::bardo_domain::JobState::Failed)
             {
                 Some(bardo.text(Text::EditorJobFailed).into_owned())
             } else {
@@ -881,10 +882,22 @@ impl EditorScreen {
         let failed = !working && jobs_label.is_some();
         let jobs = tool_button("editor-jobs", true, false)
             .when(working, |button| {
-                button.child(div().size(px(6.)).rounded_full().bg(color(ACCENT)))
+                button.child(
+                    div()
+                        .flex_none()
+                        .size(px(6.))
+                        .rounded_full()
+                        .bg(color(ACCENT)),
+                )
             })
             .when(failed, |button| {
-                button.child(div().size(px(6.)).rounded_full().bg(color(ERROR)))
+                button.child(
+                    div()
+                        .flex_none()
+                        .size(px(6.))
+                        .rounded_full()
+                        .bg(color(ERROR)),
+                )
             })
             .child(
                 jobs_label
@@ -2762,13 +2775,19 @@ impl EditorScreen {
                     ))
                     .child(hint(tr(bardo, Text::EditorMotionDepthHint)))
                     .when(clip.depth_fit == DepthFit::Bends, |rows| {
+                        let bends = bardo.text(Text::EditorMotionDepthBends);
+                        let warning = if motion.depth {
+                            format!("{bends} {}", bardo.text(Text::EditorMotionDepthWatch))
+                        } else {
+                            bends.into_owned()
+                        };
                         rows.child(
                             h_flex()
                                 .items_start()
                                 .gap_1p5()
                                 .child(icon(IconName::TriangleAlert, WARNING))
                                 .child(
-                                    label(tr(bardo, Text::EditorMotionDepthBends), TEXT_2)
+                                    label(SharedString::from(warning), TEXT_2)
                                         .whitespace_normal()
                                         .flex_1()
                                         .min_w_0(),
@@ -2788,6 +2807,9 @@ impl EditorScreen {
                     section.child(hint(tr(bardo, Text::EditorMotionComposed)))
                 })
                 .child(h_flex().flex_wrap().gap_1().child(everywhere).child(vary))
+                .when(depth && editor.view().leaves_depth_out(index), |section| {
+                    section.child(hint(tr(bardo, Text::EditorMotionDepthLeavesOut)))
+                })
                 .tour_anchor(
                     TourAnchor::Control(Control::EditorMotion),
                     Side::Left,

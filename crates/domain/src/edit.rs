@@ -1355,19 +1355,26 @@ impl Timeline {
     pub fn motion_everywhere(
         &self,
         motion: Option<Motion>,
+        asked: Option<usize>,
         fit: impl Fn(usize) -> DepthFit,
     ) -> Edit {
-        self.motions_on_scenes(|_| motion, fit)
+        self.motions_on_scenes(|_| motion, asked, fit)
     }
 
     /// The edit that gives the scenes of the video track the motions of
     /// `default`'s pattern, in turn: the n-th scene the pattern's n-th
     /// motion, so no still moves the way the one before it did. Its depth
-    /// (#480) goes on the stills it holds on, `fit` telling each item's; on
-    /// those it may bend only when it holds on none, since the user then
-    /// asks for it on them.
-    pub fn motion_pattern(&self, default: MotionDefault, fit: impl Fn(usize) -> DepthFit) -> Edit {
-        self.motions_on_scenes(|position| default.at(position), fit)
+    /// (#480) goes on the stills it holds on, `fit` telling each item's, and
+    /// on the item `asked`, whose motion the others are given. On the rest
+    /// of those it may bend it goes only when it holds on none, since the
+    /// user then asks for it on them.
+    pub fn motion_pattern(
+        &self,
+        default: MotionDefault,
+        asked: Option<usize>,
+        fit: impl Fn(usize) -> DepthFit,
+    ) -> Edit {
+        self.motions_on_scenes(|position| default.at(position), asked, fit)
     }
 
     /// Every item's motion, the scenes' from `motion` by their place among
@@ -1375,13 +1382,14 @@ impl Timeline {
     fn motions_on_scenes(
         &self,
         motion: impl Fn(usize) -> Option<Motion>,
+        asked: Option<usize>,
         fit: impl Fn(usize) -> DepthFit,
     ) -> Edit {
         let holds_somewhere = (self.video.iter().enumerate())
             .any(|(index, item)| item.scene().is_some() && fit(index) == DepthFit::Holds);
         let takes_depth = |index: usize| match fit(index) {
             DepthFit::Holds => true,
-            DepthFit::Bends => !holds_somewhere,
+            DepthFit::Bends => asked == Some(index) || !holds_somewhere,
             DepthFit::Never => false,
         };
         let mut scenes = 0;
@@ -3284,7 +3292,9 @@ mod tests {
         let before = timeline();
         let zoomed = round_trip(
             &before,
-            before.motion_everywhere(motion(crate::MotionKind::ZoomOut), |_| DepthFit::Holds),
+            before.motion_everywhere(motion(crate::MotionKind::ZoomOut), None, |_| {
+                DepthFit::Holds
+            }),
         );
         let set: Vec<_> = zoomed.video().iter().map(|item| item.motion).collect();
         assert_eq!(set, [motion(crate::MotionKind::ZoomOut); 3]);
@@ -3299,6 +3309,7 @@ mod tests {
                     crate::MotionPattern::Varied,
                     crate::MotionStrength::Strong,
                 ),
+                None,
                 |_| DepthFit::Holds,
             ),
         );
@@ -3312,7 +3323,10 @@ mod tests {
                 strong(crate::MotionKind::ZoomOut)
             ]
         );
-        let still = round_trip(&varied, varied.motion_everywhere(None, |_| DepthFit::Holds));
+        let still = round_trip(
+            &varied,
+            varied.motion_everywhere(None, None, |_| DepthFit::Holds),
+        );
         assert!(still.video().iter().all(|item| item.motion.is_none()));
         assert_eq!(
             varied.clone().apply(&Edit::SetMotions(vec![None])),
@@ -3323,19 +3337,23 @@ mod tests {
     #[test]
     fn depth_goes_on_the_stills_that_hold_it_and_on_the_others_when_none_does() {
         let deep = motion(crate::MotionKind::ZoomIn).map(|motion| motion.with_depth(true));
-        let depths = |fits: [DepthFit; 3]| {
+        let depths = |asked, fits: [DepthFit; 3]| {
             let mut cut = timeline();
-            cut.apply(&cut.motion_everywhere(deep, |index| fits[index]))
+            cut.apply(&cut.motion_everywhere(deep, asked, |index| fits[index]))
                 .unwrap();
             [0, 1, 2].map(|index: usize| cut.video()[index].motion.unwrap().depth)
         };
         use DepthFit::{Bends, Holds, Never};
-        assert_eq!(depths([Holds, Bends, Never]), [true, false, false]);
-        assert_eq!(depths([Bends, Bends, Never]), [true, true, false]);
+        assert_eq!(depths(None, [Holds, Bends, Never]), [true, false, false]);
+        assert_eq!(depths(None, [Bends, Bends, Never]), [true, true, false]);
+        // The still the button is pressed from keeps what the user gave it.
+        let from_the_second = depths(Some(1), [Holds, Bends, Bends]);
+        assert_eq!(from_the_second, [true, true, false]);
+        assert_eq!(depths(Some(2), [Holds, Bends, Never]), [true, false, false]);
         let mut varied = timeline();
         let pattern = crate::MotionDefault::default();
         varied
-            .apply(&varied.motion_pattern(pattern, |index| [Holds, Bends, Holds][index]))
+            .apply(&varied.motion_pattern(pattern, None, |index| [Holds, Bends, Holds][index]))
             .unwrap();
         let set = varied.video().iter().map(|item| item.motion.unwrap().depth);
         assert_eq!(set.collect::<Vec<_>>(), [true, false, true]);

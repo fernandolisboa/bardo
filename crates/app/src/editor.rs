@@ -471,6 +471,23 @@ impl EditorView {
         })
     }
 
+    /// Whether a still that moves with depth waits after a read that failed.
+    pub fn has_failed_depth(&self) -> bool {
+        let failed = |clip: &ClipView| matches!(clip.depth, Some(ClipDepth::Failed(_)));
+        self.clips.iter().any(failed)
+    }
+
+    /// Whether giving the motion with depth of video item `from` to every
+    /// still leaves some without it, since it may bend them.
+    pub fn leaves_depth_out(&self, from: usize) -> bool {
+        let fits = |fit: DepthFit| {
+            (self.clips.iter().enumerate())
+                .any(|(index, clip)| index != from && clip.depth_fit == fit)
+        };
+        let holds = self.depth_fit(from) == DepthFit::Holds || fits(DepthFit::Holds);
+        holds && fits(DepthFit::Bends)
+    }
+
     /// How a motion with depth sits on video item `index`.
     fn depth_fit(&self, index: usize) -> DepthFit {
         self.clips
@@ -1256,12 +1273,15 @@ impl Editor {
                 (Edit::SetMotion { index, motion }, None)
             }
             EditAction::MotionEverywhere(motion) => (
-                timeline.motion_everywhere(motion, |index| self.view.depth_fit(index)),
+                timeline.motion_everywhere(motion, self.selected_clip(), |index| {
+                    self.view.depth_fit(index)
+                }),
                 None,
             ),
             EditAction::VaryMotion { strength, depth } => (
                 timeline.motion_pattern(
                     MotionDefault::new(MotionPattern::Varied, strength).with_depth(depth),
+                    self.selected_clip(),
                     |index| self.view.depth_fit(index),
                 ),
                 None,
@@ -3243,6 +3263,8 @@ impl Bardo {
         self.save_cut(project, &timeline, basis)
             .map_err(EditorError::NotSaved)?;
         let view = self.editor_view(project)?;
+        // An edit may put depth on a still that was not read yet (#480).
+        let view = self.queue_missing_depths(view, false)?;
         editor.history = history;
         editor.cut_reset = false;
         editor.update(view);

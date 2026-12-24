@@ -5709,6 +5709,10 @@ pub enum Text {
     EditorMotionDepth,
     EditorMotionDepthHint,
     EditorMotionDepthBends,
+    /// After it, while the switch is on.
+    EditorMotionDepthWatch,
+    /// Under the buttons that move every still.
+    EditorMotionDepthLeavesOut,
     EditorMotionDepthReading,
     EditorMotionDepthFailed,
     EditorMotionDepthCancelled,
@@ -13472,6 +13476,8 @@ impl Text {
             Text::EditorMotionDepth => "editor.motion.depth",
             Text::EditorMotionDepthHint => "editor.motion.depth_hint",
             Text::EditorMotionDepthBends => "editor.motion.depth_bends",
+            Text::EditorMotionDepthWatch => "editor.motion.depth_watch",
+            Text::EditorMotionDepthLeavesOut => "editor.motion.depth_leaves_out",
             Text::EditorMotionDepthReading => "editor.motion.depth_reading",
             Text::EditorMotionDepthFailed => "editor.motion.depth_failed",
             Text::EditorMotionDepthCancelled => "editor.motion.depth_cancelled",
@@ -18625,6 +18631,8 @@ mod tests {
             Text::EditorMotionDepth,
             Text::EditorMotionDepthHint,
             Text::EditorMotionDepthBends,
+            Text::EditorMotionDepthWatch,
+            Text::EditorMotionDepthLeavesOut,
             Text::EditorMotionDepthReading,
             Text::EditorMotionDepthFailed,
             Text::EditorMotionDepthCancelled,

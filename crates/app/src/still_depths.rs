@@ -321,6 +321,9 @@ mod tests {
         assert!(motion.is_some());
         app.edit(&mut editor, EditAction::SetMotion { index: 1, motion })
             .unwrap();
+        // The edit itself starts it: nothing else refreshes the screen.
+        assert_eq!(depth_jobs(&app).len(), 1);
+        assert!(editor.view().depth_job.is_some());
         settle(&app, &mut editor);
         assert_eq!(editor.view().clips[1].depth, Some(ClipDepth::Ready));
         assert_eq!(read(&h), 1);
@@ -343,6 +346,12 @@ mod tests {
         ));
         assert_eq!(editor.view().depths(), (clips, clips - 1));
         assert!(editor.can_play());
+        assert!(editor.view().has_failed_depth());
+        // Turned off, nothing is left to try again.
+        app.edit(&mut editor, EditAction::MotionEverywhere(None))
+            .unwrap();
+        assert!(!editor.view().has_failed_depth());
+        app.edit(&mut editor, EditAction::Undo).unwrap();
 
         app.refresh_editor(&mut editor).unwrap();
         assert_eq!(depth_jobs(&app).len(), 1, "not tried again by itself");

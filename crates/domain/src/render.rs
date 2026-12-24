@@ -121,6 +121,11 @@ pub enum GateLevel {
 }
 
 impl Gate {
+    /// Whether it is found while rendering, so no check before says it.
+    pub fn known_once_rendered(&self) -> bool {
+        matches!(self, Gate::DepthLeftOut(_))
+    }
+
     pub fn level(&self) -> GateLevel {
         match self {
             Gate::TooLong { .. } | Gate::NoEncoder(_) => GateLevel::Blocking,

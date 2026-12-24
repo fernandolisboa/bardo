@@ -41,7 +41,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q480.05"
-text = "A video in the manga style: its new cut has no depth and the inspector warns about thin lines before and after the switch is turned on for one still. **Vary every still** with depth, in a video of photos and one manga still, leaves the manga one without it. A picture composed from a product image offers no switch."
+text = "A video in the manga style: its new cut has no depth and the inspector warns about thin lines before and after the switch is turned on for one still. **Vary every still** with depth, pressed from a photo in a video of photos and two manga stills, leaves the manga ones without it and says so; pressed from a manga still with depth on, that one keeps it. A picture composed from a product image offers no switch."
 place = "Editor"
 route = "journey"
 ticket = 535
@@ -49,7 +49,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q480.06"
-text = "A render of two frame shapes with the depths missing (their files deleted) reads each once and draws both files with depth. With one still that cannot be read, the render ends, the still moves without depth and the file's warnings count it."
+text = "A render of two frame shapes with the depths missing (their files deleted) reads each once and draws both files with depth. With one still that cannot be read, the render ends, the still moves without depth and **Last render** says how many did."
 place = "Render"
 route = "journey"
 ticket = 537
