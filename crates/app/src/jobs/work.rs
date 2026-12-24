@@ -79,6 +79,12 @@ pub(crate) enum Work {
     /// The media review of the video's candidates (#441): one run at a
     /// time, so no thumbnail is paid for twice.
     MediaReview(String),
+    /// The AI review of one kind of thing of the video (#789): one at a
+    /// time. It is no work on the thing itself, which it only reads.
+    Review {
+        project: String,
+        kind: String,
+    },
     /// The reading of a file, by its fingerprint (#706): two sources of
     /// one file would pay for the same words twice.
     Reading(String),
@@ -126,6 +132,9 @@ struct WorksOn {
     /// The file a reading is of.
     #[serde(default)]
     fingerprint: Option<String>,
+    /// The kind of an AI review.
+    #[serde(default)]
+    review: Option<String>,
     /// The source video highlights are looked for in.
     #[serde(default)]
     source: Option<String>,
@@ -162,6 +171,7 @@ impl Work {
                 | JobKind::HelpQuestion
                 | JobKind::DossierResearch
                 | JobKind::DossierCheck
+                | JobKind::ContentReview
                 | JobKind::MediaReview
                 | JobKind::SourceReading
                 | JobKind::HighlightFinding
@@ -214,6 +224,10 @@ impl Work {
             JobKind::StyleLearning => Self::Style(on.style?),
             JobKind::HelpQuestion => Self::Help,
             JobKind::DossierResearch => Self::Dossier(on.project?),
+            JobKind::ContentReview => Self::Review {
+                project: on.project?,
+                kind: on.review?,
+            },
             JobKind::MediaReview => Self::MediaReview(on.project?),
             JobKind::SourceReading => Self::Reading(on.fingerprint?),
             JobKind::HighlightFinding => Self::Highlights(on.source?),

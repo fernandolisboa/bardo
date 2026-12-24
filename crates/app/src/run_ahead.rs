@@ -212,6 +212,8 @@ pub struct UnseenList {
     pub items: Vec<UnseenItem>,
     /// The flags the check of a script nobody looked at left open.
     pub flags: usize,
+    /// The findings its AI review left open (#790).
+    pub findings: usize,
 }
 
 impl UnseenList {
@@ -307,9 +309,11 @@ impl Bardo {
         Some(next_step(&stages, posts, &estimates))
     }
 
-    /// Whether a job of the video is at work, whoever started it.
+    /// Whether a job of the video is at work, whoever started it. An AI
+    /// review (#789) changes nothing of the video: no step waits for one.
     fn video_busy(&self, video: VideoProjectId, jobs: &[Job]) -> bool {
         jobs.iter()
+            .filter(|job| job.kind() != JobKind::ContentReview)
             .any(|job| self.at_work(job) && video_of_payload(job.payload()) == Some(video))
     }
 
@@ -1241,7 +1245,7 @@ impl Bardo {
         let dossier = self.dossiers.dossier(video)?;
         let script = self.scripts.script(video)?;
         let mut items = Vec::new();
-        let mut flags = 0;
+        let (mut flags, mut findings) = (0, 0);
         for one in unseen {
             match one.thing.kind {
                 UnseenKind::DossierEntry => {
@@ -1269,6 +1273,7 @@ impl Bardo {
                         UnseenThing::script(script.source().generation().id) == one.thing
                     }) {
                         flags = self.open_flags(&project)?;
+                        findings = self.open_script_findings(video, script)?;
                         items.push(UnseenItem {
                             thing: one.thing,
                             label: script
@@ -1294,7 +1299,11 @@ impl Bardo {
             let place = Stage::ALL.iter().position(|one| *one == stage);
             (place, !item.numbers)
         });
-        Ok(UnseenList { items, flags })
+        Ok(UnseenList {
+            items,
+            flags,
+            findings,
+        })
     }
 
     /// The user looked at these.

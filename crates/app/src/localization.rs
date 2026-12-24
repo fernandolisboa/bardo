@@ -30,6 +30,7 @@ use bardo_domain::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::content_review::ScriptNotes;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::editor::project_cut;
 use crate::jobs::{JobContext, JobHandler, Keeps, Work};
@@ -550,6 +551,8 @@ pub(crate) struct LocalizationHandler {
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// What a run ahead left unseen of them (#506).
     pub(crate) runs_ahead: Arc<dyn bardo_domain::RunAheadRepository>,
+    /// The AI reviews of a version's scripts (#790).
+    pub(crate) reviews: Arc<dyn bardo_domain::ContentReviewRepository>,
     /// Licence records, declarations and derived links of the media a
     /// version copies (#439).
     pub(crate) rights: Arc<dyn bardo_domain::MediaRightsRepository>,
@@ -1186,6 +1189,9 @@ impl LocalizationHandler {
         };
         self.localizations
             .save_adaptation(&script, id, &adaptation.starts)
+            .map_err(unexpected)?;
+        // The review of a new adaptation this one replaced is no script's.
+        crate::content_review::settle_script_reviews(&*self.reviews, project, &script)
             .map_err(unexpected)
     }
 }
@@ -1400,6 +1406,12 @@ impl Bardo {
             for channel in channels {
                 let planned = Self::planned_version(&project, &channel);
                 let rendered = self.render_localization(&planned, &facts, &template)?;
+                let (_checks, review) =
+                    self.version_review_ahead(&project, &channel, &sentences)?;
+                let calls: Vec<PlannedCall> = [adaptation_call(&rendered)]
+                    .into_iter()
+                    .chain(review)
+                    .collect();
                 targets.push(VersionTarget {
                     channel: channel.id,
                     name: channel.details.name().to_owned(),
@@ -1408,7 +1420,7 @@ impl Bardo {
                     narrator: self
                         .narrator(&planned)?
                         .map(|persona| persona.details.name().to_owned()),
-                    estimate: self.estimate(&[adaptation_call(&rendered)])?,
+                    estimate: self.estimate(&calls)?,
                     template: template.number,
                 });
             }
@@ -1538,20 +1550,60 @@ impl Bardo {
                 Err(_) => Err(LocalizationError::Busy),
             };
         }
-        if let Err(estimate) = self.check_budget(&[call], consent)? {
+        let (checks, review) = self.version_review_ahead(&project, &target, &sentences)?;
+        let calls: Vec<PlannedCall> = [call].into_iter().chain(review).collect();
+        if let Err(estimate) = self.check_budget(&calls, consent)? {
             return Err(LocalizationError::OverBudget(estimate));
         }
+        drop(checks);
         let job = Job::new(self.profile.id, JobKind::Localization, payload.to_json());
+        self.note_due_review(
+            &planned,
+            bardo_domain::ReviewKind::Script,
+            job.id(),
+            consent,
+        )?;
         Ok(self.jobs.enqueue(job)?)
     }
 
+    /// The review that follows the version `source` starts in `target`'s
+    /// channel, when that channel has it run by itself (#790), and the
+    /// guard under which it is priced: who checks the new video is that
+    /// channel's to say, and who writes it stays as it is.
+    fn version_review_ahead(
+        &self,
+        source: &VideoProject,
+        target: &Channel,
+        sentences: &[SourceSentence],
+    ) -> Result<(crate::Writing, Option<PlannedCall>), RepositoryError> {
+        let checks = crate::working_with(
+            crate::text_choice::writing_now(),
+            Some(self.checker_of_new_video(&target.details)),
+        );
+        let on = target
+            .details
+            .reviews()
+            .is_on(bardo_domain::ReviewKind::Script)
+            && self.checker_ready(self.payer_of(source.id)?).is_ok();
+        Ok((
+            checks,
+            on.then(|| {
+                crate::content_review::call_ahead(Some(crate::content_review::source_chars(
+                    sentences,
+                )))
+            }),
+        ))
+    }
+
     /// The prompt adapting the version `project` again, from what it
-    /// carried.
+    /// carried; with `notes`, from a review's of the adaptation it has
+    /// (#790).
     pub(crate) fn render_adaptation(
         &self,
         project: &VideoProject,
         localization: &Localization,
         template: &TemplateVersion,
+        notes: Option<&ScriptNotes>,
     ) -> Result<RenderedPrompt, ScriptError> {
         let facts = SourceFacts {
             language: localization.source_language,
@@ -1560,7 +1612,11 @@ impl Bardo {
             sentences: &localization.sentences,
             length: localization.source_length,
         };
-        self.render_localization(project, &facts, template)
+        let mut rendered = self.render_localization(project, &facts, template)?;
+        if let Some(notes) = notes {
+            rendered.prompt = format!("{}\n\n{}", rendered.prompt, notes.block(true));
+        }
+        Ok(rendered)
     }
 
     /// Starts a job adapting the version `project` again; the new
@@ -1570,13 +1626,16 @@ impl Bardo {
         &self,
         project: &VideoProject,
         localization: &Localization,
+        notes: Option<&ScriptNotes>,
         consent: BudgetConsent,
     ) -> Result<JobId, ScriptError> {
         let template = self.channel_template(TemplateKind::Localization, project.channel)?;
-        let rendered = self.render_adaptation(project, localization, &template)?;
-        if let Err(estimate) =
-            self.check_video_budget(project.id, &[adaptation_call(&rendered)], consent)?
-        {
+        let rendered = self.render_adaptation(project, localization, &template, notes)?;
+        let calls: Vec<PlannedCall> = [adaptation_call(&rendered)]
+            .into_iter()
+            .chain(self.script_review_ahead(project, Some(localization))?)
+            .collect();
+        if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ScriptError::OverBudget(estimate));
         }
         let payload = LocalizationPayload {
@@ -1590,21 +1649,24 @@ impl Bardo {
             prompt: rendered.prompt,
         };
         let job = Job::new(self.profile.id, JobKind::Localization, payload.to_json());
+        self.note_due_review(project, bardo_domain::ReviewKind::Script, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 
-    /// The paid call adapting the version again takes.
-    pub(crate) fn adaptation_call_ahead(
+    /// The paid calls adapting the version again takes: the adaptation, and
+    /// the review that follows it by itself.
+    pub(crate) fn adaptation_calls_ahead(
         &self,
         project: &VideoProject,
         localization: &Localization,
-    ) -> Result<crate::costs::PlannedCall, ScriptError> {
+        notes: Option<&ScriptNotes>,
+    ) -> Result<Vec<PlannedCall>, ScriptError> {
         let template = self.channel_template(TemplateKind::Localization, project.channel)?;
-        Ok(adaptation_call(&self.render_adaptation(
-            project,
-            localization,
-            &template,
-        )?))
+        let rendered = self.render_adaptation(project, localization, &template, notes)?;
+        Ok([adaptation_call(&rendered)]
+            .into_iter()
+            .chain(self.script_review_ahead(project, Some(localization))?)
+            .collect())
     }
 
     /// What adapting the version again would cost, with its template.
@@ -1615,8 +1677,8 @@ impl Bardo {
     ) -> Result<(TemplateVersion, SpendEstimate), ScriptError> {
         let _writing = self.writing_for(project.id);
         let template = self.channel_template(TemplateKind::Localization, project.channel)?;
-        let rendered = self.render_adaptation(project, localization, &template)?;
-        let estimate = self.estimate(&[adaptation_call(&rendered)])?;
+        let estimate =
+            self.estimate(&self.adaptation_calls_ahead(project, localization, None)?)?;
         Ok((template, estimate))
     }
 
@@ -2226,6 +2288,7 @@ mod tests {
             runs_ahead: Arc::clone(&h.db) as _,
             styles: Arc::clone(&h.db) as _,
             dossiers: Arc::clone(&h.db) as _,
+            reviews: Arc::clone(&h.db) as _,
             rights: Arc::clone(&h.db) as _,
             pool: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,

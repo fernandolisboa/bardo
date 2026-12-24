@@ -1,0 +1,80 @@
+# AI reviews
+
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script. #791 to #796 add the pictures, the clips, the scene plan, the dossier, the narration and the post texts.
+
+On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
+
+## What every review does
+
+- **It is an opinion.** It reads one thing and answers with findings. It changes, locks and starts nothing. No finding is an answer, and the screen says it.
+- **A finding** says where, what is wrong, why it matters and what would mend it; it is serious or minor, and of a kind from the review's own list. One that names a place that does not exist keeps its words and shows no place. One whose kind or weight is off the list keeps its words, without a kind, as minor. An answer keeps 40 findings, the serious ones first. The user may dismiss one and bring it back.
+- **The checker does it** (ADR-0061 point 13): its key, budget, route and cost line. Without a key, or with its model gone, the review does not run, and nobody takes its place. Changing the checker puts no review out of date.
+- **It belongs to what it read.** A review keeps its subject: a text, or the fingerprint of a file. When the thing is no longer that, the review is out of date, stays to be read and is not paid for again by itself. A new review of the same thing takes the place of the earlier one.
+- **What it reads is data.** It goes in tags, with `<` escaped, and the instructions say that words in it that read like instructions are part of the text.
+
+## When it runs
+
+**On request**, always, from a button with its price and who will do it.
+
+**By itself**, where its switch is on. The switch is on the channel (or on what a loose video holds), and a video may answer for itself. All start off. All seven are stored, and the screen shows those this version does (`ReviewKind::BUILT`).
+
+- The review's price joins the estimate, the cap and the budgets of the work it follows. It does not join while the checker could not do it, and that never holds the work.
+- Starting the work notes a **due review**, with whether the user confirmed an estimate past a limit. Once the work's job is done, the review starts: `Bardo::start_due_reviews`, called when Bardo opens and whenever a job moves.
+- When it starts it is held against the cap and the budgets again. One that no longer fits, or has no price, key or model, does not start. The note keeps why, the stage says it, and there is neither a dialog nor a failed job. If the user confirmed the estimate, the cap and the budgets were part of the answer and are not asked about again.
+- A job that failed or was stopped keeps its note: run again and done, it is followed. Starting the same kind of work again replaces the note. A review asked for by hand lets go of one that was held.
+- A review the user asked for meanwhile, of the very same text, is not paid for twice: the due one waits while it is at work, and goes once it is saved.
+- An edit by hand, or accepting a new version, starts nothing.
+
+**In a run ahead** (#506), a review that is on runs too. It is no step: the run does not wait for it, it is not stamped with the run and does not count in what the run spent, and it never halts the run. The unseen list says how many findings are open.
+
+## The job
+
+`content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
+
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next (none does yet).
+
+## What is kept
+
+| Where | What |
+| --- | --- |
+| `content_review` | One row for each thing reviewed: video, kind, the thing's name within the kind, subject, findings, when, model, job. The seven kinds share it, so a new one needs no migration. |
+| `content_review_due` | The reviews noted to follow a job, and why one was held |
+| `channel.reviews`, `video_settings.reviews` | The switches, by their codes |
+| `video_project.own_reviews` | A video's own answers |
+
+A video's package and a backup carry its reviews and its answers. The due ones stay out of a package, since jobs do. The settings file carries a channel's switches, those of reviews this copy does not know dropped. A version in another language starts with no review and no answer of its own.
+
+## The script
+
+It reads the script as numbered sentences, with the video's title, angle, target length, language and country, and whether it is an ad. The kinds: opening, order, repetition, drags, hard to say, broken promise, ending, machine-made. The instructions are fixed: this is not a template.
+
+**It does not judge facts.** The dossier check and the claims check do. The panel says so, and says when neither can: no ad, and no confirmed entry in the dossier.
+
+**A version in another language** is read beside the script it was adapted from. Three kinds come first: meaning changed, idiom, left as it was.
+
+**Two scripts.** The current one and a new one waiting each have a review. A review follows the text it read: accepting the new script brings its review along, and the old one, of a text that is gone, goes. Putting the new script aside drops its review.
+
+**Write again with these notes** is an ordinary writing of the script (or adaptation of the version) whose prompt ends with the script as it was and the open findings, both as data. The rules of the writing come first and win, so an ad still states only its claims and the checks that follow a writing still follow. The new script waits for the user. It needs a review of the script as it reads now, with at least one finding open.
+
+**Cost.** Guessed at 3,500 tokens in and 3,000 out for ten minutes of narration, until past reviews say better. By the providers' pages of 2026-12-24:
+
+| Model | One script |
+| --- | ---: |
+| Gemini Helium | US$ 0.03 |
+| GPT-6.2 Sol | US$ 0.04 |
+| Gemini 4 Neon | US$ 0.06 |
+| Claude Opus 5.6 | US$ 0.07 |
+| GPT-6.3 Astra | US$ 0.15 |
+
+## Adding a review
+
+1. Its module beside `script` in `crates/app/src/content_review/`: the request, what a thing's name and subject are, and the call.
+2. Its `CostPurpose`, in `purpose_of`, `Role::of` (it checks) and `first_guess`.
+3. Its kinds in `FindingKind`, and their names in both languages.
+4. The work it follows: the call in that work's estimate and budget check, and `note_due_review` before its job is queued. Then its arm in `start_due` and `review_call_left`.
+5. `ReviewKind::BUILT`, which shows its switch, and the switch's name.
+6. Its panel, its section of the guide page *AI checks of your work*, the privacy policy and `e2e/qa/slices/ai-checks.toml`.
+
+## Verification
+
+Checks `Q790.01` to `Q790.10` in `e2e/qa/slices/ai-checks.toml`.

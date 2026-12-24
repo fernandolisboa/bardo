@@ -131,6 +131,7 @@ What is open today and what each will bring:
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | `models-per-video.toml`: a journey per kind of model, chosen for a video and for its channel, on recordings; no new call and nothing for a person |
 | AI checks by another model | #787 | `ai-checks.toml`: journeys on recordings with every pair of who writes and who checks, a missing key, a full budget and a job closed between the script and its check; one real check of two scripts with planted errors by each provider (under US$ 1) is a row of its own, off unless approved by name |
+| Script check and what the AI reviews share | #790 | `ai-checks.toml`: journeys on recordings with the check asked for and by itself, notes dismissed and sent to the writer, a cap reached between the script and its check, a version beside its source and Bardo closed in the middle; one real reading of three scripts by four models (under US$ 1) is a row of its own, off unless approved by name |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
 | Kling 4.0 | #731 | `models.toml`: both models offered, asked for and priced on recordings on the three routes; real clips on Kling and the Higgsfield API in the capture run, one on the plan is the person's (M12) |
@@ -261,7 +262,7 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 1.00–2.50 |
-| AI checks by another model (#787), a row off unless approved by name | `ai-checks.toml` | US$ 0.20–0.70 |
+| AI checks by another model (#787) and the script check (#790), two rows off unless approved by name | `ai-checks.toml` | US$ 0.65–1.65 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 38–68** |
 

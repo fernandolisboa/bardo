@@ -101,3 +101,105 @@ estimate_usd = [0.05, 0.2]
 account = "google"
 what = "Q787.10, off unless approved by name: the same two scripts checked"
 estimate_usd = [0.05, 0.2]
+
+[[line]]
+id = "Q790"
+title = "The script check, and what every AI review shares"
+built = true
+issues = [790]
+why = "A review is worth having only if it finds what is wrong and leaves a good script alone. Recordings prove who is asked, when and what it costs; the real run says whether the notes are any good, so it is off unless a person approves this line by name."
+
+[[check]]
+id = "Q790.01"
+text = "Claude writes and GPT-6.2 Sol does the AI checks, on recordings: *Check the script* on a script shows its price and GPT-6.2 Sol, the request goes to OpenAI alone, Costs has its line under the video, and each note stands with the sentence it quotes, its kind and its weight. *Write again with these notes* shows Claude's price and goes to Claude, and the new script waits beside the current one."
+place = "Script, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.02"
+text = "Every switch off, in a new profile and in one from before the change: generating a script asks for what it did, at the same estimate, with the same lines in Costs and no second job."
+place = "Script, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q790.03"
+text = "*Check each new script* on, on a channel: the estimate of a script holds both, the check starts by itself once the script is written and its notes appear without a click. A video of that channel set to *Off* is not checked, and a loose video set to *On* is. Editing and saving a script starts nothing."
+place = "Channels, Videos, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.04"
+text = "The switch is on and the checker's monthly budget is reached between the script and its check: the script and its job are done, no check starts, no dialog opens, and the card says the budget is why. The same with the video's cap, and with the checker's key removed. *Check the script* pressed then says the same under its own button, or asks first."
+place = "Script, Jobs, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.05"
+text = "Two notes dismissed go under *2 dismissed* and one brought back returns; closed and opened, Bardo keeps them so. *Write again with these notes* sends the open ones only. With every note dismissed, the button is gone."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.06"
+text = "A sentence edited and saved after the check: the card says *Out of date*, the notes stay, *Write again* is gone and nothing is sent. A new script accepted brings its own check; one put aside leaves the current script's as it was."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.07"
+text = "Bardo closed while a script is being written with the switch on, and again while its check is on its way: after opening, the script's job goes on, the check starts once, and no request is sent twice. A check cancelled in Jobs leaves the script as it was."
+place = "Script, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.08"
+text = "A version made for another language, on recordings: its check sends the source script beside it, and its notes name meaning changed, an idiom or something left as it was. *Write again with these notes* adapts it again. A new version starts with no check. A video run ahead with the switch on reaches its last stage, and its unseen list counts the open notes."
+place = "Script, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q790.09"
+text = "The *Script check* card with a serious note, a minor one and a dismissed one open, the switches on a channel and in a video's settings, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+place = "Script, Channels, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q790.10"
+text = "Off unless approved by name (under US$ 1 in all). Three scripts of about ten minutes: a good one, and two with planted faults (a slow opening, a promise not kept, a repeated idea, a sentence hard to say). Each read once by the default main model of each provider and by Gemini Helium. For each: how many planted faults it found and how many notes it left on the good script, written in the run's report."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q790.10, off unless approved by name: three ten-minute scripts read once each"
+estimate_usd = [0.2, 0.3]
+
+[[capture]]
+account = "openai"
+what = "Q790.10, off unless approved by name: the same three scripts"
+estimate_usd = [0.1, 0.2]
+
+[[capture]]
+account = "google"
+what = "Q790.10, off unless approved by name: the same three scripts, by the main model and by Gemini Helium"
+estimate_usd = [0.15, 0.45]

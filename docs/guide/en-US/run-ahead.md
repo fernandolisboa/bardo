@@ -59,7 +59,7 @@ A provider's price is known only after the call, so the video can end a little o
 <a id="unseen"></a>
 ## What you have not seen
 
-Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, and the script. The stages show how many, the entry or script says so, and **Unseen** on the line under the stages opens the list, by stage, with when each was made and, for the script, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted there too.
+Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, and the script. The stages show how many, the entry or script says so, and **Unseen** on the line under the stages opens the list, by stage, with when each was made and, for the script, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted there too, and so are the open notes of the [script check](ai-reviews.md#by-itself), which never stops the run.
 
 **Open** takes you to the stage. **Mark seen** takes one off the list, and **Mark all seen** asks first. Editing an entry or the script, or accepting another script, marks it seen too. Marking changes nothing else, and nothing is held back while something is unseen.
 

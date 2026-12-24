@@ -733,7 +733,7 @@ mod tests {
             .unwrap();
         let narration: Narration = app.narrations.narration(video.id).unwrap().unwrap();
         [
-            app.render_script(&video, &script).unwrap().0,
+            app.render_script(&video, &script, None).unwrap().0,
             app.render_plan(&video, &narration, &plan).unwrap().0,
         ]
     }

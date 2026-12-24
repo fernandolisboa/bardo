@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Checker, ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
 use bardo_app::{
-    Bardo, CheckerError, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing,
-    model_name, working_with,
+    Bardo, CheckerError, ClipOption, ModelFrom, ReviewSwitchView, Text, VideoModelsError,
+    VideoModelsView, Writing, model_name, working_with,
 };
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -26,7 +26,9 @@ use crate::{guide, picture_picker};
 impl ProjectsScreen {
     /// Reads what the open video is made with.
     pub(super) fn load_models(&mut self, id: VideoProjectId, cx: &App) {
-        self.models = self.bardo.read(cx).video_models(id).ok();
+        let bardo = self.bardo.read(cx);
+        self.models = bardo.video_models(id).ok();
+        self.review_switches = bardo.review_switches(id).unwrap_or_default();
     }
 
     /// Has what this frame says of who writes and who checks name the
@@ -246,6 +248,110 @@ impl ProjectsScreen {
                 .child(caption(bardo, Text::VideoModelsNext))
                 .into_any_element(),
         )
+    }
+
+    /// *Checks that run by themselves* (#789), a group of the settings
+    /// popup: for each, what the channel says, on or off.
+    pub(super) fn reviews_form(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.review_switches.is_empty() {
+            return None;
+        }
+        let pickers: Vec<(Text, AnyElement)> = self
+            .review_switches
+            .iter()
+            .map(|switch| {
+                (
+                    Text::ReviewSwitchName(switch.kind),
+                    self.review_control(switch, cx),
+                )
+            })
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let muted = cx.theme().muted_foreground;
+        let caption = |text: Text| {
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(tr(bardo, text))
+        };
+        Some(
+            v_flex()
+                .gap_2()
+                .max_w_full()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(group_caption(bardo, Text::ReviewSwitchesLabel, cx))
+                        .child(guide::info(
+                            bardo,
+                            "video-reviews-info",
+                            tr(bardo, Text::ScriptReviewInfo),
+                            guide::refs::AI_REVIEWS_BY_ITSELF,
+                        )),
+                )
+                .child(h_flex().flex_wrap().gap_3().items_start().children(
+                    pickers.into_iter().map(|(label, control)| {
+                        v_flex()
+                            .gap_1()
+                            .w(kit::scaled(260.))
+                            .max_w_full()
+                            .child(caption(label))
+                            .child(control)
+                    }),
+                ))
+                .child(caption(Text::ReviewSwitchesHint))
+                .into_any_element(),
+        )
+    }
+
+    fn review_control(&self, switch: &ReviewSwitchView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let said = |on: bool| {
+            bardo
+                .text(if on {
+                    Text::ReviewSwitchesOn
+                } else {
+                    Text::ReviewSwitchesOff
+                })
+                .into_owned()
+        };
+        let kind = switch.kind;
+        PricedPicker {
+            id: SharedString::from(format!("video-review-{}", kind.code())),
+            options: [true, false]
+                .map(|on| PricedOption {
+                    model: on,
+                    title: said(on),
+                    price: None,
+                    held: None,
+                })
+                .into(),
+            value: switch.own,
+            gone: SharedString::default(),
+            follow: Some(SharedString::from(bardo.text_with(
+                Text::VideoModelsFollow,
+                &[("model", &said(switch.followed))],
+            ))),
+            followed: None,
+            closed: None,
+            on_pick: Rc::new(move |on, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    let Some(id) = this.project else {
+                        return;
+                    };
+                    let said = this.bardo.read(cx).set_video_review(id, kind, on).err();
+                    this.load(window, cx);
+                    this.error = said.map(|error| {
+                        tracing::warn!(%error, "could not save a review's switch");
+                        Text::ReviewSwitchesNotSaved
+                    });
+                    cx.notify();
+                });
+            }),
+        }
+        .render()
     }
 
     fn text_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {

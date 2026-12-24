@@ -939,6 +939,15 @@ impl RunAheadPanel {
                             .text_caption(),
                         )
                     })
+                    .when(stage == Stage::Script && self.unseen.findings > 0, |part| {
+                        let said = match self.unseen.findings {
+                            1 => tr(bardo, Text::ScriptReviewUnseenOne),
+                            n => SharedString::from(
+                                bardo.text_with(Text::ScriptReviewUnseen, &[("n", &n.to_string())]),
+                            ),
+                        };
+                        part.child(kit::notice(Tone::Info, said, cx).text_caption())
+                    })
                     .into_any_element(),
             );
         }

@@ -370,6 +370,9 @@ pub mod refs {
     pub const OPENAI_SWITCHES: GuideRef = at("chatgpt-plan", "switches");
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
     pub const AI_CHECKS: GuideRef = at("ai-providers", "checks");
+    /// The checks of the user's own work (#789).
+    pub const AI_REVIEWS_SCRIPT: GuideRef = at("ai-reviews", "script");
+    pub const AI_REVIEWS_BY_ITSELF: GuideRef = at("ai-reviews", "by-itself");
     pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
     pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
     pub const TRANSCRIPTION_PROVIDER: GuideRef = at("ai-providers", "transcription");
@@ -410,7 +413,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 225] = [
+    pub const ALL: [GuideRef; 227] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -611,6 +614,8 @@ pub mod refs {
         TEXT_PROVIDER,
         TEXT_MODEL,
         AI_CHECKS,
+        AI_REVIEWS_SCRIPT,
+        AI_REVIEWS_BY_ITSELF,
         RESEARCH_PROVIDER,
         TRANSCRIPTION_PROVIDER,
         NARRATION_MODEL,

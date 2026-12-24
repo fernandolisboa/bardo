@@ -197,6 +197,9 @@ pub enum Control {
     /// Script: a video's dossier check, and the button that checks again
     /// (#438).
     ScriptDossierCheck,
+    /// Script: how the script reads and sounds, by the model of the AI
+    /// checks (#790).
+    ScriptCheck,
     /// Script: the current script's details and prompt.
     ScriptDetails,
     /// Script: the music prompt.
@@ -1116,7 +1119,7 @@ pub const SCRIPT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))
@@ -1129,13 +1132,11 @@ pub const SCRIPT: Tour = {
             at_stage(AT, "cost", control(Control::ScriptEstimate))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "cost"),
-            // An ad's script is checked against its claims, a video's
-            // against its dossier (#438): never both on one screen.
-            at_stage(AT, "claims", control(Control::ScriptClaims))
-                .missing(WhenMissing::LightOrSkip(control(
-                    Control::ScriptDossierCheck,
-                )))
-                .learn(PAGE, "claims"),
+            // The check every script has (#790), right under the one
+            // against an ad's claims or a video's dossier (#438).
+            at_stage(AT, "claims", control(Control::ScriptCheck))
+                .missing(WhenMissing::LightOrSkip(control(Control::ScriptClaims)))
+                .learn(PAGE, "script-check"),
             at_stage(AT, "details", control(Control::ScriptDetails))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "details"),
@@ -3149,17 +3150,17 @@ mod tests {
 
     #[test]
     fn the_script_checks_step_lights_whichever_check_is_there_or_is_passed_over() {
+        let check = TourAnchor::Control(Control::ScriptCheck);
         let claims = TourAnchor::Control(Control::ScriptClaims);
-        let dossier = TourAnchor::Control(Control::ScriptDossierCheck);
         let mut run = TourRun::new(&SCRIPT, 1, Destination::Videos);
         run.step = SCRIPT
             .steps
             .iter()
             .position(|step| step.key == "claims")
             .unwrap();
+        assert_eq!(run.spot(|anchor| anchor == check), Spot::Lit(check));
         assert_eq!(run.spot(|anchor| anchor == claims), Spot::Lit(claims));
-        assert_eq!(run.spot(|anchor| anchor == dossier), Spot::Lit(dossier));
-        assert_eq!(run.spot(|_| false), Spot::Skip, "a video with neither");
+        assert_eq!(run.spot(|_| false), Spot::Skip, "no script yet");
     }
 
     #[test]

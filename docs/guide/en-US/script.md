@@ -79,6 +79,11 @@ A new script waiting for review shows its own check inside its card, and accepti
 
 The check is not a template: its instructions are fixed, so no edit makes it look away. Waiting and rejected entries, and the pages entries came from, are never sent.
 
+<a id="script-check"></a>
+## The script check
+
+The **Script check** card has the model of your AI checks read how the script holds together and sounds, sentence by sentence, and leave notes you can dismiss or send back to the writer. It does not judge facts. It is on every video, runs when you ask, and by itself where you switched it on: see [AI checks of your work](ai-reviews.md).
+
 <a id="details"></a>
 ## Where it came from
 

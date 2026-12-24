@@ -583,6 +583,7 @@ mod tests {
                 word_lists: Arc::clone(&self.db) as _,
                 channel_marks: Arc::clone(&self.db) as _,
                 dossiers: Arc::clone(&self.db) as _,
+                reviews: Arc::clone(&self.db) as _,
                 provider_files: Arc::clone(&self.db) as _,
                 help: Arc::clone(&self.db) as _,
                 packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&self.db))),

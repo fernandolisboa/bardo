@@ -82,6 +82,7 @@ mod placements;
 mod render;
 mod scene_chat;
 mod scenes;
+mod script_review;
 
 pub(crate) use composed_scenes::render_image;
 pub(crate) use found_scenes::synthetic_reasons;
@@ -344,6 +345,10 @@ pub struct ProjectsScreen {
     /// Why the check asked for by hand did not start, said beside its
     /// button (#787): a stage shows one check at most.
     check_refused: Option<Text>,
+    /// What is said on the AI review of the script (#790).
+    script_review: script_review::ReviewPanel,
+    /// Which reviews run by themselves on the open video.
+    review_switches: Vec<bardo_app::ReviewSwitchView>,
     /// Versions in other languages, at the Script stage.
     versions: Option<bardo_app::VersionsView>,
     versions_error: Option<Text>,
@@ -885,6 +890,8 @@ impl ProjectsScreen {
             script_ask: None,
             claims_ask: None,
             dossier_check_ask: None,
+            script_review: Default::default(),
+            review_switches: Vec::new(),
             check_refused: None,
             versions: None,
             versions_error: None,
@@ -1221,6 +1228,7 @@ impl ProjectsScreen {
         self.claims_ask = None;
         self.dossier_check_ask = None;
         self.check_refused = None;
+        self.script_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1327,6 +1335,7 @@ impl ProjectsScreen {
                 self.claims_ask = None;
                 self.dossier_check_ask = None;
                 self.check_refused = None;
+                self.script_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;
@@ -3034,6 +3043,7 @@ impl ProjectsScreen {
         }
         let production = self.production_form(cx);
         let models = self.models_form(cx);
+        let reviews = self.reviews_form(cx);
         let close = cx.listener(|this, _: &ClickEvent, window, cx| this.close_settings(window, cx));
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
@@ -3158,6 +3168,7 @@ impl ProjectsScreen {
                     .children(error)
                     .child(video)
                     .children(models)
+                    .children(reviews)
                     .child(self.learned_style.clone())
                     .child(self.graphics.clone())
                     .children(production),
@@ -3373,6 +3384,9 @@ impl ProjectsScreen {
         let dossier_check = self
             .render_dossier_check(cx)
             .map(|check| tagged(TourAnchor::Control(Control::ScriptDossierCheck), check));
+        let script_review = self
+            .render_script_review(cx)
+            .map(|review| tagged(TourAnchor::Control(Control::ScriptCheck), review));
         let version_of = self.render_version_of(cx);
         let versions = self.render_versions(cx);
         let bardo = self.bardo.read(cx);
@@ -3569,6 +3583,7 @@ impl ProjectsScreen {
             .chain(Some(body))
             .chain(claims)
             .chain(dossier_check)
+            .chain(script_review)
             .chain(provenance)
             .chain(music)
             .chain(versions)
@@ -3674,6 +3689,7 @@ impl ProjectsScreen {
             // What the new script states is read before choosing.
             .children(self.render_pending_claims(cx))
             .children(self.render_pending_dossier_check(cx))
+            .children(self.render_pending_script_review(cx))
             .child(
                 h_flex()
                     .gap_2()

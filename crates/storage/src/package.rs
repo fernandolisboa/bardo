@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 26] = [
+const LEFT_OUT: [&str; 27] = [
     "user_profile",
     "job",
     "network_connection",
@@ -94,6 +94,9 @@ const LEFT_OUT: [&str; 26] = [
     "run_ahead",
     "run_ahead_step",
     "run_ahead_last_choices",
+    // Nor would a review waiting for its work (#790): it would start by
+    // itself there. The reviews made travel with the video.
+    "content_review_due",
     // Options saved under a name are the profile's, and go in the settings
     // file.
     "highlight_option_set",

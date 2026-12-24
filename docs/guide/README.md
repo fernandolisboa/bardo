@@ -19,6 +19,7 @@ The guide Bardo shows on its Guide screen (F1), in two languages, also published
 | [Projects and stages](en-US/projects.md) | [Projetos e etapas](pt-BR/projects.md) |
 | [Brief](en-US/brief.md) | [Briefing](pt-BR/brief.md) |
 | [Script](en-US/script.md) | [Roteiro](pt-BR/script.md) |
+| [AI checks of your work](en-US/ai-reviews.md) | [Revisões por IA do seu trabalho](pt-BR/ai-reviews.md) |
 | [Narration](en-US/narration.md) | [Narração](pt-BR/narration.md) |
 | [Performance capture](en-US/capture.md) | [Captura de atuação](pt-BR/capture.md) |
 | [Scenes and images](en-US/scenes.md) | [Cenas e imagens](pt-BR/scenes.md) |

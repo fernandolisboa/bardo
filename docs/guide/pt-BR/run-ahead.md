@@ -59,7 +59,7 @@ O preço de um provedor só é conhecido depois da chamada, então o vídeo pode
 <a id="unseen"></a>
 ## O que você não viu
 
-Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, e o roteiro. As etapas mostram quantos são, a entrada ou o roteiro diz isso, e **Não vistos** na linha sob as etapas abre a lista, por etapa, com quando cada um foi feito e, no roteiro, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou também são contadas ali.
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, e o roteiro. As etapas mostram quantos são, a entrada ou o roteiro diz isso, e **Não vistos** na linha sob as etapas abre a lista, por etapa, com quando cada um foi feito e, no roteiro, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou também são contadas ali, e as notas abertas da [revisão do roteiro](ai-reviews.md#by-itself), que nunca para o que está adiantando, também.
 
 **Abrir** leva à etapa. **Marcar como visto** tira um da lista, e **Marcar tudo como visto** pergunta antes. Editar uma entrada ou o roteiro, ou aceitar outro roteiro, também marca como visto. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
 

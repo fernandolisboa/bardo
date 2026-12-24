@@ -221,9 +221,10 @@ impl Role {
     /// What a call for `purpose` does, when nobody says otherwise.
     fn of(purpose: CostPurpose) -> Self {
         match purpose {
-            CostPurpose::DossierCheck | CostPurpose::ClaimsCheck | CostPurpose::MediaReview => {
-                Role::Checks
-            }
+            CostPurpose::DossierCheck
+            | CostPurpose::ClaimsCheck
+            | CostPurpose::MediaReview
+            | CostPurpose::ScriptReview => Role::Checks,
             _ => Role::Writes,
         }
     }
@@ -532,6 +533,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // The confirmed entries and a script in, a statement per sentence
         // as JSON out (#438).
         CostPurpose::DossierCheck => tokens(6_000, 2_000),
+        // A script of about ten minutes in, a short list of findings as
+        // JSON out, with the thought before it (#790).
+        CostPurpose::ScriptReview => tokens(3_500, 3_000),
         // Twelve thumbnails (about 270 tokens each at 512 × 384) with the
         // terms and names in, a review per thumbnail as JSON out (#441).
         CostPurpose::MediaReview => tokens(5_000, 2_500),
