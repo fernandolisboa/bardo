@@ -424,6 +424,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz o que um segundo provedor recebe, com os
   guias de movimento, então o Bardo pede que você a aceite de novo antes de
   usar o YouTube (#787, #788).
+- **Um roteiro pode ser lido por como funciona, não só pelos fatos**
+  (#790): o cartão **Revisão do roteiro** faz o modelo da sua revisão por
+  IA ler o roteiro frase por frase e deixar notas sobre a abertura, a
+  ordem, repetições, o que arrasta, o que é difícil de falar, promessas
+  não cumpridas, o final e o texto com cara de máquina. Ela não julga
+  fatos, e avisa quando nada mais faz isso. Uma versão em outro idioma é
+  lida ao lado do roteiro de origem. Nada muda sozinho.
+- **Escrever de novo com estas notas** (#790) envia as notas que você
+  deixou abertas ao modelo que escreve, e o roteiro novo espera você
+  aceitar. **Dispensar** tira uma nota da frente.
+- **Revisões que começam sozinhas** (#790), no canal e no vídeo: cada
+  roteiro novo é revisado quando a escrita termina, com o preço na mesma
+  estimativa. Desligada até você ligar. Uma que não cabe mais no teto ou
+  no orçamento não começa, e diz por quê.
+- A política de privacidade diz o que a revisão do roteiro envia, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube (#790).
 
 ## 0.9.0
 

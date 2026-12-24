@@ -920,7 +920,7 @@ mod tests {
         )
         .unwrap();
         let template = app.current_template(TemplateKind::AdScript).unwrap();
-        let (rendered, _) = app.render_script(&project, &template).unwrap();
+        let (rendered, _) = app.render_script(&project, &template, None).unwrap();
         assert!(rendered.instructions.ends_with(crate::ads::AD_RULES));
         let claims = rendered.prompt.find("<claims>\n1. ").expect("the claims");
         let never = rendered
@@ -938,7 +938,7 @@ mod tests {
         )
         .unwrap();
         let template = app.current_template(TemplateKind::AdScript).unwrap();
-        let (rendered, _) = app.render_script(&project, &template).unwrap();
+        let (rendered, _) = app.render_script(&project, &template, None).unwrap();
         assert_eq!(rendered.prompt.matches("<claims>").count(), 0);
         assert!(
             rendered

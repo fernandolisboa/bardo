@@ -249,6 +249,8 @@ pub struct UnseenList {
     pub left_out: Vec<String>,
     /// The video's, which its pictures have the shape of.
     pub format: VideoFormat,
+    /// The findings its AI review left open (#790).
+    pub findings: usize,
 }
 
 impl UnseenList {
@@ -514,9 +516,11 @@ impl Bardo {
         Some(next_step(&stages, posts, &estimates))
     }
 
-    /// Whether a job of the video is at work, whoever started it.
+    /// Whether a job of the video is at work, whoever started it. An AI
+    /// review (#789) changes nothing of the video: no step waits for one.
     fn video_busy(&self, video: VideoProjectId, jobs: &[Job]) -> bool {
         jobs.iter()
+            .filter(|job| job.kind() != JobKind::ContentReview)
             .any(|job| self.at_work(job) && video_of_payload(job.payload()) == Some(video))
     }
 
@@ -2078,7 +2082,7 @@ impl Bardo {
         };
         let dossier = self.dossiers.dossier(video)?;
         let mut items = Vec::new();
-        let mut flags = 0;
+        let (mut flags, mut findings) = (0, 0);
         let mut cut_warnings = Vec::new();
         for one in unseen {
             match one.thing.kind {
@@ -2113,6 +2117,9 @@ impl Bardo {
                     };
                     if kind == UnseenKind::Script {
                         flags = self.open_flags(&project)?;
+                        if let Some(script) = self.scripts.script(video)? {
+                            findings = self.open_script_findings(video, &script)?;
+                        }
                     }
                     let warnings = match &made.item.label {
                         MadeLabel::File { warned, .. } => {
@@ -2173,6 +2180,7 @@ impl Bardo {
             left_out: self.still_left_out(video)?,
             items,
             flags,
+            findings,
             format: self.video_format(&project)?,
         })
     }

@@ -26,6 +26,7 @@ mod composed_form;
 mod composed_plan;
 mod composed_scenes;
 mod connections;
+mod content_review;
 mod control_videos;
 mod cost_lines;
 mod costs;
@@ -239,6 +240,7 @@ pub use connections::{
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
     Disconnection, TokenConnect, TokenConnectResult, TokenConnected, YouTubeUpkeep,
 };
+pub use content_review::{FindingView, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews};
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
 };
@@ -666,6 +668,8 @@ pub struct Repositories {
     pub channel_marks: Arc<dyn bardo_domain::ChannelMarkRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
+    /// The AI reviews of what was made (#789). Shared with the job queue.
+    pub reviews: Arc<dyn bardo_domain::ContentReviewRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
     pub provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421). Shared with the job queue.
@@ -837,6 +841,7 @@ impl Repositories {
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
+            reviews: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
@@ -1147,6 +1152,8 @@ pub struct Bardo {
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
+    /// The AI reviews of what was made (#789).
+    reviews: Arc<dyn bardo_domain::ContentReviewRepository>,
     provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421).
     help: Arc<dyn bardo_domain::HelpRepository>,
@@ -1335,6 +1342,7 @@ impl Bardo {
             word_lists,
             channel_marks,
             dossiers,
+            reviews,
             provider_files,
             help,
             products,
@@ -1540,7 +1548,16 @@ impl Bardo {
             scripts: Arc::clone(&scripts),
             ads: Arc::clone(&ads),
             dossiers: Arc::clone(&dossiers),
+            reviews: Arc::clone(&reviews),
             exports: Arc::clone(&exports),
+            text: Arc::clone(&providers.text),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let review_handler = content_review::ReviewHandler {
+            owner: profile.id,
+            reviews: Arc::clone(&reviews),
+            scripts: Arc::clone(&scripts),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1561,6 +1578,7 @@ impl Bardo {
             styles: Arc::clone(&styles),
             dossiers: Arc::clone(&dossiers),
             runs_ahead: Arc::clone(&runs_ahead),
+            reviews: Arc::clone(&reviews),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
@@ -2082,6 +2100,7 @@ impl Bardo {
                     research: research_handler,
                     themes: theme_handler,
                     scripts: script_handler,
+                    reviews: review_handler,
                     localizations: localization_handler,
                     narrations: narration_handler,
                     imports: import_handler,
@@ -2212,6 +2231,7 @@ impl Bardo {
             word_lists,
             channel_marks,
             dossiers,
+            reviews,
             provider_files,
             help: Arc::clone(&help),
             products,
@@ -2836,6 +2856,11 @@ pub(crate) mod testing {
         pub(crate) dossier_checks: Mutex<Vec<String>>,
         /// What a dossier check fails with, when set.
         pub(crate) dossier_check_failure: Mutex<Option<ProviderFailure>>,
+        /// What each AI review is answered with, in order (#790); one with
+        /// nothing to point out once the queue is empty.
+        pub(crate) reviews: Mutex<Vec<String>>,
+        /// What an AI review fails with, when set.
+        pub(crate) review_failure: Mutex<Option<ProviderFailure>>,
         /// What each writing of a learned style is answered with, in
         /// order (#385); one that writes a calm explainer once the queue
         /// is empty. Apart from `answers`, so a test that learns a style
@@ -2950,6 +2975,18 @@ pub(crate) mod testing {
                 .into_iter()
                 .filter(Self::is_dossier_check)
                 .collect()
+        }
+
+        /// The requests that were AI reviews.
+        pub(crate) fn review_requests(&self) -> Vec<TextRequest> {
+            self.requests()
+                .into_iter()
+                .filter(Self::is_review)
+                .collect()
+        }
+
+        fn is_review(request: &TextRequest) -> bool {
+            crate::content_review::is_review(request)
         }
 
         fn is_dossier_check(request: &TextRequest) -> bool {
@@ -3083,6 +3120,10 @@ pub(crate) mod testing {
             {
                 return Err(failure);
             }
+            let review = Self::is_review(request);
+            if review && let Some(failure) = self.review_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
             let writing =
                 request.instructions == crate::style_learning::writing::WRITING_INSTRUCTIONS;
             let mut answers = self.answers.lock().unwrap();
@@ -3092,6 +3133,13 @@ pub(crate) mod testing {
                     Self::usual_writing().to_string()
                 } else {
                     writings.remove(0)
+                }
+            } else if review {
+                let mut reviews = self.reviews.lock().unwrap();
+                if reviews.is_empty() {
+                    r#"{"findings":[]}"#.to_owned()
+                } else {
+                    reviews.remove(0)
                 }
             } else if dossier_check {
                 let mut checks = self.dossier_checks.lock().unwrap();
@@ -5667,6 +5715,7 @@ mod tests {
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
+            reviews: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),

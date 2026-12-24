@@ -1,7 +1,8 @@
 //! Takes the videos that run ahead (#506) on while Bardo is open: when it
 //! opens, whenever a job starts or ends, and every couple of seconds while
 //! one goes, since the user may change the video or bring its folder back.
-//! What comes next is decided in `bardo_app`.
+//! With them go the AI reviews that follow work that ended (#789). What
+//! comes next is decided in `bardo_app`.
 
 use std::time::Duration;
 
@@ -12,7 +13,8 @@ use gpui_kit::{Entity, EventEmitter, Task};
 /// How often the runs ahead that go are looked at.
 const EVERY: Duration = Duration::from_secs(2);
 
-/// A run ahead started, took a step or ended: what the screens show of its
+/// A run ahead started, took a step or ended, or a review that follows a
+/// video's work started or was held: what the screens show of its
 /// video changed.
 pub struct RunsMoved;
 
@@ -40,6 +42,8 @@ impl RunsAhead {
                 cx.background_executor().timer(EVERY).await;
             }
         });
+        // What ended as Bardo closed is followed now.
+        bardo.read(cx).start_due_reviews();
         Self {
             seen: bardo.read(cx).jobs_revision(),
             bardo,
@@ -53,6 +57,9 @@ impl RunsAhead {
         let now = self.bardo.read(cx).jobs_revision();
         if now != self.seen {
             self.seen = now;
+            if self.bardo.read(cx).start_due_reviews() {
+                cx.emit(RunsMoved);
+            }
             self.go_on(cx);
         }
     }

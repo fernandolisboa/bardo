@@ -453,6 +453,45 @@ fn a_run_ahead_writes_the_script_and_leaves_it_unseen() {
 }
 
 #[test]
+fn a_review_that_follows_the_script_neither_holds_nor_halts_the_run_and_its_notes_are_listed() {
+    use bardo_domain::ReviewKind;
+
+    let (h, app, video) = ready();
+    app.set_video_review(video.id, ReviewKind::Script, Some(true))
+        .unwrap();
+    let estimate = |app: &Bardo| {
+        app.run_ahead_estimate(video.id, &RunAheadChoices::default(), "")
+            .unwrap()
+            .estimate
+    };
+    let with = estimate(&app);
+    app.set_video_review(video.id, ReviewKind::Script, None)
+        .unwrap();
+    assert!(with.providers[0].amount > estimate(&app).providers[0].amount);
+    app.set_video_review(video.id, ReviewKind::Script, Some(true))
+        .unwrap();
+
+    h.answer(SCRIPT.into());
+    h.text.reviews.lock().unwrap().push(
+        serde_json::json!({"findings": [{
+            "sentence": 3, "kind": "ending", "weight": "minor",
+            "what": "It stops short.", "why": "", "mend": "",
+        }]})
+        .to_string(),
+    );
+    app.start_run_ahead(video.id, &script_only()).unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(app.unseen_list(video.id).unwrap().findings, 0);
+    assert!(app.start_due_reviews());
+    let review = app.jobs().pop().unwrap();
+    assert_eq!(review.kind(), JobKind::ContentReview);
+    done(&app, review.id());
+    assert_eq!(state(&app, video.id), RunState::Reached);
+    let unseen = app.unseen_list(video.id).unwrap();
+    assert_eq!((unseen.items.len(), unseen.findings), (1, 1));
+}
+
+#[test]
 fn research_and_the_story_bible_come_first_and_what_they_wrote_is_confirmed_unseen() {
     let (h, app, video) = ready();
     research_answers(&h, &["The crew was small.", "It launched in 1977."]);
@@ -935,6 +974,14 @@ fn a_job_queued_as_bardo_closed_is_taken_for_the_step_it_is() {
     // As if it had closed after queueing the job and before noting it.
     let run = app.runs_ahead.latest_run(video.id).unwrap().unwrap();
     h.db.execute_for_tests("DELETE FROM run_ahead_step")
+        .unwrap();
+    // A job that ends at once lets the start itself see the end.
+    app.runs_ahead
+        .save_run(&RunAhead {
+            state: RunState::Going,
+            ended_at: None,
+            ..run.clone()
+        })
         .unwrap();
     drop(app);
     let app = h.start();

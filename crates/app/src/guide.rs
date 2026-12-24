@@ -148,6 +148,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("dossier"),
     page!("brief"),
     page!("script"),
+    page!("ai-reviews"),
     page!("narration"),
     page!("capture"),
     page!("scenes"),

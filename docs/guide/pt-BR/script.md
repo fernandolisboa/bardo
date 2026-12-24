@@ -79,6 +79,11 @@ Um roteiro novo esperando revisão mostra a própria checagem dentro do cartão 
 
 A checagem não é um modelo: as instruções dela são fixas, então nenhuma edição a faz olhar para o outro lado. Entradas que aguardam ou foram rejeitadas, e as páginas de onde as entradas vieram, nunca são enviadas.
 
+<a id="script-check"></a>
+## A revisão do roteiro
+
+O cartão **Revisão do roteiro** faz o modelo da sua revisão por IA ler como o roteiro se sustenta e soa, frase por frase, e deixar notas que você pode dispensar ou mandar de volta a quem escreve. Ela não julga fatos. Está em todo vídeo, roda quando você pede, e sozinha onde você ligou: veja [Revisões por IA do seu trabalho](ai-reviews.md).
+
 <a id="details"></a>
 ## De onde ele veio
 

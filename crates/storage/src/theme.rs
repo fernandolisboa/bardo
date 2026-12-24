@@ -1,6 +1,6 @@
 use bardo_domain::{
     CaptionHighlight, CaptionStyle, GuideRendererId, MotionDefault, MotionPattern, OwnCut,
-    Transition, TransitionKind, VideoModels,
+    OwnReviewSwitches, Transition, TransitionKind, VideoModels,
 };
 use bardo_domain::{
     ChannelId, Confidence, EvidenceScope, JobId, Money, Niche, PerformanceEvidence,
@@ -813,6 +813,35 @@ impl ThemeRepository for Database {
         Ok(())
     }
 
+    fn own_reviews(&self, id: VideoProjectId) -> Result<OwnReviewSwitches, RepositoryError> {
+        let codes: Option<String> = self
+            .conn()
+            .query_row(
+                "SELECT own_reviews FROM video_project WHERE id = ?1",
+                [id.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(boxed)?;
+        Ok(codes
+            .map(|codes| OwnReviewSwitches::from_codes(&codes))
+            .unwrap_or_default())
+    }
+
+    fn set_own_reviews(
+        &self,
+        id: VideoProjectId,
+        own: OwnReviewSwitches,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET own_reviews = ?2 WHERE id = ?1",
+                params![id.to_string(), own.codes()],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
     fn project_opened(
         &self,
         id: VideoProjectId,
@@ -1353,6 +1382,18 @@ mod tests {
         assert_eq!(db.own_models(project.id).unwrap(), own);
         assert!(db.own_models(other.id).unwrap().is_empty());
         // One follows again, the others stay.
+        assert_eq!(
+            db.own_reviews(project.id).unwrap(),
+            OwnReviewSwitches::default()
+        );
+        let reviews =
+            OwnReviewSwitches::default().with(bardo_domain::ReviewKind::Script, Some(false));
+        db.set_own_reviews(project.id, reviews).unwrap();
+        assert_eq!(db.own_reviews(project.id).unwrap(), reviews);
+        assert_eq!(
+            db.own_reviews(other.id).unwrap(),
+            OwnReviewSwitches::default()
+        );
         let without_text = VideoModels { text: None, ..own };
         db.set_own_models(project.id, &without_text).unwrap();
         assert_eq!(db.own_models(project.id).unwrap(), without_text);
