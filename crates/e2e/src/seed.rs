@@ -653,6 +653,58 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
+    // How the script reads (#790): one serious note, one minor and one
+    // put aside, for the card under it.
+    if let Some(script) = db.script(project.id)? {
+        let note = |place, kind, weight, what: &str, why: &str, mend: &str| Finding {
+            place,
+            kind: Some(kind),
+            weight,
+            what: what.into(),
+            why: why.into(),
+            mend: mend.into(),
+            dismissed: false,
+        };
+        ContentReviewRepository::save_review(
+            db,
+            &ContentReview {
+                thing: ReviewedThing::script(project.id, CheckedScript::Current),
+                subject: script.text().as_str().to_owned(),
+                findings: vec![
+                    note(
+                        Some(0),
+                        FindingKind::Opening,
+                        FindingWeight::Serious,
+                        "It opens on the date and says what the probe did, not what was lost.",
+                        "A viewer decides to stay in the first seconds, and nothing here asks a question.",
+                        "Open on the silence: the night the antennas heard nothing.",
+                    ),
+                    Finding {
+                        dismissed: true,
+                        ..note(
+                            Some(2),
+                            FindingKind::Drags,
+                            FindingWeight::Minor,
+                            "The signal fades in a sentence with no picture.",
+                            "It is the turn of the story, and it goes by unnoticed.",
+                            "Say what the engineers saw on their screens.",
+                        )
+                    },
+                    note(
+                        None,
+                        FindingKind::BrokenPromise,
+                        FindingWeight::Minor,
+                        "The title says the probe never came back, and the ending hears it again.",
+                        "Whoever came for a loss feels misled.",
+                        "Say in the last sentence what did not come back.",
+                    ),
+                ],
+                reviewed_at: at,
+                model: "claude-fixture".into(),
+                job: None,
+            },
+        )?;
+    }
     // The script checked against the confirmed entries (#438): two
     // statements no entry backs and one a fact backs, so the Script stage
     // shows the dossier check with its flags.

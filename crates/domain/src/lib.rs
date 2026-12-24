@@ -64,6 +64,7 @@ mod clip;
 mod clip_reference;
 mod composition;
 mod connection;
+mod content_review;
 mod control_video;
 mod cost;
 mod cut_retention;
@@ -319,6 +320,11 @@ pub use connection::{
     ConsentRequest, DiscoveredAccount, NetworkConnection, NetworkConnectionRepository,
     NetworkSignIn, PastedTokenError, PastedTokenSignIn, SecretText, SignInFailure,
     SignInFailureKind, SignInMethod, TokenGrant, TokenSet, TokenSetTooLarge, parse_pasted_token,
+};
+pub use content_review::{
+    ContentReview, ContentReviewRepository, DueReview, Finding, FindingKind, FindingWeight,
+    OwnReviewSwitches, ReviewAnswerError, ReviewHeld, ReviewKind, ReviewSwitches, ReviewedThing,
+    findings_schema, review_findings,
 };
 pub use control_video::{
     ApprovalBlock, CONTROL_AUDIO_BITRATE, CONTROL_BUDGET_BYTES, CONTROL_KEYFRAME_EVERY,

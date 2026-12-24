@@ -91,6 +91,8 @@ Uma mudança vale para o que o vídeo fizer dali em diante. O que já está feit
 
 Para fazer todo vídeo com os modelos do canal, deixe **Modelos de IA de cada vídeo** em **Sempre os do canal** em [Configurações › Chaves de API](ai-providers.md#per-video). Os [cortes](highlights.md) que viram vídeo seguem o canal deles.
 
+Abaixo dos modelos, **Revisões que começam sozinhas** diz quais [revisões por IA do seu trabalho](ai-reviews.md#by-itself) vêm depois do que é feito para este vídeo: cada uma segue o canal, ou fica ligada ou desligada só para este vídeo.
+
 <a id="learned-style"></a>
 ## Estilo deste vídeo
 

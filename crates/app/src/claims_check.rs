@@ -1362,7 +1362,7 @@ mod tests {
         let (_, _, project) = ad_project(&h, &app);
         app.confirm_brief(project.id).unwrap();
         let template = app.current_template(TemplateKind::AdScript).unwrap();
-        let (rendered, _) = app.render_script(&project, &template).unwrap();
+        let (rendered, _) = app.render_script(&project, &template, None).unwrap();
         let script_alone = app
             .estimate(&[
                 crate::costs::PlannedCall::new(Provider::Claude, CostPurpose::Script, 1)

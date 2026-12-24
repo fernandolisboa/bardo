@@ -91,6 +91,8 @@ A change applies to what the video makes from then on. What is already made stay
 
 To make every video with its channel's models, set **AI models of each video** to **Always the channel's** in [Settings › API keys](ai-providers.md#per-video). [Highlights](highlights.md) made into videos follow their channel.
 
+Under the models, **Checks that run by themselves** says which [AI checks of your work](ai-reviews.md#by-itself) follow what is made for this video: each follows the channel, or is on or off for this video alone.
+
 <a id="learned-style"></a>
 ## Style for this video
 

@@ -284,6 +284,11 @@ pub enum JobKind {
     /// follows a script written with a dossier runs in the script job. A
     /// check saved by the job is not paid for again.
     DossierCheck,
+    /// Has the model that does the AI checks review one thing made for a
+    /// video (#789): its script (#790). It changes nothing, and is a job of
+    /// its own so that its failure is never that of the work it read. A
+    /// review saved by the job is not paid for again.
+    ContentReview,
     /// Runs a video's media terms on the media banks switched on (#440):
     /// free. Each term and bank it searched is kept in the checkpoint, and
     /// what it found is in the pool already, so a resumed search asks no
@@ -312,7 +317,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 65] = [
+    pub const ALL: [JobKind; 66] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -367,6 +372,7 @@ impl JobKind {
         JobKind::HelpQuestion,
         JobKind::DossierResearch,
         JobKind::DossierCheck,
+        JobKind::ContentReview,
         JobKind::MediaSearch,
         JobKind::MediaDownload,
         JobKind::MediaReview,
@@ -443,6 +449,7 @@ impl JobKind {
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
             JobKind::DossierCheck => "dossier_check",
+            JobKind::ContentReview => "content_review",
             JobKind::MediaSearch => "media_search",
             JobKind::MediaDownload => "media_download",
             JobKind::MediaReview => "media_review",

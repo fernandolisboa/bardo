@@ -57,6 +57,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) research: NicheResearchHandler,
     pub(crate) themes: ThemeHandler,
     pub(crate) scripts: ScriptHandler,
+    pub(crate) reviews: crate::content_review::ReviewHandler,
     pub(crate) localizations: LocalizationHandler,
     pub(crate) narrations: NarrationHandler,
     pub(crate) imports: NarrationImportHandler,
@@ -120,6 +121,7 @@ pub(crate) fn built_in_handlers(
         research,
         themes,
         scripts,
+        reviews,
         localizations,
         narrations,
         imports,
@@ -184,6 +186,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ScriptGeneration, Arc::clone(&scripts) as _);
     handlers.insert(JobKind::ClaimsCheck, Arc::clone(&scripts) as _);
     handlers.insert(JobKind::DossierCheck, scripts);
+    handlers.insert(JobKind::ContentReview, Arc::new(reviews));
     handlers.insert(JobKind::Localization, Arc::new(localizations));
     handlers.insert(JobKind::Narration, Arc::new(narrations));
     handlers.insert(JobKind::NarrationImport, Arc::new(imports));
@@ -839,6 +842,7 @@ impl Bardo {
             .or_else(|| self.part_calls_left(job))
             .or_else(|| self.backdrop_left(job))
             .or_else(|| self.script_calls_left(job))
+            .or_else(|| self.review_call_left(job))
             .or_else(|| self.dossier_calls_left(job))
             .or_else(|| self.media_review_calls_left(job))
             .or_else(|| self.guide_calls_left(job))?;
@@ -3364,6 +3368,7 @@ mod tests {
             narrated_parts: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
+            reviews: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,
             help: Arc::clone(db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(db))),

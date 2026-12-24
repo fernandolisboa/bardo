@@ -415,7 +415,7 @@ impl DossierRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{
@@ -430,7 +430,7 @@ mod tests {
         SystemTime::UNIX_EPOCH + Duration::from_millis(secs * 1000 + 250)
     }
 
-    fn setup() -> (Database, VideoProject) {
+    pub(crate) fn setup() -> (Database, VideoProject) {
         let db = Database::open_in_memory().unwrap();
         let profile = UserProfile::new(UiLanguage::EnUs);
         ProfileRepository::save(&db, &profile).unwrap();

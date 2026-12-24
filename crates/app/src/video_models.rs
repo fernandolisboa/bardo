@@ -270,6 +270,23 @@ impl Bardo {
         ))
     }
 
+    /// Who will do the AI checks of a video started with `details`, by
+    /// name: its channel's checker, or the model that will write it.
+    pub(crate) fn checker_of_new_video(&self, details: &bardo_domain::ChannelDetails) -> Checker {
+        let checker = details
+            .checker()
+            .cloned()
+            .unwrap_or_else(|| self.profile.checker.clone());
+        match checker {
+            Checker::SameAsWriter => {
+                Checker::Model(details.text_model().cloned().unwrap_or_else(|| {
+                    text_model(self.profile.text_provider, &self.profile.text_model)
+                }))
+            }
+            named => named,
+        }
+    }
+
     /// Whether a video may have models of its own.
     pub fn models_per_video(&self) -> bool {
         self.profile.models_per_video

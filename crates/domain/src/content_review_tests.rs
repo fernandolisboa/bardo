@@ -1,0 +1,198 @@
+use std::time::Duration;
+
+use super::*;
+
+fn review(subject: &str, findings: Vec<Finding>) -> ContentReview {
+    ContentReview {
+        thing: ReviewedThing::script(VideoProjectId::new(), CheckedScript::Current),
+        subject: subject.to_owned(),
+        findings,
+        reviewed_at: SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000),
+        model: "gpt-6.3-astra".to_owned(),
+        job: None,
+    }
+}
+
+fn answer(items: serde_json::Value) -> String {
+    serde_json::json!({ "findings": items }).to_string()
+}
+
+fn item(sentence: i64, kind: &str, weight: &str, what: &str) -> serde_json::Value {
+    serde_json::json!({
+        "sentence": sentence, "kind": kind, "weight": weight,
+        "what": what, "why": "Viewers leave.", "mend": "Cut it.",
+    })
+}
+
+#[test]
+fn every_switch_is_off_until_turned_on_and_reads_back_as_saved() {
+    let off = ReviewSwitches::default();
+    assert!(ReviewKind::ALL.into_iter().all(|kind| !off.is_on(kind)));
+    assert_eq!(off.codes(), "");
+    let some = off
+        .with(ReviewKind::PostTexts, true)
+        .with(ReviewKind::Script, true);
+    assert_eq!(some.codes(), "script,post_texts");
+    assert_eq!(ReviewSwitches::from_codes(&some.codes()), some);
+    assert_eq!(
+        ReviewSwitches::from_codes("hologram,script").codes(),
+        "script"
+    );
+}
+
+#[test]
+fn a_video_follows_its_channel_in_what_it_did_not_choose() {
+    let channel = ReviewSwitches::default()
+        .with(ReviewKind::Script, true)
+        .with(ReviewKind::Clips, true);
+    assert_eq!(OwnReviewSwitches::default().over(channel), channel);
+    let own = OwnReviewSwitches::default()
+        .with(ReviewKind::Script, Some(false))
+        .with(ReviewKind::Dossier, Some(true));
+    assert_eq!(own.codes(), "script=off,dossier=on");
+    assert_eq!(OwnReviewSwitches::from_codes(&own.codes()), own);
+    assert_eq!(own.over(channel).codes(), "clips,dossier");
+    assert_eq!(
+        OwnReviewSwitches::from_codes("script=maybe,,hologram=on"),
+        OwnReviewSwitches::default()
+    );
+}
+
+#[test]
+fn codes_name_one_thing_each() {
+    for kind in ReviewKind::ALL {
+        assert_eq!(ReviewKind::from_code(kind.code()), Some(kind));
+    }
+    for kind in FindingKind::VERSION {
+        assert_eq!(FindingKind::from_code(kind.code()), Some(kind));
+    }
+    for held in ReviewHeld::ALL {
+        assert_eq!(ReviewHeld::from_code(held.code()), Some(held));
+    }
+    for kind in FindingKind::SCRIPT {
+        assert!(FindingKind::VERSION.contains(&kind), "{kind:?}");
+    }
+}
+
+#[test]
+fn findings_come_in_the_order_of_the_script_with_the_whole_first() {
+    let findings = review_findings(
+        &answer(serde_json::json!([
+            item(
+                3,
+                "drags",
+                "minor",
+                "  Sentence  after\nsentence says little. "
+            ),
+            item(1, "opening", "serious", "It opens on a date."),
+            item(
+                0,
+                "broken_promise",
+                "serious",
+                "The title is never answered."
+            ),
+        ])),
+        3,
+    )
+    .unwrap();
+    let places: Vec<_> = findings.iter().map(|finding| finding.place).collect();
+    assert_eq!(places, [None, Some(0), Some(2)]);
+    assert_eq!(findings[0].kind, Some(FindingKind::BrokenPromise));
+    assert_eq!(findings[2].what, "Sentence after sentence says little.");
+    assert_eq!(findings[2].weight, FindingWeight::Minor);
+    assert!(!findings[2].dismissed);
+}
+
+#[test]
+fn a_finding_on_a_sentence_that_does_not_exist_keeps_its_words() {
+    for sentence in [4, -2, i64::MAX] {
+        let findings = review_findings(
+            &answer(serde_json::json!([item(
+                sentence, "order", "minor", "Lost."
+            )])),
+            3,
+        )
+        .unwrap();
+        assert_eq!(findings[0].place, None);
+        assert_eq!(findings[0].what, "Lost.");
+        assert_eq!(
+            review("One. Two. Three.", vec![]).sentence_of(&findings[0]),
+            None
+        );
+    }
+}
+
+#[test]
+fn a_slip_in_kind_or_weight_loses_no_finding_and_an_empty_one_is_left_out() {
+    let findings = review_findings(
+        &answer(serde_json::json!([
+            item(1, "vibes", "fatal", "It is odd."),
+            {"sentence": 2},
+        ])),
+        3,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].kind, None);
+    assert_eq!(findings[0].weight, FindingWeight::Minor);
+}
+
+#[test]
+fn a_flood_is_cut_and_the_serious_ones_stay() {
+    let mut items: Vec<_> = (0..60)
+        .map(|n| item(n % 5 + 1, "drags", "minor", &"x".repeat(2_000)))
+        .collect();
+    items.push(item(5, "ending", "serious", "It stops mid-thought."));
+    let findings = review_findings(&answer(items.into()), 5).unwrap();
+    assert_eq!(findings.len(), ContentReview::MAX_FINDINGS);
+    assert!(findings.iter().any(|f| f.weight == FindingWeight::Serious));
+    assert!(
+        findings
+            .iter()
+            .all(|f| f.what.chars().count() <= Finding::MAX_TEXT_CHARS)
+    );
+}
+
+#[test]
+fn an_answer_in_another_shape_is_an_error_and_an_empty_list_is_not() {
+    assert_eq!(
+        review_findings(&answer(serde_json::json!([])), 3),
+        Ok(vec![])
+    );
+    for bad in ["Looks good!", "{}", r#"{"findings": ["fine"]}"#] {
+        assert!(review_findings(bad, 3).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn the_schema_asks_for_every_field_and_only_the_kinds_of_its_review() {
+    let schema: serde_json::Value =
+        serde_json::from_str(&findings_schema(&FindingKind::SCRIPT)).unwrap();
+    let item = &schema["properties"]["findings"]["items"];
+    assert_eq!(
+        item["required"].as_array().unwrap().len(),
+        item["properties"].as_object().unwrap().len()
+    );
+    let kinds = item["properties"]["kind"]["enum"].as_array().unwrap();
+    assert_eq!(kinds.len(), FindingKind::SCRIPT.len());
+    assert!(!kinds.contains(&"idiom".into()));
+}
+
+#[test]
+fn a_review_is_of_what_it_read_and_counts_what_is_open() {
+    let mut findings = review_findings(
+        &answer(serde_json::json!([
+            item(1, "opening", "minor", "Slow."),
+            item(2, "drags", "minor", "Long."),
+        ])),
+        2,
+    )
+    .unwrap();
+    findings[0].dismissed = true;
+    let review = review("One. Two.", findings);
+    assert!(review.reads("One. Two."));
+    assert!(!review.reads("One. Two!"));
+    let open: Vec<_> = review.open().map(|(index, _)| index).collect();
+    assert_eq!(open, [1]);
+    assert_eq!(review.sentence_of(&review.findings[1]), Some("Two."));
+}

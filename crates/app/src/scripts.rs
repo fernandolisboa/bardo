@@ -28,6 +28,7 @@ use crate::ads::{as_data, with_ad_rules, with_concept_rules};
 use crate::claims_check::{
     CheckBrief, ScriptClaims, check_call_ahead, from_millis, millis, settle_checks,
 };
+use crate::content_review::{ScriptNotes, settle_script_reviews};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::dossier_check::{DossierCheckBrief, settle_dossier_checks};
 use crate::jobs::{JobContext, JobHandler, Work};
@@ -84,6 +85,10 @@ pub enum ScriptError {
     /// Only an ad project's script is checked against claims.
     #[error("the project is not an ad")]
     NotAnAd,
+    /// No review of the script has a finding left open, or the script
+    /// changed since it was reviewed (#790).
+    #[error("no open finding on the script as it reads now")]
+    NoOpenNotes,
     /// A script is checked against its video's dossier once the dossier
     /// has a confirmed entry (#438).
     #[error("the dossier has no confirmed entry")]
@@ -122,6 +127,7 @@ impl ScriptError {
             ScriptError::BriefNotReady => Text::ScriptBriefNotReady,
             ScriptError::NotAnAd => Text::BriefNotAnAd,
             ScriptError::NoConfirmedEntries => Text::ScriptDossierNoEntries,
+            ScriptError::NoOpenNotes => Text::ScriptReviewNoNotes,
             ScriptError::Template(error) => error.message(),
             ScriptError::Repository(_) => Text::ScriptNotSaved,
         }
@@ -161,6 +167,9 @@ pub struct ScriptView {
     /// The dossier checks of the video's scripts (#438); `None` for an
     /// ad, a video with no dossier, and before a script is written.
     pub dossier_check: Option<crate::ScriptDossierCheck>,
+    /// The AI reviews of the video's scripts (#790); `None` before one is
+    /// written.
+    pub reviews: Option<crate::ScriptReviews>,
 }
 
 /// The script job's payload: the rendered prompt and where it came from.
@@ -226,6 +235,8 @@ pub(crate) struct ScriptHandler {
     /// Where a video's dossier and the dossier checks of its scripts are
     /// kept (#438).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
+    /// The AI reviews of a video's scripts (#790), which follow them.
+    pub(crate) reviews: Arc<dyn bardo_domain::ContentReviewRepository>,
     /// The post texts a check of an ad's posts reads (#282).
     pub(crate) exports: Arc<dyn bardo_domain::ExportRepository>,
     pub(crate) text: Arc<dyn TextGenerator>,
@@ -443,6 +454,7 @@ impl ScriptHandler {
         // The check of a new script this one replaced is no script's now.
         settle_checks(&*self.ads, project, &script).map_err(unexpected)?;
         settle_dossier_checks(&*self.dossiers, project, &script).map_err(unexpected)?;
+        settle_script_reviews(&*self.reviews, project, &script).map_err(unexpected)?;
         Ok(text)
     }
 }
@@ -463,7 +475,7 @@ pub(crate) fn or_not_set(value: &str) -> String {
 }
 
 impl Bardo {
-    fn own_project(&self, id: VideoProjectId) -> Result<VideoProject, ScriptError> {
+    pub(crate) fn own_project(&self, id: VideoProjectId) -> Result<VideoProject, ScriptError> {
         self.themes
             .project(id)?
             .filter(|project| project.owner == self.profile.id)
@@ -502,7 +514,7 @@ impl Bardo {
         }
         let payload = ScriptPayload::parse(job.payload()).ok()?;
         let project = payload.project().ok()?;
-        let calls = match written_by(&*self.scripts, project, job.id()).ok()? {
+        let mut calls = match written_by(&*self.scripts, project, job.id()).ok()? {
             Some(text) => {
                 let mut calls = Vec::new();
                 if let Some(check) = payload.check.as_ref()
@@ -536,6 +548,10 @@ impl Bardo {
                 calls
             }
         };
+        // The review that follows it by itself (#790).
+        if self.review_due_after(job.id(), bardo_domain::ReviewKind::Script) {
+            calls.push(crate::content_review::call_ahead(None));
+        }
         Some((project, calls))
     }
 
@@ -682,7 +698,7 @@ impl Bardo {
                 (template, estimate, None)
             }
             None => {
-                let (template, calls, brief) = self.first_script_calls(&project)?;
+                let (template, calls, brief) = self.first_script_calls(&project, None)?;
                 (template, self.estimate(&calls)?, brief)
             }
         };
@@ -692,6 +708,7 @@ impl Bardo {
             dossier_check: self.script_dossier_check(&project, script.as_ref())?,
             brief: self.brief_standing(&project, script.as_ref())?,
             dossier: self.dossier_standing(&project)?,
+            reviews: self.script_reviews(&project, script.as_ref())?,
             script,
             job: self.latest_script_job(project.id),
             estimate,
@@ -706,9 +723,10 @@ impl Bardo {
     fn first_script_calls(
         &self,
         project: &VideoProject,
+        notes: Option<&ScriptNotes>,
     ) -> Result<(TemplateVersion, Vec<PlannedCall>, Option<ScriptBrief>), ScriptError> {
         let template = self.script_template(project)?;
-        let (rendered, brief) = self.render_script(project, &template)?;
+        let (rendered, brief) = self.render_script(project, &template, notes)?;
         // An ad's script is checked by the job that writes it, and so is a
         // script whose dossier has a confirmed entry.
         let mut calls = vec![script_call(&rendered)];
@@ -718,6 +736,7 @@ impl Bardo {
         if let Some(dossier) = self.dossier_check_brief(project)? {
             calls.push(dossier.call_ahead());
         }
+        calls.extend(self.script_review_ahead(project, None)?);
         Ok((template, calls, brief))
     }
 
@@ -727,9 +746,18 @@ impl Bardo {
         &self,
         project: &VideoProject,
     ) -> Result<Vec<PlannedCall>, ScriptError> {
+        self.script_calls_with(project, None)
+    }
+
+    /// `script_calls_ahead`, with the notes a writing starts from (#790).
+    pub(crate) fn script_calls_with(
+        &self,
+        project: &VideoProject,
+        notes: Option<&ScriptNotes>,
+    ) -> Result<Vec<PlannedCall>, ScriptError> {
         match self.localizations.localization(project.id)? {
-            Some(localization) => Ok(vec![self.adaptation_call_ahead(project, &localization)?]),
-            None => Ok(self.first_script_calls(project)?.1),
+            Some(localization) => self.adaptation_calls_ahead(project, &localization, notes),
+            None => Ok(self.first_script_calls(project, notes)?.1),
         }
     }
 
@@ -737,11 +765,13 @@ impl Bardo {
     /// facts. An ad's request carries the rules of every ad after the
     /// template's instructions, and those of a concept for a product that
     /// is one, whatever the template says; with it, what it read of the
-    /// ad's brief.
+    /// ad's brief. With `notes`, the script is written again from them
+    /// (#790): they come last, under the same rules.
     pub(crate) fn render_script(
         &self,
         project: &VideoProject,
         template: &TemplateVersion,
+        notes: Option<&ScriptNotes>,
     ) -> Result<(bardo_domain::RenderedPrompt, Option<ScriptBrief>), ScriptError> {
         let brief = self.script_brief(project)?;
         let values = if project.is_ad() {
@@ -781,6 +811,9 @@ impl Bardo {
             &template.body,
             self.dossier_text(project, DossierUse::Script)?.as_deref(),
         );
+        if let Some(notes) = notes {
+            rendered.prompt = format!("{}\n\n{}", rendered.prompt, notes.block(false));
+        }
         Ok((rendered, brief))
     }
 
@@ -806,6 +839,17 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ScriptError> {
+        self.write_script(project, None, consent)
+    }
+
+    /// [`Self::generate_script`], from the notes of a review when there are
+    /// any (#790).
+    pub(crate) fn write_script(
+        &self,
+        project: VideoProjectId,
+        notes: Option<&ScriptNotes>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, ScriptError> {
         let _writing = self.writing_for(project);
         let project = self.own_project(project)?;
         if self.work_busy(&Work::Script(project.id.to_string())) {
@@ -817,7 +861,7 @@ impl Bardo {
             return Err(ScriptError::MissingKey(Provider::Claude));
         }
         if let Some(localization) = self.localizations.localization(project.id)? {
-            return self.adapt_version_again(&project, &localization, consent);
+            return self.adapt_version_again(&project, &localization, notes, consent);
         }
         if let Some(brief) = self.brief_standing(&project, None)? {
             if !brief.confirmed {
@@ -830,7 +874,7 @@ impl Bardo {
             }
         }
         let template = self.script_template(&project)?;
-        let (rendered, brief) = self.render_script(&project, &template)?;
+        let (rendered, brief) = self.render_script(&project, &template, notes)?;
         let mut calls = vec![script_call(&rendered)];
         if brief.is_some() {
             calls.push(check_call_ahead());
@@ -839,6 +883,7 @@ impl Bardo {
         if let Some(dossier) = &dossier {
             calls.push(dossier.call_ahead());
         }
+        calls.extend(self.script_review_ahead(&project, None)?);
         // Both keys are asked for before anything is sent (#787).
         self.checks_ready(self.payer_of(project.id)?, &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
@@ -859,6 +904,12 @@ impl Bardo {
             JobKind::ScriptGeneration,
             payload.to_json(),
         );
+        self.note_due_review(
+            &project,
+            bardo_domain::ReviewKind::Script,
+            job.id(),
+            consent,
+        )?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -892,6 +943,7 @@ impl Bardo {
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
         settle_dossier_checks(&*self.dossiers, project, &script)?;
+        settle_script_reviews(&*self.reviews, project, &script)?;
         // A new script accepted without a check of its own does not keep
         // the check of the script it replaced.
         if self
@@ -910,6 +962,14 @@ impl Bardo {
             self.dossiers
                 .drop_dossier_check(project, CheckedScript::Current)?;
         }
+        let reviewed = bardo_domain::ReviewedThing::script(project, CheckedScript::Current);
+        if self
+            .reviews
+            .review(&reviewed)?
+            .is_some_and(|review| !review.reads(script.text().as_str()))
+        {
+            self.reviews.drop_review(&reviewed)?;
+        }
         Ok(script)
     }
 
@@ -921,6 +981,7 @@ impl Bardo {
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
         settle_dossier_checks(&*self.dossiers, project, &script)?;
+        settle_script_reviews(&*self.reviews, project, &script)?;
         Ok(script)
     }
 }
@@ -1462,6 +1523,7 @@ mod tests {
             scripts: Arc::clone(&first.db) as _,
             ads: Arc::clone(&first.db) as _,
             dossiers: Arc::clone(&first.db) as _,
+            reviews: Arc::clone(&first.db) as _,
             exports: Arc::clone(&first.db) as _,
             text: Arc::clone(&first.text) as _,
             secrets: Arc::clone(&first.secrets) as _,

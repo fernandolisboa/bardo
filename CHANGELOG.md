@@ -177,7 +177,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a public YouTube video and the suggestions come before you have the
   file: Bardo downloads nothing, and making a video asks for the file and
   plays one moment in it, so that you can set how far its times are from
-  the link's. The privacy policy (version 33) says what is sent.
+  the link's. The privacy policy (version 34) says what is sent.
 
 ### Captions
 
@@ -412,6 +412,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - The privacy policy says what a second provider is sent, a motion guide
   included, so Bardo asks you to accept it again before using YouTube
   (#787, #788).
+- **A script can be read for how it works, not only for its facts**
+  (#790): the **Script check** card has the model of your AI checks read
+  the script sentence by sentence and leave notes on the opening, the
+  order, repetition, what drags, what is hard to say, promises not kept,
+  the ending and wording that sounds machine-made. It does not judge
+  facts, and says when nothing else does. A version in another language is
+  read beside the script it came from. Nothing changes by itself.
+- **Write again with these notes** (#790) sends the notes you left open to
+  the model that writes, and the new script waits for you to accept it.
+  **Dismiss** puts a note aside.
+- **Checks that run by themselves** (#790), on a channel and on a video:
+  each new script is checked when its writing ends, with the price in the
+  same estimate. Off until you turn it on. One that no longer fits the cap
+  or the budget does not start, and says why.
+- The privacy policy says what the script check sends, so Bardo asks you
+  to accept it again before using YouTube (#790).
 
 ## 0.9.0
 

@@ -720,6 +720,16 @@ pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
         own: &crate::VideoModels,
     ) -> Result<(), RepositoryError>;
 
+    /// What the video says for itself of the AI reviews that run by
+    /// themselves (#789); nothing for one that follows its channel.
+    fn own_reviews(&self, id: VideoProjectId) -> Result<crate::OwnReviewSwitches, RepositoryError>;
+
+    fn set_own_reviews(
+        &self,
+        id: VideoProjectId,
+        own: crate::OwnReviewSwitches,
+    ) -> Result<(), RepositoryError>;
+
     /// Notes that the user opened the video at `at` (#397): the Overview
     /// features the video opened last.
     fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError>;
@@ -780,6 +790,18 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
         own: &crate::VideoModels,
     ) -> Result<(), RepositoryError> {
         (**self).set_own_models(id, own)
+    }
+
+    fn own_reviews(&self, id: VideoProjectId) -> Result<crate::OwnReviewSwitches, RepositoryError> {
+        (**self).own_reviews(id)
+    }
+
+    fn set_own_reviews(
+        &self,
+        id: VideoProjectId,
+        own: crate::OwnReviewSwitches,
+    ) -> Result<(), RepositoryError> {
+        (**self).set_own_reviews(id, own)
     }
 
     fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError> {

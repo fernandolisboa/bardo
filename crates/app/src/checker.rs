@@ -114,13 +114,16 @@ impl Bardo {
 
     /// [`Self::checker_ready`] for work that writes and then checks: said
     /// before any of it is sent, and nothing asked when `calls` check
-    /// nothing.
+    /// nothing. An AI review that follows by itself (#790) is not asked
+    /// about: what it lacks is said once the work ends, and stops nothing.
     pub(crate) fn checks_ready(
         &self,
         payer: Option<ProjectId>,
         calls: &[PlannedCall],
     ) -> Result<(), CheckHeld> {
-        if calls.iter().any(|call| call.role == Role::Checks) {
+        if calls.iter().any(|call| {
+            call.role == Role::Checks && !crate::content_review::pays_a_review(call.purpose)
+        }) {
             self.checker_ready(payer)
         } else {
             Ok(())

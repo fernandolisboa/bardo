@@ -6,8 +6,9 @@
 use bardo_app::bardo_domain::{
     CaptionHighlight, CaptionStyle, Channel, ChannelDraft, ChannelFieldError, ChannelId, ClipFit,
     ClipModelRef, ContentLanguage, Country, Finish, ModelName, MotionDefault, MotionPattern,
-    MotionStrength, PersonaId, ProductionMode, ResearchDepth, StretchLimit, StyleChoice, TakeModel,
-    ThumbnailLook, Transition, TransitionKind, VideoFormat, frame_time,
+    MotionStrength, PersonaId, ProductionMode, ResearchDepth, ReviewKind, ReviewSwitches,
+    StretchLimit, StyleChoice, TakeModel, ThumbnailLook, Transition, TransitionKind, VideoFormat,
+    frame_time,
 };
 use std::rc::Rc;
 
@@ -298,6 +299,8 @@ pub struct ChannelsScreen {
     text_model: Option<bardo_app::bardo_domain::TextModelRef>,
     /// Who does the channel's AI checks (#787); `None` follows Settings.
     checker: Option<bardo_app::bardo_domain::Checker>,
+    /// The AI reviews that run by themselves on its videos (#789).
+    reviews: ReviewSwitches,
     /// The depth its dossiers are researched at; `None` follows Settings
     /// (#436).
     research_depth: Option<ResearchDepth>,
@@ -514,6 +517,7 @@ impl ChannelsScreen {
             picture_model: None,
             text_model: None,
             checker: None,
+            reviews: ReviewSwitches::default(),
             research_depth: None,
             caption_style,
             caption_highlight,
@@ -1084,6 +1088,7 @@ impl ChannelsScreen {
             .as_ref()
             .map(|model| bardo.text_model_now(model))
             .filter(|model| bardo.offers_text_model(model));
+        self.reviews = draft.reviews;
         self.checker = draft
             .checker
             .as_ref()
@@ -1236,6 +1241,7 @@ impl ChannelsScreen {
             picture_model: self.picture_model.clone(),
             text_model: self.text_model.clone(),
             checker: self.checker.clone(),
+            reviews: self.reviews,
             caption_style: self
                 .caption_style
                 .read(cx)
@@ -1586,6 +1592,31 @@ impl ChannelsScreen {
         (picker, held)
     }
 
+    /// One tick for each AI review this Bardo does (#789): whether it runs
+    /// by itself on the channel's videos.
+    fn review_switches(&self, cx: &mut Context<Self>) -> AnyElement {
+        let ticks: Vec<AnyElement> = ReviewKind::BUILT
+            .into_iter()
+            .map(|kind| {
+                let turn = cx.listener(move |this, on: &bool, _, cx| {
+                    this.reviews = this.reviews.with(kind, *on);
+                    if matches!(this.notice, Some(Notice::Saved)) {
+                        this.notice = None;
+                    }
+                    cx.notify();
+                });
+                kit::checkbox(
+                    SharedString::from(format!("channel-review-{}", kind.code())),
+                    tr(self.bardo.read(cx), Text::ReviewSwitchName(kind)),
+                    self.reviews.is_on(kind),
+                )
+                .on_click(turn)
+                .into_any_element()
+            })
+            .collect();
+        v_flex().gap_1().children(ticks).into_any_element()
+    }
+
     /// Whether the form holds something the saved channel does not:
     /// *Save* leads while it does.
     fn changed(&self, cx: &App) -> bool {
@@ -1599,6 +1630,7 @@ impl ChannelsScreen {
         let picture_picker = self.picture_picker(cx);
         let text_picker = self.text_picker(cx);
         let (checker_picker, checker_held) = self.checker_picker(cx);
+        let review_switches = self.review_switches(cx);
         let project = self.render_project(cx);
         let graphics = self
             .graphics
@@ -1782,6 +1814,16 @@ impl ChannelsScreen {
                             ))
                             .failed(checker_held.map(|held| tr(bardo, held)))
                             .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
+                            .wide(),
+                    )
+                    .field(
+                        FormField::new(tr(bardo, Text::ReviewSwitchesLabel), review_switches)
+                            .info(info(
+                                "channel-reviews-info",
+                                Text::ScriptReviewInfo,
+                                guide::refs::AI_REVIEWS_BY_ITSELF,
+                            ))
+                            .hint(FieldHint::always(tr(bardo, Text::ReviewSwitchesHint)))
                             .wide(),
                     )
                     .field(
