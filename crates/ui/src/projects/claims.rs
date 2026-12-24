@@ -16,7 +16,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, check_note, check_refusal};
 
 /// Whether a check found no statement about the product at all.
 fn states_nothing(check: &ClaimsCheckView) -> bool {
@@ -134,7 +134,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
                         Text::ScriptClaimsCheckedAt,
                         &[("when", &bardo.time_ago(check.checked_at))],
                     ),
-                    check.model
+                    bardo_app::model_name(&check.model)
                 ))),
         )
 }
@@ -151,7 +151,8 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.error = match self.bardo.read(cx).check_script_claims(id, consent) {
+        self.error = None;
+        self.check_refused = match self.bardo.read(cx).check_script_claims(id, consent) {
             Ok(_) => None,
             Err(ScriptError::OverBudget(estimate)) => {
                 self.claims_ask = Some(estimate);
@@ -231,7 +232,7 @@ impl ProjectsScreen {
                         .into_any_element(),
                 )
             } else {
-                estimate_note(bardo, &claims.estimate, Text::EstimateCost, cx)
+                check_note(bardo, &claims.estimate, self.checker_name(), cx)
                     .map(IntoElement::into_any_element)
             };
             v_flex()
@@ -239,6 +240,7 @@ impl ProjectsScreen {
                 .child(h_flex().child(button))
                 .children(note)
         });
+        let refused = self.check_refused.map(|why| check_refusal(bardo, why, cx));
         let ask = self.claims_ask.as_ref().map(|estimate| {
             budget_question(
                 "claims-budget",
@@ -262,6 +264,7 @@ impl ProjectsScreen {
                 .child(findings)
                 .children(running)
                 .children(again)
+                .children(refused)
                 .children(ask)
                 .into_any_element(),
         )

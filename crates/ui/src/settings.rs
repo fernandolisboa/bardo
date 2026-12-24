@@ -236,6 +236,8 @@ pub struct SettingsScreen {
     /// Why who does the AI work was not changed (#570), until it is
     /// picked again.
     choice_said: Option<AiChoiceError>,
+    /// Why the last choice of who does the AI checks was refused.
+    checker_said: Option<AiChoiceError>,
     /// Why who researches was not changed (#570).
     research_said: Option<AiChoiceError>,
     /// Why who transcribes was not changed (#574).
@@ -483,6 +485,7 @@ impl SettingsScreen {
             google_said: None,
             route_said: None,
             choice_said: None,
+            checker_said: None,
             research_said: None,
             transcription_said: None,
             narration_said: None,
@@ -2645,6 +2648,48 @@ impl SettingsScreen {
         )
     }
 
+    /// Who does the AI checks (#787): whoever writes, or a model of its own.
+    fn checker_field(&self, cx: &mut Context<Self>) -> FormField {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.settings_checker();
+        let options = bardo.checker_options();
+        let held = bardo
+            .checker_held(&chosen, &options)
+            .map(|held| tr(bardo, held.message()));
+        let picker = crate::priced_picker::checker_picker(
+            bardo,
+            "checker",
+            options,
+            Some(chosen),
+            None,
+            &bardo.settings_text_model(),
+            Rc::new(move |checker, _, cx| {
+                let Some(checker) = checker else {
+                    return;
+                };
+                let _ = screen.update(cx, |this, cx| {
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let set = bardo.set_checker(checker);
+                        cx.notify();
+                        set
+                    });
+                    this.checker_said = set.err();
+                    cx.notify();
+                });
+            }),
+        );
+        FormField::new(tr(bardo, Text::CheckerLabel), picker)
+            .failed(Self::choice_message(self.checker_said, bardo).or(held))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::CheckerHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::AI_CHECKS,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::AiChecks))
+    }
+
     /// Who researches on the web (#570): its own setting, unchanged by
     /// the text provider's. Gemini is listed and cannot be picked.
     fn research_provider_field(&self, cx: &mut Context<Self>) -> FormField {
@@ -3252,6 +3297,7 @@ impl SettingsScreen {
         if let Some(model) = self.text_model_field(cx) {
             work = work.field(model);
         }
+        work = work.field(self.checker_field(cx));
         work = work.field(self.research_provider_field(cx));
         work = work.field(self.picture_model_field(cx));
         work = work.field(self.models_per_video_field(cx));

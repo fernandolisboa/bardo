@@ -16,10 +16,10 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, CheckedScript, CheckedStatement, ClaimId, ClaimsCheck, CostPurpose, ExportRepository,
-    Job, JobFailure, JobFailureKind, JobId, JobKind, Network, Provider, Script, ScriptText, Stop,
-    TextEffort, TextFormat, TextGenerator, TextRequest, VideoMetadata, VideoProject,
-    VideoProjectId, checked_statements, claims_check_schema, posts_text,
+    CheckedScript, CheckedStatement, ClaimId, ClaimsCheck, CostPurpose, ExportRepository, Job,
+    JobFailure, JobFailureKind, JobId, JobKind, Network, ProfileId, Provider, Script, ScriptText,
+    SecretStore, Stop, TextEffort, TextFormat, TextGenerator, TextRequest, VideoMetadata,
+    VideoProject, VideoProjectId, checked_statements, claims_check_schema, posts_text,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,7 +28,7 @@ use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::Work;
 use crate::scripts::{ScriptHandler, or_not_set};
-use crate::{Bardo, KeyState, ScriptError};
+use crate::{Bardo, ScriptError};
 use bardo_domain::{AdRepository, AdTexts, RepositoryError};
 
 /// What the checker is told, whatever the script says.
@@ -295,9 +295,10 @@ pub(crate) fn settle_checks(
 
 /// What a paid check runs with.
 pub(crate) struct CheckRun<'a> {
+    pub(crate) owner: ProfileId,
     pub(crate) text: &'a dyn TextGenerator,
     pub(crate) costs: &'a CostBook,
-    pub(crate) key: &'a ApiKey,
+    pub(crate) secrets: &'a dyn SecretStore,
 }
 
 impl CheckRun<'_> {
@@ -314,12 +315,14 @@ impl CheckRun<'_> {
         stop: &Stop,
     ) -> Result<(Vec<CheckedStatement>, String), JobFailure> {
         let claims = check.claim_ids()?;
+        let (_checking, key) =
+            crate::checker::start_checking(&self.costs.route.choice, self.secrets, self.owner)?;
         let request = check.request(text, of);
         let call = PlannedCall::text(CostPurpose::ClaimsCheck, &request);
         let paying = self.costs.paying_for_project(job, &call, project)?;
         let generated = self
             .text
-            .generate_until(self.key, &request, stop)
+            .generate_until(&key, &request, stop)
             .map_err(|failure| {
                 // An answer that was lost or cut may still have been billed.
                 self.costs
@@ -344,7 +347,13 @@ impl CheckRun<'_> {
         );
         let statements = checked_statements(&generated.text, text.sentences().len(), &claims)
             .map_err(|error| {
-                JobFailure::new(JobFailureKind::UnexpectedAnswer, format!("Claude: {error}"))
+                JobFailure::new(
+                    JobFailureKind::UnexpectedAnswer,
+                    format!(
+                        "{}: {error}",
+                        crate::text_choice::provider_name(generated.provider)
+                    ),
+                )
             })?;
         Ok((statements, generated.model))
     }
@@ -432,6 +441,15 @@ pub(crate) fn check_posts(
 }
 
 impl ScriptHandler {
+    fn check_run(&self) -> CheckRun<'_> {
+        CheckRun {
+            owner: self.owner,
+            text: &*self.text,
+            costs: &self.costs,
+            secrets: &*self.secrets,
+        }
+    }
+
     /// Checks `text`, one of the project's scripts, against `check`, and
     /// saves the result in place of that script's earlier check. A text
     /// that is no longer one of the project's scripts (put aside, or
@@ -456,12 +474,7 @@ impl ScriptHandler {
         {
             return Ok(());
         }
-        let key = self.key()?;
-        let run = CheckRun {
-            text: &*self.text,
-            costs: &self.costs,
-            key: &key,
-        };
+        let run = self.check_run();
         let (statements, model) = run.run(project, text, of, check, job, stop)?;
         // Where the text is now: a new script may have been accepted, put
         // aside or replaced, or the script edited, while Claude read it.
@@ -500,12 +513,7 @@ impl ScriptHandler {
         if payload.posts {
             // The post texts as they read now: an edit since the job was
             // asked for is what the user would post.
-            let key = self.key()?;
-            let run = CheckRun {
-                text: &*self.text,
-                costs: &self.costs,
-                key: &key,
-            };
+            let run = self.check_run();
             return check_posts(
                 &*self.ads,
                 &*self.exports,
@@ -753,9 +761,7 @@ impl Bardo {
         if self.work_busy(&Work::Script(project.id.to_string())) {
             return Err(ScriptError::Busy);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
-            return Err(ScriptError::MissingKey(Provider::Claude));
-        }
+        self.checker_ready(self.open_project_id().ok().flatten())?;
         let check = CheckBrief::of(&brief);
         if let Err(estimate) = self.check_video_budget(
             project.id,

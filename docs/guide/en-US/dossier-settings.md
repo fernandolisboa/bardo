@@ -62,8 +62,8 @@ Off unless you turn it on. With it on, CC BY-SA pictures and footage are offered
 
 Which model reads the candidates' thumbnails when you select [Review the candidates](dossier.md#media-review) on a dossier's Media tab:
 
-- **Quick model** (the default): Claude Haiku 5.5, less than a cent for a call of twelve thumbnails.
-- **Main model**: the model Bardo writes everything else with. It reads more closely, for about forty times the price.
+- **Quick model** (the default): the quick model of the provider that does your [AI checks](ai-providers.md#checks), a cent or two at most for a call of twelve thumbnails. On Claude it is Claude Haiku 5.5.
+- **Main model**: the model that does your AI checks. It reads more closely, for many times the price.
 
 Each review shows its price before it starts, and the choice applies from the next review on. It travels in the [settings file](backup.md#settings-file).
 

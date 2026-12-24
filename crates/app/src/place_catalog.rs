@@ -158,6 +158,7 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::TextProvider,
     ),
+    (GuidePlace::Settings(SettingsTab::Keys), Control::AiChecks),
     (
         GuidePlace::Settings(SettingsTab::Keys),
         Control::ResearchProvider,
@@ -497,7 +498,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 278] = [
+    pub const ALL: [Control; 279] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -736,6 +737,7 @@ impl Control {
         Control::ChatGptPlanCard,
         Control::OpenAiRoute,
         Control::TextProvider,
+        Control::AiChecks,
         Control::ResearchProvider,
         Control::PictureModel,
         Control::ModelsPerVideo,
@@ -1021,6 +1023,7 @@ impl Control {
             Control::ChatGptPlanCard => "chatgpt-plan-card",
             Control::OpenAiRoute => "openai-route",
             Control::TextProvider => "text-provider",
+            Control::AiChecks => "ai-checks",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
             Control::ModelsPerVideo => "models-per-video",

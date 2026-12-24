@@ -1,8 +1,8 @@
 use bardo_domain::{
-    Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, ClipFit, ClipModelRef,
-    Finish, Graphics, ImageModelRef, MotionDefault, PersonaId, ProfileId, ProjectId, Provider,
-    RepositoryError, ResearchDepth, StretchLimit, StyleChoice, TextModelRef, TextProvider,
-    Transition, TransitionKind, VideoSettings,
+    Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, Checker, ClipFit,
+    ClipModelRef, Finish, Graphics, ImageModelRef, MotionDefault, PersonaId, ProfileId, ProjectId,
+    Provider, RepositoryError, ResearchDepth, StretchLimit, StyleChoice, TextModelRef,
+    TextProvider, Transition, TransitionKind, VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -14,8 +14,8 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
-     picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model \
-     FROM channel";
+     picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, \
+     checker FROM channel";
 
 /// A channel row before its themes are attached.
 struct ChannelRow {
@@ -27,6 +27,7 @@ struct ChannelRow {
     take_model: (Option<String>, Option<String>),
     picture_model: (Option<String>, Option<String>),
     text_model: (Option<String>, Option<String>),
+    checker: Option<String>,
     caption_style: String,
     caption_highlight: String,
     thumbnail_look: String,
@@ -57,6 +58,7 @@ impl ChannelRow {
                 take_model: (row.get(18)?, row.get(19)?),
                 picture_model: (row.get(28)?, row.get(29)?),
                 text_model: (row.get(32)?, row.get(33)?),
+                checker: row.get(34)?,
                 caption_style: row.get(10)?,
                 caption_highlight: row.get(16)?,
                 thumbnail_look: row.get(17)?,
@@ -124,6 +126,7 @@ impl ChannelRow {
         draft.take_model = clip_model(self.take_model)?;
         draft.picture_model = picture_model(self.picture_model)?;
         draft.text_model = text_model(self.text_model)?;
+        draft.checker = checker(self.checker)?;
         draft.caption_style = self.caption_style.parse().map_err(boxed)?;
         draft.caption_highlight = self.caption_highlight.parse().map_err(boxed)?;
         draft.thumbnail_look = self.thumbnail_look.parse().map_err(boxed)?;
@@ -168,7 +171,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     clip_drafts, propose_composed, text_provider, text_model, angle \
+     clip_drafts, propose_composed, text_provider, text_model, checker, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -178,7 +181,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(34)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(35)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -204,9 +207,10 @@ pub(crate) fn save_video_settings(
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
-             picture_model, clip_drafts, propose_composed, text_provider, text_model)
+             picture_model, clip_drafts, propose_composed, text_provider, text_model,
+             checker)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33)",
         params![
             video,
             settings.angle,
@@ -240,6 +244,7 @@ pub(crate) fn save_video_settings(
             details.propose_composed(),
             details.text_model().map(|model| model.provider().code()),
             details.text_model().map(TextModelRef::model),
+            details.checker().map(Checker::to_string),
         ],
     )
     .map_err(boxed)?;
@@ -305,6 +310,15 @@ pub(crate) fn text_model(
     }
 }
 
+/// Who does the AI checks, as stored (#787). One this Bardo cannot read is
+/// refused, as an unknown text provider is.
+pub(crate) fn checker(saved: Option<String>) -> Result<Option<Checker>, RepositoryError> {
+    saved
+        .map(|text| text.parse())
+        .transpose()
+        .map_err(|error: bardo_domain::InvalidChecker| boxed(error))
+}
+
 fn themes(conn: &Connection, channel_id: &str) -> rusqlite::Result<Vec<String>> {
     conn.prepare_cached("SELECT theme FROM channel_theme WHERE channel_id = ?1 ORDER BY position")?
         .query_map([channel_id], |row| row.get(0))?
@@ -357,10 +371,10 @@ impl ChannelRepository for Database {
                                   clip_fit, clip_stretch_percent, owner_project_id,
                                   research_depth, finish, graphics, picture_provider,
                                   picture_model, clip_drafts, propose_composed,
-                                  text_provider, text_model)
+                                  text_provider, text_model, checker)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                      ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32,
-                     ?33, ?34)
+                     ?33, ?34, ?35)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -394,6 +408,7 @@ impl ChannelRepository for Database {
                  propose_composed = excluded.propose_composed,
                  text_provider = excluded.text_provider,
                  text_model = excluded.text_model,
+                 checker = excluded.checker,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -430,6 +445,7 @@ impl ChannelRepository for Database {
                 details.propose_composed(),
                 details.text_model().map(|model| model.provider().code()),
                 details.text_model().map(TextModelRef::model),
+                details.checker().map(Checker::to_string),
             ],
         )
         .map_err(boxed)?;
@@ -479,6 +495,9 @@ mod tests {
                     .unwrap(),
             ),
             text_model: Some(TextModelRef::new(TextProvider::OpenAi, "gpt-6.3-astra").unwrap()),
+            checker: Some(Checker::Model(
+                TextModelRef::new(TextProvider::Google, "gemini-helium").unwrap(),
+            )),
             picture_model: Some(
                 ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-sunburst/high").unwrap(),
             ),

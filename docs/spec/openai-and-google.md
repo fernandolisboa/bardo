@@ -332,6 +332,7 @@ Added by #607 (ADR-0061, point 12).
 | Model | In force for a video | Kept as |
 | --- | --- | --- |
 | Text | the video's, its channel's, Settings' | `own_text_provider`, `own_text_model`; a channel's `text_provider`, `text_model` |
+| AI checks | the video's, its channel's, Settings'; each may say *the writer* | `own_checker`, a channel's and the profile's `checker`: `writer` or `provider:model` |
 | Pictures | the video's, its channel's, Settings', the catalog's default | `own_picture_provider`, `own_picture_model` |
 | Clips | the scene's, the video's, the production mode's, the channel's, the first provider with a key | `own_clip_provider`, `own_clip_model` |
 | Motion guides | the video's while that renderer is on, Settings' | `own_guide_renderer` |
@@ -339,16 +340,21 @@ Added by #607 (ADR-0061, point 12).
 - **Where.** An *AI models* group in the video's settings, after *Video*, with one menu for each: *(default)* first, then every choice with its price (a script, a picture, a clip of five seconds or the shortest the model makes). A text or picture model with no key is listed, cannot be picked and says which key it needs; the clip steps list only what can be picked now, and what is in force. One line says that a change applies to what is made from then on. The header's facts name the video's own models and say nothing of a video that has none. A channel's **Text model** sits beside its clip and picture models. Nothing is asked when a video is made.
 - **The switch.** **AI models of each video** under *Who does the AI work* (`user_profile.models_per_video`, on by default). Off, `Bardo::models_of` answers nothing for every video, what is saved stays, and the group says why it offers nothing.
 - **Text.** `text_choice::writing_with` puts a text model in force for the current thread until its guard is dropped, and everything that asks who writes (`AiChoiceHandle::now`, so the generator, the key ring, the cost book and the catalog's `{text_provider}`) answers with it. The queue sets it for each job from the `project` of its payload, and every `Bardo` method that prices, checks or starts a video's text work sets it first. A choice that cannot be read fails the job rather than writing with another model.
+- **The checker** (#787, ADR-0061 point 13). `Checker` is *Same as the writer* or a main text model. `working_with` puts it in force beside the text model, by the same guard and from the same payload. A `PlannedCall` has a `Role`: `Checks` for the dossier check, the claims check and the media review, `Writes` for the rest, and `CostBook::routed` prices a check as the checker's. The code that runs a check takes `checker::start_checking` first: it swaps the thread's standing model for the checker and reads the key the check is paid with, so what follows (the key ring, the generator, the cost record) needs no word about checks. Another kind of check is a purpose whose role is `Checks` and a handler that starts that way.
+  - *Before a start*: `checker_ready` refuses a check whose model is gone or has no key, by the provider's name, and `checks_ready` does so for a job that writes first. The budget question adds the parts up by provider and holds the video's cap against the total.
+  - *Routes*: `JobRoutes` keeps the route each provider's text of a job was asked onto or switched to. Nothing about one provider's route reads another's.
+  - *Media review*: Settings › Dossier picks quick or main, of the checker's provider.
+  - *On screen*: **AI checks** under *Who does the AI work*, beside a channel's text model and in a video's *AI models*. *Same as the writer* comes first, then every model with what checking a script costs. Each check names its model beside its date.
 - **The production mode.** A video's own clip model stands in for the one the mode names; the mode still says which scenes are animated, and every mode's estimate is worked out with it. The settings say so under the mode.
 - **Loose videos** have the same choices over what they hold. A **version** in another language is a video of its own and starts with none; its first adaptation is written with the model of the video it comes from. A **highlight** made into a video follows its channel.
-- **What travels.** A video's own models go in its package and in backups; a channel's text model and the switch also go in the settings file, where a model this copy does not offer is left out as a clip model is.
+- **What travels.** A video's own models go in its package and in backups; a channel's text model, the checkers of Settings and of a channel, and the switch also go in the settings file, where a model this copy does not offer is left out as a clip model is.
 - **Videos from before** have no models of their own and follow their channel, whose text model is unset: nothing changes for them.
 
 ## Not in scope
 
 - Video, narration, transcription or music from OpenAI, and OpenAI's hosted video reads (*Video analysis by OpenAI*); pictures or research on a plan, and anything but text on the Google AI plan (reasons above); Google's pilot for listed apps.
 - A provider taking over from another by itself. (YouTube links analysed by Google while OpenAI analyses files is the **Video analysis** setting's stated scope, shown beside it.)
-- Choosing a provider per task (one text model for all the text of a video; *Scene writing*, which starts as the text provider (ADR-0066, `docs/spec/custom-scenes.md`), is the only narrower choice). Choosing per video came with #607 (*Models per video*). A later issue may add it where a need shows.
+- Choosing a provider per task (one text model for all the text of a video and one checker for all its AI checks, #787; *Scene writing*, which starts as the text provider (ADR-0066, `docs/spec/custom-scenes.md`), is the only other narrower choice). Choosing per video came with #607 (*Models per video*). A later issue may add it where a need shows.
 - Voices designed or cloned at Google; realtime voice; embeddings; Google's or OpenAI's research agents.
 - The decision engine: JEV only.
 - Bardo for other people (#148): reopens the ChatGPT plan and the Google AI plan decisions.

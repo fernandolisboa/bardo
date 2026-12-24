@@ -364,6 +364,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **AI models of each video**, under Settings › API keys, set to **Always
   the channel's** makes every video with its channel's models (#607).
 
+### AI checks
+
+- **What was written can be checked by another model** (#787): **AI
+  checks**, under Settings › API keys, picks who checks a script against
+  its dossier, an ad's script and post texts against its claims, and the
+  media found. It starts as **Same as the writer**, as before. Each choice
+  shows what checking one script costs. A channel and a video can pick
+  their own.
+- **Each provider is paid for its part** (#787): when one model writes and
+  another checks, the estimate adds both, each goes on its own key or plan
+  and budget, and Costs has a line for each. A missing key is named before
+  anything is sent, and no other model checks in its place. A run ahead
+  halts there too, and says it is the model that checks.
+- **Each check says which model made it** (#787), beside its date, the
+  media review and the check of post texts included.
+- The privacy policy says what a second provider is sent, so Bardo asks
+  you to accept it again before using YouTube (#787).
+
 ## 0.9.0
 
 ### Clips

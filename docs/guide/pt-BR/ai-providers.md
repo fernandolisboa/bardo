@@ -19,7 +19,7 @@ Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/ke
 - **OpenAI**, os modelos GPT, pela [rota da OpenAI](chatgpt-plan.md#route): pagos em dólares pela sua [chave da OpenAI](get-api-keys.md#openai) ou pelo seu plano do ChatGPT.
 - **Gemini**, os modelos Gemini do Google, pela [rota do Google](google-plan.md#route): pagos em dólares pela sua [chave do Gemini](get-api-keys.md#gemini), a mesma que desenha as imagens das cenas, ou pelo seu plano Google AI.
 
-Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz qual chave salvar. Uma nova escolha vale a partir do próximo pedido. Uma tarefa que está rodando quando você troca falha no pedido seguinte sem enviar nada, então nenhuma tarefa fica dividida entre dois provedores; tente de novo para rodá-la com a nova escolha.
+Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz qual chave salvar. Uma nova escolha vale a partir do próximo pedido. Uma tarefa que está rodando quando você troca falha no pedido seguinte sem enviar nada, então o que uma tarefa escreve nunca fica dividido entre dois provedores; tente de novo para rodá-la com a nova escolha. Conferir o que foi escrito pode ir para um provedor próprio: veja [Revisão por IA](#checks).
 
 Os modelos de texto do Bardo foram afinados no Claude. Outro provedor escreve a partir dos mesmos modelos, então leia o que ele escreve antes de seguir em cima disso.
 
@@ -36,6 +36,30 @@ Com a OpenAI ou o Gemini, **Modelo principal** escolhe o modelo com que toda tar
 | Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
 O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
+
+<a id="checks"></a>
+## Revisão por IA
+
+**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para três conferências:
+
+- a [checagem do dossiê](script.md#dossier-check) de um roteiro;
+- a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
+- a [revisão de mídia](dossier.md#media-review) das imagens e filmagens encontradas.
+
+Um guia de movimento ainda é conferido pelo modelo que o escreve. Nada mais é conferido por IA.
+
+**O mesmo que escreve**, o padrão, faz o modelo de texto conferir o próprio trabalho. Qualquer outro modelo da lista pode conferir no lugar dele, e um modelo de outra empresa pode achar o que quem escreveu deixou passar; isso nunca é obrigatório. O menu mostra quanto custa conferir um roteiro com cada um. Um modelo cujo provedor está sem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar.
+
+Um [canal](channels.md#defaults) pode escolher o seu, e um [vídeo](projects.md#models) também. Cada um começa em **(padrão)**, que segue o nível de cima; **O mesmo que escreve** é uma resposta própria ali, então um vídeo pode ser conferido por quem o escreve mesmo quando o canal escolheu outro modelo.
+
+O que muda quando outro modelo confere:
+
+- **Dois provedores em uma tarefa.** O roteiro e a conferência viram dois pedidos a dois provedores, cada um pago com a sua chave ou o seu plano e contado no seu orçamento. A estimativa é a soma, e [Custos](costs.md) tem uma linha para cada. Cada provedor mantém a sua rota: passar o texto do Claude de uma tarefa para o seu plano deixa o da OpenAI onde estava.
+- **As duas chaves são pedidas antes.** Se falta a chave de quem confere, nada é enviado: salve a chave, ou deixe **Revisão por IA** em **O mesmo que escreve**. Nenhum outro modelo confere no lugar dele.
+- **Uma conferência que falha mantém o roteiro.** Rodar a tarefa de novo em [Tarefas](jobs.md) paga só a conferência.
+- **Cada conferência diz quem a fez**, ao lado da data. Mudar esta escolha não deixa nenhuma desatualizada; conferir de novo usa o modelo novo.
+
+A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review).
 
 <a id="research"></a>
 ## Pesquisa na web
@@ -64,7 +88,7 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 <a id="per-video"></a>
 ## Modelos de IA de cada vídeo
 
-O modelo de texto, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
+O modelo de texto, o da revisão por IA, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
 
 - **Cada vídeo pode escolher**, o padrão: as configurações de um vídeo têm um grupo [Modelos](projects.md#models). Um vídeo que não escolhe nada segue o canal.
 - **Sempre os do canal**: nenhum vídeo pergunta, e todos são feitos com os modelos do canal. O que os vídeos tinham escolhido fica guardado e volta a valer quando você muda isto de volta.

@@ -2475,7 +2475,7 @@ mod chatgpt_tests {
         assert_eq!(ideas[0].provider, Provider::OpenAi, "the key paid it");
         assert_eq!(
             app.job_ran_on(job.id()),
-            Some((ClaudeRoute::ApiKey, Provider::ChatGptPlan))
+            [(ClaudeRoute::ApiKey, Provider::ChatGptPlan)]
         );
     }
 

@@ -31,9 +31,7 @@ use bardo_domain::{
     LimitReason, Provider, ProviderFailure, ProviderFailureKind, Stop, TextProvider, TextRequest,
 };
 
-use crate::claude_route::{
-    RoutedText, StopReason, StoppedBy, note_google, note_stopped_by, settle, settled,
-};
+use crate::claude_route::{RoutedText, StopReason, StoppedBy, note_stopped_by, settle, settled};
 use crate::google_plan::{GooglePlanChecked, GooglePlanOutcome};
 
 /// The Google route as it stands, shared by the app, the key ring, the
@@ -81,7 +79,7 @@ impl GoogleRouteHandle {
     /// The route this thread's Google text takes now: its job's, once that
     /// is settled, else the first.
     pub(crate) fn now(&self) -> ClaudeRoute {
-        settled().unwrap_or_else(|| self.first())
+        settled(TextProvider::Google).unwrap_or_else(|| self.first())
     }
 
     pub(crate) fn switches(&self) -> ClaudeRouteSwitches {
@@ -306,7 +304,6 @@ impl RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
-        note_google();
         let route = self.route.google.now();
         let mut failure = match self.write_google_on(route, request, stop) {
             Ok(written) => {
@@ -331,7 +328,7 @@ impl RoutedText {
                         "the Google route switches for the rest of this job: {}",
                         failure.detail.chars().take(200).collect::<String>()
                     );
-                    settle(other);
+                    settle(TextProvider::Google, other);
                     failure = match self.write_google_on(other, request, stop) {
                         Ok(written) => {
                             note_stopped_by(None);
@@ -538,7 +535,7 @@ impl RoutedText {
         route: ClaudeRoute,
         failure: &ProviderFailure,
     ) -> Option<ClaudeRoute> {
-        if settled().is_some() || !failure.refused_unbilled() {
+        if settled(TextProvider::Google).is_some() || !failure.refused_unbilled() {
             return None;
         }
         let switches = self.route.google.switches();
@@ -584,6 +581,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::claude_route::JobRoutes;
     use crate::claude_route::{ClaudeRouteHandle, for_job, job_failure};
     use crate::google_plan::testing::{Answers, FakeAntigravity};
     use crate::testing::FakeTextGenerator;
@@ -719,7 +717,7 @@ mod tests {
     #[test]
     fn the_key_stays_the_first_route_until_the_user_picks_the_plan() {
         let route = route(ClaudeRoute::ApiKey, OFF);
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = write(&route).unwrap();
         assert_eq!(written.provider, Provider::Gemini);
         assert_eq!(route.neon.requests().len(), 1);
@@ -729,7 +727,7 @@ mod tests {
     #[test]
     fn the_plan_is_checked_once_then_writes_with_the_slug_for_the_model_and_effort() {
         let route = route(ClaudeRoute::Plan, OFF);
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = write(&route).unwrap();
         assert_eq!(written.provider, Provider::GooglePlan);
         // Everyday effort is medium: the plan lists low and high for Neon,
@@ -759,7 +757,7 @@ mod tests {
     fn without_the_tick_the_plan_writes_nothing() {
         let route = route(ClaudeRoute::Plan, OFF);
         route.text.route.google.set_terms(false);
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
         assert!(failure.detail.contains("terms"), "{failure:?}");
@@ -771,7 +769,7 @@ mod tests {
     fn a_plan_limit_stops_the_job_and_offers_the_key_with_the_switches_off() {
         let route = route(ClaudeRoute::Plan, OFF);
         route.agy.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert!(route.neon.requests().is_empty());
         let failed = failed_as(failure);
@@ -796,7 +794,7 @@ mod tests {
         });
         route.agy.answer(Path::new(PROGRAM), answers);
         route.agy.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failed = failed_as(write(&route).unwrap_err());
         assert_eq!(failed.kind, JobFailureKind::GooglePlanLimit);
         assert_eq!(failed.resets_at(), Some(at));
@@ -806,7 +804,7 @@ mod tests {
     fn the_switch_to_the_key_moves_a_refused_request_and_the_rest_of_its_job() {
         let route = route(ClaudeRoute::Plan, TO_KEY);
         route.agy.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert_eq!(write(&route).unwrap().provider, Provider::Gemini);
         // The rest of the job stays on the key, the plan untried.
         assert_eq!(write(&route).unwrap().provider, Provider::Gemini);
@@ -814,7 +812,7 @@ mod tests {
         assert_eq!(route.neon.requests().len(), 2);
         drop(_job);
         // The next job starts on the plan again.
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert_eq!(write(&route).unwrap().provider, Provider::GooglePlan);
     }
 
@@ -831,7 +829,7 @@ mod tests {
             plan_failure(ProviderFailureKind::LimitReached, "text only")
                 .limited(LimitReason::PlanCannotTake),
         );
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failed = failed_as(write_request(&off, &pictured).unwrap_err());
         assert_eq!(failed.kind, JobFailureKind::GooglePlanCannotTake);
         drop(_job);
@@ -842,7 +840,7 @@ mod tests {
             model: TextModel::Quick,
             ..request()
         };
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let written = write_request(&on, &quick).unwrap();
         assert_eq!(written.provider, Provider::Gemini);
         assert!(on.agy.written().is_empty(), "nothing ran on the plan");
@@ -863,7 +861,7 @@ mod tests {
             }),
         );
         route.agy.failing(plan_limit());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert!(
             failure
@@ -882,13 +880,13 @@ mod tests {
     fn the_switch_to_the_plan_takes_over_when_the_keys_credit_runs_out() {
         let route = route(ClaudeRoute::ApiKey, TO_PLAN);
         *route.neon.failure.lock().unwrap() = Some(credits_used_up());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert_eq!(write(&route).unwrap().provider, Provider::GooglePlan);
         drop(_job);
         // Switch off: the job stops, saying the key's credit ran out.
         let route = self::route(ClaudeRoute::ApiKey, OFF);
         *route.neon.failure.lock().unwrap() = Some(credits_used_up());
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failed = failed_as(write(&route).unwrap_err());
         assert_eq!(failed.kind, JobFailureKind::GeminiCreditsUsedUp);
         assert_eq!(failed.kind.other_route(), Some(ClaudeRoute::Plan));
@@ -902,7 +900,7 @@ mod tests {
             plan_failure(ProviderFailureKind::LimitReached, "rate limit")
                 .limited(LimitReason::RateLimit),
         );
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert!(write(&route).is_err());
         assert!(route.neon.requests().is_empty());
         drop(_job);
@@ -911,7 +909,7 @@ mod tests {
         route
             .agy
             .failing(plan_failure(ProviderFailureKind::AnswerLost, "died"));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert_eq!(
             write(&route).unwrap_err().kind,
             ProviderFailureKind::AnswerLost
@@ -922,7 +920,10 @@ mod tests {
     #[test]
     fn a_job_asked_onto_the_key_stays_there() {
         let route = route(ClaudeRoute::Plan, OFF);
-        let _job = for_job(Some(ClaudeRoute::ApiKey), true);
+        let _job = for_job(
+            JobRoutes::default().with(TextProvider::Google, ClaudeRoute::ApiKey),
+            true,
+        );
         assert_eq!(write(&route).unwrap().provider, Provider::Gemini);
         assert!(route.agy.written().is_empty());
     }
@@ -934,7 +935,7 @@ mod tests {
             ProviderFailureKind::NotAllowed,
             "Google AI plan: a tool ran (read_file), so the run was ended",
         ));
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         assert!(write(&route).is_err());
         let failure = write(&route).unwrap_err();
         assert!(failure.detail.contains("did not show every tool denied"));
@@ -948,7 +949,7 @@ mod tests {
         let mut answers = Answers::signed_in();
         answers.signed_in = Ok(false);
         route.agy.answer(Path::new(PROGRAM), answers);
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
         assert!(failure.detail.contains("not signed in"), "{failure:?}");
@@ -962,7 +963,7 @@ mod tests {
         let mut answers = Answers::signed_in();
         answers.init_before_input = false;
         route.agy.answer(Path::new(PROGRAM), answers);
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         let failure = write(&route).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
         assert!(route.agy.written().is_empty());
@@ -976,7 +977,7 @@ mod tests {
             ..Default::default()
         });
         let key = ApiKey::parse(Provider::Claude, "sk-ant-api03-test").unwrap();
-        let _job = for_job(None, true);
+        let _job = for_job(JobRoutes::default(), true);
         route
             .text
             .generate_until(&key, &request(), &Stop::never())

@@ -23,9 +23,10 @@ use bardo_domain::{
     VideoProjectId, last_stages_from,
 };
 
+use crate::checker::CheckHeld;
 use crate::claims_check::NarrationClaims;
 use crate::clips::finishes_drafts;
-use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::costs::{BudgetConsent, PlannedCall, Role, SpendEstimate};
 use crate::dossier_check::NarrationDossier;
 use crate::jobs::running_ahead;
 use crate::overview::{NextStep, Posts, capitalized, next_step};
@@ -36,8 +37,8 @@ use crate::readings::reading_failure;
 use crate::scenes::clock;
 use crate::video_models::video_of_payload;
 use crate::{
-    Bardo, DossierError, KeyState, LocalizationError, NarrationError, Pictured, PicturesConsent,
-    SceneError, ScriptError, Text,
+    Bardo, CheckerError, DossierError, KeyState, LocalizationError, NarrationError, Pictured,
+    PicturesConsent, SceneError, ScriptError, Text,
 };
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
@@ -446,6 +447,18 @@ pub(crate) fn carry_unseen_scenes(
     runs.note_unseen(&carried)
 }
 
+/// Why a model that cannot do the AI checks halts a run ahead (#787).
+fn checker_halt(error: CheckerError) -> HaltReason {
+    match error {
+        CheckerError::MissingKey(of) => HaltReason::CheckerNoKey {
+            provider: KeyOf(of.provider()),
+        },
+        CheckerError::Gone(of) => HaltReason::CheckerGone {
+            provider: KeyOf(of.provider()),
+        },
+    }
+}
+
 impl Bardo {
     fn run_video(&self, id: VideoProjectId) -> Result<VideoProject, RunAheadError> {
         self.themes
@@ -672,7 +685,8 @@ impl Bardo {
         Ok(steps)
     }
 
-    /// The key `calls`, those of `step`, need and nobody saved.
+    /// The key `calls`, those of `step`, need and nobody saved. Its checks
+    /// may be another model's: [`Self::step_lacks`] asks for theirs.
     fn missing_key(
         &self,
         video: VideoProjectId,
@@ -685,6 +699,7 @@ impl Bardo {
         }
         Ok(calls
             .iter()
+            .filter(|call| call.role != Role::Checks)
             .map(|call| call.provider)
             .find(|provider| self.key_state_for(payer, *provider) == KeyState::NotSet)
             .map(|provider| self.asked_provider(provider)))
@@ -733,6 +748,28 @@ impl Bardo {
             .is_none_or(|persona| persona.voice_flag.is_some()))
     }
 
+    /// What the step's `calls` lack before they can be sent: the key that
+    /// writes, or what the AI checks among them need.
+    fn step_lacks(
+        &self,
+        video: VideoProjectId,
+        step: RunStepKind,
+        calls: &[PlannedCall],
+    ) -> Result<Option<HaltReason>, RepositoryError> {
+        if let Some(provider) = self.missing_key(video, step, calls)? {
+            return Ok(Some(HaltReason::MissingKey {
+                provider: KeyOf(provider),
+            }));
+        }
+        Ok(match self.checks_ready(self.payer_of(video)?, calls) {
+            Ok(()) => None,
+            Err(CheckHeld::Checker(error)) => Some(checker_halt(error)),
+            Err(CheckHeld::WriterKey) => Some(HaltReason::MissingKey {
+                provider: KeyOf(self.asked_provider(Provider::Claude)),
+            }),
+        })
+    }
+
     /// What a run ahead of the video with `choices` would spend, and where
     /// it would halt with `cap`, as typed in the form, as the video's.
     pub fn run_ahead_estimate(
@@ -755,7 +792,10 @@ impl Bardo {
         let mut calls = Vec::new();
         let mut estimate = SpendEstimate::default();
         for (step, of_step) in steps {
-            let missing_key = self.missing_key(video.id, step, &of_step)?;
+            let lacks = match halt {
+                Some(_) => None,
+                None => self.step_lacks(video.id, step, &of_step)?,
+            };
             calls.extend(of_step);
             estimate = self.estimate_for(payer, &calls)?;
             if halt.is_some() {
@@ -767,10 +807,8 @@ impl Bardo {
                 }));
                 continue;
             }
-            halt = if let Some(provider) = missing_key {
-                Some(HaltReason::MissingKey {
-                    provider: KeyOf(provider),
-                })
+            halt = if lacks.is_some() {
+                lacks
             } else if cap.is_some_and(|cap| spent.saturating_add(estimate.total()) > cap) {
                 Some(HaltReason::SpendCap)
             } else {
@@ -1418,6 +1456,7 @@ impl Bardo {
                     Err(ScriptError::Busy) => return Ok(Taken::Later),
                     Err(ScriptError::OverBudget(estimate)) => Err(asked(&estimate)),
                     Err(ScriptError::MissingKey(_)) => Err(self.no_key(video.id, kind)?),
+                    Err(ScriptError::Checker(error)) => Err(checker_halt(error)),
                     Err(ScriptError::Repository(error)) => return Err(error),
                     Err(ScriptError::BriefNotConfirmed) => Err(HaltReason::Yours {
                         step: StepKind::ConfirmBrief,
@@ -2193,6 +2232,8 @@ impl Bardo {
                 &[("model", crate::text_choice::model_name(model))],
             ),
             HaltReason::MissingKey { provider: of } => provider(Text::RunHaltNoKey, of),
+            HaltReason::CheckerNoKey { provider: of } => provider(Text::RunHaltCheckerNoKey, of),
+            HaltReason::CheckerGone { provider: of } => provider(Text::RunHaltCheckerGone, of),
             HaltReason::Flags { open } => {
                 self.text_with(Text::RunHaltFlags, &[("n", &open.to_string())])
             }
@@ -2243,6 +2284,8 @@ impl Bardo {
             HaltReason::Budget { .. } => Text::RunAdviceBudget,
             HaltReason::NoPrice { .. } => Text::RunAdviceNoPrice,
             HaltReason::MissingKey { .. } => Text::RunAdviceNoKey,
+            HaltReason::CheckerNoKey { .. } => Text::RunAdviceCheckerNoKey,
+            HaltReason::CheckerGone { .. } => Text::RunAdviceCheckerGone,
             HaltReason::Flags { .. } => Text::RunAdviceFlags,
             // One that comes before the script goes on without it.
             HaltReason::JobFailed => match halt.at {

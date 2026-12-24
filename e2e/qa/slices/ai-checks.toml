@@ -1,0 +1,103 @@
+# The AI checks and who does them. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q787"
+title = "AI checks by a model of the user's choice"
+built = true
+issues = [787]
+why = "The checks ask what they always asked; what changes is which provider is asked. The real run says whether another model finds more, so it is off unless a person approves this line by name."
+
+[[check]]
+id = "Q787.01"
+text = "Claude writes and **AI checks** names GPT-6.2 Sol in Settings, both keys on recordings, a dossier with a confirmed entry: *Generate script* prices the two together, the script is written by Claude and checked by OpenAI in one job, Costs has a line for each with its model, and the *Dossier check* card names GPT-6.2 Sol beside its date. The same with the two swapped, and with Gemini on either side."
+place = "Settings, Script, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.02"
+text = "Nothing changed in Settings, in a new profile and in one from before the change: **AI checks** reads *Same as the writer*, and every estimate, request and line of Costs of a script, an ad and a media review is as before."
+place = "Settings, Script, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.03"
+text = "Three videos of one channel, a checker in Settings and another on the channel: one video left on **(default)** is checked by the channel's, one on **Same as the writer** by its writer, one on a model of its own by that one. The last two say it beside the video's name. With **AI models of each video** on **Always the channel's**, all three are checked by the channel's."
+place = "Settings, Channels, Videos, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.04"
+text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
+place = "Settings, Script, Publish, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.05"
+text = "The checker's provider at its monthly budget and the writer's with room: *Generate script* asks before anything is sent and names the checker's provider. Refused, no request leaves."
+place = "Script, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.06"
+text = "Bardo is closed after the script is written and while its check is on its way to the other provider: after opening, the script is there, and running the job again sends the check alone. The same when the check fails for used-up credit: the job names the checker's provider."
+place = "Script, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.07"
+text = "Claude on its plan writes and OpenAI on its key checks, on recordings: the plan's limit is reached, the job is run again on the Claude key, and OpenAI's check still goes on the OpenAI key. The job says which route each ended on where it changed."
+place = "Settings, Script, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q787.08"
+text = "A backup restored and a video imported from its package keep the video's checker; the settings file brings the one of Settings and of each channel, and leaves out one this copy does not offer."
+place = "Settings, Videos, Channels"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q787.09"
+text = "The **AI checks** menu open in Settings, on a channel and in a video's settings, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every name and price reads whole or wraps, and the line under it says what is checked."
+place = "Settings, Channels, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q787.10"
+text = "Off unless approved by name (under US$ 1 in all). One script of about ten minutes and one ad script, each with errors planted (a wrong date, a number no entry holds, a myth told as fact, a claim the brief does not make) and with true sentences that look wrong, checked by the default main model of each provider. For each: how many planted errors it found and how many true sentences it flagged, written in the run's report."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q787.10, off unless approved by name: a ten-minute script and an ad's, checked once each"
+estimate_usd = [0.1, 0.3]
+
+[[capture]]
+account = "openai"
+what = "Q787.10, off unless approved by name: the same two scripts checked"
+estimate_usd = [0.05, 0.2]
+
+[[capture]]
+account = "google"
+what = "Q787.10, off unless approved by name: the same two scripts checked"
+estimate_usd = [0.05, 0.2]

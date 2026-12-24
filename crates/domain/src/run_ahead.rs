@@ -447,6 +447,11 @@ pub enum HaltReason {
     NoPrice { provider: KeyOf, model: String },
     /// The provider the step calls has no key.
     MissingKey { provider: KeyOf },
+    /// The step ends in an AI check, and the model picked for the checks
+    /// has no key (#787).
+    CheckerNoKey { provider: KeyOf },
+    /// The same, with a model its provider no longer offers.
+    CheckerGone { provider: KeyOf },
     /// The script it wrote has this many flagged statements.
     Flags { open: usize },
     /// The step's job failed, and says why.

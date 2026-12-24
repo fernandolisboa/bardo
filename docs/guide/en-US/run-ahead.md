@@ -47,6 +47,7 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | A provider's [budget](costs.md) is reached | Raise the budget, or wait for next month |
 | A model has no price | Set its price in Costs |
 | There is no key for a provider | Save it in [Settings › API keys](api-keys.md) |
+| The model picked for the [AI checks](ai-providers.md#checks) has no key, or is no longer offered | Save its key, pick another model, or set **AI checks** to **Same as the writer** |
 | The script has flagged statements | Look at them on the Script stage; continuing goes on with them as they are |
 | A step failed, or its answer was lost | Read why in Jobs and retry it there, or continue |
 | You stopped it, or cancelled its job | Continue when you want |

@@ -21,7 +21,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, check_note, check_refusal};
 
 /// A small heading inside a card.
 fn heading(bardo: &Bardo, text: Text) -> Div {
@@ -60,7 +60,8 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.export_error = match self.bardo.read(cx).check_post_claims(id, consent) {
+        self.export_error = None;
+        self.check_refused = match self.bardo.read(cx).check_post_claims(id, consent) {
             Ok(_) => None,
             Err(ExportError::OverBudget(estimate)) => {
                 self.posts_check_ask = Some(estimate);
@@ -195,9 +196,13 @@ impl ProjectsScreen {
                     div()
                         .text_caption()
                         .text_color(theme.muted_foreground)
-                        .child(SharedString::from(bardo.text_with(
-                            Text::ScriptClaimsCheckedAt,
-                            &[("when", &bardo.time_ago(check.checked_at))],
+                        .child(SharedString::from(format!(
+                            "{} · {}",
+                            bardo.text_with(
+                                Text::ScriptClaimsCheckedAt,
+                                &[("when", &bardo.time_ago(check.checked_at))],
+                            ),
+                            bardo_app::model_name(&check.model)
                         ))),
                 );
             }
@@ -242,10 +247,11 @@ impl ProjectsScreen {
             } else {
                 ad.check_estimate
                     .as_ref()
-                    .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx))
+                    .and_then(|estimate| check_note(bardo, estimate, self.checker_name(), cx))
                     .map(IntoElement::into_any_element)
             });
         }
+        column = column.children(self.check_refused.map(|why| check_refusal(bardo, why, cx)));
         if let Some(estimate) = &self.posts_check_ask {
             column = column.child(budget_question(
                 "posts-check-budget",

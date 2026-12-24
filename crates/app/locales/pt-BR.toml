@@ -250,6 +250,7 @@ clip_model_not_offered = "Esse modelo de vídeo não é mais oferecido. Escolha 
 take_model_not_offered = "Esse modelo de tomada não é mais oferecido. Escolha outro."
 picture_model_not_offered = "Esse modelo de imagem não é mais oferecido. Escolha outro."
 text_model_not_offered = "Esse modelo de texto não é mais oferecido. Escolha outro."
+checker_not_offered = "Esse modelo para a revisão por IA não é mais oferecido. Escolha outro."
 
 [network_accounts]
 title = "Contas de rede"
@@ -955,7 +956,7 @@ words = "{n} palavras"
 current = "Roteiro atual"
 brief_changed = "O briefing mudou depois que este roteiro foi escrito. Leia o roteiro com o briefing ao lado e mantenha ou escreva de novo."
 keep_after_brief = "O roteiro continua valendo"
-generate_hint_ad = "O Claude escreve a partir do modelo de roteiro de anúncio (versão {n}), com o produto, o ângulo e as afirmações do briefing, e depois confere o que o roteiro diz com essas afirmações."
+generate_hint_ad = "O Claude escreve a partir do modelo de roteiro de anúncio (versão {n}), com o produto, o ângulo e as afirmações do briefing. Depois, o modelo da revisão por IA compara o que o roteiro diz com essas afirmações."
 
 [script.pending]
 title = "Novo roteiro para revisar"
@@ -3475,7 +3476,7 @@ ticked_on = "Marcado em {date}. Desmarque para o Bardo parar de usar o plano."
 
 [video_models]
 title = "Modelos de IA"
-hint = "Com o que este vídeo é feito. Cada um segue o canal, e o canal segue as Configurações, até você escolher outro aqui. O modelo de vídeo de uma cena tem prioridade sobre o escolhido aqui, e o escolhido aqui tem prioridade sobre o do modo de produção. O Bardo nunca troca um modelo sozinho."
+hint = "Com o que este vídeo é feito, e quem o confere. Cada um segue o canal, e o canal segue as Configurações, até você escolher outro aqui. O modelo de vídeo de uma cena tem prioridade sobre o escolhido aqui, e o escolhido aqui tem prioridade sobre o do modo de produção. O Bardo nunca troca um modelo sozinho."
 next = "Uma mudança vale para o que este vídeo fizer daqui para frente. Uma tarefa de texto que espera na fila também usa o modelo novo; o que já foi feito, e as imagens e os clipes que já estão na fila, ficam como estão."
 text = "Texto"
 picture = "Imagens"
@@ -3496,6 +3497,26 @@ not_saved = "Não deu para guardar o modelo deste vídeo. Tente de novo."
 needs_key = "O provedor desse modelo não tem chave salva. Salve uma em Configurações › Chaves de API primeiro."
 fact = "Os modelos escolhidos para este vídeo"
 over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no lugar do modelo que este modo indica."
+
+[checker]
+label = "Revisão por IA"
+hint = "Confere roteiros com o dossiê, anúncios com as afirmações deles e a mídia encontrada."
+about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Nada mais é conferido por IA, a não ser os guias de movimento, que o modelo que os escreve ainda confere."
+writer = "O mesmo que escreve"
+per_check = "cerca de {price} para conferir um roteiro"
+video_gone = "Este modelo não é mais oferecido para a revisão por IA. Até você escolher outro, ou O mesmo que escreve, as conferências deste vídeo não rodam, nem um roteiro que precise de uma."
+video_fact = "Revisão por IA: {model}"
+video_fact_writer = "Revisão por IA: o mesmo que escreve"
+
+[checker.missing_key]
+claude = "O Claude faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
+openai = "A OpenAI faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
+google = "O Gemini faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
+
+[checker.gone]
+claude = "O modelo do Claude escolhido para a revisão por IA não é mais oferecido. Escolha outro em Revisão por IA, ou deixe em O mesmo que escreve."
+openai = "O modelo da OpenAI escolhido para a revisão por IA não é mais oferecido. Escolha outro em Revisão por IA, ou deixe em O mesmo que escreve."
+google = "O modelo do Gemini escolhido para a revisão por IA não é mais oferecido. Escolha outro em Revisão por IA, ou deixe em O mesmo que escreve."
 
 [ai_providers]
 title = "Quem faz o trabalho de IA"
@@ -3519,7 +3540,7 @@ narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é
 video_analysis_label = "Análise de vídeo"
 video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
 per_video_label = "Modelos de IA de cada vídeo"
-per_video_hint = "Nas configurações de cada vídeo, dá para escolher os modelos de texto, imagem e vídeo e o renderizador dos guias de movimento. Com Sempre os do canal, o que os vídeos já escolheram fica guardado, sem uso."
+per_video_hint = "Nas configurações de cada vídeo, dá para escolher os modelos de texto, imagem e vídeo, quem faz a revisão por IA e o renderizador dos guias de movimento. Com Sempre os do canal, o que os vídeos já escolheram fica guardado, sem uso."
 per_video_on = "Cada vídeo pode escolher"
 per_video_off = "Sempre os do canal"
 
@@ -3985,7 +4006,7 @@ body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico 
 
 [tour.projects.edit]
 title = "Mudar as configurações"
-body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modelos, modo e teto de gasto, e Estilo deste vídeo; o que explica os quatro primeiros aparece enquanto você está no campo, e o modo tem o seu ⓘ, o estilo aprendido com que ele é feito. Modelos escolhe quem escreve, desenha e anima este vídeo, cada um com o preço; sem escolha, ele segue o canal. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
+body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modelos, modo e teto de gasto, e Estilo deste vídeo; o que explica os quatro primeiros aparece enquanto você está no campo, e o modo tem o seu ⓘ, o estilo aprendido com que ele é feito. Modelos escolhe quem escreve, confere, desenha e anima este vídeo, cada um com o preço; sem escolha, ele segue o canal. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
 
 [tour.projects.stages]
 title = "As etapas"
@@ -4780,6 +4801,7 @@ google_route = "Rota do Google"
 chatgpt_plan_card = "Cartão do plano do ChatGPT"
 openai_route = "Rota da OpenAI"
 text_provider = "Quem escreve os textos"
+ai_checks = "Revisão por IA"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
 models_per_video = "Modelos de IA de cada vídeo"
@@ -4821,9 +4843,10 @@ openai_route = "Por onde vão os textos da OpenAI no Bardo: a chave da OpenAI, p
 chatgpt_plan_card = "O seu plano do ChatGPT: o Entrar com o ChatGPT no navegador, a conta com login, Verificar, e se o Bardo pode usar o plano enquanto trabalha sozinho."
 google_plan_card = "O seu plano Google AI, pela linha de comando do Antigravity que você instalou e em que fez login: qual o Bardo usa, a versão, os modelos e a cota, o que os termos do Google dizem com a caixa para marcar, e Conferir."
 text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
+ai_checks = "Qual modelo confere o que foi escrito, separado do que escreve: um roteiro com o dossiê, um anúncio com as afirmações dele, e a mídia encontrada. O padrão é o mesmo que escreve. Um canal e um vídeo podem escolher o seu."
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 picture_model = "O modelo que desenha todas as imagens: o Nano Banana 3 por padrão, o Nano Banana Pro ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
-models_per_video = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele. Em sempre os do canal, todo vídeo é feito com os do canal, e o que os vídeos escolheram fica guardado."
+models_per_video = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele e quem faz a revisão por IA. Em sempre os do canal, todo vídeo é feito com os do canal, e o que os vídeos escolheram fica guardado."
 transcription_provider = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro, e o que é dito em um vídeo de origem de Cortes: a ElevenLabs por padrão, ou o Gemini Transcribe do Google depois que a chave do Gemini é salva."
 narration_model = "O modelo que lê narrações e amostras com uma voz da ElevenLabs: o Multilingual v2 por padrão, ou o Eleven v4, mais expressivo e pelo mesmo preço, que segue só a estabilidade e a similaridade."
 video_analysis_provider = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido: o Gemini do Google por padrão, ou o GPT-6.3 Astra da OpenAI depois que a chave da OpenAI é salva, que lê a cópia neste computador dentro de um orçamento. Links do YouTube são sempre do Google."
@@ -5823,7 +5846,7 @@ body = "Cada ângulo mostra o formato, com quem fala, as primeiras palavras e as
 running = "Conferindo o roteiro com as afirmações do briefing…"
 stopped = "A checagem de afirmações parou:"
 title = "Checagem de afirmações"
-info = "O Claude lista o que o roteiro diz sobre o produto e liga cada ponto a uma afirmação do briefing. O que nenhuma afirmação sustenta aparece aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
+info = "O modelo da revisão por IA lista o que o roteiro diz sobre o produto e liga cada ponto a uma afirmação do briefing. O que nenhuma afirmação sustenta aparece aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
 not_checked = "Este roteiro ainda não foi conferido."
 clean = "Tudo o que o roteiro diz tem base"
 unbacked = "{n} pontos sem base"
@@ -5848,7 +5871,7 @@ nothing_stated = "Não diz nada sobre o produto"
 running = "Conferindo o roteiro com o dossiê…"
 stopped = "A checagem do dossiê parou:"
 title = "Checagem do dossiê"
-info = "O Claude lista o que o roteiro diz sobre o mundo e liga cada ponto a uma entrada confirmada do dossiê, dizendo se a frase conta aquilo como verdade, como alegação ou lenda, ou como história. O que nenhuma entrada confirmada sustenta, e um mito contado como fato, aparecem aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
+info = "O modelo da revisão por IA lista o que o roteiro diz sobre o mundo e liga cada ponto a uma entrada confirmada do dossiê, dizendo se a frase conta aquilo como verdade, como alegação ou lenda, ou como história. O que nenhuma entrada confirmada sustenta, e um mito contado como fato, aparecem aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
 not_checked = "Este roteiro ainda não foi conferido com o dossiê."
 no_entries = "O dossiê não tem entrada confirmada para conferir o roteiro. Confirme ou adicione entradas na etapa Dossiê antes."
 clean = "Tudo o que o roteiro diz tem base"
@@ -5881,7 +5904,7 @@ not_checked = "O roteiro, como está agora, ainda não foi conferido com as afir
 
 [tour.script.claims]
 title = "As checagens do roteiro"
-body = "O Claude lista o que o roteiro diz e marca o que nada sustenta. Em um anúncio, contra as afirmações do briefing; em um vídeo com dossiê, contra as entradas confirmadas, e aí um mito contado como fato também fica marcado. Você decide o que fazer com cada frase. Depois de editar, salve e confira de novo."
+body = "O modelo da revisão por IA lista o que o roteiro diz e marca o que nada sustenta. Em um anúncio, contra as afirmações do briefing; em um vídeo com dossiê, contra as entradas confirmadas, e aí um mito contado como fato também fica marcado. Você decide o que fazer com cada frase. Depois de editar, salve e confira de novo."
 
 [scenes.kind]
 label = "Tipo de cena"
@@ -6116,7 +6139,7 @@ too_many = "O Instagram aceita até duas contas de marca."
 
 [ad_publishing.posts_check]
 title = "Afirmações nos textos do post"
-hint = "O Claude lê o título e o texto de cada rede e liga cada afirmação sobre o produto a uma afirmação da etapa Briefing. Escrever os metadados já os confere; confira de novo depois das suas edições."
+hint = "O modelo da revisão por IA lê o título e o texto de cada rede e liga cada afirmação sobre o produto a uma afirmação da etapa Briefing. Escrever os metadados já os confere; confira de novo depois das suas edições."
 run = "Conferir os textos do post"
 running = "Conferindo os textos do post com as afirmações do briefing…"
 none = "Os textos do post ainda não foram conferidos."
@@ -7525,7 +7548,7 @@ body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão ger
 
 [tour.dossier-settings.review-model]
 title = "Modelo da revisão de mídia"
-body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido, barato, ou o principal, mais atento e mais caro. Cada revisão mostra o preço antes."
+body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido do provedor da revisão por IA, barato, ou o próprio modelo dessa revisão, mais atento e mais caro. Cada revisão mostra o preço antes."
 
 [tour.dossier-media]
 name = "Tour da mídia do dossiê"
@@ -7764,6 +7787,7 @@ left_one = "Mais 1 aguarda uma próxima revisão: cada uma lê no máximo 120."
 running_now = "Revisando… {percent}%"
 all_done = "Todos os candidatos que aguardam já foram revisados."
 fit = "Adequação {fit}/100"
+at = "Revisado {when}"
 illustrates = "Mostra: {names}"
 look = "Aparência: {look}"
 look_edit = "Editar aparência"
@@ -7804,7 +7828,7 @@ government = "Leis, regulamentos, decisões judiciais e publicações de órgão
 
 [review_model]
 title = "Revisão de mídia"
-hint = "Qual modelo lê as miniaturas dos candidatos quando você os revisa. Cada revisão mostra o preço antes de começar."
+hint = "Qual modelo do provedor da sua revisão por IA lê as miniaturas dos candidatos quando você os revisa. Cada revisão mostra o preço antes de começar."
 not_saved = "Não foi possível salvar o ajuste. Tente de novo."
 
 [review_model.name]
@@ -7812,8 +7836,8 @@ quick = "Modelo rápido"
 main = "Modelo principal"
 
 [review_model.description]
-quick = "Claude Haiku 5.5: doze miniaturas por chamada, por menos de um centavo de dólar."
-main = "O modelo com que o Bardo escreve todo o resto: lê com mais atenção, por cerca de quarenta vezes o preço."
+quick = "O modelo rápido desse provedor: doze miniaturas por chamada, por um ou dois centavos de dólar."
+main = "O modelo da sua revisão por IA: lê com mais atenção, por muitas vezes o preço."
 
 [pool.failure]
 "no-key" = "A busca não foi feita em {bank}: a chave dele não está salva."
@@ -8631,6 +8655,8 @@ cap = "passaria do teto de gastos do vídeo"
 budget = "o orçamento de {provider} foi atingido"
 no_price = "{model} não tem preço"
 no_key = "não há chave para {provider}"
+checker_no_key = "não há chave para {provider}, que faz a revisão por IA"
+checker_gone = "o modelo de {provider} escolhido para a revisão por IA não é mais oferecido"
 flags = "o roteiro tem afirmações sinalizadas ({n})"
 failed_step = "um passo falhou"
 stopped = "você parou"
@@ -8646,6 +8672,8 @@ cap = "Aumente o teto nas configurações do vídeo (o lápis, no alto) ou dê o
 budget = "Aumente o orçamento em Custos ou espere o próximo mês, e continue."
 no_price = "Defina o preço dele em Custos, e continue."
 no_key = "Salve a chave em Configurações › Chaves de API, e continue."
+checker_no_key = "Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve, e continue."
+checker_gone = "Escolha outro modelo em Revisão por IA, ou deixe em O mesmo que escreve, e continue."
 flags = "Veja quais são na etapa Roteiro. Continuar segue com elas como estão."
 failed = "Abra Tarefas para ver o motivo. Tente de novo por lá ou dê o passo você mesmo, e continue. Continuar sem isso dá o passo de novo, e paga de novo por ele."
 failed_before = "Abra Tarefas para ver o motivo. Tente de novo por lá, e continue. Continuar sem isso segue sem ela."
