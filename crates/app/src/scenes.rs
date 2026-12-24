@@ -397,6 +397,9 @@ pub struct ScenesView {
     /// What its composed scenes' forms read (#473): each scene's words,
     /// the value check's flags and the entries a value may name.
     pub composed: crate::ComposedScenesView,
+    /// Its custom scenes (#741): where each stands and what writing them
+    /// costs.
+    pub custom: crate::CustomScenesView,
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
@@ -412,11 +415,14 @@ pub struct ScenesView {
 /// the user is asked about first.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ReplanLoss {
-    /// Its images and clips, without the clips of composed scenes: those
-    /// are drawn again for free.
+    /// Its images and clips, without the clips of composed scenes, which
+    /// are drawn again for free, and those of custom scenes.
     pub files: usize,
     /// Its composed scenes made or edited by hand (#474).
     pub by_hand: usize,
+    /// Its scenes with something of a custom scene that was paid for
+    /// (#741).
+    pub custom: usize,
 }
 
 impl ReplanLoss {
@@ -426,15 +432,20 @@ impl ReplanLoss {
             .iter()
             .filter(|scene| scene.composed_clip().is_some())
             .count();
+        let custom = (plan.scenes().iter())
+            .filter_map(|scene| scene.custom())
+            .map(|custom| custom.files().count())
+            .sum::<usize>();
         Self {
-            files: plan.files().count() - composed,
+            files: plan.files().count() - composed - custom,
             by_hand: plan.composed_by_hand(),
+            custom: plan.paid_custom_scenes(),
         }
     }
 
     /// Whether there is anything to ask about.
     pub fn asks(self) -> bool {
-        self.files > 0 || self.by_hand > 0
+        self.files > 0 || self.by_hand > 0 || self.custom > 0
     }
 
     /// The question, saying what goes.
@@ -443,13 +454,25 @@ impl ReplanLoss {
             0 => bardo.text(Text::ReplanScenesConfirmBare).into_owned(),
             n => bardo.text_with(Text::ReplanScenesConfirm, &[("n", &n.to_string())]),
         };
-        let by_hand = match self.by_hand {
-            0 => return question,
-            1 => bardo.text(Text::ReplanScenesByHandOne).into_owned(),
-            n => bardo.text_with(Text::ReplanScenesByHandMany, &[("n", &n.to_string())]),
+        let mut add = |n: usize, one: Text, many: Text| {
+            let says = match n {
+                0 => return,
+                1 => bardo.text(one).into_owned(),
+                n => bardo.text_with(many, &[("n", &n.to_string())]),
+            };
+            question.push(' ');
+            question.push_str(&says);
         };
-        question.push(' ');
-        question.push_str(&by_hand);
+        add(
+            self.by_hand,
+            Text::ReplanScenesByHandOne,
+            Text::ReplanScenesByHandMany,
+        );
+        add(
+            self.custom,
+            Text::ReplanScenesCustomOne,
+            Text::ReplanScenesCustomMany,
+        );
         question
     }
 
@@ -472,6 +495,24 @@ struct PlanExtras {
     reconstructions: bool,
     /// What it may propose composed scenes with (#474).
     proposals: Option<crate::composed_plan::Proposals>,
+    /// Whether it may propose custom scenes (#741).
+    custom: bool,
+}
+
+impl PlanExtras {
+    fn proposes(&self) -> Proposes {
+        Proposes {
+            composed: self.proposals.is_some(),
+            custom: self.custom,
+        }
+    }
+}
+
+/// The kinds of scene a plan may propose besides drawn ones.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Proposes {
+    composed: bool,
+    custom: bool,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -483,13 +524,15 @@ pub(crate) fn sized_plan_call(size: ScenePlanSize) -> PlannedCall {
 }
 
 /// The size of the plan of `narration`: an ad's has a scene for every
-/// sentence (#278), and one that `proposes` composed scenes leaves room
-/// for them (#474).
-fn plan_size(narration: &Narration, ad: bool, proposes: bool) -> ScenePlanSize {
+/// sentence (#278), and one that `proposes` composed (#474) or custom
+/// scenes (#741) leaves room for them.
+fn plan_size(narration: &Narration, ad: bool, proposes: Proposes) -> ScenePlanSize {
     if ad {
         ScenePlanSize::of_ad(narration)
     } else {
-        ScenePlanSize::of(narration).proposing(proposes)
+        ScenePlanSize::of(narration)
+            .proposing(proposes.composed)
+            .proposing_custom(proposes.custom)
     }
 }
 
@@ -499,7 +542,7 @@ fn plan_call(
     rendered: &RenderedPrompt,
     narration: &Narration,
     ad: bool,
-    proposes: bool,
+    proposes: Proposes,
 ) -> PlannedCall {
     sized_plan_call(plan_size(narration, ad, proposes))
         .with_prompt(&rendered.instructions, &rendered.prompt)
@@ -508,9 +551,10 @@ fn plan_call(
 /// Whether a plan of `narration` is too large to ask for: its room passes
 /// `longest`, what the text provider can be asked to leave for one
 /// answer. A plan cut at the model's limit is paid for and lost. Composed
-/// scenes do not count: a plan too long with them is asked for without.
+/// and custom scenes do not count: a plan too long with them is asked for
+/// without.
 fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
-    plan_size(narration, ad, false).answer_tokens_at_most() > longest
+    plan_size(narration, ad, Proposes::default()).answer_tokens_at_most() > longest
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
@@ -569,7 +613,9 @@ impl ScenesView {
     /// Whether a scene plan or image job of the project is running, or
     /// one that was cancelled is still stopping.
     pub fn is_busy(&self) -> bool {
-        self.stopping || self.job.as_ref().is_some_and(|job| job.state().is_active())
+        self.stopping
+            || self.job.as_ref().is_some_and(|job| job.state().is_active())
+            || self.custom.is_busy()
     }
 
     /// Whether a clip of some scene is being made.
@@ -745,6 +791,10 @@ struct PlannedScene {
     /// The composition it proposes (#474); null for every other scene.
     #[serde(default)]
     composed: Option<serde_json::Value>,
+    /// The custom scene it proposes (#741); null for every other scene.
+    /// Read as any JSON value: one of another shape draws the scene.
+    #[serde(default)]
+    custom: Option<serde_json::Value>,
 }
 
 /// How a planned scene is shot (#605).
@@ -809,6 +859,18 @@ struct PlanPayload {
     /// one that may not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     composed: Option<crate::composed_plan::PlanComposed>,
+    /// Whether the plan may propose custom scenes (#741).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    custom: bool,
+}
+
+impl PlanPayload {
+    fn proposes(&self) -> Proposes {
+        Proposes {
+            composed: self.composed.is_some(),
+            custom: self.custom,
+        }
+    }
 }
 
 /// A character of the fixed cast, or a fixed place, as the plan's request
@@ -1214,6 +1276,14 @@ fn is_scene_job_of(job: &Job, project: &str) -> bool {
         && serde_json::from_str::<ProjectOf>(job.payload()).is_ok_and(|p| p.project == project)
 }
 
+/// Whether `job` changes the scenes of `project`: a scene job, or one that
+/// writes or films its custom scenes (#741). One at a time saves them.
+fn saves_scenes_of(job: &Job, project: &str) -> bool {
+    is_scene_job_of(job, project)
+        || (matches!(job.kind(), JobKind::SceneWriting | JobKind::Filming)
+            && serde_json::from_str::<ProjectOf>(job.payload()).is_ok_and(|p| p.project == project))
+}
+
 /// Why a job stops paying for scenes the narration left behind.
 pub(crate) fn out_of_date(what: &str) -> JobFailure {
     JobFailure::new(
@@ -1613,6 +1683,10 @@ impl SceneHandler {
                     reconstruction: payload.reconstructions && scene.reconstruction,
                     continues: scene.continues,
                     composed: scene.composed,
+                    custom: scene
+                        .custom
+                        .as_ref()
+                        .and_then(crate::custom_scenes::plan::subject),
                     camera: scene
                         .camera
                         .map(|camera| {
@@ -1679,6 +1753,7 @@ impl SceneHandler {
             product: ad.as_ref().map(AdPlan::pictures),
             // The found media by the request's numbers (#444).
             // The compositions, read against the request's entries (#474).
+            custom: payload.custom,
             composed: self
                 .planned_compositions(project, payload.composed.as_ref())
                 .map_err(unexpected)?,
@@ -1750,7 +1825,7 @@ impl SceneHandler {
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
         let job = cx.id();
-        let size = plan_size(narration, payload.ad.is_some(), payload.composed.is_some());
+        let size = plan_size(narration, payload.ad.is_some(), payload.proposes());
         let request = TextRequest {
             model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
@@ -1759,13 +1834,16 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::composed_plan::plan_schema(
-                    crate::found_scenes::plan_schema(
-                        crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
-                        !payload.found.is_empty(),
-                        payload.reconstructions,
+                schema: crate::custom_scenes::plan::plan_schema(
+                    crate::composed_plan::plan_schema(
+                        crate::found_scenes::plan_schema(
+                            crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                            !payload.found.is_empty(),
+                            payload.reconstructions,
+                        ),
+                        payload.composed.is_some(),
                     ),
-                    payload.composed.is_some(),
+                    payload.custom,
                 ),
             },
         };
@@ -3101,14 +3179,14 @@ impl Bardo {
             .ok_or(SceneError::ProjectNotFound)
     }
 
-    /// Whether a scene plan or image job of the project is queued or
-    /// running (the latest, or an older one queued again from Jobs), or
+    /// Whether a scene plan or image job of the project, or one that writes
+    /// or films its custom scenes (#741), is queued or running (the latest, or an older one queued again from Jobs), or
     /// one that was cancelled is still stopping (`scenes_stopping`).
     pub(crate) fn scenes_busy(&self, project: VideoProjectId) -> bool {
         let project = project.to_string();
         self.jobs().iter().any(|job| {
             (job.state().is_active() || self.jobs.runs_here(job.id()))
-                && is_scene_job_of(job, &project)
+                && saves_scenes_of(job, &project)
         })
     }
 
@@ -3136,7 +3214,7 @@ impl Bardo {
         self.jobs().iter().any(|job| {
             !job.state().is_active()
                 && self.jobs.runs_here(job.id())
-                && is_scene_job_of(job, &project)
+                && saves_scenes_of(job, &project)
         })
     }
 
@@ -3198,7 +3276,11 @@ impl Bardo {
             .map(VideoProjectId::from)?;
         let scenes_busy = || self.scenes_busy(project) || self.clips_busy(project);
         match job.kind() {
-            JobKind::ScenePlan | JobKind::SceneImages | JobKind::SceneClips
+            JobKind::ScenePlan
+            | JobKind::SceneImages
+            | JobKind::SceneClips
+            | JobKind::SceneWriting
+            | JobKind::Filming
                 if self.narration_busy(project) =>
             {
                 Some(JobActionError::NarrationBusy)
@@ -3225,6 +3307,25 @@ impl Bardo {
                 .is_some_and(|latest| latest.id() != job.id())
                 .then_some(JobActionError::ScenesMovedOn),
             JobKind::SceneImages if self.scenes_busy(project) => Some(JobActionError::ScenesBusy),
+            // Each writes over the scenes the others work on (#741).
+            JobKind::SceneWriting | JobKind::Filming if scenes_busy() => {
+                Some(JobActionError::ScenesBusy)
+            }
+            // A newer one may have written its scenes since.
+            JobKind::SceneWriting
+                if (self.jobs().iter().rev())
+                    .find(|other| {
+                        other.kind() == JobKind::SceneWriting
+                            && saves_scenes_of(other, &project.to_string())
+                    })
+                    .is_some_and(|latest| latest.id() != job.id()) =>
+            {
+                Some(JobActionError::ScenesMovedOn)
+            }
+            // The call may be charged twice: *Go on* says so first.
+            JobKind::SceneWriting if self.writing_lost_an_answer(&job, project) => {
+                Some(JobActionError::AsksFirst)
+            }
             JobKind::Narration | JobKind::NarrationImport | JobKind::Capture if scenes_busy() => {
                 Some(JobActionError::ScenesBusy)
             }
@@ -3266,7 +3367,7 @@ impl Bardo {
                 let extras = self.plan_extras(&project, narration)?;
                 let (rendered, ad) =
                     self.render_plan_with(&project, narration, &template, &extras)?;
-                let proposes = extras.proposals.is_some();
+                let proposes = extras.proposes();
                 // With the review that follows it by itself, when there is
                 // one (#793). What drawing costs never holds it.
                 let mut calls = vec![plan_call(&rendered, narration, ad.is_some(), proposes)];
@@ -3285,6 +3386,7 @@ impl Bardo {
             Some(plan) => self.scenes_to_compose(&project, plan)?,
             None => Vec::new(),
         };
+        let custom = self.custom_scenes_view(&project, plan.as_ref())?;
         let kinds = self.scene_kinds(project.id)?;
         let style = &self.video_look(&project)?;
         let learned_style = match style.learned() {
@@ -3400,6 +3502,7 @@ impl Bardo {
             found,
             real_facts,
             composed,
+            custom,
             sheet_estimate,
         })
     }
@@ -3441,10 +3544,12 @@ impl Bardo {
         }
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
+        let proposals = self.proposals(project, narration)?;
         Ok(PlanExtras {
             found,
             reconstructions: self.plans_reconstructions(project.id)?,
-            proposals: self.proposals(project, narration)?,
+            custom: self.proposes_custom(project, narration, proposals.is_some())?,
+            proposals,
         })
     }
 
@@ -3561,8 +3666,10 @@ impl Bardo {
             &extras.found,
             extras.reconstructions,
         );
-        // And the rules for composed scenes (#474), last.
+        // And the rules for composed scenes (#474) and custom ones (#741),
+        // last.
         crate::composed_plan::add_to_request(&mut rendered.prompt, extras.proposals.as_ref());
+        crate::custom_scenes::plan::add_to_request(&mut rendered.prompt, extras.custom);
         Ok((rendered, ad))
     }
 
@@ -3616,7 +3723,7 @@ impl Bardo {
         let template = self.scene_plan_template(&project)?;
         let extras = self.plan_extras(&project, &narration)?;
         let (rendered, ad) = self.render_plan_with(&project, &narration, &template, &extras)?;
-        let proposes = extras.proposals.is_some();
+        let proposes = extras.proposes();
         let mut calls = vec![plan_call(&rendered, &narration, ad.is_some(), proposes)];
         let size = plan_size(&narration, ad.is_some(), proposes);
         calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
@@ -3624,6 +3731,7 @@ impl Bardo {
             found,
             reconstructions,
             proposals,
+            custom,
         } = extras;
         let found_stretch = match found.is_empty() {
             true => None,
@@ -3678,6 +3786,7 @@ impl Bardo {
             composed: proposals
                 .as_ref()
                 .map(crate::composed_plan::PlanComposed::of),
+            custom,
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -4524,6 +4633,8 @@ pub(crate) mod tests {
         /// The cutout model (#300), kept across starts.
         pub(crate) models: Arc<dyn bardo_domain::InstallerStore>,
         pub(crate) cutter: Arc<crate::product_cutouts::testing::FakeCutter>,
+        /// The browser custom scenes are filmed with (#741).
+        pub(crate) filmer: Arc<crate::custom_scenes::testing::FakeFilmer>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
@@ -4564,6 +4675,7 @@ pub(crate) mod tests {
                 clips: Arc::default(),
                 vision: Arc::default(),
                 cutter: Arc::default(),
+                filmer: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4769,6 +4881,7 @@ pub(crate) mod tests {
                 claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
+                filming: crate::custom_scenes::testing::room(&self.filmer),
                 uploaders: vec![
                     Arc::clone(&self.uploader) as _,
                     Arc::clone(&self.reels) as _,
@@ -4875,6 +4988,7 @@ pub(crate) mod tests {
                 // Planned without composed scenes (#474), which
                 // `composed_plan`'s tests turn on.
                 propose_composed: Some(false),
+                propose_custom: None,
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -5158,6 +5272,7 @@ pub(crate) mod tests {
             found_stretch: None,
             reconstructions: false,
             composed: None,
+            custom: false,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());
@@ -8045,6 +8160,14 @@ pub(crate) mod tests {
 
             fn save_fitted_plan(&self, plan: &ScenePlan) -> Result<(), RepositoryError> {
                 self.inner.save_fitted_plan(plan)
+            }
+
+            fn save_custom_scene(
+                &self,
+                plan: &ScenePlan,
+                index: usize,
+            ) -> Result<(), RepositoryError> {
+                self.inner.save_custom_scene(plan, index)
             }
 
             fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {

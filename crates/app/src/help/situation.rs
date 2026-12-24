@@ -188,6 +188,7 @@ fn halt_words(reason: &HaltReason) -> &'static str {
             RenderHold::ProductUnchecked => "a product in the scenes waits for the user's check",
             RenderHold::EndCard => "the end card waits to be composed",
             RenderHold::ToCompose => "composed scenes wait for their clip",
+            RenderHold::CustomScenes => "custom scenes wait for their page or their clip",
         },
         HaltReason::ExportHeld { by } => match by {
             ExportHold::AdReview => {

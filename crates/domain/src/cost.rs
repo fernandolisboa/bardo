@@ -655,6 +655,10 @@ pub enum CostPurpose {
     /// The text model writing a scene's motion guide and checking it on
     /// its contact sheet (#625).
     MotionGuide,
+    /// The *Scene writing* model writing the page of a custom scene, its
+    /// frames being checked and the page corrected (#741): every call of a
+    /// writing.
+    CustomScenes,
     /// A video provider editing a scene's clip from its scene chat (#370).
     ClipEdit,
     /// A video provider making a scene's cheap draft clip (#604).
@@ -773,7 +777,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 60] = [
+    pub const ALL: [CostPurpose; 61] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -828,6 +832,7 @@ impl CostPurpose {
         CostPurpose::PostTextsReview,
         CostPurpose::MediaReview,
         CostPurpose::MotionGuide,
+        CostPurpose::CustomScenes,
         CostPurpose::SourceReading,
         CostPurpose::HighlightFinding,
         CostPurpose::HighlightRanking,
@@ -875,6 +880,7 @@ impl CostPurpose {
             CostPurpose::WorldPicture => "world_picture",
             CostPurpose::SceneChat => "scene_chat",
             CostPurpose::MotionGuide => "motion_guide",
+            CostPurpose::CustomScenes => "custom_scenes",
             CostPurpose::ClipEdit => "clip_edit",
             CostPurpose::ClipDraft => "clip_draft",
             CostPurpose::ClipFinal => "clip_final",

@@ -189,13 +189,16 @@ impl Bardo {
             .filter(|channel| channel.owner == self.profile.id)
             .ok_or(ChannelError::NotFound)?;
         let mut draft = self.with_current_clip_model(draft);
-        // A draft that does not say the graphics, or whether composed scenes
-        // are proposed, keeps them as they are.
+        // A draft that does not say the graphics, or whether composed or
+        // custom scenes are proposed, keeps them as they are.
         let before = channel.details.graphics();
         draft.graphics = draft.graphics.or(Some(before));
         draft.propose_composed = draft
             .propose_composed
             .or(Some(channel.details.propose_composed()));
+        draft.propose_custom = draft
+            .propose_custom
+            .or(Some(channel.details.propose_custom()));
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, Some(id))?;
         self.ensure_own_persona(&details, channel.project)?;
@@ -403,6 +406,7 @@ mod tests {
             finish: Default::default(),
             graphics: None,
             propose_composed: None,
+            propose_custom: None,
         }
     }
 

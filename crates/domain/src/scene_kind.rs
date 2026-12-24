@@ -33,16 +33,20 @@ pub enum SceneKind {
     /// words (#472, ADR-0057). In any video, an ad's included, by hand
     /// only: an ad's planner is never offered it.
     Composed,
+    /// Written by a text model as one page and filmed by a browser on the
+    /// computer (#741, ADR-0066). In any video but an ad.
+    Custom,
 }
 
 impl SceneKind {
-    pub const ALL: [SceneKind; 6] = [
+    pub const ALL: [SceneKind; 7] = [
         SceneKind::Drawn,
         SceneKind::ProductInUse,
         SceneKind::ProductShot,
         SceneKind::EndCard,
         SceneKind::Found,
         SceneKind::Composed,
+        SceneKind::Custom,
     ];
 
     /// Stable name: stored in the database and asked of the planner.
@@ -54,6 +58,7 @@ impl SceneKind {
             SceneKind::EndCard => "end_card",
             SceneKind::Found => "found",
             SceneKind::Composed => "composed",
+            SceneKind::Custom => "custom",
         }
     }
 
@@ -118,7 +123,7 @@ impl ProductPictures {
             SceneKind::Drawn | SceneKind::EndCard => true,
             SceneKind::ProductShot => !self.0.is_empty(),
             SceneKind::ProductInUse => self.0.iter().any(|(_, kind)| kind.is_photo()),
-            SceneKind::Found | SceneKind::Composed => false,
+            SceneKind::Found | SceneKind::Composed | SceneKind::Custom => false,
         }
     }
 

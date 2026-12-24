@@ -521,6 +521,11 @@ struct PreferencesEntry {
     /// not offer, or whose provider's key is not here, keeps it too.
     #[serde(default)]
     checker: Option<String>,
+    /// Who writes the pages of custom scenes (#741), empty for each video's
+    /// text model. Missing from older files: the current choice stays, as
+    /// it does for a model this copy does not offer or has no key for.
+    #[serde(default)]
+    scene_writing: Option<String>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -1034,6 +1039,11 @@ struct ChannelEntry {
     /// as those channels' plans had none; one already here keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     propose_composed: Option<bool>,
+    /// Whether it may propose custom scenes (#741). Missing from files
+    /// made before them: off for a new channel, as for every channel; one
+    /// already here keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    propose_custom: Option<bool>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -1271,6 +1281,7 @@ impl ChannelEntry {
                 .as_deref()
                 .and_then(bardo_domain::Graphics::from_json),
             propose_composed: self.propose_composed,
+            propose_custom: self.propose_custom,
         })
     }
 
@@ -1635,6 +1646,9 @@ impl Bardo {
                 video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
                 models_per_video: Some(profile.models_per_video),
                 checker: Some(profile.checker.to_string()),
+                scene_writing: Some(
+                    (profile.scene_writing.as_ref()).map_or_else(String::new, ToString::to_string),
+                ),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -1801,6 +1815,7 @@ impl Bardo {
                 finish: Some(details.finish().code().to_owned()),
                 graphics: Some(details.graphics().to_json()),
                 propose_composed: Some(details.propose_composed()),
+                propose_custom: Some(details.propose_custom()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
                 highlight_options: self
@@ -2115,6 +2130,19 @@ impl Bardo {
             .and_then(|checker| crate::text_choice::offered_checker(&checker))
         {
             let _ = self.set_checker(checker);
+        }
+        match entry.scene_writing.as_deref() {
+            Some("") => {
+                let _ = self.set_scene_writing(None);
+            }
+            Some(model) => {
+                if let Some(model) =
+                    (model.parse().ok()).and_then(|m| crate::text_choice::offered(&m))
+                {
+                    let _ = self.set_scene_writing(Some(model));
+                }
+            }
+            None => {}
         }
     }
 
@@ -2960,6 +2988,7 @@ pub(crate) mod tests {
         app.create_channel(ChannelDraft {
             name: "Canal".into(),
             graphics: Some(chosen),
+            propose_custom: Some(true),
             ..ChannelDraft::default()
         })
         .unwrap();
@@ -2977,6 +3006,7 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!(channel.details.graphics(), chosen);
         assert!(channel.details.propose_composed(), "on, as in the source");
+        assert!(channel.details.propose_custom(), "on, as in the source");
     }
 
     #[test]
@@ -3038,7 +3068,8 @@ pub(crate) mod tests {
         assert!(!channel.details.propose_composed(), "off travels too");
         let old: ChannelEntry =
             serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
-        assert_eq!(old.draft(None).unwrap().propose_composed, None);
+        let old = old.draft(None).unwrap();
+        assert_eq!((old.propose_composed, old.propose_custom), (None, None));
     }
 
     #[test]
@@ -4463,6 +4494,7 @@ pub(crate) mod tests {
             bardo_domain::TextModelRef::new(TextProvider::Google, "gemini-4-neon").unwrap(),
         );
         from.set_checker(google.clone()).unwrap();
+        from.set_scene_writing(google.model().cloned()).unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -4483,6 +4515,7 @@ pub(crate) mod tests {
         assert_eq!(choice.narration, bardo_domain::NarrationModel::V4);
         assert!(!to.models_per_video());
         assert_eq!(choice.checker, google);
+        assert_eq!(choice.scene_writing.as_ref(), google.model());
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

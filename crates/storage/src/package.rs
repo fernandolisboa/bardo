@@ -621,6 +621,8 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE publication SET upload_claimed_at = NULL;
          UPDATE job SET leased_by = NULL, leased_until = NULL, checkpoint = NULL,
                         external_handle = NULL;
+         UPDATE scene SET custom = json_remove(custom, '$.writing', '$.first')
+         WHERE json_valid(custom);
          UPDATE user_profile SET base_folder = NULL;
          UPDATE take_result SET cost_micros = NULL;",
     )?;

@@ -35,6 +35,11 @@ const SCENE_USUALLY: u64 = 160;
 const COMPOSED_AT_MOST: u64 = 350;
 const COMPOSED_SHARE: u64 = 3;
 const COMPOSED_USUALLY: u64 = 60;
+/// What a scene grows by when the plan may propose custom scenes (#741):
+/// a subject of three sentences at most, and usually, spread over every
+/// scene.
+const CUSTOM_AT_MOST: u64 = 120;
+const CUSTOM_USUALLY: u64 = 20;
 /// The thought before a plan, which is billed as output: about this much
 /// for a short plan, and half as much as the answer for a long one. An
 /// assumption until plans of every length have been paid for.
@@ -49,6 +54,8 @@ pub struct ScenePlanSize {
     a_scene_a_sentence: bool,
     /// The plan may propose composed scenes (#474).
     proposes_composed: bool,
+    /// The plan may propose custom scenes (#741).
+    proposes_custom: bool,
 }
 
 impl ScenePlanSize {
@@ -58,6 +65,7 @@ impl ScenePlanSize {
             duration,
             a_scene_a_sentence: false,
             proposes_composed: false,
+            proposes_custom: false,
         }
     }
 
@@ -79,6 +87,7 @@ impl ScenePlanSize {
             duration,
             a_scene_a_sentence: true,
             proposes_composed: false,
+            proposes_custom: false,
         }
     }
 
@@ -107,6 +116,30 @@ impl ScenePlanSize {
         self.proposes_composed
     }
 
+    /// The size with room for custom scenes when the plan proposes them
+    /// (#741) too; never an ad's.
+    pub fn proposing_custom(self, proposes: bool) -> Self {
+        Self {
+            proposes_custom: proposes && !self.a_scene_a_sentence,
+            ..self
+        }
+    }
+
+    /// [`ScenePlanSize::proposing_custom`] when that still fits in
+    /// `longest` tokens, as for composed scenes: these give way first.
+    pub fn proposing_custom_within(self, proposes: bool, longest: u64) -> Self {
+        let proposing = self.proposing_custom(proposes);
+        match proposing.answer_tokens_at_most() <= longest {
+            true => proposing,
+            false => self,
+        }
+    }
+
+    /// Whether it leaves room for custom scenes.
+    pub fn proposes_custom(self) -> bool {
+        self.proposes_custom
+    }
+
     pub fn of(narration: &Narration) -> Self {
         Self::new(sentences(narration).len(), narration.duration)
     }
@@ -120,6 +153,7 @@ impl ScenePlanSize {
             duration,
             a_scene_a_sentence: false,
             proposes_composed: false,
+            proposes_custom: false,
         }
     }
 
@@ -152,8 +186,12 @@ impl ScenePlanSize {
             true => scenes.div_ceil(COMPOSED_SHARE),
             false => 0,
         };
+        let scene = match self.proposes_custom {
+            true => SCENE_AT_MOST + CUSTOM_AT_MOST,
+            false => SCENE_AT_MOST,
+        };
         ONCE_AT_MOST
-            .saturating_add(scenes.saturating_mul(SCENE_AT_MOST))
+            .saturating_add(scenes.saturating_mul(scene))
             .saturating_add(composed.saturating_mul(COMPOSED_AT_MOST))
     }
 
@@ -162,6 +200,10 @@ impl ScenePlanSize {
         let scene = match self.proposes_composed {
             true => SCENE_USUALLY + COMPOSED_USUALLY,
             false => SCENE_USUALLY,
+        };
+        let scene = match self.proposes_custom {
+            true => scene + CUSTOM_USUALLY,
+            false => scene,
         };
         ONCE_USUALLY.saturating_add(self.scenes_usually().saturating_mul(scene))
     }
@@ -286,6 +328,23 @@ mod tests {
                 .answer_tokens_at_most(),
             u64::MAX
         );
+    }
+
+    #[test]
+    fn a_plan_that_may_propose_custom_scenes_is_larger() {
+        let ten = minutes(10, 150);
+        let custom = ten.proposing_custom(true);
+        assert_eq!(custom.answer_tokens_at_most(), 2_500 + 150 * 370);
+        assert_eq!(custom.answer_tokens_usually(), 600 + 100 * 180);
+        assert_eq!(ten.proposing_custom(false), ten);
+        // Past the longest answer they give way, the composed ones first
+        // asked for stay.
+        let both = ten.proposing(true).proposing_custom(true);
+        assert_eq!(both.answer_tokens_at_most(), 57_500 + 150 * 120);
+        let short = ten.proposing(true).proposing_custom_within(true, 57_500);
+        assert!(short.proposes() && !short.proposes_custom());
+        let ad = ScenePlanSize::about_ad(Duration::from_secs(30));
+        assert_eq!(ad.proposing_custom(true), ad);
     }
 
     #[test]

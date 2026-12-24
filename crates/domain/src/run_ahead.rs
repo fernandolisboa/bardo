@@ -392,6 +392,10 @@ pub enum RunStepKind {
     PlanScenes,
     /// Place a version's scenes on its narration.
     PlaceScenes,
+    /// Write the custom scenes that have no page (#741).
+    WriteCustomScenes,
+    /// Film them again, when it did not start by itself or was stopped.
+    FilmScenes,
     /// Draw the scenes with no picture, portraits first.
     DrawImages,
     /// Accept the clips its own clip jobs made.
@@ -411,7 +415,7 @@ pub enum RunStepKind {
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 15] = [
+    pub const ALL: [RunStepKind; 17] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -419,6 +423,8 @@ impl RunStepKind {
         RunStepKind::RecordNarration,
         RunStepKind::PlanScenes,
         RunStepKind::PlaceScenes,
+        RunStepKind::WriteCustomScenes,
+        RunStepKind::FilmScenes,
         RunStepKind::DrawImages,
         RunStepKind::AcceptClips,
         RunStepKind::AnimateClips,
@@ -438,6 +444,8 @@ impl RunStepKind {
             RunStepKind::RecordNarration => "record_narration",
             RunStepKind::PlanScenes => "plan_scenes",
             RunStepKind::PlaceScenes => "place_scenes",
+            RunStepKind::WriteCustomScenes => "write_custom_scenes",
+            RunStepKind::FilmScenes => "film_scenes",
             RunStepKind::DrawImages => "draw_images",
             RunStepKind::AcceptClips => "accept_clips",
             RunStepKind::AnimateClips => "animate_clips",
@@ -461,9 +469,11 @@ impl RunStepKind {
             }
             RunStepKind::WriteScript => Stage::Script,
             RunStepKind::RecordNarration => Stage::Narration,
-            RunStepKind::PlanScenes | RunStepKind::PlaceScenes | RunStepKind::DrawImages => {
-                Stage::Scenes
-            }
+            RunStepKind::PlanScenes
+            | RunStepKind::PlaceScenes
+            | RunStepKind::WriteCustomScenes
+            | RunStepKind::FilmScenes
+            | RunStepKind::DrawImages => Stage::Scenes,
             RunStepKind::AcceptClips | RunStepKind::AnimateClips | RunStepKind::MakeFinals => {
                 Stage::Clips
             }
@@ -559,6 +569,8 @@ pub enum RunStep {
     RecordNarration,
     PlanScenes,
     PlaceScenes,
+    WriteCustomScenes(Vec<SceneToMake>),
+    FilmScenes(Vec<SceneToMake>),
     DrawImages(Vec<SceneToMake>),
     /// By the generation of each clip.
     AcceptClips(Vec<GenerationId>),
@@ -583,6 +595,8 @@ impl RunStep {
             RunStep::RecordNarration => RunStepKind::RecordNarration,
             RunStep::PlanScenes => RunStepKind::PlanScenes,
             RunStep::PlaceScenes => RunStepKind::PlaceScenes,
+            RunStep::WriteCustomScenes(_) => RunStepKind::WriteCustomScenes,
+            RunStep::FilmScenes(_) => RunStepKind::FilmScenes,
             RunStep::DrawImages(_) => RunStepKind::DrawImages,
             RunStep::AcceptClips(_) => RunStepKind::AcceptClips,
             RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
@@ -599,7 +613,10 @@ impl RunStep {
     pub fn things(&self) -> String {
         let mut things: Vec<String> = match self {
             RunStep::ConfirmEntries(entries) => entries.iter().map(ToString::to_string).collect(),
-            RunStep::DrawImages(scenes) | RunStep::AnimateClips(scenes) => scenes
+            RunStep::WriteCustomScenes(scenes)
+            | RunStep::FilmScenes(scenes)
+            | RunStep::DrawImages(scenes)
+            | RunStep::AnimateClips(scenes) => scenes
                 .iter()
                 .map(|scene| format!("{}:{}", scene.plan, scene.index))
                 .collect(),
@@ -701,6 +718,11 @@ pub struct RunFacts {
     pub others_waiting: usize,
     /// Open flags of the check of the script, when this run ahead wrote it.
     pub flags: usize,
+    /// The custom scenes with no page and no writing that stopped: those
+    /// it never goes on with (#741).
+    pub to_write: Vec<SceneToMake>,
+    /// The custom scenes with a page and no clip of it as it is wanted.
+    pub to_film: Vec<SceneToMake>,
     /// The scenes with a picture to draw or compose.
     pub to_draw: Vec<SceneToMake>,
     /// How many pictures drawing them would first draw for the World, and
@@ -735,6 +757,8 @@ impl RunFacts {
             own_waiting: Vec::new(),
             others_waiting: 0,
             flags: 0,
+            to_write: Vec::new(),
+            to_film: Vec::new(),
             to_draw: Vec::new(),
             world_pictures: 0,
             to_animate: Vec::new(),
@@ -775,6 +799,8 @@ pub enum RenderHold {
     EndCard,
     /// Composed scenes wait for their clip.
     ToCompose,
+    /// Custom scenes wait for their page, their words or their clip (#741).
+    CustomScenes,
 }
 
 /// What keeps a video's networks from being exported.
@@ -1122,6 +1148,12 @@ impl RunAheadChoices {
             StepKind::RecordNarration => RunStep::RecordNarration,
             StepKind::PlanScenes => RunStep::PlanScenes,
             StepKind::PlaceScenes => RunStep::PlaceScenes,
+            StepKind::WriteCustomScenes(_) if !facts.to_write.is_empty() => {
+                RunStep::WriteCustomScenes(facts.to_write.clone())
+            }
+            StepKind::FilmScenes(_) if !facts.to_film.is_empty() => {
+                RunStep::FilmScenes(facts.to_film.clone())
+            }
             StepKind::DrawImages(_) if facts.world_pictures > 0 => {
                 return RunMove::Halt(RunHalt::at(
                     HaltReason::WorldPictures,
@@ -1184,6 +1216,9 @@ impl RunAheadChoices {
             | StepKind::RecordAgain
             | StepKind::FixTakes(_)
             | StepKind::PlanAgain
+            | StepKind::WriteCustomScenes(_)
+            | StepKind::CheckWords(_)
+            | StepKind::FilmScenes(_)
             | StepKind::ReviewImages(_)
             | StepKind::DrawImages(_)
             | StepKind::AnimateClips(_)
@@ -1276,6 +1311,9 @@ pub enum UnseenKind {
     Plan,
     /// A portrait of the cast.
     Portrait,
+    /// The page a model wrote for a custom scene, or the attempt that did
+    /// not come out right (#741).
+    CustomScene,
     /// A scene's picture.
     Picture,
     /// A scene's clip.
@@ -1289,12 +1327,13 @@ pub enum UnseenKind {
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 14] = [
+    pub const ALL: [UnseenKind; 15] = [
         UnseenKind::DossierEntry,
         UnseenKind::Script,
         UnseenKind::Narration,
         UnseenKind::Plan,
         UnseenKind::Portrait,
+        UnseenKind::CustomScene,
         UnseenKind::Picture,
         UnseenKind::Clip,
         UnseenKind::Render,
@@ -1314,6 +1353,7 @@ impl UnseenKind {
             UnseenKind::Narration => "narration",
             UnseenKind::Plan => "plan",
             UnseenKind::Portrait => "portrait",
+            UnseenKind::CustomScene => "custom_scene",
             UnseenKind::Picture => "picture",
             UnseenKind::Clip => "clip",
             UnseenKind::Render => "render",
@@ -1338,7 +1378,10 @@ impl UnseenKind {
             UnseenKind::DossierEntry => Stage::Dossier,
             UnseenKind::Script => Stage::Script,
             UnseenKind::Narration => Stage::Narration,
-            UnseenKind::Plan | UnseenKind::Portrait | UnseenKind::Picture => Stage::Scenes,
+            UnseenKind::Plan
+            | UnseenKind::Portrait
+            | UnseenKind::CustomScene
+            | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
             UnseenKind::Render => Stage::Render,
             UnseenKind::PostText(_) | UnseenKind::Post => Stage::Publish,
@@ -1383,6 +1426,14 @@ impl UnseenThing {
         Self {
             kind: UnseenKind::Post,
             id: id.as_uuid(),
+        }
+    }
+
+    /// What a writing of a custom scene made: its page or its attempt.
+    pub fn custom_scene(made: &crate::WritingMade) -> Self {
+        Self {
+            kind: UnseenKind::CustomScene,
+            id: made.id,
         }
     }
 

@@ -14,9 +14,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     BackupError, BackupInfo, BackupOptions, BackupStore, DUE_GRACE, FolderPlaces, GLOBAL_DIR,
-    HaltReason, JobFailureKind, MakingHalt, MakingProgress, MakingStep, MediaSize, Network,
-    PROJECT_MANIFEST, Progress, ProgressReport, ProjectManifest, Provider, RestoreOutcome, RunHalt,
-    RunState, SavedBackup,
+    HaltReason, JobFailureKind, JobKind, MakingHalt, MakingProgress, MakingStep, MediaSize,
+    Network, PROJECT_MANIFEST, Progress, ProgressReport, ProjectManifest, Provider, RestoreOutcome,
+    RunHalt, RunState, SavedBackup,
 };
 use rusqlite::Connection;
 use rusqlite::backup::{Backup, StepResult};
@@ -957,6 +957,18 @@ pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Resul
                     .stored()
                     .1,
                 to_unix_millis(at)
+            ],
+        )
+        .map_err(database_error)?;
+        // So may the calls a writing of custom scenes had still to make
+        // (#741): the user goes on with it.
+        conn.execute(
+            "UPDATE job SET state = 'failed', failure_kind = ?1,
+                            failure_detail = 'under way in a restored backup', retry_at = NULL
+             WHERE kind = ?2 AND state IN ('queued', 'running')",
+            [
+                JobFailureKind::CutShort.code(),
+                JobKind::SceneWriting.code(),
             ],
         )
         .map_err(database_error)?;
@@ -2646,6 +2658,31 @@ mod tests {
             lock_window(&install.paths, Duration::from_secs(1))
                 .unwrap()
                 .is_some()
+        );
+    }
+
+    /// The calls it had still to make may have been paid since.
+    #[test]
+    fn a_writing_under_way_is_not_gone_on_with_in_a_restored_copy() {
+        let (source, profile) = Install::with_profile();
+        let writing = Job::new(profile.id, JobKind::SceneWriting, "{}");
+        JobRepository::save(&*source.db, &writing).unwrap();
+        let to = source.out("b.zip");
+        source
+            .backups()
+            .write(&to, DATABASE_ONLY, &mut go_on())
+            .unwrap();
+        let (target, _) = Install::with_profile();
+        target.backups().stage(&to, &mut go_on()).unwrap();
+        let Install { _dir, paths, db } = target;
+        drop(db);
+        apply_pending_restore(&paths).unwrap();
+        let db = Database::open(&paths.database).unwrap();
+        let jobs = JobRepository::list(&db, profile.id).unwrap();
+        assert_eq!(jobs[0].state(), JobState::Failed);
+        assert_eq!(
+            jobs[0].failure().map(|failure| failure.kind),
+            Some(JobFailureKind::CutShort)
         );
     }
 

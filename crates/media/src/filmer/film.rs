@@ -65,7 +65,7 @@ impl Scene<'_> {
     /// its clock is taken.
     fn style(&self) -> String {
         let colours = self.colours;
-        let mut style = String::from(fonts::faces());
+        let mut style = fonts::faces(&self.page.text());
         let _ = write!(
             style,
             ":root{{--ground:{};--ground2:{};--ink:{};--accent:{};--muted:{};",

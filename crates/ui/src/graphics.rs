@@ -246,6 +246,7 @@ impl GraphicsForm {
             saved: OwnGraphics {
                 graphics: Graphics::default(),
                 propose_composed: true,
+                propose_custom: false,
             },
             colours,
             start,
@@ -313,10 +314,12 @@ impl GraphicsForm {
             Some((_, details)) => OwnGraphics {
                 graphics: details.graphics(),
                 propose_composed: details.propose_composed(),
+                propose_custom: details.propose_custom(),
             },
             None => OwnGraphics {
                 graphics: self.bardo.read(cx).new_channel_graphics(),
                 propose_composed: true,
+                propose_custom: false,
             },
         };
         self.show_saved(window, cx);
@@ -391,6 +394,7 @@ impl GraphicsForm {
             self.saved = view.own.unwrap_or(OwnGraphics {
                 graphics: view.now,
                 propose_composed: false,
+                propose_custom: false,
             });
         }
         self.show_saved(window, cx);
@@ -489,6 +493,8 @@ impl GraphicsForm {
         Some(OwnGraphics {
             graphics: self.graphics(cx)?,
             propose_composed: self.propose_composed,
+            // Not on the form: what is saved stays.
+            propose_custom: self.saved.propose_custom,
         })
     }
 

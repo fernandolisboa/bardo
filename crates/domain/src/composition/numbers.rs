@@ -153,6 +153,15 @@ pub fn number_tokens(text: &str, language: ContentLanguage) -> Vec<NumberValue> 
         .collect()
 }
 
+/// The numbers `text` states, as [`number_tokens`] reads them, each with
+/// how the text writes it.
+pub(crate) fn written_numbers(text: &str, language: ContentLanguage) -> Vec<(NumberValue, String)> {
+    digit_runs(text, language)
+        .into_iter()
+        .filter_map(|run| run.loose.map(|value| (value, run.written)))
+        .collect()
+}
+
 /// The fractions in the drawable set, and its powers.
 const FRACTIONS: &str = "½¼¾";
 const POWERS: &str = "¹²³";

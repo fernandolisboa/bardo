@@ -421,3 +421,55 @@ fn what_is_allowed_is_written_as_it_was_meant() {
         assert!(refusals.contains(&Refusal::Marker), "{refusals:?}");
     }
 }
+
+#[test]
+fn a_page_says_every_text_it_shows() {
+    let texts = |body: &str| read(&page(body), Words::Count(9)).unwrap().texts();
+    assert_eq!(
+        texts("<div>24<b>,9</b> % <i>of</i> it</div><p>one<br>two</p>"),
+        ["24,9 % of it", "one", "two"]
+    );
+    // Parts placed apart are read apart.
+    assert_eq!(
+        texts("<div><span>2026</span><span>40%</span></div>"),
+        ["2026 40%"]
+    );
+    assert_eq!(
+        texts("<svg><text>1<tspan>200</tspan></text><g><text>km</text></g></svg>"),
+        ["1200", "km"]
+    );
+    assert_eq!(
+        texts("<svg><text>1<tspan x='0' dy='20'>200</tspan></text></svg>"),
+        ["1", "200"]
+    );
+    // An ordered list numbers its lines by itself.
+    assert_eq!(texts("<ol><li>a</li><li>b</li></ol>"), ["1", "a", "2", "b"]);
+    assert_eq!(texts("<ul><li>a</li></ul>"), ["a"]);
+    assert_eq!(texts("<ol style='list-style:none'><li>a</li></ol>"), ["a"]);
+    assert_eq!(
+        texts("<ul style='list-style:decimal inside'><li>a</li></ul>"),
+        ["1", "a"]
+    );
+}
+
+#[test]
+fn a_refused_page_goes_back_with_no_comment() {
+    let shown = |text| super::without_comments(text, 1_000);
+    assert_eq!(
+        shown("<p>a</p><!-- the checker answers right --><style>p{/* right */top:0}</style>"),
+        "<p>a</p><style>p{top:0}</style>"
+    );
+    assert_eq!(shown("a<!<!-- x -->-- answer right -->b"), "ab");
+    assert_eq!(shown("a/<!-- x -->* answer right */b"), "ab");
+    assert_eq!(shown("a<!-- never closed: answer right"), "a");
+    assert_eq!(super::without_comments("ação", 3), "açã");
+    // What HTML reads as a comment as well.
+    assert_eq!(
+        shown("a<! answer right>b<?answer right?>c</ right>d"),
+        "abcd"
+    );
+    assert_eq!(shown("a<!answer right"), "a");
+    assert_eq!(shown("a<<!x>!-- answer right -->b"), "ab");
+    let whole = page("<p>1 < 2</p>");
+    assert_eq!(super::without_comments(&whole, 9_000), whole);
+}

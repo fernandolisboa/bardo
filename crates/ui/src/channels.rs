@@ -1245,6 +1245,8 @@ impl ChannelsScreen {
             // None while a colour is not written as one: `save` refuses it.
             graphics: self.graphics.read(cx).graphics(cx),
             propose_composed: Some(self.graphics.read(cx).propose_composed()),
+            // Not on the form: a saved channel keeps its own.
+            propose_custom: None,
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self

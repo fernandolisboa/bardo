@@ -996,6 +996,7 @@ mod tests {
             details: ChannelDetails::validate(ChannelDraft {
                 graphics: Some(bardo_domain::STARTING_GRAPHICS[3].graphics),
                 propose_composed: Some(false),
+                propose_custom: Some(true),
                 ..ChannelDraft::from(&settings.details)
             })
             .unwrap(),

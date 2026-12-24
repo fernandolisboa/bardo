@@ -57,6 +57,8 @@ impl RunsAhead {
         let now = self.bardo.read(cx).jobs_revision();
         if now != self.seen {
             self.seen = now;
+            // What it left to film starts first: a run ahead waits for it.
+            self.bardo.read(cx).film_after_jobs();
             if self.bardo.read(cx).start_due_reviews() {
                 cx.emit(RunsMoved);
             }

@@ -15,7 +15,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
      picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, \
-     checker, reviews, motion_depth FROM channel";
+     checker, reviews, propose_custom, motion_depth FROM channel";
 
 /// A channel row before its themes are attached.
 struct ChannelRow {
@@ -41,6 +41,7 @@ struct ChannelRow {
     stretch_limit: u32,
     clip_drafts: bool,
     propose_composed: bool,
+    propose_custom: bool,
     research_depth: Option<String>,
     finish: String,
     graphics: String,
@@ -66,13 +67,14 @@ impl ChannelRow {
                 thumbnail_look: row.get(17)?,
                 transition: (row.get(11)?, row.get(12)?),
                 format: row.get(13)?,
-                motion: (row.get(14)?, row.get(15)?, row.get(36)?),
+                motion: (row.get(14)?, row.get(15)?, row.get(37)?),
                 production: row.get(20)?,
                 style: row.get(21)?,
                 clip_fit: row.get(22)?,
                 stretch_limit: row.get(23)?,
                 clip_drafts: row.get(30)?,
                 propose_composed: row.get(31)?,
+                propose_custom: row.get(36)?,
                 research_depth: row.get(25)?,
                 finish: row.get(26)?,
                 graphics: row.get(27)?,
@@ -148,6 +150,7 @@ impl ChannelRow {
         draft.stretch_limit = StretchLimit::new(self.stretch_limit);
         draft.clip_drafts = self.clip_drafts;
         draft.propose_composed = Some(self.propose_composed);
+        draft.propose_custom = Some(self.propose_custom);
         // A depth of a newer Bardo follows the profile's.
         draft.research_depth = self
             .research_depth
@@ -175,7 +178,8 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     clip_drafts, propose_composed, text_provider, text_model, checker, reviews, motion_depth, angle \
+     clip_drafts, propose_composed, text_provider, text_model, checker, reviews, \
+     propose_custom, motion_depth, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -185,7 +189,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(37)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(38)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -212,10 +216,10 @@ pub(crate) fn save_video_settings(
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
              picture_model, clip_drafts, propose_composed, text_provider, text_model,
-             checker, reviews, motion_depth)
+             checker, reviews, propose_custom, motion_depth)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
                  ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-                 ?34, ?35)",
+                 ?34, ?35, ?36)",
         params![
             video,
             settings.angle,
@@ -251,6 +255,7 @@ pub(crate) fn save_video_settings(
             details.text_model().map(TextModelRef::model),
             details.checker().map(Checker::to_string),
             details.reviews().codes(),
+            details.propose_custom(),
             details.motion().depth,
         ],
     )
@@ -379,10 +384,10 @@ impl ChannelRepository for Database {
                                   research_depth, finish, graphics, picture_provider,
                                   picture_model, clip_drafts, propose_composed,
                                   text_provider, text_model, checker, reviews,
-                                  motion_depth)
+                                  propose_custom, motion_depth)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                      ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32,
-                     ?33, ?34, ?35, ?36, ?37)
+                     ?33, ?34, ?35, ?36, ?37, ?38)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -419,6 +424,7 @@ impl ChannelRepository for Database {
                  text_model = excluded.text_model,
                  checker = excluded.checker,
                  reviews = excluded.reviews,
+                 propose_custom = excluded.propose_custom,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -457,6 +463,7 @@ impl ChannelRepository for Database {
                 details.text_model().map(TextModelRef::model),
                 details.checker().map(Checker::to_string),
                 details.reviews().codes(),
+                details.propose_custom(),
                 details.motion().depth,
             ],
         )
@@ -533,6 +540,7 @@ mod tests {
             finish: Finish::Documentary,
             graphics: Some(bardo_domain::STARTING_GRAPHICS[5].graphics),
             propose_composed: Some(true),
+            propose_custom: Some(true),
         })
         .unwrap();
         Channel::new(owner, crate::project::test_project(db, owner), details)
@@ -588,6 +596,7 @@ mod tests {
         );
         // Composed scenes are proposed to no channel from before them.
         assert!(!db.get(old).unwrap().unwrap().details.propose_composed());
+        assert!(!db.get(old).unwrap().unwrap().details.propose_custom());
         // And with still stills, as its cuts had.
         assert_eq!(
             db.get(old).unwrap().unwrap().details.motion(),

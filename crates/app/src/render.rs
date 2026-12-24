@@ -75,6 +75,9 @@ pub enum RenderError {
     /// Composed scenes wait for their clip (*To compose*, #472).
     #[error("composed scenes wait for their clip")]
     ScenesToCompose,
+    /// Custom scenes wait for their page, their words or their clip (#741).
+    #[error("custom scenes wait for their page or their clip")]
+    CustomScenes,
     /// A render of this project is running or waiting.
     #[error("the project is already rendering")]
     AlreadyRendering,
@@ -105,6 +108,7 @@ impl RenderError {
             RenderError::ProductUnchecked => Text::RenderProductUnchecked,
             RenderError::EndCardOutOfDate => Text::RenderEndCardOutOfDate,
             RenderError::ScenesToCompose => Text::RenderScenesToCompose,
+            RenderError::CustomScenes => Text::RenderCustomScenes,
             RenderError::AlreadyRendering => Text::RenderAlreadyRunning,
             RenderError::Exporting => Text::RenderWhileExporting,
             RenderError::Uploading => Text::RenderWhileUploading,
@@ -215,7 +219,10 @@ pub struct RenderReview {
     /// Composed scenes wait for their clip (#472, *To compose*): no
     /// render starts until each has one made for what it holds.
     pub scenes_to_compose: bool,
-    /// How many values of its composed scenes the value check flags
+    /// The custom scenes that wait for their page, their words or their
+    /// clip (#741): no render starts until none does.
+    pub custom_holds: crate::CustomHolds,
+    /// How many values of its composed and custom scenes the value check flags
     /// (#473): a warning gate, never a lock.
     pub values_flagged: usize,
     /// How much of the cut shows someone else's material (#444); `None`
@@ -279,6 +286,7 @@ impl RenderReview {
             || !self.unchecked_products.is_empty()
             || self.end_card_waits
             || self.scenes_to_compose
+            || self.custom_holds.all() > 0
         {
             return Vec::new();
         }
@@ -858,6 +866,7 @@ impl Bardo {
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
+        let custom_holds = self.custom_holds(project)?;
         let values_flagged = self.flagged_values(project)?;
         let synthetic_reasons =
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
@@ -873,6 +882,7 @@ impl Bardo {
             unchecked_products,
             end_card_waits,
             scenes_to_compose,
+            custom_holds,
             values_flagged,
             encoders: None,
             end_card: timeline
@@ -933,6 +943,9 @@ impl Bardo {
         }
         if self.scenes_wait_to_compose(review.project)? {
             return Err(RenderError::ScenesToCompose);
+        }
+        if self.custom_holds(review.project)?.all() > 0 {
+            return Err(RenderError::CustomScenes);
         }
         let targets: Vec<&RenderTarget> = review
             .targets

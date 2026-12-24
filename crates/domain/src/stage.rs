@@ -105,6 +105,13 @@ pub enum StepKind {
     PlanScenes,
     PlaceScenes,
     PlanAgain,
+    /// Write the custom scenes that wait for a page, those that stopped
+    /// included (#741).
+    WriteCustomScenes(usize),
+    /// The words the pages of custom scenes wait for changed.
+    CheckWords(usize),
+    /// Film the custom scenes whose clip is missing or old: free.
+    FilmScenes(usize),
     ReviewImages(usize),
     DrawImages(usize),
     ReviewClips(usize),

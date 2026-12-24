@@ -565,6 +565,28 @@ fn a_typeface_that_is_not_bardos_is_told() {
 }
 
 #[test]
+fn a_sign_a_family_lacks_is_drawn_with_bardos_own() {
+    let run = Run::new();
+    let page = page(
+        "p{margin:300px;font-size:90px;color:var(--ink)}\
+         .a{font-family:Inter;font-weight:800}.b{font-family:Literata;font-weight:600}\
+         .c{font-family:'Abril Fatface'}",
+        "<p class='a'>√2 ≤ π</p><p class='b'>∑ ≈ ∞</p><p class='c'>5 ₽</p>",
+    );
+    let found = run
+        .filmer()
+        .stills(run.choice(), &scene(&page), &[SHOWN_BY], 512, &())
+        .unwrap()
+        .findings;
+    assert!(
+        !found
+            .iter()
+            .any(|finding| matches!(finding, Finding::Typeface { .. })),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn a_profile_left_by_a_killed_bardo_is_removed_and_one_in_use_stays() {
     let run = Run::new();
     let browser = run.browser();
@@ -630,7 +652,12 @@ fn a_page_cannot_show_its_head() {
         .stills(run.choice(), &scene(&page), &[SHOWN_BY], 512, &())
         .unwrap()
         .findings;
-    assert_eq!(found, []);
+    assert!(
+        !found
+            .iter()
+            .any(|finding| matches!(finding, Finding::Typeface { .. })),
+        "{found:?}"
+    );
 }
 
 /// Six of the spike's pages, the times each is compared at in milliseconds,

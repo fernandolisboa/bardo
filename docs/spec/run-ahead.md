@@ -103,6 +103,9 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 | Record the narration | Starts the narration job with the video's narrator, as the stage would. |
 | Plan the scenes | Starts the plan job. |
 | Place a version's scenes | Places them, as the stage's call does (free, no job). |
+| Write custom scenes | Writes the custom scenes with no page (#741, `docs/spec/custom-scenes.md`), asked for by the most they may cost. It passes over those that stopped: while one of them holds the stage it halts (*Yours to do*). |
+| Look at changed words | Halts (*Yours to do*): Bardo moves no entrance to another word by itself. |
+| Film custom scenes | Starts the filming again (free), once. It is reached only when the filming that starts by itself was stopped or failed. |
 | Draw images | Starts the image job for the scenes to draw (portraits first, as the job does). Scenes marked *older face* are not missing and stay as they are. |
 | Review new clips | Accepts the clips its own clip job made (a scene's first clip waits for review too); halts on any that were waiting before it started. |
 | Animate clips | Starts the clip job for the scenes the production mode animates. |
@@ -115,7 +118,7 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 | Post | With posting chosen: starts the uploads of every ticked account at once, under *Posting*. Without: the run ahead has reached Publish. |
 | Waiting on a post; posted | Ends as *reached* when the run ahead's own uploads made it so; otherwise ends as *Gone* (the user posted or scheduled it). |
 
-A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row. The first known are *Write custom scenes* (`docs/spec/custom-scenes.md`, *In a run ahead*) and *Draw 3D scenes* (`docs/spec/3d-scenes.md`, the same section).
+A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row. The first known is *Draw 3D scenes* (`docs/spec/3d-scenes.md`, *In a run ahead*).
 
 The dossier's first steps come before Script when the form asked for them and the dossier does not have them yet: a new dossier is started with the chosen marks, the research runs at the chosen depth with no instruction, then the bible with no wish. Their waiting entries then come up as the next step.
 
@@ -128,7 +131,7 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 | Dossier | each entry it confirmed (those holding a digit listed first) | the user edits it, re-marks it or marks it seen |
 | Script | the script (and its check) | an edit, a new script the user accepts, *Mark seen* |
 | Narration | the narration | a new narration, *Mark seen* |
-| Scenes | the plan, each cast portrait, each scene's picture | an edit of the plan, a new picture the user accepts, *Mark seen* |
+| Scenes | the plan, each cast portrait, each scene's picture, each custom scene's page or the attempt that did not come out right | an edit of the plan, a new picture the user accepts, *Mark seen* |
 | Clips | each clip | a new clip the user accepts, *Mark seen* |
 | Render | each rendered file, with the warnings its gates raised | a new render the user confirms, *Mark seen* |
 | Publish | each network's post text; each post it made | an edit of the text; for a post, *Mark seen* only |

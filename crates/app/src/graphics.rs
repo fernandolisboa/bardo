@@ -5,7 +5,7 @@
 
 use bardo_domain::{
     AspectRatio, ChannelDetails, ChannelDraft, ChannelId, ContentLanguage, Graphics,
-    PinnedGraphicsRepository, RenderId, RenderRepository, RepositoryError, ScenePlan,
+    PinnedGraphicsRepository, RenderId, RenderRepository, RepositoryError, Scene, ScenePlan,
     ScenePlanRepository, VideoProject, VideoProjectId, VideoSettings,
 };
 
@@ -61,18 +61,27 @@ pub struct OwnGraphics {
     pub graphics: Graphics,
     /// Whether the scene planner may propose composed scenes.
     pub propose_composed: bool,
+    /// And custom scenes (#741).
+    pub propose_custom: bool,
 }
 
-/// How many scenes of `plan` Bardo composes: composed, with a composition
-/// it can read.
+/// Whether `scene` shows a page of its own, filmed in the video's colours
+/// (#741).
+fn shows_page(scene: &Scene) -> bool {
+    scene.is_custom_scene() && scene.custom_scene().is_some_and(|custom| custom.has_page())
+}
+
+/// How many scenes of `plan` follow the graphics: composed, with a
+/// composition it can read, or custom, with a page.
 fn composed_scenes(plan: &ScenePlan) -> usize {
     plan.scenes()
         .iter()
         .filter(|scene| {
-            scene.is_composed_scene()
+            let composed = scene.is_composed_scene()
                 && scene
                     .composition()
-                    .is_some_and(|stored| stored.composition().is_some())
+                    .is_some_and(|stored| stored.composition().is_some());
+            composed || shows_page(scene)
         })
         .count()
 }
@@ -193,10 +202,9 @@ impl Bardo {
         &self,
         video: &VideoProject,
     ) -> Result<Option<Graphics>, RepositoryError> {
-        let composed = self
-            .scene_plans
-            .scene_plan(video.id)?
-            .is_some_and(|plan| plan.scenes().iter().any(|scene| scene.is_composed_scene()));
+        let composed = self.scene_plans.scene_plan(video.id)?.is_some_and(|plan| {
+            (plan.scenes().iter()).any(|scene| scene.is_composed_scene() || shows_page(scene))
+        });
         match composed {
             true => self.video_graphics(video).map(Some),
             false => Ok(None),
@@ -275,6 +283,7 @@ impl Bardo {
             own: own.map(|own| OwnGraphics {
                 graphics: own.details.graphics(),
                 propose_composed: own.details.propose_composed(),
+                propose_custom: own.details.propose_custom(),
             }),
             pinned: pinned.is_some(),
             composed,
@@ -306,6 +315,7 @@ impl Bardo {
         let mut draft = ChannelDraft::from(&held.details);
         draft.graphics = Some(own.graphics);
         draft.propose_composed = Some(own.propose_composed);
+        draft.propose_custom = Some(own.propose_custom);
         let details = ChannelDetails::validate(draft)
             .map_err(|errors| RepositoryError(format!("{errors:?}").into()))?;
         if details == held.details {

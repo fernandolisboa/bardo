@@ -221,8 +221,8 @@ pub struct ClipView {
     pub text: String,
     /// What it performs, when it is a performed clip of the narration.
     pub performance: Option<ClipPerformance>,
-    /// Set when it plays a composed scene's clip (#473): drawn by Bardo,
-    /// never animated.
+    /// Set when it plays a composed or a custom scene's clip (#473, #741):
+    /// drawn by Bardo, never animated.
     pub composed_scene: Option<ComposedInCut>,
 }
 
@@ -246,11 +246,13 @@ impl ClipDepth {
     }
 }
 
-/// A composed scene's clip in the cut (#473).
+/// A composed or a custom scene's clip in the cut (#473).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ComposedInCut {
     /// The scene it shows, from 0: *Open in Scenes* picks it there.
     pub scene: usize,
+    /// It is a custom scene's: a page a model wrote, filmed (#741).
+    pub custom: bool,
     /// A trim or an outgoing transition ends it before every element has
     /// settled: *An element is still moving at the cut*.
     pub moving_at_cut: bool,
@@ -2665,10 +2667,14 @@ impl Bardo {
                 let composed_scene = item
                     .scene()
                     .zip(scene)
-                    .filter(|(_, scene)| scene.is_composed_scene())
+                    .filter(|(_, scene)| scene.is_composed_scene() || scene.is_custom_scene())
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
+                        custom: scene.is_custom_scene(),
+                        // When the entrances of a written page end is not
+                        // known.
                         moving_at_cut: !continues
+                            && scene.is_composed_scene()
                             && composed_moving_at(
                                 scene,
                                 narration.as_ref(),
@@ -3627,6 +3633,8 @@ pub(crate) mod testing {
         pub(crate) board_stills: Mutex<Vec<(PathBuf, Duration, u32)>>,
         /// The composed clips made (#503), in order.
         pub(crate) composed: Arc<Mutex<Vec<ComposedCall>>>,
+        /// The filmed clips written (#741), in order.
+        pub(crate) filmed: Arc<Mutex<Vec<FilmedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
         /// The videos joined (#645): the stretches, the size and the rate.
@@ -3697,6 +3705,31 @@ pub(crate) mod testing {
             self.call.frames += 1;
             self.call.last.clear();
             self.call.last.extend_from_slice(frame);
+            Ok(())
+        }
+
+        fn finish(self: Box<Self>) -> Result<(), MediaError> {
+            self.calls.lock().unwrap().push(self.call);
+            Ok(())
+        }
+    }
+
+    /// One filmed clip written (#741).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) struct FilmedCall {
+        pub(crate) destination: PathBuf,
+        pub(crate) encoder: VideoEncoder,
+        pub(crate) frames: usize,
+    }
+
+    struct FakeFilmedClip {
+        call: FilmedCall,
+        calls: Arc<Mutex<Vec<FilmedCall>>>,
+    }
+
+    impl FrameSink for FakeFilmedClip {
+        fn write(&mut self, _: &[u8]) -> Result<(), MediaError> {
+            self.call.frames += 1;
             Ok(())
         }
 
@@ -4414,6 +4447,29 @@ pub(crate) mod testing {
                 hold: Arc::clone(&self.composed_hold),
                 calls: Arc::clone(&self.guides),
                 files: self.files.clone(),
+            }))
+        }
+
+        /// Writes a filmed clip's file once finished.
+        fn filmed_writer(
+            &self,
+            destination: &Path,
+            encoder: VideoEncoder,
+        ) -> Result<Box<dyn FrameSink>, MediaError> {
+            if self.composed_failing.load(Ordering::SeqCst) {
+                return Err(MediaError::Failed {
+                    program: "ffmpeg".into(),
+                    status: "exit status: 1".into(),
+                    log: "the encoder refused".into(),
+                });
+            }
+            Ok(Box::new(FakeFilmedClip {
+                call: FilmedCall {
+                    destination: destination.to_owned(),
+                    encoder,
+                    frames: 0,
+                },
+                calls: Arc::clone(&self.filmed),
             }))
         }
 
