@@ -576,7 +576,7 @@ impl Track {
             moved += (is - was).abs();
             time += step;
         }
-        (time > 0.0).then(|| moved / time)
+        (time > 0.0).then_some(moved / time)
     }
 
     fn kept(&self) -> FollowedFace {

@@ -1644,10 +1644,11 @@ impl Bardo {
         let channel = self.highlight_channel(source)?;
         let language = watched.then(|| {
             let english = Catalog::load(UiLanguage::EnUs);
-            let language = channel.as_ref().map_or_else(
-                || Text::LanguageName(self.profile.ui_language),
-                |channel| Text::ContentLanguageName(channel.details.language()),
-            );
+            let language = channel
+                .as_ref()
+                .map_or(Text::LanguageName(self.profile.ui_language), |channel| {
+                    Text::ContentLanguageName(channel.details.language())
+                });
             english.get(language).into_owned()
         });
         let author = source.credit.text(CreditField::Author);

@@ -697,7 +697,7 @@ impl TakeChecks {
     pub fn mean_face_height(&self) -> Option<f32> {
         let measures = self.measures?;
         let faces = self.face_frames();
-        (faces > 0).then(|| measures.height_sum as f32 / 1_000.0 / faces as f32)
+        (faces > 0).then_some(measures.height_sum as f32 / 1_000.0 / faces as f32)
     }
 
     /// Counts one frame of the depth analysis by its mask's area and the
