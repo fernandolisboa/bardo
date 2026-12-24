@@ -174,6 +174,11 @@ impl FootageMapView {
         self.added = false;
     }
 
+    /// The cut was edited: what was added may be off it again.
+    pub(super) fn cut_edited(&mut self) {
+        self.added = false;
+    }
+
     fn find(&mut self, asked: &str) {
         self.hits = self.map.transcript.text.find(asked);
         self.hit = self.hit.min(self.hits.len().saturating_sub(1));
@@ -319,6 +324,8 @@ impl EditorScreen {
         let asset = map.asset.clone();
         let id = asset.id;
         map.unseen = None;
+        // A file that was away has its pictures asked for again.
+        map.pictures.retain(|_, made| made.is_some());
         map.looking = Some(cx.spawn(async move |this, cx| {
             let looked = cx
                 .background_executor()

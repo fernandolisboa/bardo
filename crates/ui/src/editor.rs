@@ -556,6 +556,9 @@ impl EditorScreen {
     pub(crate) fn edit(&mut self, action: EditAction, cx: &mut Context<Self>) {
         // A scene picked to cover a clip belongs to the cut it was picked on.
         self.cover_scene = None;
+        if let Some(map) = self.map.as_mut() {
+            map.cut_edited();
+        }
         let Self { bardo, editor, .. } = self;
         if let Some(editor) = editor.as_mut() {
             self.error = bardo
