@@ -765,7 +765,9 @@ impl RunAheadPanel {
                     .min_h_0()
                     .overflow_y_scroll()
                     .gap_4()
-                    .children(body),
+                    // At their own height: the body scrolls, its parts
+                    // do not shrink.
+                    .children(body.into_iter().map(|part| div().flex_none().child(part))),
             )
             // Under a line, so what the body cuts reads as scrolled.
             .children(foot.map(|foot| {
