@@ -135,6 +135,12 @@ pub enum SceneError {
     /// There is no clip to look over.
     #[error("no clip to check")]
     NoClips,
+    /// Its scene plan is being read already (#793).
+    #[error("the scene plan is already being checked")]
+    PlanReviewBusy,
+    /// No scene of its plan is drawn: there is no prompt to read.
+    #[error("no prompt to check")]
+    NoDrawnScenes,
     /// There is no drawn picture to look over.
     #[error("no picture to check")]
     NoPictures,
@@ -271,6 +277,8 @@ impl SceneError {
             SceneError::ClipReviewBusy => Text::ClipReviewBusy,
             SceneError::NoClips => Text::ClipReviewNoClips,
             SceneError::NoPictures => Text::PictureReviewNoPictures,
+            SceneError::PlanReviewBusy => Text::PlanReviewBusy,
+            SceneError::NoDrawnScenes => Text::PlanReviewNoDrawnScenes,
             SceneError::NothingToGenerate => Text::ScenesNothingToGenerate,
             SceneError::OverBudget(_) => Text::BudgetReachedTitle,
             SceneError::NothingToReview(_) | SceneError::NoClipToReview(_) => {
@@ -392,6 +400,8 @@ pub struct ScenesView {
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
+    /// What the AI check of its plan said, scene by scene (#793).
+    pub plan_reviews: crate::MadeReviews,
     /// What the AI check of its drawn pictures said (#791).
     pub reviews: crate::MadeReviews,
     /// The AI reviews of its clips (#792).
@@ -3257,7 +3267,12 @@ impl Bardo {
                 let (rendered, ad) =
                     self.render_plan_with(&project, narration, &template, &extras)?;
                 let proposes = extras.proposals.is_some();
-                Some(self.estimate(&[plan_call(&rendered, narration, ad.is_some(), proposes)])?)
+                // With the review that follows it by itself, when there is
+                // one (#793). What drawing costs never holds it.
+                let mut calls = vec![plan_call(&rendered, narration, ad.is_some(), proposes)];
+                let size = plan_size(narration, ad.is_some(), proposes);
+                calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
+                Some(self.estimate(&calls)?)
             }
             _ => None,
         };
@@ -3341,7 +3356,9 @@ impl Bardo {
         };
         let reviews = self.picture_reviews(&project, plan.as_ref())?;
         let clip_reviews = self.clip_reviews(&project, plan.as_ref())?;
+        let plan_reviews = self.plan_reviews(&project, plan.as_ref())?;
         Ok(ScenesView {
+            plan_reviews,
             reviews,
             clip_reviews,
             clips,
@@ -3553,10 +3570,10 @@ impl Bardo {
     fn scenes_budget(
         &self,
         project: VideoProjectId,
-        call: PlannedCall,
+        calls: &[PlannedCall],
         consent: BudgetConsent,
     ) -> Result<(), SceneError> {
-        self.check_video_budget(project, &[call], consent)?
+        self.check_video_budget(project, calls, consent)?
             .map_err(SceneError::OverBudget)
     }
 
@@ -3600,7 +3617,9 @@ impl Bardo {
         let extras = self.plan_extras(&project, &narration)?;
         let (rendered, ad) = self.render_plan_with(&project, &narration, &template, &extras)?;
         let proposes = extras.proposals.is_some();
-        let call = plan_call(&rendered, &narration, ad.is_some(), proposes);
+        let mut calls = vec![plan_call(&rendered, &narration, ad.is_some(), proposes)];
+        let size = plan_size(&narration, ad.is_some(), proposes);
+        calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
         let PlanExtras {
             found,
             reconstructions,
@@ -3667,10 +3686,23 @@ impl Bardo {
         if let Some(kept) = self.kept_plan(project.id, &payload)
             && self.jobs.retry(kept).is_ok()
         {
+            // Its review asks for itself: this answer cost nothing.
+            self.note_due_review(
+                &project,
+                bardo_domain::ReviewKind::ScenePlan,
+                kept,
+                BudgetConsent::Ask,
+            )?;
             return Ok(kept);
         }
-        self.scenes_budget(project.id, call, consent)?;
+        self.scenes_budget(project.id, &calls, consent)?;
         let job = Job::new(self.profile.id, JobKind::ScenePlan, payload);
+        self.note_due_review(
+            &project,
+            bardo_domain::ReviewKind::ScenePlan,
+            job.id(),
+            consent,
+        )?;
         Ok(self.jobs.enqueue(job)?)
     }
 

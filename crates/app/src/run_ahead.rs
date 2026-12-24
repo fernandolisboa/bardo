@@ -291,6 +291,8 @@ pub struct UnseenList {
     pub format: VideoFormat,
     /// The findings its AI review left open (#790).
     pub findings: usize,
+    /// Those the AI check of the scene plan left open (#793).
+    pub plan_findings: usize,
     /// Those the AI check of the scenes' pictures left open (#791).
     pub picture_findings: usize,
     /// Those the AI check of its clips left open (#792).
@@ -397,7 +399,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         | CostPurpose::ScriptCheck
         | CostPurpose::ClaimsCheck
         | CostPurpose::DossierCheck => RunStepKind::WriteScript,
-        CostPurpose::ScenePlan => RunStepKind::PlanScenes,
+        CostPurpose::ScenePlan | CostPurpose::ScenePlanReview => RunStepKind::PlanScenes,
         CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft | CostPurpose::ClipReview => {
@@ -2406,6 +2408,11 @@ impl Bardo {
                 .position(|one| *one == item.thing.kind);
             (place, !item.numbers, kind, item.scene)
         });
+        let plan_findings = if items.iter().any(|item| item.thing.kind == UnseenKind::Plan) {
+            self.open_plan_findings(video)?
+        } else {
+            0
+        };
         let picture_findings = if items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Picture)
@@ -2442,8 +2449,9 @@ impl Bardo {
             items,
             flags,
             findings,
-            // Of pictures and clips that are on the list, so that a note
+            // Of a plan, pictures and clips that are on the list, so that a note
             // always has something under it.
+            plan_findings,
             picture_findings,
             clip_findings,
             entry_findings,

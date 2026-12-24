@@ -262,6 +262,8 @@ pub enum Control {
     SceneComposed,
     /// Scenes: the AI check of the drawn pictures, over the list (#791).
     PictureCheck,
+    /// Scenes: the AI check of the scene plan, over the list (#793).
+    ScenePlanCheck,
     /// Clips: the AI check of the clips, over the list (#792).
     ClipCheck,
     /// Scenes: *Compose now*, the composed scenes and pictures that wait
@@ -1264,7 +1266,7 @@ pub const SCENES: Tour = {
     const TOOLBAR: WhenMissing = WhenMissing::LightPart(TourAnchor::Toolbar);
     Tour {
         id: TourId::Scenes,
-        version: 17,
+        version: 18,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // Before the plan: the characters it gets as fixed cast.

@@ -14,7 +14,7 @@ use std::time::SystemTime;
 
 use crate::{
     BridgeId, CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, Network,
-    RepositoryError, VideoProjectId,
+    RepositoryError, ScenePlanId, VideoProjectId,
 };
 
 /// What a review reads.
@@ -40,10 +40,11 @@ impl ReviewKind {
         ReviewKind::PostTexts,
     ];
 
-    /// The reviews this version does. The switches of the others are kept
-    /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 6] = [
+    /// The reviews this version does, in the order a video is made: all of
+    /// them.
+    pub const BUILT: [ReviewKind; 7] = [
         ReviewKind::Script,
+        ReviewKind::ScenePlan,
         ReviewKind::Pictures,
         ReviewKind::Clips,
         ReviewKind::Dossier,
@@ -192,7 +193,8 @@ pub enum FindingKind {
     Idiom,
     /// A version: a unit, a name or a format left as the source had it.
     LeftAsWas,
-    /// A picture that does not show what its scene says.
+    /// A picture, or the prompt of one, that does not show what its scene
+    /// says.
     NotTheScene,
     /// A picture with the wrong number of people, limbs or things.
     WrongCount,
@@ -206,6 +208,15 @@ pub enum FindingKind {
     UnlikePortrait,
     /// A picture out of place for the time or the place of the story.
     OutOfPlace,
+    /// A scene plan: two scenes in a row that would look the same.
+    LooksAlike,
+    /// A scene plan: a character or a place described in two ways.
+    TwoWays,
+    /// A scene plan: a prompt that asks for text, or for something a model
+    /// that draws does badly.
+    HardToDraw,
+    /// A scene plan: a long stretch with one picture.
+    LongStill,
     /// A clip where a face, a body or a thing is another one from one frame
     /// to the next.
     ChangesOnTheWay,
@@ -285,6 +296,15 @@ impl FindingKind {
         FindingKind::MachineMade,
     ];
 
+    /// What the review of a scene plan looks for (#793).
+    pub const PLAN: [FindingKind; 5] = [
+        FindingKind::NotTheScene,
+        FindingKind::LooksAlike,
+        FindingKind::TwoWays,
+        FindingKind::HardToDraw,
+        FindingKind::LongStill,
+    ];
+
     /// What the review of a scene's picture looks for (#791).
     pub const PICTURE: [FindingKind; 7] = [
         FindingKind::NotTheScene,
@@ -342,6 +362,12 @@ impl FindingKind {
         Self::VERSION
             .into_iter()
             .chain(Self::PICTURE)
+            // A prompt can miss its scene as a picture does.
+            .chain(
+                Self::PLAN
+                    .into_iter()
+                    .filter(|kind| !Self::PICTURE.contains(kind)),
+            )
             // Broken text is a picture's kind too.
             .chain(
                 Self::CLIP
@@ -356,6 +382,12 @@ impl FindingKind {
                     .into_iter()
                     .filter(|kind| *kind != FindingKind::BrokenPromise),
             )
+    }
+
+    /// Whether a finding of this kind on a scene plan holds a scene
+    /// against another.
+    pub(crate) fn holds_two_scenes(self) -> bool {
+        matches!(self, FindingKind::LooksAlike | FindingKind::TwoWays)
     }
 
     /// The stable code it is stored and asked under.
@@ -379,6 +411,10 @@ impl FindingKind {
             FindingKind::Watermark => "watermark",
             FindingKind::UnlikePortrait => "unlike_portrait",
             FindingKind::OutOfPlace => "out_of_place",
+            FindingKind::LooksAlike => "looks_alike",
+            FindingKind::TwoWays => "two_ways",
+            FindingKind::HardToDraw => "hard_to_draw",
+            FindingKind::LongStill => "long_still",
             FindingKind::ChangesOnTheWay => "changes_on_the_way",
             FindingKind::ComesAndGoes => "comes_and_goes",
             FindingKind::WrongMotion => "wrong_motion",
@@ -437,8 +473,9 @@ impl FindingWeight {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     /// Where, counted from 0: the sentence of a script, the field of a
-    /// network's texts ([`PostField`]), the chapter, or, for a dossier
-    /// entry, which of those it was held against. `None` for a finding on
+    /// network's texts ([`PostField`]), the chapter, for a dossier entry
+    /// which of those it was held against or, for a scene of a plan, the
+    /// scene it was held against. `None` for a finding on
     /// the whole of it, or whose place does not exist.
     pub place: Option<usize>,
     /// `None` when the reviewer named none of its list.
@@ -470,8 +507,8 @@ pub struct ReviewedThing {
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
     /// for its scripts, the generation that made it for a picture or a clip,
-    /// the id of a bridge or of a dossier's entry, a [`PostPart`] for its
-    /// post texts. A review sent in batches keeps each thing's answer under a
+    /// the id of a bridge or of a dossier's entry, a plan's id and the
+    /// place of a scene in it, a [`PostPart`] for its post texts. A review sent in batches keeps each thing's answer under a
     /// name of its own.
     pub name: String,
 }
@@ -482,6 +519,16 @@ impl ReviewedThing {
             project,
             kind: ReviewKind::Script,
             name: of.code().to_owned(),
+        }
+    }
+
+    /// Scene `scene` of `plan`, counted from 0. Another plan has another
+    /// id, so it starts with no review.
+    pub fn scene(project: VideoProjectId, plan: ScenePlanId, scene: usize) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::ScenePlan,
+            name: format!("{plan}:{scene}"),
         }
     }
 

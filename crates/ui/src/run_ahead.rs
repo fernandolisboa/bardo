@@ -118,39 +118,49 @@ pub struct RunAheadPanel {
     _typed: Subscription,
 }
 
-/// How many notes the checks of what `stage` made left open, in words;
-/// `None` when there is none.
-fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<SharedString> {
-    let (n, one, many) = match stage {
-        Stage::Script => (
+/// How many notes the checks of what `stage` made left open, in words: a
+/// line for each check that left any.
+fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Vec<SharedString> {
+    let checks = match stage {
+        Stage::Script => vec![(
             unseen.findings,
             Text::ScriptReviewUnseenOne,
             Text::ScriptReviewUnseen,
-        ),
-        Stage::Scenes => (
-            unseen.picture_findings,
-            Text::PictureReviewUnseenOne,
-            Text::PictureReviewUnseen,
-        ),
-        Stage::Clips => (
+        )],
+        Stage::Scenes => vec![
+            (
+                unseen.plan_findings,
+                Text::PlanReviewUnseenOne,
+                Text::PlanReviewUnseen,
+            ),
+            (
+                unseen.picture_findings,
+                Text::PictureReviewUnseenOne,
+                Text::PictureReviewUnseen,
+            ),
+        ],
+        Stage::Clips => vec![(
             unseen.clip_findings,
             Text::ClipReviewUnseenOne,
             Text::ClipReviewUnseen,
-        ),
-        Stage::Publish => (
+        )],
+        Stage::Publish => vec![(
             unseen.post_findings,
             Text::PostReviewUnseenOne,
             Text::PostReviewUnseen,
-        ),
-        _ => return None,
+        )],
+        _ => Vec::new(),
     };
-    match n {
-        0 => None,
-        1 => Some(tr(bardo, one)),
-        n => Some(SharedString::from(
-            bardo.text_with(many, &[("n", &n.to_string())]),
-        )),
-    }
+    checks
+        .into_iter()
+        .filter_map(|(n, one, many)| match n {
+            0 => None,
+            1 => Some(tr(bardo, one)),
+            n => Some(SharedString::from(
+                bardo.text_with(many, &[("n", &n.to_string())]),
+            )),
+        })
+        .collect()
 }
 
 impl EventEmitter<RunAheadEvent> for RunAheadPanel {}
@@ -1267,9 +1277,10 @@ impl RunAheadPanel {
                             .into_iter()
                             .flatten(),
                     )
-                    .children(rows)
+                    // Over the rows, which may be forty.
                     .children(
                         open_notes(bardo, stage, &self.unseen)
+                            .into_iter()
                             .map(|said| kit::notice(Tone::Info, said, cx).text_caption()),
                     )
                     .when(
@@ -1285,6 +1296,7 @@ impl RunAheadPanel {
                             part.child(kit::notice(Tone::Info, said, cx).text_caption())
                         },
                     )
+                    .children(rows)
                     .into_any_element(),
             );
         }
