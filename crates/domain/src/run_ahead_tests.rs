@@ -198,6 +198,166 @@ fn research_then_the_bible_then_the_script_each_once() {
     assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::StoryBible));
 }
 
+/// The choices of a run ahead that uses found media.
+fn with_found_media() -> RunAheadChoices {
+    RunAheadChoices {
+        research: true,
+        found_media: true,
+        ..RunAheadChoices::default()
+    }
+}
+
+#[test]
+fn found_media_is_searched_reviewed_and_approved_between_the_research_and_the_script() {
+    let choices = with_found_media();
+    let mut facts = write();
+    facts.found.can_search = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::Research));
+    facts
+        .taken
+        .push(took(RunStepKind::Research, StepOutcome::Done));
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::SearchMedia));
+    facts
+        .taken
+        .push(took(RunStepKind::SearchMedia, StepOutcome::Done));
+    let (first, second) = (CandidateId::new(), CandidateId::new());
+    facts.found.to_review = vec![first, second];
+    let review = RunStep::ReviewMedia(vec![first, second]);
+    assert_eq!(choices.decide(&facts), RunMove::Take(review.clone()));
+    // One its review could not read is not paid for again.
+    facts.taken.push(did(&review));
+    facts.found.to_review = vec![second];
+    facts.found.to_approve = vec![first];
+    let approve = RunStep::ApproveMedia(vec![first]);
+    assert_eq!(choices.decide(&facts), RunMove::Take(approve.clone()));
+    facts.taken.push(did(&approve));
+    facts.found.to_approve.clear();
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+    // With the dossier as its last stage it still ends with the files.
+    let dossier = RunAheadChoices {
+        last: Stage::Dossier,
+        ..choices
+    };
+    assert_eq!(dossier.decide(&facts), RunMove::Reached);
+    facts.found.to_approve = vec![second];
+    assert_eq!(
+        dossier.decide(&facts),
+        RunMove::Take(RunStep::ApproveMedia(vec![second]))
+    );
+}
+
+#[test]
+fn without_the_choice_or_somewhere_to_search_no_found_media_is_touched() {
+    let mut facts = write();
+    facts.taken = vec![took(RunStepKind::Research, StepOutcome::Done)];
+    // No terms, or no bank on.
+    assert_eq!(
+        with_found_media().decide(&facts),
+        RunMove::Take(RunStep::WriteScript)
+    );
+    facts.found = FoundMediaFacts {
+        can_search: true,
+        to_review: vec![CandidateId::new()],
+        to_approve: vec![CandidateId::new()],
+    };
+    for choices in [
+        RunAheadChoices {
+            found_media: false,
+            ..with_found_media()
+        },
+        RunAheadChoices {
+            research: false,
+            ..with_found_media()
+        },
+    ] {
+        assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+    }
+}
+
+#[test]
+fn a_search_or_a_review_that_failed_is_never_taken_again() {
+    let choices = with_found_media();
+    let mut facts = write();
+    facts.found.can_search = true;
+    facts.found.to_review = vec![CandidateId::new()];
+    facts.taken = vec![
+        took(RunStepKind::Research, StepOutcome::Done),
+        took(RunStepKind::SearchMedia, StepOutcome::Done),
+        took(RunStepKind::ReviewMedia, StepOutcome::Failed),
+    ];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::JobFailed, RunStepKind::ReviewMedia)
+    );
+    facts.taken[2].0.settled = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+}
+
+/// A candidate that passes, reviewed with `fit`.
+fn passing(fit: u8) -> MediaCandidate {
+    let mut candidate = crate::media_bank::tests::waiting();
+    candidate.review = Some(crate::media_bank::tests::reviewed(&[], fit));
+    candidate
+}
+
+#[test]
+fn only_a_candidate_reviewed_unwarned_offered_and_fit_enough_is_approved_unseen() {
+    let passes = |candidate: &MediaCandidate| may_approve_unseen(candidate, false);
+    assert!(passes(&passing(FOUND_FIT_MIN)));
+    assert!(passes(&passing(100)));
+    assert!(!passes(&passing(FOUND_FIT_MIN - 1)));
+
+    let mut unread = passing(100);
+    unread.review = None;
+    assert!(!passes(&unread));
+
+    for warning in crate::Warning::OF_THE_REVIEW {
+        let mut warned = passing(100);
+        warned.review = Some(crate::media_bank::tests::reviewed(&[warning], 100));
+        assert!(!passes(&warned), "{warning}");
+    }
+    let mut restricted = passing(100);
+    restricted.restrictions = vec!["personality rights".into()];
+    assert!(!passes(&restricted));
+
+    for licence in crate::LicenceCode::ALL {
+        for share_alike in [false, true] {
+            let mut other = passing(100);
+            other.licence = licence;
+            assert_eq!(
+                may_approve_unseen(&other, share_alike),
+                licence.offered(share_alike),
+                "{licence:?}"
+            );
+        }
+    }
+    // What the user decided on stays as they left it.
+    for state in [CandidateState::Rejected, CandidateState::Approved] {
+        let mut decided = passing(100);
+        decided.state = state;
+        assert!(!passes(&decided));
+    }
+}
+
+#[test]
+fn the_best_fits_are_approved_thirty_at_most() {
+    let mut pool: Vec<MediaCandidate> = (0..40).map(|n| passing(60 + n)).collect();
+    let picked = found_to_approve(&pool, false, usize::MAX);
+    assert_eq!(picked.len(), FOUND_APPROVED_MAX);
+    assert_eq!(picked[0], pool[39].id);
+    assert_eq!(picked[29], pool[10].id);
+    assert_eq!(
+        found_to_approve(&pool, false, 2),
+        [pool[39].id, pool[38].id]
+    );
+    assert!(found_to_approve(&pool, false, 0).is_empty());
+    // Among equals, the first found.
+    pool.iter_mut().for_each(|candidate| {
+        candidate.review = Some(crate::media_bank::tests::reviewed(&[], 80));
+    });
+    assert_eq!(found_to_approve(&pool, false, 1), [pool[0].id]);
+}
+
 #[test]
 fn it_waits_while_a_job_of_the_video_runs() {
     let choices = RunAheadChoices::default();
@@ -454,6 +614,7 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
         research: true,
         depth: ResearchDepth::Quick,
         bible: true,
+        found_media: true,
         marks: Marks::of(&[crate::Mark::Fact, crate::Mark::Fiction]),
         halt_on_flags: false,
         finals: true,

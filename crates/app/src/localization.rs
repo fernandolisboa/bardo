@@ -738,6 +738,13 @@ impl LocalizationHandler {
                 crate::run_ahead::carry_unseen_scenes(&*self.runs_ahead, &source, &carried)
                     .map_err(unexpected)?;
             }
+            crate::run_ahead::carry_unseen_found(
+                &*self.runs_ahead,
+                &*self.pool,
+                source_id,
+                version,
+            )
+            .map_err(unexpected)?;
             // Its adaptation may still be counted on the channel alone.
             if let Some((_, cost)) = answer.kept() {
                 self.applied(cost, version, answer);
@@ -1107,6 +1114,13 @@ impl LocalizationHandler {
             }
             crate::run_ahead::carry_unseen_scenes(&*self.runs_ahead, &plan, &carried_plan)
                 .map_err(unexpected)?;
+            crate::run_ahead::carry_unseen_found(
+                &*self.runs_ahead,
+                &*self.pool,
+                source.id,
+                version,
+            )
+            .map_err(unexpected)?;
             // And a copy of its source's dossier (#435): the entries stay
             // as they are, and a version's real people are its source's.
             crate::dossiers::carry_dossier_to_version(

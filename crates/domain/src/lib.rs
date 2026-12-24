@@ -697,12 +697,13 @@ pub use research::{
 };
 pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
 pub use run_ahead::{
-    AcceptedRisks, AccountToPost, ExportFacts, ExportHold, FileToExport, FileToRender, HaltReason,
-    LAST_STAGES, POSTING_NETWORKS, POSTING_STATEMENT, PostLeftOut, PostSettings, PostTo,
-    PostingFacts, RISK_STATEMENT, ReelPost, RenderFacts, RenderHold, RunAhead, RunAheadChoices,
-    RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunPosting,
-    RunState, RunStep, RunStepKind, SceneToMake, SeenHow, StepOutcome, Unseen, UnseenKind,
-    UnseenThing, YouTubePost, last_stages_from,
+    AcceptedRisks, AccountToPost, ExportFacts, ExportHold, FOUND_APPROVED_MAX, FOUND_FIT_MIN,
+    FileToExport, FileToRender, FoundMediaFacts, HaltReason, LAST_STAGES, POSTING_NETWORKS,
+    POSTING_STATEMENT, PostLeftOut, PostSettings, PostTo, PostingFacts, RISK_STATEMENT, ReelPost,
+    RenderFacts, RenderHold, RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository,
+    RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunPosting, RunState, RunStep, RunStepKind,
+    SceneToMake, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing, YouTubePost,
+    found_to_approve, last_stages_from, may_approve_unseen,
 };
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,

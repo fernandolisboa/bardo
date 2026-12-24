@@ -346,6 +346,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de **Aprovar** em Temas, começa o vídeo da ideia e o abre com o
   formulário de adiantar. Nada roda até você apertar **Começar**; fechar o
   formulário mantém o vídeo.
+- **Adiantar pode usar mídias encontradas** (#512): **Usar mídias
+  encontradas**, abaixo da pesquisa no formulário, busca nos acervos de
+  mídia depois da pesquisa, faz a revisão de mídia por IA ler o que
+  encontrou e aprova até 30 imagens e filmagens para o plano de cenas.
+  Só entram as que a revisão leu sem nenhum aviso, com adequação de 70 ou
+  mais e uma licença que o Bardo oferece. Cada uma fica como **Não
+  visto** na lista até você olhar, e os créditos vão em todo post, como
+  sempre. Fica desligado até você marcar.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

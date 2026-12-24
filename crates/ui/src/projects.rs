@@ -795,6 +795,16 @@ impl ProjectsScreen {
                         Some(UnseenPick::Scene(scene)) => this.selected_scene = Some(scene),
                         Some(UnseenPick::File(render)) => this.pick_render(render, window, cx),
                         Some(UnseenPick::Post(network)) => this.pick_post(network, window, cx),
+                        Some(UnseenPick::Entry(entry)) => {
+                            let scroll = this.page_scroll.clone();
+                            this.dossier
+                                .update(cx, |dossier, cx| dossier.show_entry(entry, scroll, cx));
+                        }
+                        Some(UnseenPick::Found(found)) => {
+                            let scroll = this.page_scroll.clone();
+                            this.dossier
+                                .update(cx, |dossier, cx| dossier.show_found(found, scroll, cx));
+                        }
                         None => {}
                     }
                     this.pick_stage(*stage, cx);

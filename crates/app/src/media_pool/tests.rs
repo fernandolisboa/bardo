@@ -4,16 +4,14 @@
 
 use std::sync::atomic::Ordering;
 
+use super::testing::{FakeBank, file_of, picture, refused, result};
+use super::*;
+use crate::scenes::tests::{Harness, done, project, wait_done};
 use bardo_domain::{
     AssetSource, BankCode, BankError, BankFailure, CandidateState, JobFailureKind, JobState,
     LicenceCode, Mark, Marks, MediaAssetRepository, MediaKind, MediaRightsRepository, PoolError,
     VideoProject, reaches_the_bin,
 };
-use bardo_media::ffmpeg::{MediaInfo, VideoStream};
-
-use super::testing::{FakeBank, JPEG, refused, result};
-use super::*;
-use crate::scenes::tests::{Harness, done, project, wait_done};
 
 /// A harness with `banks`, kept so the test can set their answers.
 fn with_banks(banks: &[BankCode]) -> (Harness, Vec<Arc<FakeBank>>) {
@@ -41,34 +39,6 @@ fn searched(app: &Bardo, video: VideoProjectId) -> MediaPool {
     done(app, app.search_media_banks(video, &[]).unwrap());
     app.media_pool(video).unwrap()
 }
-
-fn picture(width: u32, height: u32) -> MediaInfo {
-    MediaInfo {
-        duration: Duration::ZERO,
-        video: Some(VideoStream {
-            codec: "mjpeg".into(),
-            width,
-            height,
-            frame_rate: (25, 1),
-        }),
-        audio: None,
-    }
-}
-
-/// The bytes a download of result `n` writes, probed as `info`.
-fn file_of(h: &Harness, bank: &FakeBank, result: &BankResult, info: MediaInfo) -> Vec<u8> {
-    let mut bytes = JPEG.to_vec();
-    bytes.extend_from_slice(result.file.as_bytes());
-    h.media
-        .probes
-        .lock()
-        .unwrap()
-        .insert(String::from_utf8_lossy(&bytes).into_owned(), info);
-    bank.give(result, &bytes);
-    bytes
-}
-
-use bardo_domain::BankResult;
 
 #[test]
 fn a_search_keeps_offered_results_counts_the_rest_and_keeps_thumbnails() {

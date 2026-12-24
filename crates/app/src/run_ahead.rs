@@ -14,14 +14,14 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AcceptedRisks, AspectRatio, CastMember, CostPurpose, CustomScene, Dossier, DossierEntryId,
-    EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind,
-    JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Network, PostSettings, Provider,
-    RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository,
-    RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Scene,
-    SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage, StepKind,
-    StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId,
-    WritingMade, YouTubePost, last_stages_from,
+    AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, CustomScene, Dossier,
+    DossierEntryId, EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind,
+    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Network,
+    PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId,
+    RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
+    RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage,
+    StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject,
+    VideoProjectId, WritingMade, YouTubePost, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -38,17 +38,20 @@ use crate::readings::reading_failure;
 use crate::scenes::clock;
 use crate::uploads::upload_state_in;
 use crate::video_models::video_of_payload;
+mod found;
 mod post;
 mod publish;
 mod render;
 
+pub(crate) use found::carry_unseen_found;
 pub use post::{PostWhy, RunPostRow};
 pub(crate) use render::RunChecking;
 pub use render::{RunCheck, RunChecks, RunFound};
 
 use crate::{
     Bardo, CheckerError, CustomSceneError, DossierError, KeyState, LocalizationError,
-    NarrationError, Pictured, PicturesConsent, SceneError, ScriptError, Text, UploadState,
+    NarrationError, Pictured, PicturesConsent, ReuseNotice, SceneError, ScriptError, Text,
+    UploadState,
 };
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
@@ -179,6 +182,9 @@ pub struct RunForm {
     pub post_rows: Vec<RunPostRow>,
     /// The channel's networks that stay the user's to post on.
     pub by_hand: Vec<Network>,
+    /// A media bank is switched on: *Use found media* has where to search
+    /// (#512).
+    pub banks_on: bool,
     /// Everything is made and exported: posting is all there is to do.
     pub only_posting: bool,
     pub spent: Money,
@@ -261,6 +267,8 @@ pub struct RunView {
     pub cap: Option<Money>,
     /// The step that failed or was stopped, for what it says.
     pub job: Option<Box<Job>>,
+    /// It was to use found media and got past them with none: why.
+    pub found_none: Option<Text>,
 }
 
 /// A thing nobody looked at since a run ahead made or confirmed it.
@@ -303,6 +311,14 @@ pub struct UnseenList {
     pub flags: usize,
     /// What the cut of the rendered files among them was warned of.
     pub cut_warnings: Vec<String>,
+    /// How much of that cut someone else made; `None` without a rendered
+    /// file among them.
+    pub reuse: Option<ReuseNotice>,
+    /// What the licences of what the files show ask for, for the user to see
+    /// to: Bardo checks none of it.
+    pub licences: Vec<String>,
+    /// What a custom bank's description read their licences as.
+    pub licence_claims: Vec<String>,
     /// Those files show a cut the user never opened in the editor.
     pub cut_unopened: bool,
     /// Those files show clips that are drafts.
@@ -389,6 +405,9 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::Metadata => Some(RunStepKind::WritePosts),
         JobKind::Export => Some(RunStepKind::Export),
         JobKind::Upload => Some(RunStepKind::Post),
+        JobKind::MediaSearch => Some(RunStepKind::SearchMedia),
+        JobKind::MediaReview => Some(RunStepKind::ReviewMedia),
+        JobKind::MediaDownload => Some(RunStepKind::ApproveMedia),
         JobKind::DossierResearch => Bardo::dossier_job_wrote(job).map(|(bible, _)| {
             if bible {
                 RunStepKind::StoryBible
@@ -434,6 +453,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         CostPurpose::SceneClip | CostPurpose::ClipDraft | CostPurpose::ClipReview => {
             RunStepKind::AnimateClips
         }
+        CostPurpose::MediaReview => RunStepKind::ReviewMedia,
         CostPurpose::Metadata | CostPurpose::PostTextsReview => RunStepKind::WritePosts,
         _ => RunStepKind::RecordNarration,
     }
@@ -792,6 +812,7 @@ impl Bardo {
             nobody_picked,
             post_rows,
             by_hand,
+            banks_on: !self.banks_switched_on()?.is_empty(),
             only_posting: matches!(
                 &next,
                 Some(NextStep::Do(action)) if action.step == StepKind::Post
@@ -802,11 +823,13 @@ impl Bardo {
     }
 
     /// `choices` without what this video has no place for: a research of
-    /// nothing but fiction, a story bible without fiction, and both where
-    /// the form does not ask.
+    /// nothing but fiction, a story bible without fiction, both where the
+    /// form does not ask, and found media without a research.
     fn asked_of(&self, before_script: bool, choices: RunAheadChoices) -> RunAheadChoices {
+        let research = choices.research && before_script && choices.can_research();
         RunAheadChoices {
-            research: choices.research && before_script && choices.can_research(),
+            research,
+            found_media: choices.found_media && research,
             bible: choices.bible && before_script && choices.can_write_bible(),
             ..choices
         }
@@ -860,6 +883,11 @@ impl Bardo {
             }
             if choices.bible {
                 steps.push((RunStepKind::StoryBible, vec![bible]));
+            }
+            // With no bank on, nothing is found and nothing is reviewed.
+            if choices.research && choices.found_media && !self.banks_switched_on()?.is_empty() {
+                let review = self.found_review_calls_ahead(&dossier);
+                steps.push((RunStepKind::ReviewMedia, review));
             }
         }
         if self.scripts.script(video.id)?.is_none() && within(Stage::Script, choices.last) {
@@ -1150,6 +1178,8 @@ impl Bardo {
             } else {
                 order.choices.bible
             },
+            // As ticked: without a research there was nothing to use.
+            found_media: order.choices.found_media,
             finals: order.choices.finals,
             posting: PostSettings {
                 youtube: YouTubePost {
@@ -1499,6 +1529,11 @@ impl Bardo {
                     facts.to_film = scenes_of(&plan, scenes);
                 }
             }
+            StepKind::WriteScript => {
+                if let Some(run) = run.filter(|run| run.choices.found_media) {
+                    facts.found = self.found_facts(run, jobs)?;
+                }
+            }
             StepKind::DrawImages(_) => {
                 if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
                     facts.to_draw = self.scenes_to_draw(video, &plan)?;
@@ -1677,7 +1712,8 @@ impl Bardo {
             if steps.iter().all(|step| step.job != Some(job.id()))
                 && let Some(kind) = step_of(job)
             {
-                self.note_step(run, kind, post::things_of(job), Some(job.id()))?;
+                let things = found::thing_of(job).unwrap_or_else(|| post::things_of(job));
+                self.note_step(run, kind, things, Some(job.id()))?;
             }
         }
         Ok(())
@@ -1793,6 +1829,15 @@ impl Bardo {
             RunStep::ConfirmEntries(entries) => {
                 return self.confirm_entries(run, entries, step.things());
             }
+            RunStep::ApproveMedia(candidates) => return self.approve_found(run, candidates),
+            RunStep::SearchMedia => match self.search_found(run)? {
+                Some(queued) => queued,
+                None => return Ok(Taken::Later),
+            },
+            RunStep::ReviewMedia(candidates) => match self.review_found(run, candidates)? {
+                Some(queued) => queued,
+                None => return Ok(Taken::Later),
+            },
             RunStep::Research => self.dossier_step(run, video, kind, || {
                 self.research_dossier(video.id, run.choices.depth, "", BudgetConsent::Ask)
             }),
@@ -2481,6 +2526,13 @@ impl Bardo {
             return Ok(UnseenList::default());
         };
         let dossier = self.dossiers.dossier(video)?;
+        let pool = match unseen
+            .iter()
+            .any(|one| one.thing.kind == UnseenKind::FoundMedia)
+        {
+            true => self.media_pool.candidates(video)?,
+            false => Vec::new(),
+        };
         let mut items = Vec::new();
         let (mut flags, mut findings, mut narration_findings) = (0, 0, 0);
         let mut cut_warnings = Vec::new();
@@ -2507,6 +2559,32 @@ impl Bardo {
                             made_at: one.made_at,
                             cost: None,
                             warnings: Vec::new(),
+                            network: None,
+                            link: None,
+                        });
+                    }
+                }
+                UnseenKind::FoundMedia => {
+                    // One that waits after all, or that the user rejected,
+                    // has nothing to look at.
+                    if let Some(candidate) = pool
+                        .iter()
+                        .find(|candidate| UnseenThing::found(candidate.id) == one.thing)
+                        .filter(|candidate| candidate.state == CandidateState::Approved)
+                    {
+                        items.push(UnseenItem {
+                            thing: one.thing,
+                            label: self.found_label(candidate),
+                            picture: self
+                                .pool_thumbnails
+                                .thumbnail(candidate.id)
+                                .map(|thumbnail| (thumbnail, None)),
+                            shape: Some(VideoFormat::Long),
+                            scene: None,
+                            numbers: false,
+                            made_at: one.made_at,
+                            cost: None,
+                            warnings: self.found_claim(candidate).into_iter().collect(),
                             network: None,
                             link: None,
                         });
@@ -2624,12 +2702,23 @@ impl Bardo {
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
+        let found::FilesSay {
+            reuse,
+            licences,
+            licence_claims,
+        } = match rendered {
+            true => self.reuse_and_licences(&project, &items)?,
+            false => Default::default(),
+        };
         let entry_findings = match &dossier {
             Some(dossier) => self.open_entry_findings(dossier)?,
             None => 0,
         };
         Ok(UnseenList {
             cut_warnings,
+            reuse,
+            licences,
+            licence_claims,
             cut_unopened: rendered && !self.themes.was_cut_opened(video)?,
             shows_drafts: rendered && self.has_draft_clips(video)?,
             left_out: self.still_left_out(video)?,
@@ -2755,11 +2844,11 @@ impl Bardo {
                 .iter()
                 .filter_map(|step| step.job),
         );
-        // Of uploads that went together, the one that failed.
+        // Of uploads or downloads that went together, the one that failed.
         let latest = || jobs.iter().rev().filter(|job| own.contains(&job.id()));
         let latest = latest()
             .find(|job| job.state() == JobState::Failed)
-            .filter(|job| job.kind() == JobKind::Upload)
+            .filter(|job| matches!(job.kind(), JobKind::Upload | JobKind::MediaDownload))
             .or_else(|| latest().next());
         let job = match &run.state {
             RunState::Halted(halt) if halt.reason == HaltReason::JobFailed => {
@@ -2773,6 +2862,7 @@ impl Bardo {
             run_spent: self.spent_by(video, &own)?,
             cap: project.spend_cap.amount(self.video_format(&project)?),
             job,
+            found_none: self.found_none(&run, &jobs)?,
             run,
         }))
     }
@@ -2909,8 +2999,14 @@ impl Bardo {
         }
     }
 
-    /// The same with the network its post failed on, when `job` still tells.
+    /// The same with the network its post failed on, or the found file that did
+    /// not come, when `job` still tells.
     pub fn run_halt_title(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        if halt.reason == HaltReason::JobFailed
+            && let Some(title) = job.and_then(|job| self.title_of_download(job))
+        {
+            return self.text_with(Text::RunHaltDownloadFailed, &[("title", &title)]);
+        }
         match job.and_then(|job| self.network_of_post(job)) {
             Some(network) if halt.reason == HaltReason::JobFailed => self.text_with(
                 Text::RunHaltPostFailed,
@@ -2937,8 +3033,17 @@ impl Bardo {
 
     fn run_halt_said(&self, halt: &RunHalt, kind: JobFailureKind) -> String {
         let advice = match (&halt.reason, halt.at) {
-            (HaltReason::JobFailed, Some(RunStepKind::Research | RunStepKind::StoryBible)) => {
-                self.text(Text::RunAdviceFailedBeforeKnown).into_owned()
+            (
+                HaltReason::JobFailed,
+                Some(
+                    RunStepKind::Research
+                    | RunStepKind::StoryBible
+                    | RunStepKind::SearchMedia
+                    | RunStepKind::ReviewMedia,
+                ),
+            ) => self.text(Text::RunAdviceFailedBeforeKnown).into_owned(),
+            (HaltReason::JobFailed, Some(RunStepKind::ApproveMedia)) => {
+                self.text(Text::RunAdviceFailedDownloadKnown).into_owned()
             }
             (HaltReason::JobFailed, Some(RunStepKind::Render)) => {
                 self.text(Text::RunAdviceFailedRender).into_owned()
@@ -2967,9 +3072,13 @@ impl Bardo {
             HaltReason::Flags { .. } => Text::RunAdviceFlags,
             // One that comes before the script goes on without it.
             HaltReason::JobFailed => match halt.at {
-                Some(RunStepKind::Research | RunStepKind::StoryBible) => {
-                    Text::RunAdviceFailedBefore
-                }
+                Some(
+                    RunStepKind::Research
+                    | RunStepKind::StoryBible
+                    | RunStepKind::SearchMedia
+                    | RunStepKind::ReviewMedia,
+                ) => Text::RunAdviceFailedBefore,
+                Some(RunStepKind::ApproveMedia) => Text::RunAdviceFailedDownload,
                 Some(RunStepKind::Render) => Text::RunAdviceFailedRender,
                 Some(RunStepKind::Export) => Text::RunAdviceFailedExport,
                 Some(RunStepKind::Post) => Text::RunAdviceFailedPost,
@@ -2991,11 +3100,17 @@ impl Bardo {
     }
 
     /// The risk statement, line by line, for a run ahead through `last` of a
-    /// video with `cap`. Its version is [`RISK_STATEMENT`]: a change of what
-    /// it says takes a new one.
-    pub fn risk_statement(&self, last: Stage, cap: Option<Money>) -> Vec<String> {
+    /// video with `cap`, that uses `found_media` or not. Its version is
+    /// [`RISK_STATEMENT`]: a change of what it says takes a new one.
+    pub fn risk_statement(
+        &self,
+        last: Stage,
+        found_media: bool,
+        cap: Option<Money>,
+    ) -> Vec<String> {
         let text = |text| self.text(text).into_owned();
         let pictures = within(Stage::Scenes, last).then(|| text(Text::RunRiskPictures));
+        let found = found_media.then(|| text(Text::RunRiskFound));
         let lines = [
             self.text_with(
                 Text::RunRiskSteps,
@@ -3010,6 +3125,7 @@ impl Bardo {
         ];
         lines
             .into_iter()
+            .chain(found)
             .chain(pictures)
             .chain([text(Text::RunRiskUnseen), text(Text::RunRiskStop)])
             .collect()
@@ -3019,6 +3135,10 @@ impl Bardo {
 #[cfg(test)]
 #[path = "run_ahead_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "run_ahead_found_tests.rs"]
+mod found_tests;
 
 #[cfg(test)]
 #[path = "run_ahead_scenes_tests.rs"]
