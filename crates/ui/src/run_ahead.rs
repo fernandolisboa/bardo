@@ -1303,6 +1303,11 @@ impl RunAheadPanel {
                             .child(
                                 div()
                                     .text_body()
+                                    // A post without a title may run long:
+                                    // its row opens the whole text.
+                                    .when(matches!(thing.kind, UnseenKind::PostText(_)), |label| {
+                                        label.line_clamp(2).text_ellipsis()
+                                    })
                                     .child(SharedString::from(item.label.clone())),
                             )
                             .children(
