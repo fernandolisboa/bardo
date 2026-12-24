@@ -9,7 +9,7 @@ use crate::world::tests as world;
 
 /// Through the clips, with nothing before the script.
 fn everything() -> RunOrder {
-    order(RunAheadChoices::default())
+    through(Stage::Clips)
 }
 
 fn through(last: Stage) -> RunOrder {
@@ -22,7 +22,7 @@ fn through(last: Stage) -> RunOrder {
 fn to_finals() -> RunOrder {
     order(RunAheadChoices {
         finals: true,
-        ..RunAheadChoices::default()
+        ..everything().choices
     })
 }
 
@@ -169,7 +169,10 @@ fn it_stops_at_the_stage_asked_for() {
     // Another one takes it on from there, and is asked nothing of what
     // comes before the script.
     let form = app.run_ahead_form(video.id).unwrap();
-    assert_eq!(form.last_stages, [Stage::Scenes, Stage::Clips]);
+    assert_eq!(
+        form.last_stages,
+        [Stage::Scenes, Stage::Clips, Stage::Render]
+    );
     app.start_run_ahead(video.id, &through(Stage::Scenes))
         .unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);

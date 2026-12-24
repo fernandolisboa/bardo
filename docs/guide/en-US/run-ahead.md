@@ -6,7 +6,7 @@ group: production
 
 # Run ahead
 
-**Run ahead** lets Bardo take a video's next steps by itself, up to a stage you choose. It takes the same steps, in the same order, at the same prices as when you press the buttons, and stops wherever it would have to ask you. You start it for one video at a time, and accept what may go wrong before it starts. Today it goes from [Dossier](dossier.md) through [Script](script.md), [Narration](narration.md) and [Scenes](scenes.md) to [Clips](clips.md); what comes after is still yours to take.
+**Run ahead** lets Bardo take a video's next steps by itself, up to a stage you choose. It takes the same steps, in the same order, at the same prices as when you press the buttons, and stops wherever it would have to ask you. You start it for one video at a time, and accept what may go wrong before it starts. Today it goes from [Dossier](dossier.md) through [Script](script.md), [Narration](narration.md) [Scenes](scenes.md) and [Clips](clips.md) to [Render](render.md); the posts and the export are still yours.
 
 <a id="start"></a>
 ## Starting it
@@ -16,12 +16,12 @@ group: production
 - **Last stage**: Bardo goes through this stage and stops before the next one.
 - **Before the script**: for a video whose dossier has no entries yet, whether to research the topic first, how deep, and whether to write the story bible. A video with no dossier also asks what it uses: real facts, myths and legends, fiction. Each runs once at most.
 - **Halt when the script has flagged statements**: on unless you turn it off. When the [dossier check](script.md#dossier-check), or an ad's [claims check](script.md#claims), flags something in the script Bardo wrote, it halts and you decide. Off, it goes on, and the flags are listed with what is unseen. It is asked only while the script is still to be written.
-- **Clip drafts**: when the video's model makes [drafts first](clips.md#drafts), whether to stop at the drafts, or to carry on and make the final of each draft it made. Only when the last stage is Clips.
+- **Clip drafts**: when the video's model makes [drafts first](clips.md#drafts), whether to stop at the drafts, or to carry on and make the final of each draft it made. Going through Render, the first choice keeps the drafts and renders the video with them.
 - **Money**: **The video's cap**, for the whole video and not only for this run, which you can change here, what the video has spent, and what the steps up to the last stage cost. A research and a story bible count at the most they can cost. When Bardo can already tell where it would halt, the form says so; you can start anyway.
 
 Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never the tick.
 
-An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or already past these stages, does not offer it.
+An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or already past these stages, does not offer it. A [highlight](highlight.md) has only its render to run ahead to.
 
 <a id="strip"></a>
 ## While it goes
@@ -35,6 +35,11 @@ It saves nothing to your [World](world.md). A scene that shows someone or someth
 **Stop** starts nothing new, and a step still waiting in Jobs for its turn is cancelled. A step already sent to a provider ends by itself, since it is paid for, and what it saves is there as unseen. To cancel it too, use [Jobs](jobs.md#cancel).
 
 It goes on only while Bardo is open. Close Bardo and it picks up when you open it again, without taking or paying for a finished step a second time.
+
+<a id="render"></a>
+## At the render
+
+At Render it first checks the cut and this computer's encoders, for a few seconds, and then renders a file for every account of the channel that has none or an old one; a video with no account gets a file for each network. A network that a check [blocks](render.md#gates) goes without a file, and Bardo says which; the list of what you have not seen and the Render stage say why. Rendering is free and replaces only the last file of each network. If you never opened the cut in the [editor](editor.md), the list of what you have not seen says so.
 
 <a id="halts"></a>
 ## When it halts
@@ -54,18 +59,21 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | The last step changed nothing | Look at what it left; continuing takes it once more |
 | The World has no picture yet of something the scenes show | Draw the images yourself this once, or draw that picture in [World](world.md), and continue |
 | A draft can no longer be finished | Make a new clip for the ones you want better; continuing leaves them as drafts |
+| The cut shows clips whose file is missing | They would render black: put the files back or make those clips again |
+| No network's file can be rendered | Change the cut, or the network's [settings](render.md#settings), on the Render stage |
+| The product, the end card or a composed scene waits for something | Check it or compose it on [Scenes](scenes.md) |
 | The next step is yours | Take it: confirming your own entries, choosing between two scripts, a new picture or a clip that waits for you, picking a narrator, a narration the scenes were not planned on |
 | The video was archived, moved or posted | Nothing: this run ends here |
 
-**Continue** goes on from there, with the same choices. After a failed step it takes the step again, and pays for it again, unless you retried it from Jobs first; a failed research or story bible is not run again by Bardo, and the run goes on without it. When some pictures or clips of a step failed, the others are kept, and continuing makes only what is still missing. An answer that was lost may have been charged, so Bardo never sends it again by itself.
+**Continue** goes on from there, with the same choices. After a failed step it takes the step again, and pays for it again, unless you retried it from Jobs first; a failed research or story bible is not run again by Bardo, and the run goes on without it. When some pictures or clips of a step failed, the others are kept, and continuing makes only what is still missing. A render that stopped goes on with the files that are left, for free, or starts over if you changed the cut. An answer that was lost may have been charged, so Bardo never sends it again by itself.
 
 A provider's price is known only after the call, so the video can end a little over its cap.
 
 <a id="unseen"></a>
 ## What you have not seen
 
-Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, the script, the narration, the scene plan, each portrait, each scene's picture and each clip. The stages show how many, the thing itself says so (an eye at the scene's number, **Unseen** once you pick it), and **Unseen** on the line under the stages opens the list, by stage, with a small picture where there is one, when each was made and, for the script, the narration and the plan, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted at the top, and the open notes of the [script check](ai-reviews.md#by-itself), which never stops the run, under the script, and those of the [check of the dossier's entries](ai-reviews.md#dossier) under the dossier.
+Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, the script, the narration, the scene plan, each portrait, each scene's picture, each clip and each rendered file. The stages show how many, the thing itself says so (an eye at the scene's number, **Unseen** once you pick it), and **Unseen** on the line under the stages opens the list, by stage, with a small picture where there is one, when each was made and, for the script, the narration and the plan, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted at the top, and the open notes of the [script check](ai-reviews.md#by-itself), which never stops the run, under the script, and those of the [check of the dossier's entries](ai-reviews.md#dossier) under the dossier. The rendered files come with what their checks warned of.
 
-**Open** takes you to the stage, on the first scene with something to look at; a click on a scene in the list opens that scene. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script or the scene plan marks it seen too, and so does putting something else in its place. Marking changes nothing else, and nothing is held back while something is unseen.
+**Open** takes you to the stage, on the first scene with something to look at; a click on a scene or a file in the list opens it. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script or the scene plan marks it seen too, and so does putting something else in its place. Marking changes nothing else, and nothing is held back while something is unseen.
 
 The marks stay with the video: a copy in another language, a [backup](backup.md) and a shared video keep them. A backup brings a run back stopped, never going.
