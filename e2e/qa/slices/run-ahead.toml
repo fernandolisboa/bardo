@@ -372,8 +372,16 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q511.02"
-text = "An idea's four actions and the form opened from them, in Portuguese and English, in the three interface styles, at 125% and at 640 x 600: the actions wrap to a second line where they do not fit, and nothing is cut."
+text = "An idea's four actions and the form opened from them, in Portuguese and English, in the three interface styles, at 125% and at 640 x 600: the actions wrap to a second line where they do not fit, and nothing is cut. Resting on **Approve and run ahead…** says that it starts the video and that nothing runs yet."
 place = "Themes, Videos"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[check]]
+id = "Q511.03"
+text = "In a project whose World has a character, the form of a new video with **Scenes** or later as last stage says that nothing is picked under **Who appears**; with **Narration** or before it does not. A run ahead through Narration opens Scenes: the character picked there takes the line off the form, and the plan of the next run ahead has it in the cast. A project and library with nothing in the World never show the line."
+place = "Themes, Videos, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

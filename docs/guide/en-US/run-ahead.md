@@ -13,7 +13,7 @@ group: production
 
 **Run ahead…**, in the header of an open video, opens the form. It is there while the video's next step is one Bardo can take. **Approve and run ahead…**, beside **Approve** on [Themes](themes-ranking.md#review), starts an idea's video and opens the same form on it. The form asks:
 
-- **Last stage**: Bardo goes through this stage and stops before the next one.
+- **Last stage**: Bardo goes through this stage and stops before the next one. Going through Scenes with nothing picked under [Who appears](scenes.md#who-appears), the form says that the scene planner will make up the cast and the places. To use your World instead, stop at **Narration**, pick on Scenes and run ahead again; once the video has a narration, pick there first.
 - **Before the script**: for a video whose dossier has no entries yet, whether to research the topic first, how deep, and whether to write the story bible. A video with no dossier also asks what it uses: real facts, myths and legends, fiction. Each runs once at most.
 - **Halt when the script has flagged statements**: on unless you turn it off. When the [dossier check](script.md#dossier-check), or an ad's [claims check](script.md#claims), flags something in the script Bardo wrote, it halts and you decide. Off, it goes on, and the flags are listed with what is unseen. It is asked only while the script is still to be written.
 - **Clip drafts**: when the video's model makes [drafts first](clips.md#drafts), whether to stop at the drafts, or to carry on and make the final of each draft it made. Going past the clips, the first choice keeps the drafts and renders the video with them.

@@ -13,7 +13,7 @@ group: production
 
 **Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. **Aprovar e adiantar…**, ao lado de **Aprovar** em [Temas](themes-ranking.md#review), começa o vídeo de uma ideia e abre o mesmo formulário nele. O formulário pergunta:
 
-- **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
+- **Última etapa**: o Bardo faz esta etapa e para antes da seguinte. Se ele vai passar por Cenas sem nada escolhido em [Quem aparece](scenes.md#who-appears), o formulário avisa que o planejador de cenas vai criar o elenco e os lugares. Para usar o seu Mundo, pare na **Narração**, escolha em Cenas e adiante de novo; se o vídeo já tem narração, escolha lá antes.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.
 - **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto. Só aparece enquanto o roteiro ainda vai ser escrito.
 - **Rascunhos dos clipes**: quando o modelo do vídeo faz [rascunhos primeiro](clips.md#drafts), se ele para nos rascunhos ou segue e faz a versão final de cada rascunho que fez. Indo além dos clipes, a primeira opção mantém os rascunhos e renderiza o vídeo com eles.

@@ -26,8 +26,8 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
-use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::kit::{TextRoles as _, Tipped as _};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -1202,11 +1202,14 @@ impl ThemesScreen {
                             tr(bardo, Text::ApproveThemeAndRun),
                             kit::Rank::Secondary,
                         )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.approve_and_run(id, window, cx)
-                            },
-                        )),
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.approve_and_run(id, window, cx)
+                        }))
+                        // The kit's own, which wraps in a narrow window.
+                        .tip_as(
+                            ("approve-and-run-tip", ix),
+                            tr(bardo, Text::ApproveThemeAndRunHint),
+                        ),
                     )
                     .child(
                         kit::button(
