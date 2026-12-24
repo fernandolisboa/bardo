@@ -24,6 +24,9 @@ pub(crate) mod plan;
 #[cfg(test)]
 mod plan_tests;
 mod room;
+mod screen;
+#[cfg(test)]
+mod screen_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
@@ -47,7 +50,8 @@ pub use actions::{
 };
 pub(crate) use cost::writing_calls;
 pub(crate) use filming::{FilmingHandler, FilmingWatch};
-pub use room::{BrowserTested, FilmRoom, PageFilmer};
+pub use room::{BrowserStanding, BrowserTested, FilmRoom, PageFilmer};
+pub use screen::SceneWriterOption;
 pub(crate) use writing::WritingHandler;
 
 use crate::composed_scenes::scene_words;

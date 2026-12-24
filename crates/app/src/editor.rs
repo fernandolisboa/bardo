@@ -327,6 +327,7 @@ pub struct BinScene {
     pub duration: Duration,
     /// What it shows on the cut.
     pub source: VideoSource,
+    /// The prompt of its picture, or what a custom scene must show.
     pub prompt: String,
     pub thumbnail: Option<PathBuf>,
 }
@@ -361,6 +362,8 @@ pub struct ClipProblem {
     pub shows: ClipShows,
     pub file: Option<String>,
     pub media: ClipMedia,
+    /// Whether it is a custom scene: what it lacks is a clip, not an image.
+    pub custom: bool,
 }
 
 /// What opening the editor shows, read again whenever jobs move.
@@ -523,6 +526,7 @@ impl EditorView {
                 shows: clip.shows.clone(),
                 file: clip.file.clone(),
                 media: clip.media.clone(),
+                custom: (clip.composed_scene.as_ref()).is_some_and(|scene| scene.custom),
             })
             .collect()
     }
@@ -2830,7 +2834,10 @@ impl Bardo {
                         end: scene.end,
                         duration: scene.duration(),
                         source: shown[index].clone(),
-                        prompt: scene.prompt().as_str().to_owned(),
+                        prompt: (scene.custom_scene())
+                            .filter(|_| scene.is_custom_scene())
+                            .map_or(scene.prompt().as_str(), |custom| custom.subject())
+                            .to_owned(),
                         thumbnail: thumbnail(scene),
                     })
                     .collect()

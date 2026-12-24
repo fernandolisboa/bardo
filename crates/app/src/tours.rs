@@ -180,6 +180,13 @@ pub enum Control {
     SettingsGuideCpp,
     /// Settings › Motion guides: the default renderer (#624).
     SettingsGuideDefault,
+    /// Settings › Custom scenes: the browsers found, each with its test
+    /// (#742).
+    SettingsBrowserFound,
+    /// Settings › Custom scenes: *Test again* (#742).
+    SettingsBrowserTest,
+    /// Settings › Custom scenes: which browser films (#742).
+    SettingsBrowserChoice,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -269,6 +276,14 @@ pub enum Control {
     /// Scenes: *Compose now*, the composed scenes and pictures that wait
     /// for their clip, made for free (#473).
     ComposeNow,
+    /// Scenes: *Custom* among what a scene shows (#742).
+    SceneCustom,
+    /// Scenes: what a custom scene must show, and *Write it* (#742).
+    SceneCustomWrite,
+    /// Scenes: a custom scene's clip, who made it, and changing it (#742).
+    SceneCustomClip,
+    /// Scenes: *Write custom scenes (n)*, over the list (#742).
+    ScenesWriteCustom,
     /// Scenes and Clips: the picked scene's chat, to adjust its image or
     /// its clip in words (#368, #369).
     SceneChat,
@@ -621,6 +636,8 @@ pub enum Control {
     TextProvider,
     /// Settings › API keys: who does the AI checks (#787).
     AiChecks,
+    /// Settings › API keys: who writes custom scenes (#742).
+    SceneWriting,
     /// Settings › API keys: which model of theirs reads the scenes'
     /// pictures (#791).
     PictureCheckModel,
@@ -1268,7 +1285,7 @@ pub const SCENES: Tour = {
     const TOOLBAR: WhenMissing = WhenMissing::LightPart(TourAnchor::Toolbar);
     Tour {
         id: TourId::Scenes,
-        version: 18,
+        version: 19,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // Before the plan: the characters it gets as fixed cast.
@@ -1286,7 +1303,8 @@ pub const SCENES: Tour = {
             at_stage(AT, "redraw", control(Control::SceneRedraw))
                 .missing(WhenMissing::LightPart(TourAnchor::Inspector))
                 .learn(PAGE, "redraw"),
-            // A scene Bardo draws itself from what you type (#473).
+            // A scene Bardo draws itself from what you type (#473), and one
+            // a model writes for it (#742).
             at_stage(AT, "composed", control(Control::SceneComposed))
                 .missing(WhenMissing::LightPart(TourAnchor::Inspector))
                 .learn(PAGE, "composed"),
@@ -2344,6 +2362,32 @@ pub const MOTION_GUIDE_SETTINGS: Tour = {
     }
 };
 
+/// Settings › Custom scenes: the browsers that film (#742).
+pub const CUSTOM_SCENE_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::CustomScenes);
+    const PAGE: &str = "custom-scene-settings";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::CustomSceneSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("found", control(Control::SettingsBrowserFound))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "browsers"),
+            TourStep::at("test", control(Control::SettingsBrowserTest))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "test"),
+            TourStep::at("choice", control(Control::SettingsBrowserChoice))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "choice"),
+        ],
+    }
+};
+
 pub const PROJECT_KEYS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Project);
     const PAGE: &str = "project-keys";
@@ -2371,7 +2415,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 46] = [
+    pub const ALL: [&'static Tour; 47] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2418,6 +2462,7 @@ impl Tour {
         &DOSSIER_MEDIA,
         &MEDIA_BANKS,
         &MOTION_GUIDE_SETTINGS,
+        &CUSTOM_SCENE_SETTINGS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2468,6 +2513,7 @@ impl Tour {
             TourId::DossierMedia => &DOSSIER_MEDIA,
             TourId::MediaBanks => &MEDIA_BANKS,
             TourId::MotionGuideSettings => &MOTION_GUIDE_SETTINGS,
+            TourId::CustomSceneSettings => &CUSTOM_SCENE_SETTINGS,
         }
     }
 
@@ -3585,6 +3631,7 @@ mod tests {
             (SettingsTab::Dossier, TourId::DossierSettings),
             (SettingsTab::MediaBanks, TourId::MediaBanks),
             (SettingsTab::MotionGuides, TourId::MotionGuideSettings),
+            (SettingsTab::CustomScenes, TourId::CustomSceneSettings),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));

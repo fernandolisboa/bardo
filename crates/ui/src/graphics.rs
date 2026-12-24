@@ -7,8 +7,9 @@
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    AspectRatio, ChannelDetails, ChannelId, ContentLanguage, ContrastWarning, Corners, Graphics,
-    LineWeight, Rgb, STARTING_GRAPHICS, StartingGraphics, TypePair, VideoProjectId,
+    AspectRatio, ChannelDetails, ChannelId, Checker, ContentLanguage, ContrastWarning, Corners,
+    Graphics, LineWeight, Rgb, STARTING_GRAPHICS, StartingGraphics, TextModelRef, TypePair,
+    VideoProjectId,
 };
 use bardo_app::{Bardo, GraphicsError, OwnGraphics, Text, VideoGraphicsView, graphics_sample};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -119,6 +120,10 @@ pub struct GraphicsForm {
     corners: ChoiceSelect<Corners>,
     weight: ChoiceSelect<LineWeight>,
     propose_composed: bool,
+    propose_custom: bool,
+    /// Who writes and who checks a custom scene of it, where it is not
+    /// Settings' own (#742).
+    works_with: (Option<TextModelRef>, Option<Checker>),
     language: ContentLanguage,
     aspect: AspectRatio,
     /// How many scenes saving composes again; read when a field first
@@ -254,6 +259,8 @@ impl GraphicsForm {
             corners,
             weight,
             propose_composed: true,
+            propose_custom: false,
+            works_with: (None, None),
             language: ContentLanguage::default(),
             aspect: AspectRatio::Vertical,
             recomposed: None,
@@ -362,18 +369,24 @@ impl GraphicsForm {
         self.draw_sample(cx);
     }
 
-    /// Shows graphics just written to the channel; *Propose composed
-    /// scenes* stays as the user left it.
+    /// Shows graphics just written to the channel; what the planner may
+    /// propose stays as the user left it.
     pub fn take_graphics(
         &mut self,
         graphics: Graphics,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let propose = self.propose_composed;
+        let propose = (self.propose_composed, self.propose_custom);
         self.saved.graphics = graphics;
         self.show_saved(window, cx);
-        self.propose_composed = propose;
+        (self.propose_composed, self.propose_custom) = propose;
+    }
+
+    /// Who writes and who checks a custom scene of what the form is for:
+    /// what the price beside *Propose custom scenes* is of.
+    pub fn works_with(&mut self, text: Option<TextModelRef>, checker: Option<Checker>) {
+        self.works_with = (text, checker);
     }
 
     /// Counts again the scenes saving composes: videos change elsewhere.
@@ -391,6 +404,13 @@ impl GraphicsForm {
         if let Some(view) = &self.video {
             self.language = view.language;
             self.aspect = view.aspect;
+            self.works_with = self
+                .bardo
+                .read(cx)
+                .video_models(video)
+                .map_or((None, None), |models| {
+                    (Some(models.text), Some(models.checker))
+                });
             self.saved = view.own.unwrap_or(OwnGraphics {
                 graphics: view.now,
                 propose_composed: false,
@@ -403,6 +423,7 @@ impl GraphicsForm {
     fn show_saved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let graphics = self.saved.graphics;
         self.propose_composed = self.saved.propose_composed;
+        self.propose_custom = self.saved.propose_custom;
         self.recomposed = None;
         self.fill(&graphics, window, cx);
         self.mark_start(window, cx);
@@ -489,12 +510,15 @@ impl GraphicsForm {
         self.propose_composed
     }
 
+    pub fn propose_custom(&self) -> bool {
+        self.propose_custom
+    }
+
     fn held(&self, cx: &App) -> Option<OwnGraphics> {
         Some(OwnGraphics {
             graphics: self.graphics(cx)?,
             propose_composed: self.propose_composed,
-            // Not on the form: what is saved stays.
-            propose_custom: self.saved.propose_custom,
+            propose_custom: self.propose_custom,
         })
     }
 
@@ -733,6 +757,15 @@ impl GraphicsForm {
             this.propose_composed = *checked;
             this.edited(window, cx);
         });
+        let propose_custom = cx.listener(|this, checked: &bool, window, cx| {
+            this.propose_custom = *checked;
+            // It says what it takes, so whether this computer has it is
+            // worth knowing now: the test is hidden and free.
+            if *checked {
+                crate::browsers::test_once(&this.bardo, cx);
+            }
+            this.edited(window, cx);
+        });
         let bardo = self.bardo.read(cx);
         let mut group = FormGroup::new(tr(bardo, Text::FormGroupGraphics))
             .note(FieldHint {
@@ -762,6 +795,28 @@ impl GraphicsForm {
                     .on_click(propose),
                 )
                 .hint(FieldHint::always(tr(bardo, Text::GraphicsProposeHint)))
+                .wide(),
+            );
+            let (text, checker) = self.works_with.clone();
+            let hint = match bardo.custom_scene_price(text, checker) {
+                Some(price) => bardo
+                    .text_with(
+                        Text::GraphicsProposeCustomHint,
+                        &[("price", &bardo.money(price))],
+                    )
+                    .into(),
+                None => tr(bardo, Text::GraphicsProposeCustomHintPlan),
+            };
+            group = group.field(
+                FormField::unlabeled(
+                    kit::checkbox(
+                        "graphics-propose-custom",
+                        tr(bardo, Text::GraphicsProposeCustom),
+                        self.propose_custom,
+                    )
+                    .on_click(propose_custom),
+                )
+                .hint(FieldHint::always(hint))
                 .wide(),
             );
         }

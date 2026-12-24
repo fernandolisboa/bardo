@@ -1245,8 +1245,7 @@ impl ChannelsScreen {
             // None while a colour is not written as one: `save` refuses it.
             graphics: self.graphics.read(cx).graphics(cx),
             propose_composed: Some(self.graphics.read(cx).propose_composed()),
-            // Not on the form: a saved channel keeps its own.
-            propose_custom: None,
+            propose_custom: Some(self.graphics.read(cx).propose_custom()),
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self
@@ -1673,9 +1672,10 @@ impl ChannelsScreen {
         let (checker_picker, checker_held) = self.checker_picker(cx);
         let review_switches = self.review_switches(cx);
         let project = self.render_project(cx);
-        let graphics = self
-            .graphics
-            .update(cx, |form, cx| form.channel_group(window, cx));
+        let graphics = self.graphics.update(cx, |form, cx| {
+            form.works_with(self.text_model.clone(), self.checker.clone());
+            form.channel_group(window, cx)
+        });
         let changed = self.changed(cx);
         let stretches = self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch);
         let mode = self.production.read(cx).selected_value().copied();

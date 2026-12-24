@@ -461,6 +461,26 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   made or edited by hand. With the setting off, and in ads, the plan is asked
   for as before.
 
+### Custom scenes
+
+- **A drawing that moves, written for one scene** (#742): **Custom** joins
+  what a scene can show, in every video but an ad. Say what the scene
+  must show, see what writing it usually costs and the most it can, and a
+  text model writes it, a browser on your computer films it for free, and
+  its frames are checked and corrected, at most twice. The scene says who
+  wrote it, who checked it, what the free checks found and where each
+  number on screen comes from. Ask for a change in your own words and
+  choose between the two versions; when a scene does not come out right,
+  nothing more is paid and you decide what to do with the attempt. Only
+  that check and your own eyes say whether a drawing is true.
+- **Propose custom scenes** (#742), in a channel's graphics or a loose
+  video's settings, lets the scene planner ask for some. It is off until
+  you turn it on, and the plan never writes one by itself.
+- **Settings › Custom scenes** (#742) shows the browsers that can film
+  them, with a short, free test of each and what failed. **Scene
+  writing**, among the choices of who does the AI work, picks a model of
+  its own for them.
+
 ### AI models of each video
 
 - **Each video can have its own models** (#607): a video's settings have an

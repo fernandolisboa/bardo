@@ -135,6 +135,20 @@ fn one_that_does_not_come_out_right_is_drawn() {
     assert_eq!((items.len(), items[0].scene), (1, Some(0)));
 }
 
+/// Making the scene another kind is having looked at what the writing left
+/// on it.
+#[test]
+fn another_kind_marks_what_a_writing_left_as_seen() {
+    let (h, app, video) = planned();
+    h.answer(page());
+    h.answer(check(true));
+    app.start_run_ahead(video, &through_scenes()).unwrap();
+    assert_eq!(to_the_end(&app, video), RunState::Reached);
+    assert_eq!(unseen(&app, video).len(), 1);
+    app.set_scene_drawn(video, 0).unwrap();
+    assert_eq!(unseen(&app, video), []);
+}
+
 /// A writing that stopped is the user's to go on with: *Continue* sends
 /// nothing for it.
 #[test]

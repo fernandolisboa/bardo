@@ -475,6 +475,28 @@ as versões anteriores estão só no `CHANGELOG.md`.
   também pergunta pelas cenas compostas que você fez ou editou à mão. Com a
   opção desligada, e nos anúncios, o plano é pedido como antes.
 
+### Cenas livres
+
+- **Um desenho que se move, escrito para uma cena** (#742): **Livre**
+  entra no que uma cena pode mostrar, em todo vídeo que não é anúncio.
+  Diga o que a cena deve mostrar, veja quanto escrevê-la costuma custar e
+  o máximo que pode, e um modelo de texto a escreve, um navegador do seu
+  computador a filma de graça, e os quadros dela são conferidos e
+  corrigidos, no máximo duas vezes. A cena diz quem a escreveu, quem a
+  conferiu, o que as conferências gratuitas acharam e de onde vem cada
+  número na tela. Peça uma mudança com as suas palavras e escolha entre
+  as duas versões; quando uma cena não dá certo, nada mais é pago e você
+  decide o que fazer com a tentativa. Só essa conferência e os seus olhos
+  dizem se um desenho é verdadeiro.
+- **Propor cenas livres** (#742), no grafismo de um canal ou nas
+  configurações de um vídeo avulso, deixa o planejador de cenas pedir
+  algumas. Vem desligado até você ligar, e o plano nunca escreve uma
+  sozinho.
+- **Configurações › Cenas livres** (#742) mostra os navegadores que
+  conseguem filmá-las, com um teste curto e gratuito de cada um e o que
+  falhou. **Escrita de cenas**, entre as escolhas de quem faz o trabalho
+  de IA, escolhe um modelo só para elas.
+
 ### Modelos de IA de cada vídeo
 
 - **Cada vídeo pode ter os seus próprios modelos** (#607): as

@@ -41,6 +41,8 @@ On a video's stages and on Themes, World, Styles, Narrators and Products, a butt
 
 A budget is not repeated under every button. The month's budgets from 80% on are said once per screen: on a video, in its header with the cap's warning; on Themes, World, Styles, Narrators and Products, at the top of the screen; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, the cost line of each step it pays ends in *asks first*.
 
+Writing a [custom scene](scenes.md#custom) counts what it usually takes, then the most: three checks of its frames and two corrections. It shows here as **Custom scenes**, with a line for each provider when another model checks. A correction that is not needed is not paid, and filming is free.
+
 <a id="budgets"></a>
 ## Budgets
 

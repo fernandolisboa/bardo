@@ -167,6 +167,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (GuidePlace::Settings(SettingsTab::Keys), Control::AiChecks),
     (
         GuidePlace::Settings(SettingsTab::Keys),
+        Control::SceneWriting,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
         Control::PictureCheckModel,
     ),
     (
@@ -263,6 +267,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // Nor for Compose now, which shows only while a composed scene or
     // picture waits for its clip (#473).
     (GuidePlace::Stage(Stage::Scenes), Control::ComposeNow),
+    // Nor for a custom scene's own parts (#742): the step on what a scene
+    // shows tells of them.
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneCustom),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneCustomWrite),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneCustomClip),
+    (GuidePlace::Stage(Stage::Scenes), Control::ScenesWriteCustom),
     // Nor for the check of the pictures (#791): the step on the list, right
     // under it, tells of it.
     (GuidePlace::Stage(Stage::Scenes), Control::PictureCheck),
@@ -397,6 +407,7 @@ impl CatalogPlace {
                 | SettingsTab::Dossier
                 | SettingsTab::MediaBanks
                 | SettingsTab::MotionGuides
+                | SettingsTab::CustomScenes
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -505,6 +516,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Dossier => Text::SettingsDossierTab,
         SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
         SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
+        SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -513,7 +525,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 294] = [
+    pub const ALL: [Control; 302] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -564,6 +576,9 @@ impl Control {
         Control::SettingsGuideRust,
         Control::SettingsGuideCpp,
         Control::SettingsGuideDefault,
+        Control::SettingsBrowserFound,
+        Control::SettingsBrowserTest,
+        Control::SettingsBrowserChoice,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -601,6 +616,10 @@ impl Control {
         Control::SceneFound,
         Control::SceneComposed,
         Control::ComposeNow,
+        Control::SceneCustom,
+        Control::SceneCustomWrite,
+        Control::SceneCustomClip,
+        Control::ScenesWriteCustom,
         Control::PictureCheck,
         Control::ScenePlanCheck,
         Control::ClipCheck,
@@ -767,6 +786,7 @@ impl Control {
         Control::OpenAiRoute,
         Control::TextProvider,
         Control::AiChecks,
+        Control::SceneWriting,
         Control::PictureCheckModel,
         Control::ResearchProvider,
         Control::PictureModel,
@@ -865,6 +885,9 @@ impl Control {
             Control::SettingsGuideRust => "settings-guide-rust",
             Control::SettingsGuideCpp => "settings-guide-cpp",
             Control::SettingsGuideDefault => "settings-guide-default",
+            Control::SettingsBrowserFound => "settings-browser-found",
+            Control::SettingsBrowserTest => "settings-browser-test",
+            Control::SettingsBrowserChoice => "settings-browser-choice",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -902,6 +925,10 @@ impl Control {
             Control::SceneFound => "scene-found",
             Control::SceneComposed => "scene-composed",
             Control::ComposeNow => "compose-now",
+            Control::SceneCustom => "scene-custom",
+            Control::SceneCustomWrite => "scene-custom-write",
+            Control::SceneCustomClip => "scene-custom-clip",
+            Control::ScenesWriteCustom => "scenes-write-custom",
             Control::PictureCheck => "picture-check",
             Control::ScenePlanCheck => "scene-plan-check",
             Control::ClipCheck => "clip-check",
@@ -1068,6 +1095,7 @@ impl Control {
             Control::OpenAiRoute => "openai-route",
             Control::TextProvider => "text-provider",
             Control::AiChecks => "ai-checks",
+            Control::SceneWriting => "scene-writing",
             Control::PictureCheckModel => "picture-check-model",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
@@ -1305,6 +1333,7 @@ mod tests {
             ("settings/dossier", Nothing),
             ("settings/media-banks", Nothing),
             ("settings/motion-guides", Nothing),
+            ("settings/custom-scenes", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),

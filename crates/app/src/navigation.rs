@@ -275,6 +275,8 @@ pub enum SettingsTab {
     /// The motion guide renderers, each on or off, and the default one
     /// (#624).
     MotionGuides,
+    /// The browser custom scenes are filmed with (#742).
+    CustomScenes,
     /// Where media lives: the base folder new projects' folders go in.
     Storage,
     /// The open project's own API keys and budgets (#343).
@@ -286,7 +288,7 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 12] = [
+    pub const ALL: [SettingsTab; 13] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
@@ -295,6 +297,7 @@ impl SettingsTab {
         SettingsTab::Dossier,
         SettingsTab::MediaBanks,
         SettingsTab::MotionGuides,
+        SettingsTab::CustomScenes,
         SettingsTab::Storage,
         SettingsTab::Project,
         SettingsTab::Backup,
@@ -312,6 +315,7 @@ impl SettingsTab {
             SettingsTab::Dossier => "dossier",
             SettingsTab::MediaBanks => "media-banks",
             SettingsTab::MotionGuides => "motion-guides",
+            SettingsTab::CustomScenes => "custom-scenes",
             SettingsTab::Storage => "storage",
             SettingsTab::Project => "project",
             SettingsTab::Backup => "backup",
@@ -334,6 +338,7 @@ impl SettingsTab {
             SettingsTab::Dossier => Text::SettingsDossierTab,
             SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
             SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
+            SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
             SettingsTab::Storage => Text::SettingsStorageTab,
             SettingsTab::Project => Text::SettingsProjectTab,
             SettingsTab::Backup => Text::SettingsBackupTab,

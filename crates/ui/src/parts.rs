@@ -1093,6 +1093,12 @@ impl InspectorSection {
         self
     }
 
+    /// A part of the body that is there only at times.
+    pub fn children_body(mut self, element: Option<impl IntoElement>) -> Self {
+        self.body.extend(element.map(IntoElement::into_any_element));
+        self
+    }
+
     pub fn ruled(mut self) -> Self {
         self.ruled = true;
         self

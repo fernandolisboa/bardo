@@ -111,7 +111,7 @@ Mudar não custa nada e não altera nada já feito: o próximo roteiro, plano de
 <a id="graphics"></a>
 ## Grafismo
 
-**Grafismo**, nas configurações, é como as [cenas compostas](scenes.md#composed) do vídeo são desenhadas. O vídeo de um canal segue o [grafismo do canal](channels.md#graphics), e diz isso. Um [vídeo avulso](#loose-videos) tem o seu, com os mesmos campos e o mesmo exemplo do canal: **Salvar grafismo** o guarda e compõe as cenas de novo, de graça, depois de dizer quantas são. O vídeo mantém o seu quando entra num projeto.
+**Grafismo**, nas configurações, é como as [cenas compostas](scenes.md#composed) do vídeo são desenhadas. O vídeo de um canal segue o [grafismo do canal](channels.md#graphics), e diz isso. Um [vídeo avulso](#loose-videos) tem o seu, com os mesmos campos e o mesmo exemplo do canal: **Salvar grafismo** o guarda e compõe as cenas de novo, de graça, depois de dizer quantas são. **Propor cenas livres** também fica ali, desligado até você ligar, com o máximo que uma [cena livre](scenes.md#custom) custa. O vídeo mantém o seu quando entra num projeto.
 
 Depois que um vídeo com cenas compostas é exportado, enviado ou ligado à publicação dele, ele mantém o grafismo com que saiu: **Grafismo mantido de quando o vídeo saiu**. **Voltar a seguir o canal** (**Voltar aos ajustes do vídeo**, quando o vídeo tem o seu) descarta essa cópia; a linha ao lado diz quantas cenas são compostas de novo.
 

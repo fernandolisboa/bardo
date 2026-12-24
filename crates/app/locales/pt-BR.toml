@@ -134,6 +134,9 @@ save = "Salvar grafismo"
 saved = "Grafismo salvo."
 video_not_found = "Este vídeo não existe mais."
 not_saved = "O grafismo não foi salvo. Tente de novo."
+propose_custom = "Propor cenas livres"
+propose_custom_hint = "O planejador de cenas pode pedir um desenho que se move, feito para uma cena, onde a narração explica algo que precisa ser visto em movimento. Planejar não escreve nenhum: cada um espera por você, e escrever um custa no máximo {price} com os modelos de hoje. Exige um navegador que passe no teste em Configurações › Cenas livres."
+propose_custom_hint_plan = "O planejador de cenas pode pedir um desenho que se move, feito para uma cena, onde a narração explica algo que precisa ser visto em movimento. Planejar não escreve nenhum: cada um espera por você, e o Bardo diz antes o que será usado para escrever. Exige um navegador que passe no teste em Configurações › Cenas livres."
 
 [graphics.type_pair_name]
 poster = "Cartaz: alta e condensada"
@@ -2123,6 +2126,7 @@ unknown_title = "Preço desconhecido"
 unknown_line = "{provider}: nenhuma tarifa cobre {model}, então não se sabe quanto isto custa. Você pode adicionar uma na tela Custos."
 cap_title = "Acima do teto deste vídeo"
 cap_line = "Este vídeo já custou {spent} do teto de {cap}; este passo custa {amount}, e o resto do vídeo cerca de {rest}."
+cap_line_most = "Este vídeo já custou {spent} do teto de {cap}; este passo custa {amount}. Tudo o que falta do vídeo, com este passo, costuma custar cerca de {rest}."
 crossing = "Com isto, {provider} passa do orçamento de {budget} ({spent} gastos este mês): ao clicar, o Bardo pergunta antes."
 notice = "Orçamentos do mês: {budgets}"
 notice_near = "{provider} {spent} de {budget} ({percent}%)"
@@ -2395,6 +2399,7 @@ many = "{count} clipes precisam de atenção"
 line = "Cena {n} · {file}: {reason}"
 footage_line = "{name} · {file}: {reason}"
 no_image = "a cena ainda não tem imagem"
+no_clip = "a cena livre ainda não tem clipe"
 file_gone = "o arquivo sumiu da pasta do projeto"
 cancelled = "a geração do proxy foi cancelada"
 retry = "Tentar o proxy de novo"
@@ -3558,8 +3563,8 @@ over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no luga
 
 [checker]
 label = "Revisão por IA"
-hint = "Lê roteiros, planos de cenas e textos de post, confere roteiros com o dossiê, as entradas de uma pesquisa com as notas dela e anúncios com as afirmações deles, e olha as imagens e os clipes das cenas, a mídia encontrada e os guias de movimento."
-about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. Um guia de movimento que ela acha errado volta uma vez para o modelo que o escreveu. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Ele também faz as revisões que começam sozinhas, onde você liga."
+hint = "Lê roteiros, planos de cenas e textos de post, confere roteiros com o dossiê, as entradas de uma pesquisa com as notas dela e anúncios com as afirmações deles, e olha as imagens e os clipes das cenas, a mídia encontrada, os guias de movimento e os quadros das cenas livres."
+about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. Um guia de movimento que ela acha errado volta uma vez para o modelo que o escreveu, e uma cena livre, no máximo duas vezes. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Ele também faz as revisões que começam sozinhas, onde você liga."
 writer = "O mesmo que escreve"
 per_check = "cerca de {price} para conferir um roteiro"
 video_gone = "Este modelo não é mais oferecido para a revisão por IA. Até você escolher outro, ou O mesmo que escreve, as conferências deste vídeo não rodam, nem um roteiro que precise de uma ou um guia de movimento."
@@ -4202,8 +4207,8 @@ title = "Desenhe de novo ou ajuste com IA"
 body = "Desenhar de novo faz uma nova imagem a partir do prompt, no estilo visual do vídeo. Ela espera ao lado da atual até você usá-la ou manter a atual. Depois de trocar o estilo, a etapa diz quantas cenas estão em outro estilo e oferece desenhá-las de novo de uma vez, depois de mostrar o custo. Ajustar com IA abre o chat da cena: escreva o que deve mudar (deixe a xícara branca), o Claude responde com o que entendeu e o preço, e aplicar edita a imagem atual, mantendo o resto; a nova imagem espera revisão do mesmo jeito."
 
 [tour.scenes.composed]
-title = "Uma cena composta"
-body = "Composta transforma a cena numa que o Bardo desenha no computador a partir do que você digita, no grafismo do canal: um título, um número em destaque, uma comparação, uma lista, uma linha do tempo ou uma citação. De graça, nunca enviada a um modelo e nunca animada. Escolha a palavra da narração em que cada elemento entra e, com um dossiê, a entrada confirmada de onde vem cada valor; o Bardo sinaliza um valor que nenhuma entrada apoia. Com Propor cenas compostas ligado no canal, o próprio plano sugere algumas, com números e citações tirados só da narração ou do dossiê. Voltar a cena atrás mantém o desenho e o prompt."
+title = "Uma cena composta ou livre"
+body = "Composta transforma a cena numa que o Bardo desenha no computador a partir do que você digita, no grafismo do canal: um título, um número em destaque, uma comparação, uma lista, uma linha do tempo ou uma citação. De graça, nunca enviada a um modelo e nunca animada. Escolha a palavra da narração em que cada elemento entra e, com um dossiê, a entrada confirmada de onde vem cada valor; o Bardo sinaliza um valor que nenhuma entrada apoia. Com Propor cenas compostas ligado no canal, o próprio plano sugere algumas, com números e citações tirados só da narração ou do dossiê. Voltar a cena atrás mantém o desenho e o prompt. Livre é para o que nenhum formulário desenha: diga o que a cena deve mostrar, veja quanto custa, e um modelo escreve um desenho que se move, que um navegador deste computador filma. Quadros dele são conferidos e corrigidos no máximo duas vezes, uma mudança espera ao lado da versão em uso, e só essa conferência e os seus olhos dizem se o que ele mostra é verdade."
 
 [tour.scenes.place]
 title = "Posicionar as cenas"
@@ -4849,6 +4854,11 @@ needs_project = "Nenhum projeto está aberto, e este lugar mostra o trabalho do 
 needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 
 [pointer]
+scene_custom = "Livre"
+scene_custom_write = "O que deve mostrar"
+scene_custom_clip = "Cena livre"
+scenes_write_custom = "Escrever cenas livres"
+scene_writing = "Escrita de cenas"
 source_actions = "O menu do vídeo de origem"
 source_read = "Ler o vídeo"
 source_people = "Quem fala"
@@ -4897,6 +4907,11 @@ appearance_language = "Idioma da interface"
 appearance_button = "Botão Aparência"
 
 [pointer_body]
+scene_custom = "Torna a cena escolhida um desenho que se move, escrito para ela por um modelo e filmado por um navegador deste computador. Desligado enquanto nenhum navegador passa no teste, e em anúncios. O que a cena tinha fica nela."
+scene_custom_write = "Diga em uma a três frases o que a cena deve mostrar. Embaixo do campo fica quanto escrever costuma custar e o máximo que pode custar; Escrever pede a escrita, e Guardar para depois só guarda as palavras."
+scene_custom_clip = "O clipe de uma cena livre, quem a escreveu, quem conferiu os quadros e quantas correções foram precisas. Reproduza, peça uma mudança com as suas palavras ou escreva do zero: a nova versão espera ao lado desta."
+scenes_write_custom = "Aparece enquanto cenas livres esperam ser escritas: escreve uma depois da outra e continua as que pararam, depois dos dois valores de custo."
+scene_writing = "Qual modelo escreve e corrige as cenas livres: o mesmo que escreve o texto, a não ser que você escolha outro. Ao lado de cada modelo está quanto uma cena costuma custar com ele."
 source_read = "Transforma o som do vídeo de origem em transcrição. Mostra o que é enviado, para quem e quanto custa antes de você clicar."
 source_people = "Todas as pessoas ouvidas no vídeo de origem. Digite um nome para cada uma, e o menu ao lado junta duas que são a mesma pessoa."
 source_actions = "Remover… tira o vídeo de origem do Bardo. O arquivo continua onde está."
@@ -8495,6 +8510,41 @@ all = "Todos os vídeos"
 
 [scenes.custom]
 editor_source = "Cena livre: uma página que o modelo de texto escreveu, filmada pelo Bardo e nunca animada."
+hint = "Um desenho que se move, feito só para esta cena. O modelo de texto o escreve, um navegador deste computador o filma, e quadros dele são conferidos e corrigidos, no máximo duas vezes. Só essa conferência e os seus olhos dizem se o que ele mostra é verdade."
+subject = "O que deve mostrar"
+subject_hint = "De uma a três frases: o que se vê e o que cada parte faz enquanto a cena é narrada. Nada de mapas, bandeiras, pessoas reais ou logos: este desenho não consegue mostrá-los."
+subject_empty = "Diga o que a cena deve mostrar."
+too_long = "No máximo 1.000 caracteres."
+write = "Escrever"
+write_later = "Guardar para depois"
+write_later_hint = "Guarda sem escrever: Escrever cenas livres, no topo, escreve todas as que esperam."
+cancel = "Cancelar"
+from_scratch = "Escrever do zero"
+from_scratch_hint = "Recomeça a partir do que ela deve mostrar. A versão em uso fica até você escolher entre as duas."
+title = "Cena livre"
+aside = "Versão livre desta cena"
+no_clip = "Ainda sem clipe"
+never_animated = "Escrita para esta cena, nunca animada"
+not_written = "Depois de escrita, ela toca um clipe próprio e nunca é animada"
+not_in_ad = "Um anúncio não tem cenas livres."
+nothing = "Não há mais com o que fazer isso nesta cena. Ela pode ter acabado de mudar."
+newer = "Um Bardo mais novo fez esta cena. O clipe dela toca, e ela não pode ser editada aqui."
+writer_gone = "O modelo escolhido em Escrita de cenas não é mais oferecido. Escolha outro em Configurações › Chaves de API."
+go_on = "Continuar"
+left = "Falta pagar"
+left_nothing = "Nada mais a pagar: só falta filmar."
+discard_change = "Descartar a mudança"
+discard_writing = "Descartar o que foi escrito"
+change_asked = "Pedido: {note}"
+to_film_hint = "O Bardo a filma sozinho, de graça, quando nada mais roda nestas cenas."
+film_now = "Filmar agora"
+film_all = "Filmar agora ({n})"
+film_free = "De graça"
+keep_clip = "Manter este clipe"
+keep_clip_hint = "Mantém o clipe como está, mesmo com o tempo ou as cores da cena mudados."
+write_all = "Escrever cenas livres ({n})"
+lost_one = "1 das cenas a escrever perdeu uma resposta e pode ser cobrada duas vezes por ela."
+lost_many = "{n} das cenas a escrever perderam uma resposta e podem ser cobradas duas vezes por ela."
 
 [scenes.composed]
 no_composition = "Esta cena ainda não guarda uma composição: preencha o formulário e salve."
@@ -8647,6 +8697,21 @@ body = "O motor de referência como ele é: só 1920 × 1080. Quando esta cópia
 [tour.motion-guide-settings.default]
 title = "O renderizador padrão"
 body = "Ele desenha todo guia, a menos que você escolha outro. Perguntar toda vez só aparece com os dois ligados."
+
+[tour.custom-scene-settings]
+name = "Tour das cenas livres"
+
+[tour.custom-scene-settings.found]
+title = "Os navegadores daqui"
+body = "As cenas livres são filmadas por um navegador deste computador, sem aparecer e sem rede. Cada um encontrado mostra se passou no teste e, se não passou, o que falhou."
+
+[tour.custom-scene-settings.test]
+title = "Testar de novo"
+body = "Refaz o teste curto e gratuito em todos os navegadores: depois de uma atualização ou de instalar outro."
+
+[tour.custom-scene-settings.choice]
+title = "Qual deles filma"
+body = "Automático filma com o primeiro que passar. Escolha um para filmar só com ele, ou use outro navegador feito com o Chromium."
 
 [loose_audience.error]
 not_found = "Este público não existe mais."
@@ -9875,3 +9940,161 @@ body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos
 [tour.highlights.posting]
 title = "Agende os posts"
 body = "Com vídeos prontos, Agendar… distribui os posts pelos próximos dias: em quais contas, quantos por dia, em que horários. Você muda qualquer um na lista e depois revisa todos de uma vez. Nada é enviado antes de você confirmar."
+
+[scenes.custom.state]
+to_write = "A escrever"
+writing = "Escrevendo"
+stopped = "Parada"
+to_film = "A filmar"
+filming = "Filmando"
+not_filmed = "Não filmada"
+words = "Palavras mudaram"
+aside_review = "Revisar livre"
+aside_stopped = "Livre parada"
+aside_attempt = "Livre falhou"
+
+[scenes.custom.step]
+waiting = "Esperando a vez"
+write = "Escrevendo a página"
+check = "Conferindo os quadros"
+check_again = "Conferindo os quadros, correção {n} de 2"
+correct = "Escrevendo a correção {n} de 2"
+clip = "Filmando o clipe"
+
+[scenes.custom.stopped]
+interrupted = "A escrita foi interrompida."
+lost = "Uma resposta se perdeu no caminho. Continuar pede essa resposta de novo, e o provedor pode cobrar duas vezes por ela."
+no_answer = "O modelo não pôde responder."
+browser = "Nenhum navegador deste computador conseguiu filmar os quadros. O que foi pago está guardado."
+
+[scenes.custom.not_filmed]
+browser = "Nenhum navegador deste computador conseguiu filmá-la."
+page = "A página dela não pode ser filmada de novo neste computador. Peça uma mudança, escreva do zero ou mantenha o clipe, se houver um."
+files = "O clipe não pôde ser salvo."
+
+[scenes.custom.words]
+title = "As palavras dela mudaram"
+hint = "O que se move nela espera por palavras que não estão mais lá. Filmar com as novas palavras usa a palavra que está agora em cada lugar, de graça. Se ela mostra um texto ou um número que mudou, peça uma mudança."
+film = "Filmar com as novas palavras"
+
+[scenes.custom.review]
+title = "Nova versão para revisar"
+use_new = "Usar a nova"
+keep = "Manter a atual"
+play_current = "Reproduzir a atual"
+play_new = "Reproduzir a nova"
+aside_hint = "Esta cena mostra outra coisa agora. Usar a nova versão a torna uma cena livre de novo."
+
+[scenes.custom.attempt]
+title = "Não deu certo"
+hint = "A conferência ainda achou algo errado depois da última correção, então ela não é usada. Nada mais é pago sem você pedir."
+cannot = "O modelo disse que não consegue desenhar isto:"
+why = "O que estava errado"
+no_page = "Não sobrou nenhuma página para usar."
+use = "Usar assim mesmo"
+discard = "Descartar"
+frame = "Aos {seconds}"
+
+[scenes.custom.change]
+ask = "Pedir uma mudança"
+label = "O que deve mudar"
+hint = "Quem escreve recebe esta versão, os quadros dela e as suas palavras, e a nova espera você escolher. Nada é lembrado de uma mudança para a outra."
+send = "Escrever a mudança"
+empty = "Diga o que deve mudar."
+language = "Escreva os textos dela em {language}."
+
+[scenes.custom.by]
+written = "Escrita por {model}"
+checked = "quadros conferidos por {model}"
+no_corrections = "certa de primeira"
+one_correction = "1 correção"
+corrections = "{n} correções"
+filmed = "filmada com {browser}"
+
+[scenes.custom.note]
+frame = "Feita para um vídeo do outro formato: ela toca inteira, com barras. Escreva do zero para este."
+faces = "Com as fontes com que foi escrita. Peça uma mudança para usar as novas do canal."
+language = "Texto no idioma de origem"
+language_hint = "Peça uma mudança para ter os textos dela no idioma desta versão."
+
+[scenes.custom.finding]
+title = "Confira esta cena"
+hint = "As conferências gratuitas do próprio Bardo acharam isto na versão em uso. Reproduza e decida: nada é bloqueado."
+outside = "“{text}” sai da área livre de legendas e botões"
+over = "“{text}” está em cima de “{other}”"
+small = "“{text}” está pequeno para ler no celular"
+late = "Algo ainda se move aos {seconds}, quando a cena acaba"
+endless = "“{text}” não para de se mover"
+empty = "Nada aparece na tela no primeiro meio segundo"
+typeface = "Algum texto está em uma fonte que não é do Bardo"
+no_origin = "O número {number} não tem origem"
+
+[scenes.custom.number]
+title = "Números na tela"
+hint = "De onde quem escreveu diz que vem cada número. Ninguém confere se o desenho é fiel aos números além da conferência dos quadros e de você."
+narration = "Da narração"
+entry = "Do dossiê: {entry}"
+entry_other = "De uma entrada do dossiê que não está confirmada ou não existe mais"
+scale = "Não vem do roteiro"
+
+[scenes.custom.page]
+title = "O texto da página"
+hint = "O que o modelo escreveu, para ler e copiar. Não dá para editar aqui."
+show = "Mostrar"
+hide = "Ocultar"
+copy = "Copiar"
+copied = "Copiado"
+
+[scenes.custom.browser]
+testing = "Procurando um navegador que consiga filmar cenas livres…"
+none = "Nenhum navegador deste computador passou no teste que a filmagem exige. Atualize o Edge ou instale o Chrome e teste de novo."
+picked = "O navegador escolhido nas Configurações não passou no teste que a filmagem exige, mas outro passou. Escolha Automático ou esse outro."
+open = "Ver os navegadores"
+
+[scenes.custom.fact]
+to_write = "A escrever"
+to_film = "A filmar"
+
+[scenes.custom.job]
+writing = "Escrevendo cenas livres…"
+filming = "Filmando cenas livres…"
+cancel = "Parar"
+writing_stopped = "A escrita das cenas livres parou:"
+filming_stopped = "A filmagem das cenas livres parou:"
+
+[scene_writing]
+label = "Escrita de cenas"
+hint = "Escreve e corrige as cenas livres. Quantas saem certas depende do modelo. Quem confere os quadros é escolhido em Revisão por IA."
+same = "O mesmo do texto: {model}"
+per = "cerca de {price} por cena"
+
+[custom_browsers]
+tab = "Cenas livres"
+title = "Navegador que filma"
+note = "As cenas livres são filmadas por um navegador deste computador, sem aparecer, sem rede e sem nenhuma das suas abas, contas ou histórico. Antes ele precisa passar em um teste curto e gratuito."
+choice = "Filmar com"
+automatic = "Automático"
+automatic_hint = "O primeiro que passar, nesta ordem: Edge, Chrome, Brave, Helium."
+chosen_hint = "Só este filma. Se ele deixar de passar, a filmagem para e avisa."
+other = "Usar outro…"
+other_prompt = "Usar este navegador"
+test_again = "Testar de novo"
+test_now = "Testar agora"
+testing = "Testando…"
+testing_hint = "Até um minuto por navegador."
+passed = "Passou"
+failed = "Não passou"
+not_tested = "Ainda não testado"
+found = "Neste computador"
+none = "Edge, Chrome, Brave e Helium não foram encontrados nos lugares de costume. Instale um deles ou use outro navegador feito com o Chromium."
+none_pass = "Nenhum passou, então não dá para escrever nem filmar cenas livres neste computador. As que já existem continuam tocando. Atualize o Edge ou instale o Chrome e teste de novo."
+picked_fails = "O navegador escolhido abaixo não passou, então agora não dá para escrever nem filmar cenas livres. Escolha Automático, ou um que passou. As que já existem continuam tocando."
+
+[custom_browsers.step]
+start = "Não iniciou. O isolamento dele pode estar bloqueado neste computador, e o Bardo nunca o desliga."
+control = "Não deixou o Bardo controlá-lo. Algumas empresas desligam a depuração remota, o que o Bardo não pode mudar."
+no_page = "Não abriu nenhuma página que responda."
+drew_wrong = "Desenhou a página de teste errado."
+network = "Não foi possível mantê-lo fora da rede."
+too_long = "Demorou demais."
+left_out = "O Opera fica de fora: às vezes ele perde parte de um desenho em movimento."

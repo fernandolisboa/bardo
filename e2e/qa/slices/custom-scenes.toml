@@ -4,13 +4,13 @@
 # `qa_plan` in crates/e2e.
 #
 # The filmer (#740) has no screen of its own: its checks run from the Scenes
-# stage and Settings that #742 draws, on written recordings. What needs no
+# stage and Settings that #742 drew, on written recordings. What needs no
 # screen is held on every pull request by `crates/media`: every way out of a
 # page, each step of a browser's test and six stored pages, with the
 # runner's Edge.
 #
 # The writing (#741) has no screen of its own either: its checks run from the
-# screens that #742 draws, on written recordings but for Q741.09.
+# screens that #742 drew, on written recordings but for Q741.09.
 
 [[line]]
 id = "Q740"
@@ -28,7 +28,7 @@ built = true
 id = "Q742"
 title = "Custom scenes on screen, and the browser in Settings"
 issues = [742]
-built = false
+built = true
 
 [[check]]
 id = "Q740.01"
@@ -161,6 +161,70 @@ estimate_usd = [2.0, 8.0]
 id = "Q742.01"
 text = "Settings, Custom scenes lists the browsers of this computer, each with the result of its test: Edge passes. Another program chosen by its path says at which step it failed, and Opera is left out by name."
 place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q742.02"
+text = "With *Automatic* and Edge kept from passing, Chrome films; with Edge picked by name, nothing films and the scene says that no browser could. *Test again* after Edge passes films with no restart."
+place = "Settings, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.03"
+text = "With no browser that passes, *Custom* is in the row of what a scene shows, cannot be picked and says what to do, with a link to Settings. A scene custom already plays its clip, *Write it* is off with the reason, *Keep this clip* clears a clip that waits to be filmed, and the video renders."
+place = "Scenes, Render review"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.04"
+text = "On recordings, *Custom* picked, *What it must show* typed and *Write it* pressed: the usual and the highest cost stood under the field, the panel names each step, and the scene ends with its clip, *Play*, who wrote it and how many corrections. With *AI checks* on another provider the line says who checks, and Costs has a line for each."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.05"
+text = "*Ask for a change* opens in sight with the cursor in it and its estimate; the new version stands beside the current one with a *Play* for each. *Keep current* leaves the cut as it was; asked again, *Use new* changes the clip in the cut."
+place = "Scenes, Edit"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.06"
+text = "The page's text opens, scrolls inside its box and copies whole. Numbers on screen list where each comes from, and with a dossier of real facts one that nothing backs is flagged there, in the stage's header and in the render review."
+place = "Scenes, Render review"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.07"
+text = "*Propose custom scenes* is off on a new channel and on one from before; its line says the most one costs, and the figure changes with the text model and the checker picked in the form. A loose video's settings have the same, and an ad's have none."
+place = "Channels, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.08"
+text = "*Scene writing* picked by name in Settings: the estimate of a custom scene changes at once, the scene names that model once written, and scripts stay with the text model."
+place = "Settings, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q742.09"
+text = "A scene of every state (to write, writing, stopped, to film, not filmed, words changed, review, not right, ready, of a newer Bardo) in the three styles, in a light, a dark and a high-contrast theme and at 640 x 600, in both languages: no text cut, no button past its card, and each has a way on."
+place = "Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen"]

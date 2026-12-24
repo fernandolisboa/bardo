@@ -24,7 +24,7 @@ const SUBJECT: &str = "A probe leaves the Earth and its signal fades with the di
 
 /// A page a browser may get: `body` over the ground, entering on the
 /// scene's first word.
-fn page(body: &str) -> String {
+pub(super) fn page(body: &str) -> String {
     format!(
         "<!DOCTYPE html><html lang=\"pt\"><head><meta charset=\"utf-8\"><style>\
          body{{margin:0;width:1920px;height:1080px;background:var(--ground)}}\
@@ -36,11 +36,11 @@ fn page(body: &str) -> String {
 }
 
 /// An answer that brings a page.
-fn written(page: &str) -> String {
+pub(super) fn written(page: &str) -> String {
     json!({"cannot": "", "page": page, "numbers": []}).to_string()
 }
 
-fn right() -> String {
+pub(super) fn right() -> String {
     json!({"right": true, "faults": [], "page": "", "numbers": []}).to_string()
 }
 
@@ -50,14 +50,14 @@ fn wrong(fault: &str, page: &str) -> String {
 }
 
 /// A long video of three scenes whose first is custom and to write.
-struct Set {
-    h: Harness,
-    app: Bardo,
-    video: VideoProjectId,
+pub(super) struct Set {
+    pub(super) h: Harness,
+    pub(super) app: Bardo,
+    pub(super) video: VideoProjectId,
 }
 
 impl Set {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self::of(Harness::new())
     }
 
@@ -73,13 +73,13 @@ impl Set {
         }
     }
 
-    fn answers(&self, answers: impl IntoIterator<Item = String>) {
+    pub(super) fn answers(&self, answers: impl IntoIterator<Item = String>) {
         for answer in answers {
             self.h.answer(answer);
         }
     }
 
-    fn write(&self) -> bardo_domain::Job {
+    pub(super) fn write(&self) -> bardo_domain::Job {
         let job = self.app.write_custom_scenes(self.video, BudgetConsent::Ask);
         wait_done(&self.app, job.unwrap())
     }
@@ -91,12 +91,12 @@ impl Set {
         wait_done(&self.app, job.unwrap())
     }
 
-    fn scene(&self) -> Scene {
+    pub(super) fn scene(&self) -> Scene {
         let plan = self.app.scenes(self.video).unwrap().plan.unwrap();
         plan.scenes()[0].clone()
     }
 
-    fn state(&self) -> CustomState {
+    pub(super) fn state(&self) -> CustomState {
         let view = self.app.scenes(self.video).unwrap();
         view.custom.scene(0).unwrap().state
     }
@@ -111,7 +111,17 @@ impl Set {
         filmed.iter().map(|filmed| filmed.page.clone()).collect()
     }
 
-    fn filmer(&self) -> &FakeFilmer {
+    /// Gives the channel another accent, which its scenes are filmed in.
+    pub(super) fn new_colours(&self) {
+        let channel = self.app.channels().unwrap().pop().unwrap();
+        let mut draft = bardo_domain::ChannelDraft::from(&channel.details);
+        let mut graphics = channel.details.graphics();
+        graphics.colours.accent = "#12B886".parse().unwrap();
+        draft.graphics = Some(graphics);
+        self.app.update_channel(channel.id, draft).unwrap();
+    }
+
+    pub(super) fn filmer(&self) -> &FakeFilmer {
         &self.h.filmer
     }
 }
@@ -392,6 +402,10 @@ fn a_scene_past_the_cap_asks_with_its_highest_figure() {
         panic!("{asked:?}");
     };
     assert_eq!(over.total(), most);
+    // The question says it is the most, not what it usually costs.
+    let line = s.app.cap_reached_text(&over).unwrap();
+    assert!(line.contains("this step costs up to $"), "{line}");
+    assert!(line.contains("this step included"), "{line}");
     assert!(s.requests().is_empty());
     s.answers([written(&page("A sonda")), right()]);
     let job = s
@@ -467,12 +481,7 @@ fn new_graphics_film_again_for_free() {
     let paid = s.requests().len();
     let accent = s.h.filmer.filmed.lock().unwrap()[0].accent.clone();
 
-    let channel = s.app.channels().unwrap().pop().unwrap();
-    let mut draft = bardo_domain::ChannelDraft::from(&channel.details);
-    let mut graphics = channel.details.graphics();
-    graphics.colours.accent = "#12B886".parse().unwrap();
-    draft.graphics = Some(graphics);
-    s.app.update_channel(channel.id, draft).unwrap();
+    s.new_colours();
     wait_filmed(&s);
     assert_eq!(s.filmer().clips(), 2);
     let filmed = s.h.filmer.filmed.lock().unwrap().last().unwrap().clone();

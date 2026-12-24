@@ -196,6 +196,9 @@ pub mod refs {
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const GUIDE_RENDERERS: GuideRef = at("motion-guide-settings", "renderers");
     pub const GUIDE_DEFAULT: GuideRef = at("motion-guide-settings", "default");
+    pub const CUSTOM_BROWSERS: GuideRef = at("custom-scene-settings", "browsers");
+    pub const CUSTOM_BROWSER_CHOICE: GuideRef = at("custom-scene-settings", "choice");
+    pub const SCENE_WRITING: GuideRef = at("ai-providers", "scene-writing");
     pub const HIGHLIGHT_VIDEO_CREDIT: GuideRef = at("highlight", "credit");
     pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
     pub const HIGHLIGHTS_BATCH: GuideRef = at("highlights", "batch");
@@ -245,6 +248,8 @@ pub mod refs {
     pub const SCENES_PLACE: GuideRef = at("scenes", "place");
     pub const SCENES_AD: GuideRef = at("scenes", "ad");
     pub const SCENES_FOUND: GuideRef = at("scenes", "found");
+    pub const SCENES_CUSTOM: GuideRef = at("scenes", "custom");
+    pub const SCENES_CUSTOM_CHECKS: GuideRef = at("scenes", "custom-checks");
     pub const SCENES_SHOT_LOOK: GuideRef = at("scenes", "shot-look");
     pub const SCENES_END_CARD: GuideRef = at("scenes", "end-card");
     pub const SCENES_PRODUCT_CHECK: GuideRef = at("scenes", "product-check");
@@ -425,7 +430,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 239] = [
+    pub const ALL: [GuideRef; 244] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -484,6 +489,9 @@ pub mod refs {
         MEDIA_BANKS_SENT,
         GUIDE_RENDERERS,
         GUIDE_DEFAULT,
+        CUSTOM_BROWSERS,
+        CUSTOM_BROWSER_CHOICE,
+        SCENE_WRITING,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,
@@ -529,6 +537,8 @@ pub mod refs {
         SCENES_CHAT,
         SCENES_AD,
         SCENES_FOUND,
+        SCENES_CUSTOM,
+        SCENES_CUSTOM_CHECKS,
         DOSSIER_SETTINGS_REUSE,
         DOSSIER_SETTINGS_VARIETY,
         DOSSIER_SETTINGS_PACING,

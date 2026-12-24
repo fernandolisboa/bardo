@@ -380,7 +380,7 @@ impl Bardo {
         let stretch = self.channel_clip_stretch(&video)?;
         if plan.set_scene_found(index, media.shot(stretch), SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
-            self.saw_plan(&plan)?;
+            self.saw_scene(&plan, index)?;
         }
         Ok(plan)
     }
@@ -397,7 +397,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_scene_drawn(index, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
-            self.saw_plan(&plan)?;
+            self.saw_scene(&plan, index)?;
         }
         Ok(plan)
     }

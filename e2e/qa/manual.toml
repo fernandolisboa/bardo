@@ -574,7 +574,7 @@ expect = "The Instagram card is connected with nothing done by you. With a Googl
 covers = ["S10.15", "S10.33"]
 optional = true
 
-# --- A again: when custom scenes are on screen ------------------------
+# --- A again: custom scenes -------------------------------------------
 
 [[item]]
 id = "M36"
@@ -588,7 +588,6 @@ steps = [
 ]
 expect = "At most 15 seconds, and typing stays smooth. Write down the seconds and the browser named in **Settings › Custom scenes**."
 covers = ["Q740.05"]
-waits_on = 742
 
 # --- E again: a post by a run ahead -----------------------------------
 

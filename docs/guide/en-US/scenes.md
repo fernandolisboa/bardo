@@ -109,6 +109,48 @@ It cannot tell whether a number is used for the right thing, or a quotation give
 
 With a dossier, up to 60 of its confirmed entries go with the request, numbered, so a value can name its own; the plan already read them. The plan costs a little more, and its estimate counts it. A long narration is planned without composed scenes, so that the answer still fits: past about 165 scenes (some 11 minutes of short sentences) with Claude or OpenAI, and about 80 scenes (over 5 minutes) with Google, whose answers are shorter.
 
+<a id="custom"></a>
+## Custom scenes
+
+A **custom scene** is a drawing that moves, made for one scene alone: a crank that turns a piston, lines that cross where they should, a queue that grows as you speak. It is for what no design of a [composed scene](#composed) draws. A text model writes it, a browser on this computer films it, and the clip plays in the cut. It is never drawn by the image model, never [animated](clips.md#animate) ("Written for this scene, never animated"), and has no [chat](#chat). Writing one is paid; filming it is free.
+
+**Custom** ([show me](bardo:show/videos/scenes#scene-custom)) stands beside **Composed** in **What it shows**, in every video but an ad. It takes a [browser that passes a test](custom-scene-settings.md); while none does, it cannot be picked and says what to do. Turning a scene custom and back keeps everything it had.
+
+1. Write **What it must show**: one to three sentences on what is seen and what each part does while the scene is narrated. It cannot draw maps, flags, logos or real people.
+2. Read what it costs: what it usually comes to and the most it can. The most counts two corrections. When [AI checks](ai-providers.md#checks) names another model, the line says who checks, and both are counted.
+3. **Write it** starts. **Save for later** keeps it as **To write**: **Write custom scenes (n)**, at the top, then writes every one that waits, one after the other.
+
+The model gets what the scene must show, its narration word by word, the typefaces and the confirmed entries of the [dossier](dossier.md), and writes a page. Bardo reads the page, takes six frames of it and sends them to be checked: is what is drawn true, is everything in place, readable and on time? What is wrong is corrected, at most twice. The scene then shows **who wrote it**, who checked its frames when that is another model, and with how many corrections. The first version is used at once; every later one waits for you.
+
+**Nothing but that check and your own eyes says whether a drawing is true.** A wheel may turn the wrong way and look right. Play every custom scene before you publish it.
+
+| State | What it waits for |
+| --- | --- |
+| **To write** | **Write it** |
+| **Writing** | Nothing: the panel says the step, and **Stop** ends it |
+| **Stopped** | The writing ended before its verdict. **Go on** pays only what is left, which it shows first. When an answer was lost, it says that the provider may charge for it twice |
+| **To film** | Nothing: Bardo films it by itself, for free. **Film now** starts it again after a stop |
+| **Not filmed** | Its clip could not be made: the scene says why, and **Keep this clip** keeps the one it has |
+| **Words changed** | The narration changed. **Film it with the new words** is free; if the scene shows a text or number that changed, ask for a change |
+| **Review** | A new version waits: **Use new** or **Keep current** |
+
+**Ask for a change** says in your own words what should be different, at an estimate shown first. The new version waits beside the one in use. **Write from scratch** starts over from what the scene must show.
+
+**When it does not come out right** after the second correction, or the model says it cannot draw it, nothing more is paid. A scene written for the first time goes back to what it was before, and the attempt stays on it with its frames and what was wrong: **Use it anyway**, **Ask for a change** or **Discard**.
+
+New timings of the same words, or new colours in the channel's [graphics](channels.md#graphics), film the clip again for free. A page made by a newer Bardo plays and cannot be edited.
+
+<a id="custom-checks"></a>
+## What to check in a custom scene
+
+- **Check this scene** lists what Bardo's own free checks found in the version in use: text outside the area kept free, text over text, text too small for a phone, something still moving as the scene ends, an empty first half second, a number with no origin. Nothing is blocked.
+- **Numbers on screen** lists each number with where the writer says it comes from: the narration, an entry of the dossier, or **Not from the script** for the mark of an axis or a count. In a video whose dossier uses *Real facts*, a number that no confirmed entry backs is flagged here, in the stage's count and in the [render review](render.md#gates), as in a composed scene. Nobody checks that a bar is as tall as its number but the frame check and you.
+- **The page's text** is what the model wrote, to read and copy. It cannot be edited here.
+
+A [version](#place) in another language takes the scene with its texts in the source's language, and says so: ask for a change to have them written in the version's.
+
+With **Propose custom scenes** on in the [channel's graphics](channels.md#graphics) or in a [loose video's settings](projects.md#graphics), **Plan scenes** may ask for some, at most one scene in five and never two in a row. It is off until you turn it on. The plan writes none of them: each arrives **To write**, with what it must show for you to read and change, and turns back to **Drawn** in one click.
+
 <a id="ad"></a>
 ## The scenes of an ad
 
