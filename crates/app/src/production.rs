@@ -364,6 +364,8 @@ impl Bardo {
                         },
                     })
                     .collect();
+                // Its pages still to write, as they usually go (#741).
+                calls.extend(self.custom_calls_ahead(project.id, plan));
                 let missing = plan.missing_images();
                 let style = &self.video_look(project)?;
                 let look = self.world_book.look_of(project, style);

@@ -6,14 +6,15 @@
 //! knows nothing of pages.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use uuid::Uuid;
 
 use crate::{
     AspectRatio, CodeAuthor, CodeChange, CodeFault, CodeFinding, CodeWriting, ContentLanguage,
-    DossierEntryId, GraphicsColours, SceneCode, SceneKind, SceneWords, TypePair,
+    DossierEntryId, GraphicsColours, JobId, SceneCode, SceneKind, SceneWords, TypePair,
 };
 
 mod numbers;
@@ -269,6 +270,35 @@ pub enum NotFilmedWhy {
     Files,
 }
 
+/// What the outcome of a writing is known by: its page, or the attempt it
+/// left. What a run ahead left unseen names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WritingMade {
+    pub id: Uuid,
+    /// The job it ended in.
+    pub job: Uuid,
+    pub at_ms: u64,
+}
+
+impl WritingMade {
+    pub fn new(job: JobId, at: SystemTime) -> Self {
+        let at = at.duration_since(UNIX_EPOCH).unwrap_or_default();
+        Self {
+            id: Uuid::new_v4(),
+            job: job.as_uuid(),
+            at_ms: u64::try_from(at.as_millis()).unwrap_or(u64::MAX),
+        }
+    }
+
+    pub fn job(&self) -> JobId {
+        self.job.into()
+    }
+
+    pub fn at(&self) -> SystemTime {
+        UNIX_EPOCH + Duration::from_millis(self.at_ms)
+    }
+}
+
 /// A page a model wrote for a scene, with everything kept with it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageVersion {
@@ -301,6 +331,8 @@ pub struct PageVersion {
     pub clip: Option<FilmedClip>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub not_filmed: Option<NotFilmed>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<WritingMade>,
 }
 
 impl PageVersion {
@@ -406,6 +438,8 @@ pub struct Attempt {
     /// The model's reason, when it said that it cannot be done.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cannot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<WritingMade>,
 }
 
 /// Everything a scene keeps of its custom scene. Kept while the scene is
@@ -791,6 +825,17 @@ impl CustomScene {
             }
         }
         self
+    }
+
+    /// What of it a writing left: the pages it has, and the attempt.
+    pub fn made(&self) -> impl Iterator<Item = &WritingMade> {
+        (self.in_use.iter().chain(&self.waiting))
+            .filter_map(|version| version.made.as_ref())
+            .chain(
+                self.attempt
+                    .iter()
+                    .filter_map(|attempt| attempt.made.as_ref()),
+            )
     }
 
     fn versions_mut(&mut self) -> impl Iterator<Item = &mut PageVersion> {

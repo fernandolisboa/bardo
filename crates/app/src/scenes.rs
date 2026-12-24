@@ -397,6 +397,9 @@ pub struct ScenesView {
     /// What its composed scenes' forms read (#473): each scene's words,
     /// the value check's flags and the entries a value may name.
     pub composed: crate::ComposedScenesView,
+    /// Its custom scenes (#741): where each stands and what writing them
+    /// costs.
+    pub custom: crate::CustomScenesView,
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
@@ -412,11 +415,14 @@ pub struct ScenesView {
 /// the user is asked about first.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ReplanLoss {
-    /// Its images and clips, without the clips of composed scenes: those
-    /// are drawn again for free.
+    /// Its images and clips, without the clips of composed scenes, which
+    /// are drawn again for free, and those of custom scenes.
     pub files: usize,
     /// Its composed scenes made or edited by hand (#474).
     pub by_hand: usize,
+    /// Its scenes with something of a custom scene that was paid for
+    /// (#741).
+    pub custom: usize,
 }
 
 impl ReplanLoss {
@@ -426,15 +432,20 @@ impl ReplanLoss {
             .iter()
             .filter(|scene| scene.composed_clip().is_some())
             .count();
+        let custom = (plan.scenes().iter())
+            .filter_map(|scene| scene.custom())
+            .map(|custom| custom.files().count())
+            .sum::<usize>();
         Self {
-            files: plan.files().count() - composed,
+            files: plan.files().count() - composed - custom,
             by_hand: plan.composed_by_hand(),
+            custom: plan.paid_custom_scenes(),
         }
     }
 
     /// Whether there is anything to ask about.
     pub fn asks(self) -> bool {
-        self.files > 0 || self.by_hand > 0
+        self.files > 0 || self.by_hand > 0 || self.custom > 0
     }
 
     /// The question, saying what goes.
@@ -443,13 +454,25 @@ impl ReplanLoss {
             0 => bardo.text(Text::ReplanScenesConfirmBare).into_owned(),
             n => bardo.text_with(Text::ReplanScenesConfirm, &[("n", &n.to_string())]),
         };
-        let by_hand = match self.by_hand {
-            0 => return question,
-            1 => bardo.text(Text::ReplanScenesByHandOne).into_owned(),
-            n => bardo.text_with(Text::ReplanScenesByHandMany, &[("n", &n.to_string())]),
+        let mut add = |n: usize, one: Text, many: Text| {
+            let says = match n {
+                0 => return,
+                1 => bardo.text(one).into_owned(),
+                n => bardo.text_with(many, &[("n", &n.to_string())]),
+            };
+            question.push(' ');
+            question.push_str(&says);
         };
-        question.push(' ');
-        question.push_str(&by_hand);
+        add(
+            self.by_hand,
+            Text::ReplanScenesByHandOne,
+            Text::ReplanScenesByHandMany,
+        );
+        add(
+            self.custom,
+            Text::ReplanScenesCustomOne,
+            Text::ReplanScenesCustomMany,
+        );
         question
     }
 
@@ -590,7 +613,9 @@ impl ScenesView {
     /// Whether a scene plan or image job of the project is running, or
     /// one that was cancelled is still stopping.
     pub fn is_busy(&self) -> bool {
-        self.stopping || self.job.as_ref().is_some_and(|job| job.state().is_active())
+        self.stopping
+            || self.job.as_ref().is_some_and(|job| job.state().is_active())
+            || self.custom.is_busy()
     }
 
     /// Whether a clip of some scene is being made.
@@ -1249,6 +1274,14 @@ fn drawn_since(scene: &bardo_domain::Scene, job: JobId, had: &[String]) -> bool 
 fn is_scene_job_of(job: &Job, project: &str) -> bool {
     matches!(job.kind(), JobKind::ScenePlan | JobKind::SceneImages)
         && serde_json::from_str::<ProjectOf>(job.payload()).is_ok_and(|p| p.project == project)
+}
+
+/// Whether `job` changes the scenes of `project`: a scene job, or one that
+/// writes or films its custom scenes (#741). One at a time saves them.
+fn saves_scenes_of(job: &Job, project: &str) -> bool {
+    is_scene_job_of(job, project)
+        || (matches!(job.kind(), JobKind::SceneWriting | JobKind::Filming)
+            && serde_json::from_str::<ProjectOf>(job.payload()).is_ok_and(|p| p.project == project))
 }
 
 /// Why a job stops paying for scenes the narration left behind.
@@ -3146,14 +3179,14 @@ impl Bardo {
             .ok_or(SceneError::ProjectNotFound)
     }
 
-    /// Whether a scene plan or image job of the project is queued or
-    /// running (the latest, or an older one queued again from Jobs), or
+    /// Whether a scene plan or image job of the project, or one that writes
+    /// or films its custom scenes (#741), is queued or running (the latest, or an older one queued again from Jobs), or
     /// one that was cancelled is still stopping (`scenes_stopping`).
     pub(crate) fn scenes_busy(&self, project: VideoProjectId) -> bool {
         let project = project.to_string();
         self.jobs().iter().any(|job| {
             (job.state().is_active() || self.jobs.runs_here(job.id()))
-                && is_scene_job_of(job, &project)
+                && saves_scenes_of(job, &project)
         })
     }
 
@@ -3181,7 +3214,7 @@ impl Bardo {
         self.jobs().iter().any(|job| {
             !job.state().is_active()
                 && self.jobs.runs_here(job.id())
-                && is_scene_job_of(job, &project)
+                && saves_scenes_of(job, &project)
         })
     }
 
@@ -3243,7 +3276,11 @@ impl Bardo {
             .map(VideoProjectId::from)?;
         let scenes_busy = || self.scenes_busy(project) || self.clips_busy(project);
         match job.kind() {
-            JobKind::ScenePlan | JobKind::SceneImages | JobKind::SceneClips
+            JobKind::ScenePlan
+            | JobKind::SceneImages
+            | JobKind::SceneClips
+            | JobKind::SceneWriting
+            | JobKind::Filming
                 if self.narration_busy(project) =>
             {
                 Some(JobActionError::NarrationBusy)
@@ -3257,7 +3294,9 @@ impl Bardo {
                     .ok()
                     .flatten()
                     .is_some_and(|plan| {
-                        !plan.paid_pictures().is_empty() || plan.composed_by_hand() > 0
+                        !plan.paid_pictures().is_empty()
+                            || plan.composed_by_hand() > 0
+                            || plan.paid_custom_scenes() > 0
                     }) =>
             {
                 Some(JobActionError::AsksFirst)
@@ -3270,6 +3309,25 @@ impl Bardo {
                 .is_some_and(|latest| latest.id() != job.id())
                 .then_some(JobActionError::ScenesMovedOn),
             JobKind::SceneImages if self.scenes_busy(project) => Some(JobActionError::ScenesBusy),
+            // Each writes over the scenes the others work on (#741).
+            JobKind::SceneWriting | JobKind::Filming if scenes_busy() => {
+                Some(JobActionError::ScenesBusy)
+            }
+            // A newer one may have written its scenes since.
+            JobKind::SceneWriting
+                if (self.jobs().iter().rev())
+                    .find(|other| {
+                        other.kind() == JobKind::SceneWriting
+                            && saves_scenes_of(other, &project.to_string())
+                    })
+                    .is_some_and(|latest| latest.id() != job.id()) =>
+            {
+                Some(JobActionError::ScenesMovedOn)
+            }
+            // The call may be charged twice: *Go on* says so first.
+            JobKind::SceneWriting if self.writing_lost_an_answer(&job, project) => {
+                Some(JobActionError::AsksFirst)
+            }
             JobKind::Narration | JobKind::NarrationImport | JobKind::Capture if scenes_busy() => {
                 Some(JobActionError::ScenesBusy)
             }
@@ -3330,6 +3388,7 @@ impl Bardo {
             Some(plan) => self.scenes_to_compose(&project, plan)?,
             None => Vec::new(),
         };
+        let custom = self.custom_scenes_view(&project, plan.as_ref())?;
         let kinds = self.scene_kinds(project.id)?;
         let style = &self.video_look(&project)?;
         let learned_style = match style.learned() {
@@ -3445,6 +3504,7 @@ impl Bardo {
             found,
             real_facts,
             composed,
+            custom,
             sheet_estimate,
         })
     }

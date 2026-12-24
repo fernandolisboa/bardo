@@ -856,6 +856,7 @@ impl Bardo {
         }
         let (project, calls) = self
             .images_left(job)
+            .or_else(|| self.writing_calls_left(job))
             .or_else(|| self.clips_left(job))
             .or_else(|| self.bridge_left(job))
             .or_else(|| self.voice_calls_left(job))

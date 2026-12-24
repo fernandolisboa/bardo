@@ -35,6 +35,7 @@ fn version(page: &str, words: &SceneWords, used: &[u32]) -> PageVersion {
         note: None,
         clip: None,
         not_filmed: None,
+        made: None,
     }
 }
 

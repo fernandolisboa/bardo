@@ -376,7 +376,7 @@ impl Bardo {
 
     /// Queues a filming job when a scene of `project` waits for one, those
     /// of `again` though they would not film before.
-    pub(super) fn film_waiting(
+    pub(crate) fn film_waiting(
         &self,
         project: VideoProjectId,
         again: &[usize],

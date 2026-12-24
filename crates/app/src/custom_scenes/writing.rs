@@ -10,7 +10,7 @@ use bardo_domain::{
     JobFailureKind, LeftCode, PAGE_CONTRACT, PageNumber, PageVersion, Progress, Provider,
     ProviderFailure, ProviderFailureKind, RepositoryError, SceneCode, SceneModels, ScenePlan,
     ScenePlanId, SecretStore, SlotMap, TextGenerator, VideoProjectId, WritingEnd, WritingLog,
-    WritingStop,
+    WritingMade, WritingStop,
 };
 use bardo_media::ffmpeg::Monitor;
 use serde::{Deserialize, Serialize};
@@ -285,6 +285,7 @@ impl WritingHandler {
             Err(_) if record.gone => return Ok(Written::Stopped),
             Err(error) => return Err(unexpected(error)),
         };
+        let made = WritingMade::new(cx.id(), SystemTime::now());
         match end {
             WritingEnd::Right { code, clip } => {
                 let slots = maker.slots_of(&code);
@@ -293,13 +294,14 @@ impl WritingHandler {
                     slots,
                     findings,
                     clip: Some(clip.clone()),
+                    made: Some(made),
                     ..version(&facts, &writing, &code)
                 };
                 self.came_right(at, version, &clip)
             }
-            WritingEnd::NotRight(left) => self.came_wrong(at, &maker, &writing, left, None),
+            WritingEnd::NotRight(left) => self.came_wrong(at, &maker, &writing, left, None, made),
             WritingEnd::Cannot { reason, left } => {
-                self.came_wrong(at, &maker, &writing, left, Some(reason))
+                self.came_wrong(at, &maker, &writing, left, Some(reason), made)
             }
             WritingEnd::Stopped(why) => match why {
                 WritingStop::Interrupted => Ok(Written::Stopped),
@@ -433,16 +435,19 @@ impl WritingHandler {
         writing: &CodeWriting,
         left: LeftCode,
         cannot: Option<String>,
+        made: WritingMade,
     ) -> Result<Written, JobFailure> {
         let mut attempt = Attempt {
             faults: left.faults,
             cannot,
+            made: Some(made),
             ..Attempt::default()
         };
         if let Some((code, frames)) = left.code {
             attempt.page = Some(Box::new(PageVersion {
                 slots: maker.slots_of(&code),
                 findings: writing.findings().to_vec(),
+                made: Some(made),
                 ..version(maker.facts, writing, &code)
             }));
             for frame in frames {
@@ -504,6 +509,7 @@ fn version(facts: &PageFacts, writing: &CodeWriting, code: &SceneCode) -> PageVe
         note: writing.change().map(|change| change.note.clone()),
         clip: None,
         not_filmed: None,
+        made: None,
     }
 }
 

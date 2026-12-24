@@ -32,15 +32,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
-    ChannelRepository, ContentLanguage, CustomState, DossierRepository, FilmedClip,
-    GraphicsColours, JobFailure, Narration, NarrationRepository, PageWants, ProfileId,
-    ProjectFiles, RepositoryError, Scene, ScenePlan, ScenePlanId, ScenePlanRepository, SceneWords,
-    ThemeRepository, TypePair, VideoProject, VideoProjectId,
+    ChannelRepository, ContentLanguage, DossierRepository, FilmedClip, GraphicsColours, JobFailure,
+    Narration, NarrationRepository, PageWants, ProfileId, ProjectFiles, RepositoryError, Scene,
+    ScenePlan, ScenePlanId, ScenePlanRepository, SceneWords, ThemeRepository, TypePair,
+    VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
 
 pub use actions::{
-    CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView, WritingEstimate,
+    CustomHold, CustomHolds, CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView,
+    WritingEstimate,
 };
 pub(crate) use cost::writing_calls;
 pub(crate) use filming::{FilmingHandler, FilmingWatch};
@@ -101,14 +102,6 @@ pub(crate) fn to_film(scene: &Scene, wanted: &Wanted, again: bool) -> Option<Str
             .as_ref()
             .is_some_and(|not| not.fingerprint == fingerprint);
     (!filmed && !refused).then_some(fingerprint)
-}
-
-/// Whether the Scenes stage and the render wait for `scene`.
-pub(crate) fn holds(scene: &Scene, wanted: &Wanted) -> bool {
-    let has_page = scene.custom_scene().is_some_and(|custom| custom.has_page());
-    scene
-        .custom_state(&wanted.wants())
-        .is_some_and(|state| state.holds(has_page))
 }
 
 /// What a video's custom scenes are made in.
@@ -177,24 +170,6 @@ impl CustomStage {
             crate::proxies::remove_media(self.files.as_ref(), project, &file);
         }
     }
-}
-
-/// Where each scene of `plan` stands as a custom scene: `None` for one of
-/// another kind.
-pub(crate) fn states(
-    plan: &ScenePlan,
-    narration: Option<&Narration>,
-    colours: GraphicsColours,
-) -> Vec<Option<CustomState>> {
-    plan.scenes()
-        .iter()
-        .map(|scene| {
-            scene
-                .is_custom_scene()
-                .then(|| Wanted::of(scene, narration, colours))
-                .and_then(|wanted| scene.custom_state(&wanted.wants()))
-        })
-        .collect()
 }
 
 /// The calls a job that writes `scene` still makes, usual and at most:

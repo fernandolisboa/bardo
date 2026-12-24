@@ -144,6 +144,19 @@ impl VideoSource {
                 None => VideoSource::Missing,
             };
         }
+        // So does a custom scene (#741) with the clip a browser filmed of
+        // its page.
+        if scene.is_custom_scene() {
+            return match scene.custom().and_then(crate::StoredCustomScene::clip) {
+                Some(clip) => VideoSource::Clip {
+                    file: clip.file.clone(),
+                    length: clip.length(),
+                    stretched_from: None,
+                    from: Duration::ZERO,
+                },
+                None => VideoSource::Missing,
+            };
+        }
         if scene.shows_composed_shot() {
             return match scene.picture() {
                 Some(file) => VideoSource::Still(file.to_owned()),
@@ -672,11 +685,11 @@ impl Timeline {
                 .and_then(|scene| plan.scenes().get(scene))
                 .is_some_and(Scene::shows_composed_shot);
             // A composed scene's clip is drawn in the plan's shape and
-            // shown whole too (#472).
+            // shown whole too (#472), and so is a custom scene's (#741).
             let drawn_whole = item
                 .scene()
                 .and_then(|scene| plan.scenes().get(scene))
-                .is_some_and(Scene::is_composed_scene);
+                .is_some_and(|scene| scene.is_composed_scene() || scene.is_custom_scene());
             if composed || drawn_whole {
                 item.framing = Framing::Fit;
             }

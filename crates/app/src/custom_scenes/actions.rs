@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ChangeNote, ChangeOf, CustomError, CustomScene, CustomState, Job, JobId, JobKind, Money,
-    NoSuchScene, Provider, RepositoryError, Scene, ScenePlan, SceneSubject, SubjectError,
-    TextProvider, ValueFlag, VideoProject, VideoProjectId, check_page_numbers,
+    ChangeNote, ChangeOf, CustomError, CustomScene, CustomState, Job, JobId, JobKind, NoSuchScene,
+    Provider, RepositoryError, Scene, ScenePlan, SceneSubject, SeenHow, SubjectError, TextProvider,
+    ValueFlag, VideoProject, VideoProjectId, WritingMade, check_page_numbers,
 };
 
 use super::cost::{WritingCalls, writing_calls};
@@ -77,7 +77,7 @@ pub enum CustomOrder {
 /// US$ 0.50*.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WritingEstimate {
-    pub usual: Money,
+    pub usual: SpendEstimate,
     /// The highest, by provider, with the budgets it would reach.
     pub most: SpendEstimate,
     /// How many of its scenes lost an answer, and may be charged twice for
@@ -89,6 +89,8 @@ pub struct WritingEstimate {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CustomSceneView {
     pub state: CustomState,
+    /// Why the Scenes stage and the render wait for it, when they do.
+    pub hold: Option<CustomHold>,
     /// Whether the job at work now writes it, or will.
     pub being_written: bool,
     /// The value check's flags on the numbers of its page in use, by their
@@ -121,6 +123,24 @@ pub struct CustomScenesView {
 }
 
 impl CustomScenesView {
+    /// How many scenes hold the stage, by why.
+    pub fn holds(&self) -> CustomHolds {
+        CustomHolds::of(self.scenes.iter().flatten().filter_map(|scene| scene.hold))
+    }
+
+    /// Scene `index`, while it is custom.
+    pub fn scene(&self, index: usize) -> Option<&CustomSceneView> {
+        self.scenes.get(index)?.as_ref()
+    }
+
+    /// Whether a job writes or films a scene now, or will.
+    pub fn is_busy(&self) -> bool {
+        [&self.writing, &self.filming]
+            .into_iter()
+            .flatten()
+            .any(|job| job.state().is_active())
+    }
+
     /// How many numbers the value check flags, in every scene.
     pub fn flagged(&self) -> usize {
         self.scenes
@@ -154,9 +174,10 @@ impl Bardo {
         calls: &WritingCalls,
         lost: usize,
     ) -> Result<WritingEstimate, RepositoryError> {
+        let payer = self.payer_of(project)?;
         Ok(WritingEstimate {
-            usual: self.cost_book.price(&calls.usual)?.0,
-            most: self.estimate_for(self.payer_of(project)?, &calls.most)?,
+            usual: self.estimate_for(payer, &calls.usual)?,
+            most: self.estimate_for(payer, &calls.most)?,
             lost,
         })
     }
@@ -245,6 +266,7 @@ impl Bardo {
                     .transpose()?;
                 Ok(Some(CustomSceneView {
                     state,
+                    hold: hold_of(scene, &wanted),
                     being_written: being_written.contains(&index),
                     flags,
                     estimate,
@@ -525,9 +547,16 @@ impl Bardo {
         {
             return Err(CustomSceneError::Newer);
         }
+        let written: Vec<WritingMade> = (plan.scene(index)?.custom_scene().into_iter())
+            .flat_map(CustomScene::made)
+            .copied()
+            .collect();
         let gone = change(&mut plan)?;
         self.scene_plans.save_scene(&plan, index)?;
         self.saw_plan(&plan)?;
+        for made in &written {
+            self.saw_written(project, made, SeenHow::Edited)?;
+        }
         self.custom.remove(project, gone);
         self.film_waiting_quietly(project);
         Ok(plan)
@@ -669,6 +698,31 @@ impl Bardo {
             .unwrap_or_default()
     }
 
+    /// The calls that write what `plan` still waits for, as they usually
+    /// go: a whole writing for a scene *To write*, and what is left of one
+    /// that stopped.
+    pub(crate) fn custom_calls_ahead(
+        &self,
+        project: VideoProjectId,
+        plan: &ScenePlan,
+    ) -> Vec<PlannedCall> {
+        let _writing = self.writing_for(project);
+        super::usual_calls(plan.scenes(), self.scenes_checked_apart())
+    }
+
+    /// The most that writing the scenes of `project` *To write* pays for.
+    pub(crate) fn most_custom_calls(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<Vec<PlannedCall>, RepositoryError> {
+        let _writing = self.writing_for(project);
+        let Some(plan) = self.scene_plans.scene_plan(project)? else {
+            return Ok(Vec::new());
+        };
+        let scenes = self.scenes_to_write(&plan, true);
+        Ok(self.order_calls(&plan, &orders_of(&plan, &scenes)))
+    }
+
     /// The custom scenes of `project` that hold its render, by why.
     pub(crate) fn custom_holds(
         &self,
@@ -684,24 +738,79 @@ impl Bardo {
             return Ok(CustomHolds::default());
         };
         let narration = self.narrations.narration(project)?;
-        let mut holds = CustomHolds::default();
-        for scene in plan.scenes().iter().filter(|scene| scene.is_custom_scene()) {
-            let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
-            if !super::holds(scene, &wanted) {
-                continue;
-            }
-            match scene.custom_state(&wanted.wants()) {
-                Some(CustomState::ToWrite) => holds.to_write += 1,
-                Some(CustomState::Stopped) => holds.stopped += 1,
-                Some(CustomState::WordsChanged) => holds.words_changed += 1,
-                Some(CustomState::ToFilm) => match to_film(scene, &wanted, false) {
-                    Some(_) => holds.to_film += 1,
-                    None => holds.not_filmed += 1,
-                },
-                _ => {}
-            }
+        Ok(CustomHolds::of(plan.scenes().iter().filter_map(|scene| {
+            hold_of(scene, &Wanted::of(scene, narration.as_ref(), facts.colours))
+        })))
+    }
+
+    /// The scenes of `plan` to film, in a video whose jobs are over, those
+    /// that would not film before included.
+    pub(crate) fn scenes_not_filmed(
+        &self,
+        video: &VideoProject,
+        plan: &ScenePlan,
+    ) -> Result<Vec<usize>, RepositoryError> {
+        let facts = self.custom.facts_of(video.clone())?;
+        let narration = self.narrations.narration(video.id)?;
+        Ok((plan.scenes().iter().enumerate())
+            .filter(|(_, scene)| {
+                let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
+                matches!(
+                    hold_of(scene, &wanted),
+                    Some(CustomHold::ToFilm | CustomHold::NotFilmed)
+                )
+            })
+            .map(|(index, _)| index)
+            .collect())
+    }
+
+    /// How many numbers of `project`'s custom scenes the value check
+    /// flags.
+    pub(crate) fn flagged_numbers(
+        &self,
+        video: &VideoProject,
+        plan: &ScenePlan,
+    ) -> Result<usize, RepositoryError> {
+        if video.is_ad() || !plan.scenes().iter().any(Scene::is_custom_scene) {
+            return Ok(0);
         }
-        Ok(holds)
+        let Some(dossier) = self.dossiers.dossier(video.id)? else {
+            return Ok(0);
+        };
+        let language = self.custom.facts_of(video.clone())?.language;
+        Ok((plan.scenes().iter())
+            .filter(|scene| scene.is_custom_scene())
+            .filter_map(|scene| scene.custom_scene()?.in_use())
+            .map(|used| check_page_numbers(&used.numbers, &dossier, language).len())
+            .sum())
+    }
+}
+
+/// Why a custom scene holds its video's Scenes stage and the render.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CustomHold {
+    ToWrite,
+    /// Its writing stopped, and it has no page to stay with.
+    Stopped,
+    WordsChanged,
+    /// Bardo films it by itself, for free.
+    ToFilm,
+    /// It would not film: *Film now* or *Keep this clip*.
+    NotFilmed,
+}
+
+fn hold_of(scene: &Scene, wanted: &Wanted) -> Option<CustomHold> {
+    let has_page = scene.custom_scene().is_some_and(CustomScene::has_page);
+    let state = scene.custom_state(&wanted.wants())?;
+    match state.holds(has_page).then_some(state)? {
+        CustomState::ToWrite => Some(CustomHold::ToWrite),
+        CustomState::Stopped => Some(CustomHold::Stopped),
+        CustomState::WordsChanged => Some(CustomHold::WordsChanged),
+        CustomState::ToFilm => Some(match to_film(scene, wanted, false) {
+            Some(_) => CustomHold::ToFilm,
+            None => CustomHold::NotFilmed,
+        }),
+        CustomState::Review | CustomState::Ready | CustomState::Newer => None,
     }
 }
 
@@ -720,13 +829,22 @@ pub struct CustomHolds {
 }
 
 impl CustomHolds {
-    pub fn all(self) -> usize {
-        self.to_write + self.stopped + self.words_changed + self.to_film + self.not_filmed
+    fn of(holds: impl IntoIterator<Item = CustomHold>) -> Self {
+        let mut all = Self::default();
+        for hold in holds {
+            *match hold {
+                CustomHold::ToWrite => &mut all.to_write,
+                CustomHold::Stopped => &mut all.stopped,
+                CustomHold::WordsChanged => &mut all.words_changed,
+                CustomHold::ToFilm => &mut all.to_film,
+                CustomHold::NotFilmed => &mut all.not_filmed,
+            } += 1;
+        }
+        all
     }
 
-    /// Those only the user clears.
-    pub fn yours(self) -> usize {
-        self.stopped + self.words_changed + self.not_filmed
+    pub fn all(self) -> usize {
+        self.to_write + self.stopped + self.words_changed + self.to_film + self.not_filmed
     }
 }
 

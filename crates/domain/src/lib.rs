@@ -362,7 +362,7 @@ pub use custom_scene::{
     Attempt, AttemptFrame, CUSTOM_SCENE_FORMAT, ChangeNote, ChangeOf, CustomScene, CustomState,
     FilmedClip, MAX_CHANGE_NOTE, MAX_SUBJECT, NotFilmed, NotFilmedWhy, NumberOrigin, PAGE_CONTRACT,
     PageNumber, PageSlot, PageVersion, PageWants, SceneSubject, SlotMap, StoredCustomScene,
-    SubjectError, check_page_numbers, no_origin, page_fingerprint,
+    SubjectError, WritingMade, check_page_numbers, no_origin, page_fingerprint,
 };
 pub use cut_retention::{
     MAX_DROPS, MIN_STEP_LOSS, PlacedDrop, RenderedCut, RetentionDrop, STEEP_TIMES, cut_timing,

@@ -104,6 +104,8 @@ fn held(review: &RenderReview) -> Option<RenderHold> {
         Some(RenderHold::EndCard)
     } else if review.scenes_to_compose {
         Some(RenderHold::ToCompose)
+    } else if review.custom_holds.all() > 0 {
+        Some(RenderHold::CustomScenes)
     } else {
         None
     }
@@ -381,6 +383,9 @@ impl Bardo {
                 RenderError::ScenesToCompose => halted(HaltReason::RenderHeld {
                     by: RenderHold::ToCompose,
                 }),
+                RenderError::CustomScenes => halted(HaltReason::RenderHeld {
+                    by: RenderHold::CustomScenes,
+                }),
                 error => {
                     tracing::warn!(%error, "a run ahead's render did not start");
                     halted(HaltReason::NotStarted)
@@ -504,6 +509,7 @@ impl Bardo {
                     RenderHold::EveryFile => Text::RunHaltRenderBlocked,
                     RenderHold::ProductUnchecked => Text::RunHaltRenderProduct,
                     RenderHold::EndCard => Text::RunHaltRenderEndCard,
+                    RenderHold::CustomScenes => Text::RunHaltRenderCustom,
                     _ => Text::RunHaltRenderCompose,
                 })
                 .into_owned(),
@@ -517,6 +523,7 @@ impl Bardo {
             RenderHold::ProductUnchecked => Text::RunAdviceRenderProduct,
             RenderHold::EndCard => Text::RunAdviceRenderEndCard,
             RenderHold::ToCompose => Text::RunAdviceRenderCompose,
+            RenderHold::CustomScenes => Text::RunAdviceRenderCustom,
         }
     }
 }

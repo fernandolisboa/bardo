@@ -632,14 +632,18 @@ impl Bardo {
         })
     }
 
-    /// How many values of `project`'s composed scenes the value check
-    /// flags: a warning in the render review, never a lock.
+    /// How many values of `project`'s composed and custom scenes the value
+    /// check flags: a warning in the render review, never a lock.
     pub(crate) fn flagged_values(&self, project: VideoProjectId) -> Result<usize, RepositoryError> {
         let Some(video) = self.themes.project(project)? else {
             return Ok(0);
         };
         let plan = self.scene_plans.scene_plan(project)?;
-        Ok(self.composed_scenes_view(&video, plan.as_ref())?.flagged())
+        let custom = match &plan {
+            Some(plan) => self.flagged_numbers(&video, plan)?,
+            None => 0,
+        };
+        Ok(self.composed_scenes_view(&video, plan.as_ref())?.flagged() + custom)
     }
 
     /// Saves `composition` from scene `index`'s form (#473): the scene
@@ -841,11 +845,15 @@ impl Bardo {
     }
 
     /// [`Bardo::compose_waiting`] where nothing waits for its answer: what
-    /// went wrong is noted, and the user composes from the stage.
+    /// went wrong is noted, and the user composes from the stage. What a
+    /// custom scene waits to be filmed for starts with it (#741): the same
+    /// changes leave both behind.
     pub(crate) fn compose_waiting_quietly(&self, project: VideoProjectId) {
         if let Err(error) = self.compose_waiting(project) {
             tracing::warn!("could not start composing scenes: {error}");
         }
+        // A composing job that just started films what is left as it ends.
+        self.film_waiting_quietly(project);
     }
 }
 
