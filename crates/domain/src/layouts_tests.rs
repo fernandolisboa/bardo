@@ -248,7 +248,9 @@ fn each_window_holds_its_own_person_and_not_the_other() {
     let shown = shown(&cut(&piece, proposed()), &faces);
     let [
         FramedStretch {
-            picture: FramedPicture::Two { split, top, bottom },
+            picture: FramedPicture::Two {
+                split, top, bottom, ..
+            },
             ..
         },
     ] = &shown[..]

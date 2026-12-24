@@ -142,6 +142,17 @@ impl TwoWindows {
         }
     }
 
+    /// Whether what is written over the two goes at the foot of the upper
+    /// one, and not over the top of the lower: where it hides no face. Under
+    /// a head and shoulders there is room; a face fills a camera, so there
+    /// it is the side the screen is on.
+    pub fn text_above(&self) -> bool {
+        match self.kind {
+            TwoKind::People => true,
+            TwoKind::Camera => self.top == Pane::Screen || self.bottom == Pane::Camera,
+        }
+    }
+
     pub fn pane(&self, upper: bool) -> Pane {
         if upper { self.top } else { self.bottom }
     }
@@ -192,6 +203,8 @@ pub enum FramedPicture {
         split: Split,
         top: PaneView,
         bottom: PaneView,
+        /// [`TwoWindows::text_above`].
+        text_above: bool,
     },
 }
 
@@ -745,16 +758,24 @@ impl Timeline {
             if let (
                 Some(FramedStretch {
                     duration,
-                    picture: FramedPicture::Two { split, top, bottom },
+                    picture:
+                        FramedPicture::Two {
+                            split,
+                            top,
+                            bottom,
+                            text_above,
+                        },
                     ..
                 }),
                 FramedPicture::Two {
                     split: other,
                     top: upper,
                     bottom: lower,
+                    text_above: above,
                 },
             ) = (stretches.last_mut(), &picture)
                 && split == other
+                && text_above == above
                 && stand_still(top, upper)
                 && stand_still(bottom, lower)
             {
@@ -868,6 +889,7 @@ impl Timeline {
                     split: two.split,
                     top: part(top),
                     bottom: part(bottom),
+                    text_above: two.text_above(),
                 }
             }
         }

@@ -2,9 +2,9 @@
 //! goes after them, in the preview and in the render, as the user leaves it.
 
 use bardo_domain::{
-    AspectRatio, CropPosition, Framing, ItemRef, PIECE_SPARE, Pane, Provider, ReadWord,
-    ReadingPart, ReadingRepository, Region, SeenFace, ShotWindow, SourceRange, Split, TouchChoice,
-    TranscriptionExtras, TwoKind, TwoWindows, frame_time,
+    AspectRatio, CropPosition, Framing, ItemRef, OpeningLine, PIECE_SPARE, Pane, Provider,
+    ReadWord, ReadingPart, ReadingRepository, Region, SeenFace, ShotWindow, SourceRange, Split,
+    TouchChoice, TranscriptionExtras, TwoKind, TwoWindows, frame_time,
 };
 use bardo_media::ffmpeg::{self, AudioStream, MediaInfo, VideoStream};
 use std::sync::atomic::Ordering;
@@ -14,7 +14,7 @@ use crate::highlight_videos::tests::{Setup, loose};
 use crate::source_videos::tests::secs;
 use crate::take_analysis::testing::FacesAt;
 use crate::testing::arriving;
-use crate::{BudgetConsent, EditAction, Editor, HighlightStage, Stage, StageState};
+use crate::{BudgetConsent, EditAction, Editor, HighlightStage, Stage, StageState, WindowInHand};
 
 /// `seconds` into the highlight, on the clock of its piece.
 fn cut(seconds: u64) -> Duration {
@@ -387,6 +387,24 @@ fn two_turns(at: Duration) -> Vec<SeenFace> {
     faces
 }
 
+#[test]
+fn a_window_goes_a_step_each_way_and_stops_at_the_edge() {
+    let window = WindowInHand {
+        size: 500,
+        share: (0.4, 1.0),
+        position: CropPosition::new(980, 500),
+    };
+    assert_eq!(window.zoom(), 200);
+    let place = |pane: Option<Pane>| match pane {
+        Some(Pane::At { position, size }) => Some((position.x(), position.y(), size)),
+        _ => None,
+    };
+    assert_eq!(place(window.nudged(50, 0)), Some((1_000, 500, 500)));
+    assert_eq!(place(window.nudged(-50, 0)), Some((930, 500, 500)));
+    // As tall as the picture, it has no way up or down.
+    assert_eq!(window.nudged(0, 50), None);
+}
+
 fn choose(s: &Setup, editor: &mut Editor, set: fn(&mut TouchChoice)) {
     let mut choice = editor.view().timeline.as_ref().unwrap().touches().choice();
     set(&mut choice);
@@ -554,7 +572,12 @@ fn the_window_comes_closer_for_the_lines_the_user_leaves() {
     say(&s);
     let video = s.make();
     let mut editor = editing(&s, video);
-    choose(&s, &mut editor, |choice| choice.closer = true);
+    choose(&s, &mut editor, |choice| {
+        choice.closer = true;
+        choice.progress_bar = true;
+        choice.opening = OpeningLine::Throughout;
+    });
+    s.app.set_opening_line(&mut editor, "Listen").unwrap();
     // One marked by hand has no strong line of its own.
     assert_eq!(framings(&s, &editor).len(), 1);
     let line = {
@@ -574,6 +597,10 @@ fn the_window_comes_closer_for_the_lines_the_user_leaves() {
     editor.select(Some(ItemRef::video(0)));
     let whole = s.h.media.previews().pop().unwrap();
     assert_eq!(whole.plan.video[0].framing, ffmpeg::Framing::Fit);
+    // Nothing of the cut is written over it.
+    let cut = render_plan(&s, &editor);
+    assert!(!cut.credits.is_empty() && cut.extras.bar.is_some());
+    assert!(whole.plan.credits.is_empty() && whole.plan.extras.bar.is_none());
     let kept = s.app.open_editor(video).unwrap();
     assert_eq!(framings(&s, &kept), shown);
     s.app.edit(&mut editor, EditAction::Undo).unwrap();

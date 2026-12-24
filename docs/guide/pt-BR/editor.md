@@ -161,10 +161,10 @@ A mudança vale só para aquele plano e se desfaz como qualquer edição. **Ajus
 Em **Layout do plano** aparece a sugestão do Bardo, quando ela não é o que o plano tem. Com duas janelas, a prévia mostra a imagem inteira com as duas sobre ela e, ao lado, o quadro que elas formam. Arraste uma janela para movê-la. No inspetor:
 
 - **Altura da janela de cima** define como o quadro se divide, e **Trocar as duas de lugar** inverte as posições.
-- **Em cima** e **Embaixo** dizem o que cada uma mostra: uma pessoa, a câmera, a tela, ou a **Imagem inteira** sobre um desfoque dela. **Área mostrada** faz a janela pegar mais ou menos da imagem.
+- **Em cima** e **Embaixo** dizem o que cada uma mostra: uma pessoa, a câmera, a tela, ou a **Imagem inteira** sobre um desfoque dela. **Zoom** aproxima ou afasta a janela, e as duas posições logo abaixo a movem com − e +, sem arrastar.
 - Quando o Bardo não achou a câmera, a janela começa em volta do menor rosto. Arraste-a até a câmera e acerte o tamanho uma vez: ela fica ali o plano todo.
 
-As legendas ficam na linha entre as duas janelas, longe dos rostos. Para ter duas janelas onde couber, ligue em [Texto e ritmo](highlights.md#framing).
+As legendas ficam na linha entre as duas janelas, longe dos rostos, e o crédito e a frase de abertura ficam junto delas. Para ter duas janelas onde couber, ligue em [Texto e ritmo](highlights.md#framing).
 
 <a id="finish"></a>
 ## Acabamento

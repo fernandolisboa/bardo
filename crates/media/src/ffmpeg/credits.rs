@@ -10,9 +10,10 @@ use std::time::Duration;
 use bardo_domain::{CARD_SIDE, CARD_TEXT, CARD_TOP};
 use serde::{Deserialize, Serialize};
 
-use super::captions::{ass_colour, ass_text, ass_time};
+use super::captions::{ass_colour, ass_text, ass_time, caption_look};
 use super::extras::{Extras, MARK_ROOM};
 use super::frames::FrameSize;
+use super::render::{Framing, RenderPlan};
 
 /// A clip's credit letters, as a share of the frame's short side.
 const CORNER_TEXT: f64 = 0.026;
@@ -20,6 +21,9 @@ const CORNER_TEXT: f64 = 0.026;
 const CORNER_MARGIN: f64 = 0.035;
 /// A source's letters, as a share of the short side.
 const SOURCE_TEXT: f64 = 0.045;
+/// How far the band of a clip's credit or a source reaches past its letters,
+/// as a share of the short side.
+const SOURCE_PAD: f64 = 0.008;
 /// Space beside a source's line, as a share of the short side: the sides
 /// the networks ask to keep clear on a vertical video.
 const SOURCE_SIDE: f64 = 0.06;
@@ -39,6 +43,16 @@ const OPENING_TOP: f64 = 0.23;
 const OPENING_SIDE: f64 = 0.09;
 /// How far its band reaches past its letters, as a share of the short side.
 const OPENING_PAD: f64 = 0.018;
+
+/// An opening line's letters beside two windows, the largest it has the room
+/// for on [`TWO_LINES`].
+const OPENING_TEXTS_BETWEEN: [f64; 4] = [0.055, 0.05, 0.046, 0.042];
+const TWO_LINES: usize = 2;
+/// How wide a letter of the font is, on average and a little over, as a
+/// share of its size.
+const LETTER: f64 = 0.4;
+/// The room between two of the texts there, as a share of the short side.
+const BETWEEN_GAP: f64 = 0.012;
 
 fn upright(size: FrameSize) -> bool {
     size.height > size.width
@@ -99,9 +113,138 @@ pub(super) fn starting_at(credits: &[CreditText], from: Duration) -> Vec<CreditT
         .collect()
 }
 
+/// Where two windows one above the other meet for a while, and which side of
+/// it a highlight's text goes on (#717).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Meeting {
+    /// How far down, as a share of the height.
+    middle: f64,
+    above: bool,
+    /// What the captions on it take on each side, as a share of the short
+    /// side.
+    captions: f64,
+}
+
+/// The stretches of `plan` with the same meeting, each up to its end.
+fn meetings(plan: &RenderPlan) -> Vec<(Duration, Option<Meeting>)> {
+    let captions = (plan.captions.as_ref())
+        .filter(|track| !track.lines.is_empty())
+        .map_or(0.0, |track| {
+            let look = caption_look(track.style);
+            f64::from(look.size) / 2.0 + look.band.map_or(0.0, |(.., pad)| f64::from(pad))
+        });
+    let mut end = Duration::ZERO;
+    let mut stretches: Vec<(Duration, Option<Meeting>)> = Vec::new();
+    for clip in &plan.video {
+        end += clip.duration;
+        let meeting = match clip.framing {
+            Framing::Stacked {
+                top_share,
+                text_above,
+                ..
+            } => Some(Meeting {
+                middle: f64::from(top_share),
+                above: text_above,
+                captions,
+            }),
+            _ => None,
+        };
+        let until = end.saturating_sub(plan.skipped);
+        match stretches.last_mut() {
+            Some(last) if last.1 == meeting => last.0 = until,
+            _ => stretches.push((until, meeting)),
+        }
+    }
+    stretches
+}
+
+/// The ASS script drawing what `plan` writes over its picture beside the
+/// captions.
+pub(super) fn plan_script(plan: &RenderPlan, size: FrameSize) -> String {
+    script_over(&plan.credits, &plan.extras, size, &meetings(plan))
+}
+
+#[cfg(test)]
+fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -> String {
+    script_over(credits, extras, size, &[])
+}
+
+/// `credit` in the parts of its time that have one meeting each.
+fn parts(
+    credit: &CreditText,
+    meetings: &[(Duration, Option<Meeting>)],
+) -> Vec<(Duration, Duration, Option<Meeting>)> {
+    let (mut from, end) = (credit.at, credit.at + credit.duration);
+    if matches!(credit.place, CreditPlace::Page | CreditPlace::Corner) {
+        return vec![(from, end, None)];
+    }
+    let mut parts = Vec::new();
+    for (until, meeting) in meetings {
+        if *until > from && from < end {
+            let to = end.min(*until);
+            parts.push((from, to, *meeting));
+            from = to;
+        }
+    }
+    if from < end {
+        parts.push((from, end, None));
+    }
+    parts
+}
+
+/// How many lines `lines` take in letters of `text` (a share of the short
+/// side), over `room` (a share of it too).
+fn rows(lines: &[String], text: f64, room: f64) -> usize {
+    let row = (room / (text * LETTER)).floor().max(1.0) as usize;
+    lines
+        .iter()
+        .map(|line| line.chars().count().div_ceil(row).max(1))
+        .sum()
+}
+
+/// The tags that put `credit` beside `meeting`: the source next to the
+/// captions, where it stays when the opening line goes, and the opening line
+/// past it.
+fn beside(
+    credit: &CreditText,
+    meeting: Meeting,
+    source: Option<&CreditText>,
+    size: FrameSize,
+) -> String {
+    let (width, height) = (f64::from(size.width), f64::from(size.height));
+    let short = width.min(height);
+    let source_room = width / short - 2.0 * SOURCE_SIDE;
+    let source_rows = |source: &CreditText| {
+        rows(&source.lines, SOURCE_TEXT, source_room) as f64 * SOURCE_TEXT + 2.0 * SOURCE_PAD
+    };
+    let mut away = meeting.captions + BETWEEN_GAP;
+    let mut tags = String::new();
+    if credit.place == CreditPlace::Source {
+        away += SOURCE_PAD;
+    } else {
+        away += source.map_or(0.0, |source| source_rows(source) + BETWEEN_GAP) + OPENING_PAD;
+        let room = width / short * (1.0 - 2.0 * OPENING_SIDE);
+        let text = (OPENING_TEXTS_BETWEEN.into_iter())
+            .find(|text| rows(&credit.lines, *text, room) <= TWO_LINES)
+            .unwrap_or(OPENING_TEXTS_BETWEEN[3]);
+        tags = format!("\\fs{}", (text * short).round());
+    }
+    let (align, y) = match meeting.above {
+        true => (2, meeting.middle * height - away * short),
+        false => (8, meeting.middle * height + away * short),
+    };
+    let x = (width / 2.0).round();
+    format!("{{\\an{align}\\pos({x},{}){tags}}}", y.round())
+}
+
 /// The ASS script drawing `credits`, and the bar and the card of `extras`,
 /// on frames of `size`.
-pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -> String {
+fn script_over(
+    credits: &[CreditText],
+    extras: &Extras,
+    size: FrameSize,
+    meetings: &[(Duration, Option<Meeting>)],
+) -> String {
     let (width, height) = (f64::from(size.width), f64::from(size.height));
     let short = width.min(height);
     let px = |share: f64| (share * short).round().max(1.0);
@@ -170,11 +313,10 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
         },
         none = ass_colour(0, 0.0),
         band = ass_colour(0, 0.6),
-        pad = px(0.008),
+        pad = px(SOURCE_PAD),
     );
     for credit in credits {
-        let (from, to) = (ass_time(credit.at), ass_time(credit.at + credit.duration));
-        if from == to || credit.lines.is_empty() {
+        if credit.lines.is_empty() {
             continue;
         }
         let style = match credit.place {
@@ -195,9 +337,22 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
             CreditPlace::Page => format!("{{\\clip(0,0,{},{})}}", size.width, size.height),
             _ => String::new(),
         };
-        script.push_str(&format!(
-            "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{text}\n"
-        ));
+        // An opening line keeps the source's room when the source goes.
+        let source = (credits.iter())
+            .find(|source| source.place == CreditPlace::Source)
+            .filter(|_| credit.place == CreditPlace::Opening);
+        for (from, to, meeting) in parts(credit, meetings) {
+            let (from, to) = (ass_time(from), ass_time(to));
+            if from == to {
+                continue;
+            }
+            let spot = meeting.map_or(String::new(), |meeting| {
+                beside(credit, meeting, source, size)
+            });
+            script.push_str(&format!(
+                "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{spot}{text}\n"
+            ));
+        }
     }
     script.push_str(&extras.events(size));
     script
@@ -292,5 +447,88 @@ mod tests {
         assert_eq!(later[0].duration, Duration::from_secs(1));
         assert_eq!(later[1].at, Duration::from_secs(5));
         assert!(starting_at(&later, Duration::from_secs(9)).is_empty());
+    }
+
+    #[test]
+    fn a_highlights_text_goes_beside_the_line_between_two_windows_and_back() {
+        let clip = |stacked: Option<bool>| super::super::VideoClip {
+            source: super::super::ClipSource::Black,
+            start: Duration::ZERO,
+            duration: Duration::from_secs(2),
+            framing: stacked.map_or(Framing::Fit, |text_above| Framing::Stacked {
+                top_share: 0.5,
+                top: super::super::Pane::Whole,
+                bottom: super::super::Pane::Whole,
+                text_above,
+            }),
+            transition: None,
+            motion: None,
+            slowed: None,
+            offset: Duration::ZERO,
+            finish: bardo_domain::Finish::None,
+        };
+        let line = |place| CreditText {
+            lines: vec!["And everybody in the room stood up".into()],
+            ..credit(place, 0, 6)
+        };
+        let script = plan_script(
+            &RenderPlan {
+                video: vec![clip(Some(true)), clip(Some(false)), clip(None)],
+                audio: Vec::new(),
+                captions: None,
+                credits: vec![line(CreditPlace::Source), line(CreditPlace::Opening)],
+                extras: Extras::default(),
+                skipped: Duration::ZERO,
+            },
+            FrameSize::new(1080, 1920),
+        );
+        let events: Vec<&str> = (script.lines())
+            .filter_map(|line| line.strip_prefix("Dialogue: 0,"))
+            .map(|line| line.split("And").next().unwrap())
+            .collect();
+        // 13 px of room and 9 of band to the source; one row of it, 49 px,
+        // its bands, room again and the 19 of the opening line's band.
+        assert_eq!(
+            events,
+            [
+                "0:00:00.00,0:00:02.00,Source,,0,0,0,,{\\an2\\pos(540,938)}",
+                "0:00:02.00,0:00:04.00,Source,,0,0,0,,{\\an8\\pos(540,982)}",
+                "0:00:04.00,0:00:06.00,Source,,0,0,0,,",
+                "0:00:00.00,0:00:02.00,Opening,,0,0,0,,{\\an2\\pos(540,849)\\fs59}",
+                "0:00:02.00,0:00:04.00,Opening,,0,0,0,,{\\an8\\pos(540,1071)\\fs59}",
+                "0:00:04.00,0:00:06.00,Opening,,0,0,0,,",
+            ]
+        );
+    }
+
+    #[test]
+    fn what_goes_over_two_people_stays_under_the_upper_ones_chin() {
+        // A face is a quarter to a third of a window's height, its middle at
+        // two fifths of it: in half of an upright frame the chin is over 34%.
+        let size = FrameSize::new(1080, 1920);
+        let meeting = Meeting {
+            middle: 0.5,
+            above: true,
+            captions: 0.05,
+        };
+        let source = CreditText {
+            lines: vec!["Video: The Night Sky Live Channel".into()],
+            ..credit(CreditPlace::Source, 0, 5)
+        };
+        for letters in [10, 40, 62, 90] {
+            let opening = CreditText {
+                lines: vec!["a".repeat(letters)],
+                ..credit(CreditPlace::Opening, 0, 3)
+            };
+            let tags = beside(&opening, meeting, Some(&source), size);
+            let number = |from: &str| -> f64 {
+                let rest = tags.split(from).nth(1).unwrap();
+                let end = rest.find([')', '}']).unwrap();
+                rest[..end].parse().unwrap()
+            };
+            let (foot, text) = (number("pos(540,"), number("\\fs"));
+            let top = foot - TWO_LINES as f64 * text - OPENING_PAD * 1080.0;
+            assert!(top > 0.34 * 1920.0, "{letters}: {top} in {tags}");
+        }
     }
 }

@@ -299,6 +299,9 @@ pub enum Framing {
         top_share: f32,
         top: Pane,
         bottom: Pane,
+        /// Whether a highlight's text goes at the foot of the upper one, and
+        /// not over the top of the lower.
+        text_above: bool,
     },
 }
 
@@ -768,6 +771,7 @@ fn framing_filter(
             top_share,
             top,
             bottom,
+            ..
         } => {
             // Whole pairs of rows: colour is kept for two at a time.
             let upper = ((height as f32 * top_share / 2.0).round() as u32 * 2)
@@ -2441,6 +2445,7 @@ mod tests {
             top_share: 0.35,
             top: Pane::Window(window(0.2, 0.2, vec![point(0.0, 1.0)])),
             bottom: Pane::Whole,
+            text_above: true,
         });
         for part in [
             "split[t0][u0];[t0]crop=",
@@ -2466,6 +2471,7 @@ mod tests {
             top_share,
             top: Pane::Window(top.clone()),
             bottom: Pane::Whole,
+            text_above: true,
         };
         let check = |framing| {
             let mut plan = plan();

@@ -306,6 +306,7 @@ fn a_camera_sits_above_its_screen_in_the_preview_and_the_render() {
             top_share: 0.4,
             top: Pane::Window(still(126.0 / 640.0, 0.25, 0.967, 1.0)),
             bottom: Pane::Window(still(337.5 / 640.0, 1.0, 0.45, 0.5)),
+            text_above: true,
         },
     );
     for frame in everywhere(&dir, &plan) {
@@ -337,6 +338,7 @@ fn two_people_are_one_above_the_other_each_on_their_way() {
                 way,
             }),
             bottom: Pane::Window(still(0.316, 0.5, 1.0, 0.5)),
+            text_above: true,
         },
     );
     let frames = frames_of(&plan, 0.0);
@@ -369,6 +371,7 @@ fn a_whole_screen_can_sit_under_its_camera() {
             top_share: 0.5,
             top: Pane::Window(still(101.0 / 640.0, 0.25, 0.945, 1.0)),
             bottom: Pane::Whole,
+            text_above: true,
         },
     );
     for frame in everywhere(&dir, &plan) {

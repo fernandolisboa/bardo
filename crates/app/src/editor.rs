@@ -663,7 +663,12 @@ fn framed_piece(picture: &FramedPicture, source: PictureSize) -> ffmpeg::Framing
                 blur: *framing == Framing::Blur,
             }
         }
-        FramedPicture::Two { split, top, bottom } => {
+        FramedPicture::Two {
+            split,
+            top,
+            bottom,
+            text_above,
+        } => {
             let [upper, lower] = split.shapes();
             let pane = |view: &PaneView, shape| match view {
                 PaneView::Whole => ffmpeg::Pane::Whole,
@@ -673,6 +678,7 @@ fn framed_piece(picture: &FramedPicture, source: PictureSize) -> ffmpeg::Framing
                 top_share: f32::from(split.percent()) / 100.0,
                 top: pane(top, upper),
                 bottom: pane(bottom, lower),
+                text_above: *text_above,
             }
         }
     }
@@ -767,6 +773,25 @@ impl WindowInHand {
             position,
             size: self.size,
         }
+    }
+
+    /// The same one these steps further across and down; `None` where it is
+    /// at the edge already.
+    pub fn nudged(&self, across: i32, down: i32) -> Option<Pane> {
+        let axis = |step: u16, share: f32, by: i32| match 1.0 - share > f32::EPSILON {
+            true => (i32::from(step) + by).clamp(0, i32::from(CROP_STEPS)) as u16,
+            false => step,
+        };
+        let position = CropPosition::new(
+            axis(self.position.x(), self.share.0, across),
+            axis(self.position.y(), self.share.1, down),
+        );
+        (position != self.position).then(|| self.at(position))
+    }
+
+    /// How much closer it is than the largest of its shape, in percent.
+    pub fn zoom(&self) -> u32 {
+        (u32::from(WINDOW_STEPS) * 100).div_ceil(u32::from(self.size.max(1)))
     }
 
     /// A step larger or smaller around the same middle; `None` at the end.
@@ -1628,7 +1653,10 @@ impl Editor {
         clip.transition = None;
         plan.video = vec![clip];
         plan.audio = Vec::new();
+        // What is written over the cut would read as part of its source.
         plan.captions = None;
+        plan.credits = Vec::new();
+        plan.extras = Extras::default();
         let lines = PREVIEW_LANDSCAPE.1;
         let across = f64::from(lines) * f64::from(shot.picture.width)
             / f64::from(shot.picture.height.max(1));

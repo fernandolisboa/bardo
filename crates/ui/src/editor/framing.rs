@@ -29,7 +29,7 @@ use crate::shell::tr;
 use crate::tour::Anchored as _;
 
 /// How far − and + move the window, in [`CROP_STEPS`].
-const CROP_STEP: i32 = 50;
+pub(super) const CROP_STEP: i32 = 50;
 
 /// The least room beside the window for the words that say what the preview
 /// shows: with less they would hide the window's edge and its captions.
@@ -557,6 +557,17 @@ impl EditorScreen {
         )
     }
 
+    /// Whether the window is closer at the playhead: a strong line is said.
+    fn closer_here(&self) -> bool {
+        self.editor.as_ref().is_some_and(|editor| {
+            editor.view().timeline.as_ref().is_some_and(|timeline| {
+                timeline.touches().closer
+                    && (timeline.line_at(editor.playhead()))
+                        .is_some_and(|line| timeline.closer_lines().contains(&line))
+            })
+        })
+    }
+
     /// The shot of a highlight under the playhead: going from one to the
     /// next, and what its window holds.
     fn render_shot_controls(&self, shot: &ShotInHand, cx: &Context<Self>) -> AnyElement {
@@ -646,6 +657,10 @@ impl EditorScreen {
             .border_t_1()
             .border_color(color(HAIRLINE))
             .child(nav)
+            .children(
+                self.closer_here()
+                    .then(|| hint(tr(bardo, Text::EditorFramingCloser))),
+            )
             .child(self.render_layouts(shot, cx));
         if let Some(two) = &shot.two {
             return head

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use bardo_app::bardo_domain::{Pane, Region, ShotWindow, Split, TwoKind, TwoWindows, WINDOW_STEPS};
+use bardo_app::bardo_domain::{Pane, Region, ShotWindow, Split, TwoKind, TwoWindows};
 use bardo_app::{Bardo, EditAction, ShotInHand, Text, TwoInHand};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -13,7 +13,7 @@ use gpui_kit::{
     MouseUpEvent, ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
 };
 
-use super::framing::{CropDrag, FramedWindow, Upper, chip, hint, outlined, person};
+use super::framing::{CROP_STEP, CropDrag, FramedWindow, Upper, chip, hint, outlined, person};
 use super::tokens::*;
 use super::{EditorScreen, color, label};
 use crate::shell::tr;
@@ -199,27 +199,48 @@ impl EditorScreen {
                     }))
                 })
             });
-        let (name, area) = match upper {
-            true => (Text::EditorPaneTop, "pane-top-area"),
-            false => (Text::EditorPaneBottom, "pane-bottom-area"),
+        let (name, [zoom, across, down]) = match upper {
+            true => (
+                Text::EditorPaneTop,
+                ["pane-top-zoom", "pane-top-x", "pane-top-y"],
+            ),
+            false => (
+                Text::EditorPaneBottom,
+                ["pane-bottom-zoom", "pane-bottom-x", "pane-bottom-y"],
+            ),
         };
+        let steps = two.seen[usize::from(!upper)].map(|window| {
+            let position = window.position;
+            [
+                (
+                    zoom,
+                    Text::EditorPaneZoom,
+                    window.zoom(),
+                    [window.sized(true), window.sized(false)],
+                ),
+                (
+                    across,
+                    Text::EditorFramingPosition,
+                    u32::from(position.x() / 10),
+                    [-CROP_STEP, CROP_STEP].map(|by| window.nudged(by, 0)),
+                ),
+                (
+                    down,
+                    Text::EditorPaneDown,
+                    u32::from(position.y() / 10),
+                    [-CROP_STEP, CROP_STEP].map(|by| window.nudged(0, by)),
+                ),
+            ]
+            .map(|(id, name, value, [less, more])| {
+                let value = format!("{value}%");
+                self.stepper(id, tr(bardo, name), value, less.map(set), more.map(set), cx)
+            })
+        });
         v_flex()
             .gap_1p5()
             .child(label(tr(bardo, name), TEXT_2))
             .child(h_flex().flex_wrap().gap_1().children(chips))
-            .children(two.seen[usize::from(!upper)].map(|window| {
-                self.stepper(
-                    area,
-                    tr(bardo, Text::EditorPaneArea),
-                    format!(
-                        "{}%",
-                        u32::from(window.size) * 100 / u32::from(WINDOW_STEPS)
-                    ),
-                    window.sized(false).map(set),
-                    window.sized(true).map(set),
-                    cx,
-                )
-            }))
+            .children(steps.into_iter().flatten())
     }
 
     /// The whole picture with both windows over it, to be dragged, and

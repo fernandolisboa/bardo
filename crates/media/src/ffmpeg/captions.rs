@@ -563,7 +563,7 @@ impl CaptionFiles {
         if credits {
             scripts.push(TempFile::write(
                 "credits.ass",
-                super::credits::script(&plan.credits, &plan.extras, size).as_bytes(),
+                super::credits::plan_script(plan, size).as_bytes(),
             )?);
         }
         Ok(Some(CaptionFiles { scripts, fonts }))

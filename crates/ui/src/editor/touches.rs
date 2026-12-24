@@ -451,13 +451,19 @@ impl EditorScreen {
                         .rounded(px(4.))
                         .cursor_pointer()
                         .hover(|style| style.bg(color(RAISED_HOVER)))
-                        .child(label(short_duration(at), TEXT_3).font_family(mono.clone()))
+                        .child(
+                            label(short_duration(at), TEXT_3)
+                                .font_family(mono.clone())
+                                .min_w(px(44.))
+                                .flex_none(),
+                        )
                         .child(
                             label(timeline.line_text(line), TEXT_2)
                                 .whitespace_normal()
                                 .min_w_0()
                                 .flex_1()
-                                .line_clamp(2),
+                                .line_clamp(4)
+                                .text_ellipsis(),
                         )
                         .on_click(
                             cx.listener(move |this, _: &ClickEvent, _, cx| this.seek(at, cx)),

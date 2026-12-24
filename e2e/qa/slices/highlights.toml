@@ -984,7 +984,7 @@ evidence = ["video"]
 
 [[check]]
 id = "Q717.01"
-text = "With *Two windows where they fit* on, a highlight of an interview filmed wide shows the two people one above the other in the shots that hold both, each whole and alone in their window, and the shots of one person keep one window. The preview and the rendered file show the same, with the captions on the line between the windows and the credit clear of both faces."
+text = "With *Two windows where they fit* on, a highlight of an interview filmed wide shows the two people one above the other in the shots that hold both, each whole and alone in their window, and the shots of one person keep one window. The preview and the rendered file show the same, with the captions on the line between the windows, and the credit and the opening line beside them, clear of both faces."
 place = "Editor"
 route = "journey"
 ticket = 536
