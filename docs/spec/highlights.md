@@ -297,6 +297,23 @@ As built (#715), *A narrated opening* and *A narrated closing*:
 **Another language**
 
 - **Dubbing** (paid): the highlight's speech in another language, speaker by speaker.
+- **Translated captions** (paid): the captions in another language, in place of the original or under it.
+
+As built (#718):
+
+- **Where.** A *Captions in another language* group in a batch's options and a card of the same name on the Highlight stage; the dub is a fourth *Voice* treatment, beside *as filmed*, *clean* and *change*. The languages are the five Bardo makes videos in. **Make video** on a single highlight uses neither.
+- **A sentence at a time.** What is said goes to the text provider in one request for each video, its sentences numbered and quoted as material, with covered words covered; it is one job, estimated first, sent once and checkpointed. An answer that skips a number leaves that sentence waiting: the job fails and says so, keeps the rest, and asks again only when the user does.
+- **It stays with its sentence.** A translation is shared out over the caption lines of its sentence and kept in each line, with the line's own times. Whatever moves, trims or removes the line does the same to both. What was translated is also remembered by what it says, so a sentence cut and taken back is not paid for again, and a cut that grows sends only the new ones. The job never writes to the cut: the cut takes the translations when it is opened or shown.
+- **What shows.** *As spoken*, *Translated* or *Both*. Choosing is free and applies at once; a sentence not translated yet shows as spoken. With both, the translation is a second row of the same caption, at 72% of its size, white, and no word in it lights up. Where the frame has two windows, the opening line gives way to the row that was added.
+- **By hand.** The caption inspector has a field for each language. What the user typed is never written over, and mending what is said leaves the translation until that sentence is translated again.
+- **A dub** is ordered from ElevenLabs' project API (`/v1/dubbing/project`, Dubbing v2.5), checked on 2026-12-24: the older `/v1/dubbing` is deprecated. It covers everyone: the provider tells the voices apart itself, so one speaker is not offered. What the cut plays goes as one contiguous part, with covered words silent, since the provider hears no list of them.
+- **As long as it was.** The dub is brought to the length of what was sent, to the sample, and set in a voice file as long as the one it replaces, so the cut stays and going back is free. The timing inside it is the provider's: sentences keep their order and roughly their times.
+- **Ordered once.** A reference is written beside the piece before the order is sent. An order whose answer was lost is looked for by that reference before anything is sent again. The cost is recorded when the order is taken, and leaves Costs when the provider refuses the speech, which it does not bill. A dub that fails at the provider is made again there at no cost. Once fetched, the project is removed from the user's account.
+- **Its price stands apart**: a line of its own in a batch, marked as a warning, beside the sum of everything.
+- **Its captions** come with it, from the text the provider sends with its times. With a dub in use, captions shown as spoken become the dub's.
+- **Covered words changed later** are still said in a dub made before. The card says so, and offers another.
+- **What follows the language.** Posts, the credit and a narrated part written from then on use the dub's language when one is in use, or else the captions' when they are shown, or else the channel's. In a batch the captions are a step after the narrated part and before the render.
+- **Kept** with the video, and in a project package. The batch's options remember the languages. Privacy policy version 39.
 
 *Synthetic content.* A changed voice or a dub turns the synthetic-content disclosure on in the upload review, with the reason; so does a narrated opening or closing in a realistic narrator's voice. The user may turn it off, as anywhere.
 

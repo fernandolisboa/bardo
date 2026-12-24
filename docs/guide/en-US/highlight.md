@@ -51,7 +51,7 @@ A soundtrack plays under the narrator too, and lowers as it does for any voice. 
 <a id="sound"></a>
 ## The sound
 
-The **Sound** card cleans the voice or says it in a narrator's voice, for everyone or for one person, and lays a soundtrack under it. [Voice and soundtrack](highlights.md#sound) says what each one does.
+The **Sound** card cleans the voice, says it in a narrator's voice or dubs it into another language, and lays a soundtrack under it. [Voice and soundtrack](highlights.md#sound) says what each one does, and [Another language](highlights.md#languages) what a dub is.
 
 - Choose under **Voice**. The card says how much sound goes to ElevenLabs and what it costs, and the button under it starts. **Stop** keeps what was already paid for, so trying again does not pay for it twice. When a voice was not made, the card names it, says why, and keeps the choices ready to try again.
 - **Voices made** keeps every voice this video had, with the one it was filmed with. **Use** puts any of them back at once, for free. The cut and the captions do not move.
@@ -59,6 +59,18 @@ The **Sound** card cleans the voice or says it in a narrator's voice, for everyo
 - **Soundtrack** puts one in, changes it or takes it out. Music you placed in the editor stays.
 
 The voice or the soundtrack changes the file, so one already rendered is out of date until you render it again.
+
+<a id="languages"></a>
+## Captions in another language
+
+This card shows the captions as spoken, **Translated**, or **Both**, one over the other.
+
+- Pick the language and how the captions show. That is free and applies at once. A sentence not translated yet shows as spoken.
+- The card counts the sentences to translate and says what it costs. **Translate the captions** sends only those. Lengthen the cut later, and only the new sentences are sent.
+- Correct a line in the [editor](editor.md#captions). What you typed is never written over.
+- With a [dub](highlights.md#languages) in use, the captions in its language come with it, and there is nothing to translate.
+
+When nobody speaks, or the cut hides its captions, the card says so.
 
 <a id="credit"></a>
 ## The credit

@@ -190,7 +190,8 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
 - **Text**, **Rhythm** and **Framing**: what goes over the picture, what is left out of the cut and how the picture is framed, all of it off to start with. See [Text and rhythm](#touches).
 - **Narrated opening and closing**: one or two sentences of your channel's own before the highlight, after it, or both. See [What your channel adds](#narrated).
-- **Sound**: the voice cleaned or changed, and a soundtrack under it. See [Voice and soundtrack](#sound).
+- **Sound**: the voice cleaned, changed or dubbed, and a soundtrack under it. See [Voice and soundtrack](#sound).
+- **Captions in another language**: in place of what is said, or under it. See [Another language](#languages).
 
 Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
 
@@ -268,7 +269,7 @@ Of everything a highlight can have, this is the option that answers them: a view
 <a id="sound"></a>
 ## Voice and soundtrack
 
-Under **Sound**, a highlight can have its voice cleaned or changed, and music under it. Choose for all of them when you [make them at once](#batch), or on one video, in the [**Sound** card](highlight.md#sound) of its Highlight stage. It all starts off, with the voice as it was filmed.
+Under **Sound**, a highlight can have its voice cleaned, changed or [dubbed](#languages), and music under it. Choose for all of them when you [make them at once](#batch), or on one video, in the [**Sound** card](highlight.md#sound) of its Highlight stage. It all starts off, with the voice as it was filmed.
 
 **Voice**
 
@@ -286,6 +287,28 @@ A changed voice is synthetic speech, so the [synthetic-content disclosure](uploa
 - **Compose one…** has ElevenLabs or Google's Lyria compose an instrumental one from a line you write. It is paid once, and you can use it in as many highlights as you like. Listen to it before you use it: when what came back suggests that it sings, Bardo asks you to play it first. Until you do, or while one is still being composed, the videos wait: the button that makes them stays off.
 
 It plays under the voice, goes down while someone speaks and ends with the video. One that is shorter than the highlight plays again until the end. Each video keeps a copy, so deleting a soundtrack here changes no video.
+
+<a id="languages"></a>
+## Another language
+
+A highlight can reach people who do not speak the source's language, in two ways: translated captions, which cost little, and a dub, which costs a lot. Use either or both, in English, Portuguese, Spanish, French or German. Choose for all of them when you [make them at once](#batch), or on one video, in the [Highlight stage](highlight.md#languages).
+
+**Captions in another language**
+
+- **Translated** puts the translation where the captions were. **Both** keeps what is said and puts the translation under it, in smaller letters. **As spoken** is how it starts.
+- What is said goes as text to the provider that writes for you, once for each video, and the price shows first. Each sentence comes back on its own and shows while it is said. A name, a brand or a word you [cover](#touches) stays as it is.
+- Correct any line in the [editor](editor.md#captions). Cut, trim or move the highlight afterwards, and every translation goes with its sentence.
+
+**Dub it**, among the voices under **Sound**
+
+- Everyone in the highlight speaks the other language, each in a voice like their own. It is made by ElevenLabs, whose price is by the minute and far above the other voices, so it is shown on a line of its own before you confirm.
+- The highlight stays exactly as long, and its cut stays where it was. The sentences can start and end a little apart from the original's, and the lips do not follow the new words.
+- It takes a few minutes. You can close Bardo meanwhile: it goes on when you open it again, without ordering a second dub.
+- The captions come with it, in the dub's language, and nothing else is paid for them.
+- The voice as filmed is kept. One click goes back to it, for free.
+- A dub is synthetic speech, so the [synthetic-content disclosure](uploading.md#disclosure) starts on in the upload review, with the reason. You may turn it off there.
+
+The posts, the credit over the picture and a [narrated opening or closing](#narrated) written from then on use the language the video is in: the dub's, or else that of its translated captions. What was already written stays until you have it written again.
 
 <a id="results"></a>
 ## The videos made

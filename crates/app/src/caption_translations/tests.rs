@@ -266,7 +266,7 @@ fn a_line_corrected_in_the_editor_stays_and_can_be_undone() {
 }
 
 #[test]
-fn an_answer_that_lacks_a_sentence_is_refused_and_a_kept_one_is_not_paid_again() {
+fn an_answer_that_lacks_a_sentence_keeps_the_rest_and_only_that_one_is_sent_again() {
     let (s, video) = cut();
     s.app.set_caption_language(video, into(UNDER)).unwrap();
     let count = waiting(&s, video);
@@ -276,7 +276,7 @@ fn an_answer_that_lacks_a_sentence_is_refused_and_a_kept_one_is_not_paid_again()
         job.failure().unwrap().kind,
         JobFailureKind::UnexpectedAnswer
     );
-    assert_eq!(waiting(&s, video), count);
+    assert_eq!(waiting(&s, video), 1);
     let view = s.app.highlight_captions(video).unwrap().unwrap();
     assert_eq!(view.job.unwrap().state(), JobState::Failed);
     *s.h.text.failure.lock().unwrap() = Some(ProviderFailure::new(
@@ -285,7 +285,7 @@ fn an_answer_that_lacks_a_sentence_is_refused_and_a_kept_one_is_not_paid_again()
     ));
     assert_eq!(translate(&s, video).state(), JobState::Failed);
     *s.h.text.failure.lock().unwrap() = None;
-    answers(&s, count);
+    answers(&s, 1);
     assert_eq!(translate(&s, video).state(), JobState::Done);
     let view = s.app.highlight_captions(video).unwrap().unwrap();
     assert_eq!((view.waiting, view.job), (0, None));

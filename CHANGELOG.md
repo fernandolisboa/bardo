@@ -188,6 +188,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   between the two. *Closer on strong lines* brings the picture a step
   closer while the sentences that carry the highlight are said. Both
   start off, and the highlights you already made look as before.
+- **Highlights in another language** (#718): show the captions of a
+  highlight translated into English, Portuguese, Spanish, French or
+  German, in place of what is said or under it. Each sentence keeps its
+  time and stays with its sentence when you edit the cut, and you can
+  correct any line. *Dub it* goes further: everyone speaks the other
+  language in a voice like their own, made by ElevenLabs, and the
+  highlight stays as long. Its price is by the minute and high, so it
+  shows apart from the rest before you confirm; the voice as filmed is
+  one free click away, and the synthetic-content disclosure starts on.
+  Posts, the credit and a narrated opening written afterwards follow the
+  language. The ElevenLabs key needs the Dubbing permission. The privacy
+  policy (version 39) says what is sent.
 
 ### Captions
 

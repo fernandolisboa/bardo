@@ -4045,7 +4045,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas, põe duas pessoas uma em cima da outra e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas, põe duas pessoas uma em cima da outra e mais. Logo abaixo, Som limpa, troca ou dubla a voz e coloca uma trilha, e outro cartão põe as legendas em outro idioma."
 
 [tour.highlight.parts]
 title = "O que o seu canal acrescenta"
@@ -9609,7 +9609,7 @@ body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o v
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo e o enquadramento do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo e o enquadramento do corte, uma abertura narrada, a voz, uma trilha e legendas em outro idioma, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

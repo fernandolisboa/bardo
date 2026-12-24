@@ -51,7 +51,7 @@ A trilha toca por baixo do narrador também, e abaixa como em qualquer voz. O v�
 <a id="sound"></a>
 ## O som
 
-O cartão **Som** limpa a voz ou a diz na voz de um narrador, para todos ou para uma pessoa só, e coloca uma trilha por baixo. [Voz e trilha](highlights.md#sound) diz o que cada opção faz.
+O cartão **Som** limpa a voz, a diz na voz de um narrador ou a dubla em outro idioma, e coloca uma trilha por baixo. [Voz e trilha](highlights.md#sound) diz o que cada opção faz, e [Outro idioma](highlights.md#languages), o que é uma dublagem.
 
 - Escolha em **Voz**. O cartão diz quanto som vai para a ElevenLabs e quanto custa, e o botão logo abaixo começa. **Parar** guarda o que já foi pago, então tentar de novo não paga duas vezes. Quando uma voz não foi feita, o cartão diz qual, diz o motivo e deixa as escolhas prontas para tentar de novo.
 - **Vozes prontas** guarda cada voz que este vídeo já teve, com a que foi gravada. **Usar** volta para qualquer uma na hora, de graça. A montagem e as legendas não saem do lugar.
@@ -59,6 +59,18 @@ O cartão **Som** limpa a voz ou a diz na voz de um narrador, para todos ou para
 - **Trilha** coloca uma, troca ou tira. A música que você colocou no editor fica.
 
 A voz ou a trilha muda o arquivo, então um já renderizado fica desatualizado até você renderizar de novo.
+
+<a id="languages"></a>
+## Legendas em outro idioma
+
+Este cartão mostra as legendas como faladas, **Traduzidas** ou **As duas**, uma em cima da outra.
+
+- Escolha o idioma e como as legendas aparecem. Isso é de graça e vale na hora. Uma frase ainda não traduzida aparece como falada.
+- O cartão conta as frases por traduzir e diz quanto custa. **Traduzir as legendas** manda só essas. Se depois você alongar a montagem, só as frases novas são enviadas.
+- Corrija uma linha no [editor](editor.md#captions). O que você digitou nunca é trocado.
+- Com uma [dublagem](highlights.md#languages) em uso, as legendas no idioma dela vêm junto, e não há nada para traduzir.
+
+Quando ninguém fala, ou a montagem está sem legendas, o cartão avisa.
 
 <a id="credit"></a>
 ## O crédito

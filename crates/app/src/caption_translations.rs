@@ -139,8 +139,9 @@ impl TranslationPayload {
         PlannedCall::text(CostPurpose::CaptionTranslation, &self.request())
     }
 
-    /// The translations in `answer`, one for each sentence.
-    fn check(&self, answer: &str) -> Result<Vec<TranslatedText>, String> {
+    /// The translations in `answer`, and the number of the first sentence
+    /// that is not in it once.
+    fn check(&self, answer: &str) -> Result<(Vec<TranslatedText>, Option<i64>), String> {
         #[derive(Deserialize)]
         struct Answer {
             captions: Vec<Line>,
@@ -152,28 +153,25 @@ impl TranslationPayload {
         }
         let answer: Answer =
             serde_json::from_str(answer).map_err(|error| format!("unreadable text: {error}"))?;
-        (self.texts.iter().enumerate())
-            .map(|(index, source)| {
-                let number = index as i64 + 1;
-                let mut of = answer.captions.iter().filter(|line| line.number == number);
-                let (Some(line), None) = (of.next(), of.next()) else {
-                    return Err(format!(
-                        "sentence {number} of {} is not there once",
-                        self.texts.len()
-                    ));
-                };
-                let text = one_line(&line.text);
-                Ok(TranslatedText {
-                    source: source.clone(),
-                    // Nothing but a hesitation: it stays as it was said.
-                    text: if text.is_empty() {
-                        source.clone()
-                    } else {
-                        text
-                    },
-                })
-            })
-            .collect()
+        let (mut made, mut lacks) = (Vec::with_capacity(self.texts.len()), None);
+        for (number, source) in (1..).zip(&self.texts) {
+            let mut of = answer.captions.iter().filter(|line| line.number == number);
+            let (Some(line), None) = (of.next(), of.next()) else {
+                lacks = lacks.or(Some(number));
+                continue;
+            };
+            let text = one_line(&line.text);
+            made.push(TranslatedText {
+                source: source.clone(),
+                // Nothing but a hesitation: it stays as it was said.
+                text: if text.is_empty() {
+                    source.clone()
+                } else {
+                    text
+                },
+            });
+        }
+        Ok((made, lacks))
     }
 }
 
@@ -206,7 +204,7 @@ impl JobHandler for TranslationHandler {
             Some(answer) => answer,
             None => self.ask(project, &payload, cx)?,
         };
-        let made = payload.check(&answer.text).map_err(|detail| {
+        let (made, lacks) = payload.check(&answer.text).map_err(|detail| {
             // Asked again, it is translated again: this one is no use.
             Kept::settle(cx);
             JobFailure::new(JobFailureKind::UnexpectedAnswer, detail)
@@ -215,7 +213,18 @@ impl JobHandler for TranslationHandler {
             .add_caption_translations(project, language, &made)
             .map_err(unexpected)?;
         Kept::settle(cx);
-        Ok(())
+        match lacks {
+            None => Ok(()),
+            // What came is paid for and stays; the captions still say how
+            // many wait.
+            Some(number) => Err(JobFailure::new(
+                JobFailureKind::UnexpectedAnswer,
+                format!(
+                    "sentence {number} of {} is not there once",
+                    payload.texts.len()
+                ),
+            )),
+        }
     }
 }
 
