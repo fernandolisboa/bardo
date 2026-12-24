@@ -373,10 +373,14 @@ impl ProjectsScreen {
             cx.notify();
             return;
         }
-        if self.custom_action(window, cx, |bardo, id| {
+        let kept = self.custom_action(window, cx, |bardo, id| {
             bardo.set_scene_custom(id, index, &typed)
-        }) && write
-        {
+        });
+        if let Some(form) = self.custom_form.as_mut().filter(|_| kept) {
+            // Nothing typed is left to cancel.
+            form.kept = Some(typed.trim().to_owned());
+        }
+        if kept && write {
             self.run_scene(
                 SceneAction::CustomWrite(index),
                 BudgetConsent::Ask,

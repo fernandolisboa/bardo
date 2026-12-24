@@ -19,11 +19,13 @@ use crate::shell::tr;
 
 impl SettingsScreen {
     /// Settings › Custom scenes. Opening it tests the browsers when this
-    /// run of Bardo has not yet: the test is hidden, short and free.
+    /// run of Bardo has not yet, and so does picking one that was not in
+    /// the last test: the test is hidden, short and free.
     pub(super) fn render_custom_scenes(&self, cx: &mut Context<Self>) -> AnyElement {
         if self.bardo.read(cx).film_room().tested().is_none() {
             crate::browsers::test(&self.bardo, cx);
         }
+        crate::browsers::test_once(&self.bardo, cx);
         let found = self.browsers_group(cx);
         let choice = self.browser_choice_group(cx);
         self.tab_form(vec![found, choice], cx)
@@ -176,15 +178,14 @@ impl SettingsScreen {
             )
     }
 
-    /// Keeps the browser that films, and tests it when nothing is known of
-    /// it.
+    /// Keeps the browser that films; the tab tests it when nothing is
+    /// known of it.
     fn choose_browser(&mut self, program: Option<PathBuf>, cx: &mut Context<Self>) {
         self.browser_said = None;
         self.bardo.update(cx, |bardo, cx| {
             bardo.film_room().choose(program);
             cx.notify();
         });
-        crate::browsers::test_once(&self.bardo, cx);
         cx.notify();
     }
 

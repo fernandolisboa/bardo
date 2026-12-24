@@ -71,6 +71,9 @@ impl PageFilmer for OnlyChrome {
         if path == Path::new("chrome") {
             return Ok("Chrome/159".to_owned());
         }
+        if path == Path::new("silent") {
+            return Err(FilmError::Cancelled);
+        }
         let failure = BrowserFailure {
             step: Step::Control,
             detail: "no answer".to_owned(),
@@ -105,6 +108,39 @@ fn the_browser_picked_is_the_one_that_has_to_pass() {
     assert_eq!(room.standing(), BrowserStanding::NonePasses);
     room.choose(Some("chrome".into()));
     assert_eq!(room.standing(), BrowserStanding::Passes);
+}
+
+/// A test that ends with no word on the browser picked is not run again by
+/// itself, or it would never end; picking another one asks again.
+#[test]
+fn a_test_with_no_answer_is_not_repeated_by_itself() {
+    let room = FilmRoom::new(Arc::new(OnlyChrome), None);
+    room.choose(Some("silent".into()));
+    assert_eq!(room.standing(), BrowserStanding::Unknown);
+    room.test_all(&());
+    assert!(
+        room.tested()
+            .unwrap()
+            .iter()
+            .all(|b| b.program.path != Path::new("silent"))
+    );
+    assert_eq!(room.standing(), BrowserStanding::NonePasses);
+    room.choose(Some("other".into()));
+    assert_eq!(room.standing(), BrowserStanding::Unknown);
+}
+
+/// Filming that fails before any test leaves the test to be run: Settings
+/// would else list only the browser that failed.
+#[test]
+fn a_failure_before_the_first_test_does_not_stand_for_one() {
+    let s = Set::new();
+    let room = s.app.film_room();
+    *s.filmer().no_browser.lock().unwrap() = true;
+    s.answers([written(&page("A sonda"))]);
+    s.write();
+    assert_eq!(s.state(), CustomState::Stopped);
+    assert_eq!(room.tested(), None);
+    assert_eq!(room.standing(), BrowserStanding::Unknown);
 }
 
 /// The step that failed while filming is what Settings says next, and not

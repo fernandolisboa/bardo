@@ -116,6 +116,9 @@ pub enum BrowserStanding {
 struct Seen {
     /// The last test of each, `None` before the first.
     tested: Option<Vec<BrowserTested>>,
+    /// The browser picked when that test began: it is not tested again by
+    /// itself, whatever the test said of it.
+    asked: Option<PathBuf>,
     testing: bool,
 }
 
@@ -213,7 +216,8 @@ impl FilmRoom {
             _ if seen.testing => BrowserStanding::Testing,
             (None, _) => BrowserStanding::Unknown,
             (Some(tested), Some(chosen))
-                if !tested.iter().any(|browser| browser.program.path == *chosen) =>
+                if seen.asked.as_ref() != Some(chosen)
+                    && !tested.iter().any(|browser| browser.program.path == *chosen) =>
             {
                 BrowserStanding::Unknown
             }
@@ -248,17 +252,21 @@ impl FilmRoom {
             }
         }
         let _over = Over(self);
-        let tested = self.test_each(monitor);
-        self.seen(|seen| seen.tested = Some(tested.clone()));
+        let asked = self.chosen();
+        let tested = self.test_each(asked.as_deref(), monitor);
+        self.seen(|seen| {
+            seen.tested = Some(tested.clone());
+            seen.asked = asked;
+        });
         tested
     }
 
-    fn test_each(&self, monitor: &dyn Monitor) -> Vec<BrowserTested> {
+    fn test_each(&self, chosen: Option<&Path>, monitor: &dyn Monitor) -> Vec<BrowserTested> {
         let mut programs = self.filmer.found();
-        if let Some(chosen) = self.chosen()
+        if let Some(chosen) = chosen
             && !programs.iter().any(|program| program.path == chosen)
         {
-            programs.push(BrowserProgram::at(&chosen));
+            programs.push(BrowserProgram::at(chosen));
         }
         let mut tested = Vec::new();
         for program in programs {
@@ -315,9 +323,12 @@ impl FilmRoom {
                     }
                 });
                 // Settings then says the step that failed, not the test
-                // that passed before.
+                // that passed before. Before the first test there is nothing
+                // to correct: that test is still to run.
                 self.seen(|seen| {
-                    let tested = seen.tested.get_or_insert_default();
+                    let Some(tested) = &mut seen.tested else {
+                        return;
+                    };
                     for (program, failure) in tried {
                         let now = BrowserTested {
                             program: program.clone(),
