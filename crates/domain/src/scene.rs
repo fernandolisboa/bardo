@@ -1017,10 +1017,51 @@ pub struct ClipDraftOf {
     pub final_way: crate::DraftFinal,
 }
 
+/// What a final's notes begin with, and what names its draft there.
+const FINAL_NOTES: &str = "Final, ";
+const OF_DRAFT: &str = "of the approved draft ";
+
+/// What a clip edit's notes begin with.
+const EDIT_NOTES: &str = "Clip edit, ";
+
 impl SceneClip {
     /// Whether it is a draft still waiting for its final.
     pub fn is_draft(&self) -> bool {
         self.draft.is_some()
+    }
+
+    /// The notes of the final, `seconds` long, of the approved draft in
+    /// `file`.
+    pub fn final_notes(seconds: u32, file: &str) -> String {
+        format!("{FINAL_NOTES}{seconds} s, {OF_DRAFT}{file}")
+    }
+
+    /// The notes of the edit, `seconds` long, of the clip in `file`.
+    pub fn edit_notes(seconds: u32, file: &str) -> String {
+        format!("{EDIT_NOTES}{seconds} s, of {file}")
+    }
+
+    /// The file of the draft it is the final of (#604), by its notes. The
+    /// draft's own file goes once the final takes its place; its name still
+    /// tells which draft it was.
+    pub fn final_of(&self) -> Option<&str> {
+        let notes = self.generation.instructions.strip_prefix(FINAL_NOTES)?;
+        let (_, file) = notes.split_once(OF_DRAFT)?;
+        file.split(';').next().map(str::trim)
+    }
+
+    /// Whether it is an edit of an earlier clip (#370): its prompt asks for
+    /// the change, not for the whole motion.
+    pub fn is_edit(&self) -> bool {
+        self.generation.instructions.starts_with(EDIT_NOTES)
+    }
+
+    /// Whether it is an earlier clip with one shot made again (#645): its
+    /// prompt is that shot's.
+    pub fn is_shot_fix(&self) -> bool {
+        self.generation
+            .instructions
+            .starts_with(crate::scene_guide::SHOT_FIX_NOTES)
     }
 
     /// How long the clip runs at the speed it was made.
@@ -3912,6 +3953,25 @@ mod tests {
     }
 
     const STORY: &str = "Hi there. Who are you?\nI am \"the probe.\" It ends";
+
+    #[test]
+    fn a_clips_notes_tell_what_kind_of_clip_it_is() {
+        let n = narration(STORY, 0);
+        let mut made = clip(&n, "clip-1.mp4", &image(&n, "scene-1.png"));
+        assert_eq!(made.final_of(), None);
+        assert!(!made.is_edit() && !made.is_shot_fix());
+
+        made.generation.instructions = SceneClip::final_notes(8, "clip-draft.mp4");
+        assert_eq!(made.final_of(), Some("clip-draft.mp4"));
+        // What was left out of a request may follow the notes.
+        made.generation.instructions.push_str("; no references");
+        assert_eq!(made.final_of(), Some("clip-draft.mp4"));
+
+        made.generation.instructions = SceneClip::edit_notes(8, "clip-1.mp4");
+        assert!(made.is_edit() && made.final_of().is_none());
+        made.generation.instructions = format!("{}2 \"push\"", crate::scene_guide::SHOT_FIX_NOTES);
+        assert!(made.is_shot_fix() && !made.is_edit());
+    }
 
     #[test]
     fn a_three_view_sheet_counts_only_for_the_portrait_it_was_drawn_from() {

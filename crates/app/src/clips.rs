@@ -69,8 +69,8 @@ use bardo_domain::{
     CostPurpose, CostRecordId, DrawnReference, FrameSource, Generation, GenerationId, ImageFormat,
     Job, JobFailure, JobFailureKind, JobId, JobKind, JobRepository, LastFrame, Metered, Money,
     NarrationRepository, ProductionMode, ProfileId, Progress, ProjectFiles, Provider,
-    ProviderFailure, ProviderFailureKind, RepositoryError, RequestCancel, Scene, SceneClip,
-    ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage,
+    ProviderFailure, ProviderFailureKind, RepositoryError, RequestCancel, ReviewKind, Scene,
+    SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage,
     StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
@@ -141,6 +141,10 @@ pub struct ClipsView {
     /// What the finals of the drafts among them would cost afterwards
     /// (#617); `None` when none of them is a draft.
     pub missing_finals: Option<SpendEstimate>,
+    /// What the AI review that follows one new clip by itself costs
+    /// (#792); `None` while none follows. The estimates here hold it, a
+    /// scene's own price does not.
+    pub check: Option<SpendEstimate>,
 }
 
 /// One scene's clip settings and work.
@@ -808,6 +812,12 @@ pub(crate) enum Step {
 /// The clip file's name in the project folder.
 fn clip_file(generation: GenerationId) -> String {
     format!("clip-{generation}.mp4")
+}
+
+/// The generation whose clip `file` is, by the name [`clip_file`] gave it.
+pub(crate) fn clip_of_file(file: &str) -> Option<GenerationId> {
+    let id = file.strip_prefix("clip-")?.strip_suffix(".mp4")?;
+    Some(uuid::Uuid::parse_str(id).ok()?.into())
 }
 
 /// The format of a scene image, from its file name.
@@ -2071,13 +2081,10 @@ impl ClipRequests for ClipJob<'_> {
                 template: plan.generation.template,
                 instructions: with_notes(
                     match (&order.edit, &run.follows) {
-                        (Some(_), _) => {
-                            format!("Clip edit, {} s, of {}", run.seconds, run.image_file)
+                        (Some(_), _) => SceneClip::edit_notes(run.seconds, &run.image_file),
+                        (None, _) if order.finish.is_some() => {
+                            SceneClip::final_notes(run.seconds, &run.image_file)
                         }
-                        (None, _) if order.finish.is_some() => format!(
-                            "Final, {} s, of the approved draft {}",
-                            run.seconds, run.image_file
-                        ),
                         (None, Some(start)) if run.extended.is_some() => format!(
                             "Follow-on, {} s{}, extends the clip of scene {} ({})",
                             run.seconds,
@@ -4307,7 +4314,13 @@ impl Bardo {
                 )
             })
             .collect();
-        (!calls.is_empty()).then_some((plan.project, calls))
+        if calls.is_empty() {
+            return None;
+        }
+        // The review that follows it by itself (#792).
+        let review = self.clip_review_after_retry(plan.project, job.id(), orders.len())?;
+        let calls = calls.into_iter().chain(review).collect();
+        Some((plan.project, calls))
     }
 
     /// Whether a clip job of the project is running or waiting.
@@ -4532,7 +4545,15 @@ impl Bardo {
         let missing_paid = missing.len() - to_pay.len();
         let missing_estimate = match to_pay.is_empty() {
             true => None,
-            false => Some(self.estimate(&clip_calls(&scenes, &to_pay, false))?),
+            false => {
+                let mut calls = clip_calls(&scenes, &to_pay, false);
+                calls.extend(self.clip_review_ahead(project, missing.len())?);
+                Some(self.estimate(&calls)?)
+            }
+        };
+        let check = match self.clip_review_ahead(project, 1)? {
+            calls if calls.is_empty() => None,
+            calls => Some(self.estimate(&calls)?),
         };
         let finals = final_calls(&scenes, &missing);
         let missing_finals = match finals.is_empty() {
@@ -4550,6 +4571,7 @@ impl Bardo {
             missing_paid,
             missing_estimate,
             missing_finals,
+            check,
         })
     }
 
@@ -4937,7 +4959,10 @@ impl Bardo {
         };
         let call = shot_call(model, fix.span.length_ms());
         self.require_key(call.provider)?;
-        self.check_video_budget(project, std::slice::from_ref(&call), consent)?
+        let video = self.scenes_project(project)?;
+        let mut calls = vec![call];
+        calls.extend(self.clip_review_ahead(&video, 1)?);
+        self.check_video_budget(project, &calls, consent)?
             .map_err(SceneError::OverBudget)?;
         let order = ClipOrder {
             scene: index,
@@ -4976,6 +5001,7 @@ impl Bardo {
             anew: false,
         };
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
+        self.note_due_review(&video, ReviewKind::Clips, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -5003,7 +5029,9 @@ impl Bardo {
             .clip_edit_plan(&video, &plan, index)?
             .ok_or(SceneError::ClipNotEditable)?;
         self.require_key(edit.call.provider)?;
-        self.check_video_budget(project, std::slice::from_ref(&edit.call), consent)?
+        let mut calls = vec![edit.call.clone()];
+        calls.extend(self.clip_review_ahead(&video, 1)?);
+        self.check_video_budget(project, &calls, consent)?
             .map_err(SceneError::OverBudget)?;
         let order = ClipOrder {
             scene: index,
@@ -5039,6 +5067,7 @@ impl Bardo {
             anew: false,
         };
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
+        self.note_due_review(&video, ReviewKind::Clips, job.id(), consent)?;
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -5118,12 +5147,16 @@ impl Bardo {
         if matches!(expected, Paid::Agreed(count) if count != paid.len()) {
             return Err(SceneError::Busy);
         }
+        let video = self.scenes_project(plan.project)?;
+        let asked = scenes.len();
         let to_pay: Vec<usize> = scenes
             .into_iter()
             .filter(|index| paid.iter().all(|held| held.scene() != *index))
             .collect();
         if !to_pay.is_empty() {
-            self.check_video_budget(plan.project, &clip_calls(views, &to_pay, full), consent)?
+            let mut calls = clip_calls(views, &to_pay, full);
+            calls.extend(self.clip_review_ahead(&video, asked)?);
+            self.check_video_budget(plan.project, &calls, consent)?
                 .map_err(SceneError::OverBudget)?;
         }
         let payload = ClipsPayload {
@@ -5133,7 +5166,7 @@ impl Bardo {
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
             anew: expected == Paid::Anew,
         };
-        self.enqueue_with_paid(&payload, paid, plan, &view.models)
+        self.enqueue_with_paid(&payload, paid, plan, &view.models, (&video, consent))
     }
 
     /// What a job asks for each of `scenes`, as they are now.
@@ -5348,6 +5381,7 @@ impl Bardo {
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
         }
+        self.settle_clips_checked(plan.project);
         // A clip asked for in the scene's chat makes its motion prompt the
         // scene's (#369).
         self.settle_scene_chat(&mut plan, index, used, bardo_domain::ChatOutcome::Used)?;
@@ -5365,6 +5399,7 @@ impl Bardo {
         let dropped = plan.scene_mut(index, SystemTime::now())?.reject_clip()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
+        self.settle_clips_checked(plan.project);
         self.settle_scene_chat(
             &mut plan,
             index,
@@ -5384,6 +5419,7 @@ impl Bardo {
         if let Some(removed) = plan.scene_mut(index, SystemTime::now())?.remove_clip() {
             self.scene_plans.save_scene(&plan, index)?;
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &removed.file);
+            self.settle_clips_checked(plan.project);
         }
         Ok(plan)
     }
@@ -5519,7 +5555,7 @@ pub(crate) mod tests {
 
     const PATIENCE: Duration = Duration::from_secs(10);
 
-    fn model(name: &str) -> ClipModelRef {
+    pub(crate) fn model(name: &str) -> ClipModelRef {
         ClipModelRef::new(Provider::Higgsfield, name).unwrap()
     }
 
@@ -5553,7 +5589,7 @@ pub(crate) mod tests {
 
     /// Gives the project's channel `model` for its clips, in the mode that
     /// animates every scene with it.
-    fn channel_uses(app: &Bardo, project: &VideoProject, model: Option<ClipModelRef>) {
+    pub(crate) fn channel_uses(app: &Bardo, project: &VideoProject, model: Option<ClipModelRef>) {
         let channel = app
             .channels()
             .unwrap()
@@ -7148,7 +7184,12 @@ pub(crate) mod tests {
     /// Gives the plan's scenes these lengths, back to back, as a
     /// narration of ordinary pace would (the fake one speaks each scene in
     /// under a second).
-    fn scenes_last(h: &Harness, app: &Bardo, project: &VideoProject, millis: &[u64]) -> ScenePlan {
+    pub(crate) fn scenes_last(
+        h: &Harness,
+        app: &Bardo,
+        project: &VideoProject,
+        millis: &[u64],
+    ) -> ScenePlan {
         let mut plan = plan_of(app, project);
         let mut start = Duration::ZERO;
         for (index, &millis) in millis.iter().enumerate() {
@@ -9224,7 +9265,7 @@ pub(crate) mod tests {
 
     /// The probe of a clip made by the fake providers: `width` by
     /// `height`, `length` long.
-    fn clip_reads_as(h: &Harness, width: u32, height: u32, length: Duration) {
+    pub(crate) fn clip_reads_as(h: &Harness, width: u32, height: u32, length: Duration) {
         use bardo_media::ffmpeg::{MediaInfo, VideoStream};
         h.media.probes.lock().unwrap().insert(
             String::from_utf8_lossy(CLIP).into_owned(),
@@ -9243,7 +9284,7 @@ pub(crate) mod tests {
 
     /// `sent_blind` with a provider that edits clips too (as Google's), and
     /// scene 2's clip made with it, in use, and a 16:9 clip of its seconds.
-    fn edit_ready(h: &mut Harness) -> (Arc<FakeClips>, Bardo, VideoProject, SceneClip) {
+    pub(crate) fn edit_ready(h: &mut Harness) -> (Arc<FakeClips>, Bardo, VideoProject, SceneClip) {
         let (clips, app, project) = sent_blind(
             h,
             FakeClips {
@@ -9415,7 +9456,7 @@ pub(crate) mod tests {
 
     /// A drawn project whose second scene follows on from the first, and
     /// may end on its own image.
-    fn following_on(h: &Harness, app: &Bardo, ends: bool) -> VideoProject {
+    pub(crate) fn following_on(h: &Harness, app: &Bardo, ends: bool) -> VideoProject {
         let (project, _) = h.drawn_project(app);
         channel_uses(app, &project, Some(model("fake/range")));
         app.set_scene_follow_on(project.id, 1, true).unwrap();

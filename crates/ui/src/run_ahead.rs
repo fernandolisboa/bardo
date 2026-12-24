@@ -121,6 +121,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<Shared
             Text::PictureReviewUnseenOne,
             Text::PictureReviewUnseen,
         ),
+        Stage::Clips => (
+            unseen.clip_findings,
+            Text::ClipReviewUnseenOne,
+            Text::ClipReviewUnseen,
+        ),
         Stage::Publish => (
             unseen.post_findings,
             Text::PostReviewUnseenOne,

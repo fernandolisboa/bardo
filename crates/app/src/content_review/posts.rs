@@ -816,6 +816,7 @@ impl Bardo {
             posts: orders,
             batches: Vec::new(),
             pictures: None,
+            clips: None,
             transcription: None,
             language: None,
             after: None,

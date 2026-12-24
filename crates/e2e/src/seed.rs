@@ -824,6 +824,65 @@ fn picture_notes(
     Ok(())
 }
 
+/// What the AI check of the clips said (#792): two notes on the fourth
+/// scene's new clip, and nothing on the second's.
+fn clip_notes(
+    db: &Database,
+    project: &VideoProject,
+    plan: &ScenePlan,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let note = |kind, weight, what: &str, why: &str, mend: &str| Finding {
+        place: None,
+        kind: Some(kind),
+        weight,
+        what: what.into(),
+        why: why.into(),
+        mend: mend.into(),
+        dismissed: false,
+        heard: None,
+    };
+    let read = [
+        (1, Vec::new()),
+        (
+            3,
+            vec![
+                note(
+                    FindingKind::ChangesOnTheWay,
+                    FindingWeight::Serious,
+                    "The engineer at the front has another face from about second 3 on.",
+                    "The face is in the light, and viewers follow it.",
+                    "Keep the same face and glasses from the first frame to the last.",
+                ),
+                note(
+                    FindingKind::ComesAndGoes,
+                    FindingWeight::Minor,
+                    "The mug on the desk is gone by second 4.",
+                    "Nobody takes it, so it reads as a glitch.",
+                    "Keep the mug on the desk through the whole shot.",
+                ),
+            ],
+        ),
+    ];
+    for (index, findings) in read {
+        let Some(clip) = plan.scenes()[index].pending_clip() else {
+            continue;
+        };
+        ContentReviewRepository::save_review(
+            db,
+            &ContentReview {
+                thing: ReviewedThing::clip(project.id, clip.generation.id),
+                subject: clip.generation.id.to_string(),
+                findings,
+                reviewed_at: at,
+                model: "claude-fixture".into(),
+                job: None,
+            },
+        )?;
+    }
+    Ok(())
+}
+
 /// The research that wrote `dossier`'s entries, with the notes it kept, and
 /// what the check of the waiting ones said (#794): a number that is not the
 /// notes' on the first, and nothing on the second.
@@ -1789,8 +1848,43 @@ fn render_ready(
         file,
         generation: generation(Provider::Gemini, "image-fixture", template),
     });
+    // Two clips wait on their review, so that the cut stays of pictures.
+    for index in [1, 3] {
+        let file = format!("clip-{}.mp4", index + 1);
+        make(
+            ffmpeg,
+            &[
+                "-f",
+                "lavfi",
+                "-i",
+                &format!(
+                    "gradients=s=1280x720:c0={}:c1=0x101418:speed=0.02:r=24:d=5",
+                    colors[index]
+                ),
+                "-pix_fmt",
+                "yuv420p",
+            ],
+            &dir.join(&file),
+        )?;
+        let scene = plan.scene_mut(index, now)?;
+        let source_image = scene
+            .image()
+            .context("the scene has no picture")?
+            .generation
+            .id;
+        scene.add_clip(SceneClip {
+            file,
+            seconds: 5,
+            stretch: None,
+            source_image,
+            follows: None,
+            generation: generation(Provider::Gemini, "video-fixture", template),
+            draft: None,
+        });
+    }
     db.save_scene_plan(&plan)?;
     picture_notes(db, &project, &plan, now)?;
+    clip_notes(db, &project, &plan, now)?;
 
     let import = |name: &str, args: &[&str], kind, secs, picture| -> anyhow::Result<MediaAsset> {
         let id = MediaAssetId::new();

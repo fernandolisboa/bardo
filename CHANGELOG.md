@@ -199,7 +199,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   one free click away, and the synthetic-content disclosure starts on.
   Posts, the credit and a narrated opening written afterwards follow the
   language. The ElevenLabs key needs the Dubbing permission. The privacy
-  policy (version 39) says what is sent.
+  policy (version 40) says what is sent.
 
 ### Captions
 
@@ -482,10 +482,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the price in the same estimate. Off until you turn it on.
 - **Before animating, serious notes are named** (#791) beside the price of
   the clips. You can animate anyway.
-- **Who checks the pictures** (#791), under **AI checks** in Settings › API
-  keys, picks the main or the quick model of the provider that checks.
+- **Who checks pictures and clips** (#791, #792), under **AI checks** in
+  Settings › API keys, picks the main or the quick model of the provider
+  that checks.
 - The privacy policy says what the picture check sends, so Bardo asks you
   to accept it again before using YouTube (#791).
+- **The clips can be looked over by AI** (#792): **Clip check**, over the
+  scenes of the Clips stage, has the model of your AI checks look at five
+  frames of each clip beside the picture it started from and the motion you
+  asked for, for faces and bodies that change, things that appear, vanish or
+  merge, another motion, a frame that leaves the picture and broken text.
+  Edited clips and AI bridges are read too. It sees frames, not the video,
+  and says so. The notes stand under the scene's clip, or under the bridge
+  in the editor, and **Change this clip** opens the scene's chat with the
+  note written in it; nothing is sent until you send it.
+- **Each clip is paid for once** (#792): a check that stopped goes on with
+  the clips left, and a draft's final shows the draft's notes instead of
+  being read again. **Check each new clip** runs it by itself after each
+  clip, with its price in what you see before you start. Off until you turn
+  it on.
+- The privacy policy says what the clip check sends, so Bardo asks you to
+  accept it again before using YouTube (#792).
 - **A narration can be compared with its script, word by word** (#795):
   the **Narration check** card lists the words skipped, repeated, added or
   said otherwise, sentences cut short and long silences, each with its

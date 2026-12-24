@@ -449,6 +449,7 @@ impl Bardo {
                 batches: Vec::new(),
                 posts: Vec::new(),
                 pictures: None,
+                clips: None,
                 after: None,
             },
             calls_left(&heard, narration, provider),

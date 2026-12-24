@@ -204,7 +204,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   confirmar; a voz como foi gravada fica a um clique, de graça, e o aviso
   de conteúdo sintético começa marcado. Os posts, o crédito e uma abertura
   narrada escritos depois seguem o idioma. A chave da ElevenLabs precisa da
-  permissão Dubbing. A política de privacidade (versão 39) diz o que é
+  permissão Dubbing. A política de privacidade (versão 40) diz o que é
   enviado.
 
 ### Legendas
@@ -496,11 +496,27 @@ as versões anteriores estão só no `CHANGELOG.md`.
   desenho, com o preço na mesma estimativa. Desligada até você ligar.
 - **Antes de animar, as notas graves são lembradas** (#791) ao lado do
   preço dos clipes. Você pode animar mesmo assim.
-- **Quem revisa as imagens** (#791), embaixo de **Revisão por IA** em
-  Configurações › Chaves de API, escolhe o modelo principal ou o rápido do
+- **Quem revisa imagens e clipes** (#791, #792), embaixo de **Revisão por
+  IA** em Configurações › Chaves de API, escolhe o modelo principal ou o rápido do
   provedor que revisa.
 - A política de privacidade diz o que a revisão das imagens envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#791).
+- **Os clipes podem ser revisados por IA** (#792): **Revisão dos clipes**,
+  acima das cenas da etapa Clipes, faz o modelo da sua revisão por IA olhar
+  cinco quadros de cada clipe ao lado da imagem de onde ele partiu e do
+  movimento que você pediu, e procurar rostos e corpos que mudam, coisas que
+  aparecem, somem ou se fundem, outro movimento, quadro que foge da imagem e
+  texto quebrado. Clipes editados e pontes de IA também são lidos. Ela vê
+  quadros, não o vídeo, e diz isso. As notas ficam embaixo do clipe da cena,
+  ou da ponte no editor, e **Mudar este clipe** abre o chat da cena com a
+  nota escrita; nada é enviado até você enviar.
+- **Cada clipe é pago uma vez** (#792): uma revisão que parou continua com
+  os clipes que faltam, e a versão final de um rascunho mostra as notas dele
+  em vez de ser lida de novo. **Pedir revisão da IA para cada clipe novo**
+  roda sozinha depois de cada clipe, com o preço no que você vê antes de
+  começar. Desligada até você ligar.
+- A política de privacidade diz o que a revisão dos clipes envia, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube (#792).
 - **Uma narração pode ser comparada com o roteiro, palavra por palavra**
   (#795): o cartão **Revisão da narração** lista as palavras puladas,
   repetidas, a mais ou ditas de outro jeito, frases cortadas e silêncios

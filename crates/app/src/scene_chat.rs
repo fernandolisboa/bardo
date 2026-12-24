@@ -1108,16 +1108,20 @@ impl Bardo {
         index: usize,
     ) -> Result<(SpendEstimate, Option<SpendEstimate>, Option<SpendEstimate>), SceneChatError> {
         let edit = self.edit_calls(project, plan, index)?;
-        let clip = self.scene_clip_call(project, plan, index)?;
+        // And the check that follows a new clip by itself (#792).
+        let check = self.clip_review_ahead(project, 1)?;
+        let clip: Option<Vec<PlannedCall>> = self
+            .scene_clip_call(project, plan, index)?
+            .map(|clip| [clip].into_iter().chain(check).collect());
         Ok((
             self.estimate(&edit)?,
             match &clip {
-                Some(clip) => Some(self.estimate(std::slice::from_ref(clip))?),
+                Some(clip) => Some(self.estimate(clip)?),
                 None => None,
             },
             match clip {
                 Some(clip) => {
-                    let both: Vec<PlannedCall> = edit.into_iter().chain([clip]).collect();
+                    let both: Vec<PlannedCall> = edit.into_iter().chain(clip).collect();
                     Some(self.estimate(&both)?)
                 }
                 None => None,
@@ -1141,7 +1145,11 @@ impl Bardo {
             return Ok(None);
         }
         match self.clip_edit_plan(project, plan, index)? {
-            Some(edit) => Ok(Some(self.estimate(std::slice::from_ref(&edit.call))?)),
+            Some(edit) => {
+                let mut calls = vec![edit.call];
+                calls.extend(self.clip_review_ahead(project, 1)?);
+                Ok(Some(self.estimate(&calls)?))
+            }
             None => Ok(None),
         }
     }
@@ -1616,6 +1624,7 @@ impl Bardo {
                 agreed = Some((!clip_price.is_partial()).then_some(clip_price.total()));
                 let mut calls = self.edit_calls(&video, &plan, index)?;
                 calls.push(clip_call);
+                calls.extend(self.clip_review_ahead(&video, 1)?);
                 if let Err(estimate) = self.check_video_budget(project, &calls, consent)? {
                     return Err(SceneChatError::OverBudget(estimate));
                 }
@@ -1646,7 +1655,10 @@ impl Bardo {
         let Some(call) = self.scene_clip_call(&video, plan, index)? else {
             return Ok(false);
         };
-        let calls = [call];
+        // The price agreed to is the clip's; the budgets hold the check
+        // that follows it, too (#792).
+        let mut calls = vec![call.clone()];
+        calls.extend(self.clip_review_ahead(&video, 1)?);
         let within = match self.check_video_budget(plan.project, &calls, BudgetConsent::Ask)? {
             Ok(()) => true,
             Err(estimate) => {
@@ -1656,7 +1668,7 @@ impl Bardo {
                     && estimate.level() != bardo_domain::BudgetLevel::Reached
             }
         };
-        let price = self.estimate(&calls)?;
+        let price = self.estimate(std::slice::from_ref(&call))?;
         let same_price = match agreed {
             Some(agreed) => !price.is_partial() && price.total() <= agreed,
             None => true,

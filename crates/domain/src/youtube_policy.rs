@@ -121,10 +121,13 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// sound to the transcription provider (#795).
 /// Version 38: the policy says that the post texts check sends the texts, the
 /// thumbnail and what is said in the video to that provider (#796).
-/// Version 39: the policy says that dubbing a highlight sends its sound to
+/// Version 39: the policy says that the clip check sends frames of the
+/// clips, and the pictures they were made from, to the provider of the AI
+/// checks (#792).
+/// Version 40: the policy says that dubbing a highlight sends its sound to
 /// ElevenLabs, and that translating its captions sends what is said to the
 /// provider that writes (#718).
-pub const PRIVACY_POLICY_VERSION: u32 = 39;
+pub const PRIVACY_POLICY_VERSION: u32 = 40;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

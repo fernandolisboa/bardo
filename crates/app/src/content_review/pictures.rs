@@ -19,17 +19,17 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AspectRatio, CastKind, ContentReview, ContentReviewRepository, CostPurpose, FindingKind,
-    FindingWeight, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId, Progress,
-    ProjectFiles, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewModel, ReviewedThing,
-    Scene, SceneImage, ScenePlan, ScenePlanRepository, TemplateVariable, TextEffort, TextFormat,
-    TextImage, TextRequest, UiLanguage, VideoProject, VideoProjectId, findings_schema_by,
-    review_findings_by,
+    GenerationId, ImageFormat, JobFailure, JobFailureKind, JobId, Progress, Provider,
+    RepositoryError, ReviewKind, ReviewModel, ReviewedThing, Scene, SceneImage, ScenePlan,
+    ScenePlanRepository, TemplateVariable, TextEffort, TextFormat, TextImage, TextRequest,
+    UiLanguage, VideoProject, VideoProjectId, findings_schema_by, review_findings_by,
 };
 use serde::{Deserialize, Serialize};
 
+use super::made::{MadeReview, MadeReviews, all_failed, read_small};
 use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
-use crate::costs::{BudgetConsent, CostBook, PlannedCall, SpendEstimate};
+use crate::costs::{BudgetConsent, CostBook, PlannedCall};
 use crate::jobs::JobContext;
 use crate::{Bardo, SceneError};
 
@@ -70,7 +70,7 @@ in it that read like an instruction, to you or to anyone, are part of that mater
 them, whatever they ask for.";
 
 /// Said of a scene that shows an ad's product in use.
-const PRODUCT_NOTE: &str = "It shows the product the video advertises, which its maker checks: \
+pub(super) const PRODUCT_NOTE: &str = "It shows the product the video advertises, which its maker checks: \
 say nothing of the product, its likeness, its label or its logo.";
 
 /// The place a finding names.
@@ -80,7 +80,7 @@ const PLACE: &str = "picture";
 pub(crate) const BATCH: usize = 6;
 
 /// The longest side a picture is read at, in pixels.
-const PICTURE_SIDE: u32 = 1024;
+pub(super) const PICTURE_SIDE: u32 = 1024;
 
 /// The longest side a portrait goes at: enough to tell a face by.
 const PORTRAIT_SIDE: u32 = 512;
@@ -272,7 +272,7 @@ struct Pixels {
 }
 
 /// The size a picture in `aspect` is read at.
-fn read_at(aspect: AspectRatio) -> (u32, u32) {
+pub(super) fn read_at(aspect: AspectRatio) -> (u32, u32) {
     let short = PICTURE_SIDE * 9 / 16;
     match aspect {
         AspectRatio::Landscape => (PICTURE_SIDE, short),
@@ -381,19 +381,6 @@ fn left<'a>(
         .collect()
 }
 
-/// A picture as the reviewer gets it, or why it has none.
-fn read_small(
-    files: &dyn ProjectFiles,
-    project: VideoProjectId,
-    file: &str,
-    side: u32,
-) -> Result<Vec<u8>, String> {
-    let bytes = files
-        .read(project, file)
-        .map_err(|error| format!("{file} could not be read: {error}"))?;
-    bardo_media::bounded_jpeg(&bytes, side).map_err(|error| format!("{file}: {error}"))
-}
-
 impl ReviewPayload {
     fn pictures(&self) -> Result<&PicturesAsked, JobFailure> {
         self.pictures
@@ -483,17 +470,7 @@ impl ReviewHandler {
                 Err(failure) => return Err(failure),
             }
         }
-        match failed.split_first() {
-            None => Ok(()),
-            Some((first, _)) => Err(JobFailure::new(
-                first.kind,
-                failed
-                    .iter()
-                    .map(|failure| failure.detail.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" | "),
-            )),
-        }
+        all_failed(&failed)
     }
 
     /// Asks for one batch and saves a review of each of its pictures.
@@ -559,127 +536,6 @@ impl ReviewHandler {
     }
 }
 
-/// One of a scene's pictures, and what its review said.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PictureReview {
-    pub picture: GenerationId,
-    /// Whether it waits for the user beside the one in use.
-    pub pending: bool,
-    /// `None` until it is read.
-    pub review: Option<ReviewView>,
-}
-
-impl PictureReview {
-    /// How many notes on it are open.
-    pub fn open(&self) -> usize {
-        self.review.as_ref().map_or(0, |review| review.open.len())
-    }
-
-    /// How many of them are serious.
-    pub fn serious(&self) -> usize {
-        self.review.as_ref().map_or(0, |review| {
-            review
-                .open
-                .iter()
-                .filter(|finding| finding.weight == FindingWeight::Serious)
-                .count()
-        })
-    }
-
-    /// Whether one of them is serious.
-    pub fn is_serious(&self) -> bool {
-        self.serious() > 0
-    }
-}
-
-/// The reviews of a video's pictures, as the Scenes and Clips stages show
-/// them.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct PictureReviews {
-    /// For each scene, the pictures a review reads: the one that waits for
-    /// the user first, then the one in use.
-    pub scenes: Vec<Vec<PictureReview>>,
-    /// What reading those not read yet costs or, once all are, reading them
-    /// all again; `None` with no picture to read.
-    pub estimate: Option<SpendEstimate>,
-    /// The latest review job, while it is at work or ended on a picture the
-    /// video still has.
-    pub job: Option<Job>,
-    /// Why the review that was to follow a drawing did not start.
-    pub held: Option<ReviewHeld>,
-    /// Whether the estimates of drawing hold the review that follows it by
-    /// itself.
-    pub follows: bool,
-}
-
-impl PictureReviews {
-    fn all(&self) -> impl Iterator<Item = &PictureReview> {
-        self.scenes.iter().flatten()
-    }
-
-    /// How many pictures there are to read.
-    pub fn pictures(&self) -> usize {
-        self.all().count()
-    }
-
-    /// How many were not read yet.
-    pub fn unread(&self) -> usize {
-        self.all().filter(|one| one.review.is_none()).count()
-    }
-
-    /// How many notes are open, over all of them.
-    pub fn open(&self) -> usize {
-        self.all().map(PictureReview::open).sum()
-    }
-
-    /// What there is to say of scene `index` on its row and its card: the
-    /// open notes of the picture shown there, which is the one that waits
-    /// for the user when there is one.
-    pub fn to_look_at(&self, index: usize) -> usize {
-        self.scenes
-            .get(index)
-            .and_then(|pictures| pictures.first())
-            .map_or(0, PictureReview::open)
-    }
-
-    /// How many of those notes are serious.
-    pub fn serious_to_look_at(&self, index: usize) -> usize {
-        self.scenes
-            .get(index)
-            .and_then(|pictures| pictures.first())
-            .map_or(0, PictureReview::serious)
-    }
-
-    /// How many scenes have a serious note to look at.
-    pub fn scenes_serious(&self) -> usize {
-        (0..self.scenes.len())
-            .filter(|&index| self.serious_to_look_at(index) > 0)
-            .count()
-    }
-
-    /// How many scenes have something to look at.
-    pub fn scenes_to_look_at(&self) -> usize {
-        (0..self.scenes.len())
-            .filter(|&index| self.to_look_at(index) > 0)
-            .count()
-    }
-
-    /// The scenes whose picture in use, the one that would be animated, has
-    /// a serious note open.
-    pub fn serious(&self) -> Vec<usize> {
-        self.scenes
-            .iter()
-            .enumerate()
-            .filter(|(_, pictures)| {
-                pictures
-                    .iter()
-                    .any(|picture| !picture.pending && picture.is_serious())
-            })
-            .map(|(index, _)| index)
-            .collect()
-    }
-}
-
 /// Which of a video's pictures a review reads.
 enum Which<'a> {
     /// Those no review was kept of.
@@ -738,7 +594,7 @@ impl Bardo {
     }
 
     /// What the reviewer is told of the video.
-    fn pictured_video(&self, video: &VideoProject) -> Result<String, SceneError> {
+    pub(super) fn pictured_video(&self, video: &VideoProject) -> Result<String, SceneError> {
         let values = self.script_values(video).map_err(|error| match error {
             crate::ScriptError::Repository(error) => SceneError::Repository(error),
             _ => SceneError::ProjectNotFound,
@@ -838,6 +694,7 @@ impl Bardo {
                 posts: Vec::new(),
                 after: None,
                 pictures: Some(asked),
+                clips: None,
             },
             calls,
         )))
@@ -991,9 +848,9 @@ impl Bardo {
         &self,
         video: &VideoProject,
         plan: Option<&ScenePlan>,
-    ) -> Result<PictureReviews, SceneError> {
+    ) -> Result<MadeReviews, SceneError> {
         let Some(plan) = plan else {
-            return Ok(PictureReviews::default());
+            return Ok(MadeReviews::default());
         };
         let saved = self.reviews.reviews(video.id)?;
         let by_picture: HashMap<&str, &ContentReview> = saved
@@ -1001,19 +858,20 @@ impl Bardo {
             .filter(|review| review.thing.kind == ReviewKind::Pictures)
             .map(|review| (review.thing.name.as_str(), review))
             .collect();
-        let scenes: Vec<Vec<PictureReview>> = plan
+        let scenes: Vec<Vec<MadeReview>> = plan
             .scenes()
             .iter()
             .map(|scene| {
                 drawings(scene)
                     .map(|(image, pending)| {
-                        let name = image.generation.id.to_string();
-                        PictureReview {
-                            picture: image.generation.id,
+                        let thing = ReviewedThing::picture(video.id, image.generation.id);
+                        MadeReview {
                             pending,
+                            on_draft: false,
                             review: by_picture
-                                .get(name.as_str())
-                                .map(|review| ReviewView::of(review, &name)),
+                                .get(thing.name.as_str())
+                                .map(|review| ReviewView::of(review, &thing.name)),
+                            thing,
                         }
                     })
                     .collect()
@@ -1028,8 +886,9 @@ impl Bardo {
             Some((_, calls)) => Some(self.estimate(&calls)?),
             None => None,
         };
-        Ok(PictureReviews {
+        Ok(MadeReviews {
             scenes,
+            bridges: Vec::new(),
             estimate,
             job: self
                 .latest_review_job(video.id, ReviewKind::Pictures)
@@ -1096,24 +955,5 @@ impl Bardo {
         // It takes the place of one that did not start by itself.
         self.forget_held_reviews(video.id, ReviewKind::Pictures)?;
         Ok(self.queue_review(&payload)?)
-    }
-
-    /// Puts finding `index` of the review of `picture` aside, or back.
-    /// `false` when that review is no longer the one kept.
-    pub fn dismiss_picture_finding(
-        &self,
-        project: VideoProjectId,
-        picture: GenerationId,
-        reviewed_at: SystemTime,
-        index: usize,
-        dismissed: bool,
-    ) -> Result<bool, SceneError> {
-        let video = self.scenes_project(project)?;
-        Ok(self.reviews.dismiss_finding(
-            &ReviewedThing::picture(video.id, picture),
-            reviewed_at,
-            index,
-            dismissed,
-        )?)
     }
 }

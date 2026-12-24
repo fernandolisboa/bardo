@@ -314,7 +314,7 @@ As built (#718):
 - **The language offered** first is the channel's. When the little words of what is said tell that this is the one spoken already, it is another, so that nobody pays for a dub into the language of the original.
 - **Covered words changed later** are still said in a dub made before. The card says so, and offers another.
 - **What follows the language.** Posts, the credit and a narrated part written from then on use the dub's language when one is in use, or else the captions' when they are shown, or else the channel's. In a batch the captions are a step after the narrated part and before the render.
-- **Kept** with the video, and in a project package. The batch's options remember the languages. Privacy policy version 39.
+- **Kept** with the video, and in a project package. The batch's options remember the languages. Privacy policy version 40.
 
 *Synthetic content.* A changed voice or a dub turns the synthetic-content disclosure on in the upload review, with the reason; so does a narrated opening or closing in a realistic narrator's voice. The user may turn it off, as anywhere.
 

@@ -1,6 +1,6 @@
 # AI reviews
 
-What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #794 the dossier, #795 the narration and #796 the post texts. #792 and #793 add the clips and the scene plan.
+What a model reads of the user's own work, and what it may do about it (#789, ADR-0071). The first slice (#790) built what every review shares and the review of a script; #791 added the pictures, #792 the clips, #794 the dossier, #795 the narration and #796 the post texts. #793 adds the scene plan.
 
 On screen a review is one of the **AI checks** (*Revisão por IA*), as every check done by the checker (#787) is. *AI review* is the word of this page and of the code.
 
@@ -31,7 +31,7 @@ On screen a review is one of the **AI checks** (*Revisão por IA*), as every che
 
 `content_review`, one at a time for each video and kind. It is a job of its own, so that a review that fails or is stopped leaves the work, and the work's job, as they were. It is no work on the thing: writing and reviewing do not hold each other.
 
-A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The narration's keeps each part it hears in the heard file instead. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
+A request is sent once (ADR-0030). Before it is sent, the job looks at whether the thing is still there and whether it already saved this review; if not, or if so, nothing is paid. A review that needs several requests keeps each answer before it sends the next, so what was answered is never paid again. The dossier's holds them all in its payload (`ReviewPayload.batches`), and a run again skips the batches the job already saved. The pictures' holds the pictures (`ReviewPayload.pictures`): its bytes are too many for a payload, so each request is put together when it is sent, from those with nothing kept yet. The clips' (`ReviewPayload.clips`) does the same. The narration's keeps each part it hears in the heard file instead. The post texts of a batch of highlights hold what each video was asked with, a request for each (`ReviewPayload.posts`, #796).
 
 ## What is kept
 
@@ -94,6 +94,30 @@ It reads every drawn picture of a plan, the one in use and one waiting for the u
 | Gemini | 258 for each tile, whose side is the shorter one over 1.5, from 256 to 768; one tile up to 384 × 384 | 1,548 |
 
 Forty pictures, guessed at 52,000 tokens in and 10,000 out: Gemini Helium US$ 0.15, GPT-6.2 Sol 0.20, Gemini 4 Neon 0.31, Claude Opus 5.6 0.41, GPT-6.3 Astra 0.82.
+
+## The clips
+
+It reads frames of every clip a video model made for the plan, the one in use and one waiting for the user alike, and of every bridge (#192) that is made and waits on the timeline. A bridge whose cut changed since can only be discarded, so it is not read nor counted. A clip edit, a follow-on and a clip with one shot made again are clips. Composed scenes, found media, imports and performed takes are not read.
+
+**Five frames a clip**, spread over what plays of it, from its first to a tenth of a second before its end. The media sidecar takes them, as for the scene's chat, as a request is about to be sent, into a folder of the job's own that goes with it: none is kept, and the clip never leaves the computer. A clip that gives fewer than two is not sent. A stretched clip (#260) is read as it plays: the moments are told in the video's time and taken at the file's. Up to four clips go in a request, 28 pictures at most, each of 1,024 pixels at most on the longer side.
+
+**Beside them** go what the clip was made from and what it was asked for: the scene's picture, while the scene still has that one; for a follow-on the frame it started from, and the scene's picture where it was to end on it; for a bridge its first and last frames. With them go the video's title and angle and the motion as it was sent. An edit has the scene's motion and the change asked for, a shot made again its shot's. The kinds: changes on the way, comes and goes, wrong motion, leaves the picture, broken text. An ad's product is the user's to check, as in the pictures.
+
+**It reads frames, not the video.** A fault between two frames, a jerk or a wrong speed is not seen. The request forbids judging them, and the line over the scenes says it.
+
+**The thing is the clip**: the review's name is its generation id, or the bridge's. Taking or dropping a clip, or laying or discarding a bridge, drops the review of the one that went.
+
+**A draft and its final are the same clip** (#604). The draft is read once; its final shows the draft's review, says so, and is not read again by itself. Asked for with everything read, the check reads the final too. A draft that became its final before the job reached it is read as the final.
+
+**Paid once**, as the pictures: each request's findings are saved before the next is sent, and before each request the job looks at the plan, the bridges and what was saved.
+
+**By itself**, it follows every job that makes a clip: animating, an edit or a new clip from the chat, a shot made again, a bridge. A final starts none. Its price is in the estimate of *Animate scenes without a clip*, in the chat's options and in every budget and cap check. The price of one scene and of a bridge stays the clip's, and a line under it says what the check adds.
+
+**The model** is the pictures' choice, main or quick: one field for both, *Who checks pictures and clips*. The Google AI plan refuses frames as it does pictures.
+
+**Where the notes stand.** With their scene on Clips, by the pictures' rules, under the scene's picture: with a new clip waiting, its decision (*Play*, *Use new clip*, *Discard*) leads and its notes follow, then those of the clip in use, with a *Play* of its own. *Change this clip* opens the scene's chat on its clip side with the finding, unsent. A bridge has no scene: its notes stand under it in the editor's inspector, folded by the same rule, its band over the cut shows how many they are, and the line over the scenes counts them, in the scenes' tone.
+
+**Cost.** Forty clips, with one picture beside each, guessed at 205,000 tokens in for Claude, 185,000 for OpenAI and 390,000 for Gemini by the table of *The pictures*, and 12,000 out: GPT-6.2 Sol US$ 0.49, Gemini Helium 0.68, Claude Opus 5.6 1.06, Gemini 4 Neon 1.35, GPT-6.3 Astra 1.96.
 
 ## The dossier
 
@@ -204,9 +228,9 @@ One card of notes under the thing (the script's, `script_review.rs`) fits what i
 
 The dossier's stand under each entry, in its row, where the decision is taken; a card over the list says what was read, what it costs and when it cannot be done, and a filter lists the entries with notes. On screen they are *AI notes*, for the *research notes* stand in the same card.
 
-One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' is so (`picture_review.rs`), with the note itself shared (`note_well` in `findings.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
+One card does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote. The pictures' and the clips' are so (`made_review.rs`), with the note itself shared (`note_well` in `findings.rs`). The count says which are serious, in words and in its tone. *To look at* is the state of a scene with nothing else left to do; a picture that waits for the user keeps *Review*, with the count under it. The row speaks of the picture it shows, the one waiting when there is one; the inspector has the notes of both, each under its name.
 
-A stage with a second check (the scene plan's on Scenes, the clips' on Clips) gets no second card: one card over the list, *AI checks*, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
+A stage with a second check (the scene plan's on Scenes) gets no second card: one card over the list, *AI checks*, with a line for each check: its name, its totals, its button and its price. Two cards would leave the list no room in a small window.
 
 ## Adding a review
 
@@ -219,4 +243,4 @@ A stage with a second check (the scene plan's on Scenes, the clips' on Clips) ge
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q792.01` to `Q792.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.

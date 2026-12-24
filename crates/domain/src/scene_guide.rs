@@ -462,11 +462,14 @@ pub fn shot_fix_prompt(name: &str, motion: &str) -> String {
     format!("{SHOT_FIX_PROMPT} {}. {}", name.trim(), motion.trim())
 }
 
+/// What the notes of a fixed shot's clip begin with.
+pub(crate) const SHOT_FIX_NOTES: &str = "Shot fix of shot ";
+
 /// What a fixed shot's clip says it is (provenance): the shot, where it
 /// falls and the clip it was spliced into.
 pub fn shot_fix_instructions(span: &GuideShotSpan, clip: &str, seconds: u32) -> String {
     format!(
-        "Shot fix of shot {} \"{}\" ({:.2}–{:.2} s) in {clip}: a new {seconds} s clip from its \
+        "{SHOT_FIX_NOTES}{} \"{}\" ({:.2}–{:.2} s) in {clip}: a new {seconds} s clip from its \
          frame at {:.2} s, its first {:.2} s spliced in",
         span.index + 1,
         span.name,

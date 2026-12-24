@@ -828,12 +828,15 @@ fn card(tile: Tile, upright: bool, focus: Option<&FocusHandle>, cx: &App) -> Any
         }))
         .children(tile.marks)
         .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
-        .child(div().flex_1())
+        // The state is never cut: with no room beside the marks it takes the
+        // next line.
+        .flex_wrap()
         .map(|line| match waits {
-            Some(state) => line.child(kit::state(state, cx).flex_shrink(1.).min_w_0()),
+            Some(state) => line.child(kit::state(state, cx).ml_auto()),
             None => line.children(tile.time.map(|time| {
                 div()
                     .flex_none()
+                    .ml_auto()
                     .text_caption()
                     .text_color(t.text2)
                     .font_family(mono.clone())

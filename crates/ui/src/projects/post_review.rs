@@ -18,10 +18,11 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Div, SharedString, Window, div};
 
 use super::script_review::{
-    checked_at, dismissed_line, folded, folded_line, held_notice, note, running, status,
-    stopped_notice, turn_button,
+    checked_at, dismissed_line, folded_line, held_notice, note, running, status, stopped_notice,
+    turn_button,
 };
 use super::{ProjectsScreen, muted};
+use crate::findings::folded;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
