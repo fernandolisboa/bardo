@@ -23,10 +23,10 @@ use bardo_domain::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::Bardo;
 use crate::checker::{CheckHeld, CheckerError};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
+use crate::{Bardo, Text};
 
 mod dossier;
 mod script;
@@ -578,6 +578,18 @@ impl Bardo {
             JobKind::ContentReview,
             serde_json::to_string(payload).expect("a review payload serializes"),
         ))
+    }
+
+    /// What a job is called in the list of jobs: its kind's name, or for an
+    /// AI review the name its stage gives it, since each reads another
+    /// thing.
+    pub fn job_name(&self, job: &Job) -> Text {
+        let kind = ReviewPayload::of(job).and_then(|payload| payload.kind().ok());
+        match kind {
+            Some(ReviewKind::Script) => Text::ScriptReviewTitle,
+            Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
+            _ => Text::JobKindName(job.kind()),
+        }
     }
 
     /// The calls a review job run again still pays for, if any.

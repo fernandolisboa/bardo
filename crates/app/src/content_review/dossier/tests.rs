@@ -7,6 +7,7 @@ use bardo_domain::{
 };
 
 use super::*;
+use crate::Text;
 use crate::product_sheets::testing::FakeResearcher;
 use crate::scenes::tests::{Harness, done, project, wait_done};
 
@@ -145,7 +146,9 @@ fn entries_are_read_beside_the_notes_and_nothing_of_the_dossier_changes() {
         ],
         &[2],
     );
-    assert_eq!(review_now(&app, &video).state(), JobState::Done);
+    let job = review_now(&app, &video);
+    assert_eq!(job.state(), JobState::Done);
+    assert_eq!(app.job_name(&job), Text::DossierReviewTitle);
 
     let request = h.text.review_requests().pop().unwrap();
     assert!(request.prompt.contains("The probe launched in 1977."));

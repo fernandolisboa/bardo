@@ -2382,11 +2382,7 @@ impl DossierPanel {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(
-                div()
-                    .font_semibold()
-                    .child(tr(bardo, Text::DossierReviewTitle)),
-            )
+            .child(kit::section_heading(tr(bardo, Text::DossierReviewTitle)))
             .children(status)
             .when(review.serious > 0, |title| {
                 title.child(faint(counted(
@@ -2486,8 +2482,8 @@ impl DossierPanel {
                     }))
             });
         let card = kit::card(cx)
-            .p_3()
-            .gap_2()
+            .p_4()
+            .gap_3()
             .child(title)
             .when(!unreadable, |card| {
                 card.child(faint(tr(bardo, Text::DossierReviewNotesOnly)))
@@ -2767,7 +2763,7 @@ impl DossierPanel {
                 )
             );
         }
-        let confirm_all = (waiting > 0).then(|| {
+        let confirm = (waiting > 0).then(|| {
             if self.asking_confirm_all {
                 v_flex()
                     .gap_2()
@@ -2814,15 +2810,22 @@ impl DossierPanel {
                 .into_any_element()
             }
         });
+        let confirm = confirm
+            .map(|confirm| kit::anchor(TourAnchor::Control(Control::DossierConfirmAll), confirm));
+        // Its question takes a line of its own, as wide as the list: beside
+        // the title it would not wrap.
+        let (question, confirm_all) = if self.asking_confirm_all {
+            (confirm, None)
+        } else {
+            (None, confirm)
+        };
         // What is done to the list stands at the right of its title; the
         // one primary button last.
         let actions = h_flex()
             .flex_wrap()
             .gap_2()
             .items_center()
-            .children(confirm_all.map(|confirm| {
-                kit::anchor(TourAnchor::Control(Control::DossierConfirmAll), confirm)
-            }))
+            .children(confirm_all)
             .child(kit::anchor(TourAnchor::Control(Control::DossierAdd), add));
         let empty = if dossier.entries().is_empty() {
             Some(muted(cx, tr(bardo, Text::DossierEntriesNone)).into_any_element())
@@ -2846,6 +2849,7 @@ impl DossierPanel {
                     ))))
                     .child(actions),
             )
+            .children(question)
             .children(form)
             .children(filters)
             .children(empty)
