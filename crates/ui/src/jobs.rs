@@ -303,7 +303,7 @@ impl JobsPanel {
                         div()
                             .text_body()
                             .font_semibold()
-                            .child(tr(bardo, Text::JobKindName(job.kind()))),
+                            .child(tr(bardo, bardo_app::job_name(job))),
                     )
                     .when(job.run_ahead().is_some(), |row| {
                         row.child(kit::chip_with(

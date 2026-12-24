@@ -226,6 +226,40 @@ impl ProjectsScreen {
 
     /// Points the open chat's next request at `target`; what is typed
     /// stays, under the target's placeholder.
+    /// Opens the chat about the image of scene `index` with `said` written
+    /// in it, after what the user was already typing there. Nothing is
+    /// sent.
+    pub(super) fn open_scene_chat_with(
+        &mut self,
+        index: usize,
+        said: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let typed = self
+            .scene_chat
+            .input
+            .as_ref()
+            .filter(|_| self.scene_chat.open_index() == Some(index))
+            .map(|input| input.read(cx).value().trim().to_owned())
+            .filter(|typed| !typed.is_empty() && !typed.contains(&said));
+        self.open_scene_chat(index, ChatTarget::Image, window, cx);
+        let text = match typed {
+            Some(typed) => format!("{typed}\n{said}"),
+            None => said,
+        };
+        if let Some(input) = &self.scene_chat.input {
+            input.update(cx, |input, cx| {
+                input.set_value(text, window, cx);
+                input.focus(window, cx);
+            });
+        }
+        // In the inspector the chat comes last, below the notes.
+        if self.chat_shown(cx) == ChatPlacement::Beside {
+            self.inspector_scroll.scroll_to_bottom();
+        }
+    }
+
     fn set_chat_target(&mut self, target: ChatTarget, window: &mut Window, cx: &mut Context<Self>) {
         self.scene_chat.target = target;
         self.scene_chat.error = None;

@@ -416,6 +416,7 @@ impl Bardo {
                 version: version.is_some(),
                 prompt: prompt.clone(),
                 after: None,
+                pictures: None,
             },
             call(prompt, version.is_some()),
         ))

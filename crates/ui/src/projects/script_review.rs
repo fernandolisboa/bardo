@@ -3,7 +3,7 @@
 //! what has the writer write the script again from those left open. On
 //! screen it is a check, as every AI check is (docs/CONTEXT.md).
 
-use bardo_app::bardo_domain::{CheckedScript, FindingWeight, JobState};
+use bardo_app::bardo_domain::{CheckedScript, FindingWeight, JobFailure, JobState, ReviewHeld};
 use bardo_app::{
     Bardo, BudgetConsent, FindingView, ReviewView, ScriptError, ScriptReview, SpendEstimate, Text,
 };
@@ -48,7 +48,7 @@ const SHOWN: usize = 5;
 
 /// The open notes of `review` that stand on their own, and those folded
 /// behind a line: the minor ones, or past the first when none is serious.
-fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
+pub(super) fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
     if review.open.len() <= SHOWN {
         return (review.open.iter().collect(), Vec::new());
     }
@@ -65,7 +65,7 @@ fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
 
 /// A line that shows and hides the notes behind it, in line with the notes'
 /// edge.
-fn fold(
+pub(super) fn fold(
     id: String,
     said: SharedString,
     open: bool,
@@ -87,7 +87,7 @@ fn fold(
 }
 
 /// Where a review stands: out of date, or how many notes are open.
-fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
+pub(super) fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
     if review.outdated {
         return kit::chip(Tone::Warning, tr(bardo, Text::ScriptReviewOutdated), cx);
     }
@@ -110,16 +110,146 @@ fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
     }
 }
 
-fn running(bardo: &Bardo) -> Div {
+pub(super) fn running(bardo: &Bardo, said: Text) -> Div {
     h_flex()
         .gap_2()
         .items_center()
         .child(Spinner::new().small())
+        .child(div().text_body().child(tr(bardo, said)))
+}
+
+/// How a note is headed: its weight, its kind, and what stands at the end
+/// of that line; the same for the notes of every review.
+pub(super) fn finding_well(
+    bardo: &Bardo,
+    finding: &FindingView,
+    about: Option<Div>,
+    turn: impl IntoElement,
+    cx: &App,
+) -> Div {
+    let faint = cx.theme().muted_foreground;
+    let weight = match finding.weight {
+        FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
+        FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
+    };
+    let line = |label: Text, text: &str| {
+        (!text.trim().is_empty()).then(|| {
+            div()
+                .text_caption()
+                .text_color(faint)
+                .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
+        })
+    };
+    kit::well(cx)
+        .py_2()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
+                        .children(finding.kind.map(|kind| {
+                            div()
+                                .text_caption()
+                                .font_semibold()
+                                .child(tr(bardo, Text::FindingKindName(kind)))
+                        })),
+                )
+                .child(turn),
+        )
+        .children(about)
         .child(
             div()
                 .text_body()
-                .child(tr(bardo, Text::ScriptReviewRunning)),
+                .font_semibold()
+                .child(SharedString::from(finding.what.clone())),
         )
+        .children(line(Text::ScriptReviewWhy, &finding.why))
+        .children(line(Text::ScriptReviewMend, &finding.mend))
+}
+
+/// Who read what a review is of, and when.
+pub(super) fn checked_at(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
+    let checked = bardo.text_with(
+        Text::ScriptReviewCheckedAt,
+        &[
+            ("when", &bardo.time_ago(review.reviewed_at)),
+            ("model", bardo_app::model_name(&review.model)),
+        ],
+    );
+    div()
+        .text_caption()
+        .text_color(cx.theme().muted_foreground)
+        .child(SharedString::from(checked))
+}
+
+/// What the line over the folded notes says: `stand` are those before it.
+pub(super) fn folded_said(bardo: &Bardo, stand: &[&FindingView], behind: usize) -> SharedString {
+    let said = if stand
+        .iter()
+        .all(|finding| finding.weight == FindingWeight::Minor)
+    {
+        Text::ScriptReviewFolded
+    } else if behind == 1 {
+        Text::ScriptReviewFoldedMinorOne
+    } else {
+        Text::ScriptReviewFoldedMinor
+    };
+    SharedString::from(bardo.text_with(said, &[("n", &behind.to_string())]))
+}
+
+/// What the line over the dismissed notes says.
+pub(super) fn dismissed_said(bardo: &Bardo, dismissed: usize) -> SharedString {
+    match dismissed {
+        1 => tr(bardo, Text::ScriptReviewDismissedOne),
+        n => SharedString::from(
+            bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
+        ),
+    }
+}
+
+/// Why the latest review did not start by itself.
+pub(super) fn held_notice(bardo: &Bardo, title: Text, held: ReviewHeld, cx: &App) -> AnyElement {
+    kit::notice(
+        Tone::Warning,
+        SharedString::from(format!(
+            "{} {}",
+            bardo.text(title),
+            bardo.text(Text::ReviewHeldWhy(held))
+        )),
+        cx,
+    )
+    .text_caption()
+    .into_any_element()
+}
+
+/// Why the latest review stopped, with its details.
+pub(super) fn stopped_notice(
+    bardo: &Bardo,
+    id: &'static str,
+    title: Text,
+    failure: &JobFailure,
+    cx: &App,
+) -> AnyElement {
+    v_flex()
+        .gap_1()
+        .child(kit::notice(Tone::Danger, tr(bardo, title), cx))
+        .child(kit::failure(
+            id,
+            tr(bardo, Text::JobFailureKindName(failure.kind)),
+            tr(bardo, Text::Details),
+            failure.detail.clone(),
+        ))
+        .into_any_element()
 }
 
 /// The part of an id that tells the two scripts' panels apart.
@@ -195,7 +325,6 @@ impl ProjectsScreen {
         cx: &Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let faint = cx.theme().muted_foreground;
         let (at, index) = (review.reviewed_at, finding.index);
         let turn = kit::button(
             SharedString::from(format!("script-note-{}-{index}", slot(of))),
@@ -212,61 +341,16 @@ impl ProjectsScreen {
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.dismiss_finding(of, at, index, !dismissed, window, cx)
         }));
-        let weight = match finding.weight {
-            FindingWeight::Serious => (Tone::Warning, Text::ScriptReviewSerious),
-            FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
+        let about = match &finding.sentence {
+            Some((_, sentence)) => div()
+                .text_body()
+                .child(SharedString::from(format!("“{sentence}”"))),
+            None => div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::ScriptReviewWhole)),
         };
-        let line = |label: Text, text: &str| {
-            (!text.trim().is_empty()).then(|| {
-                div()
-                    .text_caption()
-                    .text_color(faint)
-                    .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
-            })
-        };
-        let sentence = match &finding.sentence {
-            Some((_, sentence)) => SharedString::from(format!("“{sentence}”")),
-            None => tr(bardo, Text::ScriptReviewWhole),
-        };
-        kit::well(cx)
-            .py_2()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        h_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
-                            .children(finding.kind.map(|kind| {
-                                div()
-                                    .text_caption()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::FindingKindName(kind)))
-                            })),
-                    )
-                    .child(turn),
-            )
-            .child(match &finding.sentence {
-                Some(_) => div().text_body().child(sentence),
-                None => div().text_caption().text_color(faint).child(sentence),
-            })
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(SharedString::from(finding.what.clone())),
-            )
-            .children(line(Text::ScriptReviewWhy, &finding.why))
-            .children(line(Text::ScriptReviewMend, &finding.mend))
-            .into_any_element()
+        finding_well(bardo, finding, Some(about), turn, cx).into_any_element()
     }
 
     fn render_findings(
@@ -278,15 +362,9 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let shown = self.script_review.dismissed == Some(of);
         let toggle = (!review.dismissed.is_empty()).then(|| {
-            let said = match review.dismissed.len() {
-                1 => tr(bardo, Text::ScriptReviewDismissedOne),
-                n => SharedString::from(
-                    bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
-                ),
-            };
             fold(
                 format!("script-notes-dismissed-{}", slot(of)),
-                said,
+                dismissed_said(bardo, review.dismissed.len()),
                 shown,
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
                     let panel = &mut this.script_review;
@@ -298,20 +376,9 @@ impl ProjectsScreen {
         let (stand, behind) = folded(review);
         let unfolded = self.script_review.unfolded == Some(of);
         let line = (!behind.is_empty()).then(|| {
-            let n = behind.len();
-            let said = if stand
-                .iter()
-                .all(|finding| finding.weight == FindingWeight::Minor)
-            {
-                Text::ScriptReviewFolded
-            } else if n == 1 {
-                Text::ScriptReviewFoldedMinorOne
-            } else {
-                Text::ScriptReviewFoldedMinor
-            };
             fold(
                 format!("script-notes-folded-{}", slot(of)),
-                SharedString::from(bardo.text_with(said, &[("n", &n.to_string())])),
+                folded_said(bardo, &stand, behind.len()),
                 unfolded,
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
                     let panel = &mut this.script_review;
@@ -320,13 +387,6 @@ impl ProjectsScreen {
                 }),
             )
         });
-        let checked = bardo.text_with(
-            Text::ScriptReviewCheckedAt,
-            &[
-                ("when", &bardo.time_ago(review.reviewed_at)),
-                ("model", bardo_app::model_name(&review.model)),
-            ],
-        );
         v_flex()
             .gap_2()
             .when(review.outdated, |findings| {
@@ -357,12 +417,7 @@ impl ProjectsScreen {
                         .map(|finding| self.render_finding(of, review, finding, true, cx)),
                 )
             })
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(checked)),
-            )
+            .child(checked_at(bardo, review, cx))
             .into_any_element()
     }
 
@@ -544,41 +599,21 @@ impl ProjectsScreen {
             .filter(|(_, read)| *read == of)
             .map(|(job, _)| job);
         if job.is_some_and(|job| job.state().is_active()) {
-            return Some(running(bardo).into_any_element());
+            return Some(running(bardo, Text::ScriptReviewRunning).into_any_element());
         }
         if let Some((held, _)) = reviews.held.filter(|(_, script)| *script == of) {
-            return Some(
-                kit::notice(
-                    Tone::Warning,
-                    SharedString::from(format!(
-                        "{} {}",
-                        bardo.text(Text::ScriptReviewHeldTitle),
-                        bardo.text(Text::ReviewHeldWhy(held))
-                    )),
-                    cx,
-                )
-                .text_caption()
-                .into_any_element(),
-            );
+            return Some(held_notice(bardo, Text::ScriptReviewHeldTitle, held, cx));
         }
-        let job = job.filter(|job| job.state() == JobState::Failed)?;
-        let failure = job.failure()?;
-        Some(
-            v_flex()
-                .gap_1()
-                .child(kit::notice(
-                    Tone::Danger,
-                    tr(bardo, Text::ScriptReviewStopped),
-                    cx,
-                ))
-                .child(kit::failure(
-                    "script-review-failure",
-                    tr(bardo, Text::JobFailureKindName(failure.kind)),
-                    tr(bardo, Text::Details),
-                    failure.detail.clone(),
-                ))
-                .into_any_element(),
-        )
+        let failure = job
+            .filter(|job| job.state() == JobState::Failed)?
+            .failure()?;
+        Some(stopped_notice(
+            bardo,
+            "script-review-failure",
+            Text::ScriptReviewStopped,
+            failure,
+            cx,
+        ))
     }
 
     /// The review of the current script; nothing before one is written.

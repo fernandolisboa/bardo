@@ -712,6 +712,9 @@ pub fn model_name(model: &str) -> &str {
         "gemini-4-neon" => "Gemini 4 Neon",
         "gemini-4-carbon" => "Gemini 4 Carbon",
         "gemini-helium" => "Gemini Helium",
+        bardo_ai::claude::QUICK_MODEL => "Claude Haiku 5.5",
+        bardo_ai::openai::QUICK_MODEL => "GPT-6 Luna",
+        bardo_ai::gemini_text::QUICK_MODEL => "Gemini 3.5 Flash-Lite",
         other => other,
     }
 }

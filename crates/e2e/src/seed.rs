@@ -747,6 +747,74 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     Ok(())
 }
 
+/// What the AI check of the pictures said (#791): notes on the fourth
+/// scene's picture and on the new one the third waits with, nothing on the
+/// second's, and the rest not read yet.
+fn picture_notes(
+    db: &Database,
+    project: &VideoProject,
+    plan: &ScenePlan,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let note = |kind, weight, what: &str, why: &str, mend: &str| Finding {
+        place: None,
+        kind: Some(kind),
+        weight,
+        what: what.into(),
+        why: why.into(),
+        mend: mend.into(),
+        dismissed: false,
+    };
+    let scenes = plan.scenes();
+    let read = [
+        (scenes[1].image(), Vec::new()),
+        (
+            scenes[2].pending(),
+            vec![note(
+                FindingKind::BrokenText,
+                FindingWeight::Minor,
+                "The dial of the oscilloscope has letters that spell nothing.",
+                "Up close, viewers read it and notice.",
+                "Leave the dial with no letters.",
+            )],
+        ),
+        (
+            scenes[3].image(),
+            vec![
+                note(
+                    FindingKind::WrongCount,
+                    FindingWeight::Serious,
+                    "The engineer at the front has six fingers on the left hand.",
+                    "The hand is in the light, and the clip will move it.",
+                    "Give the left hand five fingers.",
+                ),
+                note(
+                    FindingKind::OutOfPlace,
+                    FindingWeight::Minor,
+                    "A flat screen stands on the desk.",
+                    "The scene is of 1977.",
+                    "Make it a rounded glass monitor.",
+                ),
+            ],
+        ),
+    ];
+    for (image, findings) in read {
+        let Some(image) = image else { continue };
+        ContentReviewRepository::save_review(
+            db,
+            &ContentReview {
+                thing: ReviewedThing::picture(project.id, image.generation.id),
+                subject: image.generation.id.to_string(),
+                findings,
+                reviewed_at: at,
+                model: "claude-fixture".into(),
+                job: None,
+            },
+        )?;
+    }
+    Ok(())
+}
+
 /// The dossier's Media tab: a picture the user may use by permission and
 /// a clip from a press kit, declared by hand (#439), and a clip of the
 /// user's own imported the usual way.
@@ -1557,6 +1625,7 @@ fn render_ready(
         generation: generation(Provider::Gemini, "image-fixture", template),
     });
     db.save_scene_plan(&plan)?;
+    picture_notes(db, &project, &plan, now)?;
 
     let import = |name: &str, args: &[&str], kind, secs, picture| -> anyhow::Result<MediaAsset> {
         let id = MediaAssetId::new();

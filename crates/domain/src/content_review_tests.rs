@@ -63,7 +63,7 @@ fn codes_name_one_thing_each() {
     for kind in ReviewKind::ALL {
         assert_eq!(ReviewKind::from_code(kind.code()), Some(kind));
     }
-    for kind in FindingKind::VERSION {
+    for kind in FindingKind::all() {
         assert_eq!(FindingKind::from_code(kind.code()), Some(kind));
     }
     for held in ReviewHeld::ALL {
@@ -195,4 +195,51 @@ fn a_review_is_of_what_it_read_and_counts_what_is_open() {
     let open: Vec<_> = review.open().map(|(index, _)| index).collect();
     assert_eq!(open, [1]);
     assert_eq!(review.sentence_of(&review.findings[1]), Some("Two."));
+}
+
+#[test]
+fn the_findings_of_pictures_name_their_picture() {
+    let schema: serde_json::Value =
+        serde_json::from_str(&findings_schema_by("picture", &FindingKind::PICTURE)).unwrap();
+    let item = &schema["properties"]["findings"]["items"];
+    assert_eq!(item["required"][0], "picture");
+    assert!(item["properties"].get("sentence").is_none());
+    let answer = answer(serde_json::json!([
+        {"picture": 2, "kind": "wrong_count", "weight": "serious",
+         "what": "Six fingers.", "why": "It looks made by a machine.", "mend": "Draw it again."},
+        {"picture": 9, "kind": "opening", "weight": "minor", "what": "Odd.", "why": "", "mend": ""},
+    ]));
+    let found = review_findings_by("picture", &answer, 2).unwrap();
+    let places: Vec<_> = found.iter().map(|finding| finding.place).collect();
+    // One that names no picture there is keeps its words and no place.
+    assert_eq!(places, [None, Some(1)]);
+    assert_eq!(found[1].kind, Some(FindingKind::WrongCount));
+}
+
+#[test]
+fn a_picture_is_named_by_what_drew_it_and_has_no_sentences() {
+    let project = VideoProjectId::new();
+    let (first, next) = (GenerationId::new(), GenerationId::new());
+    assert_ne!(
+        ReviewedThing::picture(project, first),
+        ReviewedThing::picture(project, next)
+    );
+    let mut serious = review_findings(
+        &answer(serde_json::json!([item(
+            1,
+            "deformed",
+            "serious",
+            "Three hands."
+        )])),
+        1,
+    )
+    .unwrap();
+    assert_eq!(serious[0].kind, Some(FindingKind::Deformed));
+    let mut kept = review("a. b.", serious.clone());
+    kept.thing = ReviewedThing::picture(project, first);
+    assert_eq!(kept.sentence_of(&kept.findings[0]), None);
+    assert!(kept.is_serious());
+    serious[0].dismissed = true;
+    kept.findings = serious;
+    assert!(!kept.is_serious());
 }

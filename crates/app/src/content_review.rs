@@ -8,7 +8,7 @@
 //! switches that have a review start when that work ends
 //! ([`Bardo::start_due_reviews`]), and what became of one that did not
 //! start. What each review reads and asks is in its own module: the
-//! script's in [`script`].
+//! script's in [`script`], the pictures' in [`pictures`].
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -17,20 +17,22 @@ use std::time::SystemTime;
 use bardo_domain::{
     ContentReview, ContentReviewRepository, CostPurpose, DueReview, FindingKind, FindingWeight,
     GeneratedText, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, OwnReviewSwitches,
-    ProfileId, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches, ScriptRepository,
-    SecretStore, Stop, TextGenerator, TextRequest, VideoProject, VideoProjectId,
+    ProfileId, ProjectFiles, Provider, RepositoryError, ReviewHeld, ReviewKind, ReviewSwitches,
+    ScenePlanRepository, ScriptRepository, SecretStore, Stop, TextGenerator, TextRequest,
+    VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::Bardo;
 use crate::checker::{CheckHeld, CheckerError};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
+use crate::{Bardo, Text};
 
+mod pictures;
 mod script;
 
-#[cfg(test)]
-pub(crate) use script::is_review;
+pub(crate) use pictures::settle_picture_reviews;
+pub use pictures::{PictureReview, PictureReviews};
 pub(crate) use script::{ScriptNotes, call_ahead, settle_script_reviews, source_chars};
 pub use script::{ScriptReview, ScriptReviews};
 
@@ -52,6 +54,15 @@ pub(crate) struct ReviewPayload {
     /// The work it followed by itself; `None` when the user asked for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     after: Option<String>,
+    /// The pictures it reads, for a review of pictures (#791).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pictures: Option<pictures::PicturesAsked>,
+}
+
+/// Whether `request` asks for a review, for the fakes that answer it.
+#[cfg(test)]
+pub(crate) fn is_review(request: &TextRequest) -> bool {
+    script::is_review(request) || pictures::is_picture_review(request)
 }
 
 impl ReviewPayload {
@@ -79,6 +90,16 @@ impl ReviewPayload {
     }
 }
 
+/// What a job is called in the list: its kind, or for a review which one it
+/// is, since two of a video may be there at once.
+pub fn job_name(job: &Job) -> Text {
+    match ReviewPayload::of(job).and_then(|payload| payload.kind().ok()) {
+        Some(ReviewKind::Script) => Text::ScriptReviewTitle,
+        Some(ReviewKind::Pictures) => Text::PictureReviewTitle,
+        _ => Text::JobKindName(job.kind()),
+    }
+}
+
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
@@ -87,8 +108,8 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 pub(crate) fn purpose_of(kind: ReviewKind) -> Option<CostPurpose> {
     match kind {
         ReviewKind::Script => Some(CostPurpose::ScriptReview),
-        ReviewKind::Pictures
-        | ReviewKind::Clips
+        ReviewKind::Pictures => Some(CostPurpose::PictureReview),
+        ReviewKind::Clips
         | ReviewKind::ScenePlan
         | ReviewKind::Dossier
         | ReviewKind::Narration
@@ -109,6 +130,9 @@ pub(crate) struct ReviewHandler {
     pub(crate) owner: ProfileId,
     pub(crate) reviews: Arc<dyn ContentReviewRepository>,
     pub(crate) scripts: Arc<dyn ScriptRepository>,
+    pub(crate) plans: Arc<dyn ScenePlanRepository>,
+    pub(crate) files: Arc<dyn ProjectFiles>,
+    pub(crate) folders: Arc<crate::folders::FolderWatch>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -119,6 +143,7 @@ impl JobHandler for ReviewHandler {
         let payload = ReviewPayload::parse(payload)?;
         match payload.kind()? {
             ReviewKind::Script => self.review_script(&payload, cx.id(), &cx.stop()),
+            ReviewKind::Pictures => self.review_pictures(&payload, cx),
             // `kind` lets only the built ones through.
             other => Err(JobFailure::unexpected(format!(
                 "no such review: {}",
@@ -139,17 +164,35 @@ impl ReviewHandler {
         job: JobId,
         stop: &Stop,
     ) -> Result<GeneratedText, JobFailure> {
+        self.ask_as(
+            request,
+            &PlannedCall::text(purpose, request),
+            project,
+            job,
+            stop,
+        )
+    }
+
+    /// [`Self::ask`], priced and recorded as `call`: for a request with
+    /// pictures, whose size its words do not tell.
+    fn ask_as(
+        &self,
+        request: &TextRequest,
+        call: &PlannedCall,
+        project: VideoProjectId,
+        job: JobId,
+        stop: &Stop,
+    ) -> Result<GeneratedText, JobFailure> {
         let (_checking, key) =
             crate::checker::start_checking(&self.costs.route.choice, &*self.secrets, self.owner)?;
-        let call = PlannedCall::text(purpose, request);
-        let paying = self.costs.paying_for_project(job, &call, project)?;
+        let paying = self.costs.paying_for_project(job, call, project)?;
         let generated = self
             .text
             .generate_until(&key, request, stop)
             .map_err(|failure| {
                 // An answer that was lost or cut may still have been billed.
                 self.costs
-                    .record_failed_for_project(&failure, &call, Some(job), project);
+                    .record_failed_for_project(&failure, call, Some(job), project);
                 JobFailure::new(
                     failure.kind.into(),
                     crate::text_choice::failed_detail(&failure),
@@ -161,7 +204,7 @@ impl ReviewHandler {
             PaidCall {
                 provider: generated.provider,
                 model: &generated.model,
-                purpose,
+                purpose: call.purpose,
                 usage: generated.usage.into(),
                 job: Some(job),
                 reported: None,
@@ -341,8 +384,9 @@ impl Bardo {
     }
 
     /// Notes that a review of `kind` is due once job `after` ends, when its
-    /// switch is on. It takes the place of the video's earlier notes of
-    /// that kind.
+    /// switch is on. It takes the place of the video's earlier note of
+    /// that kind: of any for a script, of one that did not start for
+    /// pictures.
     pub(crate) fn note_due_review(
         &self,
         video: &VideoProject,
@@ -350,7 +394,13 @@ impl Bardo {
         after: JobId,
         consent: BudgetConsent,
     ) -> Result<(), RepositoryError> {
-        self.forget_due_reviews(video.id, kind)?;
+        // Another script takes the place of the one before, while pictures
+        // drawn apart are read apart.
+        if kind == ReviewKind::Pictures {
+            self.forget_held_reviews(video.id, kind)?;
+        } else {
+            self.forget_due_reviews(video.id, kind)?;
+        }
         if !self.reviews_on(video)?.is_on(kind) {
             return Ok(());
         }
@@ -487,8 +537,11 @@ impl Bardo {
         if !self.reviews_on(&video)?.is_on(due.kind) {
             return drop();
         }
-        let Some((mut payload, call)) = (match due.kind {
-            ReviewKind::Script => self.script_review_after(&video, due.after)?,
+        let Some((mut payload, calls)) = (match due.kind {
+            ReviewKind::Script => self
+                .script_review_after(&video, due.after)?
+                .map(|(payload, call)| (payload, vec![call])),
+            ReviewKind::Pictures => self.picture_review_after(&video, due.after)?,
             _ => None,
         }) else {
             return drop();
@@ -507,7 +560,7 @@ impl Bardo {
         } else {
             BudgetConsent::Ask
         };
-        if let Err(estimate) = self.check_video_budget(video.id, &[call], consent)? {
+        if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
             return hold(held_by(&estimate));
         }
         payload.after = Some(due.after.to_string());
@@ -523,15 +576,16 @@ impl Bardo {
         ))
     }
 
-    /// The call a review job run again still pays for, if any.
+    /// The calls a review job run again still pays for, if any.
     pub(crate) fn review_call_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
         let payload = ReviewPayload::of(job)?;
         let project = payload.project_id().ok()?;
-        let call = match payload.kind().ok()? {
-            ReviewKind::Script => self.script_review_left(&payload, project, job.id())?,
+        let calls = match payload.kind().ok()? {
+            ReviewKind::Script => vec![self.script_review_left(&payload, project, job.id())?],
+            ReviewKind::Pictures => self.picture_review_left(&payload, project, job.id())?,
             _ => return None,
         };
-        Some((project, vec![call]))
+        Some((project, calls))
     }
 }
 

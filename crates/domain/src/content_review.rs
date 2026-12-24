@@ -12,7 +12,7 @@
 use std::fmt;
 use std::time::SystemTime;
 
-use crate::{CheckedScript, JobId, RepositoryError, VideoProjectId};
+use crate::{CheckedScript, GenerationId, JobId, RepositoryError, VideoProjectId};
 
 /// What a review reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,7 +39,7 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 1] = [ReviewKind::Script];
+    pub const BUILT: [ReviewKind; 2] = [ReviewKind::Script, ReviewKind::Pictures];
 
     /// The stable code it is stored under.
     pub fn code(self) -> &'static str {
@@ -182,6 +182,20 @@ pub enum FindingKind {
     Idiom,
     /// A version: a unit, a name or a format left as the source had it.
     LeftAsWas,
+    /// A picture that does not show what its scene says.
+    NotTheScene,
+    /// A picture with the wrong number of people, limbs or things.
+    WrongCount,
+    /// A picture with a deformed face, hand or object.
+    Deformed,
+    /// A picture with broken or stray text.
+    BrokenText,
+    /// A picture with a watermark or a logo.
+    Watermark,
+    /// A character unlike the portrait the picture was drawn with.
+    UnlikePortrait,
+    /// A picture out of place for the time or the place of the story.
+    OutOfPlace,
 }
 
 impl FindingKind {
@@ -213,6 +227,23 @@ impl FindingKind {
         FindingKind::MachineMade,
     ];
 
+    /// What the review of a scene's picture looks for (#791).
+    pub const PICTURE: [FindingKind; 7] = [
+        FindingKind::NotTheScene,
+        FindingKind::WrongCount,
+        FindingKind::Deformed,
+        FindingKind::BrokenText,
+        FindingKind::Watermark,
+        FindingKind::UnlikePortrait,
+        FindingKind::OutOfPlace,
+    ];
+
+    /// Every kind, of every review.
+    pub fn all() -> impl Iterator<Item = FindingKind> {
+        // A version is looked over for all that a script is.
+        Self::VERSION.into_iter().chain(Self::PICTURE)
+    }
+
     /// The stable code it is stored and asked under.
     pub fn code(self) -> &'static str {
         match self {
@@ -227,11 +258,18 @@ impl FindingKind {
             FindingKind::MeaningChanged => "meaning_changed",
             FindingKind::Idiom => "idiom",
             FindingKind::LeftAsWas => "left_as_was",
+            FindingKind::NotTheScene => "not_the_scene",
+            FindingKind::WrongCount => "wrong_count",
+            FindingKind::Deformed => "deformed",
+            FindingKind::BrokenText => "broken_text",
+            FindingKind::Watermark => "watermark",
+            FindingKind::UnlikePortrait => "unlike_portrait",
+            FindingKind::OutOfPlace => "out_of_place",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        Self::VERSION.into_iter().find(|kind| kind.code() == code)
+        Self::all().find(|kind| kind.code() == code)
     }
 }
 
@@ -290,8 +328,9 @@ pub struct ReviewedThing {
     pub project: VideoProjectId,
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
-    /// for its scripts. A review sent in batches keeps each batch's answer
-    /// under a name of its own.
+    /// for its scripts, the generation that drew it for a picture. A
+    /// review sent in batches keeps each thing's answer under a name of its
+    /// own.
     pub name: String,
 }
 
@@ -301,6 +340,17 @@ impl ReviewedThing {
             project,
             kind: ReviewKind::Script,
             name: of.code().to_owned(),
+        }
+    }
+
+    /// The picture `drawn` made. A picture never changes once it is drawn,
+    /// so its generation names it wherever it goes: from waiting to in use,
+    /// and never to the picture that takes its place.
+    pub fn picture(project: VideoProjectId, drawn: GenerationId) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::Pictures,
+            name: drawn.to_string(),
         }
     }
 }
@@ -339,8 +389,17 @@ impl ContentReview {
             .filter(|(_, finding)| !finding.dismissed)
     }
 
+    /// Whether a finding the user has not put aside is serious.
+    pub fn is_serious(&self) -> bool {
+        self.open()
+            .any(|(_, finding)| finding.weight == FindingWeight::Serious)
+    }
+
     /// The sentence of the script it read that `finding` is about.
     pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
+        if self.thing.kind != ReviewKind::Script {
+            return None;
+        }
         crate::script::script_sentences(&self.subject)
             .get(finding.place?)
             .copied()
@@ -350,6 +409,15 @@ impl ContentReview {
 /// The shape a reviewer answers in: each finding with its place (0 for the
 /// whole), its kind out of `kinds`, its weight and its three texts.
 pub fn findings_schema(kinds: &[FindingKind]) -> String {
+    findings_schema_by(SENTENCE, kinds)
+}
+
+/// The field a script's finding names its place in.
+const SENTENCE: &str = "sentence";
+
+/// [`findings_schema`] for a review whose findings name their place in the
+/// field `place`: a `picture` of several.
+pub fn findings_schema_by(place: &str, kinds: &[FindingKind]) -> String {
     let kinds: Vec<&str> = kinds.iter().map(|kind| kind.code()).collect();
     serde_json::json!({
         "type": "object",
@@ -359,7 +427,7 @@ pub fn findings_schema(kinds: &[FindingKind]) -> String {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "sentence": {"type": "integer"},
+                        place: {"type": "integer"},
                         "kind": {"type": "string", "enum": kinds},
                         "weight": {
                             "type": "string",
@@ -369,7 +437,7 @@ pub fn findings_schema(kinds: &[FindingKind]) -> String {
                         "why": {"type": "string"},
                         "mend": {"type": "string"},
                     },
-                    "required": ["sentence", "kind", "weight", "what", "why", "mend"],
+                    "required": [place, "kind", "weight", "what", "why", "mend"],
                     "additionalProperties": false,
                 },
             },
@@ -393,6 +461,16 @@ pub struct ReviewAnswerError(pub String);
 /// the list keeps them without a kind, and as minor. One that says nothing
 /// is left out. Past [`ContentReview::MAX_FINDINGS`] the serious ones stay.
 pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, ReviewAnswerError> {
+    review_findings_by(SENTENCE, answer, places)
+}
+
+/// [`review_findings`] of an answer asked for with [`findings_schema_by`]
+/// the same `place`.
+pub fn review_findings_by(
+    place: &str,
+    answer: &str,
+    places: usize,
+) -> Result<Vec<Finding>, ReviewAnswerError> {
     let root: serde_json::Value =
         serde_json::from_str(answer).map_err(|error| ReviewAnswerError(error.to_string()))?;
     let listed = root
@@ -421,7 +499,7 @@ pub fn review_findings(answer: &str, places: usize) -> Result<Vec<Finding>, Revi
         }
         findings.push(Finding {
             place: item
-                .get("sentence")
+                .get(place)
                 .and_then(serde_json::Value::as_i64)
                 .and_then(|number| usize::try_from(number).ok())
                 .and_then(|number| number.checked_sub(1))

@@ -178,6 +178,8 @@ No corte, o cartão aparece da primeira palavra da chamada para ação até 1,5 
 
 **Desenhar de novo** faz uma nova imagem a partir do prompt da cena, do lugar, das pessoas e das outras imagens do vídeo como estão agora. A nova imagem espera ao lado da atual: **Usar a nova imagem** a substitui, **Manter a atual** descarta a nova. Até você decidir, a cena mostra **Revisar** e a etapa diz quantas esperam.
 
+A [revisão das imagens](ai-reviews.md#pictures) faz o modelo da sua revisão por IA olhar as imagens desenhadas. Uma cena com nota mostra **Para olhar**, e as notas ficam embaixo da imagem. É mais uma opinião: ela não desenha nem muda nada.
+
 <a id="chat"></a>
 ## Ajustar com IA
 

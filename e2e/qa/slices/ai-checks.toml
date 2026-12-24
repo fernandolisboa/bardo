@@ -281,3 +281,106 @@ estimate_usd = [0.1, 0.2]
 account = "google"
 what = "Q790.10, off unless approved by name: the same three scripts, by the main model and by Gemini Helium"
 estimate_usd = [0.15, 0.45]
+
+[[line]]
+id = "Q791"
+title = "The picture check"
+built = true
+issues = [791]
+why = "A fault seen in a picture costs cents; seen in its clip, it costs the clip. Recordings prove what is sent, once, and that a note never lands on another picture; only real pictures say whether the faults are found and good ones left alone, so that run is off unless a person approves this line by name."
+calls = ["Pictures of scenes looked over: Claude, OpenAI, Gemini, each by its main and its quick model"]
+
+[[check]]
+id = "Q791.01"
+text = "On recordings, a video of eight drawn scenes, one with a new picture waiting: *Check the pictures* shows its price and who checks, and sends nine pictures in two requests, each with its narration, its prompt and the portraits it was drawn with. Scenes with a note read *To look at* in the table and in the gallery, the line over the scenes counts them, and each note stands under its own picture, the new one's apart from the current one's. Costs has the line under the video, as an AI check."
+place = "Scenes, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.02"
+text = "Bardo closed, and in another run the network cut, between the first request and the second: the notes of the first six pictures are there after opening, and running the job again sends the other pictures only."
+place = "Scenes, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.03"
+text = "A picture with a note drawn again: the new one waits with no note of its own while the current one keeps its own; *Check the new pictures* sends that one alone. *Use new image* leaves no trace of the old notes, and *Keep current* leaves the current one's as they were."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.04"
+text = "*Change this picture* on a note opens the scene's chat, wherever it is set to open, with the note written in it and nothing sent; words already typed there stay before it. *Draw again* under it works as before. With a prompt being edited, *Change this picture* is not offered."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.05"
+text = "*Check each new picture* on, on a channel: the estimates of drawing, of *Draw again* and of an edit in the chat hold the check, it starts by itself when each ends and reads only what that job drew. The checker's key removed, or its budget reached meanwhile: the pictures are drawn, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every estimate is what it was."
+place = "Channels, Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.06"
+text = "A serious note open on the picture of a scene with no clip: *Clips* names the scene beside the estimate, and the scene says it by *Animate*; animating works all the same. Dismissed, or with a clip made, the scene is no longer named."
+place = "Clips, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.07"
+text = "An ad with the product in use in one scene and composed in another: the first is sent with the words that leave the product to the user, the second is not sent, and the *Product check* asks for the user's word as before."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.08"
+text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks the pictures** on *Quick model*: the price falls, and the request and Costs name the quick model."
+place = "Settings, Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q791.09"
+text = "The line over the scenes, a scene with a serious, a minor and a dismissed note, one with seven notes, the serious scenes named on *Clips*, and **Who checks the pictures** in Settings, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+place = "Scenes, Clips, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q791.10"
+text = "Off unless approved by name (under US$ 2 in all). Thirty drawn pictures with their scenes, half with one known fault each (an extra finger, a wrong count, broken text, a watermark, a character unlike the portrait, a thing out of its time), read once by the default main model of each provider, by Gemini Helium and by each provider's quick model. For each: faults found, notes on the good pictures, and cost, written in the run's report."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "Q791.10, off unless approved by name: thirty pictures read by the main model and by the quick one"
+estimate_usd = [0.3, 0.5]
+
+[[capture]]
+account = "openai"
+what = "Q791.10, off unless approved by name: the same thirty pictures, by the main model and the quick one"
+estimate_usd = [0.15, 0.4]
+
+[[capture]]
+account = "google"
+what = "Q791.10, off unless approved by name: the same thirty pictures, by the main model, Gemini Helium and the quick one"
+estimate_usd = [0.3, 0.6]

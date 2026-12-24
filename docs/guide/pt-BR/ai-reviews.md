@@ -8,7 +8,7 @@ group: production
 
 O Bardo pode pedir que um modelo leia o que foi feito para um vídeo e diga o que deixaria aquilo melhor. É mais uma opinião, do modelo da sua [revisão por IA](ai-providers.md#checks): ela não muda nada, não trava nada e não começa nada pago. Você lê cada nota e decide.
 
-Hoje ela lê o **roteiro**, na etapa [Roteiro](bardo:go/videos/script). Quem confere fatos são outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
+Hoje ela lê o **roteiro**, na etapa [Roteiro](bardo:go/videos/script), e as **imagens** das cenas, na etapa [Cenas](bardo:go/videos/scenes). Quem confere fatos são outras: a [checagem do dossiê](script.md#dossier-check) e a [checagem de afirmações](script.md#claims) de um anúncio.
 
 <a id="script"></a>
 ## A revisão do roteiro
@@ -30,10 +30,33 @@ Uma [versão em outro idioma](script.md#versions) é lida ao lado do roteiro de 
 
 O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro como está salvo, então salve as edições antes. Ela roda como uma tarefa própria ([Tarefas](jobs.md)), uma por vez em cada vídeo: se falhar ou se você cancelar, o roteiro e a tarefa dele ficam como estavam.
 
+<a id="pictures"></a>
+## A revisão das imagens
+
+**Pedir revisão da IA**, na linha **Revisão das imagens** acima das cenas ([mostrar](bardo:show/videos/scenes#picture-check)), envia as imagens desenhadas, seis por vez e reduzidas (1.024 pixels no lado maior), cada uma com o que a cena diz, o prompt de que foi desenhada, o lugar, quem aparece e os retratos usados no desenho. A imagem em uso e uma nova à sua espera são lidas do mesmo jeito. O modelo procura:
+
+- imagem que não mostra o que a cena diz;
+- número errado de pessoas, membros, dedos ou coisas;
+- rosto, mão ou objeto deformado;
+- texto quebrado ou solto;
+- marca d'água ou logotipo;
+- personagem diferente do retrato;
+- algo fora do tempo ou do lugar da história.
+
+Cenas compostas, mídia encontrada e o que você importa não são enviados. Nada é dito sobre a aparência do produto de um anúncio: [essa conferência é sua](scenes.md#product-check).
+
+**As notas ficam com a cena.** A linha e o cartão dela dizem **Para olhar**, e a linha acima das cenas conta quantas são. Escolha a cena para ler as notas embaixo da imagem. Uma nota da imagem em uso tem **Mudar esta imagem**, que abre o [chat da cena](scenes.md#chat) com a nota escrita: mude as palavras e envie se concordar. [Desenhar de novo](scenes.md#redraw) está onde sempre esteve. Nenhum dos dois começa sozinho.
+
+**Cada imagem é paga uma vez.** As notas pertencem àquela imagem: uma desenhada de novo começa sem nenhuma, e é a única que **Pedir revisão das imagens novas** envia. Uma revisão que para no meio guarda as notas já feitas, e rodar de novo lê só o que falta. **Pedir outra revisão de todas**, quando todas já foram lidas, envia todas.
+
+Em [Clipes](clips.md#animate), as cenas cuja imagem tem uma nota grave aberta aparecem ao lado do preço de animar. Você pode animar mesmo assim.
+
+**Quem revisa as imagens**, em [Configurações › Chaves de API](bardo:show/settings/keys#picture-check-model), escolhe o **modelo principal** da sua revisão por IA (o padrão) ou o **modelo rápido** do mesmo provedor, mais barato, que deixa passar mais coisa. O [plano Google AI](google-plan.md) não recebe imagens: a revisão vai para a chave do Gemini quando você permite, ou para antes de enviar qualquer coisa.
+
 <a id="notes"></a>
 ## As notas
 
-Cada nota cita a frase de que trata, diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
+Uma nota do roteiro cita a frase de que trata, e uma nota de imagem fica embaixo dela. Cada uma diz o que está errado, por que importa e o que resolveria, e é **Grave** ou **Leve**. Uma nota sobre o roteiro inteiro, ou cuja frase o modelo errou, fica como **Sobre o roteiro todo**. **Nada a apontar** quer dizer que o modelo não tinha notas.
 
 Com mais de cinco abertas, as notas leves ficam recolhidas em uma linha sob as graves; selecione a linha para ler.
 
@@ -47,11 +70,11 @@ Um roteiro novo à espera de revisão tem a própria revisão por IA dentro do c
 <a id="by-itself"></a>
 ## Revisões que começam sozinhas
 
-Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina. Nas configurações de um vídeo, o mesmo grupo segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
+Toda revisão fica desligada até você pedir. Marque **Pedir revisão da IA para cada roteiro novo** ou **Pedir revisão da IA para cada imagem nova** em **Revisões que começam sozinhas**, nos padrões de produção de um [canal](channels.md#defaults), e cada roteiro escrito para os vídeos dele é revisado quando a escrita termina, e cada imagem, quando o desenho termina. Nas configurações de um vídeo, o mesmo grupo segue o canal ou responde só por aquele vídeo; um vídeo avulso também responde ali.
 
-- O preço entra na estimativa do roteiro, então você vê os dois antes de começar.
-- Ela só começa quando a escrita termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o cartão diz por quê. Nada é perguntado no meio do seu trabalho, e o roteiro não fica travado.
-- Editar ou aceitar um roteiro não começa nada.
+- O preço entra na estimativa do roteiro ou das imagens, então você vê os dois antes de começar.
+- Ela só começa quando a escrita ou o desenho termina bem, e só se ainda cabe no [teto de gasto](projects.md#mode) do vídeo e no orçamento do provedor que revisa. Quando não cabe, ou quando esse provedor está sem chave, ela não começa, e o lugar das notas diz por quê. Nada é perguntado no meio do seu trabalho, e nada fica travado.
+- Editar ou aceitar um roteiro, ou escolher entre duas imagens, não começa nada.
 - Um vídeo que o Bardo [adianta](run-ahead.md) também é revisado. Ele não espera pela revisão nem para nas notas: a lista do que você não viu diz quantas estão abertas.
 
 As opções vão com o canal no [arquivo de configurações](backup.md#settings-file), e as revisões de um vídeo com o backup e o pacote dele. Uma versão em outro idioma começa sem nenhuma.

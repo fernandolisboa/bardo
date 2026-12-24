@@ -81,6 +81,31 @@ pub struct RunAheadPanel {
     _typed: Subscription,
 }
 
+/// How many notes the checks of what `stage` made left open, in words;
+/// `None` when there is none.
+fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Option<SharedString> {
+    let (n, one, many) = match stage {
+        Stage::Script => (
+            unseen.findings,
+            Text::ScriptReviewUnseenOne,
+            Text::ScriptReviewUnseen,
+        ),
+        Stage::Scenes => (
+            unseen.picture_findings,
+            Text::PictureReviewUnseenOne,
+            Text::PictureReviewUnseen,
+        ),
+        _ => return None,
+    };
+    match n {
+        0 => None,
+        1 => Some(tr(bardo, one)),
+        n => Some(SharedString::from(
+            bardo.text_with(many, &[("n", &n.to_string())]),
+        )),
+    }
+}
+
 impl EventEmitter<RunAheadEvent> for RunAheadPanel {}
 
 /// A caption over a part of the form.
@@ -1098,15 +1123,10 @@ impl RunAheadPanel {
                             ),
                     )
                     .children(rows)
-                    .when(stage == Stage::Script && self.unseen.findings > 0, |part| {
-                        let said = match self.unseen.findings {
-                            1 => tr(bardo, Text::ScriptReviewUnseenOne),
-                            n => SharedString::from(
-                                bardo.text_with(Text::ScriptReviewUnseen, &[("n", &n.to_string())]),
-                            ),
-                        };
-                        part.child(kit::notice(Tone::Info, said, cx).text_caption())
-                    })
+                    .children(
+                        open_notes(bardo, stage, &self.unseen)
+                            .map(|said| kit::notice(Tone::Info, said, cx).text_caption()),
+                    )
                     .into_any_element(),
             );
         }
