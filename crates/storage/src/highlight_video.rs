@@ -3,9 +3,10 @@
 //! `source_video`.
 
 use bardo_domain::{
-    CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo, HighlightVideoRepository,
-    NarratedPart, OnScreenCredit, ProfileId, RepositoryError, SoundtrackId, SourceRange,
-    SourceVideoId, Touches, VideoCredit, VideoProject, VideoProjectId, VideoSettings, VoiceOrder,
+    CaptionLanguage, CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo,
+    HighlightVideoRepository, NarratedPart, OnScreenCredit, ProfileId, RepositoryError,
+    SoundtrackId, SourceRange, SourceVideoId, Touches, TranslationShown, VideoCredit, VideoProject,
+    VideoProjectId, VideoSettings, VoiceOrder,
 };
 use rusqlite::{OptionalExtension, Row, named_params};
 use uuid::Uuid;
@@ -18,7 +19,8 @@ use crate::{Database, boxed};
 
 const SELECT: &str = "SELECT project_id, profile_id, highlight_id, source_id, source_file, \
      start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, \
-     credit_screen, credit_card, frame, captions, touches, voice, soundtrack_id, soundtrack_file \
+     credit_screen, credit_card, frame, captions, touches, voice, soundtrack_id, soundtrack_file, \
+     captions_in, captions_show \
      FROM highlight_video";
 
 fn id<T: From<Uuid>>(text: &str) -> Result<T, RepositoryError> {
@@ -71,6 +73,12 @@ impl VideoRow {
                 },
                 frame: HighlightFrame::from_code_or_default(&row.get::<_, String>("frame")?),
                 captions: row.get("captions")?,
+                language: CaptionLanguage {
+                    shown: TranslationShown::from_code_or_default(
+                        &row.get::<_, String>("captions_show")?,
+                    ),
+                    language: (row.get::<_, String>("captions_in")?.parse()).unwrap_or_default(),
+                },
                 touches: Touches::from_json(&row.get::<_, String>("touches")?),
                 voice: row
                     .get::<_, Option<String>>("voice")?
@@ -156,10 +164,11 @@ impl HighlightVideoRepository for Database {
             "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
                  source_file, start_ms, end_ms, opening, author, title, address, own_credit,
                  credit_in_text, credit_screen, credit_card, frame, captions, touches,
-                 voice, soundtrack_id, soundtrack_file)
+                 voice, soundtrack_id, soundtrack_file, captions_in, captions_show)
              VALUES (:project, :owner, :highlight, :source, :file, :start, :end, :opening,
                  :author, :title, :address, :own, :in_text, :screen, :card, :frame,
-                 :captions, :touches, :voice, :soundtrack, :soundtrack_file)",
+                 :captions, :touches, :voice, :soundtrack, :soundtrack_file,
+                 :captions_in, :captions_show)",
             named_params! {
                 ":project": video.project.to_string(),
                 ":owner": video.owner.to_string(),
@@ -182,6 +191,8 @@ impl HighlightVideoRepository for Database {
                 ":voice": video.voice.as_ref().map(VoiceOrder::to_json),
                 ":soundtrack": video.soundtrack.map(|id| id.to_string()),
                 ":soundtrack_file": video.soundtrack_file,
+                ":captions_in": video.language.language.code(),
+                ":captions_show": video.language.shown.code(),
             },
         )
         .map_err(boxed)?;
@@ -309,6 +320,10 @@ pub(crate) mod tests {
             places: CreditPlaces::default(),
             frame: HighlightFrame::Blur,
             captions: false,
+            language: CaptionLanguage {
+                shown: TranslationShown::Under,
+                language: bardo_domain::ContentLanguage::French,
+            },
             touches: Touches {
                 pauses: true,
                 ..Touches::default()
@@ -316,6 +331,7 @@ pub(crate) mod tests {
             voice: Some(VoiceOrder {
                 change: None,
                 speaker: Some(1),
+                dub: None,
             }),
             soundtrack: None,
             soundtrack_file: None,

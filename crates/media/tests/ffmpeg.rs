@@ -798,6 +798,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             highlight: CaptionHighlight::Off,
             lines: vec![CaptionLine {
                 text: "The keeper {lit} the lamp".into(),
+                under: None,
                 at: secs(0.5),
                 duration: secs(1.0),
                 words: Vec::new(),
@@ -837,6 +838,23 @@ fn renders_captions_burned_in_while_they_show() {
         assert!(shown > 200, "{style}: {shown} bright pixels");
         assert_eq!(bright_pixels(&frame(1.8).bgra), 0, "{style}: after");
     }
+    // The other language is drawn too, under it.
+    let output = vertical(VideoEncoder::OpenH264);
+    let bright = |under: Option<&str>| {
+        let mut plan = captioned_plan(CaptionStyle::Clean);
+        plan.captions.as_mut().unwrap().lines[0].under = under.map(str::to_owned);
+        let destination = dir.join("two-languages.mp4");
+        ffmpeg
+            .render(&plan, &output, None, &destination, &())
+            .unwrap();
+        bright_pixels(
+            &ffmpeg
+                .frame_at(&destination, secs(1.0), output.size)
+                .unwrap()
+                .bgra,
+        )
+    };
+    assert!(bright(Some("O faroleiro acendeu a luz")) > bright(None) * 5 / 4);
     let mut hidden = captioned_plan(CaptionStyle::Clean);
     hidden.captions = None;
     let destination = dir.join("none.mp4");
@@ -1045,6 +1063,7 @@ fn highlighted_plan(style: CaptionStyle) -> RenderPlan {
         highlight: CaptionHighlight::Yellow,
         lines: vec![CaptionLine {
             text: "Lamp glow".into(),
+            under: None,
             at: secs(0.5),
             duration: secs(1.0),
             words: vec![secs(0.5), secs(1.0)],

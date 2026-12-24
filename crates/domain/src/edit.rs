@@ -36,8 +36,8 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
     DUCK_RANGE, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault,
-    ShotWindow, ShotWindows, Timeline, Touches, Transition, VideoItem, VideoSource, caption_text,
-    frame_at, frame_time, min_length, nearest_frame,
+    ShotWindow, ShotWindows, Timeline, Touches, Transition, TranslatedCaptions, VideoItem,
+    VideoSource, caption_text, frame_at, frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -284,6 +284,15 @@ pub enum Edit {
         index: usize,
         text: String,
     },
+    /// Sets what a caption says in the other language (#718), kept as its
+    /// text is.
+    SetTranslatedText {
+        index: usize,
+        text: Option<String>,
+    },
+    /// Shows the captions in another language, or as spoken, with what
+    /// every line says in it.
+    SetCaptionTranslation(Box<TranslatedCaptions>),
     /// Burns the captions in, or not.
     ShowCaptions(bool),
     SetCaptionStyle(CaptionStyle),
@@ -412,7 +421,7 @@ impl Timeline {
         self.audio_track_mut(track).ok_or(EditError::WrongTrack)
     }
 
-    fn check(&self, track: Track, index: usize) -> Result<(), EditError> {
+    pub(crate) fn check(&self, track: Track, index: usize) -> Result<(), EditError> {
         if index < self.len_of(track) {
             Ok(())
         } else {
@@ -732,6 +741,10 @@ impl Timeline {
                 fade_out,
             } => self.set_fades(*track, *index, *fade_in, *fade_out)?,
             Edit::SetCaptionText { index, text } => self.set_caption_text(*index, text)?,
+            Edit::SetTranslatedText { index, text } => {
+                self.set_translated_text(*index, text.as_deref())?
+            }
+            Edit::SetCaptionTranslation(to) => self.set_translation(to)?,
             Edit::ShowCaptions(shown) => self.show_captions(*shown)?,
             Edit::SetCaptionStyle(style) => self.set_caption_style(*style)?,
             Edit::SetCaptionHighlight(highlight) => self.set_caption_highlight(*highlight)?,
@@ -2519,6 +2532,7 @@ mod tests {
         let mut timeline = captioned();
         let overlapping = Item::Caption(crate::Caption {
             text: "Over.".into(),
+            translation: None,
             start: ms(400),
             end: ms(900),
         });
@@ -2532,6 +2546,7 @@ mod tests {
         );
         let blank = Item::Caption(crate::Caption {
             text: " ".into(),
+            translation: None,
             start: ms(600),
             end: ms(900),
         });

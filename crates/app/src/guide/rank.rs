@@ -423,7 +423,6 @@ const SYNONYMS_EN: &[(&str, &str)] = &[
     ("sell", "product"),
     ("subtitle", "caption"),
     ("subtitles", "caption"),
-    ("translate", "language version"),
     ("voiceover", "narration"),
 ];
 
@@ -445,7 +444,6 @@ const SYNONYMS_PT: &[(&str, &str)] = &[
     ("paguei", "pago"),
     ("pau", "problema log"),
     ("processo", "tarefa"),
-    ("traduzir", "idioma versao"),
     ("travou", "problema log"),
 ];
 

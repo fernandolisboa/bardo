@@ -73,7 +73,7 @@ impl HighlightPieceRepository for Database {
                 .map(|(start, end)| range(start, end))
                 .collect::<Result<Vec<_>, _>>()
         };
-        Ok(Some(HighlightPiece {
+        let mut piece = HighlightPiece {
             id: HighlightPieceId::from(Uuid::parse_str(&id).map_err(boxed)?),
             project,
             owner: ProfileId::from(Uuid::parse_str(&owner).map_err(boxed)?),
@@ -103,7 +103,14 @@ impl HighlightPieceRepository for Database {
             strong: ranges(&strong)?,
             sounds: ranges(&sounds)?,
             made_at: from_unix_millis(made_at),
-        }))
+            dub: None,
+        };
+        if piece.voice != piece.first_voice() {
+            piece.dub = (self.piece_voices(piece.id)?.iter())
+                .find(|voice| voice.file == piece.voice)
+                .and_then(PieceVoice::dub);
+        }
+        Ok(Some(piece))
     }
 
     fn save_highlight_piece(&self, piece: &HighlightPiece) -> Result<(), RepositoryError> {
@@ -306,7 +313,7 @@ impl HighlightPieceRepository for Database {
             .conn()
             .prepare_cached(
                 "SELECT voice.id, piece.project_id, voice.asked, voice.file, voice.model,
-                        voice.covered, voice.made_at
+                        voice.covered, voice.made_at, voice.said
                  FROM piece_voice AS voice
                  JOIN highlight_piece AS piece ON piece.id = voice.piece_id
                  WHERE voice.piece_id = ?1 ORDER BY voice.made_at, voice.rowid",
@@ -320,14 +327,14 @@ impl HighlightPieceRepository for Database {
                             row.get::<_, String>(2)?,
                             (row.get(3)?, row.get(4)?),
                             row.get::<_, String>(5)?,
-                            row.get(6)?,
+                            (row.get(6)?, row.get::<_, String>(7)?),
                         ))
                     })?
                     .collect::<rusqlite::Result<Vec<_>>>()
             })
             .map_err(boxed)?;
         let mut voices = Vec::with_capacity(rows.len());
-        for (id, project, asked, (file, model), covered, made_at) in rows {
+        for (id, project, asked, (file, model), covered, (made_at, said)) in rows {
             // One a newer Bardo asked for in words of its own is left aside.
             let Some(order) = VoiceOrder::from_json(&asked) else {
                 continue;
@@ -349,6 +356,18 @@ impl HighlightPieceRepository for Database {
                         })
                     })
                     .collect::<Result<_, RepositoryError>>()?,
+                said: serde_json::from_str::<Vec<(String, i64, i64)>>(&said)
+                    .map_err(boxed)?
+                    .into_iter()
+                    .map(|(text, start, end)| {
+                        Ok(ReadWord {
+                            text,
+                            start: duration(start)?,
+                            end: duration(end)?,
+                            speaker: None,
+                        })
+                    })
+                    .collect::<Result<_, RepositoryError>>()?,
                 made_at: from_unix_millis(made_at),
             });
         }
@@ -364,6 +383,9 @@ impl HighlightPieceRepository for Database {
             .covered
             .iter()
             .map(|range| Ok((nanos(range.start)?, nanos(range.end)?)))
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let said = (voice.said.iter())
+            .map(|word| Ok((word.text.as_str(), nanos(word.start)?, nanos(word.end)?)))
             .collect::<Result<Vec<_>, RepositoryError>>()?;
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
@@ -384,8 +406,8 @@ impl HighlightPieceRepository for Database {
             .map_err(boxed)?;
         }
         tx.execute(
-            "INSERT INTO piece_voice (id, piece_id, asked, file, model, covered, made_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO piece_voice (id, piece_id, asked, file, model, covered, made_at, said)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 voice.id.to_string(),
                 voice.piece.to_string(),
@@ -394,6 +416,7 @@ impl HighlightPieceRepository for Database {
                 voice.model,
                 serde_json::to_string(&covered).map_err(boxed)?,
                 to_unix_millis(voice.made_at),
+                serde_json::to_string(&said).map_err(boxed)?,
             ],
         )
         .map_err(boxed)?;
@@ -475,7 +498,9 @@ mod tests {
 
     #[test]
     fn a_piece_plays_the_voice_made_last_and_goes_back_to_the_first() {
-        use bardo_domain::{GenerationPresets, NewVoice, Provider, VoiceRef};
+        use bardo_domain::{
+            ContentLanguage, DubOrder, GenerationPresets, NewVoice, Provider, VoiceRef,
+        };
 
         let db = Database::open_in_memory().unwrap();
         let video = project(&db);
@@ -497,6 +522,7 @@ mod tests {
             strong: Vec::new(),
             sounds: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
+            dub: None,
         };
         db.save_highlight_piece(&piece).unwrap();
         let voice = |change: Option<NewVoice>, end: u64, at: u64| {
@@ -508,6 +534,7 @@ mod tests {
                 order: VoiceOrder {
                     speaker: change.as_ref().map(|_| 1),
                     change,
+                    dub: None,
                 },
                 file: piece.voice_file(id),
                 model: "model".into(),
@@ -515,6 +542,7 @@ mod tests {
                     start: ms(19_500),
                     end: ms(end),
                 }],
+                said: Vec::new(),
                 made_at: SystemTime::UNIX_EPOCH + ms(at),
             }
         };
@@ -543,6 +571,25 @@ mod tests {
         let further = voice(None, 60_000, 3);
         assert!(db.add_piece_voice(&further, Some(clean.id)).unwrap());
         assert_eq!(db.piece_voices(piece.id).unwrap(), [changed, further]);
+
+        // A dub is read with the piece while it plays it (#718).
+        let mut dub = voice(None, 60_000, 4);
+        dub.order.dub = Some(DubOrder {
+            language: ContentLanguage::Portuguese,
+            masked: vec!["damn".into()],
+        });
+        dub.said = vec![ReadWord {
+            text: "Até".into(),
+            start: ms(20_000),
+            end: ms(20_400),
+            speaker: None,
+        }];
+        db.add_piece_voice(&dub, None).unwrap();
+        let read = || db.highlight_piece(video.id).unwrap().unwrap().dub;
+        assert_eq!(read(), dub.dub());
+        assert_eq!(db.piece_voices(piece.id).unwrap().last(), Some(&dub));
+        db.use_piece_voice(piece.id, &piece.voice).unwrap();
+        assert_eq!(read(), None);
 
         // Cut anew, it has none, and a voice made meanwhile is not kept.
         let before = piece.id;
@@ -598,6 +645,7 @@ mod tests {
                 end: ns(31_500_000_000),
             }],
             made_at: SystemTime::UNIX_EPOCH + Duration::from_millis(1_800_000_000_000),
+            dub: None,
         };
         db.save_highlight_piece(&piece).unwrap();
         assert_eq!(db.highlight_piece(video.id).unwrap().as_ref(), Some(&piece));

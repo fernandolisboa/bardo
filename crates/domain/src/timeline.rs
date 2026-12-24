@@ -38,11 +38,11 @@ use std::time::{Duration, SystemTime};
 
 use crate::part_cut::CutPart;
 use crate::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
-    Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
-    MotionKind, NarratedPart, Narration, NarrationId, PartPlace, PlayedTransition, ProfileId,
-    ReadWord, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows,
-    SourceRange, Touches, Transition, VideoProjectId,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, Dub, DuckEnvelope, Edge,
+    Finish, Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion,
+    MotionDefault, MotionKind, NarratedPart, Narration, NarrationId, PartPlace, PlayedTransition,
+    ProfileId, ReadWord, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
+    ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -396,6 +396,8 @@ pub(crate) struct CutPiece {
     pub sounds: Arc<[SourceRange]>,
     /// What a narrator says before it or after it (#715).
     pub parts: Vec<CutPart>,
+    /// The dub its voice is, when it is one (#718).
+    pub dub: Option<Arc<Dub>>,
 }
 
 impl CutPiece {
@@ -410,6 +412,7 @@ impl CutPiece {
             words: piece.words.as_slice().into(),
             sounds: piece.sounds.as_slice().into(),
             parts: Vec::new(),
+            dub: piece.dub.clone().map(Arc::new),
         }
     }
 
@@ -794,6 +797,7 @@ impl Timeline {
                 shown: saved.shown,
                 style: saved.style,
                 highlight: saved.highlight,
+                translation: saved.translation.clone(),
                 ..made
             },
             None => made,
@@ -892,6 +896,7 @@ impl Timeline {
                 shown: self.captions.shown,
                 style: self.captions.style,
                 highlight: self.captions.highlight,
+                translation: self.captions.translation.clone(),
             }),
             aspect: self.aspect,
             finish: self.finish,
@@ -2332,11 +2337,13 @@ pub(crate) mod tests {
             &[
                 crate::Caption {
                     text: "The keeper woke.".into(),
+                    translation: None,
                     start: ms(0),
                     end: ms(1_000),
                 },
                 crate::Caption {
                     text: "He lit the lamp.".into(),
+                    translation: None,
                     start: ms(1_200),
                     end: ms(2_200),
                 },

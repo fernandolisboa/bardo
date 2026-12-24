@@ -80,7 +80,8 @@ O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela b
    - **Voices**: Read (as suas vozes, clones incluídos);
    - **Forced Alignment**: Access (o tempo de cada palavra para as legendas);
    - **Music**: Access (a música do vídeo, se você gerar no Bardo);
-   - **Speech to Text**, **Speech to Speech** (o Voice Changer) e **Audio Isolation** (o Voice Isolator): Access, se você for se gravar para um vídeo com performance, ou limpar ou trocar a voz de um corte.
+   - **Speech to Text**, **Speech to Speech** (o Voice Changer) e **Audio Isolation** (o Voice Isolator): Access, se você for se gravar para um vídeo com performance, ou limpar ou trocar a voz de um corte;
+   - **Dubbing**: Access, se você for dublar um corte em outro idioma.
 4. Escolha **Create key** e copie a chave. Ela aparece só desta vez.
 5. Cole no campo **ElevenLabs** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. Uma chave sem um desses recursos falha com uma mensagem que diz qual falta.
 

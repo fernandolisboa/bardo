@@ -194,6 +194,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   traz a imagem um passo mais perto enquanto as frases que sustentam o
   corte são ditas. As duas opções começam desligadas, e os cortes que você
   já criou continuam iguais.
+- **Cortes em outro idioma** (#718): mostre as legendas de um corte
+  traduzidas para inglês, português, espanhol, francês ou alemão, no lugar
+  do que é dito ou embaixo. Cada frase mantém o seu tempo e fica com a sua
+  fala quando você edita o corte, e dá para corrigir qualquer linha.
+  *Dublar* vai além: todos falam o outro idioma com uma voz parecida com a
+  sua, feita pela ElevenLabs, e o corte continua com a mesma duração. O
+  preço é por minuto e alto, então aparece à parte do resto antes de você
+  confirmar; a voz como foi gravada fica a um clique, de graça, e o aviso
+  de conteúdo sintético começa marcado. Os posts, o crédito e uma abertura
+  narrada escritos depois seguem o idioma. A chave da ElevenLabs precisa da
+  permissão Dubbing. A política de privacidade (versão 40) diz o que é
+  enviado.
 
 ### Legendas
 

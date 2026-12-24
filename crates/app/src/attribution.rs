@@ -512,6 +512,10 @@ impl Bardo {
             .video_details(project)?
             .map(|details| details.language())
             .unwrap_or_default();
+        let language = match project.is_highlight() {
+            true => self.published_language(project.id, language)?,
+            false => language,
+        };
         Ok(AttributionSource {
             assets,
             rights,

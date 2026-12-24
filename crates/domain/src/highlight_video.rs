@@ -10,9 +10,9 @@
 use std::sync::Arc;
 
 use crate::{
-    CreditField, HighlightFrame, HighlightId, HighlightMaking, NarratedPart, ProfileId,
-    RepositoryError, SoundtrackId, SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject,
-    VideoProjectId, VideoSettings, VoiceOrder,
+    CaptionLanguage, CreditField, HighlightFrame, HighlightId, HighlightMaking, NarratedPart,
+    ProfileId, RepositoryError, SoundtrackId, SourceCredit, SourceRange, SourceVideoId, Touches,
+    VideoProject, VideoProjectId, VideoSettings, VoiceOrder,
 };
 
 /// Whom a highlight's video credits, as text; empty where nothing is said.
@@ -132,6 +132,8 @@ pub struct HighlightVideo {
     pub frame: HighlightFrame,
     /// Whether its first cut shows captions.
     pub captions: bool,
+    /// The other language its first cut shows them in (#718).
+    pub language: CaptionLanguage,
     /// The text and rhythm of its first cut (#713).
     pub touches: Touches,
     /// What its making does to the voice (#714); `None` leaves it as

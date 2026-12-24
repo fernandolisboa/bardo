@@ -479,6 +479,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         | CostPurpose::NarrationReview
         | CostPurpose::VoiceChange
         | CostPurpose::VoiceIsolation => Metered::audio_seconds(600),
+        // A highlight; every estimate counts the sound itself.
+        CostPurpose::Dubbing => Metered::audio_seconds(60),
         // A short paragraph.
         CostPurpose::MusicPrompt => tokens(500, 200),
         // Lyria bills per track whatever its length (#574).
@@ -590,6 +592,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::HighlightRanking => tokens(3_000, 0),
         // What a highlight says in, two sentences out.
         CostPurpose::NarratedPart => tokens(1_200, 300),
+        // The sentences of a minute of talk in, the same out as JSON.
+        CostPurpose::CaptionTranslation => tokens(900, 900),
         // The analyses of a style in, its six sections, render line and
         // suggested settings as JSON out (#385). The first real writing
         // replaces this.

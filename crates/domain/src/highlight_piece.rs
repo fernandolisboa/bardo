@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    PieceFaces, PieceVoice, PieceVoiceId, ProfileId, ReadWord, RepositoryError, SourceRange,
+    Dub, PieceFaces, PieceVoice, PieceVoiceId, ProfileId, ReadWord, RepositoryError, SourceRange,
     VideoProjectId,
 };
 
@@ -59,6 +59,9 @@ pub struct HighlightPiece {
     /// in its time.
     pub sounds: Vec<SourceRange>,
     pub made_at: SystemTime,
+    /// The dub its voice is, when it is one (#718): read with the piece,
+    /// from the voice it plays.
+    pub dub: Option<Dub>,
 }
 
 /// What to take of a source of `length` for a highlight at `stretch`: the

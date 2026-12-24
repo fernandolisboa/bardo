@@ -212,6 +212,10 @@ pub enum JobKind {
     /// aloud (#715): one paid step a job, its answer kept before it is put
     /// to use. The text waits for the user in between.
     NarratedPart,
+    /// Translates the captions of a highlight (#718): what its cut plays
+    /// and nobody translated yet, in one paid step, kept before its cost is
+    /// recorded.
+    CaptionTranslation,
     /// Composes a soundtrack to lay under highlights (#714).
     Soundtrack,
     /// Writes a video project's export package: one folder per chosen
@@ -317,7 +321,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 66] = [
+    pub const ALL: [JobKind; 67] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -383,6 +387,7 @@ impl JobKind {
         JobKind::HighlightMaking,
         JobKind::HighlightVoice,
         JobKind::NarratedPart,
+        JobKind::CaptionTranslation,
         JobKind::Soundtrack,
     ];
 
@@ -445,6 +450,7 @@ impl JobKind {
             JobKind::HighlightMaking => "highlight_making",
             JobKind::HighlightVoice => "highlight_voice",
             JobKind::NarratedPart => "narrated_part",
+            JobKind::CaptionTranslation => "caption_translation",
             JobKind::Soundtrack => "soundtrack",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",

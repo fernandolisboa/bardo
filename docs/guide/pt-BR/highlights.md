@@ -190,7 +190,8 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
 - **Texto**, **Ritmo** e **Enquadramento**: o que vai sobre a imagem, o que fica fora do corte e como a imagem é enquadrada, tudo desligado no começo. Veja [Texto e ritmo](#touches).
 - **Abertura e fechamento narrados**: uma ou duas frases do seu canal antes do corte, depois dele, ou nos dois. Veja [O que o seu canal acrescenta](#narrated).
-- **Som**: a voz limpa ou trocada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
+- **Som**: a voz limpa, trocada ou dublada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
+- **Legendas em outro idioma**: no lugar do que é dito, ou embaixo. Veja [Outro idioma](#languages).
 
 O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
 
@@ -268,7 +269,7 @@ De tudo o que um corte pode ter, esta é a opção que responde a eles: uma opin
 <a id="sound"></a>
 ## Voz e trilha
 
-Em **Som**, um corte pode ter a voz limpa ou trocada, e música por baixo. Escolha para todos ao [criar de uma vez](#batch), ou em um vídeo só, no [cartão **Som**](highlight.md#sound) da etapa Corte dele. Tudo começa desligado, com a voz como foi gravada.
+Em **Som**, um corte pode ter a voz limpa, trocada ou [dublada](#languages), e música por baixo. Escolha para todos ao [criar de uma vez](#batch), ou em um vídeo só, no [cartão **Som**](highlight.md#sound) da etapa Corte dele. Tudo começa desligado, com a voz como foi gravada.
 
 **Voz**
 
@@ -286,6 +287,28 @@ Uma voz trocada é fala sintética, então o [aviso de conteúdo sintético](upl
 - **Compor uma…** manda a ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro. Até lá, ou enquanto uma ainda está sendo composta, os vídeos esperam: o botão que os cria fica desligado.
 
 Ela toca por baixo da voz, abaixa enquanto alguém fala e termina com o vídeo. Uma mais curta que o corte toca de novo até o fim. Cada vídeo guarda uma cópia, então excluir uma trilha aqui não muda nenhum vídeo.
+
+<a id="languages"></a>
+## Outro idioma
+
+Um corte pode chegar a quem não fala o idioma do vídeo de origem, de dois jeitos: legendas traduzidas, que custam pouco, e uma dublagem, que custa muito. Use um ou os dois, em inglês, português, espanhol, francês ou alemão. Escolha para todos ao [criar de uma vez](#batch), ou em um vídeo só, na [etapa Corte](highlight.md#languages) dele.
+
+**Legendas em outro idioma**
+
+- **Traduzidas** coloca a tradução onde estavam as legendas. **As duas** mantém o que é dito e coloca a tradução embaixo, em letras menores. **Como faladas** é como começa.
+- O que é dito vai em texto para o provedor que escreve para você, uma vez por vídeo, e o preço aparece antes. Cada frase volta por conta própria e aparece enquanto é dita. Um nome, uma marca ou uma palavra que você [cobre](#touches) fica como está.
+- Corrija qualquer linha no [editor](editor.md#captions). Se depois você cortar, aparar ou mover, cada tradução vai junto com a sua frase.
+
+**Dublar**, entre as vozes em **Som**
+
+- Todos no corte falam o outro idioma, cada um com uma voz parecida com a sua. Quem faz é a ElevenLabs, e o preço, por minuto, fica bem acima do das outras vozes. Por isso ele aparece em uma linha só dele antes de você confirmar.
+- O corte continua exatamente com a mesma duração, e a montagem não sai do lugar. As frases podem começar e terminar um pouco antes ou depois das originais, e os lábios não acompanham as palavras novas.
+- Leva alguns minutos. Pode fechar o Bardo enquanto isso: ele continua quando você abrir de novo, sem pedir uma segunda dublagem.
+- As legendas vêm junto, no idioma da dublagem, e nada mais é pago por elas.
+- A voz como foi gravada fica guardada. Um clique volta para ela, de graça. As legendas continuam com as palavras da dublagem até você escolher **Como faladas**.
+- Uma dublagem é fala sintética, então o [aviso de conteúdo sintético](uploading.md#disclosure) começa marcado na revisão do envio, com o motivo. Você pode desmarcar ali.
+
+Os posts, o crédito sobre a imagem e uma [abertura ou fechamento narrado](#narrated) escritos dali em diante usam o idioma do vídeo: o da dublagem ou, sem ela, o das legendas traduzidas. O que já estava escrito fica até você mandar escrever de novo.
 
 <a id="results"></a>
 ## Os vídeos criados

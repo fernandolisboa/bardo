@@ -1042,6 +1042,7 @@ mod tests {
                 transcribers: crate::captures::testing::FakeTranscriber::both(),
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
+                dubber: Arc::new(crate::highlight_voices::testing::FakeDubber::default()),
                 vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
                 cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
                 images: Arc::new(crate::testing::FakeImages::default()),

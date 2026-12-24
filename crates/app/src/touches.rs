@@ -280,6 +280,24 @@ impl Bardo {
         self.set_touches(editor, Touches { line, ..before })
     }
 
+    /// Writes what the opening line of the editor's highlight says in the
+    /// captions' other language (#718); with nothing, it goes back to what
+    /// was translated.
+    pub fn set_translated_opening(
+        &self,
+        editor: &mut Editor,
+        text: &str,
+    ) -> Result<(), EditorError> {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let view = editor.view();
+        let edit = (view.timeline.as_ref())
+            .and_then(|timeline| timeline.opening_in(&text, &view.caption_sources));
+        match edit {
+            Some(edit) => self.apply_edit(editor, edit, None),
+            None => Ok(()),
+        }
+    }
+
     /// Gives the editor's highlight the words of `list` as they are now,
     /// where it covers or leaves them out.
     pub fn take_word_list(&self, editor: &mut Editor, list: WordList) -> Result<(), EditorError> {

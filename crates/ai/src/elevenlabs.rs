@@ -136,7 +136,7 @@ fn voice(entry: &Value) -> Option<Voice> {
 }
 
 /// Only HTTPS links are followed; anything else is dropped.
-fn is_https(url: &str) -> bool {
+pub(crate) fn is_https(url: &str) -> bool {
     (9..=2048).contains(&url.len())
         && url
             .get(..8)
@@ -367,12 +367,12 @@ pub fn speech_request(key: &ApiKey, request: &SpeechRequest) -> HttpRequest {
     .header("xi-api-key", key.expose())
 }
 
-fn unexpected(detail: impl Into<String>) -> ProviderFailure {
+pub(crate) fn unexpected(detail: impl Into<String>) -> ProviderFailure {
     ProviderFailure::new(ProviderFailureKind::Unexpected, detail)
 }
 
 /// Whether an error body is the API's own: `{"detail": ...}`.
-fn own_words(body: &Value) -> bool {
+pub(crate) fn own_words(body: &Value) -> bool {
     !body["detail"].is_null()
 }
 
@@ -813,7 +813,7 @@ fn audio_type(file_name: &str) -> &'static str {
 
 /// A refused form: a 400 or 422 means ElevenLabs could not use the file
 /// (its message says why), not that the key is wrong.
-fn form_failure(response: &HttpResponse) -> ProviderFailure {
+pub(crate) fn form_failure(response: &HttpResponse) -> ProviderFailure {
     if matches!(response.status, 400 | 422) {
         let body: Value = serde_json::from_str(&response.body).unwrap_or_default();
         let detail = body["detail"]["message"]

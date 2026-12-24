@@ -13,6 +13,7 @@ mod attribution;
 pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
 mod bridges;
+mod caption_translations;
 mod captures;
 mod channels;
 mod chapters;
@@ -215,6 +216,7 @@ pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_c
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
 };
+pub use caption_translations::{CaptionsPlan, HighlightCaptions};
 pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCapture, take_source};
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
@@ -662,6 +664,7 @@ pub struct Repositories {
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     /// What a narrator says around a highlight (#715).
     pub narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
+    pub caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Batches of highlights and their options (#711).
     pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
@@ -841,6 +844,7 @@ impl Repositories {
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
+            caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
             runs_ahead: Arc::clone(&db) as _,
@@ -932,6 +936,8 @@ pub struct Providers {
     /// A capture's speech in the user's own voice, cleaned (ElevenLabs
     /// Voice Isolator).
     pub voice_isolator: Arc<dyn VoiceIsolator>,
+    /// A highlight said again in another language (ElevenLabs dubbing).
+    pub dubber: Arc<dyn bardo_domain::Dubber>,
     /// Pictures: every picture provider's models as one catalog (#573),
     /// Google's Nano Banana models first (the default), then OpenAI's.
     pub images: Arc<dyn ImageGenerator>,
@@ -1036,6 +1042,7 @@ impl Providers {
             ],
             voice_changer: Arc::new(bardo_ai::ElevenLabsVoiceChanger::new()),
             voice_isolator: Arc::new(bardo_ai::ElevenLabsVoiceIsolator::new()),
+            dubber: Arc::new(bardo_ai::ElevenLabsDubbing::new()),
             images: Arc::new(pictures::PictureCatalog::live()),
             music: vec![
                 Arc::new(bardo_ai::ElevenLabsMusic::new()),
@@ -1149,6 +1156,7 @@ pub struct Bardo {
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
+    caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
     runs_ahead: Arc<dyn bardo_domain::RunAheadRepository>,
@@ -1342,6 +1350,7 @@ impl Bardo {
             highlights,
             highlight_pieces,
             narrated_parts,
+            caption_translations,
             highlight_videos,
             highlight_makings,
             runs_ahead,
@@ -1703,6 +1712,14 @@ impl Bardo {
             pieces: Arc::clone(&highlight_pieces),
             changer: Arc::clone(&providers.voice_changer),
             isolator: Arc::clone(&providers.voice_isolator),
+            dubber: Arc::clone(&providers.dubber),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let translation_handler = crate::caption_translations::TranslationHandler {
+            owner: profile.id,
+            translations: Arc::clone(&caption_translations),
+            text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -2220,6 +2237,7 @@ impl Bardo {
                     makings: making_handler,
                     voices: voice_handler,
                     narrated_parts: part_handler,
+                    caption_translations: translation_handler,
                     soundtracks: soundtrack_handler,
                 }),
                 &cost_book,
@@ -2246,6 +2264,7 @@ impl Bardo {
             highlights,
             highlight_pieces,
             narrated_parts,
+            caption_translations,
             highlight_videos,
             highlight_makings,
             runs_ahead,
@@ -5516,6 +5535,7 @@ pub(crate) mod testing {
             transcribers: crate::captures::testing::FakeTranscriber::both(),
             voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
             voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
+            dubber: Arc::new(crate::highlight_voices::testing::FakeDubber::default()),
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
             images: Arc::new(FakeImages::default()),
@@ -5730,6 +5750,7 @@ mod tests {
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
+            caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
             runs_ahead: Arc::clone(&db) as _,

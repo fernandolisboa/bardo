@@ -39,6 +39,7 @@ fn piece() -> HighlightPiece {
         strong: Vec::new(),
         sounds: Vec::new(),
         made_at: SystemTime::UNIX_EPOCH,
+        dub: None,
     }
 }
 

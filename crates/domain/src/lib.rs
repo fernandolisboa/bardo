@@ -56,6 +56,7 @@ mod budget;
 mod byteplus;
 mod camera;
 mod caption;
+mod caption_translation;
 mod capture;
 mod channel;
 mod chapters;
@@ -73,6 +74,7 @@ mod cut_suggestion;
 mod cutout;
 mod decision;
 mod dossier;
+mod dubbing;
 mod due;
 mod edit;
 mod end_card;
@@ -274,6 +276,10 @@ pub use caption::{
     MAX_CAPTION_CHARS, SavedCaptions, UnknownCaptionHighlight, UnknownCaptionStyle, caption_band,
     caption_lines, caption_text,
 };
+pub use caption_translation::{
+    CaptionLanguage, CaptionSources, CaptionTranslation, CaptionTranslationRepository,
+    TranslatedCaptions, TranslatedText, TranslationShown, Translations,
+};
 pub use capture::{
     BoundaryError, BoundaryMove, CAPTURE_EXTENSIONS, Capture, CaptureConfirmation, CaptureId,
     CaptureProblem, CaptureRepository, CaptureVideo, CaptureVoice, CutKind, HeardWord,
@@ -376,6 +382,7 @@ pub use dossier::{
     dossier_check_schema, dossier_statements, entry_key, entry_review_schema, is_web_address,
     names_address, next_focus, read_entry_reviews, take_out_web_addresses,
 };
+pub use dubbing::{DubHandle, DubRequest, DubStanding, Dubber, MadeDub};
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};
 pub use end_card::{
@@ -580,8 +587,9 @@ pub use persona_look::{
     UnknownLookSource, look_description,
 };
 pub use piece_voice::{
-    NewVoice, PieceVoice, PieceVoiceId, VOICE_GAP, VOICE_MARGIN, VoiceChoice, VoiceOrder,
-    VoicePart, VoiceTreatment, joined, voice_parts, voice_spans, with_margin,
+    Dub, DubOrder, DubbedLine, NewVoice, PieceVoice, PieceVoiceId, VOICE_GAP, VOICE_MARGIN,
+    VoiceChoice, VoiceOrder, VoicePart, VoiceTreatment, dub_part, dubbed_words, joined, masks_said,
+    voice_parts, voice_spans, with_margin,
 };
 pub use plan::{
     Credits, PlanAccount, PlanConsentRequest, PlanGrant, PlanIdentity, PlanSession, PlanSignIn,
@@ -804,7 +812,7 @@ pub use timeline::{
 };
 pub use touches::{
     ChannelMarkRepository, CutTracks, END_CARD_TIME, OPENING_LINE_START, OpeningLine, ShownCaption,
-    TouchChoice, Touches,
+    TouchChoice, Touches, covered,
 };
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};

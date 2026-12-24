@@ -716,6 +716,10 @@ pub enum CostPurpose {
     /// The text provider writing what a narrator says around a highlight
     /// (#715). Reading it aloud is narration.
     NarratedPart,
+    /// The captions of a highlight in another language (#718).
+    CaptionTranslation,
+    /// A highlight said in another language, by the minute (#718).
+    Dubbing,
 }
 
 /// The rate-table model of a post X bills without a link in its text.
@@ -766,7 +770,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 57] = [
+    pub const ALL: [CostPurpose; 59] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -824,6 +828,8 @@ impl CostPurpose {
         CostPurpose::HighlightFinding,
         CostPurpose::HighlightRanking,
         CostPurpose::NarratedPart,
+        CostPurpose::CaptionTranslation,
+        CostPurpose::Dubbing,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -873,6 +879,8 @@ impl CostPurpose {
             CostPurpose::HighlightFinding => "highlight_finding",
             CostPurpose::HighlightRanking => "highlight_ranking",
             CostPurpose::NarratedPart => "narrated_part",
+            CostPurpose::CaptionTranslation => "caption_translation",
+            CostPurpose::Dubbing => "dubbing",
             CostPurpose::StyleWriting => "style_writing",
             CostPurpose::Help => "help",
             CostPurpose::DossierResearch => "dossier_research",
