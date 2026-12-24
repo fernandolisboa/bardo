@@ -423,7 +423,7 @@ fn a_check_that_cannot_run_halts_it() {
     let (_h, app, video) = drawn();
     app.start_run_ahead(video.id, &to_render()).unwrap();
     let check = app.take_run_check().unwrap();
-    assert!(app.run_checked(check.video, Err(crate::RenderError::NoCut)));
+    assert!(app.run_checked(check.video, RunFound::Cut(Err(crate::RenderError::NoCut))));
     assert_eq!(
         state(&app, video.id),
         halted_at(HaltReason::NotStarted, RunStepKind::Render)

@@ -427,8 +427,8 @@ pub use render::{
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
 pub use run_ahead::{
-    RunAheadError, RunCheck, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView,
-    UnseenItem, UnseenList, can_run_ahead,
+    PostWhy, RunAheadError, RunCheck, RunChecks, RunEstimate, RunForm, RunFound, RunNow, RunOrder,
+    RunPostRow, RunRefusal, RunView, UnseenItem, UnseenList,
 };
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
 pub use scene_guides::{

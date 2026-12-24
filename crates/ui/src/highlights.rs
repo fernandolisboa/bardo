@@ -10,7 +10,7 @@
 mod batch;
 mod finding;
 mod matching;
-mod posting;
+pub(crate) mod posting;
 mod transcript;
 
 pub(crate) use finding::{Choice, Picker};

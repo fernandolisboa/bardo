@@ -315,6 +315,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   lista como **Não visto**, e a etapa Publicação e a revisão do envio
   dizem quantas coisas você ainda não olhou, com um caminho para a lista.
   Um corte feito dos Destaques também pode ser adiantado até a Publicação.
+- **Adiantar pode postar o vídeo** (#510): com Publicação como última
+  etapa, marque as contas do YouTube, do Instagram e do TikTok em que o
+  Bardo pode postar e escolha ali a visibilidade, o horário, a capa e o
+  resto. Um segundo aviso diz o que sai em cada conta, e nada é postado
+  até você aceitar. Depois da exportação todos os envios começam de uma
+  vez; uma conta que algo bloqueia fica de fora, com o nome dela na linha,
+  e um envio que falhou nunca é refeito sozinho. O TikTok recebe um
+  rascunho para terminar no app dele. O X fica com você, porque pede que
+  os apps mostrem cada post antes. Os posts ficam na lista como **Não
+  visto**, com os links.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

@@ -5854,7 +5854,7 @@ body = "Confirms every waiting entry at once, but facts and myths that hold a nu
 
 [tour.dossier.run-ahead]
 title = "Run ahead"
-body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the export. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the script to the export, and to the post on the accounts you tick. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -9010,6 +9010,8 @@ estimate_most = "at most {amount}"
 drafts_keep = "Keep the drafts"
 drafts_keep_hint = "The video is rendered with its drafts, at their lower quality."
 checking = "checking the cut before the render"
+last_publish_posts_hint = "Bardo writes the post texts if there are none, and exports a folder for each network. It posts only to the accounts you tick below."
+checking_posts = "checking the files before posting"
 
 [run_ahead.error]
 going = "This video is already running ahead."
@@ -9022,6 +9024,9 @@ nothing_asked = "To stop at the dossier, choose the research or the story bible.
 no_mark = "Choose what the video uses: facts, myths or fiction."
 not_accepted = "Read what may happen and accept it to start."
 not_saved = "That did not work. Nothing was started."
+no_account = "Everything is exported already. Tick an account to post to."
+posting_not_accepted = "Read what gets posted and accept it to start."
+posting_account = "An account you ticked changed and cannot be posted to now. Close this and open it again."
 
 [run_ahead.halt]
 world = "the World has no picture yet of something these scenes show"
@@ -9049,6 +9054,8 @@ export_ad_review = "the ad's review waits for your acknowledgements"
 export_no_text = "there is no post text for {networks}"
 export_texts = "the post text for {networks} breaks a rule of the network"
 export_credits = "the credits do not fit in the post for {networks}"
+post = "no account you ticked can take the post"
+post_failed = "the upload to {network} failed"
 
 [run_ahead.advice]
 world = "Draw the images yourself this once, or draw that picture in World, then continue. The World keeps it, and Bardo never saves there by itself."
@@ -9080,6 +9087,9 @@ export_texts = "Fix the text on the Publish stage, then continue. What could be 
 export_credits = "Shorten the text on the Publish stage, or render that network again, then continue. What could be exported is exported."
 failed_render = "Continuing renders the files that are left, for free."
 failed_export = "Continuing exports the networks that are left, for free."
+post = "Fix what is said below, then continue. Or post from the Publish stage."
+post_over = "Post from the Publish stage, or close this and run ahead again with a new time."
+failed_post = "Bardo does not send the video there again by itself. See it on the Publish stage; Continue only ends this run ahead."
 
 [run_ahead.risk]
 steps = "Bardo takes the steps up to {stage} without showing them to you, and pays for work nobody looked at first."
@@ -9119,6 +9129,7 @@ before_posting = "Bardo made {n} things for this video that you have not looked 
 see_list = "See the list"
 cut_unopened = "The cut was rendered without you ever opening it in the editor."
 drafts = "These files show drafts of the clips, at their lower quality."
+post = "Post on {network}: {state}"
 
 [run_ahead.step]
 research = "researching the topic"
@@ -9135,6 +9146,7 @@ make_finals = "making the final clips"
 render = "rendering the files"
 write_posts = "writing the post texts"
 export = "exporting the files"
+post = "uploading the video"
 
 [run_ahead.failed]
 research = "the research failed"
@@ -9151,6 +9163,60 @@ make_finals = "some final clips could not be made"
 render = "the render failed"
 write_posts = "writing the post texts failed"
 export = "the export failed"
+post = "an upload failed"
+
+[run_ahead.post]
+title = "Posting"
+hint = "Tick where Bardo may post this video by itself. Which ones you tick is not remembered."
+account = "{network}: {account}"
+draft_note = "It arrives as a draft in the TikTok inbox, and you finish and post it in the TikTok app."
+thumbnail = "Send the saved thumbnail"
+thumbnail_hint = "Only a long video with a thumbnail saved on the Publish stage has one to send."
+cover_hint = "The frame the cover shows, as seconds or m:ss. If the video ends before it, the cover is the first frame."
+x_by_hand = "X stays with you: it asks apps to show you each post before it goes out, and a run ahead does not stop to show it."
+kick_by_hand = "Kick stays with you: it takes no uploads from apps."
+statement = "What gets posted"
+unwatched = "Bardo sends this video to the accounts below without an upload review: nobody may have watched it."
+visible = "{network}, {channel}: visibility {visibility}, once {network} has processed it."
+now = "{network}, {channel}: published for everyone, once {network} has processed it."
+at = "{network}, {channel}: public on {when}. If the video is not ready by then, it is not posted."
+draft = "{network}, {channel}: a draft in the inbox. Nothing is public until you post it in the {network} app."
+texts = "The title, description and tags are those on the Publish stage at that moment. The ones Bardo writes go out without anyone reading them."
+rules = "The networks' rules on AI labels, reused content, content for kids and ads apply as to any post. One that breaks them can be removed or count against your channel."
+accept = "I accept that Bardo posts this video without my review"
+final = "What a network already has can only be removed there: stopping the run ahead does not take it back."
+kids = "You answer that it is made for kids."
+not_kids = "You answer that it is not made for kids."
+accept_draft = "I accept that Bardo sends this draft without my review"
+detail = "{name} ({detail})"
+summary = "Posts to {networks}."
+summary_draft = "Sends a draft to {networks}."
+left_out = "Not posted to {network}. {reason}"
+
+[run_ahead.posted]
+on = "Posted on {networks}."
+later = "Scheduled: {networks}."
+going = "On its way: {networks}."
+draft = "The draft is in your {networks} inbox: open the notification in the {networks} app to finish and post it."
+look = "Look on the Publish stage: {networks}."
+failed = "The upload to {networks} failed: see it on the Publish stage."
+stopped = "The upload to {networks} was stopped: see it on the Publish stage."
+missed = "The time passed without the post to {networks}: see it on the Publish stage."
+keep_open = "Keep Bardo open then: it posts to {networks} itself."
+agent = "If Bardo is closed then, its background agent posts to {networks}."
+by_hand = "Yours to post: {networks}."
+
+[run_ahead.post_why]
+posted = "Bardo already has a post of this video there."
+privacy = "YouTube waits for you to accept Bardo's privacy policy, in Settings › About."
+past = "The time you chose passed before the video was ready."
+publishing_limit = "The account already has as many posts around that time as Instagram allows in 24 hours."
+uploads_a_day = "Today's YouTube uploads ran out, and tomorrow is too late for the time you chose."
+other_channel = "Another channel is connected now than the one you agreed to."
+ad_review = "The ad's review waits for you on the Publish stage."
+not_started = "The upload could not start. Open the Publish stage to see why."
+specs = "The file does not meet the network's video specs: the Publish stage lists them."
+problems = "The post's text breaks a rule of the network: the Publish stage says which."
 
 [highlight.batch]
 one = "Make {count} highlight…"

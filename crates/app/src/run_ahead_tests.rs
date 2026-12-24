@@ -45,6 +45,8 @@ pub(super) fn order(choices: RunAheadChoices) -> RunOrder {
         choices,
         cap: None,
         accepted: Some(RISK_STATEMENT),
+        post_to: Vec::new(),
+        posting_accepted: None,
     }
 }
 

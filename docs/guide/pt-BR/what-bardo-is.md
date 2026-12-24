@@ -38,7 +38,7 @@ A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações
 ## Você no controle
 
 - **A IA sugere, você decide.** Todo roteiro, prompt, imagem e texto de post pode ser editado antes de ser usado, e uma versão nova espera a sua revisão ao lado da atual.
-- **Nada irreversível acontece sozinho.** Um render ou um envio só começa depois de uma tela de revisão e da sua confirmação.
+- **Nada irreversível acontece sozinho.** Um render ou um envio só começa depois de uma tela de revisão e da sua confirmação, a menos que você peça ao Bardo para [adiantar um vídeo](run-ahead.md) e aceite o que isso significa.
 - **Suas próprias contas.** O Bardo chama cada provedor de IA com a sua chave e publica por apps que você registra, então você vê e controla o que é gasto. Veja [Suas chaves de API](api-keys.md).
 - **Seus arquivos ficam no seu computador.** Os projetos ficam na sua pasta de usuário, e as chaves e os logins ficam no Gerenciador de Credenciais do Windows.
 

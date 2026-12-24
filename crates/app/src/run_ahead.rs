@@ -16,11 +16,12 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AcceptedRisks, AspectRatio, CastMember, CostPurpose, Dossier, DossierEntryId, EntryState, Gate,
     Generation, GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind, JobState, KeyOf,
-    LAST_STAGES, Mark, Marks, Money, MoneyError, Network, Provider, RISK_STATEMENT,
+    LAST_STAGES, Mark, Marks, Money, MoneyError, Network, PostSettings, Provider, RISK_STATEMENT,
     RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep,
     RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip,
-    ScenePlan, SceneToMake, Script, SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind,
-    UnseenThing, VideoFormat, VideoProject, VideoProjectId, last_stages_from,
+    ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage, StepKind, StepOutcome, Unseen,
+    UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId, YouTubePost,
+    last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -35,16 +36,19 @@ use crate::project_keys::asking_for;
 use crate::publications::whole_millis;
 use crate::readings::reading_failure;
 use crate::scenes::clock;
+use crate::uploads::upload_state_in;
 use crate::video_models::video_of_payload;
+mod post;
 mod publish;
 mod render;
 
-pub use render::RunCheck;
+pub use post::{PostWhy, RunPostRow};
 pub(crate) use render::RunChecking;
+pub use render::{RunCheck, RunChecks, RunFound};
 
 use crate::{
     Bardo, CheckerError, DossierError, KeyState, LocalizationError, NarrationError, Pictured,
-    PicturesConsent, SceneError, ScriptError, Text,
+    PicturesConsent, SceneError, ScriptError, Text, UploadState,
 };
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
@@ -83,6 +87,16 @@ pub enum RunAheadError {
     /// Through Dossier, with neither the research nor the story bible.
     #[error("nothing was asked of the dossier")]
     NothingAsked,
+    /// Everything is made and exported, and no account is ticked.
+    #[error("no account to post to was chosen")]
+    NoAccountTicked,
+    #[error("the posting statement was not accepted")]
+    PostingNotAccepted,
+    /// A ticked account cannot be posted to any more.
+    #[error("an account chosen for posting cannot be posted to")]
+    PostingAccount,
+    #[error("the publish time cannot be used: {0}")]
+    PostingTime(ScheduleProblem),
     #[error("the dossier needs a mark")]
     NoMark,
     #[error("invalid spend cap")]
@@ -112,6 +126,10 @@ impl RunAheadError {
             RunAheadError::RisksNotAccepted => Text::RunAheadNotAccepted,
             RunAheadError::LastStage => Text::RunAheadNothingAhead,
             RunAheadError::NothingAsked => Text::RunAheadNothingAsked,
+            RunAheadError::NoAccountTicked => Text::RunAheadNoAccount,
+            RunAheadError::PostingNotAccepted => Text::RunAheadPostingNotAccepted,
+            RunAheadError::PostingAccount => Text::RunAheadPostingAccount,
+            RunAheadError::PostingTime(problem) => Text::ScheduleProblem(*problem),
             RunAheadError::NoMark => Text::RunAheadNoMark,
             RunAheadError::CapInvalid => Text::SpendCapInvalid,
             RunAheadError::CapAmount(error) => Text::MoneyError(*error),
@@ -154,6 +172,12 @@ pub struct RunForm {
     /// Whether it asks what becomes of the drafts: the video's clips start
     /// as drafts (#604).
     pub drafts: bool,
+    /// The accounts it may post to (#510): none without a channel.
+    pub post_rows: Vec<RunPostRow>,
+    /// The channel's networks that stay the user's to post on.
+    pub by_hand: Vec<Network>,
+    /// Everything is made and exported: posting is all there is to do.
+    pub only_posting: bool,
     pub spent: Money,
     pub cap: Option<Money>,
 }
@@ -180,6 +204,11 @@ pub struct RunOrder {
     pub cap: Option<String>,
     /// The risk statement the user ticked, by its version.
     pub accepted: Option<u32>,
+    /// The accounts ticked for posting, by their networks. Nothing is
+    /// posted without one.
+    pub post_to: Vec<Network>,
+    /// The posting statement the user ticked, by its version.
+    pub posting_accepted: Option<u32>,
 }
 
 /// What a run ahead that is going does now.
@@ -189,6 +218,8 @@ pub enum RunNow {
     Step(RunStepKind, Box<Job>),
     /// The cut is checked before its files are rendered.
     Checking,
+    /// The files and the accounts are checked before the video is posted.
+    CheckingPosts,
     /// Another job of the video is: it waits.
     Waiting,
     /// Its project's folder cannot be found, or its project is archived:
@@ -235,6 +266,10 @@ pub struct UnseenItem {
     /// What a rendered file was warned of, but for what goes for the whole
     /// cut.
     pub warnings: Vec<String>,
+    /// The network a post is on.
+    pub network: Option<Network>,
+    /// A post's address on its network, once it has one.
+    pub link: Option<String>,
 }
 
 /// A video's unseen list.
@@ -300,11 +335,11 @@ fn last_stages_of(video: &VideoProject, stage: Stage, dossier: bool) -> Vec<Stag
 }
 
 /// Whether a video at `next` has a stage Bardo can run it ahead to: what
-/// shows *Run ahead…* beside its stages.
-pub fn can_run_ahead(next: &NextStep) -> bool {
+/// shows *Run ahead…* beside its stages. With everything exported only
+/// posting is left, which takes an account it `can_post` to.
+fn can_run_ahead(next: &NextStep, can_post: impl FnOnce() -> bool) -> bool {
     match next {
-        // Everything is exported: posting it is the user's.
-        NextStep::Do(action) if action.step == StepKind::Post => false,
+        NextStep::Do(action) if action.step == StepKind::Post => can_post(),
         NextStep::Do(action) => !last_stages_from(action.stage, true).is_empty(),
         NextStep::Working(stage) => LAST_STAGES.contains(stage),
         NextStep::WaitingOnPost { .. } | NextStep::Finished => false,
@@ -323,6 +358,7 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::Render => Some(RunStepKind::Render),
         JobKind::Metadata => Some(RunStepKind::WritePosts),
         JobKind::Export => Some(RunStepKind::Export),
+        JobKind::Upload => Some(RunStepKind::Post),
         JobKind::DossierResearch => Bardo::dossier_job_wrote(job).map(|(bible, _)| {
             if bible {
                 RunStepKind::StoryBible
@@ -432,6 +468,14 @@ enum MadeLabel {
     Post {
         network: Network,
         says: String,
+    },
+    /// The post itself: where it stands, and its address.
+    Sent {
+        network: Network,
+        state: UploadState,
+        /// What was asked for it.
+        seen_by: Option<bardo_domain::Visibility>,
+        link: Option<String>,
     },
 }
 
@@ -545,11 +589,16 @@ impl Bardo {
     }
 
     /// Whether a job of the video is at work, whoever started it. An AI
-    /// review (#789) changes nothing of the video: no step waits for one.
+    /// review (#789) changes nothing of the video: no step waits for one,
+    /// nor for a post that is due later.
     fn video_busy(&self, video: VideoProjectId, jobs: &[Job]) -> bool {
         jobs.iter()
             .filter(|job| job.kind() != JobKind::ContentReview)
-            .any(|job| self.at_work(job) && video_of_payload(job.payload()) == Some(video))
+            .any(|job| {
+                self.at_work(job)
+                    && video_of_payload(job.payload()) == Some(video)
+                    && !self.waits_for_its_time(job)
+            })
     }
 
     /// Why the video cannot be run ahead, in the order the form says it.
@@ -608,7 +657,12 @@ impl Bardo {
         self.runs_ahead
             .latest_run(video)
             .is_ok_and(|run| run.is_none_or(|run| !run.is_going()))
-            && self.next_of(video).is_some_and(|next| can_run_ahead(&next))
+            && self.next_of(video).is_some_and(|next| {
+                can_run_ahead(&next, || {
+                    self.run_video(video)
+                        .is_ok_and(|video| self.can_post_ahead(&video))
+                })
+            })
             && self.is_posting(video).is_ok_and(|posting| !posting)
     }
 
@@ -624,10 +678,11 @@ impl Bardo {
         let before_script = !video.is_ad()
             && !video.is_highlight()
             && dossier.as_ref().is_none_or(|held| held.confirmed() == 0);
+        let (post_rows, by_hand) = self.post_rows(&video)?;
         // A job at a stage may leave the video there or take it on.
         let stage = next
             .as_ref()
-            .filter(|next| can_run_ahead(next))
+            .filter(|next| can_run_ahead(next, || post_rows.iter().any(|row| row.block.is_none())))
             .and_then(NextStep::stage);
         let last_stages = stage
             .map(|stage| last_stages_of(&video, stage, before_script))
@@ -654,6 +709,7 @@ impl Bardo {
             // As *Start the dossier* suggests for a video from a theme.
             choices.marks = choices.marks.with(Mark::Fact, true);
         }
+        choices.posting = self.posting_asked(choices.posting);
         choices = self.asked_of(before_script, choices);
         let drafts = !video.is_highlight() && self.channel_clip_drafts(&video)?;
         // Through Dossier there is nothing to do without one of them.
@@ -673,6 +729,12 @@ impl Bardo {
             waiting: dossier.as_ref().map_or(0, Dossier::waiting),
             choices,
             drafts,
+            post_rows,
+            by_hand,
+            only_posting: matches!(
+                &next,
+                Some(NextStep::Do(action)) if action.step == StepKind::Post
+            ),
             spent: self.project_spend(video.id)?,
             cap: video.spend_cap.amount(self.video_format(&video)?),
         })
@@ -965,10 +1027,23 @@ impl Bardo {
         if choices.last == Stage::Dossier && !choices.research && !choices.bible {
             return Err(RunAheadError::NothingAsked);
         }
+        let now = whole_millis(SystemTime::now());
+        let posting = self.posting_ordered(&form, order, now)?;
+        if form.only_posting && posting.is_none() {
+            return Err(RunAheadError::NoAccountTicked);
+        }
+        // What the statement said of a video whose visibility nobody
+        // changed stays so if the account's default changes meanwhile.
+        let youtube = form
+            .post_rows
+            .iter()
+            .find(|row| row.network == Network::YouTube)
+            .map(|row| row.visibility);
+        let asked = &mut choices.posting.youtube.visibility;
+        *asked = asked.or(youtube);
         if let Some(cap) = &order.cap {
             self.set_spend_cap(video.id, cap).map_err(cap_refused)?;
         }
-        let now = whole_millis(SystemTime::now());
         let run = RunAhead {
             id: RunAheadId::new(),
             project: video.id,
@@ -982,6 +1057,7 @@ impl Bardo {
             },
             state: RunState::Going,
             left_out: Vec::new(),
+            posting,
             started_at: now,
             continued_at: None,
             ended_at: None,
@@ -1003,6 +1079,18 @@ impl Bardo {
                 order.choices.bible
             },
             finals: order.choices.finals,
+            posting: PostSettings {
+                youtube: YouTubePost {
+                    // The default is not a choice of the user's.
+                    visibility: choices
+                        .posting
+                        .youtube
+                        .visibility
+                        .filter(|visibility| Some(*visibility) != youtube),
+                    ..choices.posting.youtube
+                },
+                ..choices.posting
+            },
             ..choices
         };
         if let Err(error) =
@@ -1035,6 +1123,7 @@ impl Bardo {
             .find(|job| self.at_work(job))
             .and_then(step_of);
         let id = run.id;
+        let stopped = run.clone();
         self.end_run(
             run,
             RunState::Halted(RunHalt {
@@ -1047,7 +1136,7 @@ impl Bardo {
                 tracing::warn!(%error, "could not cancel a stopped run ahead's job");
             }
         }
-        Ok(())
+        self.drop_unsent_posts(&stopped)
     }
 
     /// Takes the video's halted run ahead on, with the choices and the
@@ -1062,13 +1151,17 @@ impl Bardo {
         else {
             return Ok(());
         };
-        // Whether anything is left to do is for the run ahead to tell.
-        let next = self.next_of(video.id);
-        if let Some(refusal) = self.run_refusal(&video, next.as_ref())? {
-            return Err(RunAheadError::Refused(refusal));
-        }
         let jobs = self.jobs();
         self.adopt_jobs(&run, &jobs)?;
+        // Whether anything is left to do is for the run ahead to tell, and
+        // a post on its way may be its own.
+        let next = self.next_of(video.id);
+        if let Some(refusal) = self.run_refusal(&video, next.as_ref())?
+            && !(refusal == RunRefusal::Posted && self.has_own_posts(&run, &jobs)?)
+        {
+            return Err(RunAheadError::Refused(refusal));
+        }
+        self.drop_unsent_posts(&run)?;
         // Drafts that can no longer be finished are left as they are.
         if let RunState::Halted(RunHalt {
             reason: HaltReason::DraftsLost { .. },
@@ -1095,6 +1188,9 @@ impl Bardo {
         run.state = RunState::Going;
         // An encoder may work by now: it is looked at again.
         run.left_out = Vec::new();
+        if let Some(posting) = &mut run.posting {
+            posting.left_out = Vec::new();
+        }
         run.continued_at = Some(whole_millis(SystemTime::now()));
         run.ended_at = None;
         run.closed = false;
@@ -1158,7 +1254,7 @@ impl Bardo {
 
     /// Takes one run ahead on until it waits or ends, with what a check of
     /// its cut found. Whether it moved.
-    fn advance_run(&self, mut run: RunAhead, mut found: Option<render::Checked>) -> bool {
+    fn advance_run(&self, mut run: RunAhead, mut found: Option<RunFound>) -> bool {
         let mut moved = false;
         for _ in 0..STEPS_AT_ONCE {
             let (state, stepped) = match self.advance_once(&mut run, &mut found) {
@@ -1189,7 +1285,7 @@ impl Bardo {
     fn advance_once(
         &self,
         run: &mut RunAhead,
-        found: &mut Option<render::Checked>,
+        found: &mut Option<RunFound>,
     ) -> Result<(Option<RunState>, bool), RepositoryError> {
         asking_for(run.owner_project, || self.advance_now(run, found))
     }
@@ -1197,7 +1293,7 @@ impl Bardo {
     fn advance_now(
         &self,
         run: &mut RunAhead,
-        found: &mut Option<render::Checked>,
+        found: &mut Option<RunFound>,
     ) -> Result<(Option<RunState>, bool), RepositoryError> {
         let jobs = self.jobs();
         self.adopt_jobs(run, &jobs)?;
@@ -1217,10 +1313,22 @@ impl Bardo {
         let taken = self.taken(run, &jobs)?;
         let busy = self.video_busy(video.id, &jobs);
         // A video's stages are costly to read: only once nothing of it runs.
+        let mut posting = self.posting_facts(run, &jobs, &taken)?;
         let next = if gone || busy {
             RunNext::Working
         } else {
             match self.next_of(video.id) {
+                // Nothing of the video is at work: an upload of its own
+                // waits for its time, or was stopped halfway.
+                Some(NextStep::Working(Stage::Publish)) if self.has_own_posts(run, &jobs)? => {
+                    match posting.as_ref().is_some_and(|posts| posts.sent > 0) {
+                        true => RunNext::Posted,
+                        false => RunNext::Do {
+                            stage: Stage::Publish,
+                            step: StepKind::Post,
+                        },
+                    }
+                }
                 Some(NextStep::Do(action)) => RunNext::Do {
                     stage: action.stage,
                     step: action.step,
@@ -1262,6 +1370,7 @@ impl Bardo {
             gone,
             busy,
             taken,
+            posting: posting.take(),
             ..facts
         };
         let step = match next {
@@ -1277,6 +1386,7 @@ impl Bardo {
                 RunStep::ResumeRender(_) => self.take_resumed_render(run, &video, &taking)?,
                 RunStep::WritePosts => self.take_post_texts(run, &video)?,
                 RunStep::Export(files) => self.take_export(run, &video, files)?,
+                RunStep::Post(accounts) => self.take_posts(run, &video, accounts, found.take())?,
                 _ => self.take(run, &video, &taking, step)?,
             } {
                 Taken::Yes => (None, true),
@@ -1483,7 +1593,7 @@ impl Bardo {
             if steps.iter().all(|step| step.job != Some(job.id()))
                 && let Some(kind) = step_of(job)
             {
-                self.note_step(run, kind, String::new(), Some(job.id()))?;
+                self.note_step(run, kind, post::things_of(job), Some(job.id()))?;
             }
         }
         Ok(())
@@ -1525,6 +1635,8 @@ impl Bardo {
                     // left is read from the video, and the same step for
                     // the same things is not taken twice.
                     None => StepOutcome::Done,
+                    // Scheduled: it goes at its time.
+                    Some(job) if self.waits_for_its_time(job) => StepOutcome::Done,
                     Some(job) if self.at_work(job) => StepOutcome::Working,
                     Some(job) => match job.state() {
                         JobState::Done => StepOutcome::Done,
@@ -1592,7 +1704,8 @@ impl Bardo {
             RunStep::Render(_)
             | RunStep::ResumeRender(_)
             | RunStep::WritePosts
-            | RunStep::Export(_) => return Ok(Taken::Later),
+            | RunStep::Export(_)
+            | RunStep::Post(_) => return Ok(Taken::Later),
             RunStep::ConfirmEntries(entries) => {
                 return self.confirm_entries(run, entries, step.things());
             }
@@ -1956,6 +2069,27 @@ impl Bardo {
                 },
             ));
         }
+        let jobs = self.jobs();
+        for publication in self.publications.publications(video)? {
+            let Some(state) = upload_state_in(&publication, &jobs) else {
+                continue;
+            };
+            made.push(Made {
+                thing: UnseenThing::post(publication.id),
+                job: publication.upload().map(|upload| upload.job),
+                at: publication.linked_at,
+                item: MadeItem {
+                    label: MadeLabel::Sent {
+                        network: publication.network(),
+                        state,
+                        seen_by: publication.upload().map(|upload| upload.visibility),
+                        link: publication.link.map(|link| link.url().to_owned()),
+                    },
+                    picture: None,
+                    scene: None,
+                },
+            });
+        }
         let Some(plan) = self.scene_plans.scene_plan(video)? else {
             return Ok(made);
         };
@@ -2197,6 +2331,8 @@ impl Bardo {
                             made_at: one.made_at,
                             cost: None,
                             warnings: Vec::new(),
+                            network: None,
+                            link: None,
                         });
                     }
                 }
@@ -2238,8 +2374,14 @@ impl Bardo {
                         kind,
                         UnseenKind::Script | UnseenKind::Narration | UnseenKind::Plan
                     );
+                    let (network, link) = match &made.item.label {
+                        MadeLabel::Sent { network, link, .. } => (Some(*network), link.clone()),
+                        _ => (None, None),
+                    };
                     items.push(UnseenItem {
                         thing: one.thing,
+                        network,
+                        link,
                         label: self.made_text(made.item.label),
                         picture: made.item.picture,
                         shape,
@@ -2329,6 +2471,18 @@ impl Bardo {
                     ("text", &says),
                 ],
             ),
+            MadeLabel::Sent {
+                network,
+                state,
+                seen_by,
+                ..
+            } => self.text_with(
+                Text::UnseenPost,
+                &[
+                    ("network", &self.text(Text::NetworkName(network))),
+                    ("state", &self.post_state_text(network, &state, seen_by)),
+                ],
+            ),
             MadeLabel::Plan(1) => self.text(Text::UnseenPlanOne).into_owned(),
             MadeLabel::Plan(scenes) => {
                 self.text_with(Text::UnseenPlan, &[("n", &scenes.to_string())])
@@ -2400,7 +2554,12 @@ impl Bardo {
                 .iter()
                 .filter_map(|step| step.job),
         );
-        let latest = jobs.iter().rev().find(|job| own.contains(&job.id()));
+        // Of uploads that went together, the one that failed.
+        let latest = || jobs.iter().rev().filter(|job| own.contains(&job.id()));
+        let latest = latest()
+            .find(|job| job.state() == JobState::Failed)
+            .filter(|job| job.kind() == JobKind::Upload)
+            .or_else(|| latest().next());
         let job = match &run.state {
             RunState::Halted(halt) if halt.reason == HaltReason::JobFailed => {
                 latest.cloned().map(Box::new)
@@ -2424,8 +2583,7 @@ impl Bardo {
         match step.and_then(|job| Some((step_of(job)?, job))) {
             Some((kind, job)) => RunNow::Step(kind, Box::new(job.clone())),
             None if self.folder_book.watch.holds_video(run.project) => RunNow::Held,
-            None if self.run_checks(run.project) => RunNow::Checking,
-            None => RunNow::Waiting,
+            None => self.run_checks(run.project).unwrap_or(RunNow::Waiting),
         }
     }
 
@@ -2469,9 +2627,12 @@ impl Bardo {
         }
     }
 
-    /// What a run ahead that got there says of it: at Publish, that nothing
-    /// was posted.
+    /// What a run ahead that got there says of it: at Publish, what was
+    /// posted, or that nothing was.
     pub fn run_reached_hint(&self, run: &RunAhead) -> String {
+        if run.posting.is_some() {
+            return self.posts_reached_text(run);
+        }
         self.text(if run.choices.last == Stage::Publish {
             Text::RunAheadReachedPublishHint
         } else {
@@ -2497,6 +2658,7 @@ impl Bardo {
         self.text(match now {
             RunNow::Step(kind, _) => Text::RunAheadStep(*kind),
             RunNow::Checking => Text::RunAheadChecking,
+            RunNow::CheckingPosts => Text::RunAheadCheckingPosts,
             RunNow::Waiting => Text::RunAheadWaiting,
             RunNow::Held => Text::RunAheadHeld,
         })
@@ -2540,8 +2702,20 @@ impl Bardo {
             }
             HaltReason::RenderHeld { by } => self.render_hold_text(*by),
             HaltReason::ExportHeld { by } => self.export_hold_text(by),
+            HaltReason::PostHeld { .. } => self.text(Text::RunHaltPost).into_owned(),
             HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
+        }
+    }
+
+    /// The same with the network its post failed on, when `job` still tells.
+    pub fn run_halt_title(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        match job.and_then(|job| self.network_of_post(job)) {
+            Some(network) if halt.reason == HaltReason::JobFailed => self.text_with(
+                Text::RunHaltPostFailed,
+                &[("network", &self.text(Text::NetworkName(network)))],
+            ),
+            _ => self.run_halt_reason(halt),
         }
     }
 
@@ -2549,6 +2723,11 @@ impl Bardo {
     /// about a halt. A run ahead tries nothing again by itself, whatever
     /// the job says of its kind.
     pub fn run_halt_detail(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        if halt.reason == HaltReason::JobFailed
+            && let Some(failure) = job.and_then(|job| self.failed_post_text(job))
+        {
+            return format!("{failure} {}", self.text(Text::RunAdviceFailedPost));
+        }
         match job.and_then(Job::failure) {
             Some(failure) => self.run_halt_said(halt, failure.kind),
             None => self.run_halt_advice(halt),
@@ -2565,6 +2744,9 @@ impl Bardo {
             }
             (HaltReason::JobFailed, Some(RunStepKind::Export)) => {
                 self.text(Text::RunAdviceFailedExport).into_owned()
+            }
+            (HaltReason::JobFailed, Some(RunStepKind::Post)) => {
+                self.text(Text::RunAdviceFailedPost).into_owned()
             }
             (HaltReason::JobFailed, _) => self.text(Text::RunAdviceFailedKnown).into_owned(),
             _ => self.run_halt_advice(halt),
@@ -2589,6 +2771,7 @@ impl Bardo {
                 }
                 Some(RunStepKind::Render) => Text::RunAdviceFailedRender,
                 Some(RunStepKind::Export) => Text::RunAdviceFailedExport,
+                Some(RunStepKind::Post) => Text::RunAdviceFailedPost,
                 _ => Text::RunAdviceFailed,
             },
             HaltReason::Stopped => Text::RunAdviceStopped,
@@ -2598,6 +2781,8 @@ impl Bardo {
             HaltReason::DraftsLost { .. } => Text::RunAdviceDraftsLost,
             HaltReason::RenderHeld { by } => Self::render_hold_advice(*by),
             HaltReason::ExportHeld { by } => Self::export_hold_advice(by),
+            HaltReason::PostHeld { .. } if !halt.can_continue() => Text::RunAdvicePostOver,
+            HaltReason::PostHeld { .. } => Text::RunAdvicePost,
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,
         })
@@ -2645,3 +2830,7 @@ mod render_tests;
 #[cfg(test)]
 #[path = "run_ahead_publish_tests.rs"]
 mod publish_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_post_tests.rs"]
+mod post_tests;

@@ -507,6 +507,16 @@ pub struct PostingFound {
 }
 
 impl PostingChecks {
+    /// Whether there is nothing to read.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.specs.is_empty() && self.limits.is_empty()
+    }
+
+    /// Whether a file's streams are still to read.
+    pub(crate) fn reads_files(&self) -> bool {
+        !self.specs.is_empty()
+    }
+
     /// These and `more`: an account's limit is read once.
     pub fn join(&mut self, more: PostingChecks) {
         self.specs.extend(more.specs);
@@ -601,22 +611,10 @@ impl Bardo {
             if !self.uploads_to(account.network) {
                 continue;
             }
-            let block = match self.connection_state(&account) {
-                Ok(ConnectionState::Connected { .. })
-                    if account.network == Network::YouTube && !self.privacy_accepted() =>
-                {
-                    Some(PostBlock::Privacy)
-                }
-                Ok(ConnectionState::Connected { .. }) => None,
-                Ok(ConnectionState::ReconnectNeeded { .. }) => {
-                    Some(PostBlock::Upload(UploadBlock::ReconnectNeeded))
-                }
-                _ => Some(PostBlock::Upload(UploadBlock::NotConnected)),
-            };
             offer.accounts.push(PostingAccount {
                 network: account.network,
                 handle: account.details.handle().to_owned(),
-                block,
+                block: self.account_block(&account),
             });
         }
         offer.accounts.sort_by_key(|account| {
@@ -667,6 +665,23 @@ impl Bardo {
             });
         }
         Ok(Some(offer))
+    }
+
+    /// What keeps every post of `account` from going, seen before any is
+    /// reviewed.
+    pub(crate) fn account_block(&self, account: &NetworkAccount) -> Option<PostBlock> {
+        match self.connection_state(account) {
+            Ok(ConnectionState::Connected { .. })
+                if account.network == Network::YouTube && !self.privacy_accepted() =>
+            {
+                Some(PostBlock::Privacy)
+            }
+            Ok(ConnectionState::Connected { .. }) => None,
+            Ok(ConnectionState::ReconnectNeeded { .. }) => {
+                Some(PostBlock::Upload(UploadBlock::ReconnectNeeded))
+            }
+            _ => Some(PostBlock::Upload(UploadBlock::NotConnected)),
+        }
     }
 
     /// Where the posts of each of `videos` are, in the networks' order. One

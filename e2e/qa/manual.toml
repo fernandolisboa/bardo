@@ -590,6 +590,22 @@ expect = "At most 15 seconds, and typing stays smooth. Write down the seconds an
 covers = ["Q740.05"]
 waits_on = 742
 
+# --- E again: a post by a run ahead -----------------------------------
+
+[[item]]
+id = "M37"
+session = "E"
+title = "Run a Short ahead to a private YouTube upload"
+kind = "only"
+why = "The channel is yours, and so is the yes to a post nobody reviews."
+steps = [
+  "On a video with an approved theme press **Run ahead…**, choose **Publish**, tick the YouTube account and set **Private**.",
+  "Read **What gets posted**, accept both statements and press **Start**; leave it until the line says it is posted.",
+  "Open **Unseen**, open the post from there, then delete the video in YouTube Studio.",
+]
+expect = "The video is on the channel, private, with the title and description of the Publish stage and the AI label; what it spent is under the cap and near the form's estimate; nothing went to another account."
+covers = ["Q510.08"]
+
 # --- Routes that changed since the audits -----------------------------
 
 [[moved]]

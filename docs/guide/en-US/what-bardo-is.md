@@ -38,7 +38,7 @@ The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are
 ## You stay in control
 
 - **AI suggests, you decide.** Every script, prompt, image and post text can be edited before it is used, and a new version waits for your review next to the current one.
-- **Nothing irreversible happens on its own.** A render or an upload starts only after a review screen and your confirmation.
+- **Nothing irreversible happens on its own.** A render or an upload starts only after a review screen and your confirmation, unless you ask Bardo to [run a video ahead](run-ahead.md) and accept what that means.
 - **Your own accounts.** Bardo calls each AI provider with your own key and posts through apps you register, so you see and control what is spent. See [Your API keys](api-keys.md).
 - **Your files stay on your computer.** Projects live in your user folder, and keys and sign-ins are kept in Windows Credential Manager.
 
