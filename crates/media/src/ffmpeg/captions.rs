@@ -272,9 +272,22 @@ pub fn caption_look(style: CaptionStyle) -> CaptionLook {
 }
 
 /// The letters of the other language under a caption, as a share of the
-/// caption's own: small enough to be told apart and to fit a longer text in
-/// one row, large enough to read on a phone.
-pub(super) const UNDER_SHARE: f32 = 0.72;
+/// caption's own: small enough to come second, and never smaller than the
+/// source's credit, which nobody has to read.
+pub(super) fn under_share(style: CaptionStyle) -> f32 {
+    match style {
+        CaptionStyle::Clean => 0.85,
+        CaptionStyle::Boxed => 0.92,
+        CaptionStyle::Punch => UNDER_SHARE_LONG,
+    }
+}
+
+/// The same for a text that would take a second row at its style's share.
+const UNDER_SHARE_LONG: f32 = 0.72;
+
+/// How wide a letter of the captions' fonts is, on average and a little
+/// over, as a share of its size.
+const UNDER_LETTER: f32 = 0.33;
 
 /// The colour of the letters under a caption, whatever its own are.
 const UNDER_FILL: u32 = 0xFFFFFF;
@@ -398,13 +411,24 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
             script.push_str(&format!("Dialogue: 0,{from},{to},Caption,,0,0,0,,{text}\n"));
         }
     };
-    let under_size = px(look.size * UNDER_SHARE);
+    // How wide the letters under a caption may go, as a share of the short
+    // side.
+    let room = (1.0 - 2.0 * place.side) * width / short;
+    let under_size = |text: &str| {
+        let usual = look.size * under_share(track.style);
+        if text.chars().count() as f32 * usual * UNDER_LETTER <= room {
+            px(usual)
+        } else {
+            px(look.size * UNDER_SHARE_LONG)
+        }
+    };
     for line in &track.lines {
         // Part of the same event, so the two never lie on each other
         // however many rows either takes.
         let under = line.under.as_ref().map_or(String::new(), |under| {
             format!(
-                "\\N{{\\fs{under_size}\\1c{}}}{}",
+                "\\N{{\\fs{}\\1c{}}}{}",
+                under_size(under),
                 ass_tag_colour(UNDER_FILL),
                 ass_text(under, look.uppercase)
             )
@@ -774,6 +798,35 @@ mod tests {
     }
 
     #[test]
+    fn the_line_under_a_caption_outsizes_the_credit_unless_it_needs_the_row() {
+        let size = FrameSize::new(1080, 1920);
+        let under = |style, letters: usize| -> f32 {
+            let script = script(
+                &CaptionTrack {
+                    style,
+                    highlight: CaptionHighlight::Off,
+                    lines: vec![CaptionLine {
+                        under: Some("a".repeat(letters)),
+                        ..line("The lamp", 0, 500)
+                    }],
+                },
+                size,
+            );
+            let size = script.split("\\fs").nth(1).unwrap();
+            size[..size.find('\\').unwrap()].parse().unwrap()
+        };
+        // The source's credit is 49 there.
+        for (style, usual, long) in [
+            (CaptionStyle::Clean, 53.0, 45.0),
+            (CaptionStyle::Boxed, 52.0, 40.0),
+            (CaptionStyle::Punch, 70.0, 70.0),
+        ] {
+            assert_eq!(under(style, 38), usual, "{style:?}");
+            assert_eq!(under(style, 52), long, "{style:?}");
+        }
+    }
+
+    #[test]
     fn another_language_goes_under_the_line_and_never_lights_up() {
         let track = |highlight| CaptionTrack {
             style: CaptionStyle::Clean,
@@ -784,7 +837,7 @@ mod tests {
             }],
         };
         let size = FrameSize::new(1080, 1920);
-        let under = "\\N{\\fs45\\1c&HFFFFFF&}O \\{farol\\}";
+        let under = "\\N{\\fs53\\1c&HFFFFFF&}O \\{farol\\}";
         let plain = script(&track(CaptionHighlight::Off), size);
         assert_eq!(events(&plain)[0].2, format!("The lamp{under}"));
         let lit = script(&track(CaptionHighlight::Yellow), size);

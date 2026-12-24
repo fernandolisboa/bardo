@@ -2056,33 +2056,36 @@ impl EditorScreen {
                         .border_color(color(OUTLINE)),
                 )
         };
-        // The other language they were translated into (#718).
-        let translation = captions.translation().map(|has| {
-            let language = bardo.text(Text::ContentLanguageName(has.language));
+        // The other language they were translated into (#718): this line's
+        // text in it, and how every caption shows.
+        let target = captions.target().map(|language| {
+            let language = bardo.text(Text::ContentLanguageName(language));
             let named = bardo.text_with(Text::EditorCaptionTranslation, &[("language", &language)]);
             v_flex()
                 .gap_1p5()
-                .when(captions.target().is_some(), |block| {
-                    block
-                        .child(label(SharedString::from(named), TEXT_3))
-                        .child(typed(CaptionText::Translated))
-                        .child(hint(Text::EditorCaptionTranslationHint))
-                })
-                .child(section(Text::CaptionsShow))
-                .child(
-                    h_flex().flex_wrap().gap_1().children(
-                        TranslationShown::ALL
-                            .into_iter()
-                            .enumerate()
-                            .map(|(ix, shown)| {
-                                tool_button(("caption-translation", ix), true, has.shown == shown)
-                                    .child(tr(bardo, Text::CaptionsShown(shown)))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        this.show_translation(shown, cx)
-                                    }))
-                            }),
-                    ),
-                )
+                .child(label(SharedString::from(named), TEXT_3))
+                .child(typed(CaptionText::Translated))
+                .child(hint(Text::EditorCaptionTranslationHint))
+        });
+        let said = match target {
+            Some(_) => Text::EditorCaptionSpoken,
+            None => Text::EditorCaptionText,
+        };
+        let shows = captions.translation().map(|has| {
+            v_flex().gap_1p5().child(section(Text::CaptionsShow)).child(
+                h_flex().flex_wrap().gap_1().children(
+                    TranslationShown::ALL
+                        .into_iter()
+                        .enumerate()
+                        .map(|(ix, shown)| {
+                            tool_button(("caption-translation", ix), true, has.shown == shown)
+                                .child(tr(bardo, Text::CaptionsShown(shown)))
+                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    this.show_translation(shown, cx)
+                                }))
+                        }),
+                ),
+            )
         });
         let highlight = captions.highlight();
         let swatches = h_flex().gap_2().children(CaptionStyle::ALL.map(|style| {
@@ -2183,11 +2186,11 @@ impl EditorScreen {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(section(Text::EditorCaptionText))
+                    .child(section(said))
                     .child(typed(CaptionText::Said))
                     .child(hint(Text::EditorCaptionTextHint)),
             )
-            .children(translation)
+            .children(target)
             .children(span.map(|(at, duration)| {
                 v_flex()
                     .gap_1p5()
@@ -2195,6 +2198,7 @@ impl EditorScreen {
                     .child(field(Text::EditorOut, timecode(at + duration)))
                     .child(field(Text::EditorLength, short_duration(duration)))
             }))
+            .children(shows)
             .child(
                 v_flex()
                     .gap_1p5()

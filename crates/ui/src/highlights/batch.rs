@@ -1579,8 +1579,9 @@ impl HighlightsScreen {
                     ],
                 )
             };
-            // The price of a dub stands out from the rest.
-            if dubs {
+            // The price of a dub stands out from the rest, but not beside a
+            // key that has to be saved first.
+            if dubs && plan.missing_keys.is_empty() {
                 kit::notice(Tone::Warning, says, cx)
             } else {
                 kit::field_note(says, cx)
@@ -1684,8 +1685,6 @@ impl HighlightsScreen {
             v_flex()
                 .gap_3()
                 .children(hear)
-                .children(missing)
-                .children(unsettled)
                 .child(
                     v_flex()
                         .gap_1()
@@ -1696,6 +1695,9 @@ impl HighlightsScreen {
                         .child(disk)
                         .child(cost),
                 )
+                // What is missing, next to the button it holds back.
+                .children(missing)
+                .children(unsettled)
                 .children(ask)
                 .children(start)
                 .into_any_element(),

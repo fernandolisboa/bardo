@@ -67,8 +67,9 @@ This card shows the captions as spoken, **Translated**, or **Both**, one over th
 
 - Pick the language and how the captions show. That is free and applies at once. A sentence not translated yet shows as spoken.
 - The card counts the sentences to translate and says what it costs. **Translate the captions** sends only those. Lengthen the cut later, and only the new sentences are sent.
+- With **Translated**, the [opening line on screen](highlights.md#touches) is translated too, and the card says so when it is all that is left.
 - Correct a line in the [editor](editor.md#captions). What you typed is never written over.
-- With a [dub](highlights.md#languages) in use, the captions in its language come with it, and there is nothing to translate.
+- With a [dub](highlights.md#languages) in use, the captions in its language come with it, and there is nothing to translate but an opening line.
 
 When nobody speaks, or the cut hides its captions, the card says so.
 

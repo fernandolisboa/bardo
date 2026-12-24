@@ -10,7 +10,7 @@ use std::time::Duration;
 use bardo_domain::{CARD_SIDE, CARD_TEXT, CARD_TOP};
 use serde::{Deserialize, Serialize};
 
-use super::captions::{CaptionTrack, UNDER_SHARE, ass_colour, ass_text, ass_time, caption_look};
+use super::captions::{CaptionTrack, ass_colour, ass_text, ass_time, caption_look, under_share};
 use super::extras::{Extras, MARK_ROOM};
 use super::frames::FrameSize;
 use super::render::{Framing, RenderPlan};
@@ -135,7 +135,7 @@ struct Meeting {
 fn half_of_captions(track: &CaptionTrack) -> f64 {
     let look = caption_look(track.style);
     let rows = if in_two_languages(track) {
-        1.0 + UNDER_SHARE
+        1.0 + under_share(track.style)
     } else {
         1.0
     };

@@ -288,6 +288,8 @@ pub struct HighlightCaptions {
     pub shown: bool,
     /// How many sentences are still to be translated.
     pub waiting: usize,
+    /// Whether that is its opening line alone.
+    pub only_opening: bool,
     /// The language its dub says, when it plays one: captions in it come
     /// with the dub.
     pub dubbed: Option<ContentLanguage>,
@@ -460,6 +462,7 @@ impl Bardo {
             said: !cut.caption_spans().is_empty(),
             shown: captions.shown(),
             waiting: cut.to_translate(&sources).len(),
+            only_opening: cut.only_opening_waits(&sources),
             dubbed: self.dub_language(video)?,
             job: self
                 .translation_job(video)

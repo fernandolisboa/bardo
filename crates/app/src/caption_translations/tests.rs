@@ -397,3 +397,31 @@ fn a_batch_needs_the_translators_key_before_anything_starts() {
         Err(HighlightError::NoTranslatorKey)
     ));
 }
+
+#[test]
+fn an_opening_line_left_alone_is_named_and_takes_a_translation_by_hand() {
+    let (s, video) = cut();
+    translated(&s, video, INSTEAD);
+    let mut editor = s.app.open_editor(video).unwrap();
+    let choice = TouchChoice {
+        opening: bardo_domain::OpeningLine::Start,
+        ..editor.view().timeline.as_ref().unwrap().touches().choice()
+    };
+    s.app.choose_touches(&mut editor, &choice).unwrap();
+    s.app.set_opening_line(&mut editor, "The door").unwrap();
+    let card = s.app.highlight_captions(video).unwrap().unwrap();
+    assert_eq!((card.waiting, card.only_opening), (1, true));
+    s.app
+        .set_translated_opening(&mut editor, "  A   porta ")
+        .unwrap();
+    let card = s.app.highlight_captions(video).unwrap().unwrap();
+    assert_eq!((card.waiting, card.only_opening), (0, false));
+    let opening = |editor: &crate::Editor| editor.preview_plan().unwrap().credits[0].lines.clone();
+    assert_eq!(opening(&editor), ["A porta"]);
+    // The same again changes nothing, and is no error.
+    s.app
+        .set_translated_opening(&mut editor, "A porta")
+        .unwrap();
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(opening(&editor), ["The door"]);
+}

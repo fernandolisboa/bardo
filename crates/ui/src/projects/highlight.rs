@@ -1224,7 +1224,8 @@ impl ProjectsScreen {
             bardo_app::bardo_domain::Provider::ElevenLabs,
         ));
         if dub && !plan.estimate.is_partial() {
-            // Its price stands out from what the other voices cost.
+            // Its price stands out from what the other voices cost, but not
+            // beside a key that has to be saved first.
             let cost = bardo.money(plan.estimate.total());
             let says = bardo.text_with(
                 Text::SoundDubSends,
@@ -1234,7 +1235,11 @@ impl ProjectsScreen {
                     ("cost", &cost),
                 ],
             );
-            return kit::notice(Tone::Warning, says, cx).into_any_element();
+            return if plan.missing_key {
+                kit::field_note(says, cx).into_any_element()
+            } else {
+                kit::notice(Tone::Warning, says, cx).into_any_element()
+            };
         }
         v_flex()
             .gap_1()
@@ -1586,7 +1591,11 @@ impl ProjectsScreen {
         let sends = {
             let _writing = bardo_app::writing_with(plan.writer.clone());
             bardo.text_with(
-                Text::CaptionsSends,
+                if view.only_opening {
+                    Text::CaptionsSendsOpening
+                } else {
+                    Text::CaptionsSends
+                },
                 &[("count", &plan.sentences.to_string())],
             )
         };
@@ -1601,7 +1610,14 @@ impl ProjectsScreen {
             .unzip();
         let button = kit::button(
             "translate-captions",
-            tr(bardo, Text::CaptionsTranslate),
+            tr(
+                bardo,
+                if view.only_opening {
+                    Text::CaptionsTranslateOpening
+                } else {
+                    Text::CaptionsTranslate
+                },
+            ),
             kit::Rank::Secondary,
         )
         .disabled(plan.missing_key.is_some())

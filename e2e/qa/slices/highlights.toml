@@ -1058,7 +1058,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q718.03"
-text = "In the editor's inspector the translation of a line is corrected and cleared, and the text of what is said is mended: each is one undo, and nothing translated later writes over what was typed."
+text = "In the editor's inspector the translation of a line is corrected and cleared, and the text of what is said is mended: each is one undo, and nothing translated later writes over what was typed. The opening line on screen has its own field for the translation in Text and rhythm, with the same rules, and the Highlight stage names it when only it waits."
 place = "Editor"
 route = "journey"
 ticket = 536

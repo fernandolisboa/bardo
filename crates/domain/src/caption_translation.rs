@@ -506,23 +506,59 @@ impl Timeline {
         Some(self.touches.masked_text(self.touches.line.trim()))
     }
 
+    /// The opening line, when it is still to be translated.
+    fn opening_waiting(&self, sources: &CaptionSources) -> Option<String> {
+        let translation = self.captions.translation.as_ref()?;
+        // Under what is said there is no room for a second opening line.
+        (translation.shown == TranslationShown::Instead)
+            .then(|| self.opening_source())
+            .flatten()
+            .filter(|source| {
+                translation.opening.as_ref().map(|made| &made.source) != Some(source)
+                    && sources.made.of(source).is_none()
+            })
+    }
+
+    /// Whether the opening line is all there is to translate.
+    pub fn only_opening_waits(&self, sources: &CaptionSources) -> bool {
+        (self.opening_waiting(sources)).is_some_and(|source| self.to_translate(sources) == [source])
+    }
+
+    /// What the opening line says in the other language while it shows in
+    /// it: nothing yet when it is still to be translated. `None` when it
+    /// shows as written.
+    pub fn translated_opening(&self) -> Option<&str> {
+        let translation = (self.captions.translation.as_ref())
+            .filter(|translation| translation.shown == TranslationShown::Instead)?;
+        let source = self.opening_source()?;
+        let made = (translation.opening.as_ref()).filter(|made| made.source == source);
+        Some(made.map_or("", |made| &made.text))
+    }
+
+    /// The edit that has the opening line say `text` in the other language;
+    /// with none, what `sources` have for it. `None` when nothing changes.
+    pub fn opening_in(&self, text: &str, sources: &CaptionSources) -> Option<Edit> {
+        self.translated_opening()?;
+        let source = self.opening_source()?;
+        let mut other = self.clone();
+        other.captions.translation.as_mut()?.opening = (!text.is_empty()).then(|| TranslatedText {
+            source,
+            text: text.to_owned(),
+        });
+        if text.is_empty() {
+            other.take_translations(sources);
+        }
+        (other.captions.translation != self.captions.translation)
+            .then(|| Edit::SetCaptionTranslation(Box::new(other.captions.translated())))
+    }
+
     /// What the cut plays and shows that is still to be translated, each
     /// thing once, in order; covered words covered.
     pub fn to_translate(&self, sources: &CaptionSources) -> Vec<String> {
-        let Some(translation) = (self.captions.translation.as_ref())
-            .filter(|translation| translation.shown != TranslationShown::Off)
-        else {
+        if self.captions.target().is_none() {
             return Vec::new();
-        };
-        let mut texts: Vec<String> = Vec::new();
-        // Under what is said there is no room for a second opening line.
-        if translation.shown == TranslationShown::Instead
-            && let Some(source) = self.opening_source()
-            && translation.opening.as_ref().map(|made| &made.source) != Some(&source)
-            && sources.made.of(&source).is_none()
-        {
-            texts.push(source);
         }
+        let mut texts: Vec<String> = self.opening_waiting(sources).into_iter().collect();
         let played: std::collections::HashSet<usize> = (self.caption_spans().iter())
             .map(|span| span.index)
             .collect();

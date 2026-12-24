@@ -2172,6 +2172,7 @@ source_narrated = "O que um narrador diz, sobre a imagem do corte. O texto e a i
 
 [editor.captions]
 text = "Texto"
+spoken = "Como falada"
 text_hint = "Enter aplica o texto; o tempo de exibição não muda."
 style = "Estilo"
 style_hint = "O estilo vale para todas as legendas deste projeto."
@@ -9308,11 +9309,13 @@ dub = "Todos falam outro idioma, com uma voz parecida com a sua, e o corte conti
 
 [highlight.languages]
 title = "Legendas em outro idioma"
-hint = "Traduzidas frase a frase, cada uma na hora em que é dita. Os posts, o crédito e o narrador seguem o idioma. Em Editar dá para corrigir qualquer linha."
+hint = "Traduzidas frase a frase, cada uma na hora em que é dita. A frase de abertura, os posts, o crédito e o narrador seguem o idioma. Em Editar dá para corrigir qualquer linha."
 show = "Legendas"
 language = "Para"
 sends = "Frases por traduzir: {count}. Vão em texto para {text_provider}. Até lá, aparecem como faladas."
+sends_opening = "A frase de abertura ainda não foi traduzida. Ela vai em texto para {text_provider}. Até lá, aparece como foi escrita."
 translate = "Traduzir as legendas"
+translate_opening = "Traduzir a frase de abertura"
 working = "Traduzindo as legendas"
 failed = "As legendas não foram traduzidas."
 stopped = "Parou antes de traduzir as legendas."
@@ -9340,6 +9343,7 @@ tab = "Texto e ritmo"
 opening_label = "Frase de abertura na tela"
 line = "O que ela diz"
 line_empty = "Escreva a frase: sem ela, nada aparece."
+line_translation_hint = "É o que aparece na tela. Em branco, vale a tradução feita ou, antes dela, a frase como foi escrita."
 progress_bar = "Barra de progresso"
 progress_bar_hint = "Uma linha fina embaixo que se enche enquanto o vídeo toca."
 mark = "Marca do canal no canto"

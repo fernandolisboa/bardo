@@ -389,6 +389,41 @@ fn the_opening_line_goes_with_captions_shown_in_place() {
     assert_eq!(other.shown_opening_line(), "O portão");
     let under = cut(TranslationShown::Under).with_touches(touches);
     assert!(under.to_translate(&all()).is_empty());
+    assert_eq!(under.translated_opening(), None);
+}
+
+#[test]
+fn the_opening_line_is_told_apart_and_corrected_by_hand() {
+    let mut timeline = cut(TranslationShown::Instead).with_touches(Touches {
+        opening: OpeningLine::Start,
+        line: "The door".into(),
+        ..Touches::default()
+    });
+    assert!(timeline.only_opening_waits(&all()));
+    // With sentences that wait too, it is one of them.
+    assert!(!timeline.only_opening_waits(&sources(&[])));
+    timeline.take_translations(&all());
+    assert_eq!(timeline.translated_opening(), Some(""));
+    let typed = timeline.opening_in("O portal", &all()).unwrap();
+    let mut history = crate::History::default();
+    history.apply(&mut timeline, &typed).unwrap();
+    assert_eq!(timeline.shown_opening_line(), "O portal");
+    assert_eq!(timeline.translated_opening(), Some("O portal"));
+    assert!(timeline.to_translate(&all()).is_empty());
+    assert_eq!(timeline.opening_in("O portal", &all()), None);
+    // What is made later does not write over it; cleared, it comes back.
+    let mut more = all();
+    more.made.0.push(TranslatedText {
+        source: "The door".into(),
+        text: "A porta".into(),
+    });
+    timeline.take_translations(&more);
+    assert_eq!(timeline.shown_opening_line(), "O portal");
+    let cleared = timeline.opening_in("", &more).unwrap();
+    history.apply(&mut timeline, &cleared).unwrap();
+    assert_eq!(timeline.shown_opening_line(), "A porta");
+    history.undo(&mut timeline).unwrap();
+    assert_eq!(timeline.shown_opening_line(), "O portal");
 }
 
 #[test]

@@ -67,8 +67,9 @@ Este cartão mostra as legendas como faladas, **Traduzidas** ou **As duas**, uma
 
 - Escolha o idioma e como as legendas aparecem. Isso é de graça e vale na hora. Uma frase ainda não traduzida aparece como falada.
 - O cartão conta as frases por traduzir e diz quanto custa. **Traduzir as legendas** manda só essas. Se depois você alongar a montagem, só as frases novas são enviadas.
+- Com **Traduzidas**, a [frase de abertura na tela](highlights.md#touches) também é traduzida, e o cartão avisa quando só falta ela.
 - Corrija uma linha no [editor](editor.md#captions). O que você digitou nunca é trocado.
-- Com uma [dublagem](highlights.md#languages) em uso, as legendas no idioma dela vêm junto, e não há nada para traduzir.
+- Com uma [dublagem](highlights.md#languages) em uso, as legendas no idioma dela vêm junto, e não há nada para traduzir além de uma frase de abertura.
 
 Quando ninguém fala, ou a montagem está sem legendas, o cartão avisa.
 

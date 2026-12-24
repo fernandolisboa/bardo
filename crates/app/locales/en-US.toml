@@ -2172,6 +2172,7 @@ source_narrated = "What a narrator says, over the picture of the highlight. Its 
 
 [editor.captions]
 text = "Text"
+spoken = "As spoken"
 text_hint = "Enter applies the text; the timing stays."
 style = "Style"
 style_hint = "The style applies to every caption in this project."
@@ -9309,11 +9310,13 @@ dub = "Everyone speaks another language in a voice like their own, and the highl
 
 [highlight.languages]
 title = "Captions in another language"
-hint = "Translated sentence by sentence, each at the time it is said. The posts, the credit and the narrator follow the language. Edit corrects any line."
+hint = "Translated sentence by sentence, each at the time it is said. The opening line, the posts, the credit and the narrator follow the language. Edit corrects any line."
 show = "Captions"
 language = "Into"
 sends = "Sentences to translate: {count}. They go as text to {text_provider}. Until then they show as spoken."
+sends_opening = "The opening line is not translated yet. It goes as text to {text_provider}. Until then it shows as written."
 translate = "Translate the captions"
+translate_opening = "Translate the opening line"
 working = "Translating the captions"
 failed = "The captions were not translated."
 stopped = "Stopped before the captions were translated."
@@ -9341,6 +9344,7 @@ tab = "Text and rhythm"
 opening_label = "Opening line on screen"
 line = "What it says"
 line_empty = "Write the line: with none, nothing shows."
+line_translation_hint = "This is what shows on screen. Blank, it shows what was translated or, before that, the line as written."
 progress_bar = "Progress bar"
 progress_bar_hint = "A thin line along the bottom that fills as the video plays."
 mark = "Channel mark in the corner"
