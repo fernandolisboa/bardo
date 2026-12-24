@@ -14,7 +14,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     AspectRatio, Gate, GateLevel, Job, JobState, NetworkAccountFieldError, NetworkAccountId,
-    PresetOverrides, RenderSettingsDraft, Resolution, UnseenThing, VideoCodec, VideoProjectId,
+    PresetOverrides, RenderId, RenderSettingsDraft, Resolution, UnseenThing, VideoCodec,
+    VideoProjectId,
 };
 use bardo_app::{
     Bardo, Control, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
@@ -25,7 +26,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div, point, px};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
@@ -259,6 +260,26 @@ impl ProjectsScreen {
             .iter()
             .find(|target| Some(target.account) == self.selected_target)
             .or(review.targets.first())
+    }
+
+    /// Picks the network the file `render` is of, with its inspector at the
+    /// top.
+    pub(super) fn pick_render(
+        &mut self,
+        render: RenderId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let account = self.render_review.as_ref().and_then(|review| {
+            let of =
+                |target: &&RenderTarget| target.last.as_ref().is_some_and(|last| last.id == render);
+            review.targets.iter().find(of).map(|target| target.account)
+        });
+        if account.is_some() {
+            self.selected_target = account;
+            self.inspector_scroll.set_offset(point(px(0.), px(0.)));
+            self.fill_render_settings(false, window, cx);
+        }
     }
 
     /// The Render stage: the cut's figures, the toolbar, what happened and
@@ -656,10 +677,12 @@ impl ProjectsScreen {
             )));
             tile.time = Some(tr(bardo, last_state(target)));
             tile.status = Some(state_chip(bardo, state, cx));
-            tile.marks = unseen
-                .then(|| kit::unseen_eye(tr(bardo, Text::UnseenLabel), cx).into_any_element())
+            // With what its file says: beside the box it would read as the
+            // box's label.
+            tile.unseen = unseen.then(|| tr(bardo, Text::UnseenLabel));
+            tile.marks = include
+                .map(IntoElement::into_any_element)
                 .into_iter()
-                .chain(include.map(IntoElement::into_any_element))
                 .collect();
             tile.attention = matches!(state, TargetState::Warnings(_));
             tile.failed = state == TargetState::Blocked;
@@ -702,8 +725,12 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let state = target_state(review, target);
+        // Until it is looked at, its last file comes before the settings.
+        let to_look_at = unseen.is_some();
         let title = h_flex()
-            .gap_2()
+            .flex_wrap()
+            .gap_x_2()
+            .gap_y_1()
             .items_center()
             .child(div().font_semibold().child(SharedString::from(format!(
                 "{} · {}",
@@ -711,6 +738,7 @@ impl ProjectsScreen {
                 handle_or_file(bardo, target)
             ))))
             .child(state_chip(bardo, state, cx))
+            .children(unseen)
             .into_any_element();
 
         let section = |label: Text, body: Vec<AnyElement>| {
@@ -795,14 +823,12 @@ impl ProjectsScreen {
             );
         }
 
-        body.push(
-            kit::anchor_in(
-                TourAnchor::Control(Control::RenderSettings),
-                settings,
-                Some(&self.inspector_scroll),
-            )
-            .into_any_element(),
-        );
+        let settings = kit::anchor_in(
+            TourAnchor::Control(Control::RenderSettings),
+            settings,
+            Some(&self.inspector_scroll),
+        )
+        .into_any_element();
 
         let mut last = vec![
             h_flex()
@@ -839,7 +865,6 @@ impl ProjectsScreen {
                     kit::chip(Tone::Warning, tr(bardo, Text::RenderLoudnessOffTarget), cx)
                 }
             });
-            last.extend(unseen);
             last.push(
                 h_flex()
                     .gap_2()
@@ -882,14 +907,17 @@ impl ProjectsScreen {
                 .into_any_element(),
             );
         }
-        body.push(
-            kit::anchor_in(
-                TourAnchor::Control(Control::RenderLast),
-                section(Text::RenderColumnLast, last),
-                Some(&self.inspector_scroll),
-            )
-            .into_any_element(),
-        );
+        let last = kit::anchor_in(
+            TourAnchor::Control(Control::RenderLast),
+            section(Text::RenderColumnLast, last),
+            Some(&self.inspector_scroll),
+        )
+        .into_any_element();
+        body.extend(if to_look_at {
+            [last, settings]
+        } else {
+            [settings, last]
+        });
 
         let mut inspector = Inspector::new(body);
         inspector.title = Some(title);

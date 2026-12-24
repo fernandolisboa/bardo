@@ -180,9 +180,12 @@ fn a_target_a_gate_blocks_is_left_out_and_said() {
     assert_eq!(left.len(), 2);
     assert!(left.contains(&(Network::TikTok, Gate::NoEncoder(VideoCodec::Hevc))));
     assert!(left.contains(&(Network::X, too_long)));
-    let said = app.run_left_out(&run_of(&app, &video));
-    assert_eq!(app.unseen_list(video.id).unwrap().left_out, said);
-    assert!(said.iter().any(|line| line.contains("TikTok")), "{said:?}");
+    // The strip names them; the list says why, one by one.
+    let said = app.run_left_out(&run_of(&app, &video)).unwrap();
+    assert!(said.contains("TikTok") && said.contains('X'), "{said}");
+    let left = app.unseen_list(video.id).unwrap().left_out;
+    assert_eq!(left.len(), 2);
+    assert!(left.iter().any(|line| line.contains("TikTok")), "{left:?}");
 
     // The encoder is there by now: once the user renders it, it is not
     // named any more.
@@ -248,7 +251,8 @@ fn every_target_blocked_halts_it_and_continue_looks_again() {
     app.start_run_ahead(video.id, &to_render()).unwrap();
     assert_eq!(to_the_end(&app, video.id), held(RenderHold::EveryFile));
     assert!(app.render_job(video.id).is_none());
-    assert_eq!(app.run_left_out(&run_of(&app, &video)).len(), 1);
+    assert_eq!(run_of(&app, &video).left_out.len(), 1);
+    assert_eq!(app.run_left_out(&run_of(&app, &video)), None);
 
     *h.media.encoders.lock().unwrap() = None;
     app.continue_run_ahead(video.id).unwrap();
@@ -453,6 +457,7 @@ fn drafts_kept_on_the_way_are_what_it_renders() {
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
     assert!(h.clips.finals().is_empty());
     assert_eq!(networks(&app, &video), [Network::YouTube]);
+    assert!(app.unseen_list(video.id).unwrap().shows_drafts);
 }
 
 #[test]

@@ -39,7 +39,7 @@ It goes on only while Bardo is open. Close Bardo and it picks up when you open i
 <a id="render"></a>
 ## At the render
 
-At Render it first checks the cut and this computer's encoders, for a few seconds, and then renders a file for every account of the channel that has none or an old one; a video with no account gets a file for each network. A network that a check [blocks](render.md#gates) goes without a file, and Bardo says which and why. Rendering is free and replaces only the last file of each network. If you never opened the cut in the [editor](editor.md), the list of what you have not seen says so.
+At Render it first checks the cut and this computer's encoders, for a few seconds, and then renders a file for every account of the channel that has none or an old one; a video with no account gets a file for each network. A network that a check [blocks](render.md#gates) goes without a file, and Bardo says which; the list of what you have not seen and the Render stage say why. Rendering is free and replaces only the last file of each network. If you never opened the cut in the [editor](editor.md), the list of what you have not seen says so.
 
 <a id="halts"></a>
 ## When it halts
@@ -74,6 +74,6 @@ A provider's price is known only after the call, so the video can end a little o
 
 Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, the script, the narration, the scene plan, each portrait, each scene's picture, each clip and each rendered file. The stages show how many, the thing itself says so (an eye at the scene's number, **Unseen** once you pick it), and **Unseen** on the line under the stages opens the list, by stage, with a small picture where there is one, when each was made and, for the script, the narration and the plan, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted at the top, and the open notes of the [script check](ai-reviews.md#by-itself), which never stops the run, under the script. The rendered files come with what their checks warned of.
 
-**Open** takes you to the stage, on the first scene with something to look at; a click on a scene in the list opens that scene. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script or the scene plan marks it seen too, and so does putting something else in its place. Marking changes nothing else, and nothing is held back while something is unseen.
+**Open** takes you to the stage, on the first scene with something to look at; a click on a scene or a file in the list opens it. **Mark seen** takes one off the list, **Mark these seen** takes a stage's, and **Mark all seen** asks first. Editing an entry, the script or the scene plan marks it seen too, and so does putting something else in its place. Marking changes nothing else, and nothing is held back while something is unseen.
 
 The marks stay with the video: a copy in another language, a [backup](backup.md) and a shared video keep them. A backup brings a run back stopped, never going.

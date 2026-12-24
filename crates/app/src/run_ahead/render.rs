@@ -10,7 +10,7 @@
 use bardo_domain::{
     BlockedNetwork, FileToRender, Gate, HaltReason, Job, JobState, NetworkAccountId, RenderFacts,
     RenderHold, RepositoryError, RunAhead, RunAheadStep, RunHalt, RunState, RunStep, RunStepKind,
-    StepKind, VideoProject, VideoProjectId,
+    SceneClip, StepKind, VideoProject, VideoProjectId,
 };
 
 use super::Taken;
@@ -366,13 +366,40 @@ impl Bardo {
         }
     }
 
-    /// The networks a run ahead that ended left without a file, one line
-    /// each: `TikTok: …`.
-    pub fn run_left_out(&self, run: &RunAhead) -> Vec<String> {
-        if matches!(run.state, RunState::Going) {
-            return Vec::new();
+    /// The networks a run ahead that ended left without a file, by name:
+    /// the unseen list and the Render stage say why. With every file
+    /// blocked, the halt says it already.
+    pub fn run_left_out(&self, run: &RunAhead) -> Option<String> {
+        let said = match &run.state {
+            RunState::Going => true,
+            RunState::Halted(halt) => matches!(
+                halt.reason,
+                HaltReason::RenderHeld {
+                    by: RenderHold::EveryFile
+                }
+            ),
+            RunState::Reached => false,
+        };
+        if said || run.left_out.is_empty() {
+            return None;
         }
-        self.left_out_lines(&run.left_out)
+        let mut names: Vec<String> = Vec::new();
+        for left in &run.left_out {
+            let name = self.text(Text::NetworkName(left.network)).into_owned();
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        Some(self.text_with(Text::RunAheadLeftOut, &[("networks", &names.join(", "))]))
+    }
+
+    /// Whether a scene of the video shows a draft of its clip.
+    pub(super) fn has_draft_clips(&self, video: VideoProjectId) -> Result<bool, RepositoryError> {
+        Ok(self.scene_plans.scene_plan(video)?.is_some_and(|plan| {
+            plan.scenes()
+                .iter()
+                .any(|scene| scene.clip().is_some_and(SceneClip::is_draft))
+        }))
     }
 
     /// Those the unseen list still names: the user may have rendered one

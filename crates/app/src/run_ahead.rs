@@ -245,6 +245,8 @@ pub struct UnseenList {
     pub cut_warnings: Vec<String>,
     /// Those files show a cut the user never opened in the editor.
     pub cut_unopened: bool,
+    /// Those files show clips that are drafts.
+    pub shows_drafts: bool,
     /// The networks a gate left without a file, one line each.
     pub left_out: Vec<String>,
     /// The video's, which its pictures have the shape of.
@@ -2177,6 +2179,7 @@ impl Bardo {
         Ok(UnseenList {
             cut_warnings,
             cut_unopened: rendered && !self.themes.was_cut_opened(video)?,
+            shows_drafts: rendered && self.has_draft_clips(video)?,
             left_out: self.still_left_out(video)?,
             items,
             flags,

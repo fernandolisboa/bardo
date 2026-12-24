@@ -32,9 +32,26 @@ pub enum RunAheadEvent {
     /// One started, went on, was stopped or closed, or something was
     /// marked seen.
     Changed,
-    /// *Open*, on something unseen: the stage it is shown in, and the scene
-    /// it is of.
-    Open(Stage, Option<usize>),
+    /// *Open*, on something unseen: the stage it is shown in, and what to
+    /// pick there.
+    Open(Stage, Option<UnseenPick>),
+}
+
+/// Where on its stage an unseen thing is looked at.
+#[derive(Clone, Copy)]
+pub enum UnseenPick {
+    Scene(usize),
+    /// The network this file was rendered for.
+    File(RenderId),
+}
+
+impl UnseenPick {
+    fn of(item: &UnseenItem) -> Option<Self> {
+        match item.thing.kind {
+            UnseenKind::Render => Some(Self::File(item.thing.id.into())),
+            _ => item.scene.map(Self::Scene),
+        }
+    }
 }
 
 /// How high a picture stands in the unseen list (px at 100% interface
@@ -471,11 +488,6 @@ impl RunAheadPanel {
                 bardo.text(Text::RunAheadReachedHint).into_owned(),
             ),
         };
-        // What it left out on the way goes with how it ended.
-        let detail = std::iter::once(detail)
-            .chain(bardo.run_left_out(&view.run))
-            .collect::<Vec<_>>()
-            .join(" ");
         let run_spent = bardo.money(view.run_spent);
         let spent = bardo.money(view.spent);
         let spend = match view.cap {
@@ -516,11 +528,16 @@ impl RunAheadPanel {
                             .child(SharedString::from(spend)),
                     ),
             )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(t.text2)
-                    .child(SharedString::from(detail)),
+            // The networks it left without a file, under how it ended.
+            .children(
+                std::iter::once(detail)
+                    .chain(bardo.run_left_out(&view.run))
+                    .map(|line| {
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(SharedString::from(line))
+                    }),
             );
         let buttons = kit::buttons()
             .flex_none()
@@ -1075,11 +1092,11 @@ impl RunAheadPanel {
             if items.is_empty() {
                 continue;
             }
-            // The first scene with something to look at is the one picked.
-            let scene = items.iter().find_map(|item| item.scene);
+            // The first one with a place of its own is the one picked.
+            let pick = items.iter().find_map(|item| UnseenPick::of(item));
             let open = cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.close(cx);
-                cx.emit(RunAheadEvent::Open(stage, scene));
+                cx.emit(RunAheadEvent::Open(stage, pick));
             });
             // Forty scenes are not marked one by one.
             let things: Vec<UnseenThing> = items.iter().map(|item| item.thing).collect();
@@ -1146,22 +1163,24 @@ impl RunAheadPanel {
     }
 
     /// Over the rendered files: what goes for the cut they all show, and
-    /// the networks left without one.
+    /// each network left without one.
     fn render_notices(&self, cx: &App) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         let unopened = self
             .unseen
             .cut_unopened
             .then(|| bardo.text(Text::UnseenCutUnopened).into_owned());
-        let cut: Vec<String> = unopened
+        let drafts = self
+            .unseen
+            .shows_drafts
+            .then(|| bardo.text(Text::UnseenDrafts).into_owned());
+        unopened
             .into_iter()
+            .chain(drafts)
             .chain(self.unseen.cut_warnings.iter().cloned())
-            .collect();
-        [cut, self.unseen.left_out.clone()]
-            .into_iter()
-            .filter(|lines| !lines.is_empty())
-            .map(|lines| {
-                kit::notice(Tone::Warning, SharedString::from(lines.join(" ")), cx)
+            .chain(self.unseen.left_out.iter().cloned())
+            .map(|line| {
+                kit::notice(Tone::Warning, SharedString::from(line), cx)
                     .text_caption()
                     .into_any_element()
             })
@@ -1171,12 +1190,12 @@ impl RunAheadPanel {
     fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {
         let thing = item.thing;
         let seen = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(vec![thing], cx));
-        // A scene's own row opens that scene: a miniature is not a look.
-        let open = item.scene.map(|scene| {
+        // Its own row opens that scene or file: a miniature is not a look.
+        let open = UnseenPick::of(item).map(|pick| {
             let stage = item.thing.kind.stage();
             cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.close(cx);
-                cx.emit(RunAheadEvent::Open(stage, Some(scene)));
+                cx.emit(RunAheadEvent::Open(stage, Some(pick)));
             })
         });
         let bardo = self.bardo.read(cx);
