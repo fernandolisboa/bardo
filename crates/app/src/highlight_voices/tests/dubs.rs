@@ -81,6 +81,10 @@ fn a_dub_is_as_long_as_the_highlight_and_goes_back_for_free() {
 
     s.app.use_voice(video, None).unwrap();
     assert_eq!(plays(&s, video), filmed);
+    // What it said is paid for, and stays the captions' in its language.
+    let shown = s.app.highlight_captions(video).unwrap().unwrap();
+    assert_eq!((shown.waiting, shown.dubbed), (0, None));
+    assert_eq!(captions(&s, video), now);
     let plan = s.app.voice_plan(video, &dub(PORTUGUESE)).unwrap();
     assert!(plan.sound.is_zero() && plan.estimate.total().is_zero());
     treat(&s, video, &dub(PORTUGUESE));

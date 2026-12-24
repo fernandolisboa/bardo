@@ -511,7 +511,10 @@ impl HighlightsScreen {
         };
         let sound = self.batch.options.options.sound;
         let mut captions = self.batch.options.options.language;
-        let published = (self.batch.home).map_or_else(Default::default, |home| home.language);
+        let channels = (self.batch.home).map_or_else(Default::default, |home| home.language);
+        let published = (self.bardo.read(cx))
+            .language_to_offer(source, channels)
+            .unwrap_or(channels);
         if captions.shown == TranslationShown::Off {
             captions.language = published;
         }

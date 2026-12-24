@@ -73,6 +73,7 @@ fn sources(made: &[(&str, &str)]) -> CaptionSources {
                 .collect(),
         ),
         narrated: ContentLanguage::English,
+        dubs: Vec::new(),
     }
 }
 
@@ -470,4 +471,35 @@ fn what_is_kept_of_a_translation_reads_back() {
     for shown in TranslationShown::ALL {
         assert_eq!(TranslationShown::from_code_or_default(shown.code()), shown);
     }
+}
+
+#[test]
+fn the_words_of_a_dub_stay_with_the_voice_filmed_and_give_way_to_another_dub() {
+    let says = |words: [(&str, u64); 3]| -> Vec<ReadWord> {
+        (words.into_iter())
+            .map(|(text, at)| word(text, at, at + 200))
+            .collect()
+    };
+    let first = says([("Jamais", 10_100), ("aberto.", 12_400), ("Abriu.", 20_100)]);
+    let second = says([("Nunca", 10_100), ("aberto.", 12_400), ("Abriu.", 20_100)]);
+    let mut kept = sources(&[]);
+    kept.dubs = vec![first];
+    let mut timeline = cut(TranslationShown::Instead);
+    // The voice filmed plays, and nothing is to be paid for.
+    assert!(timeline.to_translate(&kept).is_empty());
+    timeline.take_translations(&kept);
+    let filled = [Some("Jamais"), Some("aberto."), Some("Abriu.")];
+    assert_eq!(texts(&timeline)[..3], filled);
+
+    // Another dub takes their place, but not that of what was typed.
+    kept.dubs.push(second);
+    timeline
+        .apply(&Edit::SetTranslatedText {
+            index: 2,
+            text: Some("Pois abriu.".into()),
+        })
+        .unwrap();
+    timeline.take_translations(&kept);
+    let filled = [Some("Nunca"), Some("aberto."), Some("Pois abriu.")];
+    assert_eq!(texts(&timeline)[..3], filled);
 }

@@ -976,7 +976,7 @@ impl ProjectsScreen {
         });
         let length = bardo.highlight_soundtrack_length(id).unwrap_or_default();
         let published = (self.highlight.as_ref())
-            .map(|stage| stage.channel_language)
+            .map(|stage| stage.channel_language.to_offer(&stage.words))
             .unwrap_or_default();
         let sound = &mut self.highlight_form.sound;
         if let (Some(view), Some(narrators)) = (&view, narrators) {

@@ -305,7 +305,7 @@ Um corte pode chegar a quem não fala o idioma do vídeo de origem, de dois jeit
 - O corte continua exatamente com a mesma duração, e a montagem não sai do lugar. As frases podem começar e terminar um pouco antes ou depois das originais, e os lábios não acompanham as palavras novas.
 - Leva alguns minutos. Pode fechar o Bardo enquanto isso: ele continua quando você abrir de novo, sem pedir uma segunda dublagem.
 - As legendas vêm junto, no idioma da dublagem, e nada mais é pago por elas.
-- A voz como foi gravada fica guardada. Um clique volta para ela, de graça.
+- A voz como foi gravada fica guardada. Um clique volta para ela, de graça. As legendas continuam com as palavras da dublagem até você escolher **Como faladas**.
 - Uma dublagem é fala sintética, então o [aviso de conteúdo sintético](uploading.md#disclosure) começa marcado na revisão do envio, com o motivo. Você pode desmarcar ali.
 
 Os posts, o crédito sobre a imagem e uma [abertura ou fechamento narrado](#narrated) escritos dali em diante usam o idioma do vídeo: o da dublagem ou, sem ela, o das legendas traduzidas. O que já estava escrito fica até você mandar escrever de novo.

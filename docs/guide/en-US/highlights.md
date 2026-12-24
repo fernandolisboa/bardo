@@ -305,7 +305,7 @@ A highlight can reach people who do not speak the source's language, in two ways
 - The highlight stays exactly as long, and its cut stays where it was. The sentences can start and end a little apart from the original's, and the lips do not follow the new words.
 - It takes a few minutes. You can close Bardo meanwhile: it goes on when you open it again, without ordering a second dub.
 - The captions come with it, in the dub's language, and nothing else is paid for them.
-- The voice as filmed is kept. One click goes back to it, for free.
+- The voice as filmed is kept. One click goes back to it, for free. The captions keep the dub's words until you set them **As spoken**.
 - A dub is synthetic speech, so the [synthetic-content disclosure](uploading.md#disclosure) starts on in the upload review, with the reason. You may turn it off there.
 
 The posts, the credit over the picture and a [narrated opening or closing](#narrated) written from then on use the language the video is in: the dub's, or else that of its translated captions. What was already written stays until you have it written again.

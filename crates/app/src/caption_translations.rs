@@ -17,9 +17,9 @@ use std::sync::Arc;
 use bardo_domain::{
     ApiKey, CaptionLanguage, CaptionSources, CaptionTranslationRepository, ContentLanguage,
     CostPurpose, GeneratedText, Highlight, Job, JobFailure, JobFailureKind, JobKind, JobState,
-    PART_TEXT_LIMIT, PartPlace, ProfileId, Provider, RepositoryError, SecretStore, TextEffort,
-    TextFormat, TextGenerator, TextModel, TextRequest, Timeline, TranslatedText, TranslationShown,
-    VideoProjectId,
+    PART_TEXT_LIMIT, PartPlace, ProfileId, Provider, RepositoryError, SecretStore, SourceVideoId,
+    TextEffort, TextFormat, TextGenerator, TextModel, TextRequest, Timeline, TranslatedText,
+    TranslationShown, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,9 @@ use crate::jobs::work::Work;
 use crate::jobs::{JobContext, JobHandler, Kept};
 use crate::narrated_parts::language_name;
 use crate::{Bardo, KeyState};
+
+/// How many of a source's words its language is told from.
+const OFFERED_FROM: usize = 600;
 
 /// Bardo's rules on every translation of captions.
 const TRANSLATION_RULES: &str = "\
@@ -350,6 +353,21 @@ impl Bardo {
         Ok(self.other_language(video)?.unwrap_or(channels))
     }
 
+    /// The language to offer the highlights of a source in, for a channel
+    /// that publishes in `channels`.
+    pub fn language_to_offer(
+        &self,
+        source: SourceVideoId,
+        channels: ContentLanguage,
+    ) -> Result<ContentLanguage, HighlightError> {
+        let source = self.own_source(source)?;
+        let (text, _) = self.whole_reading(&source)?;
+        let said: Vec<&str> = (text.words.iter().take(OFFERED_FROM))
+            .map(|word| word.text.as_str())
+            .collect();
+        Ok(channels.to_offer(&said.join(" ")))
+    }
+
     /// What the captions of `video` in `language` are filled from.
     pub(crate) fn caption_sources(
         &self,
@@ -357,7 +375,19 @@ impl Bardo {
         language: ContentLanguage,
         channels: ContentLanguage,
     ) -> Result<CaptionSources, RepositoryError> {
+        let mut dubs = Vec::new();
+        if let Some(piece) = self.highlight_pieces.highlight_piece(video)? {
+            let mut made = self.highlight_pieces.piece_voices(piece.id)?;
+            made.sort_by_key(|voice| voice.made_at);
+            dubs.extend(
+                made.iter()
+                    .filter_map(|voice| voice.dub())
+                    .filter(|dub| dub.language == language)
+                    .map(|dub| dub.words),
+            );
+        }
         Ok(CaptionSources {
+            dubs,
             made: self
                 .caption_translations
                 .caption_translations(video, language)?,
@@ -409,14 +439,21 @@ impl Bardo {
         let captions = cut.captions();
         let choice = match captions.translation() {
             Some(has) => has.choice(),
-            // Asked for, they start in the channel's language.
-            None => CaptionLanguage {
-                shown: TranslationShown::Off,
-                language: self
+            // Asked for, they start in the channel's language, or in another
+            // when that is the one spoken.
+            None => {
+                let said: Vec<&str> = (captions.lines().iter())
+                    .map(|line| line.text.as_str())
+                    .collect();
+                let channels = self
                     .editor_view(video)
                     .map(|view| view.channel_language)
-                    .unwrap_or_default(),
-            },
+                    .unwrap_or_default();
+                CaptionLanguage {
+                    shown: TranslationShown::Off,
+                    language: channels.to_offer(&said.join(" ")),
+                }
+            }
         };
         Ok(Some(HighlightCaptions {
             choice,

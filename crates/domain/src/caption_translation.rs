@@ -173,6 +173,23 @@ pub struct CaptionSources {
     /// The language the narrator speaks around the highlight: those lines
     /// need no translation into it.
     pub narrated: ContentLanguage,
+    /// What each dub made into the language says, the latest last, in use or
+    /// not: it is paid for, so its words stay the captions' when the voice
+    /// goes back to the one filmed.
+    pub dubs: Vec<Vec<ReadWord>>,
+}
+
+impl CaptionSources {
+    /// Whether `text` is as it was made, and not typed.
+    fn made(&self, text: &str) -> bool {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        self.made.made(text)
+            || (!words.is_empty()
+                && (self.dubs.iter()).any(|dub| {
+                    dub.windows(words.len())
+                        .any(|said| said.iter().map(|word| &word.text).eq(words.iter()))
+                }))
+    }
 }
 
 /// Persistence port for what was translated of a video's captions.
@@ -386,7 +403,7 @@ impl Timeline {
         let has: Vec<Option<&str>> = of.iter().map(|line| line.translation.as_deref()).collect();
         let lacks = has.contains(&None);
         let joined = has.iter().flatten().copied().collect::<Vec<_>>().join(" ");
-        let as_made = !lacks && sources.made.made(&joined);
+        let as_made = !lacks && sources.made(&joined);
         if !lacks && !as_made {
             return Standing::Settled;
         }
@@ -408,7 +425,13 @@ impl Timeline {
                 }
                 shared_out(text, &weights)
             }
-            (None, None) => return Standing::Waits(source),
+            (None, None) => {
+                let kept = (sources.dubs.iter().rev()).find_map(|said| dubbed(of, next, said));
+                match kept {
+                    Some(shares) => shares,
+                    None => return Standing::Waits(source),
+                }
+            }
         };
         if as_made && same_words(&shares.join(" "), &joined) {
             return Standing::Settled;
