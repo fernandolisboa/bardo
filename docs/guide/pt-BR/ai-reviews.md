@@ -39,7 +39,7 @@ O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro
 - duas cenas seguidas que ficariam iguais;
 - personagem, coisa ou lugar descrito de dois jeitos;
 - prompt que pede texto, ou algo que os modelos de imagem fazem mal;
-- uma mesma imagem por tempo demais enquanto a narração segue adiante.
+- uma mesma imagem por tempo demais enquanto a narração segue adiante. Quando a [checagem de ritmo](editor.md#pacing) do editor lista essa cena, só ela diz isso.
 
 Ela lê palavras, não imagens: o que sai de um prompt bom ainda pode vir errado, e para isso existe a [revisão das imagens](#pictures). Cenas compostas e mídia encontrada não têm prompt para revisar.
 

@@ -88,7 +88,7 @@ Asked for, it reads the scenes not read as they are now and, once all were, all 
 
 **Before the drawing.** *Edit prompt* on a note opens the scene's prompt field, in view and with the cursor in it; nothing is rewritten. The scenes to draw whose prompt has a serious finding open are named under the estimate of the drawing, as before animating, and nothing is held back. The estimate of *Generate images* is what it was: the check's price is its own, or the plan's when it follows it. Once every scene is drawn a plan never read is no longer offered, since the notes would come after what they save.
 
-**One picture for long.** The pacing check (#475) will find long stretches by a local rule. Where both see the same one, only the local one shows; until it is built, the review's *long still* stands alone.
+**One picture for long.** The pacing check (#475) finds long stretches of the cut by a local rule. Where it lists a stretch over a scene, the review's *long still* on that scene is not shown and does not count; it comes back if the stretch goes. Where it lists none, as before the pictures are drawn, the review's stands alone.
 
 **By itself** it follows the planning of the scenes. Its price joins the estimate of *Plan scenes*, the budget and the cap, and a run ahead's. In a run ahead the pictures are drawn without waiting for it, and its open notes are listed under Scenes while the plan is unseen.
 

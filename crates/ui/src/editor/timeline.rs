@@ -202,6 +202,9 @@ pub(crate) struct TimelineState {
     /// Where the lanes were last drawn, for mouse positions and fitting.
     lanes: Rc<Cell<Bounds<Pixels>>>,
     drag: Option<Drag>,
+    /// A time to bring into view, once the lanes were drawn: where a
+    /// click outside the timeline put the playhead.
+    reveal: Option<Duration>,
 }
 
 impl Default for TimelineState {
@@ -212,6 +215,7 @@ impl Default for TimelineState {
             scroll: 0.,
             lanes: Rc::default(),
             drag: None,
+            reveal: None,
         }
     }
 }
@@ -244,6 +248,11 @@ impl TimelineState {
         }
         let content = seconds * self.zoom + END_GAP;
         self.scroll = self.scroll.clamp(0., (content - width).max(0.));
+    }
+
+    /// Brings `time` into view the next time the timeline is drawn.
+    pub(super) fn reveal(&mut self, time: Duration) {
+        self.reveal = Some(time);
     }
 
     /// Keeps a playing playhead in view: a page on when it runs off.
@@ -306,6 +315,12 @@ impl EditorScreen {
         self.timeline.layout(view.duration());
         if let Some(editor) = self.editor.as_ref().filter(|editor| editor.is_playing()) {
             self.timeline.follow(editor.playhead());
+            self.timeline.layout(view.duration());
+        }
+        if self.timeline.width() > 0.
+            && let Some(time) = self.timeline.reveal.take()
+        {
+            self.timeline.follow(time);
             self.timeline.layout(view.duration());
         }
         let toolbar = self.render_timeline_toolbar(cx);

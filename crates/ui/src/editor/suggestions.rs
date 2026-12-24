@@ -261,7 +261,7 @@ impl EditorScreen {
             .map(|item| item.at);
         if let Some(at) = at {
             self.cuts.focused = Some(index);
-            self.seek(at, cx);
+            self.seek_into_view(at, cx);
         }
     }
 

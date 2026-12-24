@@ -18,7 +18,7 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, Control, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
+    Bardo, Control, PacingNotice, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
     render_job_files,
 };
 use gpui_kit::component::checkbox::Checkbox;
@@ -28,7 +28,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div, point, px};
 
-use super::{ProjectsScreen, clock, muted};
+use super::{OpenEditor, ProjectsScreen, clock, muted};
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -525,7 +525,12 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
-        notices.extend(review.gates.iter().map(|gate| gate_line(bardo, gate, cx)));
+        for gate in &review.gates {
+            notices.push(gate_line(bardo, gate, cx));
+            if let (Gate::StillStretches { .. }, Some(pacing)) = (gate, &review.pacing) {
+                notices.push(self.render_stretches(review.project, pacing, cx));
+            }
+        }
         notices.extend(super::found_scenes::reuse_notice(
             bardo,
             review.reuse.as_ref(),
@@ -539,6 +544,79 @@ impl ProjectsScreen {
             notices.push(muted(cx, tr(bardo, Text::RenderNoAccounts)));
         }
         notices
+    }
+
+    /// Where the picture stands still for too long (#475), under its gate:
+    /// each stretch opens the editor there.
+    fn render_stretches(
+        &self,
+        project: VideoProjectId,
+        pacing: &PacingNotice,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let all = self.stretches_shown == Some(project);
+        let rows = pacing
+            .listed(all, None)
+            .into_iter()
+            .map(|(index, stretch)| {
+                let at = stretch.at;
+                kit::link(
+                    ("render-stretch", index),
+                    bardo.still_stretch_text(&stretch),
+                )
+                .tooltip(tr(bardo, Text::PacingOpen))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.pause_control();
+                    cx.emit(OpenEditor {
+                        project,
+                        still_at: Some(at),
+                    });
+                }))
+            });
+        let more = pacing.is_long().then(|| {
+            let n = pacing.stretches.len().to_string();
+            kit::link(
+                "render-stretches-all",
+                if all {
+                    tr(bardo, Text::PacingShowFewer)
+                } else {
+                    SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
+                },
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.stretches_shown = (!all).then_some(project);
+                cx.notify();
+            }))
+        });
+        v_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_caption()
+                            .child(SharedString::from(bardo.pacing_basis_text(pacing))),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "render-pacing-info",
+                        tr(bardo, Text::PacingHint),
+                        guide::refs::EDITOR_PACING,
+                    )),
+            )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_3()
+                    .gap_y_1()
+                    .children(rows)
+                    .children(more),
+            )
+            .into_any_element()
     }
 
     /// Asks before the render starts: how many files, that it replaces the

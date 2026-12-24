@@ -160,6 +160,9 @@ pub struct UserProfile {
     /// user changes them in Settings › Dossier.
     pub variety_threshold: crate::VarietyThreshold,
     pub variety_look_back: crate::LookBack,
+    /// How long one picture may stay unchanged in a Short and in a long
+    /// video before the pacing check lists it (#475).
+    pub still_limits: crate::StillLimits,
     /// The Claude Code file the user chose for the Claude plan (#547,
     /// ADR-0060): it wins over the installations Bardo finds. None until
     /// they choose one, and again once they ask to use the one found.
@@ -270,6 +273,7 @@ impl UserProfile {
             reuse_threshold: crate::ReuseThreshold::default(),
             variety_threshold: crate::VarietyThreshold::default(),
             variety_look_back: crate::LookBack::default(),
+            still_limits: crate::StillLimits::default(),
             claude_code_path: None,
             claude_route: crate::ClaudeRoute::ApiKey,
             claude_switches: crate::ClaudeRouteSwitches::default(),

@@ -99,6 +99,13 @@ pub enum Gate {
     /// composed scenes: unbacked, a myth shown as fact or not in their
     /// entry. It locks nothing.
     ValuesFlagged(usize),
+    /// The picture stays the same for longer than `limit` in this many
+    /// stretches of the cut, `longest` at most (#475).
+    StillStretches {
+        count: usize,
+        longest: Duration,
+        limit: Duration,
+    },
 }
 
 /// How much a gate holds a render back.
@@ -128,7 +135,11 @@ impl Gate {
     pub fn of_the_cut(&self) -> bool {
         matches!(
             self,
-            Gate::CaptionsOff | Gate::MissingMedia(_) | Gate::Silent | Gate::ValuesFlagged(_)
+            Gate::CaptionsOff
+                | Gate::MissingMedia(_)
+                | Gate::Silent
+                | Gate::ValuesFlagged(_)
+                | Gate::StillStretches { .. }
         )
     }
 }
@@ -138,13 +149,27 @@ impl Gate {
 #[serde(tag = "gate", rename_all = "snake_case")]
 enum StoredWarning {
     LongForUnverified,
-    Reframed { cut: String, output: String },
+    Reframed {
+        cut: String,
+        output: String,
+    },
     CaptionsOff,
-    MissingMedia { clips: usize },
+    MissingMedia {
+        clips: usize,
+    },
     Silent,
-    LoudnessFar { gain: f64 },
+    LoudnessFar {
+        gain: f64,
+    },
     PeaksLimited,
-    ValuesFlagged { values: usize },
+    ValuesFlagged {
+        values: usize,
+    },
+    StillStretches {
+        count: usize,
+        longest_ms: u64,
+        limit_ms: u64,
+    },
 }
 
 /// The warnings among `gates`, as stored: one that blocks keeps its file
@@ -166,6 +191,15 @@ pub fn warnings_json(gates: &[Gate]) -> String {
                 Gate::LoudnessFar { gain } => StoredWarning::LoudnessFar { gain },
                 Gate::PeaksLimited => StoredWarning::PeaksLimited,
                 Gate::ValuesFlagged(values) => StoredWarning::ValuesFlagged { values },
+                Gate::StillStretches {
+                    count,
+                    longest,
+                    limit,
+                } => StoredWarning::StillStretches {
+                    count,
+                    longest_ms: longest.as_millis() as u64,
+                    limit_ms: limit.as_millis() as u64,
+                },
             })
         })
         .collect();
@@ -190,6 +224,15 @@ pub fn warnings_from_json(json: &str) -> Vec<Gate> {
                 StoredWarning::LoudnessFar { gain } => Gate::LoudnessFar { gain },
                 StoredWarning::PeaksLimited => Gate::PeaksLimited,
                 StoredWarning::ValuesFlagged { values } => Gate::ValuesFlagged(values),
+                StoredWarning::StillStretches {
+                    count,
+                    longest_ms,
+                    limit_ms,
+                } => Gate::StillStretches {
+                    count,
+                    longest: Duration::from_millis(longest_ms),
+                    limit: Duration::from_millis(limit_ms),
+                },
             })
         })
         .collect()
@@ -668,6 +711,11 @@ mod tests {
             Gate::LoudnessFar { gain: 6.5 },
             Gate::PeaksLimited,
             Gate::ValuesFlagged(3),
+            Gate::StillStretches {
+                count: 2,
+                longest: Duration::from_millis(14_200),
+                limit: Duration::from_secs(10),
+            },
         ];
         let mut gates = warnings.to_vec();
         gates.push(Gate::NoEncoder(VideoCodec::H264));

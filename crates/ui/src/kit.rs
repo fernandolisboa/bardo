@@ -66,7 +66,9 @@ pub use forms::{
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::button::{
+    Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
+};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
@@ -810,6 +812,39 @@ pub fn info_more(
             .accessibility_label(label.clone())
             .child(div().text_caption().child(label));
     }
+    info_popover(id, trigger, text, more, on_more)
+}
+
+/// [`info_more`] on a surface with colors of its own (the editor, dark
+/// under a light theme): the mark in `ink`, over `hover` under the mouse.
+pub fn info_more_inked(
+    id: impl Into<ElementId>,
+    (ink, hover): (Hsla, Hsla),
+    text: SharedString,
+    more: SharedString,
+    on_more: impl Fn(&mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Popover {
+    let id = id.into();
+    let trigger = Button::new(id.clone())
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .foreground(ink)
+                .hover(hover)
+                .active(hover),
+        )
+        .xsmall()
+        .icon(IconName::Info);
+    info_popover(id, trigger, text, more, on_more)
+}
+
+fn info_popover(
+    id: ElementId,
+    trigger: Button,
+    text: SharedString,
+    more: SharedString,
+    on_more: impl Fn(&mut Window, &mut App) + 'static,
+) -> Popover {
     let on_more = Rc::new(on_more);
     Popover::new(id).trigger(trigger).content(move |_, _, cx| {
         let popover = cx.entity();

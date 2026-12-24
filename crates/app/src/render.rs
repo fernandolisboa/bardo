@@ -218,6 +218,9 @@ pub struct RenderReview {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
+    /// Where the picture does not change for longer than the video's limit
+    /// (#475): a warning gate, with its list; never a lock.
+    pub pacing: Option<crate::PacingNotice>,
     /// Why the cut turns the synthetic-content disclosure on, in a video
     /// whose dossier uses *Real facts* (#444).
     pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
@@ -366,6 +369,8 @@ impl RenderReview {
         if self.values_flagged > 0 {
             self.gates.push(Gate::ValuesFlagged(self.values_flagged));
         }
+        self.gates
+            .extend(self.pacing.as_ref().map(|pacing| pacing.gate()));
         for target in &mut self.targets {
             target.encoder = self
                 .encoders
@@ -852,6 +857,7 @@ impl Bardo {
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
             reuse: view.reuse,
+            pacing: view.pacing,
             synthetic_reasons,
             project,
             loose: view.project.is_loose(),
@@ -1126,6 +1132,18 @@ impl Bardo {
             Gate::ValuesFlagged(n) => {
                 self.text_with(Text::GateValuesFlagged, &[("n", &n.to_string())])
             }
+            Gate::StillStretches {
+                count,
+                longest,
+                limit,
+            } => self.text_with(
+                Text::GateStillStretches,
+                &[
+                    ("n", &count.to_string()),
+                    ("longest", &self.seconds(*longest)),
+                    ("limit", &self.short_seconds(*limit)),
+                ],
+            ),
             Gate::LongForUnverified => self.text(Text::GateLongForUnverified).into_owned(),
         }
     }

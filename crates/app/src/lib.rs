@@ -88,6 +88,7 @@ mod network_accounts;
 mod openai_route;
 mod originality;
 mod overview;
+mod pacing;
 mod packages;
 mod performed_takes;
 mod persona_looks;
@@ -368,6 +369,7 @@ pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
     StepRank, VideoInProgress, VideoListed, VideoProgress, VideoStanding, next_step,
 };
+pub use pacing::{PacingBasis, PacingNotice};
 pub use packages::{
     FolderOpened, OpenFolderError, PackageChoice, PackageOffer, PackageProblem, package_text,
 };

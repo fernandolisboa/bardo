@@ -203,7 +203,7 @@ impl EditorScreen {
             .map(|(start, _)| start);
         if let Some(start) = start {
             self.retention.focused = Some(index);
-            self.seek(start, cx);
+            self.seek_into_view(start, cx);
         }
     }
 

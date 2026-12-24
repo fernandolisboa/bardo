@@ -15,15 +15,16 @@ use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    CastKind, ContentReview, CostPurpose, EntryState, JobFailure, JobFailureKind, JobId, Progress,
-    ReadScene, RepositoryError, ReviewKind, ReviewedThing, SceneKind, ScenePlan, TextEffort,
-    TextFormat, TextRequest, UiLanguage, VideoProject, VideoProjectId, plan_review_schema,
-    plan_reviews, read_plan_review,
+    CastKind, ContentReview, CostPurpose, EntryState, FindingKind, JobFailure, JobFailureKind,
+    JobId, Progress, ReadScene, RepositoryError, ReviewKind, ReviewedThing, SceneKind, ScenePlan,
+    TextEffort, TextFormat, TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    plan_review_schema, plan_reviews, read_plan_review,
 };
 
 use super::made::{MadeReview, MadeReviews, all_failed};
 use super::{
-    BatchThing, ReviewBatch, ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable,
+    BatchThing, FindingView, ReviewBatch, ReviewHandler, ReviewPayload, ReviewView, unexpected,
+    unreadable,
 };
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, PlannedCall};
@@ -664,7 +665,7 @@ impl Bardo {
                 ..MadeReviews::default()
             });
         };
-        let mut said = standing(plan, &self.reviews.reviews(video.id)?);
+        let mut said = self.plan_said(plan, video.id)?;
         let to_read = Self::scenes_to_read(plan, &said);
         let estimate = match self.plan_review_of(video, plan, &to_read)? {
             Some((_, calls)) => Some(self.estimate(&calls)?),
@@ -706,6 +707,30 @@ impl Bardo {
         })
     }
 
+    /// [`standing`], without what the pacing check already says of the cut
+    /// (#475): one picture for too long, on a scene it lists.
+    fn plan_said(
+        &self,
+        plan: &ScenePlan,
+        video: VideoProjectId,
+    ) -> Result<BTreeMap<usize, ReviewView>, RepositoryError> {
+        let mut said = standing(plan, &self.reviews.reviews(video)?);
+        let long_still = |finding: &FindingView| finding.kind == Some(FindingKind::LongStill);
+        // The cut is read only for a note it may answer.
+        if said
+            .values()
+            .any(|review| review.open.iter().chain(&review.dismissed).any(long_still))
+        {
+            for scene in self.scenes_held_still(video) {
+                if let Some(review) = said.get_mut(&scene) {
+                    review.open.retain(|finding| !long_still(finding));
+                    review.dismissed.retain(|finding| !long_still(finding));
+                }
+            }
+        }
+        Ok(said)
+    }
+
     /// How many findings on the scene plan of `video` are open.
     pub(crate) fn open_plan_findings(
         &self,
@@ -714,7 +739,8 @@ impl Bardo {
         let Some(plan) = self.scene_plans.scene_plan(video)? else {
             return Ok(0);
         };
-        Ok(standing(&plan, &self.reviews.reviews(video)?)
+        Ok(self
+            .plan_said(&plan, video)?
             .values()
             .map(|review| review.open.len())
             .sum())
