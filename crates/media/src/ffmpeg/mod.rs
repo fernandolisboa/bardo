@@ -19,6 +19,7 @@ mod frames;
 mod graph;
 mod join;
 mod listening;
+mod parallax;
 mod picture;
 mod piece;
 mod probe;

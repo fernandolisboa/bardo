@@ -232,6 +232,8 @@ transition_length = "Duração"
 motion = "Movimento nas imagens"
 motion_hint = "Como a câmera passeia por cada imagem parada nos cortes novos, o efeito Ken Burns. Variado dá outro movimento à cena seguinte. Qualquer imagem pode usar outro no editor."
 motion_strength = "Intensidade"
+motion_depth = "Profundidade"
+motion_depth_hint = "O que está perto se move um pouco mais do que o que está longe. Estilos de linha fina ou área chapada ficam sem."
 thumbnail_look = "Estilo da miniatura"
 thumbnail_look_hint = "Como fica o texto das novas miniaturas deste canal. Cada vídeo pode escolher outro."
 text_model = "Modelo de texto"
@@ -395,6 +397,10 @@ chalkboard = "Quadro-negro"
 stretch = "Clipe mais curto, em câmera lenta"
 cover = "Sempre cobrir a cena"
 
+[motion_depth]
+on = "Com profundidade"
+off = "Sem profundidade"
+
 [clip_drafts]
 off = "Clipes finais direto"
 on = "Primeiro um rascunho em 480p"
@@ -535,6 +541,7 @@ take_prompt = "Prompt da tomada"
 performed_take = "Tomada interpretada"
 staging_cleanup = "Limpeza de arquivos enviados"
 look_framing = "Enquadramento da aparência"
+still_depth = "Profundidade das imagens"
 ad_angle_suggestion = "Sugestão de ângulos de anúncio"
 ad_angle_ranking = "Ranqueamento de ângulos de anúncio"
 claims_check = "Checagem de afirmações"
@@ -2305,7 +2312,17 @@ everywhere = "Usar em todas as imagens"
 vary = "Variar em todas as imagens"
 hint = "Um zoom ou pan lento sobre a imagem como está enquadrada, enquanto o clipe aparece."
 clip = "Este clipe já tem movimento próprio. O movimento vale para imagens paradas."
-composed = "Uma imagem composta a partir de uma imagem do produto só recebe zoom, para o produto ficar inteiro no quadro e livre das legendas."
+composed = "Uma imagem composta a partir de uma imagem do produto só recebe zoom, para o produto ficar inteiro no quadro e livre das legendas. Ela não recebe profundidade, que entortaria o produto."
+depth = "Com profundidade"
+depth_hint = "O que está perto se move um pouco mais do que o que está longe. Esta imagem leva cerca de 2 a 3 vezes mais tempo para renderizar."
+depth_bends = "O estilo desta imagem tem linhas finas ou áreas chapadas, e a profundidade pode entortá-las."
+depth_watch = "Veja o clipe antes de renderizar."
+depth_leaves_out = "Com profundidade, os dois botões a deixam desligada nas outras imagens cujo estilo pode entortar."
+depth_reading = "Lendo a profundidade desta imagem. Até ficar pronta, a prévia move a imagem sem ela."
+depth_failed = "Não foi possível ler a profundidade desta imagem, então ela se move sem profundidade."
+depth_cancelled = "A leitura da profundidade foi cancelada, então a imagem se move sem profundidade."
+depth_retry = "Tentar de novo"
+depth_jobs = "Profundidade das imagens: {ready} de {total}"
 
 [editor.tool]
 select = "Selecionar (V)"
@@ -2932,6 +2949,7 @@ loudness = "Loudness da mixagem"
 captions = "Legendas"
 
 [render.gate]
+depth_left_out = "Imagens sem profundidade porque não foi possível calcular: {n}. Elas ainda se movem. Renderize de novo para tentar outra vez, ou desligue a profundidade nelas."
 still_stretches = "Trechos longos parados: {n}. O mais longo dura {longest}, e o limite é {limit}."
 values_flagged = "Valores das cenas compostas sem apoio no dossiê como aparecem: {n}. Confira em Cenas."
 too_long = "Mais longo do que esta rede aceita ({limit}). Encurte o corte ou aumente o limite de duração nos ajustes deste vídeo."
@@ -4381,7 +4399,7 @@ body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostr
 
 [tour.editor-more.motion]
 title = "Movimento nas imagens"
-body = "Uma imagem parada se move: um zoom ou pan lento enquanto aparece, para o vídeo não virar um slideshow. Selecione uma imagem para escolher o movimento e a intensidade no inspetor, ou varie todas de uma vez."
+body = "Uma imagem parada se move: um zoom ou pan lento enquanto aparece, para o vídeo não virar um slideshow. Selecione uma imagem para escolher o movimento e a intensidade no inspetor, ou varie todas de uma vez. Com profundidade, o que está perto se move um pouco mais do que o que está longe."
 
 [tour.editor-more.performed]
 title = "Clipes interpretados"

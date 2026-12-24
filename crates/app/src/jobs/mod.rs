@@ -68,6 +68,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) performed: crate::performed_takes::PerformedTakeHandler,
     pub(crate) staging: crate::performed_takes::StagingCleanupHandler,
     pub(crate) framing: crate::look_framing::LookFramingHandler,
+    pub(crate) still_depths: crate::still_depths::StillDepthHandler,
     pub(crate) scenes: SceneHandler,
     pub(crate) clips: ClipHandler,
     pub(crate) bridges: crate::bridges::BridgeHandler,
@@ -135,6 +136,7 @@ pub(crate) fn built_in_handlers(
         performed,
         staging,
         framing,
+        still_depths,
         scenes,
         clips,
         bridges,
@@ -210,6 +212,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::SceneClips, Arc::new(clips));
     handlers.insert(JobKind::BridgeClip, Arc::new(bridges));
     handlers.insert(JobKind::Proxies, Arc::new(proxies));
+    handlers.insert(JobKind::StillDepth, Arc::new(still_depths));
     handlers.insert(JobKind::MusicPrompt, Arc::new(music_prompts));
     handlers.insert(JobKind::Music, Arc::new(music));
     let thumbnails = Arc::new(thumbnails);

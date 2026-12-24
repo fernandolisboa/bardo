@@ -15,7 +15,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
      picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model, \
-     checker, reviews, propose_custom FROM channel";
+     checker, reviews, propose_custom, motion_depth FROM channel";
 
 /// A channel row before its themes are attached.
 struct ChannelRow {
@@ -34,7 +34,7 @@ struct ChannelRow {
     thumbnail_look: String,
     transition: (String, i64),
     format: String,
-    motion: (String, String),
+    motion: (String, String, bool),
     production: String,
     style: String,
     clip_fit: String,
@@ -67,7 +67,7 @@ impl ChannelRow {
                 thumbnail_look: row.get(17)?,
                 transition: (row.get(11)?, row.get(12)?),
                 format: row.get(13)?,
-                motion: (row.get(14)?, row.get(15)?),
+                motion: (row.get(14)?, row.get(15)?, row.get(37)?),
                 production: row.get(20)?,
                 style: row.get(21)?,
                 clip_fit: row.get(22)?,
@@ -136,11 +136,12 @@ impl ChannelRow {
         draft.caption_highlight = self.caption_highlight.parse().map_err(boxed)?;
         draft.thumbnail_look = self.thumbnail_look.parse().map_err(boxed)?;
         draft.format = self.format.parse().map_err(boxed)?;
-        let (pattern, strength) = &self.motion;
+        let (pattern, strength, depth) = &self.motion;
         draft.motion = MotionDefault::new(
             pattern.parse().map_err(boxed)?,
             strength.parse().map_err(boxed)?,
-        );
+        )
+        .with_depth(*depth);
         draft.production = self.production.parse().map_err(boxed)?;
         // A style of a newer Bardo reads as the notes: the channel still
         // opens.
@@ -178,7 +179,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
      clip_drafts, propose_composed, text_provider, text_model, checker, reviews, \
-     propose_custom, angle \
+     propose_custom, motion_depth, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -188,7 +189,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(37)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(38)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -215,10 +216,10 @@ pub(crate) fn save_video_settings(
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
              picture_model, clip_drafts, propose_composed, text_provider, text_model,
-             checker, reviews, propose_custom)
+             checker, reviews, propose_custom, motion_depth)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
                  ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-                 ?34, ?35)",
+                 ?34, ?35, ?36)",
         params![
             video,
             settings.angle,
@@ -255,6 +256,7 @@ pub(crate) fn save_video_settings(
             details.checker().map(Checker::to_string),
             details.reviews().codes(),
             details.propose_custom(),
+            details.motion().depth,
         ],
     )
     .map_err(boxed)?;
@@ -382,10 +384,10 @@ impl ChannelRepository for Database {
                                   research_depth, finish, graphics, picture_provider,
                                   picture_model, clip_drafts, propose_composed,
                                   text_provider, text_model, checker, reviews,
-                                  propose_custom)
+                                  propose_custom, motion_depth)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                      ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32,
-                     ?33, ?34, ?35, ?36, ?37)
+                     ?33, ?34, ?35, ?36, ?37, ?38)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -402,6 +404,7 @@ impl ChannelRepository for Database {
                  video_format = excluded.video_format,
                  motion = excluded.motion,
                  motion_strength = excluded.motion_strength,
+                 motion_depth = excluded.motion_depth,
                  caption_highlight = excluded.caption_highlight,
                  thumbnail_look = excluded.thumbnail_look,
                  take_provider = excluded.take_provider,
@@ -461,6 +464,7 @@ impl ChannelRepository for Database {
                 details.checker().map(Checker::to_string),
                 details.reviews().codes(),
                 details.propose_custom(),
+                details.motion().depth,
             ],
         )
         .map_err(boxed)?;
@@ -525,7 +529,8 @@ mod tests {
             motion: MotionDefault::new(
                 bardo_domain::MotionPattern::Same(bardo_domain::MotionKind::ZoomOut),
                 bardo_domain::MotionStrength::Subtle,
-            ),
+            )
+            .with_depth(true),
             production: bardo_domain::ProductionMode::Premium,
             style: StyleChoice::Catalog(bardo_domain::VisualStyle::Watercolor),
             clip_fit: ClipFit::Cover,

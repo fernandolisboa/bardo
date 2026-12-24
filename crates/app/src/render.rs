@@ -13,6 +13,8 @@
 //! loudness to the preset's target. Each finished file is recorded and
 //! checkpointed; a cancelled or failed render resumes with the targets left.
 
+use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -36,6 +38,7 @@ use crate::attribution::{AttributionSource, CardOrder, plan_files};
 use crate::editor::{ClipMedia, EditorError, EditorView, PlanMedia, timeline_plan};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json};
+use crate::still_depths::{self, DepthMaker, LoadedDepth};
 use crate::{Bardo, Text};
 
 /// How far under the true-peak ceiling normalization aims: AAC encoding
@@ -478,6 +481,9 @@ pub(crate) fn fingerprint(plan: &RenderPlan) -> String {
         | ClipSource::Still(path) = &mut clip.source
         {
             name(path);
+        }
+        if let Some(depth) = &mut clip.depth {
+            name(depth);
         }
     }
     for clip in plan.audio.iter_mut().flat_map(|track| &mut track.clips) {
@@ -1157,6 +1163,9 @@ impl Bardo {
                     ("limit", &self.short_seconds(*limit)),
                 ],
             ),
+            Gate::DepthLeftOut(n) => {
+                self.text_with(Text::GateDepthLeftOut, &[("n", &n.to_string())])
+            }
             Gate::LongForUnverified => self.text(Text::GateLongForUnverified).into_owned(),
         }
     }
@@ -1215,6 +1224,7 @@ pub(crate) struct RenderHandler {
     pub(crate) renders: Arc<dyn RenderRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
+    pub(crate) depths: DepthMaker,
 }
 
 /// One output's share of the job's progress, and its cancel.
@@ -1280,10 +1290,57 @@ impl RenderHandler {
     }
 }
 
+impl RenderHandler {
+    /// Makes the depths `plans` draw with that are not there yet (#480),
+    /// and leaves out those that cannot be made: how many stills then move
+    /// without theirs. `None` when it stops here, to go on later or not.
+    fn ready_depths(
+        &self,
+        project: VideoProjectId,
+        plans: &mut [CutPlan],
+        cx: &mut JobContext,
+    ) -> Option<usize> {
+        let mut loaded = LoadedDepth::default();
+        let mut left_out = BTreeSet::new();
+        for clip in plans.iter_mut().flat_map(|plan| &mut plan.plan.video) {
+            let ClipSource::Still(still) = &clip.source else {
+                continue;
+            };
+            let Some(still) = still.file_name().and_then(OsStr::to_str) else {
+                continue;
+            };
+            if clip.depth.is_none() || self.depths.exists(project, still) {
+                continue;
+            }
+            if !left_out.contains(still) {
+                if cx.should_stop() {
+                    return None;
+                }
+                let Some(_analyzing) = self.depths.local_models.analyze() else {
+                    cx.defer(SystemTime::now() + still_depths::CUT_WAIT);
+                    return None;
+                };
+                match self.depths.make(project, still, &mut loaded) {
+                    Ok(()) => continue,
+                    Err(detail) => {
+                        tracing::warn!(still, detail, "a still is rendered without its depth");
+                        left_out.insert(still.to_owned());
+                    }
+                }
+            }
+            clip.depth = None;
+        }
+        Some(left_out.len())
+    }
+}
+
 impl JobHandler for RenderHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
-        let payload: RenderPayload = parse(payload)?;
+        let mut payload: RenderPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
+        let Some(left_out) = self.ready_depths(project, &mut payload.plans, cx) else {
+            return Ok(());
+        };
         let mut checkpoint: RenderCheckpoint = match cx.checkpoint() {
             Some(text) => parse(text)?,
             None => RenderCheckpoint::default(),
@@ -1361,7 +1418,10 @@ impl JobHandler for RenderHandler {
                     .as_deref()
                     .and_then(bardo_domain::Graphics::from_json),
                 job: Some(cx.id()),
-                warnings: warnings_from_json(&order.warnings),
+                warnings: warnings_from_json(&order.warnings)
+                    .into_iter()
+                    .chain((left_out > 0).then_some(Gate::DepthLeftOut(left_out)))
+                    .collect(),
                 rendered_at: SystemTime::now(),
             };
             self.renders
@@ -1809,6 +1869,81 @@ pub(crate) mod tests {
         assert_eq!((summary.current, summary.outdated), (2, 0));
     }
 
+    /// A drawn cut whose stills move with depth, none of them read yet: the
+    /// editor's job failed at each.
+    fn unread_depths(h: &Harness, app: &Bardo) -> (VideoProject, NetworkAccount, NetworkAccount) {
+        h.vision.seen.still_fails.store(u32::MAX, Ordering::SeqCst);
+        let (project, youtube, kick) = rendered_project(h, app);
+        let mut editor = app.open_editor(project.id).unwrap();
+        app.edit(
+            &mut editor,
+            EditAction::VaryMotion {
+                strength: bardo_domain::MotionStrength::Medium,
+                depth: true,
+            },
+        )
+        .unwrap();
+        app.refresh_editor(&mut editor).unwrap();
+        wait_done(app, editor.view().depth_job.as_ref().unwrap().id());
+        app.refresh_editor(&mut editor).unwrap();
+        assert_eq!(editor.view().depths().1, 0);
+        h.vision.seen.still_fails.store(0, Ordering::SeqCst);
+        (project, youtube, kick)
+    }
+
+    #[test]
+    fn a_render_reads_the_depths_that_are_missing_once_each() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, youtube, kick) = unread_depths(&h, &app);
+        let review = checked(&app, project.id);
+        done(
+            &app,
+            app.start_render(&review, &[youtube.id, kick.id]).unwrap(),
+        );
+        let calls = h.media.renders();
+        assert_eq!(calls.len(), 2);
+        let stills = calls[0].plan.video.len();
+        for call in &calls {
+            assert!(call.plan.video.iter().all(|clip| clip.depth.is_some()));
+        }
+        // Two frame shapes show the same stills.
+        let read = h.vision.seen.stills_read.load(Ordering::SeqCst);
+        assert_eq!(read as usize, stills);
+        let renders = app.renders(project.id).unwrap();
+        assert!(renders.iter().all(|render| {
+            !render
+                .warnings
+                .iter()
+                .any(|warning| matches!(warning, Gate::DepthLeftOut(_)))
+        }));
+    }
+
+    #[test]
+    fn a_still_whose_depth_fails_is_rendered_without_it_and_the_file_says_so() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, youtube, kick) = unread_depths(&h, &app);
+        h.vision.seen.still_fails.store(1, Ordering::SeqCst);
+        let review = checked(&app, project.id);
+        done(
+            &app,
+            app.start_render(&review, &[youtube.id, kick.id]).unwrap(),
+        );
+        for call in h.media.renders() {
+            let first = &call.plan.video[0];
+            assert!(first.motion.is_some(), "it still moves");
+            assert_eq!(first.depth, None);
+            assert!(call.plan.video[1..].iter().all(|clip| clip.depth.is_some()));
+        }
+        for render in app.renders(project.id).unwrap() {
+            assert!(render.warnings.contains(&Gate::DepthLeftOut(1)));
+        }
+        // The file is of this cut all the same.
+        let again = app.render_review(project.id).unwrap();
+        assert!(accounts_of(&again).iter().all(|target| target.last_current));
+    }
+
     #[test]
     fn a_cut_changed_after_the_review_is_refused_and_outdates_its_files() {
         let h = Harness::new();
@@ -2030,6 +2165,7 @@ pub(crate) mod tests {
                 framing: bardo_media::ffmpeg::Framing::Fit,
                 transition: None,
                 motion: None,
+                depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
                 finish: bardo_domain::Finish::None,

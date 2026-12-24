@@ -34,7 +34,7 @@ use crate::content_review::ScriptNotes;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::editor::project_cut;
 use crate::jobs::{JobContext, JobHandler, Keeps, Work};
-use crate::proxies::{ProxyKind, proxy_name};
+use crate::proxies::made_from;
 use crate::scenes::clock;
 use crate::{Bardo, Catalog, KeyState, ScriptError, TemplateError, Text};
 
@@ -1067,12 +1067,11 @@ impl LocalizationHandler {
                 }
                 copied.push(name.clone());
                 // Previews made for the editor come along when they are there.
-                for kind in ProxyKind::ALL {
-                    let proxy = proxy_name(name, kind);
-                    if self.files.exists(source.id, &proxy)
-                        && self.files.copy_from(source.id, &proxy, version).is_ok()
+                for made in made_from(name) {
+                    if self.files.exists(source.id, &made)
+                        && self.files.copy_from(source.id, &made, version).is_ok()
                     {
-                        copied.push(proxy);
+                        copied.push(made);
                     }
                 }
             }

@@ -4,7 +4,8 @@
 //! clips fade in and out, and a track can duck under a level envelope (the
 //! music under the narration). Video clips join with a cut or a transition
 //! (`xfade`) centered on the cut. A still can move: a slow zoom or pan
-//! over its framed picture (`zoompan`). Captions are burned in over the
+//! over its framed picture (`zoompan`), with depth or without (`parallax`).
+//! Captions are burned in over the
 //! joined picture (`captions`).
 //!
 //! The same filter graph feeds preview (raw frames on a pipe, from the
@@ -22,6 +23,7 @@ use super::extras::Extras;
 use super::finish;
 use super::frames::{FrameSize, FrameStream};
 use super::graph::Graph;
+use super::parallax::{self, DeepStill};
 use super::process::{self, Span};
 use super::{
     Ffmpeg, MediaError, Monitor, VideoEncoder, partial_path, path_arg, remove_partial, seconds,
@@ -76,6 +78,13 @@ pub struct VideoClip {
     /// and black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motion: Option<Motion>,
+    /// The still's depth, a gray picture of its shape (white is near):
+    /// with it, what is near moves a little more than what is far as the
+    /// view moves (#480, `super::parallax`). Ignored without a motion and
+    /// where the framing is not a still's. Left out of a plan with none,
+    /// so plans from before read the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<PathBuf>,
     /// A video played slower than it was made; ignored on stills and
     /// black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -164,7 +173,7 @@ impl View {
 /// move steps by up to half an output pixel times the zoom instead of a
 /// whole one: smooth to the eye, where 3× costs twice the time and half
 /// again the memory of 2× for a step hardly anyone sees (ADR-0019).
-const MOTION_OVERSAMPLE: u32 = 2;
+pub(super) const MOTION_OVERSAMPLE: u32 = 2;
 
 /// A transition into a clip, around the cut: the clip starts `before`
 /// ahead of the cut, and the clip before it plays on `after` past the cut.
@@ -707,7 +716,7 @@ enum InputSource<'a> {
 }
 
 /// Whole frames of `duration` at `fps`, rounded to the nearest.
-fn frame_count(duration: Duration, (numerator, denominator): (u32, u32)) -> u64 {
+pub(super) fn frame_count(duration: Duration, (numerator, denominator): (u32, u32)) -> u64 {
     let numerator = u128::from(numerator);
     let denominator = u128::from(denominator.max(1));
     let nanos = duration.as_nanos();
@@ -715,7 +724,7 @@ fn frame_count(duration: Duration, (numerator, denominator): (u32, u32)) -> u64 
 }
 
 /// `frames` frames at `fps`, in seconds as ffmpeg reads them.
-fn frame_seconds(frames: u64, (numerator, denominator): (u32, u32)) -> String {
+pub(super) fn frame_seconds(frames: u64, (numerator, denominator): (u32, u32)) -> String {
     let seconds = frames as f64 * f64::from(denominator) / f64::from(numerator.max(1));
     format!("{seconds:.6}")
 }
@@ -966,33 +975,58 @@ fn sum(mut terms: Vec<String>) -> String {
     terms.join("+")
 }
 
-/// The `zoompan` that makes `frames` frames of `size` from one framed
-/// picture, the view following `motion`: its zoom changes by the same
-/// ratio each frame and its place moves at an even pace (as
-/// `bardo_domain::MotionView::toward` does). `on` counts the frames made.
-fn zoompan(motion: &Motion, frames: u64, size: FrameSize, fps: (u32, u32)) -> String {
+/// The `zoompan` that takes the frames of `size` from framed pictures,
+/// `each` of them from every picture that comes in, the view following a
+/// motion: its zoom changes by the same ratio each frame and its place
+/// moves at an even pace (as `bardo_domain::MotionView::toward` does). `on`
+/// counts the frames made. `views` are the motions, one after the other:
+/// the frame each starts at, and for how many.
+pub(super) fn zoompan(
+    views: &[(u64, &Motion, u64)],
+    each: u64,
+    size: FrameSize,
+    fps: (u32, u32),
+) -> String {
     let (numerator, denominator) = fps;
     let FrameSize { width, height } = size;
-    let (from, to) = (motion.from, motion.to);
-    let span = frame_count(motion.length, fps).saturating_sub(1);
-    let progress = if span == 0 {
-        "0".to_owned()
-    } else {
-        format!("clip((on+{})/{span},0,1)", frame_count(motion.elapsed, fps))
+    // Each motion's own value while it plays, and nothing before and after.
+    let in_turn = |value: &dyn Fn(&Motion, &str) -> String| {
+        let terms = views.iter().map(|&(first, motion, frames)| {
+            let span = frame_count(motion.length, fps).saturating_sub(1);
+            let elapsed = frame_count(motion.elapsed, fps);
+            let progress = if span == 0 {
+                "0".to_owned()
+            } else if first == 0 {
+                format!("clip((on+{elapsed})/{span},0,1)")
+            } else {
+                format!("clip((on-{first}+{elapsed})/{span},0,1)")
+            };
+            let value = value(motion, &progress);
+            if views.len() == 1 {
+                value
+            } else {
+                let last = first + frames.max(1) - 1;
+                format!("between(on,{first},{last})*({value})")
+            }
+        });
+        sum(terms.collect())
     };
-    let ratio = to.zoom / from.zoom;
-    let zoom = format!("{:.6}*pow({ratio:.6},{progress})", from.zoom);
-    let place = |from: f64, to: f64| format!("{from:.6}+{:.6}*{progress}", to - from);
+    let place =
+        |from: f64, to: f64, progress: &str| format!("{from:.6}+{:.6}*{progress}", to - from);
+    let zoom = in_turn(&|motion, progress| {
+        let ratio = motion.to.zoom / motion.from.zoom;
+        format!("{:.6}*pow({ratio:.6},{progress})", motion.from.zoom)
+    });
+    let across = in_turn(&|motion, progress| place(motion.from.x, motion.to.x, progress));
+    let down = in_turn(&|motion, progress| place(motion.from.y, motion.to.y, progress));
     format!(
-        "zoompan=z='{zoom}':x='(iw-iw/zoom)*({})':y='(ih-ih/zoom)*({})':d={frames}:\
-         s={width}x{height}:fps={numerator}/{denominator}",
-        place(from.x, to.x),
-        place(from.y, to.y),
+        "zoompan=z='{zoom}':x='(iw-iw/zoom)*({across})':y='(ih-ih/zoom)*({down})':d={each}:\
+         s={width}x{height}:fps={numerator}/{denominator}"
     )
 }
 
 /// The `movie` source reading `path`, escaped for the filter graph.
-fn movie(path: &Path) -> String {
+pub(super) fn movie(path: &Path) -> String {
     let arguments = format!("filename={}", escape_option(&path_option(path)));
     format!("movie={}", escape_graph(&arguments))
 }
@@ -1017,6 +1051,8 @@ fn video_graph<'a>(
     let (numerator, denominator) = fps;
     let mut inputs = Vec::new();
     let mut chains = Vec::new();
+    // The stills that move with depth, which share the work.
+    let mut deep_stills = Vec::new();
     // A transition plays two clips at once, which would hold the frames
     // between them in memory: those are read apart.
     let alone = |index: usize| {
@@ -1095,19 +1131,39 @@ fn video_graph<'a>(
             .map(|filters| format!("{filters},"))
             .unwrap_or_default();
         if let (ClipSource::Still(path), Some(motion)) = (&clip.source, clip.motion) {
-            let large = framing_filter(
-                &clip.framing,
-                &index.to_string(),
-                width * MOTION_OVERSAMPLE,
-                height * MOTION_OVERSAMPLE,
-                &made,
-            );
-            chains.push(format!(
-                "{},trim=end_frame=1,{conform}{large},setsar=1,format=yuv444p,{},setsar=1,\
-                 {grade}{CLIP_FORMAT}[v{index}]",
+            let large = size.times(MOTION_OVERSAMPLE);
+            let framed = format!(
+                "{},trim=end_frame=1,{conform}{},setsar=1,format=yuv444p",
                 movie(path),
-                zoompan(&motion, frames, size, fps),
-            ));
+                framing_filter(
+                    &clip.framing,
+                    &index.to_string(),
+                    large.width,
+                    large.height,
+                    &made
+                ),
+            );
+            let deep = clip.depth.as_deref().map(|depth| DeepStill {
+                index,
+                depth,
+                framing: &clip.framing,
+                motion,
+                frames,
+                joined: into.is_some(),
+            });
+            // With depth, the view is taken with the other stills'.
+            let viewed = match deep.filter(DeepStill::shows) {
+                Some(still) => {
+                    deep_stills.push(still);
+                    chains.push(format!("{framed}[l{index}]"));
+                    format!("[z{index}]")
+                }
+                None => format!(
+                    "{framed},{},",
+                    zoompan(&[(0, &motion, frames)], frames, size, fps)
+                ),
+            };
+            chains.push(format!("{viewed}setsar=1,{grade}{CLIP_FORMAT}[v{index}]"));
             continue;
         }
         let input = inputs.len();
@@ -1218,6 +1274,7 @@ fn video_graph<'a>(
              {grade}{CLIP_FORMAT}[v{index}]"
         ));
     }
+    chains.extend(parallax::chains(&deep_stills, size, fps));
     // Runs of clips joined by transitions, each one stream; cuts join the
     // runs.
     let mut runs: Vec<String> = Vec::new();
@@ -1715,6 +1772,7 @@ mod tests {
             framing: Framing::Crop { x: 0.5, y: 0.5 },
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
             finish: Finish::None,

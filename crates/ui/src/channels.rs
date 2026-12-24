@@ -223,6 +223,16 @@ fn motion_strength_choices(bardo: &Bardo) -> SearchableVec<Choice<MotionStrength
     }))
 }
 
+/// Whether moving stills get depth (#480).
+const MOTION_DEPTHS: [bool; 2] = [true, false];
+
+fn motion_depth_choices(bardo: &Bardo) -> SearchableVec<Choice<bool>> {
+    SearchableVec::new(MOTION_DEPTHS.map(|value| Choice {
+        value,
+        title: tr(bardo, Text::MotionDepthName(value)),
+    }))
+}
+
 /// Every length a transition can be set to, in frames.
 fn transition_lengths() -> Vec<u32> {
     (Transition::MIN_FRAMES..=Transition::MAX_FRAMES)
@@ -320,6 +330,8 @@ pub struct ChannelsScreen {
     transition_length: ChoiceSelect<u32>,
     motion: ChoiceSelect<MotionPattern>,
     motion_strength: ChoiceSelect<MotionStrength>,
+    /// Whether new cuts move stills with depth (#480).
+    motion_depth: ChoiceSelect<bool>,
     /// How its composed scenes are drawn (#504).
     graphics: Entity<GraphicsForm>,
     field_errors: Vec<ChannelFieldError>,
@@ -441,6 +453,11 @@ impl ChannelsScreen {
             let selected = index_of(&MotionStrength::ALL, &defaults.motion.strength);
             SelectState::new(strengths, selected, window, cx)
         });
+        let motion_depth_list = motion_depth_choices(bardo.read(cx));
+        let motion_depth = cx.new(|cx| {
+            let selected = index_of(&MOTION_DEPTHS, &defaults.motion.depth);
+            SelectState::new(motion_depth_list, selected, window, cx)
+        });
 
         let mut subscriptions = vec![
             cx.subscribe(&name, |this, _, event, cx| {
@@ -533,6 +550,7 @@ impl ChannelsScreen {
             transition_length,
             motion,
             motion_strength,
+            motion_depth,
             graphics,
             field_errors: Vec::new(),
             notice: None,
@@ -625,6 +643,7 @@ impl ChannelsScreen {
         let stretch_limits = stretch_limit_choices(bardo);
         let motions = motion_choices(bardo);
         let strengths = motion_strength_choices(bardo);
+        let motion_depths = motion_depth_choices(bardo);
 
         self.name
             .update(cx, |input, cx| input.set_placeholder(name, window, cx));
@@ -743,6 +762,13 @@ impl ChannelsScreen {
         self.motion_strength.update(cx, |select, cx| {
             let selected = select.selected_value().copied();
             select.set_items(strengths, window, cx);
+            if let Some(value) = selected {
+                select.set_selected_value(&value, window, cx);
+            }
+        });
+        self.motion_depth.update(cx, |select, cx| {
+            let selected = select.selected_value().copied();
+            select.set_items(motion_depths, window, cx);
             if let Some(value) = selected {
                 select.set_selected_value(&value, window, cx);
             }
@@ -1141,6 +1167,9 @@ impl ChannelsScreen {
         self.motion_strength.update(cx, |select, cx| {
             select.set_selected_value(&draft.motion.strength, window, cx)
         });
+        self.motion_depth.update(cx, |select, cx| {
+            select.set_selected_value(&draft.motion.depth, window, cx)
+        });
         self.show_graphics(window, cx);
         self.pristine = self.draft(cx);
     }
@@ -1189,6 +1218,9 @@ impl ChannelsScreen {
         });
         self.motion_strength.update(cx, |select, cx| {
             select.set_selected_value(&motion.strength, window, cx)
+        });
+        self.motion_depth.update(cx, |select, cx| {
+            select.set_selected_value(&motion.depth, window, cx)
         });
         // The list shows the stored channel.
         let before = self
@@ -1292,6 +1324,13 @@ impl ChannelsScreen {
                     .copied()
                     .unwrap_or_default(),
                 self.motion_strength
+                    .read(cx)
+                    .selected_value()
+                    .copied()
+                    .unwrap_or_default(),
+            )
+            .with_depth(
+                self.motion_depth
                     .read(cx)
                     .selected_value()
                     .copied()
@@ -1953,6 +1992,17 @@ impl ChannelsScreen {
                     tr(bardo, Text::ChannelMotionStrength),
                     kit::select(&self.motion_strength),
                 ))
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelMotionDepth),
+                        kit::select(&self.motion_depth),
+                    )
+                    .hint(hint(
+                        Text::ChannelMotionDepthHint,
+                        guide::refs::CHANNELS_DEFAULTS,
+                        on(&|window, cx| kit::holds_focus(&self.motion_depth, window, cx)),
+                    )),
+                )
                 .field(
                     FormField::new(
                         tr(bardo, Text::ChannelThumbnailLook),

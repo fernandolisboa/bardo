@@ -25,6 +25,11 @@ impl FrameSize {
         FrameSize { width, height }
     }
 
+    /// `times` as wide and as high.
+    pub(super) const fn times(self, times: u32) -> FrameSize {
+        FrameSize::new(self.width * times, self.height * times)
+    }
+
     /// Bytes of one BGRA frame.
     pub fn bgra_len(self) -> usize {
         self.width as usize * self.height as usize * 4

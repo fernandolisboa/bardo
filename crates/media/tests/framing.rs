@@ -71,6 +71,7 @@ fn framed(picture: &Path, from: f64, length: f64, framing: Framing) -> RenderPla
             framing,
             transition: None,
             motion: None,
+            depth: None,
             slowed: None,
             offset: Duration::ZERO,
             finish: Finish::None,

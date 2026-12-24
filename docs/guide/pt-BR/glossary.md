@@ -145,6 +145,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Movimento (Ken Burns)**: um zoom ou pan lento sobre uma imagem parada enquanto ela aparece, para um vídeo de imagens não virar um slideshow. Definido por imagem, com uma intensidade; os cortes novos de um canal variam o movimento de cena em cena.
 
+**Profundidade (no movimento)**: mover o que está perto numa imagem um pouco mais do que o que está longe, para ela parecer menos chapada. Lida da imagem neste computador. Definida por imagem e por canal.
+
 **Em sincronia**: um clipe interpretado que toca onde o corte toca a narração que ele interpreta, quadro a quadro. Aparar, mover ou remover um clipe antes dele o deixa adiantado ou atrasado; **Voltar à sincronia** o traz de volta.
 
 **Cobertura (B-roll)**: a imagem de uma cena mostrada sobre parte de um clipe interpretado, a partir do cursor de reprodução, enquanto o resto da tomada segue em sincronia.

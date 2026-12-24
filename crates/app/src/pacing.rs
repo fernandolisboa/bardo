@@ -392,7 +392,10 @@ mod tests {
         let mut editor = app.open_editor(project.id).unwrap();
         app.edit(
             &mut editor,
-            EditAction::VaryMotion(bardo_domain::MotionStrength::Subtle),
+            EditAction::VaryMotion {
+                strength: bardo_domain::MotionStrength::Subtle,
+                depth: false,
+            },
         )
         .unwrap();
         assert_eq!(notice(&app, &project), None);

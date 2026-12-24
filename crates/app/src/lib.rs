@@ -140,6 +140,7 @@ mod source_videos;
 mod speakers;
 mod stage_help;
 mod stages;
+mod still_depths;
 mod style_in_use;
 mod style_learning;
 mod style_screen;
@@ -282,8 +283,8 @@ pub use dossiers::{
     DossierError, DossierStanding, DossierView, EntryAction, EntryActions, start_refusal,
 };
 pub use editor::{
-    BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, ComposedInCut,
-    EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
+    BinScene, ClipDepth, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView,
+    ComposedInCut, EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
     PREVIEW_PORTRAIT, ShotInHand, SlowedClip, TwoInHand, WindowInHand, WordMark, media_framing,
     preview_size,
 };
@@ -1940,7 +1941,15 @@ impl Bardo {
             files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
         };
+        let depth_maker = still_depths::DepthMaker {
+            files: Arc::clone(&files),
+            media: Arc::clone(&providers.media),
+            vision: Arc::clone(&providers.vision),
+            local_models: local_models.clone(),
+            turn: Arc::default(),
+        };
         let render_handler = RenderHandler {
+            depths: depth_maker.clone(),
             owner: profile.id,
             renders: Arc::clone(&renders),
             files: Arc::clone(&files),
@@ -2175,6 +2184,7 @@ impl Bardo {
                     performed: performed_handler,
                     staging: staging_handler,
                     framing: framing_handler,
+                    still_depths: still_depths::StillDepthHandler { maker: depth_maker },
                     scenes: scene_handler,
                     clips: clip_handler,
                     bridges: bridge_handler,

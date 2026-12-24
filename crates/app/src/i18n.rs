@@ -5732,6 +5732,26 @@ pub enum Text {
     SettingsVarietyLookBackLess,
     SettingsVarietyLookBackMore,
     SettingsVarietyNotSaved,
+    /// Placeholder: `{n}` (#480).
+    GateDepthLeftOut,
+    /// Depth on moving stills (#480).
+    ChannelMotionDepth,
+    ChannelMotionDepthHint,
+    /// With it or without it.
+    MotionDepthName(bool),
+    EditorMotionDepth,
+    EditorMotionDepthHint,
+    EditorMotionDepthBends,
+    /// After it, while the switch is on.
+    EditorMotionDepthWatch,
+    /// Under the buttons that move every still.
+    EditorMotionDepthLeavesOut,
+    EditorMotionDepthReading,
+    EditorMotionDepthFailed,
+    EditorMotionDepthCancelled,
+    EditorMotionDepthRetry,
+    /// Placeholders: `{ready}`, `{total}`.
+    EditorJobsDepths,
     /// Placeholders: `{n}`, `{longest}`, `{limit}` (#475).
     GateStillStretches,
     /// The list of the pacing check in the editor (#475).
@@ -13662,6 +13682,21 @@ impl Text {
             Text::SettingsVarietyLookBackLess => "variety.settings.look_back_less",
             Text::SettingsVarietyLookBackMore => "variety.settings.look_back_more",
             Text::SettingsVarietyNotSaved => "variety.settings.not_saved",
+            Text::GateDepthLeftOut => "render.gate.depth_left_out",
+            Text::ChannelMotionDepth => "channel.motion_depth",
+            Text::ChannelMotionDepthHint => "channel.motion_depth_hint",
+            Text::MotionDepthName(true) => "motion_depth.on",
+            Text::MotionDepthName(false) => "motion_depth.off",
+            Text::EditorMotionDepth => "editor.motion.depth",
+            Text::EditorMotionDepthHint => "editor.motion.depth_hint",
+            Text::EditorMotionDepthBends => "editor.motion.depth_bends",
+            Text::EditorMotionDepthWatch => "editor.motion.depth_watch",
+            Text::EditorMotionDepthLeavesOut => "editor.motion.depth_leaves_out",
+            Text::EditorMotionDepthReading => "editor.motion.depth_reading",
+            Text::EditorMotionDepthFailed => "editor.motion.depth_failed",
+            Text::EditorMotionDepthCancelled => "editor.motion.depth_cancelled",
+            Text::EditorMotionDepthRetry => "editor.motion.depth_retry",
+            Text::EditorJobsDepths => "editor.motion.depth_jobs",
             Text::GateStillStretches => "render.gate.still_stretches",
             Text::PacingTitle => "pacing.title",
             Text::PacingShow => "pacing.show",
@@ -17491,6 +17526,7 @@ mod tests {
         texts.extend(StyleChoice::all().map(Text::VisualStyleName));
         texts.extend(ClipFit::ALL.map(Text::ClipFitName));
         texts.extend([false, true].map(Text::ClipDraftsName));
+        texts.extend([false, true].map(Text::MotionDepthName));
         texts.extend([
             Text::ChannelClipDrafts,
             Text::ChannelClipDraftsHint,
@@ -18995,6 +19031,19 @@ mod tests {
             Text::SettingsVarietyLookBackLess,
             Text::SettingsVarietyLookBackMore,
             Text::SettingsVarietyNotSaved,
+            Text::GateDepthLeftOut,
+            Text::ChannelMotionDepth,
+            Text::ChannelMotionDepthHint,
+            Text::EditorMotionDepth,
+            Text::EditorMotionDepthHint,
+            Text::EditorMotionDepthBends,
+            Text::EditorMotionDepthWatch,
+            Text::EditorMotionDepthLeavesOut,
+            Text::EditorMotionDepthReading,
+            Text::EditorMotionDepthFailed,
+            Text::EditorMotionDepthCancelled,
+            Text::EditorMotionDepthRetry,
+            Text::EditorJobsDepths,
             Text::GateStillStretches,
             Text::PacingTitle,
             Text::PacingShow,

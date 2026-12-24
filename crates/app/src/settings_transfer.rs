@@ -1112,6 +1112,10 @@ struct TransitionEntry {
 struct MotionEntry {
     pattern: String,
     strength: String,
+    /// Missing from files made before depth (#480): off, as those channels'
+    /// stills moved.
+    #[serde(default)]
+    depth: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1243,6 +1247,7 @@ impl ChannelEntry {
             motion: match &self.motion {
                 Some(entry) => {
                     MotionDefault::new(entry.pattern.parse().ok()?, entry.strength.parse().ok()?)
+                        .with_depth(entry.depth)
                 }
                 None => MotionDefault::still(),
             },
@@ -1797,6 +1802,7 @@ impl Bardo {
                 motion: Some(MotionEntry {
                     pattern: details.motion().pattern.code().to_owned(),
                     strength: details.motion().strength.code().to_owned(),
+                    depth: details.motion().depth,
                 }),
                 production: Some(details.production().code().to_owned()),
                 style: Some(details.style().code().to_owned()),
@@ -2926,7 +2932,8 @@ pub(crate) mod tests {
                 motion: MotionDefault::new(
                     bardo_domain::MotionPattern::Same(bardo_domain::MotionKind::PanLeft),
                     bardo_domain::MotionStrength::Subtle,
-                ),
+                )
+                .with_depth(true),
                 format: VideoFormat::Short,
                 style: StyleChoice::Catalog(bardo_domain::VisualStyle::Anime),
                 clip_fit: ClipFit::Cover,
@@ -3156,6 +3163,18 @@ pub(crate) mod tests {
         let entry: ChannelEntry =
             serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
         assert_eq!(entry.draft(None).unwrap().motion, MotionDefault::still());
+    }
+
+    #[test]
+    fn a_channel_from_a_file_made_before_depth_moves_its_stills_without_it() {
+        let entry: ChannelEntry = serde_json::from_str(
+            r#"{"name": "Old", "language": "en", "country": "US",
+                "motion": {"pattern": "varied", "strength": "medium"}}"#,
+        )
+        .unwrap();
+        let motion = entry.draft(None).unwrap().motion;
+        assert_eq!(motion.pattern, bardo_domain::MotionPattern::Varied);
+        assert!(!motion.depth);
     }
 
     fn items(choices: &[SettingsChoice]) -> Vec<SettingsItem> {
@@ -3467,6 +3486,7 @@ pub(crate) mod tests {
                 bardo_domain::MotionPattern::Same(bardo_domain::MotionKind::PanLeft),
                 bardo_domain::MotionStrength::Subtle,
             )
+            .with_depth(true)
         );
         let accounts = other.network_accounts.list(channel.id).unwrap();
         assert_eq!(accounts.len(), 1);

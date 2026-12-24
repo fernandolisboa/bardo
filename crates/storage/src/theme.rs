@@ -687,12 +687,14 @@ impl ThemeRepository for Database {
             Option<i64>,
             Option<String>,
             Option<String>,
+            bool,
         );
         let row: Option<Row> = self
             .conn()
             .query_row(
                 "SELECT own_caption_style, own_caption_highlight, own_transition,
-                        own_transition_frames, own_motion, own_motion_strength
+                        own_transition_frames, own_motion, own_motion_strength,
+                        own_motion_depth
                  FROM video_project WHERE id = ?1",
                 [id.to_string()],
                 |row| {
@@ -703,12 +705,13 @@ impl ThemeRepository for Database {
                         row.get(3)?,
                         row.get(4)?,
                         row.get(5)?,
+                        row.get(6)?,
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        let Some((style, highlight, transition, frames, motion, strength)) = row else {
+        let Some((style, highlight, transition, frames, motion, strength, depth)) = row else {
             return Ok(OwnCut::default());
         };
         // A code of a newer Bardo follows the channel: the video still
@@ -727,7 +730,9 @@ impl ThemeRepository for Database {
                 _ => None,
             },
             motion: match (parsed::<MotionPattern>(motion), parsed(strength)) {
-                (Some(pattern), Some(strength)) => Some(MotionDefault::new(pattern, strength)),
+                (Some(pattern), Some(strength)) => {
+                    Some(MotionDefault::new(pattern, strength).with_depth(depth))
+                }
                 _ => None,
             },
         })
@@ -738,7 +743,7 @@ impl ThemeRepository for Database {
             .execute(
                 "UPDATE video_project SET own_caption_style = ?2, own_caption_highlight = ?3,
                      own_transition = ?4, own_transition_frames = ?5, own_motion = ?6,
-                     own_motion_strength = ?7
+                     own_motion_strength = ?7, own_motion_depth = ?8
                  WHERE id = ?1",
                 params![
                     id.to_string(),
@@ -748,6 +753,7 @@ impl ThemeRepository for Database {
                     own.transition.map(|transition| transition.frames()),
                     own.motion.map(|motion| motion.pattern.code()),
                     own.motion.map(|motion| motion.strength.code()),
+                    own.motion.is_some_and(|motion| motion.depth),
                 ],
             )
             .map_err(boxed)?;
@@ -1421,10 +1427,13 @@ mod tests {
             caption_style: Some(CaptionStyle::Punch),
             caption_highlight: Some(CaptionHighlight::Off),
             transition: Some(Transition::new(TransitionKind::SlideUp, 21)),
-            motion: Some(MotionDefault::new(
-                MotionPattern::Same(bardo_domain::MotionKind::PanLeft),
-                bardo_domain::MotionStrength::Strong,
-            )),
+            motion: Some(
+                MotionDefault::new(
+                    MotionPattern::Same(bardo_domain::MotionKind::PanLeft),
+                    bardo_domain::MotionStrength::Strong,
+                )
+                .with_depth(true),
+            ),
         };
         db.set_own_cut(project.id, &own).unwrap();
         assert_eq!(db.own_cut(project.id).unwrap(), own);

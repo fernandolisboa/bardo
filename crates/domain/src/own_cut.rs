@@ -112,6 +112,7 @@ impl SuggestedSettings {
                 self.motion.unwrap_or(now.motion().pattern),
                 self.motion_strength.unwrap_or(now.motion().strength),
             )
+            .with_depth(now.motion().depth)
         });
         // A suggestion the video already follows from its channel stays
         // followed: only what changes, or what it holds already, is its own.

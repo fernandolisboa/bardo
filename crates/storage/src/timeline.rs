@@ -207,25 +207,34 @@ pub(crate) fn transition(
     }
 }
 
-/// A motion as stored: its kind and strength, both NULL for none.
+/// A motion as stored: its kind and strength, both NULL for none, and
+/// whether it has depth.
 pub(crate) fn motion_columns(
     motion: Option<Motion>,
-) -> (Option<&'static str>, Option<&'static str>) {
+) -> (Option<&'static str>, Option<&'static str>, bool) {
     match motion {
-        Some(motion) => (Some(motion.kind.code()), Some(motion.strength.code())),
-        None => (None, None),
+        Some(motion) => (
+            Some(motion.kind.code()),
+            Some(motion.strength.code()),
+            motion.depth,
+        ),
+        None => (None, None, false),
     }
 }
 
 pub(crate) fn motion(
     kind: Option<String>,
     strength: Option<String>,
+    depth: bool,
 ) -> Result<Option<Motion>, RepositoryError> {
     match (kind, strength) {
-        (Some(kind), Some(strength)) => Ok(Some(Motion::new(
-            kind.parse().map_err(boxed)?,
-            strength.parse().map_err(boxed)?,
-        ))),
+        (Some(kind), Some(strength)) => Ok(Some(
+            Motion::new(
+                kind.parse().map_err(boxed)?,
+                strength.parse().map_err(boxed)?,
+            )
+            .with_depth(depth),
+        )),
         (None, None) => Ok(None),
         _ => Err(invalid("a motion without its kind or strength")),
     }
@@ -254,6 +263,7 @@ struct ItemRow {
     transition_frames: Option<i64>,
     motion: Option<String>,
     motion_strength: Option<String>,
+    motion_depth: bool,
     kept_as_is: bool,
     piece: bool,
     part: Option<String>,
@@ -366,7 +376,7 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength, kept_as_is, piece, part
+                        motion_strength, kept_as_is, piece, part, motion_depth
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -389,6 +399,7 @@ impl TimelineRepository for Database {
                     transition_frames: row.get(12)?,
                     motion: row.get(13)?,
                     motion_strength: row.get(14)?,
+                    motion_depth: row.get(18)?,
                     kept_as_is: row.get(15)?,
                     piece: row.get(16)?,
                     part: row.get(17)?,
@@ -482,7 +493,7 @@ impl TimelineRepository for Database {
                     duration: duration(row.duration)?,
                     framing: framing(&row.framing, row.crop_x, row.crop_y)?,
                     transition: transition(row.transition, row.transition_frames)?,
-                    motion: motion(row.motion, row.motion_strength)?,
+                    motion: motion(row.motion, row.motion_strength, row.motion_depth)?,
                     kept_as_is: row.kept_as_is,
                 });
                 continue;
@@ -617,16 +628,17 @@ pub(crate) fn write_timeline(
                 "INSERT INTO timeline_item
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
-                      transition_frames, motion, motion_strength, kept_as_is, piece, part)
+                      transition_frames, motion, motion_strength, kept_as_is, piece, part,
+                      motion_depth)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17, ?18, ?19, ?20)",
+                         ?16, ?17, ?18, ?19, ?20, ?21)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
         for (position, item) in timeline.video.iter().enumerate() {
             let (framing, crop_x, crop_y) = framing_columns(item.framing);
             let (transition, transition_frames) = transition_columns(item.transition);
-            let (motion, motion_strength) = motion_columns(item.motion);
+            let (motion, motion_strength, motion_depth) = motion_columns(item.motion);
             let (scene, file) = match &item.picture {
                 Picture::Scene(scene) => (Some(i64::try_from(*scene).map_err(boxed)?), None),
                 Picture::Footage(file) => (None, Some(file)),
@@ -657,6 +669,7 @@ pub(crate) fn write_timeline(
                         Picture::Narrated(place) => Some(place.code()),
                         _ => None,
                     },
+                    motion_depth,
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -694,6 +707,7 @@ pub(crate) fn write_timeline(
                     false,
                     false,
                     None::<&str>,
+                    false,
                 ])
                 .map_err(boxed)?;
         }
@@ -760,10 +774,13 @@ pub(crate) mod tests {
                     duration: Duration::from_nanos(966_666_666),
                     framing: Framing::Crop(CropPosition::new(125, 1_000)),
                     transition: Some(Transition::new(TransitionKind::FadeBlack, 21)),
-                    motion: Some(Motion::new(
-                        bardo_domain::MotionKind::PanDown,
-                        bardo_domain::MotionStrength::Strong,
-                    )),
+                    motion: Some(
+                        Motion::new(
+                            bardo_domain::MotionKind::PanDown,
+                            bardo_domain::MotionStrength::Strong,
+                        )
+                        .with_depth(true),
+                    ),
                     kept_as_is: false,
                 },
                 SavedVideoItem {
