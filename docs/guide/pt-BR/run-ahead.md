@@ -61,7 +61,7 @@ Com **Publicação** como última etapa, o formulário lista as contas do canal 
 
 **O que vai ser postado** diz então, conta por conta, o que sai, que talvez ninguém tenha assistido ao vídeo nem lido os textos dele, e que o que já chegou a uma rede só pode ser removido lá. Isso pede um aceite próprio, **Aceito que o Bardo poste este vídeo sem a minha revisão**, que se desmarca quando você muda algo ali. O Bardo lembra os ajustes para o próximo vídeo do canal, nunca quais contas você marcou. Um vídeo que já foi exportado pode ser adiantado só para ser postado.
 
-O X não está na lista: ele pede que os apps mostrem cada post a você antes de publicar, e um adiantamento não para para mostrar. Poste lá pela [etapa Publicação](connect-x.md#upload). O Kick não recebe envios de apps.
+O X não está na lista: ele pede que os apps mostrem cada post a você antes de publicar, e um adiantamento não faz essa pausa. Poste lá pela [etapa Publicação](connect-x.md#upload). O Kick não recebe envios de apps.
 
 Depois da exportação, o Bardo confere os arquivos e começa todos os envios de uma vez. Uma conta que algo bloqueia fica de fora, com o nome dela na linha, e as outras vão: ela não está mais conectada, há outro canal conectado no lugar, o vídeo já tem um post lá, ou o horário que você escolheu passou antes de o vídeo ficar pronto. O rótulo de [conteúdo sintético](uploading.md#disclosure) é definido como na revisão do envio, e nunca é tirado. Um post agendado segue as [regras](uploading.md#schedule) de sempre, então um Reel precisa do Bardo aberto ou do [agente em segundo plano](background-agent.md) na hora dele.
 
