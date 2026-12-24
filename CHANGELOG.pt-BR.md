@@ -325,6 +325,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   rascunho para terminar no app dele. O X fica com você, porque pede que
   os apps mostrem cada post antes. Os posts ficam na lista como **Não
   visto**, com os links.
+- **Aprovar um tema e adiantar** (#511): **Aprovar e adiantar…**, ao lado
+  de **Aprovar** em Temas, começa o vídeo da ideia e o abre com o
+  formulário de adiantar. Nada roda até você apertar **Começar**; fechar o
+  formulário mantém o vídeo.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

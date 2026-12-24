@@ -11,7 +11,7 @@ group: production
 <a id="start"></a>
 ## Começar
 
-**Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. O formulário pergunta:
+**Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. **Aprovar e adiantar…**, ao lado de **Aprovar** em [Temas](themes-ranking.md#review), começa o vídeo de uma ideia e abre o mesmo formulário nele. O formulário pergunta:
 
 - **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.

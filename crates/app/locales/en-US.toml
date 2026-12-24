@@ -868,6 +868,7 @@ save = "Save"
 cancel = "Cancel"
 discard = "Discard"
 approve = "Approve"
+approve_and_run = "Approve and run ahead…"
 approved = "Approved"
 
 [theme.error]
@@ -3974,7 +3975,7 @@ body = "Priority weighs fit with the channel, trend and the room competition lea
 
 [tour.themes.review]
 title = "Approve, edit or discard"
-body = "Approving an idea starts a video project from it. Editing its title or angle clears the ranking, so rank again afterwards. Discarded ideas leave the list."
+body = "Approving an idea starts a video project from it. Approve and run ahead… also opens the video with the run ahead form; nothing runs until you press Start there. Editing an idea's title or angle clears the ranking, so rank again afterwards. Discarded ideas leave the list."
 
 [tour.themes.projects]
 title = "Your projects"

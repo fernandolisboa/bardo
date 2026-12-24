@@ -51,7 +51,7 @@ use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
 use crate::templates::TemplatesScreen;
-use crate::themes::ThemesScreen;
+use crate::themes::{OpenRunForm, ThemesScreen};
 use crate::title_bar::{self, TitleBar};
 use crate::world::{WorldScope, WorldScreen};
 
@@ -244,6 +244,18 @@ impl Shell {
                     this.pick(Destination::Videos, window, cx);
                     this.projects
                         .update(cx, |projects, cx| projects.show_list(cx));
+                },
+            ),
+            // *Approve and run ahead…* on Themes (#511): the new video with
+            // its run form.
+            cx.subscribe_in(
+                &themes,
+                window,
+                |this, _, event: &OpenRunForm, window, cx| {
+                    this.open_video(event.0, None, window, cx);
+                    this.projects.update(cx, |projects, cx| {
+                        projects.open_run_form(event.0, window, cx)
+                    });
                 },
             ),
             // Another project opened: every screen shows it now.

@@ -1,6 +1,6 @@
 //! Themes screen: pick a channel and niche, have ideas proposed and ranked,
 //! then edit, discard or approve each one; approving starts a video
-//! project. Proposing and ranking run as jobs in `bardo_app`; this view
+//! project, and *Approve and run ahead…* opens its run form. Proposing and ranking run as jobs in `bardo_app`; this view
 //! polls the job revision and re-reads the ideas when it moves.
 
 use crate::parts::Fact;
@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Channel, ChannelId, JobKind, JobState, LearnedStyleId, NicheScores, PerformanceEvidence,
-    Reason, Theme, ThemeFieldError, ThemeId, ThemeStatus,
+    Reason, Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, SUGGESTIONS_PER_RUN, SpendEstimate, Text,
@@ -20,7 +20,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -36,6 +37,10 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 /// The narrowest an idea's title gets beside its tags; narrower, the tags go
 /// under it.
 const IDEA_TITLE_MIN_WIDTH: f32 = 200.;
+
+/// *Approve and run ahead…* (#511) started this video: open it with its run
+/// form.
+pub struct OpenRunForm(pub VideoProjectId);
 
 /// One option of a select.
 #[derive(Clone)]
@@ -117,6 +122,8 @@ pub struct ThemesScreen {
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
+
+impl EventEmitter<OpenRunForm> for ThemesScreen {}
 
 impl ThemesScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -403,18 +410,37 @@ impl ThemesScreen {
         cx.notify();
     }
 
-    fn approve(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
-        match self.bardo.read(cx).approve_theme(id) {
+    /// Starts the idea's video, and returns it.
+    fn approve(
+        &mut self,
+        id: ThemeId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<VideoProjectId> {
+        let video = match self.bardo.read(cx).approve_theme(id) {
             Ok(project) => {
                 self.error = None;
                 self.started = Some(project.title);
                 self.who_appears
                     .update(cx, |panel, cx| panel.show(Some(project.id), window, cx));
+                Some(project.id)
             }
-            Err(error) => self.error = Some(error.message()),
-        }
+            Err(error) => {
+                self.error = Some(error.message());
+                None
+            }
+        };
         self.load(cx);
         cx.notify();
+        video
+    }
+
+    /// *Approve and run ahead…*: the same video, with its run form open.
+    /// Nothing runs until the form's *Start*.
+    fn approve_and_run(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(video) = self.approve(id, window, cx) {
+            cx.emit(OpenRunForm(video));
+        }
     }
 
     /// Starts another video from an approved idea whose video was deleted.
@@ -1156,8 +1182,7 @@ impl ThemesScreen {
             None => {
                 let id = idea.id;
                 let edited = idea.clone();
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             ("approve-theme", ix),
@@ -1165,7 +1190,21 @@ impl ThemesScreen {
                             kit::Rank::Secondary,
                         )
                         .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| this.approve(id, window, cx),
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.approve(id, window, cx);
+                            },
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("approve-and-run-theme", ix),
+                            tr(bardo, Text::ApproveThemeAndRun),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.approve_and_run(id, window, cx)
+                            },
                         )),
                     )
                     .child(

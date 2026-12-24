@@ -354,3 +354,26 @@ place = "Videos, Publish, Costs"
 route = "real-account"
 ticket = 537
 evidence = ["screen"]
+
+[[line]]
+id = "Q511"
+title = "Approve a theme and run ahead"
+built = true
+issues = [511]
+why = "The approval and the run form are the ones the earlier lines cover; what is new is the way from one to the other."
+
+[[check]]
+id = "Q511.01"
+text = "On Themes, **Approve and run ahead…** on a suggested idea opens its video on Videos with the run ahead form over it, and no job starts. Closing the form, by its × or Esc, leaves the video there at its first stage, the idea marked approved, and **Run ahead…** in the header opens the form again. On a second idea, **Start** with the risks accepted starts the run. Apart from its title and angle, the video of an idea approved with **Approve** alone is the same."
+place = "Themes, Videos, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q511.02"
+text = "An idea's four actions and the form opened from them, in Portuguese and English, in the three interface styles, at 125% and at 640 x 600: the actions wrap to a second line where they do not fit, and nothing is cut."
+place = "Themes, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
