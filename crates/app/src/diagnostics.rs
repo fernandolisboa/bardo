@@ -381,6 +381,7 @@ impl Bardo {
         line("Scene chat", profile.chat_placement.code());
         line("Help model", profile.help_model.code());
         line("Media review model", profile.media_review_model.code());
+        line("Picture check model", profile.picture_review_model.code());
         line(
             "Analysis limit",
             &format!("{} min", profile.analysis_limit.minutes()),

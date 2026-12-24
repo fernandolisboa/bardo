@@ -30,7 +30,7 @@ impl ProfileRepository for Database {
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
                         index_papers_on, index_government_on, narration_model,
                         models_per_video, variety_threshold, variety_look_back,
-                        checker
+                        checker, picture_review_model
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -102,6 +102,7 @@ impl ProfileRepository for Database {
                             row.get::<_, i64>(54)?,
                             row.get::<_, i64>(55)?,
                             row.get::<_, Option<String>>(56)?,
+                            row.get::<_, String>(57)?,
                         ),
                     ))
                 },
@@ -155,7 +156,7 @@ impl ProfileRepository for Database {
             (guide_rust_on, guide_cpp_on, guide_default),
             (index_papers_on, index_government_on),
             (narration_model, models_per_video),
-            (variety_threshold, variety_look_back, checker),
+            (variety_threshold, variety_look_back, checker, picture_review_model),
         )) = row
         else {
             return Ok(None);
@@ -185,6 +186,7 @@ impl ProfileRepository for Database {
             research_depth: ResearchDepth::from_code_or_default(&research_depth),
             allow_share_alike,
             media_review_model: ReviewModel::from_code_or_default(&media_review_model),
+            picture_review_model: picture_review_model.parse().unwrap_or(ReviewModel::Main),
             reuse_threshold: ReuseThreshold::new(reuse_threshold),
             variety_threshold: bardo_domain::VarietyThreshold::new(variety_threshold),
             variety_look_back: bardo_domain::LookBack::new(variety_look_back),
@@ -267,11 +269,12 @@ impl ProfileRepository for Database {
                                            guide_cpp_on, guide_default, index_papers_on,
                                            index_government_on, narration_model,
                                            models_per_video, variety_threshold,
-                                           variety_look_back, checker)
+                                           variety_look_back, checker,
+                                           picture_review_model)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -328,7 +331,8 @@ impl ProfileRepository for Database {
                      models_per_video = excluded.models_per_video,
                      variety_threshold = excluded.variety_threshold,
                      variety_look_back = excluded.variety_look_back,
-                     checker = excluded.checker",
+                     checker = excluded.checker,
+                     picture_review_model = excluded.picture_review_model",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -405,6 +409,7 @@ impl ProfileRepository for Database {
                     profile.variety_threshold.percent(),
                     i64::try_from(profile.variety_look_back.videos()).map_err(boxed)?,
                     profile.checker.model().map(ToString::to_string),
+                    profile.picture_review_model.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -788,6 +793,20 @@ mod tests {
             ReviewModel::Quick
         );
         profile.media_review_model = ReviewModel::Main;
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_picture_review_uses_the_main_model_until_changed() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert_eq!(
+            db.load_default().unwrap().unwrap().picture_review_model,
+            ReviewModel::Main
+        );
+        profile.picture_review_model = ReviewModel::Quick;
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
     }

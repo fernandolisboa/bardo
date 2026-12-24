@@ -26,6 +26,7 @@ use crate::text_choice::{AiChoice, OtherProviders, TextWriter, main_models, stan
 use crate::{ModelFrom, RunOrder, ScriptError, VideoModelsError};
 
 mod guides;
+mod pictures;
 
 const OPENAI_KEY: &str = "sk-proj-test-checker-0001";
 

@@ -256,6 +256,8 @@ pub enum Control {
     /// Scenes: a composed scene's design, its form, cues and entries, and
     /// the choice that turns a scene composed (#473).
     SceneComposed,
+    /// Scenes: the AI check of the drawn pictures, over the list (#791).
+    PictureCheck,
     /// Scenes: *Compose now*, the composed scenes and pictures that wait
     /// for their clip, made for free (#473).
     ComposeNow,
@@ -599,6 +601,9 @@ pub enum Control {
     TextProvider,
     /// Settings › API keys: who does the AI checks (#787).
     AiChecks,
+    /// Settings › API keys: which model of theirs reads the scenes'
+    /// pictures (#791).
+    PictureCheckModel,
     /// Settings › API keys: who researches on the web (#570).
     ResearchProvider,
     /// Settings › API keys: the picture model (#573).
@@ -1240,7 +1245,7 @@ pub const SCENES: Tour = {
     const TOOLBAR: WhenMissing = WhenMissing::LightPart(TourAnchor::Toolbar);
     Tour {
         id: TourId::Scenes,
-        version: 16,
+        version: 17,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // Before the plan: the characters it gets as fixed cast.
