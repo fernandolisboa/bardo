@@ -415,7 +415,7 @@ fn touches_are_saved_with_the_cut_and_read_whatever_is_missing() {
         CutBasis::Highlight { piece: piece.id },
         SystemTime::UNIX_EPOCH,
     );
-    let restored = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
+    let restored = Timeline::restore_highlight(&saved, &piece, &[], &[]).unwrap();
     assert_eq!(restored, timeline);
     assert_eq!(restored.duration(), timeline.duration());
 }

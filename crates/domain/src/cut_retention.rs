@@ -211,6 +211,7 @@ pub fn cut_timing(timeline: &Timeline) -> String {
             Picture::Scene(index) => format!("s{index}"),
             Picture::Footage(file) => format!("f{file}"),
             Picture::Piece => "p".to_owned(),
+            Picture::Narrated(place) => format!("n-{}", place.code()),
         };
         text.push_str(&format!(
             "v {} {} {} {picture}\n",

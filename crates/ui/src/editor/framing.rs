@@ -423,7 +423,7 @@ impl EditorScreen {
             (Text::EditorFramingFit, Some(Framing::Fit)),
             (Text::EditorFramingBlur, Some(Framing::Blur)),
         ];
-        let choices: Vec<(Text, Option<Framing>)> = if item.is_piece() {
+        let choices: Vec<(Text, Option<Framing>)> = if item.shows_piece() {
             [(Text::EditorFramingFollow, Some(Framing::Follow))]
                 .into_iter()
                 .chain(whole)

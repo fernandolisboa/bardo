@@ -409,8 +409,10 @@ pub(crate) fn fingerprint(plan: &RenderPlan) -> String {
     };
     let mut plan = plan.clone();
     for clip in &mut plan.video {
-        if let ClipSource::Video(path) | ClipSource::Piece(path) | ClipSource::Still(path) =
-            &mut clip.source
+        if let ClipSource::Video(path)
+        | ClipSource::Piece(path)
+        | ClipSource::Held { path, .. }
+        | ClipSource::Still(path) = &mut clip.source
         {
             name(path);
         }
@@ -1671,8 +1673,10 @@ pub(crate) mod tests {
         assert!(short.destination.ends_with("render-youtube.mp4"));
         // The originals, never the proxies.
         assert!(short.plan.video.iter().all(|clip| match &clip.source {
-            ClipSource::Still(path) | ClipSource::Video(path) | ClipSource::Piece(path) =>
-                !path.to_string_lossy().contains("proxy-"),
+            ClipSource::Still(path)
+            | ClipSource::Video(path)
+            | ClipSource::Piece(path)
+            | ClipSource::Held { path, .. } => !path.to_string_lossy().contains("proxy-"),
             ClipSource::Black => true,
         }));
         let wide = &calls[1];

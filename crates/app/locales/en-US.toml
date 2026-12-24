@@ -546,6 +546,7 @@ dossier_check = "Dossier check"
 highlight_making = "Making a highlight"
 highlight_voice = "A new voice for a highlight"
 soundtrack = "Composing a soundtrack"
+narrated_part = "What the narrator says around a highlight"
 
 [job.state]
 queued = "Queued"
@@ -2165,6 +2166,7 @@ source_in = "Source in"
 remove = "Remove from the cut"
 shortcuts = "S split · T transition · [ and ] trim to the playhead · Alt+← and Alt+→ move · Delete remove"
 source_composed = "Composed from the product's own image"
+source_narrated = "What a narrator says, over the picture of the highlight. Its text and its picture are changed on the Highlight stage."
 
 [editor.captions]
 text = "Text"
@@ -4024,6 +4026,10 @@ name = "Highlight tour"
 [tour.highlight.cut]
 title = "Where it was cut from"
 body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
+
+[tour.highlight.parts]
+title = "What your channel adds"
+body = "A narrator says one or two sentences before the highlight, after it, or both. Have them written or type them; you read them before they are voiced, and each price shows first."
 
 [tour.highlight.credit]
 title = "The credit"
@@ -8039,6 +8045,7 @@ reconstruction = "a reconstruction: a drawn scene of a real event or person"
 photographic = "drawn scenes in a look that reads as a photograph"
 derived = "a clip a video model made from found media"
 changed_voice = "The synthetic-content disclosure starts on because the voice was changed into a narrator's."
+narrated_part = "The synthetic-content disclosure starts on because a narrator with a realistic voice speaks in the video."
 
 [finish.name]
 none = "None"
@@ -8779,6 +8786,12 @@ not_started = "The next step did not start. Try again."
 error_name = "Give these options a name of up to 60 letters."
 error_nothing = "Every highlight you kept is a video already."
 error_options = "The saved options could not be read."
+text_to_read = "What the narrator says is written. Open the video to read it and have it read aloud."
+narration_sends = "For what the narrator says, the text of each highlight goes to {text_provider}, and what is written goes to {provider} to be read: up to {cost}."
+narration_sends_unpriced = "For what the narrator says, the text of each highlight goes to {text_provider}, and what is written goes to {provider} to be read."
+no_key_for_narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys, or choose Nothing before and after."
+no_narrator = "Choose who reads what is said before and after, or set the channel's narrator."
+waits_for_you = "Waits for you"
 
 [highlight.sound]
 title = "Sound"
@@ -8916,42 +8929,49 @@ cut = "Cutting"
 voice = "Making the voice"
 render = "Rendering"
 posts = "Writing the posts"
+narration = "Making what the narrator says"
 
 [highlight.batch.waiting]
 cut = "Waiting to be cut"
 voice = "Waiting for its voice"
 render = "Waiting to be rendered"
 posts = "Waiting for its posts"
+narration = "Waiting for what the narrator says"
 
 [highlight.batch.failed]
 cut = "It was not cut."
 voice = "Its voice was not made."
 render = "It was not rendered."
 posts = "Its posts were not written."
+narration = "What the narrator says was not made."
 
 [highlight.batch.stopped]
 cut = "Stopped before it was cut."
 voice = "Stopped before its voice was made."
 render = "Stopped before it was rendered."
 posts = "Stopped before its posts were written."
+narration = "Stopped before what the narrator says was made."
 
 [highlight.batch.over_budget]
 cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
 voice = "Making its voice would pass a budget or the video's cap."
 render = "Rendering it would pass a budget."
 posts = "Writing its posts would pass a budget or the video's cap."
+narration = "Making what the narrator says would pass a budget or the video's cap."
 
 [highlight.batch.disk_full]
 cut = "There is no room on disk to cut it: it takes about {size}."
 voice = "There is no room on disk for its voice: it takes about {size}."
 render = "There is no room on disk to render it: it takes about {size}."
 posts = "There is no room on disk."
+narration = "There is no room on disk for what the narrator says."
 
 [highlight.batch.missing_key]
 cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
 voice = "Making its voice needs a key for {provider}. Save it in Settings › API keys."
 render = "It needs a key for {provider}."
 posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
+narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -9006,6 +9026,67 @@ funny = "Funny"
 emotional = "Emotional"
 argument = "Argument"
 explanation = "Explanation"
+
+[highlight.part]
+title = "Narrated opening and closing"
+hint = "One or two sentences of your channel's own, read before or after the highlight. The source's sound is silent under them, and the captions show them."
+opening = "Before the highlight"
+closing = "After the highlight"
+none = "Nothing"
+write = "Write it"
+write_again = "Write it again"
+type_it = "Type it myself"
+write_sends = "What the highlight says goes as text to {text_provider}. You read the result before it is voiced."
+text = "What the narrator says"
+placeholder = "One or two short sentences"
+save_text = "Save the text"
+count = "{count} of {limit}"
+said = "The highlight says it: “{sentence}”"
+view = "The channel's view, worded as its own."
+unfounded = "The highlight does not say {words}. Check it before it is read, or change the text."
+unsourced = "Bardo could not tell where in the highlight this comes from. Check it before it is read."
+read = "Have it read"
+read_again = "Have it read again"
+read_sends = "{narrator} reads it. The text goes to {provider}."
+read_by = "Read by {narrator} · {length}"
+still_old = "The cut still plays what {narrator} read before · {length}"
+out_of_cut = "It was taken out of the cut in the editor."
+put_back = "Put it back"
+remove = "Remove"
+narrator = "Narrator"
+narrator_video = "The video's narrator"
+narrator_video_named = "The video's narrator ({narrator})"
+over = "Picture behind it"
+straight_on = "Read it aloud without waiting for me"
+straight_on_hint = "A text that names something its highlight does not say still waits for you."
+wait_hint = "Each video stops with its text written, for you to read. It goes on once you have it read aloud."
+writing = "Writing what the narrator says"
+reading = "Reading it aloud"
+write_failed = "It was not written."
+read_failed = "It was not read aloud."
+stopped = "Stopped before it was done."
+no_narrator = "No narrator can read it. Choose one here, or set the channel's narrator."
+busy = "Bardo is working on this text. Wait for it, or stop it first."
+text_refused = "Write one or two sentences, up to 320 characters."
+no_writer_key = "Save a {text_provider} key in Settings › API keys to have it written. You can type it yourself."
+no_voice_key = "Save the key of the narrator's voice provider in Settings › API keys to have it read aloud."
+narrator_channel = "The channel's narrator"
+narrator_pick = "Choose a narrator"
+waits_below = "What the narrator says is written and waits for you. Read it below and have it read aloud, or remove it: the video then goes on."
+cancel = "Cancel"
+kind_label = "Kind of text"
+remove_ask = "Remove the text and its reading? Having it read again is paid again."
+write_open = "Write it…"
+
+[highlight.part.kind]
+context = "Context"
+question = "A question"
+view = "The channel's view"
+
+[highlight.part.backdrop]
+held = "Held still"
+blurred = "Blurred"
+muted = "Playing, muted"
 
 [highlight_video]
 hint = "The part of a longer video that this video is made of. It keeps its own copy, so it goes on working if the source or its file is gone."
@@ -9075,9 +9156,8 @@ body = "Once the video is read, Bardo suggests its best moments here. Say how ma
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm of the cut, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm of the cut, a narrated opening, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"
 body = "Once videos are finished, Schedule… lays them out over the days ahead: which accounts, how many a day, at what times. You change any of them on the list, then review every post at once. Nothing is sent before you confirm."
-

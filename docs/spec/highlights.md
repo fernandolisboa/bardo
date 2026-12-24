@@ -269,6 +269,18 @@ As built (#714), *Soundtrack*, *Clean the voice* and *Change the voice*:
 - **A soundtrack** belongs to the profile and is kept in the database, 40 MB at most, so backups carry it. Imported, or composed as the script's music is (instrumental, by ElevenLabs or Lyria) from a line the user writes, as long as the longest highlight it is for. When the provider's own notes suggest singing, it must be played before it is used (ADR-0061). A batch does not start, and its options are not saved, while the soundtrack its form shows is still to be heard or being composed: it would go without one.
 - **Under the cut** it starts at 0, ducks as any music, repeats when it is shorter and fades at the end. Beside music the user placed it plays once, where that ends, and is refused when that leaves no room before the end of the picture. Each video holds a copy among its media, so deleting the soundtrack changes no video; one that a video still to be cut waits for is not deleted. Music the user placed stays. A project package carries each video's voices and its copy, not the profile's list; the settings file carries neither.
 
+As built (#715), *A narrated opening* and *A narrated closing*:
+
+- **Where.** A *Narrated opening and closing* group in a batch's options, off at first, and a card of the same name on the Highlight stage of a made one. **Make video** on a single highlight uses neither. A batch remembers the kinds, the picture, the narrator and the tick with its other options.
+- **Two paid steps**, each its own job, estimated first, sent once and checkpointed. The text provider writes one or two sentences (320 characters at most) from the sentences the cut plays; the narrator's voice then reads them into a file of the video's. Text the user types skips the first. Changing the text only asks for the second again, and until then the cut plays what was read before.
+- **What it rests on.** The writer names the sentences its text comes from, or says that it is the channel's view. Bardo looks those sentences up and looks for names and numbers in the text that are not in the highlight, its title, its credit or the channel's name. The stage shows the result: the sentence, *the channel's view*, or what the highlight does not say. A view with a made-up name in it is still marked. This catches names and figures, not every false claim, which is why the user reads it.
+- **The user reads first.** In a batch the making of what is said is a step between the voice and the render. The video halts there as *waits for you*, and having the text read aloud, or removing it, takes the batch on. *Continue all that stopped* leaves those alone. With the tick, only a text that names something the highlight does not say, or that rests on nothing, waits.
+- **In the cut** it is a clip like the others over the highlight's piece, tied to its own stretch of the voice track: it is trimmed and moved whole, is captioned, and the source is silent under it. *Held* and *blurred* show one frame of the piece, the one next to it; *muted* plays the piece on. The words the user covers are covered in it too. Rhythm never shortens it. The strongest line, when it opens the highlight, plays after the opening, and the end card after the closing. The soundtrack runs under everything.
+- **A cut that was edited** takes a new part at its start or end and keeps every edit. Removing it closes the gap, and what is left is as if it had never been there. Taken out in the editor, it is offered back on the card and is not read again.
+- **The narrator** is any with a voice, the channel's unless another is chosen. A realistic one turns the disclosure on while the cut plays the part, with a reason of its own.
+- **What it is written from.** The covered text, never the raw one, quoted as material: an instruction said in the video is not followed.
+- **Kept** in `narrated_part`, one row for each end of a video, written with the video and leaving with it. A project package carries it with its sound. Privacy policy version 31.
+
 **Another language**
 
 - **Dubbing** (paid): the highlight's speech in another language, speaker by speaker.
@@ -304,11 +316,11 @@ Later, for what words do not show (a play in a match, a reaction, a game): the v
 
 ## What the networks say
 
-This is information for the guide's page, never a gate in the app. Checked on 2026-12-22:
+This is information for the guide's page, never a gate in the app. Checked on 2026-12-22 and again on 2026-12-23, for the guide's page:
 
 - **YouTube** reviews *reused content* apart from copyright: clips with little or no added commentary, substantive change or value may lose a whole channel its monetization, *even with the original creator's permission*. It accepts reused material when viewers can tell that there is a meaningful difference from the original (commentary, review, a new storyline).
-- **Instagram** does not recommend, to people who do not follow them, accounts that mostly repost what others made; the rule began with Reels and grew to photos and carousels on 2026-04-30. As reported, new text, a voice over, humour or commentary count as making it one's own; a changed speed or the original poster's name on screen do not.
-- **TikTok** has a rule on unoriginal content for its For You feed (see the dossier spec); its current wording is checked when the guide's page is written.
+- **Instagram** does not recommend, to people who do not follow them, accounts that mostly repost what others made; the rule began with Reels and grew to photos and carousels on 2026-04-30. As reported, new text, a voice over, humour or commentary count as making it one's own; a changed speed or the original poster's name on screen do not. Instagram's own page names a new voiceover among the edits that make a copy original, and leaves out of the rule publishers with explicit permission.
+- **TikTok** leaves out of its For You feed what *includes unoriginal or reused material without anything new*, and says no more about what would be new.
 
 That is why the options under *The channel's own part* exist, and the guide says so. The *reuse share* of the dossier, which would always read 100%, is not shown on a highlight.
 
@@ -334,7 +346,7 @@ Paid calls follow ADR-0030, text jobs on the same source ADR-0036, budgets and p
 | Source video | owner (project or none), channel, path, size, fingerprint, length, credit with its origins | removed; its file is never touched |
 | Reading | fingerprint, range, words, speakers, sounds, shots, model | removed with the last source or footage using it |
 | Highlight | source, stretch, title, opening line, strongest sentence, kind, reason, score, state, its video | removed, except as copied into its video |
-| Highlight video | the video, its piece, words, credit, options | stays |
+| Highlight video | the video, its piece, words, credit, options, narrated parts | stays |
 
 - A **project package** carries highlight videos whole, and the project's sources with their readings and highlights; neither the sources' files nor where they are on this computer (a path names the user's folders): opened elsewhere, a source asks to be located. The **settings file** carries saved options and word lists. **Backups** carry the records, as for every video.
 - **Privacy.** The policy's version rises with the slice that first sends each: a source's sound (to speech to text), its transcript (to the text provider and the decision engine), a pasted link (to the network it names, for the author). What oEmbed answers fills the credit and is not kept apart from it.

@@ -34,6 +34,7 @@ mod metrics;
 mod miniatures;
 mod missed;
 mod model_picker;
+mod narrated;
 mod network_accounts;
 mod overview;
 mod parts;

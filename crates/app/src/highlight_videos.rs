@@ -311,6 +311,8 @@ pub struct HighlightStage {
     /// Why the batch that made it stopped short of where it was to go, in
     /// the user's language.
     pub halted: Option<String>,
+    /// It halted for the user to read what its narrator says (#715).
+    pub waits_for_text: bool,
     /// Which text and rhythm its cut has (#713).
     pub touches: TouchChoice,
 }
@@ -344,6 +346,8 @@ pub(crate) struct NewHighlightVideo {
     /// The settings of a loose one.
     pub(crate) loose: Option<VideoSettings>,
     pub(crate) video: HighlightVideo,
+    /// What a narrator is to say around it.
+    pub(crate) parts: Vec<bardo_domain::NarratedPart>,
 }
 
 impl NewHighlightVideo {
@@ -543,6 +547,7 @@ impl Bardo {
         Ok(NewHighlightVideo {
             project,
             loose,
+            parts: self.new_parts(video.project, &options.narration, source.owner_project)?,
             video,
         })
     }
@@ -560,9 +565,13 @@ impl Bardo {
             .loose
             .as_ref()
             .map(|settings| (settings, folder.as_path()));
-        let started =
-            self.highlight_videos
-                .start_highlight_video(&new.project, loose, &new.video, making)?;
+        let started = self.highlight_videos.start_highlight_video(
+            &new.project,
+            loose,
+            &new.video,
+            making,
+            &new.parts,
+        )?;
         if started
             && let Err(error) = self.keep_mark(project, new.project.channel, &new.video.touches)
         {
@@ -718,6 +727,7 @@ impl Bardo {
             following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
             halted: self.batch_halt(id)?,
+            waits_for_text: self.waits_for_text(id)?,
             touches: self.highlight_touches(id)?.choice(),
             source_there: source.is_some(),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),

@@ -101,10 +101,13 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 30: the policy says that the checks of what an AI wrote or found
 /// go to the provider of the model picked for them, which may not be the
 /// one that writes (#787).
-/// Version 31: the policy says that a motion guide, its scene's text and
-/// its contact sheet go to that provider too, and what it finds wrong back
-/// to the writer's (#788).
-pub const PRIVACY_POLICY_VERSION: u32 = 31;
+/// Version 31: the policy says that a highlight's words go to the text
+/// provider when its opening or closing is written, and that text to the
+/// narration provider when it is read (#715).
+/// Version 32: the policy says that a motion guide, its scene's text and
+/// its contact sheet go to the provider of the model picked for the AI
+/// checks, and what that model finds wrong to the writer's (#788).
+pub const PRIVACY_POLICY_VERSION: u32 = 32;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -454,6 +454,7 @@ mod tests {
                 readings: Arc::clone(&self.db) as _,
                 highlights: Arc::clone(&self.db) as _,
                 highlight_pieces: Arc::clone(&self.db) as _,
+                narrated_parts: Arc::clone(&self.db) as _,
                 highlight_videos: Arc::clone(&self.db) as _,
                 highlight_makings: Arc::clone(&self.db) as _,
                 runs_ahead: Arc::clone(&self.db) as _,

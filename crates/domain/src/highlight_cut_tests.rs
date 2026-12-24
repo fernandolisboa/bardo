@@ -59,7 +59,9 @@ pub(crate) fn assert_together(timeline: &Timeline, length: Duration) {
     let heard = timeline.played_narration();
     for (index, item) in timeline.narration().iter().enumerate() {
         let shown = &timeline.video()[timeline.pictured_by(index).unwrap()];
-        assert_eq!((shown.at, shown.start), (item.at, item.start));
+        if shown.is_piece() {
+            assert_eq!((shown.at, shown.start), (item.at, item.start));
+        }
     }
     let mut frame = 0;
     for item in timeline.video() {
@@ -72,7 +74,13 @@ pub(crate) fn assert_together(timeline: &Timeline, length: Duration) {
                 .filter(|voice| voice.at <= at && at < voice.end())
                 .map(|voice| voice.start + (at - voice.at))
                 .collect();
-            if item.is_piece() {
+            if item.narrated().is_some() {
+                let part = heard
+                    .iter()
+                    .filter(|voice| voice.at <= at && at < voice.end())
+                    .all(|voice| voice.file.starts_with("narrated-"));
+                assert!(part && voices.len() <= 1, "the source heard at {at:?}");
+            } else if item.is_piece() {
                 let shown = item.start + frame_time(offset) + min_length() / 2;
                 // The very last frame of the piece may be cut short.
                 if shown + min_length() > length && voices.is_empty() {
@@ -373,24 +381,30 @@ fn a_saved_cut_opens_on_its_piece_with_the_voice_it_has_now() {
     assert!(saved.narration_items.is_empty());
     assert_eq!(saved.basis.scene_plan(), None);
     assert_eq!(saved.video[0].picture, Picture::Piece);
-    let restored = Timeline::restore_highlight(&saved, &piece, &media).unwrap();
+    let restored = Timeline::restore_highlight(&saved, &piece, &[], &media).unwrap();
     assert_eq!(restored, timeline);
 
     // A cleaned voice takes the place of the one it was cleaned from.
     let mut cleaned = piece.clone();
     cleaned.voice = "piece-1-clean.flac".into();
-    let restored = Timeline::restore_highlight(&saved, &cleaned, &media).unwrap();
+    let restored = Timeline::restore_highlight(&saved, &cleaned, &[], &media).unwrap();
     assert_eq!(restored.video(), timeline.video());
     assert_eq!(restored.narration()[0].file, "piece-1-clean.flac");
 
     // Another piece, missing media, a stretch the piece does not have.
     let mut other = piece.clone();
     other.id = HighlightPieceId::new();
-    assert_eq!(Timeline::restore_highlight(&saved, &other, &media), None);
-    assert_eq!(Timeline::restore_highlight(&saved, &piece, &[]), None);
+    assert_eq!(
+        Timeline::restore_highlight(&saved, &other, &[], &media),
+        None
+    );
+    assert_eq!(Timeline::restore_highlight(&saved, &piece, &[], &[]), None);
     let mut shorter = piece.clone();
     shorter.length = ms(40_000);
-    assert_eq!(Timeline::restore_highlight(&saved, &shorter, &media), None);
+    assert_eq!(
+        Timeline::restore_highlight(&saved, &shorter, &[], &media),
+        None
+    );
 
     // Neither kind of cut opens as the other.
     let scenes = plan(vec![scene(0, 2_000)]);
@@ -405,7 +419,10 @@ fn a_saved_cut_opens_on_its_piece_with_the_voice_it_has_now() {
         },
         SystemTime::UNIX_EPOCH,
     );
-    assert_eq!(Timeline::restore_highlight(&narrated, &piece, &media), None);
+    assert_eq!(
+        Timeline::restore_highlight(&narrated, &piece, &[], &media),
+        None
+    );
     narrated.video[0].picture = Picture::Piece;
     assert_eq!(Timeline::restore(&narrated, &scenes, &said, &media), None);
 }
@@ -443,7 +460,7 @@ fn a_highlight_follows_who_speaks_and_each_shot_takes_a_pick_that_undoes() {
     timeline.apply(&split(Track::Video, 0, ms(10_000))).unwrap();
     let basis = CutBasis::Highlight { piece: piece.id };
     let saved = timeline.to_saved(piece.project, piece.owner, basis, SystemTime::UNIX_EPOCH);
-    let restored = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
+    let restored = Timeline::restore_highlight(&saved, &piece, &[], &[]).unwrap();
     assert_eq!(restored, timeline);
     assert_eq!(restored.windows(), timeline.windows());
     timeline
@@ -548,7 +565,14 @@ fn picture_and_voice_stay_together_through_any_edits_and_undos() {
     ];
     for seed in 1..=120 {
         let mut dice = Dice(0x9E37_79B9_7F4A_7C15_u64.wrapping_mul(seed));
-        let mut timeline = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
+        // Half of them with what a narrator says around the highlight.
+        let parts = if seed % 2 == 0 {
+            Vec::new()
+        } else {
+            crate::part_cut_tests::both(&piece)
+        };
+        let mut timeline =
+            Timeline::highlight_cut(&piece, AspectRatio::Vertical).with_parts(&parts);
         let mut history = History::default();
         let first = timeline.clone();
         let mut states = vec![first.clone()];
@@ -580,7 +604,7 @@ fn picture_and_voice_stay_together_through_any_edits_and_undos() {
         let basis = CutBasis::Highlight { piece: piece.id };
         let saved = timeline.to_saved(piece.project, piece.owner, basis, SystemTime::UNIX_EPOCH);
         assert_eq!(
-            Timeline::restore_highlight(&saved, &piece, &media).as_ref(),
+            Timeline::restore_highlight(&saved, &piece, &parts, &media).as_ref(),
             Some(&timeline),
             "seed {seed}"
         );
@@ -661,7 +685,7 @@ fn another_voice_moves_no_cut_and_no_caption() {
         CutBasis::Highlight { piece: piece.id },
         SystemTime::UNIX_EPOCH,
     );
-    let there = Timeline::restore_highlight(&saved, &other, &[]).unwrap();
+    let there = Timeline::restore_highlight(&saved, &other, &[], &[]).unwrap();
     assert_eq!(there.video(), cut.video());
     assert_eq!(there.caption_spans(), cut.caption_spans());
     let times = |cut: &Timeline| -> Vec<_> {
