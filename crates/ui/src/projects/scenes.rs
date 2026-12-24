@@ -1710,12 +1710,13 @@ impl ProjectsScreen {
                 }
                 // One that waits for the user still says so: the notes
                 // stand beside that, never in its place.
-                let state_said = if here > 0 && state == SceneState::Done {
-                    Some(to_look_at(bardo, here_serious > 0))
-                } else if let Some(custom) = custom_states[index].clone() {
+                let state_said = if let Some(custom) = custom_states[index].clone() {
                     // Each state a custom scene can be in has its name, and
-                    // so has what one left on a scene that is another kind.
+                    // so has what one left on a scene that is another kind:
+                    // the notes have a line of their own.
                     Some(custom)
+                } else if here > 0 && state == SceneState::Done {
+                    Some(to_look_at(bardo, here_serious > 0))
                 } else {
                     scene_state(bardo, state, composes(scene))
                 };
@@ -1900,10 +1901,17 @@ impl ProjectsScreen {
         {
             self.scene_clip_sections(index, scene, open, cx)
         } else {
-            let (lead, mut rest) = self.scene_image_sections(index, scene, open, busy, cx);
-            // What a custom page left on a scene that is another kind now.
-            rest.extend(self.custom_aside_sections(index, scene, busy || view.is_animating(), cx));
-            (lead, rest)
+            let (mut lead, rest) = self.scene_image_sections(index, scene, open, busy, cx);
+            // What a custom page left on a scene that is another kind now
+            // comes first: it was paid for, and it waits.
+            let mut aside =
+                self.custom_aside_sections(index, scene, busy || view.is_animating(), cx);
+            if let (Some(first), Some(after)) = (aside.first_mut(), lead.first_mut()) {
+                first.ruled = false;
+                after.ruled = true;
+            }
+            aside.append(&mut lead);
+            (aside, rest)
         };
         // What the other stage has of the scene, as a fact with the way
         // there.
@@ -2049,6 +2057,11 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
+        // A custom scene has no image: it is the scene that is to write.
+        let label = match scene.is_custom_scene() {
+            true => Text::CustomTitle,
+            false => label,
+        };
         let state = (stage == Stage::Clips)
             .then(|| self.custom_state_said(index, cx))
             .flatten()
@@ -2100,6 +2113,10 @@ impl ProjectsScreen {
         // asking for an image it does not wait for. Nor is found media.
         let no_clip = if scene.is_found() {
             Text::SceneClipFound
+        } else if (scene.custom_scene())
+            .is_some_and(|custom| scene.is_custom_scene() && custom.in_use().is_none())
+        {
+            Text::CustomNotWritten
         } else if scene.is_custom_scene() {
             Text::CustomNeverAnimated
         } else if scene.is_composed_scene() {
@@ -5265,6 +5282,11 @@ fn shown_picture(
         ObjectFit::Cover
     };
     let path = bardo.scene_picture_path(project, scene).or(found);
+    if scene.is_custom_scene() {
+        // What it lacks is a clip.
+        let picture = path.map(|path| framed(path, fit, frame.upright).into_any_element());
+        return framed_picture(picture, tr(bardo, Text::CustomNoClip), frame, cx);
+    }
     picture_frame(bardo, path, fit, frame, cx)
 }
 

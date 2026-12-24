@@ -3257,6 +3257,7 @@ fn problem_line(bardo: &Bardo, problem: &ClipProblem) -> String {
         (ClipMedia::ProxyFailed(detail), _) => detail.clone(),
         (ClipMedia::ProxyCancelled, _) => bardo.text(Text::EditorProblemCancelled).into_owned(),
         (_, Some(_)) => bardo.text(Text::EditorProblemFileGone).into_owned(),
+        (_, None) if problem.custom => bardo.text(Text::EditorProblemNoClip).into_owned(),
         (_, None) => bardo.text(Text::EditorProblemNoImage).into_owned(),
     };
     let file = problem.file.as_deref().unwrap_or("—");

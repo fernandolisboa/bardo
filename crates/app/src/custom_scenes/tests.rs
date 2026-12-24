@@ -402,6 +402,10 @@ fn a_scene_past_the_cap_asks_with_its_highest_figure() {
         panic!("{asked:?}");
     };
     assert_eq!(over.total(), most);
+    // The question says it is the most, not what it usually costs.
+    let line = s.app.cap_reached_text(&over).unwrap();
+    assert!(line.contains("this step costs up to $"), "{line}");
+    assert!(line.contains("this step included"), "{line}");
     assert!(s.requests().is_empty());
     s.answers([written(&page("A sonda")), right()]);
     let job = s

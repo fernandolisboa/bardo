@@ -109,6 +109,8 @@ pub enum BrowserStanding {
     Testing,
     Passes,
     NonePasses,
+    /// The one picked by hand did not pass, and another did.
+    PickedFails,
 }
 
 /// What this run of Bardo saw of the browsers: never kept.
@@ -220,6 +222,9 @@ impl FilmRoom {
                     && !tested.iter().any(|browser| browser.program.path == *chosen) =>
             {
                 BrowserStanding::Unknown
+            }
+            (Some(tested), Some(_)) if tested.iter().any(|b| b.result.is_ok()) => {
+                BrowserStanding::PickedFails
             }
             (Some(_), _) => BrowserStanding::NonePasses,
         })

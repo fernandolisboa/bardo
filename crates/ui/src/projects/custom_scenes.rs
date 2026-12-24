@@ -261,15 +261,15 @@ impl ProjectsScreen {
         (button, why)
     }
 
-    /// Why nothing can be filmed, with the way to the browsers when none
-    /// passed.
+    /// Why nothing can be filmed, with the way to the browsers once they
+    /// were tested.
     fn browser_note(&self, index: usize, why: Text, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let note = v_flex()
             .gap_1()
             .items_start()
             .child(kit::field_note(tr(bardo, why), cx));
-        if why != Text::CustomBrowserNone {
+        if why == Text::CustomBrowserTesting {
             return note.into_any_element();
         }
         note.child(
@@ -871,7 +871,12 @@ impl ProjectsScreen {
                 ChangeOf::Waiting,
                 Text::SceneNewImage,
                 Text::CustomPlayNew,
-            ));
+            ))
+            // Alone it keeps the size it has beside another, so that the
+            // decision stays in view.
+            .when(custom.in_use().is_none(), |row| {
+                row.child(div().flex_1().min_w_0())
+            });
         let mut section = InspectorSection::new(tr(bardo, Text::CustomReviewTitle)).body(versions);
         if let Some(new) = custom.waiting() {
             if let Some(note) = &new.note {
@@ -1036,12 +1041,7 @@ impl ProjectsScreen {
         }));
         InspectorSection::new(tr(bardo, Text::CustomWordsTitle))
             .body(kit::notice(Tone::Warning, tr(bardo, Text::CustomWordsHint), cx).text_caption())
-            .body(kit::buttons().child(film).child(self.change_button(
-                index,
-                ChangeOf::InUse,
-                busy,
-                cx,
-            )))
+            .body(kit::buttons().child(film))
     }
 
     /// What holds the clip back, and the free ways out of it.
@@ -1066,7 +1066,18 @@ impl ProjectsScreen {
         ));
         match failed {
             None => {
-                section = section.body(kit::field_note(tr(bardo, Text::CustomToFilmHint), cx));
+                // It films by itself only with a browser that passes, and
+                // one being filmed waits for nothing.
+                let filming = self.scenes.as_ref().is_some_and(|view| {
+                    (view.custom.filming.as_ref()).is_some_and(|job| job.state().is_active())
+                });
+                section = match self.no_browser(cx) {
+                    _ if filming => {
+                        section.body(kit::field_note(tr(bardo, Text::CustomFilmingRuns), cx))
+                    }
+                    Some(why) => section.body(self.browser_note(index, why, cx)),
+                    None => section.body(kit::field_note(tr(bardo, Text::CustomToFilmHint), cx)),
+                };
             }
             Some(failed) => {
                 let why = match failed.why {
@@ -1244,7 +1255,8 @@ impl ProjectsScreen {
         .disabled(self.writing_held(cx))
         .held(busy);
         let mut buttons = kit::buttons().child(kit::action(&write, cx));
-        if !started {
+        // One saved as it reads has nothing left to save.
+        if !started && (form.is_new() || form.touched(cx)) {
             buttons = buttons.child(
                 kit::button(
                     ("custom-later", index),

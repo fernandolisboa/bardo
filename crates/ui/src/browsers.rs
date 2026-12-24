@@ -32,6 +32,7 @@ pub(crate) fn test(bardo: &Entity<Bardo>, cx: &mut App) {
 pub(crate) fn standing(standing: BrowserStanding) -> Option<Text> {
     match standing {
         BrowserStanding::Passes => None,
+        BrowserStanding::PickedFails => Some(Text::CustomBrowserPicked),
         BrowserStanding::NonePasses => Some(Text::CustomBrowserNone),
         BrowserStanding::Unknown | BrowserStanding::Testing => Some(Text::CustomBrowserTesting),
     }

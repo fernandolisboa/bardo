@@ -73,6 +73,7 @@ impl SettingsScreen {
         }
         let none = match (&tested, room.standing()) {
             (Some(tested), _) if tested.is_empty() => Some(Text::BrowsersNone),
+            (Some(_), BrowserStanding::PickedFails) => Some(Text::BrowsersPickedFails),
             (Some(_), BrowserStanding::NonePasses) => Some(Text::BrowsersNonePass),
             _ => None,
         };

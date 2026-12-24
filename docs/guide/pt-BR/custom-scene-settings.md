@@ -35,7 +35,7 @@ O teste roda sozinho na primeira vez que o Bardo precisa de um navegador depois 
 <a id="choice"></a>
 ## Qual deles filma
 
-**Filmar com** começa em **Automático**: o primeiro que passar, na ordem Edge, Chrome, Brave, Helium. Se um deixa de passar, o próximo toma o lugar dele. Escolha um navegador e só ele filma: quando ele deixa de passar, a filmagem para e avisa, e o Bardo nunca põe outro no lugar.
+**Filmar com** começa em **Automático**: o primeiro que passar, na ordem Edge, Chrome, Brave, Helium. Se um deixa de passar, o próximo toma o lugar dele. Escolha um navegador e só ele filma: quando ele deixa de passar, a filmagem para e avisa, e o Bardo nunca põe outro no lugar. A aba também avisa quando o escolhido não passou e outro passou: escolha **Automático** ou esse outro.
 
 **Usar outro…** escolhe o programa de qualquer outro navegador feito com o Chromium. Ele é testado como os outros.
 

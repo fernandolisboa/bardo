@@ -100,12 +100,12 @@ fn the_browser_picked_is_the_one_that_has_to_pass() {
     room.test_all(&());
     assert_eq!(room.standing(), BrowserStanding::Passes);
     room.choose(Some("edge".into()));
-    assert_eq!(room.standing(), BrowserStanding::NonePasses);
+    assert_eq!(room.standing(), BrowserStanding::PickedFails);
     // One given by its path is not known until it is tested.
     room.choose(Some("other".into()));
     assert_eq!(room.standing(), BrowserStanding::Unknown);
     assert_eq!(room.test_all(&()).len(), 3);
-    assert_eq!(room.standing(), BrowserStanding::NonePasses);
+    assert_eq!(room.standing(), BrowserStanding::PickedFails);
     room.choose(Some("chrome".into()));
     assert_eq!(room.standing(), BrowserStanding::Passes);
 }
@@ -124,7 +124,7 @@ fn a_test_with_no_answer_is_not_repeated_by_itself() {
             .iter()
             .all(|b| b.program.path != Path::new("silent"))
     );
-    assert_eq!(room.standing(), BrowserStanding::NonePasses);
+    assert_eq!(room.standing(), BrowserStanding::PickedFails);
     room.choose(Some("other".into()));
     assert_eq!(room.standing(), BrowserStanding::Unknown);
 }
@@ -249,4 +249,19 @@ fn a_refusal_is_said_in_words() {
         s.app
             .write_custom_scene(s.video, 99, crate::CustomOrder::Write, BudgetConsent::Ask);
     assert_eq!(write.unwrap_err().message(), Text::SceneNotFound);
+}
+
+/// The editor names a custom scene by what it must show, and says that a
+/// clip is missing, not an image.
+#[test]
+fn the_editor_names_a_custom_scene_by_what_it_must_show() {
+    let s = Set::new();
+    s.app.open_editor(s.video).unwrap();
+    let view = s.app.editor_view(s.video).unwrap();
+    assert_eq!(
+        view.scenes[0].prompt,
+        s.scene().custom_scene().unwrap().subject()
+    );
+    let problem = &view.problems()[0];
+    assert!(problem.custom && problem.file.is_none(), "{problem:?}");
 }

@@ -730,6 +730,7 @@ pub enum Text {
     CapReachedTitle,
     /// Placeholders: `{spent}`, `{cap}`, `{amount}`, `{rest}`.
     CapReachedLine,
+    CapReachedMostLine,
     ClipsEconomy,
     /// Placeholder: `{n}`.
     AnimateHookClips,
@@ -3209,6 +3210,7 @@ pub enum Text {
     /// Placeholders: `{n}`, `{file}`, `{reason}`.
     EditorProblemLine,
     EditorProblemNoImage,
+    EditorProblemNoClip,
     EditorProblemFileGone,
     EditorProblemCancelled,
     EditorRetryProxies,
@@ -5987,6 +5989,7 @@ pub enum Text {
     CustomAside,
     CustomNoClip,
     CustomNeverAnimated,
+    CustomNotWritten,
     CustomNotInAd,
     CustomNothing,
     CustomNewer,
@@ -6083,6 +6086,7 @@ pub enum Text {
     CustomPageCopied,
     CustomBrowserTesting,
     CustomBrowserNone,
+    CustomBrowserPicked,
     CustomBrowserOpen,
     CustomFactToWrite,
     CustomFactToFilm,
@@ -6120,6 +6124,7 @@ pub enum Text {
     BrowsersFound,
     BrowsersNone,
     BrowsersNonePass,
+    BrowsersPickedFails,
     /// Why a browser did not pass the filmer's test (#742).
     BrowserStepName(bardo_media::filmer::Step),
     EditorStillMoving,
@@ -9840,6 +9845,7 @@ impl Text {
             Text::SpendCapKept => "projects.cap.kept",
             Text::CapReachedTitle => "budget.cap_title",
             Text::CapReachedLine => "budget.cap_line",
+            Text::CapReachedMostLine => "budget.cap_line_most",
             Text::ClipsEconomy => "scenes.clip.economy",
             Text::AnimateHookClips => "scenes.clip.animate_hook",
             Text::PersonaFieldError(error) => match error {
@@ -11403,6 +11409,7 @@ impl Text {
             Text::EditorProblemsMany => "editor.problems.many",
             Text::EditorProblemLine => "editor.problems.line",
             Text::EditorProblemNoImage => "editor.problems.no_image",
+            Text::EditorProblemNoClip => "editor.problems.no_clip",
             Text::EditorProblemFileGone => "editor.problems.file_gone",
             Text::EditorProblemCancelled => "editor.problems.cancelled",
             Text::EditorRetryProxies => "editor.problems.retry",
@@ -13919,6 +13926,7 @@ impl Text {
             Text::CustomAside => "scenes.custom.aside",
             Text::CustomNoClip => "scenes.custom.no_clip",
             Text::CustomNeverAnimated => "scenes.custom.never_animated",
+            Text::CustomNotWritten => "scenes.custom.not_written",
             Text::CustomNotInAd => "scenes.custom.not_in_ad",
             Text::CustomNothing => "scenes.custom.nothing",
             Text::CustomNewer => "scenes.custom.newer",
@@ -14015,6 +14023,7 @@ impl Text {
             Text::CustomPageCopied => "scenes.custom.page.copied",
             Text::CustomBrowserTesting => "scenes.custom.browser.testing",
             Text::CustomBrowserNone => "scenes.custom.browser.none",
+            Text::CustomBrowserPicked => "scenes.custom.browser.picked",
             Text::CustomBrowserOpen => "scenes.custom.browser.open",
             Text::CustomFactToWrite => "scenes.custom.fact.to_write",
             Text::CustomFactToFilm => "scenes.custom.fact.to_film",
@@ -14052,6 +14061,7 @@ impl Text {
             Text::BrowsersFound => "custom_browsers.found",
             Text::BrowsersNone => "custom_browsers.none",
             Text::BrowsersNonePass => "custom_browsers.none_pass",
+            Text::BrowsersPickedFails => "custom_browsers.picked_fails",
             Text::BrowserStepName(step) => {
                 use bardo_media::filmer::Step;
                 match step {
@@ -16231,6 +16241,7 @@ mod tests {
             Text::SpendCapKept,
             Text::CapReachedTitle,
             Text::CapReachedLine,
+            Text::CapReachedMostLine,
             Text::ClipsEconomy,
             Text::AnimateHookClips,
             Text::JobsTitle,
@@ -17129,6 +17140,7 @@ mod tests {
             Text::EditorProblemsMany,
             Text::EditorProblemLine,
             Text::EditorProblemNoImage,
+            Text::EditorProblemNoClip,
             Text::EditorProblemFileGone,
             Text::EditorProblemCancelled,
             Text::EditorRetryProxies,
@@ -19244,6 +19256,7 @@ mod tests {
             Text::CustomAside,
             Text::CustomNoClip,
             Text::CustomNeverAnimated,
+            Text::CustomNotWritten,
             Text::CustomNotInAd,
             Text::CustomNothing,
             Text::CustomNewer,
@@ -19340,6 +19353,7 @@ mod tests {
             Text::CustomPageCopied,
             Text::CustomBrowserTesting,
             Text::CustomBrowserNone,
+            Text::CustomBrowserPicked,
             Text::CustomBrowserOpen,
             Text::CustomFactToWrite,
             Text::CustomFactToFilm,
@@ -19377,6 +19391,7 @@ mod tests {
             Text::BrowsersFound,
             Text::BrowsersNone,
             Text::BrowsersNonePass,
+            Text::BrowsersPickedFails,
         ]);
         texts.extend(
             {
@@ -21542,6 +21557,15 @@ mod tests {
                 (Text::SpendCapOfferAccept, &[("cap", "$5")][..]),
                 (
                     Text::CapReachedLine,
+                    &[
+                        ("spent", "$4"),
+                        ("cap", "$5"),
+                        ("amount", "$2"),
+                        ("rest", "$3"),
+                    ][..],
+                ),
+                (
+                    Text::CapReachedMostLine,
                     &[
                         ("spent", "$4"),
                         ("cap", "$5"),

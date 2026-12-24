@@ -35,7 +35,7 @@ The test runs by itself the first time Bardo needs a browser after it opens, and
 <a id="choice"></a>
 ## Which one films
 
-**Film with** starts on **Automatic**: the first that passes, in the order Edge, Chrome, Brave, Helium. If one stops passing, the next takes its place. Pick a browser and only that one films: when it stops passing, filming stops and says so, and Bardo never puts another in its place.
+**Film with** starts on **Automatic**: the first that passes, in the order Edge, Chrome, Brave, Helium. If one stops passing, the next takes its place. Pick a browser and only that one films: when it stops passing, filming stops and says so, and Bardo never puts another in its place. The tab says so too when the one you picked did not pass and another did: pick **Automatic** or that one.
 
 **Use another…** picks the program of any other browser built on Chromium. It is tested like the others.
 
