@@ -53,37 +53,49 @@ impl AssetRow {
     }
 }
 
+/// The columns [`assets_of`] reads, in its order.
+pub(crate) const ASSET_COLUMNS: &str = "id, project_id, profile_id, kind, source, file, name, \
+     duration_ns, width, height, imported_at";
+
+/// The assets `sql` selects, by its one parameter.
+pub(crate) fn assets_of(
+    conn: &rusqlite::Connection,
+    sql: &str,
+    parameter: &str,
+) -> Result<Vec<MediaAsset>, RepositoryError> {
+    let mut statement = conn.prepare(sql).map_err(boxed)?;
+    let rows = statement
+        .query_map([parameter], |row| {
+            Ok(AssetRow {
+                id: row.get(0)?,
+                project_id: row.get(1)?,
+                profile_id: row.get(2)?,
+                kind: row.get(3)?,
+                source: row.get(4)?,
+                file: row.get(5)?,
+                name: row.get(6)?,
+                duration_ns: row.get(7)?,
+                width: row.get(8)?,
+                height: row.get(9)?,
+                imported_at: row.get(10)?,
+            })
+        })
+        .map_err(boxed)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(boxed)?;
+    rows.into_iter().map(AssetRow::into_asset).collect()
+}
+
 impl MediaAssetRepository for Database {
     fn media_assets(&self, project: VideoProjectId) -> Result<Vec<MediaAsset>, RepositoryError> {
-        let conn = self.conn();
-        let mut statement = conn
-            .prepare(
-                "SELECT id, project_id, profile_id, kind, source, file, name, duration_ns, width,
-                        height, imported_at
-                 FROM media_asset WHERE project_id = ?1
-                 ORDER BY imported_at, rowid",
-            )
-            .map_err(boxed)?;
-        let rows = statement
-            .query_map([project.to_string()], |row| {
-                Ok(AssetRow {
-                    id: row.get(0)?,
-                    project_id: row.get(1)?,
-                    profile_id: row.get(2)?,
-                    kind: row.get(3)?,
-                    source: row.get(4)?,
-                    file: row.get(5)?,
-                    name: row.get(6)?,
-                    duration_ns: row.get(7)?,
-                    width: row.get(8)?,
-                    height: row.get(9)?,
-                    imported_at: row.get(10)?,
-                })
-            })
-            .map_err(boxed)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(boxed)?;
-        rows.into_iter().map(AssetRow::into_asset).collect()
+        assets_of(
+            &self.conn(),
+            &format!(
+                "SELECT {ASSET_COLUMNS} FROM media_asset WHERE project_id = ?1
+                 ORDER BY imported_at, rowid"
+            ),
+            &project.to_string(),
+        )
     }
 
     fn save_media_asset(&self, asset: &MediaAsset) -> Result<(), RepositoryError> {

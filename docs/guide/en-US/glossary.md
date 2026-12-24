@@ -159,6 +159,8 @@ The words Bardo uses, in plain terms.
 
 **Framing**: the frame's shape (16:9 or 9:16) and how each clip fills it.
 
+**Footage map**: a video file you imported or declared, read as text: a list of moments with their times, pictures and words, from which you pick a stretch for the cut ([Footage map](editor.md#footage-map)).
+
 **Proxy**: a light copy of a clip that the preview plays, so editing stays smooth. The render always uses the originals.
 
 **Render preset**: a network's output format: shape, resolution, codec, bitrate, longest length and loudness.

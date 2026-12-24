@@ -21,6 +21,7 @@ use bardo_domain::{
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
 
+use crate::footage::FootageLook;
 use crate::{Bardo, Text};
 
 #[derive(Debug, thiserror::Error)]
@@ -70,6 +71,7 @@ pub struct MediaImport {
     media: Arc<dyn MediaEngine>,
     files: Arc<dyn ProjectFiles>,
     assets: Arc<dyn MediaAssetRepository>,
+    look: FootageLook,
 }
 
 impl MediaImport {
@@ -79,13 +81,18 @@ impl MediaImport {
     /// what is recorded true to the file the project plays. Blocks while
     /// the file is copied and read: call it off the UI thread.
     pub fn run(&self, path: &Path) -> Result<MediaAsset, MediaImportError> {
-        if !path.is_file() || std::fs::File::open(path).is_err() {
-            return Err(MediaImportError::Unreadable);
-        }
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
+        self.run_named(path, name)
+    }
+
+    /// The same, called `name`.
+    pub fn run_named(&self, path: &Path, name: String) -> Result<MediaAsset, MediaImportError> {
+        if !path.is_file() || std::fs::File::open(path).is_err() {
+            return Err(MediaImportError::Unreadable);
+        }
         let id = MediaAssetId::new();
         let file = MediaAsset::file_name(id, &name);
         self.files
@@ -95,9 +102,12 @@ impl MediaImport {
             self.assets.save_media_asset(&asset)?;
             Ok(asset)
         });
-        if asset.is_err() {
+        match &asset {
+            Ok(asset) => self.look.note(asset),
             // Nothing refers to the copy; leave no stray file behind.
-            let _ = self.files.remove(self.project, &file);
+            Err(_) => {
+                let _ = self.files.remove(self.project, &file);
+            }
         }
         asset
     }
@@ -166,6 +176,7 @@ impl Bardo {
             media: Arc::clone(&self.media),
             files: Arc::clone(&self.files),
             assets: Arc::clone(&self.media_assets),
+            look: self.footage_look(),
         })
     }
 

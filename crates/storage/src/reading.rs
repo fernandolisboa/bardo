@@ -36,6 +36,7 @@ fn reading_id(
         "INSERT INTO reading (id, profile_id, fingerprint, created_at)
          SELECT ?1, ?2, ?3, ?4
          WHERE EXISTS (SELECT 1 FROM source_video WHERE profile_id = ?2 AND fingerprint = ?3)
+            OR EXISTS (SELECT 1 FROM footage_file WHERE profile_id = ?2 AND fingerprint = ?3)
          ON CONFLICT (profile_id, fingerprint) DO NOTHING",
         params![
             Uuid::new_v4().to_string(),
@@ -310,7 +311,14 @@ impl ReadingRepository for Database {
 mod tests {
     use std::time::Duration;
 
-    use bardo_domain::{RemovalRepository, SourceVideoId, SourceVideoRepository};
+    use std::time::SystemTime;
+
+    use bardo_domain::{
+        AssetSource, Channel, ChannelDetails, ChannelDraft, ChannelRepository, FootageFile,
+        FootageRepository, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, Niche,
+        PictureSize, RemovalRepository, SourceVideoId, SourceVideoRepository, Theme, ThemeIdea,
+        ThemeRepository, VideoProject,
+    };
 
     use super::*;
     use crate::source_video::tests::{Store, source, store};
@@ -348,6 +356,53 @@ mod tests {
 
     fn read(store: &Store) -> Option<Reading> {
         store.db.reading(store.owner, "abc").unwrap()
+    }
+
+    fn video(store: &Store) -> VideoProject {
+        let details = ChannelDetails::validate(ChannelDraft {
+            name: "Space".into(),
+            ..ChannelDraft::default()
+        })
+        .unwrap();
+        let channel = Channel::new(store.owner, store.project, details);
+        ChannelRepository::save(&store.db, &channel).unwrap();
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1);
+        let mut theme = Theme::suggested(
+            store.owner,
+            channel.id,
+            Niche::new("space").unwrap(),
+            ThemeIdea::new("The lost probe", "").unwrap(),
+            at,
+            0,
+            None,
+        );
+        store.db.save_themes(std::slice::from_ref(&theme)).unwrap();
+        let video = theme.approve(at).unwrap();
+        store.db.start_project(&theme, &video).unwrap();
+        video
+    }
+
+    fn media(
+        store: &Store,
+        video: &VideoProject,
+        kind: MediaKind,
+        source: AssetSource,
+    ) -> MediaAsset {
+        let id = MediaAssetId::new();
+        let asset = MediaAsset {
+            id,
+            project: video.id,
+            owner: store.owner,
+            kind,
+            source,
+            file: MediaAsset::file_name(id, "talk.mp4"),
+            name: "talk.mp4".into(),
+            duration: Duration::from_secs(60),
+            picture: (kind == MediaKind::Video).then(|| PictureSize::new(1920, 1080)),
+            imported_at: SystemTime::UNIX_EPOCH + Duration::from_secs(5),
+        };
+        store.db.save_media_asset(&asset).unwrap();
+        asset
     }
 
     fn with_source() -> (Store, SourceVideoId) {
@@ -455,5 +510,53 @@ mod tests {
                 .unwrap();
             assert_eq!(left, 0, "{table}");
         }
+    }
+
+    #[test]
+    fn footage_in_a_video_keeps_the_reading_of_its_file_too() {
+        let (store, first) = with_source();
+        let video = video(&store);
+        let footage = media(&store, &video, MediaKind::Video, AssetSource::Imported);
+        // Footage of a bank's, or music, has no map.
+        for (kind, source) in [
+            (MediaKind::Video, AssetSource::Found),
+            (MediaKind::Audio, AssetSource::Imported),
+        ] {
+            media(&store, &video, kind, source);
+        }
+        let unseen = store.db.unseen_footage(store.owner).unwrap();
+        assert_eq!(unseen, [footage.clone()]);
+        let file = |fingerprint: &str| FootageFile {
+            asset: footage.id,
+            owner: store.owner,
+            fingerprint: fingerprint.into(),
+            silent: false,
+        };
+        assert!(store.db.save_footage_file(&file("abc")).unwrap());
+        assert_eq!(
+            store.db.footage_file(footage.id).unwrap(),
+            Some(file("abc"))
+        );
+        assert!(store.db.unseen_footage(store.owner).unwrap().is_empty());
+        let save = || {
+            store
+                .db
+                .save_reading_part(store.owner, "abc", &part(0, 60, Some(1)))
+                .unwrap()
+        };
+        assert!(save());
+        store.db.delete_source_video(first).unwrap();
+        assert!(read(&store).is_some());
+        // Another file in its place.
+        assert!(store.db.save_footage_file(&file("other")).unwrap());
+        assert_eq!(read(&store), None);
+        assert!(!save());
+        // Read with no source at all, and gone with its video.
+        assert!(store.db.save_footage_file(&file("abc")).unwrap());
+        assert!(save());
+        store.db.delete_project(store.project, &[]).unwrap();
+        assert_eq!(read(&store), None);
+        assert_eq!(store.db.footage_file(footage.id).unwrap(), None);
+        assert!(!store.db.save_footage_file(&file("abc")).unwrap());
     }
 }

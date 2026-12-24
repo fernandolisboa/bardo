@@ -466,6 +466,8 @@ pub enum Control {
     EditorRetention,
     /// The editor: what the pacing check says of the cut (#475).
     EditorPacing,
+    /// Editor: the way to the footage map of a file in the media (#477).
+    EditorFootage,
     /// Editor: Review & render.
     EditorRender,
     /// Render: the picked target's checks.

@@ -48,6 +48,7 @@ mod fit;
 mod flow;
 mod folders;
 mod following;
+mod footage;
 mod formats;
 mod found_scenes;
 mod google_plan;
@@ -283,10 +284,10 @@ pub use dossiers::{
     DossierError, DossierStanding, DossierView, EntryAction, EntryActions, start_refusal,
 };
 pub use editor::{
-    BinScene, ClipDepth, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView,
-    ComposedInCut, EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
-    PREVIEW_PORTRAIT, ShotInHand, SlowedClip, TwoInHand, WindowInHand, WordMark, media_framing,
-    preview_size,
+    BinRecording, BinScene, ClipDepth, ClipMedia, ClipPerformance, ClipProblem, ClipShows,
+    ClipView, ComposedInCut, EditAction, Editor, EditorError, EditorView, NarrationTrack,
+    PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT, ShotInHand, SlowedClip, TwoInHand, WindowInHand, WordMark,
+    media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{
@@ -304,6 +305,7 @@ pub use folders::{
     MOVE_HOLD, NewFolderError,
 };
 pub use following::FollowingState;
+pub use footage::{FootageError, FootageLook, FootageMap, FootageReading};
 pub use found_scenes::FoundMedia;
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
@@ -667,6 +669,8 @@ pub struct Repositories {
     pub source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
     /// What is read of their files (#706). Shared with the job queue.
     pub readings: Arc<dyn bardo_domain::ReadingRepository>,
+    /// The files of the footage videos hold (#477).
+    pub footage: Arc<dyn bardo_domain::FootageRepository>,
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
@@ -849,6 +853,7 @@ impl Repositories {
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
+            footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
@@ -1164,6 +1169,7 @@ pub struct Bardo {
     /// What is read of the source videos' files (#706), and who hears
     /// them.
     readings: Arc<dyn bardo_domain::ReadingRepository>,
+    footage: Arc<dyn bardo_domain::FootageRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
@@ -1362,6 +1368,7 @@ impl Bardo {
             reference_videos,
             source_videos,
             readings,
+            footage,
             highlights,
             highlight_pieces,
             narrated_parts,
@@ -1690,6 +1697,9 @@ impl Bardo {
         let reading_handler = Arc::new(crate::readings::ReadingHandler {
             owner: profile.id,
             sources: Arc::clone(&source_videos),
+            footage: Arc::clone(&footage),
+            assets: Arc::clone(&media_assets),
+            files: Arc::clone(&files),
             readings: Arc::clone(&readings),
             media: Arc::clone(&providers.media),
             transcribers: providers.transcribers.clone(),
@@ -2308,6 +2318,7 @@ impl Bardo {
             reference_videos,
             source_videos,
             readings,
+            footage,
             highlights,
             highlight_pieces,
             narrated_parts,
@@ -5795,6 +5806,7 @@ mod tests {
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
+            footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,

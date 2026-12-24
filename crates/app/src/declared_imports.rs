@@ -29,6 +29,7 @@ use bardo_domain::{
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
 
+use crate::footage::FootageLook;
 use crate::{Bardo, Text};
 
 /// The most pixels a declared picture may have on a side, as for a
@@ -195,6 +196,7 @@ pub struct DeclaredImport {
     media: Arc<dyn MediaEngine>,
     files: Arc<dyn ProjectFiles>,
     rights: Arc<dyn MediaRightsRepository>,
+    look: FootageLook,
 }
 
 impl DeclaredImport {
@@ -226,8 +228,11 @@ impl DeclaredImport {
             self.rights.save_declared_import(&asset, &declaration)?;
             Ok(asset)
         });
-        if asset.is_err() {
-            let _ = self.files.remove(self.project, &file);
+        match &asset {
+            Ok(asset) => self.look.note(asset),
+            Err(_) => {
+                let _ = self.files.remove(self.project, &file);
+            }
         }
         asset
     }
@@ -304,6 +309,7 @@ impl Bardo {
             media: Arc::clone(&self.media),
             files: Arc::clone(&self.files),
             rights: Arc::clone(&self.media_rights),
+            look: self.footage_look(),
         })
     }
 
@@ -464,6 +470,7 @@ impl Bardo {
         if shown || on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file) {
             return Err(DeclaredImportError::StillOnTheCut);
         }
+        self.stop_footage_reading(&asset)?;
         self.media_rights.remove_media_asset(video, asset.id)?;
         // The record is gone; a file left behind is only space.
         if let Err(error) = self.files.remove(video, &asset.file) {

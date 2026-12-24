@@ -237,6 +237,9 @@ fn main() -> anyhow::Result<()> {
     // Product pictures kept before their see-through pixels were decided
     // as they came in are read once, off the UI thread (#320).
     std::thread::spawn(bardo.look_at_undecided_pictures());
+    // Footage brought in before it had a map, or by a package, is looked
+    // at once, off the UI thread (#477).
+    std::thread::spawn(bardo.look_at_footage());
     // With the Claude plan first, its Claude Code is checked off the UI
     // thread, so the first text job knows at once whether it answers.
     if let Some(check) = bardo.claude_plan_check_at_start() {

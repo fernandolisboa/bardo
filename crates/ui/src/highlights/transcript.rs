@@ -132,13 +132,13 @@ impl SourceTab {
     }
 }
 
-pub(super) struct Player {
-    pub(super) player: ControlPlayer,
-    pub(super) frame: Option<Arc<RenderImage>>,
+pub(crate) struct Player {
+    pub(crate) player: ControlPlayer,
+    pub(crate) frame: Option<Arc<RenderImage>>,
 }
 
 impl Player {
-    pub(super) fn new(player: ControlPlayer) -> Self {
+    pub(crate) fn new(player: ControlPlayer) -> Self {
         Self {
             player,
             frame: None,
@@ -146,7 +146,7 @@ impl Player {
     }
 
     /// Moves it on, and swaps in a new picture when one is due.
-    pub(super) fn advance(&mut self, window: &mut Window, cx: &mut App) {
+    pub(crate) fn advance(&mut self, window: &mut Window, cx: &mut App) {
         if let Some(frame) = self.player.tick(Instant::now()) {
             let size = frame.size;
             // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
@@ -160,7 +160,7 @@ impl Player {
     }
 
     /// Frees it with its picture, and stops its sound.
-    pub(super) fn free(self, window: &mut Window, cx: &mut App) {
+    pub(crate) fn free(self, window: &mut Window, cx: &mut App) {
         if let Some(frame) = self.frame {
             cx.drop_image(frame, Some(window));
         }
@@ -346,7 +346,7 @@ fn passage_line(
 /// Whether `item` is on screen, `whole` or some of it. The list measures
 /// an item only once it was near the screen, so what it says of one is
 /// only so when all between it and the top were measured too.
-fn in_sight(list: &ListState, item: usize, whole: bool) -> bool {
+pub(crate) fn in_sight(list: &ListState, item: usize, whole: bool) -> bool {
     let top = list.logical_scroll_top().item_ix;
     if item < top || !(top..item).all(|ix| list.bounds_for_item(ix).is_some()) {
         return false;
@@ -362,7 +362,7 @@ fn in_sight(list: &ListState, item: usize, whole: bool) -> bool {
 }
 
 /// Scrolls to `item`, unless all of it is on screen.
-fn reveal(list: &ListState, item: usize) {
+pub(crate) fn reveal(list: &ListState, item: usize) {
     if !in_sight(list, item, true) {
         list.scroll_to(ListOffset {
             item_ix: item,

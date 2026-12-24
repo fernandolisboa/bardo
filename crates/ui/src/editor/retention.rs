@@ -164,6 +164,9 @@ impl EditorScreen {
     /// Shows or hides the curve and its list; the cut suggestions make way.
     pub(super) fn toggle_retention(&mut self, cx: &mut Context<Self>) {
         self.retention.on = !self.retention.on;
+        if self.retention.on {
+            self.close_map(cx);
+        }
         self.retention.focused = None;
         if self.retention.on && self.cuts.on {
             self.toggle_cuts(cx);

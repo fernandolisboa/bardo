@@ -1,4 +1,4 @@
-//! Reading a source video (#706, `docs/spec/highlights.md`, *Reading a
+//! Reading a source video, or footage a video holds (#706, `docs/spec/highlights.md`, *Reading a
 //! source*): one job that hears the source's range in parts and looks for
 //! its shot changes, and the transcript it leaves.
 //!
@@ -9,13 +9,14 @@
 //! twice all pay only for sound nobody has heard yet. An answer that never
 //! came is counted and never asked for again by itself (ADR-0030).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
-    ChannelId, CostPurpose, Job, JobFailure, JobFailureKind, JobId, JobKind, Metered, Person,
-    ProfileId, Progress, Provider, ReadStretches, ReadText, Reading, ReadingPart,
+    ChannelId, CostPurpose, FootageRepository, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    MediaAsset, MediaAssetId, MediaAssetRepository, Metered, Person, ProfileId, Progress,
+    ProjectFiles, ProjectId, Provider, ReadStretches, ReadText, Reading, ReadingPart,
     ReadingRepository, ReadingShots, ReadingState, RepositoryError, SecretStore, SourceRange,
     SourceVideo, SourceVideoId, SourceVideoRepository, Speaker, SpeechTranscriber,
     TranscriptionExtras, TranscriptionOffer, TranscriptionProvider, TranscriptionRequest,
@@ -167,7 +168,7 @@ pub struct SourceTranscript {
 }
 
 impl SourceTranscript {
-    fn of(reading: &Reading, range: SourceRange) -> Self {
+    pub(crate) fn of(reading: &Reading, range: SourceRange) -> Self {
         let mut untold: Vec<Untold> = Vec::new();
         let mut heard = false;
         for part in &reading.parts {
@@ -222,7 +223,18 @@ impl SourceTranscript {
 /// its place in Jobs and Costs, and the key it uses.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ReadingPayload {
-    source: String,
+    /// The source video it is of; footage has `footage` and `project`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source: Option<String>,
+    /// The footage it is of, by its asset (#477).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    footage: Option<String>,
+    /// The video that holds the footage, which the cost goes to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    project: Option<String>,
+    /// Only the shot changes are looked for: nothing is sent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    shots_only: bool,
     fingerprint: String,
     start_ms: u64,
     end_ms: u64,
@@ -253,9 +265,11 @@ impl ReadingPayload {
         provider: TranscriptionProvider,
         video: Option<VideoProjectId>,
     ) -> Self {
-        let millis = |at: Duration| u64::try_from(at.as_millis()).unwrap_or(u64::MAX);
         Self {
-            source: source.id.to_string(),
+            source: Some(source.id.to_string()),
+            footage: None,
+            project: None,
+            shots_only: false,
             fingerprint: source.file.fingerprint.clone(),
             start_ms: millis(range.start),
             end_ms: millis(range.end),
@@ -264,6 +278,34 @@ impl ReadingPayload {
             channel: source.channel.map(|channel| channel.to_string()),
             video: video.map(|video| video.to_string()),
         }
+    }
+
+    /// What reading `range` of `footage` takes, its words too unless
+    /// `shots_only`.
+    pub(crate) fn of_footage(
+        footage: &MediaAsset,
+        file: &ReadFile,
+        channel: Option<ChannelId>,
+        provider: TranscriptionProvider,
+        shots_only: bool,
+    ) -> Self {
+        Self {
+            source: None,
+            footage: Some(footage.id.to_string()),
+            project: Some(footage.project.to_string()),
+            shots_only,
+            fingerprint: file.fingerprint.clone(),
+            start_ms: millis(file.range.start),
+            end_ms: millis(file.range.end),
+            transcription: provider.code().to_owned(),
+            owner_project: file.payer.map(|project| project.to_string()),
+            channel: channel.map(|channel| channel.to_string()),
+            video: None,
+        }
+    }
+
+    pub(crate) fn is_of_footage(&self, footage: &MediaAsset) -> bool {
+        self.footage.as_deref() == Some(footage.id.to_string().as_str())
     }
 
     pub(crate) fn range(&self) -> SourceRange {
@@ -275,6 +317,34 @@ impl ReadingPayload {
 
     fn provider(&self) -> TranscriptionProvider {
         TranscriptionProvider::from_code(&self.transcription)
+    }
+}
+
+fn millis(at: Duration) -> u64 {
+    u64::try_from(at.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// A file as its reading sees it, whichever holds it: a source video, or
+/// footage of a video.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReadFile {
+    pub(crate) fingerprint: String,
+    /// What of it is read.
+    pub(crate) range: SourceRange,
+    /// It has no sound.
+    pub(crate) silent: bool,
+    /// The project whose keys and budget pay.
+    pub(crate) payer: Option<ProjectId>,
+}
+
+impl From<&SourceVideo> for ReadFile {
+    fn from(source: &SourceVideo) -> Self {
+        Self {
+            fingerprint: source.file.fingerprint.clone(),
+            range: source.stretch(),
+            silent: source.file.is_silent(),
+            payer: source.owner_project,
+        }
     }
 }
 
@@ -321,6 +391,9 @@ impl From<JobFailure> for Unfinished {
 pub(crate) struct ReadingHandler {
     pub(crate) owner: ProfileId,
     pub(crate) sources: Arc<dyn SourceVideoRepository>,
+    pub(crate) footage: Arc<dyn FootageRepository>,
+    pub(crate) assets: Arc<dyn MediaAssetRepository>,
+    pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) readings: Arc<dyn ReadingRepository>,
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) transcribers: Vec<Arc<dyn SpeechTranscriber>>,
@@ -363,19 +436,25 @@ fn covered(range: SourceRange, missing: &[SourceRange]) -> f64 {
     1.0 - missing.as_secs_f64() / range.length().as_secs_f64().max(f64::EPSILON)
 }
 
-/// What is read of `source`'s file, given what is kept of it.
-fn known(source: &SourceVideo, read: ReadStretches) -> ReadStretches {
-    if source.file.is_silent() {
-        read.of_silence()
+/// What is read of a file, given what is kept of it.
+fn known(silent: bool, read: ReadStretches) -> ReadStretches {
+    if silent { read.of_silence() } else { read }
+}
+
+/// The share of the job that is hearing, out of 1000.
+fn hearing_share(payload: &ReadingPayload) -> f64 {
+    if payload.shots_only {
+        0.0
     } else {
-        read
+        HEARING_SHARE
     }
 }
 
 /// How far the job is once `held` is kept, out of 1000.
-fn done_permille(range: SourceRange, held: &ReadStretches) -> f64 {
-    HEARING_SHARE * covered(range, &held.missing_words(range))
-        + (1000.0 - HEARING_SHARE) * covered(range, &held.missing_shots(range))
+fn done_permille(payload: &ReadingPayload, held: &ReadStretches) -> f64 {
+    let (range, hearing) = (payload.range(), hearing_share(payload));
+    hearing * covered(range, &held.missing_words(range))
+        + (1000.0 - hearing) * covered(range, &held.missing_shots(range))
 }
 
 /// `length` of `range`'s share of `total`.
@@ -383,47 +462,34 @@ fn share_of(range: SourceRange, length: Duration, total: f64) -> f64 {
     total * length.as_secs_f64() / range.length().as_secs_f64().max(f64::EPSILON)
 }
 
+/// Where the file of a reading is now, and whether it has no sound.
+struct HeldFile {
+    path: Option<PathBuf>,
+    silent: bool,
+}
+
 impl ReadingHandler {
     fn read(&self, payload: &ReadingPayload, cx: &mut JobContext) -> Result<(), Unfinished> {
-        let (source, path, folder) = self.hear_missing(payload, cx)?;
+        let (path, folder) = if payload.shots_only {
+            self.open(payload)?
+        } else {
+            self.hear_missing(payload, cx)?
+        };
         loop {
-            let held = known(
-                &self.source(source, payload)?,
-                self.held(payload)?.stretches(),
-            );
+            let held = known(self.file(payload)?.silent, self.held(payload)?.stretches());
             let Some(gap) = held.missing_shots(payload.range()).first().copied() else {
                 break;
             };
             self.look(payload, &path, folder.path(), &held, gap, cx)?;
         }
-        tracing::info!("read a source video");
+        tracing::info!(footage = payload.footage.is_some(), "read a video file");
         Ok(())
     }
 
-    /// Hears what nobody read yet of `payload`'s range, each part kept as it
-    /// is answered: the first [`HEARING_SHARE`] of the job. Gives the
-    /// source, its file and the folder of the job's own files.
-    pub(crate) fn hear_missing(
-        &self,
-        payload: &ReadingPayload,
-        cx: &mut JobContext,
-    ) -> Result<(SourceVideoId, std::path::PathBuf, tempfile::TempDir), Unfinished> {
-        let source: SourceVideoId = uuid::Uuid::parse_str(&payload.source)
-            .map_err(unexpected)?
-            .into();
-        let channel = payload
-            .channel
-            .as_deref()
-            .map(uuid::Uuid::parse_str)
-            .transpose()
-            .map_err(unexpected)?
-            .map(ChannelId::from);
-        let range = payload.range();
-        let path = self
-            .source(source, payload)?
-            .file
-            .path
-            .ok_or_else(file_away)?;
+    /// The file `payload` is of, as it was chosen, and the folder of the
+    /// job's own files.
+    fn open(&self, payload: &ReadingPayload) -> Result<(PathBuf, tempfile::TempDir), Unfinished> {
+        let path = self.file(payload)?.path.ok_or_else(file_away)?;
         // The words belong to the file that was chosen: another one in its
         // place would be read as it.
         match bardo_media::fingerprint(&path) {
@@ -446,11 +512,30 @@ impl ReadingHandler {
                     format!("could not write a temporary file: {error}"),
                 )
             })?;
+        Ok((path, folder))
+    }
+
+    /// Hears what nobody read yet of `payload`'s range, each part kept as it
+    /// is answered: the first [`HEARING_SHARE`] of the job. Gives the file
+    /// and the folder of the job's own files.
+    pub(crate) fn hear_missing(
+        &self,
+        payload: &ReadingPayload,
+        cx: &mut JobContext,
+    ) -> Result<(PathBuf, tempfile::TempDir), Unfinished> {
+        let channel = payload
+            .channel
+            .as_deref()
+            .map(uuid::Uuid::parse_str)
+            .transpose()
+            .map_err(unexpected)?
+            .map(ChannelId::from);
+        let (path, folder) = self.open(payload)?;
         loop {
-            let source = self.source(source, payload)?;
+            let silent = self.file(payload)?.silent;
             let held = self.held(payload)?;
-            let Some(gap) = known(&source, held.stretches())
-                .missing_words(range)
+            let Some(gap) = known(silent, held.stretches())
+                .missing_words(payload.range())
                 .first()
                 .copied()
             else {
@@ -458,23 +543,49 @@ impl ReadingHandler {
             };
             self.hear(payload, channel, &path, folder.path(), &held, gap, cx)?;
         }
-        Ok((source, path, folder))
+        Ok((path, folder))
     }
 
-    /// The source the job is for, unless it is gone or has another file by
-    /// now, or the job was told to stop.
-    fn source(
-        &self,
-        id: SourceVideoId,
-        payload: &ReadingPayload,
-    ) -> Result<SourceVideo, Unfinished> {
-        self.sources
-            .source_video(id)
-            .map_err(unexpected)?
-            .filter(|source| {
-                source.owner == self.owner && source.file.fingerprint == payload.fingerprint
-            })
-            .ok_or(Unfinished::Stopped)
+    /// The file the job is for, unless what holds it is gone or has another
+    /// file by now.
+    fn file(&self, payload: &ReadingPayload) -> Result<HeldFile, Unfinished> {
+        let id = |text: &str| uuid::Uuid::parse_str(text).map_err(unexpected);
+        let held = match (&payload.source, &payload.footage, &payload.project) {
+            (Some(source), _, _) => self
+                .sources
+                .source_video(id(source)?.into())
+                .map_err(unexpected)?
+                .filter(|source| {
+                    source.owner == self.owner && source.file.fingerprint == payload.fingerprint
+                })
+                .map(|source| HeldFile {
+                    silent: source.file.is_silent(),
+                    path: source.file.path,
+                }),
+            (None, Some(footage), Some(project)) => {
+                let footage = MediaAssetId::from(id(footage)?);
+                let project = VideoProjectId::from(id(project)?);
+                let seen = self
+                    .footage
+                    .footage_file(footage)
+                    .map_err(unexpected)?
+                    .filter(|file| {
+                        file.owner == self.owner && file.fingerprint == payload.fingerprint
+                    });
+                let asset = self
+                    .assets
+                    .media_assets(project)
+                    .map_err(unexpected)?
+                    .into_iter()
+                    .find(|asset| asset.id == footage);
+                seen.zip(asset).map(|(seen, asset)| HeldFile {
+                    path: Some(self.files.path(project, &asset.file)),
+                    silent: seen.silent,
+                })
+            }
+            _ => return Err(unexpected("a reading of nothing").into()),
+        };
+        held.ok_or(Unfinished::Stopped)
     }
 
     fn held(&self, payload: &ReadingPayload) -> Result<Reading, JobFailure> {
@@ -502,6 +613,7 @@ impl ReadingHandler {
         let video = payload
             .video
             .as_deref()
+            .or(payload.project.as_deref())
             .map(uuid::Uuid::parse_str)
             .transpose()
             .map_err(unexpected)?
@@ -534,7 +646,7 @@ impl ReadingHandler {
             part.end = pause.clamp(mark - window, mark);
         }
         let sound = folder.join("sound.mp3");
-        let from = done_permille(range, &held.stretches());
+        let from = done_permille(payload, &held.stretches());
         let share = share_of(range, part.length(), HEARING_SHARE);
         self.media
             .sound_part(
@@ -638,8 +750,8 @@ impl ReadingHandler {
                 &folder.join("shots.txt"),
                 &StretchMonitor {
                     cx,
-                    from: done_permille(range, held),
-                    share: share_of(range, stretch.length(), 1000.0 - HEARING_SHARE),
+                    from: done_permille(payload, held),
+                    share: share_of(range, stretch.length(), 1000.0 - hearing_share(payload)),
                 },
             )
             .map_err(|error| media_failed(&error, path))?;
@@ -763,23 +875,22 @@ impl Bardo {
                     Some((_, state)) => *state,
                     None => {
                         let held = read.get(fingerprint).cloned().unwrap_or_default();
-                        known(source, held).state(source.stretch()).into()
+                        known(source.file.is_silent(), held)
+                            .state(source.stretch())
+                            .into()
                     }
                 }
             })
             .collect())
     }
 
-    pub(crate) fn read_so_far(
-        &self,
-        source: &SourceVideo,
-    ) -> Result<ReadStretches, RepositoryError> {
+    pub(crate) fn read_so_far(&self, file: &ReadFile) -> Result<ReadStretches, RepositoryError> {
         let read = self
             .readings
             .read_stretches(self.profile.id)?
-            .remove(&source.file.fingerprint)
+            .remove(&file.fingerprint)
             .unwrap_or_default();
-        Ok(known(source, read))
+        Ok(known(file.silent, read))
     }
 
     /// What `provider` tells beside the words.
@@ -793,10 +904,17 @@ impl Bardo {
 
     /// How the reading of a source stands, with what the rest would cost.
     pub fn reading_status(&self, id: SourceVideoId) -> Result<ReadingStatus, ReadingError> {
-        let source = self.own_source(id)?;
-        let range = source.stretch();
-        let fingerprint = &source.file.fingerprint;
-        let read = self.read_so_far(&source)?;
+        Ok(self.file_reading_status(&(&self.own_source(id)?).into())?)
+    }
+
+    /// How the reading of `file` stands, with what the rest would cost.
+    pub(crate) fn file_reading_status(
+        &self,
+        file: &ReadFile,
+    ) -> Result<ReadingStatus, RepositoryError> {
+        let range = file.range;
+        let fingerprint = &file.fingerprint;
+        let read = self.read_so_far(file)?;
         let state = read.state(range);
         // A highlight being made may be hearing it (#709).
         let working = self.readings_of(fingerprint).find(|job| self.at_work(job));
@@ -825,7 +943,7 @@ impl Bardo {
         let provider = self.ai_choice().transcription;
         let sound: Duration = missing.iter().map(SourceRange::length).sum();
         let missing_key = (!sound.is_zero()
-            && self.key_state_for(source.owner_project, provider.provider()) == KeyState::NotSet)
+            && self.key_state_for(file.payer, provider.provider()) == KeyState::NotSet)
             .then_some(provider);
         Ok(ReadingStatus {
             range,
@@ -833,13 +951,12 @@ impl Bardo {
             read,
             job: latest,
             plan: Some(ReadingPlan {
-                estimate: self
-                    .estimate_for(source.owner_project, &hearing_calls(&missing, provider))?,
+                estimate: self.estimate_for(file.payer, &hearing_calls(&missing, provider))?,
                 sound,
                 provider: provider.provider(),
                 tells: self.transcription_tells(provider),
-                extends: state == ReadingState::Partly && !source.file.is_silent(),
-                silent: source.file.is_silent(),
+                extends: state == ReadingState::Partly && !file.silent,
+                silent: file.silent,
                 missing_key,
             }),
         })
@@ -854,31 +971,48 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<JobId, ReadingError> {
         let source = self.own_source(id)?;
-        let fingerprint = source.file.fingerprint.clone();
-        if self.work_busy(&Work::Reading(fingerprint.clone())) {
+        let on_disk = source.file.path.as_deref().is_some_and(Path::is_file);
+        self.start_reading(&(&source).into(), on_disk, false, consent, |provider| {
+            ReadingPayload::new(&source, source.stretch(), provider, None)
+        })
+    }
+
+    /// Starts reading what is missing of `file`, or only its shots.
+    pub(crate) fn start_reading(
+        &self,
+        file: &ReadFile,
+        on_disk: bool,
+        shots_only: bool,
+        consent: BudgetConsent,
+        payload: impl FnOnce(TranscriptionProvider) -> ReadingPayload,
+    ) -> Result<JobId, ReadingError> {
+        if self.work_busy(&Work::Reading(file.fingerprint.clone())) {
             return Err(ReadingError::Busy);
         }
-        let range = source.stretch();
-        let read = self.read_so_far(&source)?;
-        if read.state(range) == ReadingState::Read {
+        let read = self.read_so_far(file)?;
+        let missing = if shots_only {
+            Vec::new()
+        } else {
+            read.missing_words(file.range)
+        };
+        if missing.is_empty() && read.missing_shots(file.range).is_empty() {
             return Err(ReadingError::NothingToRead);
         }
-        if !source.file.path.as_deref().is_some_and(Path::is_file) {
+        if !on_disk {
             return Err(ReadingError::FileMissing);
         }
         let provider = self.ai_choice().transcription;
-        let calls = hearing_calls(&read.missing_words(range), provider);
+        let calls = hearing_calls(&missing, provider);
         if !calls.is_empty()
-            && self.key_state_for(source.owner_project, provider.provider()) == KeyState::NotSet
+            && self.key_state_for(file.payer, provider.provider()) == KeyState::NotSet
         {
             return Err(ReadingError::MissingKey(provider));
         }
-        if let Err(estimate) = self.check_budget_for(source.owner_project, &calls, consent)? {
+        if let Err(estimate) = self.check_budget_for(file.payer, &calls, consent)? {
             return Err(ReadingError::OverBudget(estimate));
         }
-        let payload = ReadingPayload::new(&source, range, provider, None);
-        let payload =
-            serde_json::to_string(&payload).expect("a reading's payload always becomes JSON");
+        let payload = serde_json::to_string(&payload(provider))
+            .expect("a reading's payload always becomes JSON");
         self.jobs
             .enqueue(Job::new(self.profile.id, JobKind::SourceReading, payload))
             .map_err(ReadingError::NotStarted)
@@ -892,32 +1026,47 @@ impl Bardo {
 
     /// The paid calls the words of `payload` still take.
     pub(crate) fn words_left(&self, payload: &ReadingPayload) -> Option<Vec<PlannedCall>> {
-        let source = uuid::Uuid::parse_str(&payload.source).ok()?;
-        let read = self
-            .own_source(source.into())
-            .ok()
-            .filter(|source| source.file.fingerprint == payload.fingerprint)
-            .map(|source| self.read_so_far(&source))?
-            .ok()?;
+        if payload.shots_only {
+            return Some(Vec::new());
+        }
+        let id = |text: &Option<String>| uuid::Uuid::parse_str(text.as_deref()?).ok();
+        let file = match id(&payload.source) {
+            Some(source) => ReadFile::from(&self.own_source(source.into()).ok()?),
+            None => {
+                let (project, footage) = (id(&payload.project)?, id(&payload.footage)?);
+                self.footage_read(project.into(), footage.into()).ok()??.1
+            }
+        };
+        if file.fingerprint != payload.fingerprint {
+            return None;
+        }
+        let read = self.read_so_far(&file).ok()?;
         Some(hearing_calls(
             &read.missing_words(payload.range()),
             payload.provider(),
         ))
     }
 
+    /// Stops the readings of the file `fingerprint` whose payload is `its`:
+    /// what they were for is gone, or has another file.
+    pub(crate) fn stop_readings(&self, fingerprint: &str, its: impl Fn(&ReadingPayload) -> bool) {
+        for job in self.readings_of(fingerprint) {
+            if job.state().is_active()
+                && ReadingPayload::of(&job).is_some_and(|payload| its(&payload))
+                && let Err(error) = self.jobs.cancel(job.id())
+            {
+                tracing::warn!(%error, "could not stop the reading of a file that is gone");
+            }
+        }
+    }
+
     /// Stops the readings of `source`'s file it asked for: the source is
     /// gone, or has another file.
     pub(crate) fn stop_reading(&self, source: SourceVideoId, fingerprint: &str) {
-        for job in self.readings_of(fingerprint) {
-            let its = ReadingPayload::of(&job)
-                .is_some_and(|payload| payload.source == source.to_string());
-            if its
-                && job.state().is_active()
-                && let Err(error) = self.jobs.cancel(job.id())
-            {
-                tracing::warn!(%error, "could not stop the reading of a removed source");
-            }
-        }
+        let source = source.to_string();
+        self.stop_readings(fingerprint, |payload| {
+            payload.source.as_ref() == Some(&source)
+        });
     }
 
     /// What is read of the source's range.

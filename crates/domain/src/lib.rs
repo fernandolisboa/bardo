@@ -86,6 +86,7 @@ mod follow_on;
 mod following;
 #[cfg(test)]
 mod following_tests;
+mod footage;
 mod format;
 mod found_frame;
 mod framing;
@@ -420,6 +421,7 @@ pub use following::{
     FOLLOWING_FPS, FOLLOWING_SIDE, FaceFollower, FacePoint, FacesSeen, FollowedFace, FollowedShot,
     PieceFaces, SeenFace, ShotWindow, ShotWindows, WindowPoint, position_on,
 };
+pub use footage::{FootageFile, FootageMoment, FootageRepository, footage_moments, moment_at};
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{

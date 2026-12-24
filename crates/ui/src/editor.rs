@@ -18,6 +18,7 @@
 //! selection and the primary button.
 
 mod bridge;
+mod footage_map;
 mod framing;
 mod pacing;
 mod retention;
@@ -40,8 +41,9 @@ use bardo_app::bardo_domain::{
     VideoProjectId, frame_time, timecode,
 };
 use bardo_app::{
-    Bardo, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor,
-    EditorView, Side, Stage, Text, TourAnchor, VideoFrame, caption_look, highlight_colour,
+    Bardo, BinRecording, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control,
+    EditAction, Editor, EditorView, Side, Stage, Text, TourAnchor, VideoFrame, caption_look,
+    highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -186,6 +188,10 @@ pub struct EditorScreen {
     bridge_note: Entity<InputState>,
     /// A highlight's text and rhythm.
     touches: touches::TouchesForm,
+    /// The footage map, while it is open (#477).
+    map: Option<footage_map::FootageMapView>,
+    /// Pictures no longer shown, to free with the next drawing.
+    stale_frames: Vec<Arc<RenderImage>>,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -264,6 +270,8 @@ impl EditorScreen {
             bridge: bridge::BridgeForm::default(),
             bridge_note,
             touches,
+            map: None,
+            stale_frames: Vec::new(),
             _poll: poll,
             _subscriptions: subscriptions,
         };
@@ -382,11 +390,12 @@ impl EditorScreen {
     /// Reads the editor again when jobs moved (proxies, new scene media).
     fn poll(&mut self, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
-        if revision == self.revision {
-            return;
+        let moved = revision != self.revision;
+        if moved {
+            self.revision = revision;
+            self.reload(cx);
         }
-        self.revision = revision;
-        self.reload(cx);
+        self.poll_map(moved, cx);
     }
 
     /// Reads the editor again now, for media imported meanwhile, and the
@@ -473,6 +482,41 @@ impl EditorScreen {
             let _ = this.update(cx, |this, cx| {
                 this.import_task = None;
                 cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    /// Brings the recording the narration came from into the media, as an
+    /// import of the user's own (#477).
+    fn bring_in_recording(&mut self, recording: BinRecording, cx: &mut Context<Self>) {
+        let Some(project) = self.editor.as_ref().map(Editor::project) else {
+            return;
+        };
+        let import = match self.bardo.read(cx).media_import(project) {
+            Ok(import) => import,
+            Err(error) => {
+                self.error = Some(error.message());
+                cx.notify();
+                return;
+            }
+        };
+        self.import_errors.clear();
+        self.importing = 1;
+        self.import_task = Some(cx.spawn(async move |this, cx| {
+            let BinRecording { name, path, .. } = recording;
+            let file = name.clone();
+            let result = cx
+                .background_executor()
+                .spawn(async move { import.run_named(&path, name) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.importing = 0;
+                this.import_task = None;
+                if let Err(error) = result {
+                    this.import_errors.push((file, error.message()));
+                }
+                this.reload(cx);
             });
         }));
         cx.notify();
@@ -567,6 +611,7 @@ impl EditorScreen {
         if in_a_caption
             || self.bridge_note.focus_handle(cx).is_focused(window)
             || self.touches.is_typing(window, cx)
+            || self.types_in_map(window, cx)
         {
             return;
         }
@@ -589,7 +634,7 @@ impl EditorScreen {
             }
             return;
         }
-        if self.cut_key(key, cx) {
+        if self.map_key(key, cx) || self.cut_key(key, cx) {
             return;
         }
         let reach = self.timeline.snap_reach();
@@ -693,6 +738,7 @@ impl EditorScreen {
     /// A tour step or the guide shows over the editor: playback pauses
     /// under it, and nothing else changes.
     pub fn hold_for_tour(&mut self, cx: &mut Context<Self>) {
+        self.stop_map();
         self.with_editor(cx, Editor::hold_for_tour);
     }
 
@@ -704,7 +750,9 @@ impl EditorScreen {
     /// Frees the preview's picture from the window's atlas; the shell calls
     /// it before closing the editor.
     pub fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for old in [self.frame.take(), self.whole.take()].into_iter().flatten() {
+        self.close_map(cx);
+        let shown = [self.frame.take(), self.whole.take()].into_iter().flatten();
+        for old in shown.chain(std::mem::take(&mut self.stale_frames)) {
             cx.drop_image(old, Some(window));
         }
     }
@@ -1248,6 +1296,12 @@ impl EditorScreen {
                 )
         });
         let media = view.map_or(&[][..], |view| view.media.as_slice());
+        let first_map = (media.iter().map(|media| &media.asset))
+            .find(|asset| asset.is_mapped())
+            .map(|asset| asset.id);
+        let recording = view
+            .and_then(|view| view.recording.as_ref())
+            .map(|recording| self.render_recording(recording, busy, cx));
         let rows: Vec<AnyElement> = media
             .iter()
             .enumerate()
@@ -1303,8 +1357,37 @@ impl EditorScreen {
                             }))
                         })
                 });
-                let actions = h_flex().flex_wrap().gap_1().children(put_on_cut).children(
-                    asset.kind.tracks().iter().filter_map(|&track| {
+                let open_map = asset.is_mapped().then(|| {
+                    let footage = asset.clone();
+                    let button = tool_button(("media-map", row), true, self.maps(id))
+                        .h(px(22.))
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::FootageOpen))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            if !this.maps(footage.id) {
+                                this.open_map(footage.clone(), window, cx);
+                            }
+                        }));
+                    if first_map == Some(id) {
+                        button
+                            .relative()
+                            .tour_anchor(
+                                TourAnchor::Control(Control::EditorFootage),
+                                Side::Right,
+                                None,
+                            )
+                            .into_any_element()
+                    } else {
+                        button.into_any_element()
+                    }
+                });
+                let actions = h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .children(put_on_cut)
+                    .children(open_map)
+                    .children(asset.kind.tracks().iter().filter_map(|&track| {
                         let (button, text) = match track {
                             Track::Music => ("media-music", Text::EditorMediaAddMusic),
                             Track::Sfx => ("media-sfx", Text::EditorMediaAddSfx),
@@ -1312,8 +1395,7 @@ impl EditorScreen {
                             Track::Narration | Track::Captions => return None,
                         };
                         Some(place(button, text, track))
-                    }),
-                );
+                    }));
                 v_flex()
                     .id(("bin-media", row))
                     .gap_1()
@@ -1360,7 +1442,7 @@ impl EditorScreen {
                     .into_any_element()
             })
             .collect();
-        let empty = rows.is_empty().then(|| {
+        let empty = (rows.is_empty() && recording.is_none()).then(|| {
             div()
                 .p_2()
                 .text_size(px(12.))
@@ -1385,6 +1467,7 @@ impl EditorScreen {
                     .p_2()
                     .gap_1()
                     .children(performed_switch)
+                    .children(recording)
                     .children(empty)
                     .children(rows)
                     .when(!media.is_empty(), |list| {
@@ -1396,6 +1479,54 @@ impl EditorScreen {
                                 .child(tr(bardo, Text::EditorMediaAddHint)),
                         )
                     }),
+            )
+            .into_any_element()
+    }
+
+    /// The user's recording, which is no file of the media until it is
+    /// brought in.
+    fn render_recording(
+        &self,
+        recording: &BinRecording,
+        busy: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let line = |text: SharedString| {
+            div()
+                .text_size(px(11.))
+                .text_color(color(TEXT_3))
+                .child(text)
+        };
+        let brought = recording.clone();
+        v_flex()
+            .gap_1()
+            .p_2()
+            .child(
+                h_flex()
+                    .justify_between()
+                    .gap_2()
+                    .child(label(tr(bardo, Text::FootageRecording), TEXT))
+                    .child(
+                        label(short_duration(recording.duration), TEXT_3)
+                            .font_family(cx.theme().mono_font_family.clone()),
+                    ),
+            )
+            .child(line(recording.name.clone().into()))
+            .child(line(tr(bardo, Text::FootageRecordingHint)))
+            .child(
+                h_flex().child(
+                    tool_button("media-recording", !busy, false)
+                        .h(px(22.))
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::FootageBringIn))
+                        .when(!busy, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.bring_in_recording(brought.clone(), cx)
+                            }))
+                        }),
+                ),
             )
             .into_any_element()
     }
@@ -3345,6 +3476,7 @@ struct CaptionField {
 impl Render for EditorScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance(window, cx);
+        self.advance_map(window, cx);
         for text in CaptionText::ALL {
             self.sync_caption_input(text, window, cx);
         }
@@ -3369,7 +3501,9 @@ impl Render for EditorScreen {
                 .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                     this.on_key(event, window, cx)
                 }))
-                .when(self.cuts.on, |root| root.key_context(suggestions::CONTEXT))
+                .when(self.cuts.on && self.map.is_none(), |root| {
+                    root.key_context(suggestions::CONTEXT)
+                })
                 .on_action(cx.listener(|this, _: &suggestions::NextCut, _, cx| this.next_cut(cx)))
                 .on_mouse_down(
                     gpui_kit::MouseButton::Left,
@@ -3389,18 +3523,27 @@ impl Render for EditorScreen {
                 )
                 .into_any_element();
         };
-        let middle = h_flex()
-            .flex_1()
-            .min_h_0()
-            .child(self.render_bin(Some(&view), cx))
-            .child(self.render_preview(cx))
-            .child(if self.retention.on && view.timeline.is_some() {
-                self.render_retention_panel(cx)
-            } else if self.cuts.on && view.timeline.is_some() {
-                self.render_cuts_panel(cx)
-            } else {
-                self.render_inspector(cx)
-            });
+        // The footage map has the room of the preview and the inspector,
+        // and in a narrow editor the bin's too.
+        let map = self.render_map(&view, cx);
+        let middle = h_flex().flex_1().min_h_0();
+        let middle = match map {
+            Some(map) => middle
+                .when(!compact(cx), |middle| {
+                    middle.child(self.render_bin(Some(&view), cx))
+                })
+                .child(map),
+            None => middle
+                .child(self.render_bin(Some(&view), cx))
+                .child(self.render_preview(cx))
+                .child(if self.retention.on && view.timeline.is_some() {
+                    self.render_retention_panel(cx)
+                } else if self.cuts.on && view.timeline.is_some() {
+                    self.render_cuts_panel(cx)
+                } else {
+                    self.render_inspector(cx)
+                }),
+        };
         let banners = self.render_banners(&view, cx);
         let lower = if view.timeline.is_none() {
             self.render_empty(&view, cx)
