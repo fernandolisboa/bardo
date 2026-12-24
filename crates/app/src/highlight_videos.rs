@@ -301,6 +301,8 @@ pub struct HighlightStage {
     pub source: Option<SourceVideoId>,
     /// The source is in Bardo, in whichever project.
     pub source_there: bool,
+    /// The source is there and its file has no sound.
+    pub silent: bool,
     /// The source is there and its file is not: nothing can be cut of it
     /// until it is found.
     pub file_away: bool,
@@ -367,6 +369,9 @@ impl Bardo {
         if highlight.state != HighlightState::Kept {
             return Err(HighlightError::NotKept);
         }
+        if source.file.is_awaited() {
+            return Err(HighlightError::NoFileYet);
+        }
         Ok((highlight, source))
     }
 
@@ -395,9 +400,7 @@ impl Bardo {
         stretch: SourceRange,
         provider: TranscriptionProvider,
     ) -> Result<(Duration, Vec<PlannedCall>), RepositoryError> {
-        let missing = self
-            .read_so_far(&source.file.fingerprint)?
-            .missing_words(stretch);
+        let missing = self.read_so_far(source)?.missing_words(stretch);
         Ok((
             missing.iter().map(SourceRange::length).sum(),
             hearing_calls(&missing, provider),
@@ -730,6 +733,9 @@ impl Bardo {
             waits_for_text: self.waits_for_text(id)?,
             touches: self.highlight_touches(id)?.choice(),
             source_there: source.is_some(),
+            silent: source
+                .as_ref()
+                .is_some_and(|source| source.file.is_silent()),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),
             source: source
                 .filter(|source| source.owner_project == open)

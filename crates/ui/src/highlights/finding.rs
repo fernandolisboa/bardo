@@ -8,9 +8,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    EndMove, EndStep, Highlight, HighlightEnd, HighlightId, HighlightLength, HighlightOrigin,
-    HighlightState, Job, JobFailureKind, JobState, MOST_HIGHLIGHTS, ReadingState, SourceVideoId,
-    VideoFormat, VideoProjectId,
+    EndMove, EndStep, FoundIn, Highlight, HighlightEnd, HighlightId, HighlightLength,
+    HighlightOrigin, HighlightState, Job, JobFailureKind, JobState, MOST_HIGHLIGHTS, ReadingState,
+    SourceVideoId, VideoFormat, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindRequest, FindingPlan, FindingState, HighlightDetail,
@@ -105,6 +105,10 @@ pub(super) struct Finding {
     /// The form was asked for; it shows by itself while there is nothing
     /// to list.
     asking: bool,
+    /// What a search goes by.
+    found_in: FoundIn,
+    /// All that is kept was to be made, and there is only the link.
+    file_needed: bool,
     count: Picker<Option<u32>>,
     /// `None` is a range typed under it.
     length: Picker<Option<HighlightLength>>,
@@ -225,6 +229,8 @@ impl Finding {
             plan: None,
             making: None,
             asking: false,
+            found_in: FoundIn::default(),
+            file_needed: false,
             count,
             length,
             shortest,
@@ -302,6 +308,7 @@ impl Finding {
             )?,
         };
         Ok(FindRequest {
+            found_in: self.found_in,
             count: self.chosen_count,
             length,
             looking_for: self.looking.read(cx).value().to_string(),
@@ -358,6 +365,7 @@ impl HighlightsScreen {
             tab.view = None;
             tab.plan = None;
             tab.asking = false;
+            tab.file_needed = false;
             tab.ask = None;
             tab.problem = None;
             tab.not_made = None;
@@ -380,7 +388,19 @@ impl HighlightsScreen {
         };
         self.finding.seen = self.seen_now(cx);
         match self.bardo.read(cx).source_highlights(source) {
-            Ok(view) => self.finding.view = Some(view),
+            Ok(view) => {
+                // A source just opened: where there are no words to go by,
+                // what is seen is what there is.
+                if self.finding.view.is_none() {
+                    let wordless = view.reading == ReadingState::Read && !view.talk;
+                    self.finding.found_in = if view.at_link.is_some() || wordless {
+                        FoundIn::Picture
+                    } else {
+                        FoundIn::Speech
+                    };
+                }
+                self.finding.view = Some(view);
+            }
             Err(error) => {
                 tracing::warn!("the highlights of a source were not read: {error}");
                 self.finding.problem = Some(Text::HighlightsNotLoaded);
@@ -457,6 +477,15 @@ impl HighlightsScreen {
     /// else its card opens and says what hearing the rest takes.
     fn make_or_ask(&mut self, id: HighlightId, window: &mut Window, cx: &mut Context<Self>) {
         self.keep_words(cx);
+        // Its card says what making it takes: the file.
+        if self.awaits_file() {
+            if self.finding.opened_id() != Some(id) {
+                self.open_highlight(Some(id), window, cx);
+            }
+            self.finding.reveal_make.set(true);
+            cx.notify();
+            return;
+        }
         match self.bardo.read(cx).making_plan(id) {
             Ok(plan) if plan.unread.is_zero() => self.make_video(id, false, BudgetConsent::Ask, cx),
             Ok(_) => {
@@ -516,6 +545,17 @@ impl HighlightsScreen {
             && self.video_of(id).is_none()
     }
 
+    /// The highlight just opened from elsewhere scrolls into view.
+    pub(super) fn reveal_opened(&self) {
+        self.finding.reveal.set(true);
+    }
+
+    /// Says that making the highlights videos takes the source's file.
+    pub(super) fn say_file_needed(&mut self, cx: &mut Context<Self>) {
+        self.finding.file_needed = true;
+        cx.notify();
+    }
+
     pub(super) fn open_video(&self, video: VideoProjectId, cx: &mut Context<Self>) {
         cx.emit(OpenVideo {
             video,
@@ -531,7 +571,8 @@ impl HighlightsScreen {
         }
         let tab = &self.finding;
         let shown = tab.source.zip(tab.view.as_ref()).filter(|(_, view)| {
-            view.reading == ReadingState::Read && view.talk && !view.finding.is_busy()
+            let heard = view.reading == ReadingState::Read && view.talk;
+            (heard || tab.found_in == FoundIn::Picture) && !view.finding.is_busy()
         });
         let plan = shown.map(|(source, _)| {
             self.finding.request(cx).and_then(|request| {
@@ -854,6 +895,10 @@ impl HighlightsScreen {
             None => inspector.body = first.collect(),
         }
         inspector.body.extend(search.offer);
+        if self.finding.file_needed && self.awaits_file() {
+            let needs = self.needs_file("choose-to-make", Text::HighlightMakeNeedsFile, None, cx);
+            inspector.body.push(needs.into_any_element());
+        }
         inspector.body.extend(self.results(window, cx));
         inspector.body.extend(self.groups(window, cx));
         inspector.pinned = match self.results_foot(window, cx) {
@@ -913,16 +958,6 @@ impl HighlightsScreen {
             _ => {}
         }
         let mut lines = Vec::new();
-        if view.reading != ReadingState::Read {
-            lines.push(lit(self.unread(view, cx)));
-            return SearchBlock::saying(lines);
-        }
-        if !view.talk {
-            let text = tr(self.bardo.read(cx), Text::HighlightsNothingSaid);
-            let nobody = kit::notice(Tone::Neutral, text, cx);
-            lines.push(lit(nobody.into_any_element()));
-            return SearchBlock::saying(lines);
-        }
         if let FindingState::Unfinished(job) = &view.finding {
             // One line of ways on, when the form is not there to start anew.
             let form = self.finding.asking || view.highlights.is_empty();
@@ -936,10 +971,23 @@ impl HighlightsScreen {
             lines.push(nothing.into_any_element());
         }
         if self.finding.asking || view.highlights.is_empty() {
+            let held = self.held_back(view, cx);
             return SearchBlock {
                 said: lines,
-                form: Some(self.search_form(window, cx)),
-                offer: self.search_offer(view, window, cx),
+                form: Some(self.search_form(held.is_none(), window, cx)),
+                offer: match held {
+                    Some(held) => {
+                        let close = self.close_find(cx).map(|close| h_flex().child(close));
+                        vec![
+                            v_flex()
+                                .gap_2()
+                                .child(held)
+                                .children(close)
+                                .into_any_element(),
+                        ]
+                    }
+                    None => self.search_offer(view, window, cx),
+                },
                 offers_batch: false,
             };
         }
@@ -965,11 +1013,33 @@ impl HighlightsScreen {
         )
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             this.finding.asking = true;
+            this.finding.file_needed = false;
             this.close_batch(cx);
             this.close_posting(cx);
             this.form_scroll.set_offset(Default::default());
             this.plan_search(cx);
         }))
+    }
+
+    /// What keeps a search by what is chosen from being asked for, with
+    /// the way on.
+    fn held_back(&self, view: &HighlightsView, cx: &mut Context<Self>) -> Option<AnyElement> {
+        match self.finding.found_in {
+            FoundIn::Picture if view.at_link.is_none() && self.is_missing() => {
+                Some(self.unread(view, cx))
+            }
+            FoundIn::Picture => None,
+            FoundIn::Speech if view.at_link.is_some() => Some(
+                self.needs_file("choose-to-find", Text::ReadingNeedsFile, None, cx)
+                    .into_any_element(),
+            ),
+            FoundIn::Speech if view.reading != ReadingState::Read => Some(self.unread(view, cx)),
+            FoundIn::Speech if !view.talk => {
+                let text = tr(self.bardo.read(cx), Text::HighlightsNothingSaid);
+                Some(kit::notice(Tone::Neutral, text, cx).into_any_element())
+            }
+            FoundIn::Speech => None,
+        }
     }
 
     /// Why nothing can be looked for yet, and the way to the reading.
@@ -1100,7 +1170,9 @@ impl HighlightsScreen {
             .into_any_element()
     }
 
-    fn search_form(&self, window: &Window, cx: &mut Context<Self>) -> Form {
+    /// What to look for and in what; `open` when nothing holds a search
+    /// back, else only what it goes by.
+    fn search_form(&self, open: bool, window: &Window, cx: &mut Context<Self>) -> Form {
         let bardo = self.bardo.read(cx);
         let tab = &self.finding;
         let planned = tab.plan.as_ref().and_then(|plan| plan.as_ref().ok());
@@ -1113,7 +1185,47 @@ impl HighlightsScreen {
                 cx,
             )
         });
-        let mut group = FormGroup::unnamed()
+        let find_in = kit::segmented(
+            "find-in",
+            FoundIn::ALL.map(|found_in| tr(bardo, Text::HighlightFoundIn(found_in))),
+            FoundIn::ALL
+                .into_iter()
+                .position(|found_in| found_in == tab.found_in),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(found_in) = FoundIn::ALL.get(*picked).copied() {
+                    this.finding.found_in = found_in;
+                    this.finding.ask = None;
+                    this.plan_search(cx);
+                }
+            }),
+            cx,
+        );
+        let seen = (tab.found_in == FoundIn::Picture).then(|| {
+            guide::note(
+                bardo,
+                "find-in-hint",
+                tr(bardo, Text::HighlightFindInHint),
+                guide::refs::HIGHLIGHTS_SEEN,
+                cx,
+            )
+        });
+        let mut group = FormGroup::unnamed().field(
+            FormField::new(
+                tr(bardo, Text::HighlightFindIn),
+                h_flex().min_w_0().child(find_in),
+            )
+            .after(seen)
+            .wide(),
+        );
+        let form = |group: FormGroup| Form {
+            heading: None,
+            notices: Vec::new(),
+            groups: vec![group.anchor(TourAnchor::Control(Control::SourceFind))],
+        };
+        if !open {
+            return form(group);
+        }
+        group = group
             .field(
                 FormField::new(tr(bardo, Text::HighlightCount), kit::select(&tab.count))
                     .after(most),
@@ -1148,11 +1260,23 @@ impl HighlightsScreen {
         group = group.field(
             FormField::new(tr(bardo, Text::HighlightLooking), kit::input(&tab.looking)).wide(),
         );
-        Form {
-            heading: None,
-            notices: Vec::new(),
-            groups: vec![group.anchor(TourAnchor::Control(Control::SourceFind))],
-        }
+        form(group)
+    }
+
+    /// Puts the form away, where there is something to go back to.
+    fn close_find(&self, cx: &mut Context<Self>) -> Option<Button> {
+        self.finding.asking.then(|| {
+            kit::button(
+                "close-find",
+                tr(self.bardo.read(cx), Text::SourceCancel),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.finding.asking = false;
+                this.finding.ask = None;
+                cx.notify();
+            }))
+        })
     }
 
     /// What leaves the computer, what it costs, and the way to start; or
@@ -1183,14 +1307,26 @@ impl HighlightsScreen {
                 guide::note(
                     bardo,
                     "highlights-hint",
-                    tr(bardo, Text::HighlightHint),
+                    tr(
+                        bardo,
+                        // The transcript takes the file.
+                        if view.at_link.is_some() {
+                            Text::HighlightHintLink
+                        } else {
+                            Text::HighlightHint
+                        },
+                    ),
                     guide::refs::HIGHLIGHTS_FIND,
                     cx,
                 )
                 .into_any_element(),
             );
         } else {
-            said.push(kit::field_note(tr(bardo, Text::HighlightKeeps), cx).into_any_element());
+            let keeps = match tab.found_in {
+                FoundIn::Speech => Text::HighlightKeeps,
+                FoundIn::Picture => Text::HighlightKeepsSeen,
+            };
+            said.push(kit::field_note(tr(bardo, keeps), cx).into_any_element());
         }
         let sends = plan.map(|plan| {
             let scores = if plan.scores {
@@ -1198,11 +1334,23 @@ impl HighlightsScreen {
             } else {
                 Text::HighlightNoScores
             };
+            let sends = match (tab.found_in, &view.at_link) {
+                (FoundIn::Speech, _) => bardo.text(Text::HighlightSends),
+                (FoundIn::Picture, None) if view.silent => bardo.text(Text::HighlightSendsSilent),
+                (FoundIn::Picture, None) => bardo.text(Text::HighlightSendsPicture),
+                (FoundIn::Picture, Some(_)) => bardo.text(Text::HighlightSendsLink),
+            };
             format!(
-                "{} {}",
-                bardo.text(Text::HighlightSends),
+                "{sends} {}",
                 bardo.text_with(scores, &[("provider", &engine)])
             )
+        });
+        // How long a video at a link is, is not known: which part of it is
+        // watched is said, and where to change it.
+        let watches = plan.filter(|_| view.at_link.is_some()).map(|plan| {
+            let [from, to] = [plan.range.start, plan.range.end].map(|at| bardo.clock(at.as_secs()));
+            let text = bardo.text_with(Text::HighlightWatches, &[("from", &from), ("to", &to)]);
+            div().text_body().child(SharedString::from(text))
         });
         said.extend(sends.map(|text| kit::field_note(text, cx).into_any_element()));
         let missing = plan.and_then(|plan| plan.missing_key);
@@ -1227,18 +1375,8 @@ impl HighlightsScreen {
         .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.find_highlights(BudgetConsent::Ask, cx)),
         );
-        let close = tab.asking.then(|| {
-            kit::button(
-                "close-find",
-                tr(bardo, Text::SourceCancel),
-                kit::Rank::Quiet,
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.finding.asking = false;
-                this.finding.ask = None;
-                cx.notify();
-            }))
-        });
+        let close = self.close_find(cx);
+        let bardo = self.bardo.read(cx);
         let cost =
             plan.and_then(|plan| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx));
         let start = h_flex()
@@ -1260,6 +1398,7 @@ impl HighlightsScreen {
             v_flex()
                 .gap_2()
                 .children(held)
+                .children(watches)
                 .children(said)
                 .into_any_element(),
         ]
@@ -1349,6 +1488,8 @@ impl HighlightsScreen {
             .iter()
             .find(|row| Some(row.id) == self.finding.source)
             .and_then(|row| row.path.as_deref());
+        // Bardo takes no picture of a video at a link.
+        let pictured = path.is_some();
         let mut miniature = self.finding.pictures.miniature(None, VideoFormat::Long);
         miniature.picture = self
             .finding
@@ -1389,6 +1530,22 @@ impl HighlightsScreen {
         let facts = kit::facts(&facts, cx);
         let playing = self.plays(id);
         let away = self.is_missing();
+        // With no file here it plays where the video is.
+        let at_link = (self.finding.view.as_ref())
+            .and_then(|view| view.at_link.as_ref())
+            .map(|video| video.address_at(highlight.stretch.start));
+        let watch = at_link.map(|address| {
+            kit::icon_button(
+                ("watch-highlight", ix),
+                IconName::ExternalLink,
+                tr(bardo, Text::SourceWatchLink),
+                kit::Rank::Quiet,
+            )
+            .on_click(move |_: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                cx.open_url(&address);
+            })
+        });
         let play = kit::icon_button(
             ("play-highlight", ix),
             if playing {
@@ -1488,7 +1645,7 @@ impl HighlightsScreen {
             .flex_none()
             // At the end of the line wherever a narrow row puts them.
             .ml_auto()
-            .child(play)
+            .child(watch.unwrap_or(play))
             .child(keep)
             .child(discard)
             .child(more);
@@ -1545,7 +1702,7 @@ impl HighlightsScreen {
                     h_flex()
                         .gap_2()
                         .items_start()
-                        .child(kit::miniature(&miniature, NARROW_PICTURE, cx))
+                        .children(pictured.then(|| kit::miniature(&miniature, NARROW_PICTURE, cx)))
                         .child(title.flex_1().min_w_0().line_clamp(2).text_ellipsis()),
                 )
                 .child(facts)
@@ -1563,7 +1720,7 @@ impl HighlightsScreen {
                 .flex_wrap()
                 .gap_2()
                 .items_start()
-                .child(kit::miniature(&miniature, PICTURE, cx))
+                .children(pictured.then(|| kit::miniature(&miniature, PICTURE, cx)))
                 .child(
                     v_flex()
                         .flex_1()
@@ -1713,6 +1870,31 @@ impl HighlightsScreen {
         let made = self.video_of(id).is_some();
         let becomes = if made {
             Some(kit::field_note(tr(bardo, Text::HighlightMadeHint), cx).into_any_element())
+        } else if self.awaits_file() && highlight.state == HighlightState::Kept {
+            let heading = div()
+                .text_body()
+                .font_semibold()
+                .child(tr(bardo, Text::HighlightMakeTitle));
+            let needs = self.needs_file(
+                "choose-to-make-one",
+                Text::HighlightMakeNeedsFile,
+                Some(id),
+                cx,
+            );
+            Some(
+                kit::well(cx)
+                    .v_flex()
+                    .relative()
+                    .p_3()
+                    .gap_3()
+                    .child(heading)
+                    .child(needs)
+                    .child(kit::reveal_once(
+                        Rc::clone(&self.finding.reveal_make),
+                        Some(&self.form_scroll),
+                    ))
+                    .into_any_element(),
+            )
         } else {
             self.finding
                 .making

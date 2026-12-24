@@ -2591,7 +2591,7 @@ fn talk_highlights(
                 reason: why.into(),
                 kind,
             },
-            JobId::new(),
+            (JobId::new(), FoundIn::Speech),
             now,
         );
         highlight.state = state;

@@ -173,6 +173,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diz o que YouTube, Instagram e TikTok pedem de vídeos reaproveitados, e
   por que esta é a opção que responde a isso. A política de privacidade
   (versão 30) diz o que é enviado.
+- **Cortes no que aparece, e a partir de um link do YouTube** (#716): além
+  do que é dito, o Bardo pode procurar cortes na imagem, como um gol, uma
+  queda ou uma reação. O Gemini, do Google, vê uma cópia pequena do vídeo,
+  que é removida depois, e os momentos dele entram com nota junto das
+  outras sugestões. Nada precisa ser lido antes, então um vídeo em que
+  ninguém fala, ou sem som, agora também funciona. Cole o link de um vídeo
+  público do YouTube e as sugestões vêm antes de você ter o arquivo: o
+  Bardo não baixa nada, e criar um vídeo pede o arquivo e reproduz um
+  momento nele, para você acertar a diferença entre os tempos dele e os do
+  link. A política de privacidade (versão 34) diz o que é enviado.
 
 ### Legendas
 

@@ -754,6 +754,7 @@ mod tests {
         include_str!("highlights/batch.rs"),
         include_str!("highlights/posting.rs"),
         include_str!("highlights/finding.rs"),
+        include_str!("highlights/matching.rs"),
         include_str!("highlights/transcript.rs"),
         include_str!("styles.rs"),
         include_str!("style_reference.rs"),

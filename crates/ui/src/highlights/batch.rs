@@ -1177,7 +1177,13 @@ impl HighlightsScreen {
             kit::lead_if(!left, kit::Lead::NextStep),
         )
         .disabled(self.is_missing())
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.ask_batch(cx)));
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            if this.awaits_file() {
+                this.say_file_needed(cx);
+            } else {
+                this.ask_batch(cx);
+            }
+        }));
         Some(kit::anchor(TourAnchor::Control(Control::SourceBatch), button).into_any_element())
     }
 

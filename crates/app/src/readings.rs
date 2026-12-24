@@ -126,6 +126,8 @@ pub struct ReadingPlan {
     pub tells: TranscriptionExtras,
     /// Some of the range is read already.
     pub extends: bool,
+    /// The file has no sound: only its shots are to be found.
+    pub silent: bool,
     /// The provider's key is not saved.
     pub missing_key: Option<TranscriptionProvider>,
 }
@@ -361,6 +363,15 @@ fn covered(range: SourceRange, missing: &[SourceRange]) -> f64 {
     1.0 - missing.as_secs_f64() / range.length().as_secs_f64().max(f64::EPSILON)
 }
 
+/// What is read of `source`'s file, given what is kept of it.
+fn known(source: &SourceVideo, read: ReadStretches) -> ReadStretches {
+    if source.file.is_silent() {
+        read.of_silence()
+    } else {
+        read
+    }
+}
+
 /// How far the job is once `held` is kept, out of 1000.
 fn done_permille(range: SourceRange, held: &ReadStretches) -> f64 {
     HEARING_SHARE * covered(range, &held.missing_words(range))
@@ -376,8 +387,10 @@ impl ReadingHandler {
     fn read(&self, payload: &ReadingPayload, cx: &mut JobContext) -> Result<(), Unfinished> {
         let (source, path, folder) = self.hear_missing(payload, cx)?;
         loop {
-            self.source(source, payload)?;
-            let held = self.held(payload)?.stretches();
+            let held = known(
+                &self.source(source, payload)?,
+                self.held(payload)?.stretches(),
+            );
             let Some(gap) = held.missing_shots(payload.range()).first().copied() else {
                 break;
             };
@@ -434,9 +447,13 @@ impl ReadingHandler {
                 )
             })?;
         loop {
-            self.source(source, payload)?;
+            let source = self.source(source, payload)?;
             let held = self.held(payload)?;
-            let Some(gap) = held.stretches().missing_words(range).first().copied() else {
+            let Some(gap) = known(&source, held.stretches())
+                .missing_words(range)
+                .first()
+                .copied()
+            else {
                 break;
             };
             self.hear(payload, channel, &path, folder.path(), &held, gap, cx)?;
@@ -744,21 +761,25 @@ impl Bardo {
                 let work = Work::Reading(fingerprint.clone());
                 match working.iter().find(|(held, _)| *held == work) {
                     Some((_, state)) => *state,
-                    None => read
-                        .get(fingerprint)
-                        .map_or(ReadingState::NotRead, |held| held.state(source.stretch()))
-                        .into(),
+                    None => {
+                        let held = read.get(fingerprint).cloned().unwrap_or_default();
+                        known(source, held).state(source.stretch()).into()
+                    }
                 }
             })
             .collect())
     }
 
-    pub(crate) fn read_so_far(&self, fingerprint: &str) -> Result<ReadStretches, RepositoryError> {
-        Ok(self
+    pub(crate) fn read_so_far(
+        &self,
+        source: &SourceVideo,
+    ) -> Result<ReadStretches, RepositoryError> {
+        let read = self
             .readings
             .read_stretches(self.profile.id)?
-            .remove(fingerprint)
-            .unwrap_or_default())
+            .remove(&source.file.fingerprint)
+            .unwrap_or_default();
+        Ok(known(source, read))
     }
 
     /// What `provider` tells beside the words.
@@ -775,7 +796,7 @@ impl Bardo {
         let source = self.own_source(id)?;
         let range = source.stretch();
         let fingerprint = &source.file.fingerprint;
-        let read = self.read_so_far(fingerprint)?;
+        let read = self.read_so_far(&source)?;
         let state = read.state(range);
         // A highlight being made may be hearing it (#709).
         let working = self.readings_of(fingerprint).find(|job| self.at_work(job));
@@ -817,7 +838,8 @@ impl Bardo {
                 sound,
                 provider: provider.provider(),
                 tells: self.transcription_tells(provider),
-                extends: state == ReadingState::Partly,
+                extends: state == ReadingState::Partly && !source.file.is_silent(),
+                silent: source.file.is_silent(),
                 missing_key,
             }),
         })
@@ -837,7 +859,7 @@ impl Bardo {
             return Err(ReadingError::Busy);
         }
         let range = source.stretch();
-        let read = self.read_so_far(&fingerprint)?;
+        let read = self.read_so_far(&source)?;
         if read.state(range) == ReadingState::Read {
             return Err(ReadingError::NothingToRead);
         }
@@ -870,7 +892,13 @@ impl Bardo {
 
     /// The paid calls the words of `payload` still take.
     pub(crate) fn words_left(&self, payload: &ReadingPayload) -> Option<Vec<PlannedCall>> {
-        let read = self.read_so_far(&payload.fingerprint).ok()?;
+        let source = uuid::Uuid::parse_str(&payload.source).ok()?;
+        let read = self
+            .own_source(source.into())
+            .ok()
+            .filter(|source| source.file.fingerprint == payload.fingerprint)
+            .map(|source| self.read_so_far(&source))?
+            .ok()?;
         Some(hearing_calls(
             &read.missing_words(payload.range()),
             payload.provider(),
