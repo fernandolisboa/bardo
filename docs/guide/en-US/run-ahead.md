@@ -71,7 +71,7 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | The product, the end card or a composed scene waits for something | Check it or compose it on [Scenes](scenes.md) |
 | An ad's review waits for you | Review it and export on the Publish stage |
 | A network has no post text while others do | Generate them again there, which replaces them all, or go on without it |
-| A post text breaks a rule of its network, or has no room for its credits | Fix or shorten it there; the other networks are exported |
+| A post text breaks a rule of its network, or has no room for its credits | Fix or shorten it there; what could be exported is exported |
 | The next step is yours | Take it: confirming your own entries, choosing between two scripts, a new picture or a clip that waits for you, picking a narrator, a narration the scenes were not planned on |
 | The video was archived, moved or posted | Nothing: this run ends here |
 

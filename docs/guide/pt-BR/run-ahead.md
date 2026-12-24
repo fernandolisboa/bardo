@@ -71,7 +71,7 @@ Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
 | O produto, o cartão final ou uma cena composta espera por algo | Confira ou componha em [Cenas](scenes.md) |
 | A revisão de um anúncio espera por você | Revise e exporte na etapa Publicação |
 | Uma rede não tem texto de post e outras têm | Gere de novo por lá, o que troca todos, ou siga sem ela |
-| Um texto de post quebra uma regra da rede, ou os créditos não cabem nele | Corrija ou encurte por lá; as outras redes já foram exportadas |
+| Um texto de post quebra uma regra da rede, ou os créditos não cabem nele | Corrija ou encurte por lá; o que podia ser exportado já foi |
 | O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, uma imagem nova ou um clipe que espera por você, escolher um narrador, uma narração em que as cenas não foram planejadas |
 | O vídeo foi arquivado, movido ou postado | Nada: esta vez termina aqui |
 

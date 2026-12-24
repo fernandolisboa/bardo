@@ -1269,7 +1269,7 @@ impl Bardo {
     /// What `project` exports for (#360): its channel's accounts, and the
     /// networks no account stands behind once a file was rendered for
     /// them, so a network nobody rendered for adds no metadata to write.
-    fn export_accounts(
+    pub(crate) fn export_accounts(
         &self,
         project: &VideoProject,
     ) -> Result<Vec<NetworkAccount>, RepositoryError> {

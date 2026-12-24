@@ -109,6 +109,19 @@ fn field_label(text: SharedString) -> gpui_kit::Div {
     div().text_caption().font_semibold().child(text)
 }
 
+/// How much of a post a network's row shows (characters): one over its
+/// limit would push the other networks out of sight.
+const ROW_TEXT: usize = 160;
+
+/// The start of a post's `text`, for its network's row.
+fn row_text(text: &str) -> String {
+    let line = text.lines().next().unwrap_or_default();
+    match line.char_indices().nth(ROW_TEXT) {
+        Some((at, _)) => format!("{}…", line[..at].trim_end()),
+        None => line.to_owned(),
+    }
+}
+
 impl ProjectsScreen {
     /// Reads the project's Publish stage and fills the inspector's fields
     /// when the network shown or its stored metadata changed.
@@ -961,7 +974,7 @@ impl ProjectsScreen {
                 } else {
                     metadata.description()
                 };
-                text.lines().next().unwrap_or_default().to_owned()
+                row_text(text)
             });
             tile.selected = shown == Some(network);
             tile.title = Some(tr(bardo, Text::NetworkName(network)));
@@ -1002,6 +1015,8 @@ impl ProjectsScreen {
                 .iter()
                 .any(|item| item.thing.kind == UnseenKind::PostText(network))
                 .then(|| tr(bardo, Text::UnseenLabel));
+            // The text is what is unseen, not the export the last line says.
+            tile.unseen_by_title = true;
             tile.marks = include
                 .map(IntoElement::into_any_element)
                 .into_iter()

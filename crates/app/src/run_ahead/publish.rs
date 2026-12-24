@@ -7,7 +7,8 @@
 
 use bardo_domain::{
     CostPurpose, ExportFacts, ExportHold, FileToExport, HaltReason, KeyOf, Network, Provider,
-    RepositoryError, RunAhead, RunHalt, RunStep, RunStepKind, Stage, StepKind, VideoProject,
+    RepositoryError, RunAhead, RunHalt, RunStep, RunStepKind, Stage, StepKind, VideoMetadata,
+    VideoProject, VideoProjectId,
 };
 
 use super::{Taken, asked, checker_halt, render};
@@ -94,6 +95,25 @@ impl Bardo {
             ad_review: view.ad.is_some_and(|ad| !ad.items.is_empty()),
             held: held(&view.targets),
         })
+    }
+
+    /// The posts of the networks the Publish stage shows: a text whose
+    /// account is gone has no row there to be looked at on.
+    pub(super) fn posts_on_stage(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Vec<VideoMetadata>, RepositoryError> {
+        let mut posts = self.posts_as_shown(video)?;
+        if posts.is_empty() {
+            return Ok(posts);
+        }
+        let accounts = self.export_accounts(&self.export_project(video).map_err(unread)?)?;
+        posts.retain(|post| {
+            accounts
+                .iter()
+                .any(|account| account.network == post.network)
+        });
+        Ok(posts)
     }
 
     /// The paid calls writing the video's post texts makes: none once it

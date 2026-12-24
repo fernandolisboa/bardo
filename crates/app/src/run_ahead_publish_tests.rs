@@ -127,6 +127,34 @@ fn a_run_ahead_ends_with_every_network_exported_and_nothing_posted() {
 }
 
 #[test]
+fn a_text_the_stage_does_not_show_is_not_listed() {
+    let s = to_write();
+    let (app, video) = (&s.app, s.project.id);
+    s.h.answer(youtube_and_tiktok());
+    app.start_run_ahead(video, &to_publish()).unwrap();
+    assert_eq!(to_the_end(app, video), RunState::Reached);
+    let run = app.run_ahead(video).unwrap().unwrap().run;
+    assert_eq!(
+        app.run_reached_hint(&run),
+        app.text(Text::RunAheadReachedPublishHint)
+    );
+    assert_eq!(posts_unseen(app, video).len(), 2);
+
+    let gone = app
+        .network_accounts(s.project.channel.unwrap())
+        .unwrap()
+        .into_iter()
+        .find(|account| account.network == Network::TikTok)
+        .unwrap();
+    app.remove_network_account(gone.id).unwrap();
+    assert_eq!(app.exports.video_metadata(video).unwrap().len(), 2);
+    assert_eq!(
+        posts_unseen(app, video),
+        ["Post text for YouTube: The probe nobody found"]
+    );
+}
+
+#[test]
 fn an_ads_review_halts_it_and_no_item_is_acknowledged() {
     let h = Harness::new();
     let files: Arc<MemoryExportFiles> = Arc::default();

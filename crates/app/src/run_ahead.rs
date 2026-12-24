@@ -1932,7 +1932,7 @@ impl Bardo {
                 },
             });
         }
-        for post in self.posts_as_shown(video)? {
+        for post in self.posts_on_stage(video)? {
             // As its row on the Publish stage starts.
             let says = match post.network.metadata_rules().title {
                 Some(_) => post.title(),
@@ -2440,6 +2440,17 @@ impl Bardo {
             ),
             RunState::Reached => self.run_reached_text(run),
         }
+    }
+
+    /// What a run ahead that got there says of it: at Publish, that nothing
+    /// was posted.
+    pub fn run_reached_hint(&self, run: &RunAhead) -> String {
+        self.text(if run.choices.last == Stage::Publish {
+            Text::RunAheadReachedPublishHint
+        } else {
+            Text::RunAheadReachedHint
+        })
+        .into_owned()
     }
 
     pub fn run_reached_text(&self, run: &RunAhead) -> String {

@@ -541,7 +541,7 @@ impl RunAheadPanel {
             (RunState::Reached, _) => (
                 tone_mark(Tone::Success, cx),
                 bardo.run_reached_text(&view.run),
-                bardo.text(Text::RunAheadReachedHint).into_owned(),
+                bardo.run_reached_hint(&view.run),
             ),
         };
         let run_spent = bardo.money(view.run_spent);

@@ -1230,6 +1230,8 @@ pub enum Text {
     /// Placeholder: `{stage}`.
     RunAheadReached,
     RunAheadReachedHint,
+    /// The same at Publish, where nothing is posted.
+    RunAheadReachedPublishHint,
     RunAheadWaiting,
     RunAheadHeld,
     RunAheadChecking,
@@ -7772,6 +7774,7 @@ impl Text {
             Text::RunAheadLineHalted => "run_ahead.line_halted",
             Text::RunAheadReached => "run_ahead.reached",
             Text::RunAheadReachedHint => "run_ahead.reached_hint",
+            Text::RunAheadReachedPublishHint => "run_ahead.reached_publish_hint",
             Text::RunAheadWaiting => "run_ahead.waiting",
             Text::RunAheadHeld => "run_ahead.held",
             Text::RunAheadChecking => "run_ahead.checking",
@@ -14207,6 +14210,7 @@ mod tests {
             Text::RunAheadLineHalted,
             Text::RunAheadReached,
             Text::RunAheadReachedHint,
+            Text::RunAheadReachedPublishHint,
             Text::RunAheadWaiting,
             Text::RunAheadHeld,
             Text::RunAheadChecking,
