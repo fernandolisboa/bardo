@@ -499,6 +499,8 @@ impl Bardo {
             .map(|details| details.language())
             .unwrap_or_default();
         let english = Catalog::load(UiLanguage::EnUs);
+        // Keys in their alphabetical order, so that the text is the same
+        // whether or not a build keeps the order they are written in.
         let subject = |fields: serde_json::Value| {
             serde_json::json!({ "texts": fields, "video": heard }).to_string()
         };
@@ -535,9 +537,9 @@ impl Bardo {
             parts.push(PartRead {
                 part: PostPart::Network(network),
                 subject: subject(serde_json::json!({
-                    "title": post.title(),
                     "description": post.description(),
                     "tags": post.tags(),
+                    "title": post.title(),
                 })),
                 heading: format!(
                     "{}, in {}:",
@@ -570,8 +572,8 @@ impl Bardo {
                     part: PostPart::Thumbnail,
                     // It is judged beside the title YouTube shows with it.
                     subject: subject(serde_json::json!({
-                        "thumbnail": text,
                         "picture": picture,
+                        "thumbnail": text,
                         "title": title,
                     })),
                     heading: "The thumbnail YouTube shows beside its title:".to_owned(),

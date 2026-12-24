@@ -227,6 +227,8 @@ pub(super) fn note(
                         .child(kit::chip(weight.0, tr(bardo, weight.1), cx))
                         .children(finding.kind.map(|kind| {
                             div()
+                                // Wraps where the panel is narrow, clear of `acts`.
+                                .max_w_full()
                                 .text_caption()
                                 .font_semibold()
                                 .child(tr(bardo, Text::FindingKindName(kind)))

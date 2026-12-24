@@ -4,6 +4,8 @@
 //! them all read. *Edit* goes to the field a note is about. On screen it
 //! is a check, as every AI check is (docs/CONTEXT.md).
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{JobState, Network, PostField, PostPart};
@@ -37,6 +39,9 @@ pub(super) struct PostReviewPanel {
     dismissed: Option<PostPart>,
     /// The part whose folded notes are on show.
     unfolded: Option<PostPart>,
+    /// The field *Edit* went to, brought into view once.
+    edited: Option<PostField>,
+    reveal: Rc<Cell<bool>>,
 }
 
 /// The name of a field of `network`'s post, as its form has it.
@@ -140,9 +145,11 @@ impl ProjectsScreen {
         let input = match part {
             PostPart::Whole => return,
             PostPart::Network(_) => {
-                // The fields are the first thing in the panel.
-                self.publish_scroll.set_offset(Default::default());
-                match place.and_then(PostField::at) {
+                let field = place.and_then(PostField::at);
+                self.post_review.edited = field;
+                self.post_review.reveal.set(true);
+                cx.notify();
+                match field {
                     Some(PostField::Description) => {
                         self.metadata_description
                             .update(cx, |text, cx| text.focus(window, cx));
@@ -162,6 +169,22 @@ impl ProjectsScreen {
             .clone()
             .update(cx, |input, cx| input.focus(window, cx));
         cx.notify();
+    }
+
+    /// A field of the network's post, scrolled into view when a note's
+    /// *Edit* went to it.
+    pub(super) fn edited_in_view(&self, field: PostField, drawn: AnyElement) -> AnyElement {
+        if self.post_review.edited != Some(field) {
+            return drawn;
+        }
+        div()
+            .relative()
+            .child(drawn)
+            .child(kit::reveal_once(
+                Rc::clone(&self.post_review.reveal),
+                Some(&self.publish_scroll),
+            ))
+            .into_any_element()
     }
 
     fn render_post_note(

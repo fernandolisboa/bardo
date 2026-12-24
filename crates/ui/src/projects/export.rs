@@ -13,7 +13,7 @@ use crate::kit::Leading as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Cost, Job, JobState, Network, Placement, PublicationId, TagPlacement, TemplateKind,
+    Cost, Job, JobState, Network, Placement, PostField, PublicationId, TagPlacement, TemplateKind,
     VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
 };
 use bardo_app::{
@@ -1096,7 +1096,7 @@ impl ProjectsScreen {
                     kit::input(&self.metadata_title).into_any_element(),
                     cx,
                 );
-                body.push(field);
+                body.push(self.edited_in_view(PostField::Title, field));
             }
             if let (Some(limit), Some(text)) = (rules.text, post.text.as_ref()) {
                 let label = if rules.title.is_some() {
@@ -1113,7 +1113,7 @@ impl ProjectsScreen {
                     kit::text_area(&self.metadata_description).into_any_element(),
                     cx,
                 );
-                body.push(field);
+                body.push(self.edited_in_view(PostField::Description, field));
             }
             let tags = bardo_app::bardo_domain::normalize_tags(network, &draft.tags);
             let tag_counter = {
@@ -1145,7 +1145,7 @@ impl ProjectsScreen {
                 kit::input(&self.metadata_tags).into_any_element(),
                 cx,
             );
-            body.push(field);
+            body.push(self.edited_in_view(PostField::Tags, field));
 
             let dirty = self.metadata_dirty(cx);
             let bardo = self.bardo.read(cx);
