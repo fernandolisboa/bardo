@@ -21,6 +21,7 @@ use bardo_app::{
     reading_failure, sound_name,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{IconName, Sizable as _, h_flex, v_flex};
@@ -33,7 +34,7 @@ use gpui_kit::{
 
 use super::{
     ACCENT, APP, ERROR, EditorScreen, HAIRLINE, OUTLINE, PANEL, RAISED, RAISED_HOVER, TEXT, TEXT_2,
-    TEXT_3, color, compact, icon, label, tool_button,
+    TEXT_3, WARNING, color, compact, icon, label, on_app_ground, tool_button,
 };
 use crate::guide;
 use crate::highlights::{Player, how_it_goes, in_sight, reveal};
@@ -224,8 +225,7 @@ impl EditorScreen {
     ) {
         let bardo = self.bardo.read(cx);
         let path = bardo.media_path(&asset);
-        let placeholder = tr(bardo, Text::ReadingSearch);
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let search = cx.new(|cx| InputState::new(window, cx));
         let searched = cx.subscribe_in(&search, window, |this, search, event, _, cx| {
             match event {
                 InputEvent::Change => {
@@ -527,6 +527,8 @@ impl EditorScreen {
         }
         player.advance(window, cx);
         let at = player.player.position();
+        // What plays to its end is what the user marked: it stays in sight.
+        let follows = map.until.is_none();
         if player.player.is_playing() && map.until.is_some_and(|until| at >= until) {
             player.player.stop();
             map.until = None;
@@ -537,7 +539,8 @@ impl EditorScreen {
         }
         let moment = moment_at(&map.map.moments, at);
         let from = map.heard.1;
-        if from != moment
+        if follows
+            && from != moment
             && let Some(to) = moment
             && map.shows_moments()
             && from.is_none_or(|from| in_sight(&map.list, from + 1, false))
@@ -661,8 +664,9 @@ impl EditorScreen {
             return;
         }
         let at = self.editor.as_ref().and_then(|editor| {
-            let (at, _) = editor.view().span(editor.selection()?)?;
-            Some(at)
+            let (at, length) = editor.view().span(editor.selection()?)?;
+            // Past it, so that the next stretch goes after this one.
+            Some(at + length)
         });
         if let Some(at) = at {
             self.seek_into_view(at, cx);
@@ -800,7 +804,9 @@ impl EditorScreen {
             .child(close);
         let player = self.map_player(map, narrow, cx);
         let marked = self.mark_row(map, view, cx);
-        let search = map.shows_moments().then(|| self.map_search(map, cx));
+        // With no words, nothing can be told not to be said.
+        let said = !map.map.transcript.text.words.is_empty();
+        let search = said.then(|| self.map_search(map, cx));
         let items = list(
             map.list.clone(),
             cx.processor(move |this, ix: usize, _, cx| match ix {
@@ -813,7 +819,19 @@ impl EditorScreen {
             .min_w_0()
             .min_h_0()
             .children(search)
-            .child(div().flex_1().min_h_0().child(items.size_full()));
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(items.size_full())
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .child(Scrollbar::vertical(&map.list)),
+                    ),
+            );
         let body = if narrow {
             v_flex()
                 .flex_1()
@@ -943,11 +961,26 @@ impl EditorScreen {
             .py_1p5()
             .gap_1()
             .child(
-                Slider::new(&map.seek)
-                    .horizontal()
-                    // In the editor's dark look, not the app's.
-                    .bg(color(ACCENT))
-                    .text_color(color(TEXT)),
+                div()
+                    .relative()
+                    .w_full()
+                    // What is not played yet: the slider's own line is too
+                    // faint for the high contrast themes.
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .flex()
+                            .items_center()
+                            .child(div().w_full().h_1p5().rounded_full().bg(color(OUTLINE))),
+                    )
+                    .child(
+                        Slider::new(&map.seek)
+                            .horizontal()
+                            // In the editor's look, not the app's.
+                            .bg(color(ACCENT))
+                            .text_color(color(TEXT)),
+                    ),
             )
             .child(
                 h_flex()
@@ -1008,7 +1041,8 @@ impl EditorScreen {
             }
             (None, _) => return None,
         };
-        let cut = view.timeline.is_some();
+        let has_cut = view.timeline.is_some();
+        let cut = has_cut && map.unseen.is_none();
         let play = stretch.map(|stretch| {
             tool_button("map-play-mark", true, false)
                 .child(icon(IconName::Play, TEXT_2))
@@ -1057,7 +1091,7 @@ impl EditorScreen {
             .child(icon(IconName::Close, TEXT_2))
             .tooltip(crate::kit::tip(tr(bardo, Text::HighlightMarkClear)))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
-        let note = if !cut && stretch.is_some() {
+        let note = if !has_cut && stretch.is_some() {
             Some(Text::FootageNoCut)
         } else {
             map.added.then_some(Text::FootageAdded)
@@ -1087,6 +1121,8 @@ impl EditorScreen {
 
     fn map_search(&self, map: &FootageMapView, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
+        let hint = tr(bardo, Text::ReadingSearch);
+        let empty = map.search.read(cx).value().is_empty();
         let asked = !map.search.read(cx).value().trim().is_empty();
         let found = asked.then(|| {
             let says = if map.hits.is_empty() {
@@ -1100,7 +1136,7 @@ impl EditorScreen {
                     ],
                 )
             };
-            label(says, TEXT_2).flex_none()
+            label(says, TEXT_2).flex_none().ml_1()
         });
         let any = !map.hits.is_empty();
         let steps = asked.then(|| {
@@ -1132,6 +1168,7 @@ impl EditorScreen {
             .border_color(color(HAIRLINE))
             .child(
                 div()
+                    .relative()
                     .flex_1()
                     .min_w_0()
                     // The field keeps the focus a click gives it.
@@ -1139,11 +1176,22 @@ impl EditorScreen {
                     .child(
                         // In the editor's dark look, not the app's.
                         Input::new(&map.search)
+                            .aria_label(hint.clone())
                             .small()
                             .bg(color(APP))
                             .text_color(color(TEXT))
                             .border_color(color(OUTLINE)),
-                    ),
+                    )
+                    // The field would write its own in the app's ink.
+                    .children(empty.then(|| {
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .px_2()
+                            .flex()
+                            .items_center()
+                            .child(label(hint, TEXT_3))
+                    })),
             )
             .children(found)
             .children(steps.into_iter().flatten())
@@ -1159,21 +1207,24 @@ impl EditorScreen {
         let bardo = self.bardo.read(cx);
         let ask = map.ask.as_ref().map(|(what, estimate)| {
             let what = *what;
-            budget_question(
-                "footage-budget",
-                bardo,
-                estimate,
+            on_app_ground(
+                budget_question(
+                    "footage-budget",
+                    bardo,
+                    estimate,
+                    cx,
+                    cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.read_map(what, BudgetConsent::Confirmed, cx)
+                    }),
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        if let Some(map) = this.map.as_mut() {
+                            map.ask = None;
+                            map.list.remeasure_items(0..1);
+                        }
+                        cx.notify();
+                    }),
+                ),
                 cx,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.read_map(what, BudgetConsent::Confirmed, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    if let Some(map) = this.map.as_mut() {
-                        map.ask = None;
-                        map.list.remeasure_items(0..1);
-                    }
-                    cx.notify();
-                }),
             )
         });
         let problem = map
@@ -1204,7 +1255,14 @@ impl EditorScreen {
             (Some(status), None) => self.map_reading(map, status, cx),
         };
         let moments = map.shows_moments();
-        let hint = moments.then(|| small(tr(bardo, Text::FootagePickHint), TEXT_3));
+        let hint = moments.then(|| {
+            let hint = if map.map.transcript.text.words.is_empty() {
+                Text::FootagePickShotsHint
+            } else {
+                Text::FootagePickHint
+            };
+            small(tr(bardo, hint), TEXT_3)
+        });
         let nobody = (map.map.transcript.heard && map.map.transcript.text.words.is_empty())
             .then(|| small(tr(bardo, Text::ReadingNobody), TEXT_2));
         v_flex()
@@ -1322,7 +1380,11 @@ impl EditorScreen {
         let cost = plan.estimate.cost_line(Text::EstimateCost);
         if let Some(cost) = cost.filter(|_| hears) {
             lines.push(small(bardo.cost_line_text(&cost), TEXT_2).into_any_element());
-            lines.extend(crate::spend::crossing_notes(bardo, &cost, cx));
+            lines.extend(
+                (cost.crossings.iter()).map(|crossing| {
+                    small(bardo.crossing_text(crossing), WARNING).into_any_element()
+                }),
+            );
         }
         let button = |id: &'static str, text: Text, enabled: bool, leads: bool| {
             tool_button(id, enabled, leads)

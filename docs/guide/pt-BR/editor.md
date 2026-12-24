@@ -92,7 +92,7 @@ Uma narração tirada da sua própria [gravação](capture.md) mostra essa grava
 
 **Quanto custa.** Abrir o mapa, reproduzir o arquivo e marcar um trecho não custam nada e não enviam nada. A leitura tem duas opções:
 
-- **Ler falas e cortes de câmera** envia o som do arquivo ao provedor escolhido em [Transcrição](ai-providers.md#transcription) e acha os cortes de câmera no seu computador. O preço aparece embaixo do botão antes de você clicar, e acima de um orçamento o Bardo pergunta antes. A imagem nunca é enviada.
+- **Ler falas e cortes de câmera** envia o som do arquivo ao provedor escolhido em [Transcrição](ai-providers.md#transcription) e acha os cortes de câmera no seu computador. O preço aparece acima do botão antes de você clicar, e acima de um orçamento o Bardo pergunta antes. A imagem nunca é enviada.
 - **Só achar os cortes de câmera, grátis** roda no seu computador e não envia nada. Um arquivo sem som só tem esta. Dá para ler as falas depois.
 
 A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em partes, guardadas assim que ficam prontas, então parar, fechar o Bardo ou uma falha nunca paga a mesma parte duas vezes. O que foi lido fica guardado com o arquivo: está lá quando você abre o Bardo de novo, serve ao mesmo arquivo em outro vídeo ou em [Cortes](highlights.md#reading), vai junto no pacote do vídeo e sai quando nada mais usa o arquivo. Se você colocar outro arquivo no lugar dele, o mapa percebe ao abrir e começa sem leitura.
@@ -103,7 +103,7 @@ A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em p
 - Arraste sobre as palavras, para pegar só elas. Clicar em uma palavra reproduz a partir dela.
 - Reproduza o arquivo e clique em **O trecho começa aqui** e **O trecho termina aqui**, ao lado do tempo, ou aperte **I** e **O**. Funciona sem nada lido.
 
-**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução. **Ctrl+Z** o tira de novo. Como com qualquer [clipe que você adiciona](#timeline), a duração do corte segue a faixa de vídeo.
+**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer [clipe que você adiciona](#timeline), a duração do corte segue a faixa de vídeo.
 
 O mapa não muda nada no que pode entrar num vídeo: ele lê os seus arquivos e as importações que você declarou. Mídia [encontrada](scenes.md#found) num acervo e clipes feitos por um modelo não têm mapa.
 

@@ -607,7 +607,12 @@ impl EditorScreen {
         }
     }
 
-    fn on_key(&mut self, event: &KeyDownEvent, window: &Window, cx: &mut Context<Self>) {
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // Out of the map's search; again, it is the map's.
+        if event.keystroke.key == "escape" && self.types_in_map(window, cx) {
+            window.focus(&self.focus, cx);
+            return;
+        }
         // Keys typed into the caption's text are the text's.
         let in_a_caption = (self.caption_fields.iter())
             .any(|field| field.input.focus_handle(cx).is_focused(window));
@@ -824,6 +829,18 @@ pub(crate) fn label(text: impl Into<SharedString>, ink: EditorColor) -> gpui_kit
         .text_color(color(ink))
         .whitespace_nowrap()
         .child(text.into())
+}
+
+/// A piece drawn as the rest of the app is, on its ground and in its ink:
+/// the editor stays dark under a light theme.
+fn on_app_ground(piece: impl IntoElement, cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    div()
+        .rounded(px(4.))
+        .bg(theme.background)
+        .text_color(theme.foreground)
+        .child(piece)
+        .into_any_element()
 }
 
 /// A flat toolbar button in the editor's look: 32 px targets.

@@ -92,7 +92,7 @@ A narration taken from your own [recording](capture.md) shows that recording at 
 
 **What it costs.** Opening the map, playing the file and marking a stretch cost nothing and send nothing. Reading has two choices:
 
-- **Read speech and shots** sends the file's sound to the provider under [Transcription](ai-providers.md#transcription) and finds the changes of shot on your computer. The price is under the button before you select it, and over a budget Bardo asks first. The picture is never sent.
+- **Read speech and shots** sends the file's sound to the provider under [Transcription](ai-providers.md#transcription) and finds the changes of shot on your computer. The price is above the button before you select it, and over a budget Bardo asks first. The picture is never sent.
 - **Only find the shots, free** runs on your computer and sends nothing. A file with no sound has only this one. You can read the speech later.
 
 The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept as each is done, so stopping it, closing Bardo or a failure never pays for a part twice. What is read is kept with the file: it is there when you open Bardo again, it serves the same file in another video or in [Highlights](highlights.md#reading), it travels in the video's package, and it goes when nothing uses the file any more. If you put another file in its place, the map notices when it opens and starts unread.
@@ -103,7 +103,7 @@ The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept a
 - Drag over the words, to take just them. Selecting one word plays from it.
 - Play the file and select **The stretch starts here** and **The stretch ends here** beside its time, or press **I** and **O**. This works with nothing read.
 
-**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead. **Ctrl+Z** takes it off again. As with any [clip you add](#timeline), the length of the cut follows the video track.
+**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any [clip you add](#timeline), the length of the cut follows the video track.
 
 The map changes nothing in what may enter a video: it reads your own files and the imports you declared. Media [found](scenes.md#found) in a bank and clips made by a model have no map.
 
