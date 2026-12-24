@@ -2916,7 +2916,7 @@ loudness = "Mix loudness"
 captions = "Captions"
 
 [render.gate]
-still_stretches = "Stretches where the picture does not change for more than {limit}: {n}. The longest lasts {longest}."
+still_stretches = "Long still stretches: {n}. The longest lasts {longest}, and the limit is {limit}."
 values_flagged = "Values of the composed scenes not backed by the dossier as shown: {n}. Check them on Scenes."
 too_long = "Longer than this network takes ({limit}). Shorten the cut or raise the length limit in this video's settings."
 no_encoder = "No {codec} encoder works on this computer. Pick another codec in this video's settings."
@@ -8356,6 +8356,8 @@ not_saved = "Could not save the variety notice's settings."
 [pacing]
 title = "Long still stretches"
 show = "Show them"
+show_all = "Show all ({n})"
+show_fewer = "Show fewer"
 hint = "The picture changes at a cut, while a clip plays or a still moves, in a transition and when an element of a composed scene comes in. Nothing is blocked."
 basis_short = "The limit is {limit}, the one for Shorts in Settings › Dossier."
 basis_long = "The limit is {limit}, the one for long videos in Settings › Dossier."

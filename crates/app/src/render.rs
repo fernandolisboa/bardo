@@ -1141,7 +1141,7 @@ impl Bardo {
                 &[
                     ("n", &count.to_string()),
                     ("longest", &self.seconds(*longest)),
-                    ("limit", &self.seconds(*limit)),
+                    ("limit", &self.short_seconds(*limit)),
                 ],
             ),
             Gate::LongForUnverified => self.text(Text::GateLongForUnverified).into_owned(),

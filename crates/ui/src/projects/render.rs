@@ -555,9 +555,16 @@ impl ProjectsScreen {
         cx: &Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let rows = pacing.stretches.iter().enumerate().map(|(index, stretch)| {
-            let at = stretch.at;
-            kit::link(("render-stretch", index), bardo.still_stretch_text(stretch))
+        let all = self.stretches_shown == Some(project);
+        let rows = pacing
+            .listed(all, None)
+            .into_iter()
+            .map(|(index, stretch)| {
+                let at = stretch.at;
+                kit::link(
+                    ("render-stretch", index),
+                    bardo.still_stretch_text(&stretch),
+                )
                 .tooltip(tr(bardo, Text::PacingOpen))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.pause_control();
@@ -566,6 +573,22 @@ impl ProjectsScreen {
                         still_at: Some(at),
                     });
                 }))
+            });
+        let more = pacing.is_long().then(|| {
+            let n = pacing.stretches.len().to_string();
+            kit::button(
+                "render-stretches-all",
+                if all {
+                    tr(bardo, Text::PacingShowFewer)
+                } else {
+                    SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
+                },
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.stretches_shown = (!all).then_some(project);
+                cx.notify();
+            }))
         });
         v_flex()
             .gap_1()
@@ -587,6 +610,7 @@ impl ProjectsScreen {
                     )),
             )
             .child(h_flex().flex_wrap().gap_x_3().gap_y_1().children(rows))
+            .children(more.map(|more| h_flex().child(more)))
             .into_any_element()
     }
 

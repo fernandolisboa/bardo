@@ -105,6 +105,11 @@ impl StillStretch {
     pub fn end(&self) -> Duration {
         self.at + self.length
     }
+
+    /// Whether the picture stands still in it at `time`.
+    pub fn holds(&self, time: Duration) -> bool {
+        (self.at..self.end()).contains(&time)
+    }
 }
 
 /// What stands still: two stretches of the same picture, one right after

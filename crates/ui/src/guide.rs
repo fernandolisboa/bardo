@@ -734,6 +734,28 @@ pub fn info(
     )
 }
 
+/// [`info`] in the editor, which keeps its own colors under every theme:
+/// the mark in `ink`, over `hover` under the mouse.
+pub fn info_inked(
+    bardo: &Bardo,
+    id: impl Into<ElementId>,
+    colors: (gpui_kit::Hsla, gpui_kit::Hsla),
+    text: SharedString,
+    section: GuideRef,
+    cx: &App,
+) -> Popover {
+    kit::info_more_inked(
+        id,
+        colors,
+        text,
+        tr(bardo, Text::GuideMoreInGuide),
+        move |window, cx| {
+            open_section(section, window, cx);
+        },
+        cx,
+    )
+}
+
 /// A field's hint that took an info mark's place (#402): `text` under
 /// the field while it is `focused`, ending with "More in the guide",
 /// which opens `section` (one of [`refs`]).

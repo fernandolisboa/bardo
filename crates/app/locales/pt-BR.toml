@@ -2915,7 +2915,7 @@ loudness = "Loudness da mixagem"
 captions = "Legendas"
 
 [render.gate]
-still_stretches = "Trechos em que a imagem não muda por mais de {limit}: {n}. O mais longo dura {longest}."
+still_stretches = "Trechos longos parados: {n}. O mais longo dura {longest}, e o limite é {limit}."
 values_flagged = "Valores das cenas compostas sem apoio no dossiê como aparecem: {n}. Confira em Cenas."
 too_long = "Mais longo do que esta rede aceita ({limit}). Encurte o corte ou aumente o limite de duração nos ajustes deste vídeo."
 no_encoder = "Nenhum codificador {codec} funciona neste computador. Escolha outro codec nos ajustes deste vídeo."
@@ -8355,6 +8355,8 @@ not_saved = "Não foi possível salvar as configurações do aviso de variedade.
 [pacing]
 title = "Trechos longos parados"
 show = "Ver quais"
+show_all = "Mostrar todos ({n})"
+show_fewer = "Mostrar menos"
 hint = "A imagem muda em um corte, enquanto um clipe toca ou uma imagem parada se move, em uma transição e quando um elemento de uma cena composta entra. Nada é bloqueado."
 basis_short = "O limite é {limit}, o dos Shorts em Configurações › Dossiê."
 basis_long = "O limite é {limit}, o dos vídeos longos em Configurações › Dossiê."

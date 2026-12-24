@@ -256,6 +256,8 @@ fn a_stretch_ends_where_it_starts_and_its_length() {
         length: ms(6_000),
     };
     assert_eq!(still.end(), ms(7_500));
+    assert!(still.holds(ms(1_500)) && still.holds(ms(7_499)));
+    assert!(!still.holds(ms(1_499)) && !still.holds(ms(7_500)));
 }
 
 #[test]

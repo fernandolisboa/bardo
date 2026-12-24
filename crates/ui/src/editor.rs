@@ -174,6 +174,7 @@ pub struct EditorScreen {
     retention: retention::RetentionState,
     /// The inspector's body, so a tour can scroll a control into view.
     inspector_scroll: ScrollHandle,
+    pacing_list: pacing::PacingList,
     /// The scene picked to cover a performed clip with, by the clip's
     /// index: else the scene the playhead is over.
     cover_scene: Option<(usize, usize)>,
@@ -257,6 +258,7 @@ impl EditorScreen {
             cuts: suggestions::CutsState::default(),
             retention: retention::RetentionState::default(),
             inspector_scroll: ScrollHandle::new(),
+            pacing_list: pacing::PacingList::default(),
             cover_scene: None,
             cover_length: COVER_LENGTH,
             bridge: bridge::BridgeForm::default(),
@@ -492,6 +494,13 @@ impl EditorScreen {
 
     pub(crate) fn seek(&mut self, time: Duration, cx: &mut Context<Self>) {
         self.with_editor(cx, |editor| editor.seek(time));
+    }
+
+    /// [`Self::seek`] from a list or a button outside the timeline, which
+    /// scrolls to show the playhead there.
+    pub(crate) fn seek_into_view(&mut self, time: Duration, cx: &mut Context<Self>) {
+        self.timeline.reveal(time);
+        self.seek(time, cx);
     }
 
     pub(crate) fn select(&mut self, item: Option<ItemRef>, cx: &mut Context<Self>) {
@@ -1102,7 +1111,7 @@ impl EditorScreen {
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             if let Some(at) = at {
-                                this.seek(at, cx);
+                                this.seek_into_view(at, cx);
                             }
                             this.select(clip.map(ItemRef::video), cx);
                         }))

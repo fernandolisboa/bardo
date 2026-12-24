@@ -39,6 +39,26 @@ pub enum PacingBasis {
 }
 
 impl PacingNotice {
+    /// How many stretches a list starts with: past that, *Show all*
+    /// brings the rest.
+    pub const FIRST: usize = 8;
+
+    /// The stretches a list shows, with their numbers: the first
+    /// [`Self::FIRST`] until it shows `all`, and the one under
+    /// `playhead` wherever it comes.
+    pub fn listed(&self, all: bool, playhead: Option<Duration>) -> Vec<(usize, StillStretch)> {
+        (self.stretches.iter().copied().enumerate())
+            .filter(|(index, stretch)| {
+                all || *index < Self::FIRST || playhead.is_some_and(|time| stretch.holds(time))
+            })
+            .collect()
+    }
+
+    /// Whether a list of these leaves some out until it shows them all.
+    pub fn is_long(&self) -> bool {
+        self.stretches.len() > Self::FIRST
+    }
+
     pub fn longest(&self) -> Duration {
         self.stretches
             .iter()
@@ -132,7 +152,7 @@ impl Bardo {
 
     /// Where the limit comes from, as one sentence.
     pub fn pacing_basis_text(&self, notice: &PacingNotice) -> String {
-        let limit = self.seconds(notice.limit);
+        let limit = self.short_seconds(notice.limit);
         match &notice.basis {
             PacingBasis::Format(VideoFormat::Short) => {
                 self.text_with(Text::PacingBasisShort, &[("limit", &limit)])
@@ -144,6 +164,20 @@ impl Bardo {
                 Text::PacingBasisStyle,
                 &[("limit", &limit), ("style", style)],
             ),
+        }
+    }
+
+    /// A limit as Settings says it, with the tenth only where it has one:
+    /// `5 s`, `3.2 s`.
+    pub(crate) fn short_seconds(&self, limit: Duration) -> String {
+        let tenths = (limit.as_millis() + 50) / 100;
+        if tenths.is_multiple_of(10) {
+            self.text_with(
+                Text::SettingsPacingValue,
+                &[("n", &(tenths / 10).to_string())],
+            )
+        } else {
+            self.seconds(limit)
         }
     }
 
@@ -172,6 +206,47 @@ mod tests {
     use super::*;
     use crate::EditAction;
     use crate::scenes::tests::Harness;
+
+    #[test]
+    fn a_long_list_starts_with_eight_and_the_one_under_the_playhead() {
+        let second = Duration::from_secs;
+        let mut notice = PacingNotice {
+            limit: second(5),
+            basis: PacingBasis::Format(VideoFormat::Long),
+            stretches: (0..12)
+                .map(|index| StillStretch {
+                    at: second(index * 10),
+                    length: second(8),
+                })
+                .collect(),
+        };
+        let numbers = |notice: &PacingNotice, all, playhead| -> Vec<usize> {
+            (notice.listed(all, playhead).iter())
+                .map(|(index, _)| *index)
+                .collect()
+        };
+        assert!(notice.is_long());
+        assert_eq!(numbers(&notice, false, None), Vec::from_iter(0..8));
+        assert_eq!(
+            numbers(&notice, false, Some(second(101))),
+            [0, 1, 2, 3, 4, 5, 6, 7, 10]
+        );
+        // Under one of the first, or between two, it adds none.
+        assert_eq!(numbers(&notice, false, Some(second(31))).len(), 8);
+        assert_eq!(numbers(&notice, false, Some(second(99))).len(), 8);
+        assert_eq!(numbers(&notice, true, None), Vec::from_iter(0..12));
+        notice.stretches.truncate(8);
+        assert!(!notice.is_long());
+    }
+
+    #[test]
+    fn a_whole_limit_reads_as_in_settings() {
+        let h = Harness::new();
+        let app = h.start();
+        assert_eq!(app.short_seconds(Duration::from_secs(5)), "5 s");
+        assert_eq!(app.short_seconds(Duration::from_millis(3_200)), "3.2 s");
+        assert_eq!(app.short_seconds(Duration::from_millis(4_960)), "5 s");
+    }
 
     /// A long video's cut whose pictures all stand still, with its scenes'
     /// starts and lengths.

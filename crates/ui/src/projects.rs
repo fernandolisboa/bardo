@@ -224,6 +224,8 @@ impl EventEmitter<crate::performance::OpenRetention> for ProjectsScreen {}
 
 pub struct ProjectsScreen {
     bardo: Entity<Bardo>,
+    /// The video whose render review lists every still stretch (#475).
+    stretches_shown: Option<VideoProjectId>,
     channels: Vec<Channel>,
     channel_select: ChoiceSelect<ChannelId>,
     /// The project's narrator: the channel's default (`None`) or a persona.
@@ -851,6 +853,7 @@ impl ProjectsScreen {
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
             bardo,
+            stretches_shown: None,
             channels: Vec::new(),
             channel_select,
             narrator_select,

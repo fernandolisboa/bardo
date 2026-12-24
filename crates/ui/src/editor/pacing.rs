@@ -2,6 +2,8 @@
 //! says the picture stands still for too long, and the list of where, in
 //! the inspector while nothing is selected.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::{Control, PacingNotice, Side, Text, TourAnchor};
@@ -10,11 +12,22 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Context, SharedString, div, px};
 
 use super::{
-    EditorScreen, HAIRLINE, OUTLINE, RAISED, TEXT, TEXT_2, TEXT_3, color, icon, label, tool_button,
+    EditorScreen, HAIRLINE, OUTLINE, RAISED, RAISED_HOVER, TEXT, TEXT_2, TEXT_3, color, icon,
+    label, tool_button,
 };
 use crate::guide;
+use crate::kit;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
+
+/// How the list is shown.
+#[derive(Default)]
+pub(super) struct PacingList {
+    /// Past the first [`PacingNotice::FIRST`].
+    all: bool,
+    /// The row under the playhead comes into view once drawn.
+    reveal: Rc<Cell<bool>>,
+}
 
 impl EditorScreen {
     fn pacing(&self) -> Option<&PacingNotice> {
@@ -22,7 +35,8 @@ impl EditorScreen {
     }
 
     /// Shows the list, in place of the selection or another panel, with
-    /// the playhead on the stretch that starts at `at`.
+    /// the playhead on the stretch that starts at `at`, or where it is.
+    /// The row under the playhead comes into view.
     pub fn show_pacing(&mut self, at: Option<Duration>, cx: &mut Context<Self>) {
         if self.retention.on {
             self.toggle_retention(cx);
@@ -33,8 +47,13 @@ impl EditorScreen {
         self.select(None, cx);
         self.inspector_scroll.set_offset(Default::default());
         if let Some(at) = at {
-            self.seek(at, cx);
+            self.seek_into_view(at, cx);
         }
+        let playhead = self.editor.as_ref().map(|editor| editor.playhead());
+        let on_a_row = self.pacing().zip(playhead).is_some_and(|(pacing, time)| {
+            pacing.stretches.iter().any(|stretch| stretch.holds(time))
+        });
+        self.pacing_list.reveal.set(on_a_row);
     }
 
     /// Whether the inspector shows the list now.
@@ -53,6 +72,9 @@ impl EditorScreen {
         let pacing = self.pacing()?;
         Some(
             h_flex()
+                // As tall with the button as without it, so the preview
+                // keeps its size.
+                .min_h(px(41.))
                 .px_3()
                 .py_1p5()
                 .gap_2()
@@ -101,15 +123,41 @@ impl EditorScreen {
                 .text_color(color(TEXT_3))
                 .child(SharedString::from(text))
         };
-        let rows = pacing.stretches.iter().enumerate().map(|(index, stretch)| {
+        let all = self.pacing_list.all;
+        let rows = (pacing.listed(all, Some(playhead)).into_iter()).map(|(index, stretch)| {
             let at = stretch.at;
-            let here = (at..stretch.end()).contains(&playhead);
+            let here = stretch.holds(playhead);
             tool_button(("pacing-stretch", index), true, here)
+                .relative()
                 .w_full()
                 .justify_start()
-                .child(SharedString::from(bardo.still_stretch_text(stretch)))
-                .tooltip(crate::kit::tip(tr(bardo, Text::PacingGoTo)))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.seek(at, cx)))
+                .child(SharedString::from(bardo.still_stretch_text(&stretch)))
+                .tooltip(kit::tip(tr(bardo, Text::PacingGoTo)))
+                .on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.seek_into_view(at, cx)),
+                )
+                .when(here, |row| {
+                    row.child(kit::reveal_once(
+                        Rc::clone(&self.pacing_list.reveal),
+                        Some(&self.inspector_scroll),
+                    ))
+                })
+        });
+        let more = pacing.is_long().then(|| {
+            tool_button("pacing-all", true, false)
+                .w_full()
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(if all {
+                    tr(bardo, Text::PacingShowFewer)
+                } else {
+                    let n = pacing.stretches.len().to_string();
+                    SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
+                })
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.pacing_list.all = !this.pacing_list.all;
+                    cx.notify();
+                }))
         });
         Some(
             v_flex()
@@ -119,15 +167,17 @@ impl EditorScreen {
                         .gap_1()
                         .items_center()
                         .child(label(tr(bardo, Text::PacingTitle), TEXT))
-                        .child(guide::info(
+                        .child(guide::info_inked(
                             bardo,
                             "pacing-info",
+                            (color(TEXT_2), color(RAISED_HOVER)),
                             tr(bardo, Text::PacingHint),
                             guide::refs::EDITOR_PACING,
+                            cx,
                         )),
                 )
                 .child(small(bardo.pacing_basis_text(pacing)))
-                .child(v_flex().gap_0p5().children(rows))
+                .child(v_flex().gap_0p5().children(rows).children(more))
                 .into_any_element(),
         )
     }

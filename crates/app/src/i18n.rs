@@ -5607,6 +5607,9 @@ pub enum Text {
     PacingTitle,
     /// Shows that list.
     PacingShow,
+    /// Shows the stretches past the first ones, and hides them again.
+    PacingShowAll,
+    PacingShowFewer,
     /// What counts as a change, and that nothing is blocked.
     PacingHint,
     /// Placeholder: `{limit}`.
@@ -13274,6 +13277,8 @@ impl Text {
             Text::GateStillStretches => "render.gate.still_stretches",
             Text::PacingTitle => "pacing.title",
             Text::PacingShow => "pacing.show",
+            Text::PacingShowAll => "pacing.show_all",
+            Text::PacingShowFewer => "pacing.show_fewer",
             Text::PacingHint => "pacing.hint",
             Text::PacingBasisShort => "pacing.basis_short",
             Text::PacingBasisLong => "pacing.basis_long",

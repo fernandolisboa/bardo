@@ -26,7 +26,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q475.03"
-text = "**Show them** with a clip selected, with **Retention** on and with the cut suggestions open: the list takes the inspector each time, from its top."
+text = "**Show them** with a clip selected, with **Retention** on and with the cut suggestions open: the list takes the inspector each time, from its top, or with the row under the playhead in view when it is on a stretch. With the timeline zoomed in, a click on a row scrolls it to the playhead. With more than eight stretches the first eight show, and *Show all* brings the rest."
 place = "Editor"
 route = "journey"
 ticket = 535
