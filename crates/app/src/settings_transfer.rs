@@ -521,6 +521,11 @@ struct PreferencesEntry {
     /// not offer, or whose provider's key is not here, keeps it too.
     #[serde(default)]
     checker: Option<String>,
+    /// Who writes the pages of custom scenes (#741), empty for each video's
+    /// text model. Missing from older files: the current choice stays, as
+    /// it does for a model this copy does not offer or has no key for.
+    #[serde(default)]
+    scene_writing: Option<String>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -1636,6 +1641,9 @@ impl Bardo {
                 video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
                 models_per_video: Some(profile.models_per_video),
                 checker: Some(profile.checker.to_string()),
+                scene_writing: Some(
+                    (profile.scene_writing.as_ref()).map_or_else(String::new, ToString::to_string),
+                ),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -2116,6 +2124,19 @@ impl Bardo {
             .and_then(|checker| crate::text_choice::offered_checker(&checker))
         {
             let _ = self.set_checker(checker);
+        }
+        match entry.scene_writing.as_deref() {
+            Some("") => {
+                let _ = self.set_scene_writing(None);
+            }
+            Some(model) => {
+                if let Some(model) =
+                    (model.parse().ok()).and_then(|m| crate::text_choice::offered(&m))
+                {
+                    let _ = self.set_scene_writing(Some(model));
+                }
+            }
+            None => {}
         }
     }
 
@@ -4450,6 +4471,7 @@ pub(crate) mod tests {
             bardo_domain::TextModelRef::new(TextProvider::Google, "gemini-4-neon").unwrap(),
         );
         from.set_checker(google.clone()).unwrap();
+        from.set_scene_writing(google.model().cloned()).unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -4470,6 +4492,7 @@ pub(crate) mod tests {
         assert_eq!(choice.narration, bardo_domain::NarrationModel::V4);
         assert!(!to.models_per_video());
         assert_eq!(choice.checker, google);
+        assert_eq!(choice.scene_writing.as_ref(), google.model());
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

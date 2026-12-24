@@ -1994,7 +1994,7 @@ impl ProjectsScreen {
         // asking for an image it does not wait for. Nor is found media.
         let no_clip = if scene.is_found() {
             Text::SceneClipFound
-        } else if scene.is_composed_scene() {
+        } else if scene.is_composed_scene() || scene.is_custom_scene() {
             Text::ComposedNeverAnimated
         } else if scene.shows_composed_shot() {
             Text::SceneClipComposed
@@ -2049,6 +2049,19 @@ impl ProjectsScreen {
         // its form instead.
         if scene.is_composed_scene() || self.composed_form_open(index) {
             return self.composed_form_sections(index, scene, found.or(kind), busy, cx);
+        }
+        // A custom scene (#741) is a clip of its own page: no prompt of a
+        // picture model's, only what it must show.
+        if let Some(custom) = scene.custom_scene().filter(|_| scene.is_custom_scene()) {
+            let subject = SharedString::from(custom.subject().to_owned());
+            return (
+                vec![InspectorSection::of([muted(cx, subject)])],
+                found
+                    .or(kind)
+                    .map(|kinds| InspectorSection::of([kinds]).ruled())
+                    .into_iter()
+                    .collect(),
+            );
         }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
@@ -2288,7 +2301,7 @@ impl ProjectsScreen {
         let composing = self.composed_form_open(index);
         let buttons: Vec<_> = SceneKind::ALL
             .into_iter()
-            .filter(|kind| *kind != SceneKind::Composed)
+            .filter(|kind| !matches!(kind, SceneKind::Composed | SceneKind::Custom))
             .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
             .map(|kind| {
                 let selected = kind == current && !composing;
@@ -5216,7 +5229,7 @@ pub(crate) fn framed_picture(
 /// Whether a scene's picture or clip is composed by Bardo, not drawn: a
 /// product shot, an end card or a composed scene (#473).
 fn composes(scene: &Scene) -> bool {
-    scene.shows_composed_shot() || scene.is_composed_scene()
+    scene.shows_composed_shot() || scene.is_composed_scene() || scene.is_custom_scene()
 }
 
 /// The state of a scene whose picture or clip has notes of its check open

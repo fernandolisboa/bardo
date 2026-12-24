@@ -217,16 +217,18 @@ pub struct ClipView {
     pub text: String,
     /// What it performs, when it is a performed clip of the narration.
     pub performance: Option<ClipPerformance>,
-    /// Set when it plays a composed scene's clip (#473): drawn by Bardo,
-    /// never animated.
+    /// Set when it plays a composed or a custom scene's clip (#473, #741):
+    /// drawn by Bardo, never animated.
     pub composed_scene: Option<ComposedInCut>,
 }
 
-/// A composed scene's clip in the cut (#473).
+/// A composed or a custom scene's clip in the cut (#473).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ComposedInCut {
     /// The scene it shows, from 0: *Open in Scenes* picks it there.
     pub scene: usize,
+    /// It is a custom scene's: a page a model wrote, filmed (#741).
+    pub custom: bool,
     /// A trim or an outgoing transition ends it before every element has
     /// settled: *An element is still moving at the cut*.
     pub moving_at_cut: bool,
@@ -2578,10 +2580,14 @@ impl Bardo {
                 let composed_scene = item
                     .scene()
                     .zip(scene)
-                    .filter(|(_, scene)| scene.is_composed_scene())
+                    .filter(|(_, scene)| scene.is_composed_scene() || scene.is_custom_scene())
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
+                        custom: scene.is_custom_scene(),
+                        // When the entrances of a written page end is not
+                        // known.
                         moving_at_cut: !continues
+                            && scene.is_composed_scene()
                             && composed_moving_at(
                                 scene,
                                 narration.as_ref(),

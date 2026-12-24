@@ -605,6 +605,24 @@ impl crate::Bardo {
         })
     }
 
+    /// Has `model` write and correct the pages of custom scenes from the
+    /// next call on (#741), or each video's text model with `None`. The
+    /// pages there are stay.
+    pub fn set_scene_writing(&mut self, model: Option<TextModelRef>) -> Result<(), AiChoiceError> {
+        if model == self.profile.scene_writing {
+            return Ok(());
+        }
+        if let Some(model) = &model
+            && !self.scene_writer_ready(model)?
+        {
+            return Err(AiChoiceError::NeedsKey(model.provider().provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            scene_writing: model,
+            ..self.profile.clone()
+        })
+    }
+
     /// Researches with `provider` from the next research on, and keeps it.
     /// The text provider is left as it is.
     pub fn set_research_provider(

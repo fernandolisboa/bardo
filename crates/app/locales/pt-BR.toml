@@ -8467,6 +8467,9 @@ hint = "Todos os vídeos do projeto aberto, do mais novo ao mais antigo, cada um
 posted = "Publicado"
 all = "Todos os vídeos"
 
+[scenes.custom]
+editor_source = "Cena livre: uma página que o modelo de texto escreveu, filmada pelo Bardo e nunca animada."
+
 [scenes.composed]
 no_composition = "Esta cena ainda não guarda uma composição: preencha o formulário e salve."
 title = "Cena composta"
@@ -9180,8 +9183,10 @@ portrait = "Retrato: {name}"
 scene = "Cena {n}: {text}"
 scene_draft = "Cena {n}, rascunho: {text}"
 attempt = "Cena {n}, não saiu direito: {text}"
-custom_findings = "Deixados pelas verificações nas cenas livres: {n}"
-custom_flags = "Números em cenas livres para conferir: {n}"
+custom_findings = "Observações nas cenas livres: {n}"
+custom_findings_one = "1 observação nas cenas livres"
+custom_flags = "Números a conferir nas cenas livres: {n}"
+custom_flags_one = "1 número a conferir nas cenas livres"
 mark_stage = "Marcar estes como vistos"
 label = "Não visto"
 count = "Não vistos: {n}"

@@ -8468,6 +8468,9 @@ hint = "Every video of the open project, newest first, each with its picture, th
 posted = "Posted"
 all = "All videos"
 
+[scenes.custom]
+editor_source = "Custom scene: a page the text model wrote, filmed by Bardo and never animated."
+
 [scenes.composed]
 no_composition = "This scene keeps no composition yet: fill in its form and save it."
 title = "Composed scene"
@@ -9181,8 +9184,10 @@ portrait = "Portrait: {name}"
 scene = "Scene {n}: {text}"
 scene_draft = "Scene {n}, draft: {text}"
 attempt = "Scene {n}, did not come out right: {text}"
-custom_findings = "Left by the checks on the custom scenes: {n}"
-custom_flags = "Numbers in custom scenes to check: {n}"
+custom_findings = "Notes left on the custom scenes: {n}"
+custom_findings_one = "1 note left on the custom scenes"
+custom_flags = "Numbers to check in the custom scenes: {n}"
+custom_flags_one = "1 number to check in the custom scenes"
 mark_stage = "Mark these seen"
 label = "Unseen"
 count = "Unseen: {n}"

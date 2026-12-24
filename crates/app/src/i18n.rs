@@ -158,7 +158,9 @@ pub enum Text {
     RunAdviceRenderCustom,
     UnseenAttempt,
     UnseenCustomFindings,
+    UnseenCustomFindingsOne,
     UnseenCustomFlags,
+    UnseenCustomFlagsOne,
     StepDrawImages,
     StepReviewClips,
     StepAnimateClips,
@@ -5932,6 +5934,7 @@ pub enum Text {
     ComposedProblemCues,
     ComposedProblemTooLarge,
     EditorComposedScene,
+    EditorCustomScene,
     EditorStillMoving,
     ComposedDesignName(Design),
     ComposedItemName(Design),
@@ -7660,7 +7663,9 @@ impl Text {
             Text::RunAdviceRenderCustom => "run_ahead.advice.render_custom",
             Text::UnseenAttempt => "run_ahead.unseen.attempt",
             Text::UnseenCustomFindings => "run_ahead.unseen.custom_findings",
+            Text::UnseenCustomFindingsOne => "run_ahead.unseen.custom_findings_one",
             Text::UnseenCustomFlags => "run_ahead.unseen.custom_flags",
+            Text::UnseenCustomFlagsOne => "run_ahead.unseen.custom_flags_one",
             Text::StepDrawImages => "overview.step.draw_images",
             Text::StepReviewClips => "overview.step.review_clips",
             Text::StepAnimateClips => "overview.step.animate_clips",
@@ -13681,6 +13686,7 @@ impl Text {
             Text::ComposedProblemCues => "scenes.composed.problem.cues",
             Text::ComposedProblemTooLarge => "scenes.composed.problem.too_large",
             Text::EditorComposedScene => "scenes.composed.editor_source",
+            Text::EditorCustomScene => "scenes.custom.editor_source",
             Text::EditorStillMoving => "scenes.composed.editor_still_moving",
             Text::ComposedDesignName(design) => match design {
                 Design::Title => "scenes.composed.design.title",
@@ -14326,7 +14332,9 @@ mod tests {
             Text::RunAdviceRenderCustom,
             Text::UnseenAttempt,
             Text::UnseenCustomFindings,
+            Text::UnseenCustomFindingsOne,
             Text::UnseenCustomFlags,
+            Text::UnseenCustomFlagsOne,
             Text::StepDrawImages,
             Text::StepReviewClips,
             Text::StepAnimateClips,
@@ -18813,6 +18821,7 @@ mod tests {
         texts.push(Text::ComposedProblemCues);
         texts.push(Text::ComposedProblemTooLarge);
         texts.push(Text::EditorComposedScene);
+        texts.push(Text::EditorCustomScene);
         texts.push(Text::EditorStillMoving);
         texts.extend(Design::ALL.map(Text::ComposedDesignName));
         texts.extend(Design::ALL.map(Text::ComposedItemName));
