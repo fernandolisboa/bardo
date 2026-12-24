@@ -935,7 +935,13 @@ impl EditorScreen {
             .px_3()
             .py_1p5()
             .gap_1()
-            .child(Slider::new(&map.seek).horizontal())
+            .child(
+                Slider::new(&map.seek)
+                    .horizontal()
+                    // In the editor's dark look, not the app's.
+                    .bg(color(ACCENT))
+                    .text_color(color(TEXT)),
+            )
             .child(
                 h_flex()
                     .gap_1()
@@ -1118,14 +1124,19 @@ impl EditorScreen {
             .border_b_1()
             .border_color(color(HAIRLINE))
             .child(
-                div().flex_1().min_w_0().child(
-                    // In the editor's dark look, not the app's.
-                    Input::new(&map.search)
-                        .small()
-                        .bg(color(APP))
-                        .text_color(color(TEXT))
-                        .border_color(color(OUTLINE)),
-                ),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    // The field keeps the focus a click gives it.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(
+                        // In the editor's dark look, not the app's.
+                        Input::new(&map.search)
+                            .small()
+                            .bg(color(APP))
+                            .text_color(color(TEXT))
+                            .border_color(color(OUTLINE)),
+                    ),
             )
             .children(found)
             .children(steps.into_iter().flatten())
@@ -1403,16 +1414,16 @@ impl EditorScreen {
             .cursor_pointer()
             .hover(|style| style.text_color(color(TEXT)))
             .child(SharedString::from(format!(
-                "{} · {}",
+                "{} – {}",
                 bardo.clock(start.as_secs()),
-                fine(bardo, moment.stretch.length())
+                bardo.clock(moment.stretch.end.as_secs())
             )))
             .on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| this.play_map_from(start, None, cx)),
             );
-        h_flex()
+        let row = h_flex()
+            .w_full()
             .items_start()
-            .mx_1()
             .px_2()
             .py_1p5()
             .gap_2()
@@ -1427,8 +1438,8 @@ impl EditorScreen {
                     .gap_0p5()
                     .child(time)
                     .children(self.moment_words(map, index, cx)),
-            )
-            .into_any_element()
+            );
+        div().w_full().px_1().child(row).into_any_element()
     }
 
     /// What is said in a moment, each word a place to play from; `None`
@@ -1544,6 +1555,8 @@ impl EditorScreen {
         Some(
             div()
                 .id(("moment-words", index))
+                .w_full()
+                .whitespace_normal()
                 .text_size(px(12.))
                 .text_color(color(TEXT))
                 .cursor_pointer()

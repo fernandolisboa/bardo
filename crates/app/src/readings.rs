@@ -1,5 +1,5 @@
-//! Reading a source video, or footage a video holds (#706, `docs/spec/highlights.md`, *Reading a
-//! source*): one job that hears the source's range in parts and looks for
+//! Reading a source video, or footage a video holds (#706,
+//! `docs/spec/highlights.md`, *Reading a source*; #477): one job that hears the source's range in parts and looks for
 //! its shot changes, and the transcript it leaves.
 //!
 //! Only the range's sound leaves the computer, as a small mono file per

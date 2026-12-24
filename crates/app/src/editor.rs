@@ -465,10 +465,14 @@ impl EditorView {
 
     /// Whether proxies are still waiting or building.
     pub fn is_building(&self) -> bool {
+        self.waits_for_proxies() || self.job.as_ref().is_some_and(|job| job.state().is_active())
+    }
+
+    /// Whether a clip on the cut waits for its proxy.
+    pub fn waits_for_proxies(&self) -> bool {
         self.clips
             .iter()
             .any(|clip| clip.media == ClipMedia::Building)
-            || self.job.as_ref().is_some_and(|job| job.state().is_active())
     }
 
     /// Whether the depth of its stills is being read.
@@ -1539,7 +1543,12 @@ impl Editor {
 
     /// Whether the preview can play: something to play, no proxy building.
     pub fn can_play(&self) -> bool {
-        !self.view.is_empty() && !self.view.is_building()
+        // Long footage waiting in the media holds back only what plays it.
+        let waits = match self.trial {
+            Some(_) => self.view.is_building(),
+            None => self.view.waits_for_proxies(),
+        };
+        !self.view.is_empty() && !waits
     }
 
     /// Whether `tick` has work: a preview playing or a picture coming.
@@ -6924,6 +6933,25 @@ mod tests {
             "images, the narration and both imports"
         );
         assert_eq!(view.media_file(&song.file).unwrap().asset.id, song.id);
+    }
+
+    #[test]
+    fn long_footage_in_the_media_does_not_hold_back_the_preview() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let mut editor = app.open_editor(project.id).unwrap();
+        settle(&app, &mut editor);
+
+        h.media.hold.store(true, Ordering::SeqCst);
+        let dir = tempfile::tempdir().unwrap();
+        import(&h, &app, project.id, &dir, "interview.mp4", 2400, true);
+        app.refresh_editor(&mut editor).unwrap();
+        assert!(editor.view().is_building());
+        assert!(editor.can_play());
+
+        h.media.hold.store(false, Ordering::SeqCst);
+        settle(&app, &mut editor);
     }
 
     #[test]

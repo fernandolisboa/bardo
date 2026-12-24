@@ -1783,7 +1783,7 @@ impl EditorScreen {
                     .into_any_element(),
             );
         }
-        if view.is_building() {
+        if !editor.can_play() {
             let fraction = if view.proxies_total == 0 {
                 0.0
             } else {

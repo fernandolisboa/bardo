@@ -525,7 +525,7 @@ mod tests {
             media(&store, &video, kind, source);
         }
         let unseen = store.db.unseen_footage(store.owner).unwrap();
-        assert_eq!(unseen, [footage.clone()]);
+        assert_eq!(unseen, std::slice::from_ref(&footage));
         let file = |fingerprint: &str| FootageFile {
             asset: footage.id,
             owner: store.owner,
