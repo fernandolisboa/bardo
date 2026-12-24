@@ -337,10 +337,20 @@ fn a_batch_of_highlights_is_one_job_with_a_call_for_each_video() {
     assert_eq!(batch.to_review.len(), 2);
     assert_eq!(batch.open.len(), 1);
 
+    // One of those left, checked on its own meanwhile, is not paid twice.
+    answer(&s.h.text, &[]);
+    let alone = s
+        .app
+        .review_post_texts(videos[2], BudgetConsent::Ask)
+        .unwrap();
+    done(&s.app, alone);
+    let left = s.app.reviews_of_videos_left(&job).unwrap();
+    assert_eq!(left.len(), 1);
+
     s.app.retry_job(id).unwrap();
     done(&s.app, id);
     let requests = s.h.text.review_requests();
-    assert_eq!(requests.len(), 4);
+    assert_eq!(requests.len(), 4, "one alone and one of the batch");
     assert!(
         requests[0]
             .prompt

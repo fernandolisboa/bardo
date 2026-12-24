@@ -202,6 +202,8 @@ pub(crate) struct PostsOrder {
     picture: Option<String>,
     parts: Vec<PartOrder>,
     written: Vec<(String, u64)>,
+    /// When it was put together.
+    asked: u64,
 }
 
 /// A part of the texts, in the order the prompt numbers them.
@@ -220,6 +222,11 @@ impl PostsOrder {
             .map(VideoProjectId::from)
     }
 
+    /// What its review of the texts as a whole is of.
+    fn whole(&self) -> String {
+        fingerprint(self.parts.iter().map(|part| part.subject.as_str()))
+    }
+
     /// The part and the place each number of the prompt stands for.
     fn numbered(&self) -> Vec<(&PartOrder, Option<usize>)> {
         self.parts
@@ -229,16 +236,21 @@ impl PostsOrder {
     }
 }
 
-/// Whether `job` saved its review of `project` already: a job run again
-/// pays for no answer twice.
-fn saved_by(
+/// Whether `job` need not send `order`: it saved that review already, or a
+/// review of the very same texts was made since the job was asked for (the
+/// user checked one video of a batch that stopped). No text is paid twice.
+fn already_reviewed(
     reviews: &dyn ContentReviewRepository,
+    order: &PostsOrder,
     project: VideoProjectId,
     job: JobId,
 ) -> Result<bool, RepositoryError> {
     Ok(reviews
         .review(&ReviewedThing::post_part(project, PostPart::Whole))?
-        .is_some_and(|saved| saved.job == Some(job)))
+        .is_some_and(|saved| {
+            saved.job == Some(job)
+                || (saved.reads(&order.whole()) && millis(saved.reviewed_at) >= order.asked)
+        }))
 }
 
 impl ReviewHandler {
@@ -271,7 +283,7 @@ impl ReviewHandler {
         project: VideoProjectId,
         cx: &mut JobContext,
     ) -> Result<(), JobFailure> {
-        if saved_by(&*self.reviews, project, cx.id()).map_err(unexpected)?
+        if already_reviewed(&*self.reviews, order, project, cx.id()).map_err(unexpected)?
             || !self.still_there(order, project)?
         {
             return Ok(());
@@ -309,7 +321,7 @@ impl ReviewHandler {
         let reviewed_at = crate::publications::whole_millis(SystemTime::now());
         let whole = PartOrder {
             name: PostPart::Whole.code().to_owned(),
-            subject: fingerprint(order.parts.iter().map(|part| part.subject.as_str())),
+            subject: order.whole(),
             places: Vec::new(),
         };
         let reviews: Vec<ContentReview> = order
@@ -729,6 +741,7 @@ impl Bardo {
                 })
                 .collect(),
             written: read.written.clone(),
+            asked: millis(SystemTime::now()),
         })
     }
 
@@ -870,7 +883,7 @@ impl Bardo {
                 .iter()
                 .filter_map(|order| {
                     let video = order.video()?;
-                    if saved_by(&*self.reviews, video, job.id()).ok()? {
+                    if already_reviewed(&*self.reviews, order, video, job.id()).ok()? {
                         return None;
                     }
                     let _writing = self.writing_for(video);

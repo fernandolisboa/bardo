@@ -74,7 +74,7 @@ It reads, in one request, each network's title, description and tags, the thumbn
 
 **What is said** is the narration's text, else the script's. For a highlight it is its own words, as captioned, with the narrated parts written for it.
 
-**Only what exists is read.** A network with no text is not mentioned. The thumbnail and the chapters are read for a long video with a YouTube account; the chapters when they go into the description, are not empty and are not older than the narration.
+**Only what exists is read.** A network with no text is not mentioned. The thumbnail and the chapters are read for a long video with a YouTube account; the chapters while *Add chapters to the description* is ticked, are not empty and are not older than the narration.
 
 **One answer, a review for each part.** A part (`PostPart`) is a network, the thumbnail, the chapters, or all the texts together; the last is always kept, so that an answer with no finding still counts as a review. They are saved together. Each part's subject is its own texts and a fingerprint of what is said:
 
@@ -94,7 +94,7 @@ A new review reads all the texts again: one request costs little, and the notes 
 
 **A run ahead** halts before Publish and writes no post texts, so it has none of these findings to list.
 
-**A batch of highlights** (#712) is one job with one estimate and one request a video, each priced and paid by that video's checker. Videos reviewed as they read now are left out. Each answer is kept before the next request, and a run again pays for the rest. The whole is held against the budgets, and each video against its own cap. A video's own review and the batch do not run at once: the same texts would be paid for twice.
+**A batch of highlights** (#712) is one job with one estimate and one request a video, each priced and paid by that video's checker. Videos reviewed as they read now are left out. Each answer is kept before the next request, and a run again pays for the rest, less any checked on its own meanwhile. The whole is held against the budgets, and each video against its own cap. A video's own review and the batch do not run at once: the same texts would be paid for twice.
 
 **No picture on the Google AI plan.** It takes none. When it checks, and the request would not move to a saved Gemini key, the thumbnail's text goes alone, the model is told not to judge how it reads small, and the screen says so. The review does not stop for it.
 
