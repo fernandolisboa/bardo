@@ -23,10 +23,11 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    CostPurpose, FigureRequest, ImageFormat, ImageModelRef, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, Look, Mouth, MouthFound, PoseDrawing, PoseKey, PosePicture, PosePictureId, PoseSheet,
-    PoseSheetError, PoseSheetId, PoseSlot, PoseState, ProfileId, Progress, ProviderFailureKind,
-    ReferenceImage, RepositoryError, SecretStore, WorldItem, WorldItemId, WorldKind,
+    CostPurpose, FigureRequest, GeneratedImage, ImageFormat, ImageModelRef, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, LibraryItem, Look, Mouth, MouthFound, PoseDrawing, PoseKey,
+    PosePicture, PosePictureId, PoseSheet, PoseSheetError, PoseSheetId, PoseSlot, PoseState,
+    ProfileId, Progress, ProviderFailureKind, ReferenceImage, RepositoryError, SecretStore,
+    WorldItem, WorldItemId, WorldKind,
 };
 use bardo_media::pose;
 use serde::{Deserialize, Serialize};
@@ -114,6 +115,15 @@ impl Asked {
 /// `calls` pictures of a pose sheet drawn with `model`.
 fn sheet_call(model: &ImageModelRef, calls: usize) -> PlannedCall {
     crate::pictures::picture_call(model, CostPurpose::PoseSheet, calls as u64)
+}
+
+/// What a picture that came was asked with.
+struct Came<'a> {
+    slot: PoseSlot,
+    prompt: String,
+    source: Option<&'a PosePicture>,
+    /// What went with it: the pose, or the portrait.
+    from: Option<ReferenceImage>,
 }
 
 /// Draws the pictures of a pose sheet (`JobKind::PoseSheet`); each waits
@@ -243,19 +253,29 @@ impl PoseSheetHandler {
         let image = match drawn {
             Ok(image) => image,
             Err(failure) => {
-                self.costs
-                    .record_failed(&failure, &call, Some(job), None, None);
                 let detail = format!("{}: {}", pen.name(), failure.detail);
                 let state = match failure.kind {
-                    ProviderFailureKind::Declined => PoseState::Refused(detail),
-                    ProviderFailureKind::AnswerLost => PoseState::Lost(detail),
                     // Paid for, and no picture in it.
                     _ if failure.billed.is_some() => PoseState::Lost(detail),
+                    ProviderFailureKind::AnswerLost => PoseState::Lost(detail),
+                    ProviderFailureKind::Declined => PoseState::Refused(detail),
                     kind => return Err(JobFailure::new(kind.into(), detail)),
                 };
-                return self.keep_outcome(sheet, slot, state, job);
+                let kept = self.keep_outcome(sheet, slot, state, job);
+                self.costs
+                    .record_failed(&failure, &call, Some(job), None, None);
+                return kept;
             }
         };
+        let came = Came {
+            slot,
+            prompt,
+            source,
+            from,
+        };
+        let kept = self.keep_drawn(item, sheet, &pen, &image, came, job);
+        // Once the picture is kept, whether it was or not: a crash before
+        // this leaves the call's note, which records it once.
         self.costs.record_for_owner(
             PaidCall {
                 provider: pen.provider(),
@@ -267,6 +287,27 @@ impl PoseSheetHandler {
             },
             item.owner_project,
         );
+        kept
+    }
+
+    /// Keeps a picture that came, measured, with its file; one that is no
+    /// figure is kept as lost.
+    fn keep_drawn(
+        &self,
+        item: &WorldItem,
+        sheet: &PoseSheet,
+        pen: &Pen,
+        image: &GeneratedImage,
+        Came {
+            slot,
+            prompt,
+            source,
+            from,
+        }: Came<'_>,
+        job: JobId,
+    ) -> Result<(), JobFailure> {
+        let folder = self.book.folder(item.owner_project);
+        let files = |detail: String| JobFailure::new(JobFailureKind::Files, detail);
         let measure = match pose::measure(&image.bytes) {
             Ok(measure) => measure,
             Err(error) => {
@@ -392,16 +433,15 @@ impl PoseSheetHandler {
             number: sheet.next_number(),
             ..picture
         };
-        let replaced: Vec<&PosePicture> = sheet
-            .pictures
-            .iter()
-            .filter(|other| other.gives_way_to(&picture))
-            .collect();
-        self.book
+        let replaced = self
+            .book
             .world
             .save_pose_picture(&sheet, &picture)
             .map_err(unexpected)?;
-        self.book.remove_pose_files(&item, &replaced);
+        let folder = self.book.folder(item.owner_project);
+        for file in replaced {
+            let _ = self.book.files.remove(&folder, &file);
+        }
         Ok(())
     }
 }
@@ -419,12 +459,25 @@ impl WorldBook {
             .find(|found| found.id == sheet))
     }
 
-    /// Removes the files of `pictures`, which the item no longer has.
+    /// Removes the files of `pictures`, which the item no longer has, and
+    /// neither do its linked copies.
     fn remove_pose_files(&self, item: &WorldItem, pictures: &[&PosePicture]) {
-        let folder = self.folder(item.owner_project);
+        let copies = self
+            .sharing
+            .linked_copies(LibraryItem::World(item.id))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|copy| match copy {
+                LibraryItem::World(copy) => self.world.character(copy).ok().flatten(),
+                _ => None,
+            });
+        let mut folders = vec![self.folder(item.owner_project)];
+        folders.extend(copies.map(|copy| self.folder(copy.owner_project)));
         for drawing in pictures.iter().filter_map(|picture| picture.drawing()) {
-            // A file that will not go only costs disk space.
-            let _ = self.files.remove(&folder, &drawing.file);
+            for folder in &folders {
+                // A file that will not go only costs disk space.
+                let _ = self.files.remove(folder, &drawing.file);
+            }
         }
     }
 

@@ -609,9 +609,11 @@ impl Bardo {
                 return Err(SharingError::UsedByProjects(users));
             }
         }
+        let mut moved = Vec::new();
         if let LibraryItem::World(id) = item {
             // Its pictures go to the global library's folder first.
-            self.world_book
+            moved = self
+                .world_book
                 .move_pictures(id, Some(project), None)
                 .map_err(|_| SharingError::FolderUnreachable)?;
         }
@@ -638,7 +640,8 @@ impl Bardo {
         if let LibraryItem::World(id) = item {
             // Its linked copies' files in their own folders only cost disk
             // space, and are left.
-            self.world_book.forget_files(id, Some(project));
+            self.world_book
+                .forget_files(id, (Some(project), None), &moved);
         }
         if let Some(style) = &style {
             self.forget_board_files(style, Some(project));

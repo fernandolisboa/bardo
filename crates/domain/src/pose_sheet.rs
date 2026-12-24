@@ -434,18 +434,6 @@ impl PosePicture {
     pub fn is_missing(&self) -> bool {
         self.drawing().is_none()
     }
-
-    /// Whether saving `new` takes this one's place: the same place in the
-    /// sheet, and both kept, both waiting or both not drawn. A picture
-    /// that arrives also takes the place of what was refused or lost
-    /// there; one refused leaves what waits.
-    pub fn gives_way_to(&self, new: &PosePicture) -> bool {
-        self.id != new.id
-            && self.slot == new.slot
-            && (self.is_missing()
-                || (self.is_kept() && new.is_kept())
-                || (self.is_waiting() && new.is_waiting()))
-    }
 }
 
 /// Why something of a sheet cannot be drawn, kept or added.
@@ -669,7 +657,11 @@ impl PoseSheet {
     pub fn older_description(&self, appearance: &str) -> bool {
         self.first()
             .and_then(PosePicture::drawing)
-            .is_some_and(|first| !first.prompt.contains(&figure_words(appearance)))
+            .is_some_and(|first| {
+                !first
+                    .prompt
+                    .contains(&format!("\n{}\n", figure_only(appearance)))
+            })
     }
 
     /// Whether `picture` is a pose that does not stand as the first one
@@ -695,23 +687,28 @@ const FRAMING: &str = "One character alone, shown from the knees up, centered, f
      picture: no props beyond what the character holds, no text, no border.";
 
 /// The words of a drawing prompt that name what is behind a figure.
-const GROUND_WORDS: [&str; 9] = [
+const GROUND_WORDS: [&str; 7] = [
     "background",
     "backgrounds",
     "backdrop",
     "backdrops",
-    "checkerboard",
-    "checkered",
     "fundo",
     "fundos",
     "scenery",
 ];
 
 /// The words that lead from a figure to what is behind it: *a fox on a
-/// white background* loses what follows *a fox*.
-const LEADS_TO_GROUND: [&str; 14] = [
-    "on", "against", "over", "with", "in", "before", "sobre", "contra", "com", "em", "num", "numa",
-    "no", "diante",
+/// white background* loses what follows *a fox*, and *a red scarf and a
+/// white background* only the background.
+const LEADS_TO_GROUND: [&str; 16] = [
+    "on", "against", "over", "with", "in", "before", "and", "sobre", "contra", "com", "em", "num",
+    "numa", "no", "diante", "e",
+];
+
+/// The words that go on about the ground just named: *a background of
+/// mountains*.
+const GOES_ON: [&str; 10] = [
+    "of", "with", "in", "is", "and", "de", "com", "em", "e", "the",
 ];
 
 /// `text` without what it says is behind the figure: notes and
@@ -721,13 +718,14 @@ pub fn figure_words(text: &str) -> String {
     let mut kept = String::with_capacity(text.len());
     let mut cut = false;
     for clause in text.split_inclusive([',', ';', '.', '\n']) {
-        let Some(before) = before_the_ground(clause) else {
+        let Some((before, after)) = around_the_ground(clause) else {
             kept.push_str(clause);
             continue;
         };
         cut = true;
         let end = clause.chars().last().filter(|c| ",;.\n".contains(*c));
-        if before.trim().is_empty() {
+        let (before, after) = (before.trim_end(), after.trim());
+        if before.trim().is_empty() && after.is_empty() {
             // The clause before it now ends the sentence.
             if let Some(end @ ('.' | '\n')) = end {
                 kept.truncate(kept.trim_end_matches([',', ';', ' ']).len());
@@ -736,7 +734,13 @@ pub fn figure_words(text: &str) -> String {
                 }
             }
         } else {
-            kept.push_str(before.trim_end());
+            kept.push_str(before);
+            if !after.is_empty() {
+                if !kept.is_empty() && !kept.ends_with([' ', '\n']) {
+                    kept.push(' ');
+                }
+                kept.push_str(after);
+            }
             kept.extend(end);
         }
     }
@@ -746,9 +750,20 @@ pub fn figure_words(text: &str) -> String {
     }
 }
 
-/// What `clause` says before it names what is behind the figure; `None`
-/// when it does not name it.
-fn before_the_ground(clause: &str) -> Option<&str> {
+/// [`figure_words`] of a text that says what is drawn, a description or a
+/// gesture: one that would be left with nothing is taken as it is, since
+/// drawing no one in particular would be paid for all the same.
+fn figure_only(text: &str) -> String {
+    let words = figure_words(text);
+    match words.trim().is_empty() {
+        true => text.to_owned(),
+        false => words,
+    }
+}
+
+/// What `clause` says before and after it names what is behind the
+/// figure; `None` when it does not name it.
+fn around_the_ground(clause: &str) -> Option<(&str, &str)> {
     let mut leads_at = 0;
     let mut at = 0;
     for word in clause.split_inclusive(|c: char| !c.is_alphanumeric()) {
@@ -756,7 +771,8 @@ fn before_the_ground(clause: &str) -> Option<&str> {
             .trim_end_matches(|c: char| !c.is_alphanumeric())
             .to_lowercase();
         if GROUND_WORDS.contains(&plain.as_str()) {
-            return Some(&clause[..leads_at]);
+            let after = clause[at + word.len()..].trim_end_matches([',', ';', '.', '\n']);
+            return Some((&clause[..leads_at], on_the_figure(after)));
         }
         if LEADS_TO_GROUND.contains(&plain.as_str()) {
             leads_at = at;
@@ -764,6 +780,19 @@ fn before_the_ground(clause: &str) -> Option<&str> {
         at += word.len();
     }
     None
+}
+
+/// `after`, the rest of a clause that named the ground, when it is about
+/// the figure again (*white background portrait of a woman*) and not more
+/// of the ground (*background of mountains*, *background fully blurred*).
+fn on_the_figure(after: &str) -> &str {
+    let mut words = after.split_whitespace();
+    let first = words.next().unwrap_or_default().to_lowercase();
+    let more_of_it = GOES_ON.contains(&first.as_str());
+    match !more_of_it && words.count() >= 2 && around_the_ground(after).is_none() {
+        true => after,
+        false => "",
+    }
 }
 
 /// How a figure alone is drawn in `style`: the style's text without the
@@ -825,7 +854,7 @@ impl PoseSheet {
                 mouth.shape()
             ));
         }
-        let gesture = figure_words(self.gesture(slot.pose)?);
+        let gesture = figure_only(self.gesture(slot.pose)?);
         let opening = match (slot, portrait) {
             (PoseSlot::FIRST, false) => gesture,
             (PoseSlot::FIRST, true) => format!(
@@ -841,7 +870,7 @@ impl PoseSheet {
         let lines = [
             Some(opening),
             look_line(&self.look),
-            Some(figure_words(appearance)),
+            Some(figure_only(appearance)),
             Some(FRAMING.to_owned()),
         ];
         Some(lines.into_iter().flatten().collect::<Vec<_>>().join("\n"))
@@ -859,13 +888,15 @@ pub trait PoseSheetRepository: Send + Sync {
     /// Saves the sheet's own poses and how many it ever had.
     fn save_own_poses(&self, sheet: &PoseSheet) -> Result<(), RepositoryError>;
 
-    /// Adds a picture to `sheet`, in the place of those that give way to
-    /// it ([`PosePicture::gives_way_to`]).
+    /// Adds a picture to `sheet` and returns the files of those it takes
+    /// the place of: at the same place of the sheet, what waits when it
+    /// waits too, and what was refused or lost. One refused leaves what
+    /// waits, and what is kept always stays.
     fn save_pose_picture(
         &self,
         sheet: &PoseSheet,
         picture: &PosePicture,
-    ) -> Result<(), RepositoryError>;
+    ) -> Result<Vec<String>, RepositoryError>;
 
     /// Keeps the waiting picture and removes `dropped`, both or neither.
     fn keep_pose_picture(

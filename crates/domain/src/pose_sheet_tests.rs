@@ -181,25 +181,6 @@ fn a_number_is_above_every_one_there() {
 }
 
 #[test]
-fn what_arrives_takes_the_place_of_what_was_missing_and_a_refusal_leaves_what_waits() {
-    let mut sheet = sheet();
-    let kept = keep(&mut sheet, PoseSlot::FIRST);
-    let waiting = wait(&mut sheet, PoseSlot::FIRST);
-    let refused = add(&mut sheet, PoseSlot::FIRST, PoseState::Refused("no".into()));
-    let lost = add(&mut sheet, PoseSlot::FIRST, PoseState::Lost("gone".into()));
-    let arrived = wait(&mut sheet, PoseSlot::FIRST);
-    let gives = |old, new| {
-        sheet
-            .picture(old)
-            .unwrap()
-            .gives_way_to(sheet.picture(new).unwrap())
-    };
-    assert!(gives(waiting, arrived) && gives(refused, arrived) && gives(lost, arrived));
-    assert!(gives(refused, lost));
-    assert!(!gives(kept, arrived) && !gives(waiting, refused) && !gives(waiting, lost));
-}
-
-#[test]
 fn an_own_pose_is_named_described_and_never_reuses_a_key() {
     let mut sheet = sheet();
     let wave = sheet
@@ -302,6 +283,7 @@ fn a_new_description_marks_the_sheet_and_keeps_it() {
     keep(&mut sheet, PoseSlot::FIRST);
     assert!(!sheet.older_description("a red fox in a coat"));
     assert!(sheet.older_description("a grey fox in a coat"));
+    assert!(sheet.older_description("a red fox"), "less of it, too");
 }
 
 #[test]
@@ -334,6 +316,28 @@ fn clauses_that_name_a_ground_are_left_out() {
         "A fox with a hat."
     );
     assert_eq!(figure_words("Plain white background."), "");
+    assert_eq!(figure_words("Against a background of high mountains"), "");
+    // And only the ground goes, not what else the clause says.
+    for (text, left) in [
+        (
+            "A farmer in a checkered shirt, straw hat",
+            "A farmer in a checkered shirt, straw hat",
+        ),
+        (
+            "A woman with a red scarf and a white background",
+            "A woman with a red scarf",
+        ),
+        (
+            "White background portrait of a woman with white hair",
+            "portrait of a woman with white hair",
+        ),
+        (
+            "A boy on a grey background holding a lamp.",
+            "A boy holding a lamp.",
+        ),
+    ] {
+        assert_eq!(figure_words(text), left);
+    }
     assert_eq!(
         figure_words("No scene here, at all "),
         "No scene here, at all "

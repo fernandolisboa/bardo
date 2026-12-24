@@ -323,7 +323,7 @@ fn a_refused_or_lost_picture_is_kept_as_such_and_the_others_go_on() {
 #[test]
 fn a_paid_answer_with_no_figure_in_it_is_recorded_and_not_asked_again() {
     let (h, app, rosa) = start();
-    let mut nothing = ProviderFailure::new(ProviderFailureKind::Unexpected, "no picture");
+    let mut nothing = ProviderFailure::new(ProviderFailureKind::Declined, "no picture");
     nothing.billed = Some(Box::new(BilledUse {
         model: bardo_ai::gemini::IMAGE_MODEL.into(),
         usage: Metered {
@@ -336,6 +336,10 @@ fn a_paid_answer_with_no_figure_in_it_is_recorded_and_not_asked_again() {
     done(&app, ask(&app, &rosa, &[PoseSlot::FIRST]).unwrap());
     h.images
         .next_figure(FigureAnswer::Drawn(b"not a picture".to_vec()));
+    assert!(matches!(
+        sheet(&app, &rosa).pictures[0].state,
+        PoseState::Lost(_)
+    ));
     done(&app, ask(&app, &rosa, &[PoseSlot::FIRST]).unwrap());
     let sheet = sheet(&app, &rosa);
     assert!(matches!(sheet.pictures[..], [ref lost] if lost.is_missing()));
@@ -534,6 +538,11 @@ fn a_linked_copy_follows_the_kept_poses_and_draws_none() {
             .iter()
             .all(|picture| file_there(&app, &copy, picture))
     );
+    // A pose replaced leaves the copy's folder too.
+    let point = PoseSlot::pose(PoseKey::Point);
+    done(&app, again(&app, &rosa, &[point]).unwrap());
+    keep_all(&app, &rosa);
+    assert!(!file_there(&app, &copy, followed.kept(point).unwrap()));
     // Its original gone, it is a character of its own, with every file.
     app.delete_world_item(rosa.id).unwrap();
     let own = sheet(&app, &copy);
@@ -544,7 +553,7 @@ fn a_linked_copy_follows_the_kept_poses_and_draws_none() {
             .all(|picture| file_there(&app, &copy, picture))
     );
     done(&app, ask(&app, &copy, &PoseSlot::third_step()).unwrap());
-    assert_eq!(asked(&h), 10);
+    assert_eq!(asked(&h), 11);
 }
 
 #[test]
@@ -596,4 +605,30 @@ fn a_step_past_the_budget_asks_first_and_so_does_its_retry() {
     app.retry_job_with(id, BudgetConsent::Confirmed).unwrap();
     done(&app, id);
     assert_eq!(asked(&h), 2);
+}
+
+/// The job saved its picture between the two halves of a move.
+#[test]
+fn a_picture_saved_while_its_character_moves_is_not_left_behind() {
+    let (_h, app, rosa) = start();
+    first_kept(&app, &rosa);
+    let book = &app.world_book;
+    let moved = book
+        .move_pictures(rosa.id, rosa.owner_project, None)
+        .unwrap();
+    done(
+        &app,
+        ask(&app, &rosa, &[PoseSlot::pose(PoseKey::Point)]).unwrap(),
+    );
+    book.forget_files(rosa.id, (rosa.owner_project, None), &moved);
+    let global = WorldItem {
+        owner_project: None,
+        ..rosa.clone()
+    };
+    let sheet = sheet(&app, &rosa);
+    assert_eq!(sheet.pictures.len(), 2);
+    for picture in &sheet.pictures {
+        assert!(file_there(&app, &global, picture));
+        assert!(!file_there(&app, &rosa, picture));
+    }
 }

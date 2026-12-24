@@ -371,18 +371,36 @@ impl PoseSheetRepository for Database {
         &self,
         sheet: &PoseSheet,
         picture: &PosePicture,
-    ) -> Result<(), RepositoryError> {
-        let gone: Vec<PosePictureId> = sheet
-            .pictures
-            .iter()
-            .filter(|other| other.gives_way_to(picture))
-            .map(|other| other.id)
-            .collect();
+    ) -> Result<Vec<String>, RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
-        remove_pictures(&tx, &gone).map_err(boxed)?;
+        // By what each is now, not by what `sheet` says: one that waited
+        // may have been kept since.
+        let replaced = tx
+            .prepare(
+                "DELETE FROM pose_sheet_picture
+                 WHERE character_id = ?1 AND sheet = ?2 AND pose = ?3 AND mouth IS ?4
+                     AND (state IN ('refused', 'lost') OR state = ?5)
+                 RETURNING file",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map(
+                        rusqlite::params![
+                            sheet.character.to_string(),
+                            sheet.number,
+                            picture.slot.pose.code(),
+                            picture.slot.mouth.map(Mouth::code),
+                            state_code(&picture.state),
+                        ],
+                        |row| row.get::<_, Option<String>>(0),
+                    )?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
         insert_picture(&tx, sheet, picture).map_err(boxed)?;
-        tx.commit().map_err(boxed)
+        tx.commit().map_err(boxed)?;
+        Ok(replaced.into_iter().flatten().collect())
     }
 
     fn keep_pose_picture(

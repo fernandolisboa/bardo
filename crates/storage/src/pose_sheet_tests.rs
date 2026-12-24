@@ -318,3 +318,44 @@ fn an_independent_copy_keeps_the_sheet_and_a_deleted_character_takes_its_own() {
         assert_eq!(held(&only(&s, copy)), held(&sheet));
     }
 }
+
+/// The user kept what waited after the job read the sheet: the new picture
+/// waits beside it, and it stays.
+#[test]
+fn a_new_picture_never_takes_the_place_of_one_kept_meanwhile() {
+    let s = setup();
+    let sheet = new_sheet(&s, fox(&s));
+    let (stale, waiting) = draw(&s, &sheet, PoseSlot::FIRST, false);
+    s.db.keep_pose_picture(waiting, &[]).unwrap();
+    let (now, _) = draw(&s, &stale, PoseSlot::FIRST, false);
+    assert_eq!(now.first().map(|first| first.id), Some(waiting));
+    assert_eq!(now.pictures.len(), 2);
+}
+
+#[test]
+fn what_arrives_takes_the_place_of_what_was_missing_and_a_refusal_leaves_what_waits() {
+    let s = setup();
+    let sheet = new_sheet(&s, fox(&s));
+    let missing = |state: PoseState| {
+        let sheet = only(&s, sheet.character);
+        let picture = PosePicture {
+            id: PosePictureId::new(),
+            number: sheet.next_number(),
+            slot: PoseSlot::FIRST,
+            state,
+            at: at(6),
+            job: None,
+        };
+        s.db.save_pose_picture(&sheet, &picture).unwrap()
+    };
+    let (_, kept) = draw(&s, &sheet, PoseSlot::FIRST, true);
+    let (_, waiting) = draw(&s, &only(&s, sheet.character), PoseSlot::FIRST, false);
+    assert!(missing(PoseState::Refused("no".into())).is_empty());
+    assert!(missing(PoseState::Lost("gone".into())).is_empty());
+    let now = only(&s, sheet.character);
+    assert_eq!(now.pictures.len(), 3, "the lost one replaced the refused");
+    assert!(now.picture(kept).is_some() && now.picture(waiting).is_some());
+    let (now, arrived) = draw(&s, &now, PoseSlot::FIRST, false);
+    let ids: Vec<_> = now.pictures.iter().map(|picture| picture.id).collect();
+    assert_eq!(ids, [kept, arrived]);
+}

@@ -620,17 +620,18 @@ impl WorldBook {
     }
 
     /// Copies the item's pictures' files from `from`'s world folder to
-    /// `to`'s, before the item moves there. Fails when one cannot be.
+    /// `to`'s, before the item moves there, and names them. Fails when one
+    /// cannot be.
     pub(crate) fn move_pictures(
         &self,
         item: WorldItemId,
         from: Option<ProjectId>,
         to: Option<ProjectId>,
-    ) -> Result<(), ()> {
+    ) -> Result<Vec<String>, ()> {
         let (source, target) = (self.folder(from), self.folder(to));
         let files = self.files_of(item).map_err(|_| ())?;
         if files.is_empty() {
-            return Ok(());
+            return Ok(files);
         }
         if !self.files.reachable(&source) || !self.files.reachable(&target) {
             return Err(());
@@ -644,15 +645,31 @@ impl WorldBook {
             };
             self.files.write(&target, file, &bytes).map_err(|_| ())?;
         }
-        Ok(())
+        Ok(files)
     }
 
-    /// Removes the item's picture files from `owner`'s folder, once they
-    /// moved elsewhere.
-    pub(crate) fn forget_files(&self, item: WorldItemId, owner: Option<ProjectId>) {
-        let folder = self.folder(owner);
+    /// Removes the item's picture files from `from`'s folder once it moved
+    /// to `to`, where `moved` went before. One that a job saved meanwhile
+    /// goes over first.
+    pub(crate) fn forget_files(
+        &self,
+        item: WorldItemId,
+        (from, to): (Option<ProjectId>, Option<ProjectId>),
+        moved: &[String],
+    ) {
+        let (source, target) = (self.folder(from), self.folder(to));
         for file in self.files_of(item).unwrap_or_default() {
-            let _ = self.files.remove(&folder, &file);
+            if !moved.contains(&file) {
+                let copied = self
+                    .files
+                    .read(&source, &file)
+                    .and_then(|bytes| self.files.write(&target, &file, &bytes));
+                if let Err(error) = copied {
+                    tracing::warn!("a world picture made during a move was not moved: {error}");
+                    continue;
+                }
+            }
+            let _ = self.files.remove(&source, &file);
         }
     }
 
