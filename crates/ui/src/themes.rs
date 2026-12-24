@@ -1,7 +1,8 @@
 //! Themes screen: pick a channel and niche, have ideas proposed and ranked,
 //! then edit, discard or approve each one; approving starts a video
-//! project, and *Approve and run ahead…* opens its run form. Proposing and ranking run as jobs in `bardo_app`; this view
-//! polls the job revision and re-reads the ideas when it moves.
+//! project, and *Approve and run ahead…* opens its run form. Proposing and
+//! ranking run as jobs in `bardo_app`; this view polls the job revision and
+//! re-reads the ideas when it moves.
 
 use crate::parts::Fact;
 use std::time::Duration;

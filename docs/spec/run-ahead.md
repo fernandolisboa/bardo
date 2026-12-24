@@ -373,6 +373,7 @@ Settled while building the sixth slice.
 
 - **The same approval.** *Approve and run ahead…* approves the idea through the call *Approve* makes, then opens the video on Videos with the run form over it. The form is the one of the video's header, with the channel's last choices, and nothing starts before its *Start*.
 - **Closed, or refused.** With the form closed, the video stays, as after *Approve*, and *Run ahead…* in its header opens the form again. What refuses a run ahead is said on the form, as always. An idea that can no longer be approved says so on Themes, and nothing opens.
+- **Who appears.** The choice Themes shows under *Video started* is not part of this way: a run ahead never picks who appears, and the guide says to use *Approve* first for a video that needs one.
 - **Where it is not.** *Start a video*, on an approved idea whose video was deleted, and *Approve and start the ad* keep their one button: the video's header has *Run ahead…*, and an ad starts at its brief, which is the user's to confirm.
 
 ## Slices
