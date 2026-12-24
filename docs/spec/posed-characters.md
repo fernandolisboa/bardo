@@ -4,7 +4,7 @@
 - Date: 2026-12-24
 - Tracking issue: #482, part of #468; study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *F. Posed characters*
 - Spike: #481, `docs/spikes/pose-sheets.md`; every number here that names no other source comes from it
-- Decision record: ADR-0073 (`docs/adr/0073-a-recurring-character-is-drawn-once-as-a-pose-sheet-and-shown-by-bardo-pose-by-pose.md`)
+- Decision record: ADR-0072 (`docs/adr/0072-a-recurring-character-is-drawn-once-as-a-pose-sheet-and-shown-by-bardo-pose-by-pose.md`)
 - Amends: the composed scenes spec (`docs/spec/composed-scenes.md`) and ADR-0057, with the design `character`, format 2 and pictures inside a design
 - Builds on: the World and its reference pictures (ADR-0047, `docs/spec/projects.md`), no scene without its portraits (ADR-0035), word timings (ADR-0020), visual styles (ADR-0032) and learned looks (ADR-0052), paid calls sent once (ADR-0030), a provider per kind of AI work (ADR-0061), the cut-out on the computer (ADR-0070), project packages (ADR-0048), run ahead (ADR-0058)
 

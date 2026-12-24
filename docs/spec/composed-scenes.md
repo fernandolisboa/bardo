@@ -7,7 +7,7 @@
 - Spike: #469, `docs/spikes/composed-scenes.md` (tiny-skia frames, text shaped by harfrust)
 - Builds on: an ad's composed pictures (ADR-0040, ADR-0041), the end card's design (ADR-0044), word timings and captions (ADR-0020), motion on stills (ADR-0019), the storyboard plan (ADR-0029), the plan sized from its narration (ADR-0031), visual styles applied by Bardo (ADR-0032), localized versions (ADR-0023), learned styles and their suggested settings (ADR-0052, #390), the dossier and its check (ADR-0055), found scenes (ADR-0056, #444), the finish (#445), paid calls sent once (ADR-0030)
 - Decision record: ADR-0057 (`docs/adr/0057-a-composed-scene-is-drawn-by-bardo-from-a-typed-composition-and-enters-on-the-narrations-words.md`)
-- Amended by: #482 (2026-12-24, ADR-0073): the seventh design, `character`, in format 2. Its fields, drawing, cues and slices are in `docs/spec/posed-characters.md`, which wins over this spec for that design; what it changes here is marked below
+- Amended by: #482 (2026-12-24, ADR-0072): the seventh design, `character`, in format 2. Its fields, drawing, cues and slices are in `docs/spec/posed-characters.md`, which wins over this spec for that design; what it changes here is marked below
 
 ## Goal
 

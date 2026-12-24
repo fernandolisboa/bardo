@@ -1,4 +1,4 @@
-# ADR-0073: A recurring character is drawn once as a pose sheet and shown by Bardo pose by pose
+# ADR-0072: A recurring character is drawn once as a pose sheet and shown by Bardo pose by pose
 
 - Status: Accepted
 - Date: 2026-12-24
