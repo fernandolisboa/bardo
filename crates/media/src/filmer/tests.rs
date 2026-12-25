@@ -128,9 +128,18 @@ impl Monitor for After {
     }
 }
 
+/// How long a listener stays quiet before it counts as silent.
+const SILENCE: Duration = Duration::from_millis(100);
+
 /// What each way out reaches of a listener of its own on this computer, in
-/// tabs behind `guards`: its name, and what came or nothing.
-fn ways_out(browser: &Browser, guards: Guards) -> Vec<(&'static str, Option<String>)> {
+/// tabs behind `guards`: its name, and what came or nothing. Each is waited
+/// for up to `first`: short where silence is what the test wants, long
+/// where a busy computer may be slow to let the browser out.
+fn ways_out(
+    browser: &Browser,
+    guards: Guards,
+    first: Duration,
+) -> Vec<(&'static str, Option<String>)> {
     let stop = Stop::new(false);
     let patience = Duration::from_secs(20);
     let open: Vec<_> = hostile::WAYS
@@ -152,9 +161,13 @@ fn ways_out(browser: &Browser, guards: Guards) -> Vec<(&'static str, Option<Stri
             assert!(!tab.crashed(), "{name}");
             // A browser may connect ahead and ask later: a request, where
             // one came, says more than a bare connection.
-            let knocks: Vec<String> =
-                std::iter::from_fn(|| listener.knocked(Duration::from_millis(100), &stop))
-                    .collect();
+            let mut limit = first;
+            let knocks: Vec<String> = std::iter::from_fn(|| {
+                let said = listener.knocked(limit, &stop);
+                limit = SILENCE;
+                said
+            })
+            .collect();
             let asked = knocks
                 .iter()
                 .find(|said| said.starts_with("GET") || said.starts_with("POST"));
@@ -166,7 +179,7 @@ fn ways_out(browser: &Browser, guards: Guards) -> Vec<(&'static str, Option<Stri
 }
 
 fn assert_none_out(browser: &Browser, guards: Guards) {
-    for (name, knock) in ways_out(browser, guards) {
+    for (name, knock) in ways_out(browser, guards, SILENCE) {
         assert_eq!(knock, None, "{name}");
     }
 }
@@ -194,7 +207,7 @@ fn every_way_out_works_in_a_browser_with_no_guard() {
     let run = Run::new();
     let (patience, stop) = (Patience::default().first_start, Stop::new(false));
     let browser = Browser::with_network(&run.program, &run.profiles(), patience, &stop).unwrap();
-    let silent: Vec<&str> = ways_out(&browser, Guards::NONE)
+    let silent: Vec<&str> = ways_out(&browser, Guards::NONE, Duration::from_secs(20))
         .into_iter()
         .filter(|(_, knock)| knock.is_none())
         .map(|(name, _)| name)
@@ -204,7 +217,7 @@ fn every_way_out_works_in_a_browser_with_no_guard() {
     // browser may still connect ahead of one it then does not make, so only
     // its own lack of a network holds every way.
     let one = |guards: Guards, held: &dyn Fn(&str) -> bool| {
-        for (name, knock) in ways_out(&browser, guards) {
+        for (name, knock) in ways_out(&browser, guards, SILENCE) {
             let asked = knock.filter(|said| said != "a connection");
             assert!(
                 asked.is_none() || !held(name),

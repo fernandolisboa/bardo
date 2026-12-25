@@ -922,8 +922,6 @@ pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button 
         .link()
         .xsmall()
         // A long one wraps in a narrow card.
-        .h_auto()
-        .min_h_5()
         .max_w_full()
         .accessibility_label(label.clone())
         .child(

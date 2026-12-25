@@ -450,7 +450,7 @@ impl ProjectsScreen {
             .map(|row| {
                 h_flex().gap_1().children(row.into_iter().map(|placement| {
                     let picked = thumbnail.design.placement == placement;
-                    let button = kit::button(
+                    let button = kit::long_button(
                         ("thumbnail-placement", placement as usize),
                         tr(bardo, Text::TextPlacementName(placement)),
                         kit::Rank::Secondary,
@@ -466,7 +466,8 @@ impl ProjectsScreen {
                         },
                     ));
                     // What is chosen is told as chosen, not as an action.
-                    button.ghost().selected(picked)
+                    // The grid keeps its columns: a narrow one wraps the names.
+                    button.ghost().selected(picked).flex_shrink(1.).min_w_0()
                 }))
             }),
         );
