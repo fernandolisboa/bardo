@@ -38,7 +38,7 @@ As teclas têm o nome que aparece impresso no teclado. O menu de ajuda, atrás d
 | --- | --- |
 | → ou Enter | Próximo passo |
 | ← | Passo anterior |
-| ↑ ↓ | Rola o texto do cartão quando a janela não tem espaço para ele inteiro |
+| ↑ ↓ | Rola o texto do cartão quando ele não cabe inteiro, aqui e na lista de atalhos do teclado |
 | Esc | Fecha o tour; Retomar tour, no menu de ajuda, traz você de volta. Fecha também um cartão de *mostrar* |
 | Tab, Shift+Tab | Passa pelos botões do cartão |
 

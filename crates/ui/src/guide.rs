@@ -889,8 +889,8 @@ pub struct Guide {
     menu: Option<usize>,
     /// The scroll of the menu's sentences, which follows the highlight.
     said_scroll: gpui_kit::ScrollHandle,
-    /// The scroll of a tour's or a pointer's text, where the window has no
-    /// room for all of it.
+    /// The scroll of the text of the card on screen (a tour's step, a
+    /// pointer or the shortcuts), where it has no room for all of it.
     text_scroll: gpui_kit::ScrollHandle,
     /// The tour the screen under the menu offers.
     screen_tour: Option<ScreenTour>,
@@ -1209,8 +1209,8 @@ impl Guide {
             (Layer::Pointer(_), "escape") => cx.emit(GuideEvent::PointerDone),
             (Layer::Offer, "escape") => cx.emit(GuideEvent::Decline { never: false }),
             (Layer::Shortcuts, "escape") => self.shortcuts = false,
-            (Layer::Tour(_) | Layer::Pointer(_), "up") => self.scroll_text(-1.),
-            (Layer::Tour(_) | Layer::Pointer(_), "down") => self.scroll_text(1.),
+            (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "up") => self.scroll_text(-1.),
+            (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "down") => self.scroll_text(1.),
             (_, "enter" | "space") => self.act(buttons[focused].2, cx),
             (_, "tab") => {
                 let count = buttons.len();
@@ -1326,9 +1326,45 @@ impl Guide {
             .gap_2()
     }
 
+    /// A card's text, which scrolls when the card has no room for all of
+    /// it, by the wheel or by ↑ and ↓ ([`Self::scroll_text`]), with a bar
+    /// that says so.
+    fn scrolled(&self, body: impl IntoElement) -> gpui_kit::Div {
+        // Out to the card's edge, so the bar stands in its padding
+        // and never over the text.
+        v_flex()
+            .relative()
+            .min_h_0()
+            .mr_neg_4()
+            .child(
+                div()
+                    .id("guide-card-text")
+                    .debug_selector(|| "guide-card-text".to_owned())
+                    .min_h_0()
+                    .pr_4()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.text_scroll)
+                    .child(body),
+            )
+            .child(
+                div().absolute().inset_0().child(
+                    Scrollbar::vertical(&self.text_scroll)
+                        .mode(ScrollbarMode::Always)
+                        // The thumb alone: a filled track would
+                        // touch the end of the longest lines.
+                        .styles(|styles| {
+                            let clear = gpui_kit::transparent_black();
+                            styles
+                                .track(|track| track.bg(clear).border_color(clear))
+                                .track_hover(|track| track.bg(clear).border_color(clear))
+                                .track_active(|track| track.bg(clear).border_color(clear))
+                        }),
+                ),
+            )
+    }
+
     /// The card of a tour's step or a pointer: `body` scrolls between the
-    /// title and the buttons when the window has no room for all of it,
-    /// with a bar that says so.
+    /// title and the buttons when the window has no room for all of it.
     fn explained(
         &self,
         header: impl IntoElement,
@@ -1340,39 +1376,7 @@ impl Guide {
         self.frame(CARD_WIDTH, cx)
             .child(div().flex_none().child(header))
             .child(div().flex_none().child(title))
-            .child(
-                // Out to the card's edge, so the bar stands in its padding
-                // and never over the text.
-                v_flex()
-                    .relative()
-                    .min_h_0()
-                    .mr_neg_4()
-                    .child(
-                        div()
-                            .id("guide-card-text")
-                            .debug_selector(|| "guide-card-text".to_owned())
-                            .min_h_0()
-                            .pr_4()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.text_scroll)
-                            .child(body),
-                    )
-                    .child(
-                        div().absolute().inset_0().child(
-                            Scrollbar::vertical(&self.text_scroll)
-                                .mode(ScrollbarMode::Always)
-                                // The thumb alone: a filled track would
-                                // touch the end of the longest lines.
-                                .styles(|styles| {
-                                    let clear = gpui_kit::transparent_black();
-                                    styles
-                                        .track(|track| track.bg(clear).border_color(clear))
-                                        .track_hover(|track| track.bg(clear).border_color(clear))
-                                        .track_active(|track| track.bg(clear).border_color(clear))
-                                }),
-                        ),
-                    ),
-            )
+            .child(self.scrolled(body))
             .child(div().flex_none().pt_1().child(buttons))
             .into_any_element()
     }
@@ -1524,13 +1528,8 @@ impl Guide {
             .gap_3()
             .child(title)
             .child(
-                v_flex()
-                    .id("guide-shortcuts")
-                    .min_h_0()
-                    .max_h(kit::scaled(480.))
-                    .overflow_y_scroll()
-                    .gap_3()
-                    .children(groups),
+                self.scrolled(v_flex().gap_3().children(groups))
+                    .max_h(kit::scaled(480.)),
             )
             .child(h_flex().flex_none().justify_end().child(buttons))
             .into_any_element()
@@ -2097,6 +2096,35 @@ mod card_tests {
             cx.notify();
         });
         draw(cx);
+        assert_eq!(scroll.offset().y, kit::fixed(0.));
+    }
+
+    /// The shortcuts are longer than their card: ↓ reads them to the last
+    /// row, and the card opens again at the first.
+    #[gpui_kit::test]
+    fn the_arrows_scroll_the_shortcuts(cx: &mut TestAppContext) {
+        let (guide, _, cx) = open(cx);
+        let show = |on: bool, cx: &mut VisualTestContext| {
+            guide.update(cx, |guide, cx| {
+                guide.shortcuts = on;
+                cx.notify();
+            });
+            draw(cx);
+        };
+        show(true, cx);
+        let (focus, scroll) = guide.read_with(cx, |guide, _| {
+            (guide.focus.clone(), guide.text_scroll.clone())
+        });
+        cx.update(|window, cx| window.focus(&focus, cx));
+        draw(cx);
+        let end = -scroll.max_offset().y;
+        assert!(end < kit::fixed(0.));
+        for _ in 0..40 {
+            cx.simulate_keystrokes("down");
+        }
+        assert_eq!(scroll.offset().y, end);
+        show(false, cx);
+        show(true, cx);
         assert_eq!(scroll.offset().y, kit::fixed(0.));
     }
 }

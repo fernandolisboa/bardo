@@ -478,7 +478,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   podia deixar o cartão mais alto que a janela, com **Próximo** e
   **Voltar** abaixo da borda. O texto do passo agora rola dentro do
   cartão, com uma barra ao lado, pela roda do mouse ou por ↑ e ↓, e os
-  botões ficam sempre à vista.
+  botões ficam sempre à vista. A lista de atalhos do teclado rola do
+  mesmo jeito.
 
 ### Cenas compostas
 

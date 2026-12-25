@@ -464,6 +464,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   make the card taller than the window and leave **Next** and **Back**
   below its edge. The step's text now scrolls inside the card, with a bar
   beside it, by the wheel or by ↑ and ↓, and the buttons stay in sight.
+  The list of keyboard shortcuts scrolls the same way.
 
 ### Composed scenes
 
