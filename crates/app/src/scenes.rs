@@ -1732,6 +1732,14 @@ impl SceneHandler {
             .iter()
             .filter(|scene| scene.composed.as_ref().is_some_and(|c| !c.is_null()))
             .count();
+        // The world's places the video picked, whose pictures can stand
+        // behind a posed character (#827).
+        let picked_places: Vec<bardo_domain::WorldItemId> = payload
+            .fixed_places
+            .iter()
+            .filter_map(|place| uuid::Uuid::parse_str(&place.character).ok())
+            .map(bardo_domain::WorldItemId::from)
+            .collect();
         let now = SystemTime::now();
         let generation = Generation {
             id: GenerationId::new(),
@@ -1761,7 +1769,7 @@ impl SceneHandler {
             // The compositions, read against the request's entries (#474).
             custom: payload.custom,
             composed: self
-                .planned_compositions(project, payload.composed.as_ref())
+                .planned_compositions(project, &picked_places, payload.composed.as_ref())
                 .map_err(unexpected)?,
             found: {
                 let stretch = payload.found_stretch.map(bardo_domain::StretchLimit::new);
@@ -1857,7 +1865,7 @@ impl SceneHandler {
                             !payload.found.is_empty(),
                             payload.reconstructions,
                         ),
-                        payload.composed.is_some(),
+                        payload.composed.as_ref(),
                     ),
                     payload.custom,
                 ),
@@ -5074,8 +5082,11 @@ pub(crate) mod tests {
             }
         }
         let found = crate::found_scenes::plan_schema(PLAN_SCHEMA.to_owned(), true, true);
-        let composed = crate::composed_plan::plan_schema(found.clone(), true);
-        for schema in [PLAN_SCHEMA.to_owned(), found, composed] {
+        let [composed, character] = [vec![], vec![bardo_domain::PoseKey::Rest]].map(|poses| {
+            let asked = crate::composed_plan::PlanComposed::with_poses(&poses);
+            crate::composed_plan::plan_schema(found.clone(), Some(&asked))
+        });
+        for schema in [PLAN_SCHEMA.to_owned(), found, composed, character] {
             let request = TextRequest {
                 instructions: String::new(),
                 prompt: "Plan.".into(),

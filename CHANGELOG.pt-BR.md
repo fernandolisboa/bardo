@@ -737,6 +737,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   qual imagem falta e se isso impede o render, e o editor e a revisão do
   render dizem quando a boca não acompanha a voz porque o clipe ou a narração
   mudou de lugar.
+- **O plano de cenas pode colocar seu personagem em cena** (#827): com
+  **Propor cenas compostas** ligado, um personagem escolhido em Quem aparece
+  cuja folha de poses no estilo do vídeo tem duas poses ou mais em uso pode
+  abrir o vídeo, perguntar algo a quem assiste ou comentar, trocando de pose
+  nas palavras que o plano escolhe, com a imagem do lugar da cena atrás. É
+  composta de graça, abre no mesmo formulário e volta a Desenhada com um
+  clique. Sem um personagem assim, e em todo anúncio, o plano é pedido como
+  antes.
+- A política de privacidade diz que planejar as cenas envia o que essas poses
+  mostram, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube (#827).
 
 ## 0.9.0
 

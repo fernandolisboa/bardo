@@ -5,15 +5,21 @@
 //! scene's narration or the confirmed entry it names. Whatever it cannot
 //! show as written is refused whole, and the scene is drawn: nothing is
 //! shortened, rounded or guessed.
+//!
+//! A posed character (docs/spec/posed-characters.md § *Proposed by the
+//! planner*) is named by its number in the request as well: the sheet and
+//! the place behind it are Bardo's to give, and how it stands is the
+//! user's.
 
 use serde_json::{Map, Value};
 
 use crate::narration::spoken_words;
-use crate::{ContentLanguage, DossierEntryId};
+use crate::{ContentLanguage, DossierEntryId, PoseKey, PoseSheetId, ReferencePictureId};
 
 use super::numbers::StatedNumbers;
 use super::{
-    Body, Composition, CompositionError, Cue, PosedCharacter, SceneWords, fold_word, quotation_in,
+    Body, Composition, CompositionError, Cue, Design, PosedCharacter, SceneWords, fold_word,
+    quotation_in,
 };
 
 /// A confirmed dossier entry the plan's request listed, as it is when the
@@ -23,6 +29,15 @@ pub struct PlannedEntry {
     pub id: DossierEntryId,
     pub text: String,
     pub when: Option<String>,
+}
+
+/// A posed character the plan's request listed, as it is when the answer
+/// is taken in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedCharacter {
+    pub sheet: PoseSheetId,
+    /// The poses in use.
+    pub poses: Vec<PoseKey>,
 }
 
 /// What a planned composition may take its numbers and quotations from.
@@ -36,6 +51,12 @@ pub struct PlannedSource<'a> {
     /// The entries as the request numbered them, from 1; `None` for one
     /// that is gone or no longer confirmed, which backs nothing.
     pub entries: &'a [Option<PlannedEntry>],
+    /// The posed characters as the request numbered them, from 1; `None`
+    /// for one whose sheet is gone.
+    pub characters: &'a [Option<PlannedCharacter>],
+    /// The picture of the place the scene happens in, which stands behind
+    /// a character.
+    pub backdrop: Option<ReferencePictureId>,
 }
 
 /// Why a planned composition is not used: its scene is drawn.
@@ -49,13 +70,27 @@ pub enum PlannedRefusal {
     /// A quotation that is no run of the narration or of its entry.
     #[error("the quotation is not in the narration or its entry")]
     Quotation,
+    /// A character the request did not list, or whose sheet is gone.
+    #[error("the character is not one the request listed")]
+    Character,
+    /// A pose the character's sheet does not have in use.
+    #[error("the character has no pose {0}")]
+    Pose(String),
 }
 
-/// The format of every design the planner proposes ([`super::Design::PLAIN`]).
-const PLANNED_FORMAT: u64 = 1;
-
-/// The keys an answer never writes: Bardo gives them.
-const OURS: [&str; 5] = ["format", "title_cue", "subtitle_cue", "cue", "by_cue"];
+/// The keys an answer never writes: Bardo gives them, or the user.
+const OURS: [&str; 10] = [
+    "format",
+    "title_cue",
+    "subtitle_cue",
+    "cue",
+    "by_cue",
+    "sheet",
+    "speaks",
+    "stand",
+    "flip",
+    "backdrop",
+];
 
 /// Reads the planner's `answer` for one scene.
 pub fn planned_composition(
@@ -65,13 +100,22 @@ pub fn planned_composition(
     let Value::Object(answer) = answer else {
         return Err(CompositionError::NotAnObject.into());
     };
+    let design = answer
+        .get("design")
+        .and_then(Value::as_str)
+        .and_then(Design::from_code);
     let mut lookup = Lookup { source, next: 0 };
     let mut fields = plain_fields(answer)?;
     // In the order the elements enter: the title, the subtitle, then the
     // design's own.
     lookup.cue(answer, &mut fields, "title", "title_cue");
     lookup.cue(answer, &mut fields, "subtitle", "subtitle_cue");
-    if let Some(Value::Array(items)) = fields.remove("items") {
+    // A character's lines are the items of its scene.
+    let list = match design {
+        Some(Design::Character) => "lines",
+        _ => "items",
+    };
+    if let Some(Value::Array(items)) = fields.remove(list) {
         let items = items
             .iter()
             .map(|item| {
@@ -83,15 +127,72 @@ pub fn planned_composition(
                 Ok(Value::Object(fields))
             })
             .collect::<Result<Vec<_>, CompositionError>>()?;
-        fields.insert("items".into(), Value::Array(items));
-    } else {
+        fields.insert(list.into(), Value::Array(items));
+    } else if design != Some(Design::Character) {
         lookup.element(answer, &mut fields);
         lookup.cue(answer, &mut fields, "by", "by_cue");
     }
-    fields.insert("format".into(), Value::from(PLANNED_FORMAT));
+    if design == Some(Design::Character) {
+        stand_character(answer, &mut fields, source)?;
+    }
+    let format = design.map_or(1, Design::format);
+    fields.insert("format".into(), Value::from(format));
     let composition = Composition::from_value(&Value::Object(fields))?;
     hold_to_source(&composition, source)?;
     Ok(composition)
+}
+
+/// Puts the character `answer` numbers in `fields`: its sheet, its poses on
+/// their words and the place behind it. The poses are a track of their own,
+/// so their words are looked up from the scene's first. The first shows
+/// from the start, whatever words it was given, and a later one whose words
+/// are not said is left out.
+fn stand_character(
+    answer: &Map<String, Value>,
+    fields: &mut Map<String, Value>,
+    source: PlannedSource<'_>,
+) -> Result<(), PlannedRefusal> {
+    let character = fields
+        .remove("character")
+        .and_then(|number| listed(source.characters, &number))
+        .ok_or(PlannedRefusal::Character)?;
+    fields.insert("sheet".into(), Value::from(character.sheet.to_string()));
+    let mut lookup = Lookup { source, next: 0 };
+    let mut poses = Vec::new();
+    for (index, item) in answer
+        .get("poses")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Value::Object(item) = item else {
+            return Err(CompositionError::WrongType(format!("poses[{index}]")).into());
+        };
+        let mut shown = plain_fields(item)?;
+        let code = item.get("pose").and_then(Value::as_str).unwrap_or_default();
+        if !PoseKey::from_code(code).is_some_and(|pose| character.poses.contains(&pose)) {
+            return Err(PlannedRefusal::Pose(code.to_owned()));
+        }
+        if index > 0 {
+            lookup.cue_of(item, &mut shown, "cue");
+            if !shown.contains_key("cue") {
+                continue;
+            }
+        }
+        poses.push(Value::Object(shown));
+    }
+    fields.insert("poses".into(), Value::Array(poses));
+    if let Some(backdrop) = source.backdrop {
+        fields.insert("backdrop".into(), Value::from(backdrop.to_string()));
+    }
+    Ok(())
+}
+
+/// What `number` names in a list the request numbered from 1.
+fn listed<'a, T>(list: &'a [Option<T>], number: &Value) -> Option<&'a T> {
+    let at = usize::try_from(number.as_u64()?).ok()?.checked_sub(1)?;
+    list.get(at)?.as_ref()
 }
 
 /// `answer`'s fields without what it gives in its own way (the phrases and
@@ -134,7 +235,7 @@ impl Lookup<'_> {
     fn element(&mut self, answer: &Map<String, Value>, fields: &mut Map<String, Value>) {
         let entry = answer
             .get("entry")
-            .and_then(|number| self.entry(number))
+            .and_then(|number| listed(self.source.entries, number))
             .map(|entry| entry.id.to_string());
         if let Some(id) = entry {
             fields.insert("entry".into(), Value::from(id));
@@ -187,11 +288,6 @@ impl Lookup<'_> {
                     .all(|(said, word)| said.word == *word)
             })?;
         Cue::on(self.source.words, self.next + at)
-    }
-
-    fn entry(&self, number: &Value) -> Option<&PlannedEntry> {
-        let at = usize::try_from(number.as_u64()?).ok()?.checked_sub(1)?;
-        self.source.entries.get(at)?.as_ref()
     }
 }
 
@@ -343,8 +439,153 @@ mod tests {
                 words: &words(narration),
                 language,
                 entries,
+                characters: &[],
+                backdrop: None,
             },
         )
+    }
+
+    /// Two characters are listed, the second with its sheet gone.
+    fn stand(
+        narration: &str,
+        backdrop: Option<ReferencePictureId>,
+        answer: Value,
+    ) -> Result<(Composition, PoseSheetId), PlannedRefusal> {
+        let sheet = PoseSheetId::new();
+        let rosa = PlannedCharacter {
+            sheet,
+            poses: vec![PoseKey::Rest, PoseKey::Explain, PoseKey::Own(2)],
+        };
+        planned_composition(
+            &answer,
+            PlannedSource {
+                narration,
+                words: &words(narration),
+                language: EN,
+                entries: &[entry("It weighed 722 kg.", None)],
+                characters: &[Some(rosa), None],
+                backdrop,
+            },
+        )
+        .map(|read| (read, sheet))
+    }
+
+    fn character(poses: &[(&str, &str)]) -> Value {
+        let poses: Vec<Value> = poses
+            .iter()
+            .map(|(pose, words)| json!({ "cue_words": words, "pose": pose }))
+            .collect();
+        json!({
+            "design": "character", "character": 1, "poses": poses,
+            "title": "", "title_cue_words": "", "lines": []
+        })
+    }
+
+    const ASIDE: &str = "Why did it fade? The first reason is distance, the second is time.";
+
+    #[test]
+    fn a_planned_character_gets_its_sheet_its_cues_and_the_place_behind_it() {
+        let place = ReferencePictureId::new();
+        let mut answer = character(&[
+            // The first shows from the start, whatever it says.
+            ("explain", "the second"),
+            ("rest", "The first reason"),
+            // Not said: left out.
+            ("explain", "the third"),
+            ("own-2", "second"),
+        ]);
+        answer["title"] = json!("Why it faded");
+        answer["title_cue_words"] = json!("fade");
+        answer["lines"] = json!([
+            { "text": "Distance", "cue_words": "distance", "entry": 0 },
+            { "text": "722 kg", "cue_words": "", "entry": 1 }
+        ]);
+        let (read, sheet) = stand(ASIDE, Some(place), answer).unwrap();
+        let shown = read.character().unwrap();
+        assert_eq!(shown.sheet, sheet);
+        assert_eq!(shown.backdrop, Some(place));
+        assert!(shown.speaks && !shown.flip);
+        assert_eq!(shown.stand, super::super::Stand::Left);
+        let poses: Vec<_> = (shown.poses.iter())
+            .map(|shown| (shown.pose, shown.cue.as_ref().map(|cue| cue.at)))
+            .collect();
+        assert_eq!(
+            poses,
+            [
+                (PoseKey::Explain, None),
+                (PoseKey::Rest, Some(4)),
+                (PoseKey::Own(2), Some(10))
+            ]
+        );
+        // The texts' words are a track of their own.
+        assert_eq!(read.title_cue.as_ref().map(|cue| cue.at), Some(3));
+        assert_eq!(shown.lines[0].cue.as_ref().map(|cue| cue.at), Some(8));
+        assert!(shown.lines[0].entry.is_none() && shown.lines[1].entry.is_some());
+        assert_eq!(Composition::read(&read.to_json()).unwrap(), read);
+
+        let (alone, _) = stand(ASIDE, None, character(&[("rest", "")])).unwrap();
+        assert_eq!(alone.character().unwrap().backdrop, None);
+        assert_eq!((alone.title, alone.footnote), (None, None));
+    }
+
+    #[test]
+    fn a_character_that_cannot_stand_as_written_is_refused_whole() {
+        let refused = |answer| stand(ASIDE, None, answer).unwrap_err();
+        let rest = || character(&[("rest", "")]);
+        for number in [
+            json!(0),
+            json!(2),
+            json!(3),
+            json!(-1),
+            json!("1"),
+            json!(null),
+        ] {
+            assert_eq!(
+                refused(with(rest(), "character", number)),
+                PlannedRefusal::Character
+            );
+        }
+        // Not in the sheet, or no pose at all, even where its words are
+        // not said.
+        for pose in ["think", "own-1", "own-02", "dance", ""] {
+            assert_eq!(
+                refused(character(&[("rest", ""), (pose, "nowhere")])),
+                PlannedRefusal::Pose(pose.into())
+            );
+        }
+        for poses in [json!([]), json!(null), json!("rest"), json!(["rest"])] {
+            assert!(matches!(
+                refused(with(rest(), "poses", poses)),
+                PlannedRefusal::Composition(_)
+            ));
+        }
+        let seven =
+            ["fade", "first", "reason", "distance", "second", "time"].map(|word| ("explain", word));
+        let seven: Vec<_> = [("rest", "")].into_iter().chain(seven).collect();
+        assert!(matches!(
+            refused(character(&seven)),
+            PlannedRefusal::Composition(_)
+        ));
+        assert!(stand(ASIDE, None, character(&seven[..6])).is_ok());
+        // A number nobody said, in the title or a line.
+        assert_eq!(
+            refused(with(rest(), "title", json!("In 1977"))),
+            PlannedRefusal::Number("title".into())
+        );
+        for (text, entry) in [("In 1977", 1), ("722 kg", 0)] {
+            let lines = json!([{ "text": text, "cue_words": "", "entry": entry }]);
+            assert_eq!(
+                refused(with(rest(), "lines", lines)),
+                PlannedRefusal::Number("items.text".into())
+            );
+        }
+        // What the user or Bardo decides is not the planner's to write.
+        for ours in ["sheet", "flip", "stand", "speaks", "backdrop"] {
+            assert_eq!(
+                refused(with(rest(), ours, json!(true))),
+                CompositionError::UnknownKey(ours.into()).into()
+            );
+        }
     }
 
     fn key_number(value: &str, entry: u64) -> Value {
