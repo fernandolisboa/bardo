@@ -655,7 +655,9 @@ fn heard_plan(film: &Path, clips: &[(f64, f64)]) -> RenderPlan {
 fn an_excerpts_sound_is_heard_with_its_picture() {
     let ffmpeg = ffmpeg();
     let film = flashing_film(&ffmpeg, "flashing-film");
-    let cases: [(&str, &[(f64, f64)], &[f64]); 4] = [
+    // Each with where it flashes on the timeline.
+    type Case<'a> = (&'a str, &'a [(f64, f64)], &'a [f64]);
+    let cases: [Case; 4] = [
         // From before its sound starts, over the gap.
         ("whole", &[(1.0, 8.5)], &[4.0, 8.0]),
         ("split", &[(1.0, 2.5), (3.5, 4.0), (7.5, 2.0)], &[4.0, 8.0]),
