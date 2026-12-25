@@ -2938,6 +2938,7 @@ product_unchecked_scenes = "The product is not checked in: scene {scenes}. Check
 end_card_out_of_date = "The end card shows an older design, or is not composed yet. Compose it on Scenes before rendering: it is free."
 scenes_to_compose = "Some composed scenes wait for their clip, and the render waits for them. Bardo composes a scene by itself, for free, when it changes. If one was stopped or failed, Compose now on Scenes makes it again."
 custom_scenes = "Some custom scenes have no clip to show, and the render waits for them. On Scenes, write the ones without a page, look at those whose words changed, and film the rest, for free."
+scenes_missing = "Scenes that cannot be composed because a picture of their character is gone: {scenes}. Open them on Scenes to see what is missing."
 
 [render.settings]
 title = "This video's settings"
@@ -2969,6 +2970,8 @@ peaks_limited = "At this target the peaks would clip, so the render limits them.
 long_for_unverified = "YouTube takes videos over 15 minutes only from verified accounts. Verify yours at youtube.com/verify before uploading."
 blocks = "Blocks"
 warning = "Warning"
+mouths_apart = "Clips where a character's mouth does not follow the voice, because the clip or the narration was moved: {n}. Line them up again in the editor."
+mouths_apart_one = "In one clip a character's mouth does not follow the voice, because the clip or the narration was moved. Line them up again in the editor."
 
 [render.state]
 ready = "Ready"
@@ -4211,7 +4214,7 @@ body = "Draw again makes a new image from the prompt, in the video's visual styl
 
 [tour.scenes.composed]
 title = "A composed or custom scene"
-body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline or a quote. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier. Turning a scene back keeps its drawing and its prompt. Custom is for what no form draws: say what the scene must show, see what it costs, and a model writes a drawing that moves, which a browser on this computer films. Frames of it are checked and corrected at most twice, a change waits beside the version in use, and only that check and your own eyes say whether what it shows is true."
+body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline, a quote or a character of your World that talks. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier. Turning a scene back keeps its drawing and its prompt. Custom is for what no form draws: say what the scene must show, see what it costs, and a model writes a drawing that moves, which a browser on this computer films. Frames of it are checked and corrected at most twice, a change waits beside the version in use, and only that check and your own eyes say whether what it shows is true."
 
 [tour.scenes.place]
 title = "Place the scenes"
@@ -7118,6 +7121,10 @@ removed = "Removed."
 own_added = "Added: tick it below to draw it."
 keeps_poses = "Its pose sheets stay in use, marked as drawn from an older description."
 file_leaves_poses = "The pose sheets are not in the file: their pictures are too large for it. Export to another project copies them."
+scenes_again_one = "Keeping it composes one scene again, for free."
+scenes_again = "Keeping it composes {n} scenes again, for free."
+scenes_again_all_one = "Keeping them composes one scene again, for free."
+scenes_again_all = "Keeping them composes {n} scenes again, for free."
 
 [world.poses.first]
 title = "1. First pose"
@@ -8933,6 +8940,60 @@ comparison = "Bar {n}"
 ranked_list = "Line {n}"
 timeline = "Event {n}"
 other = "Item {n}"
+
+[scenes.character]
+who = "Who"
+none = "No character has a pose sheet ready. In the World, open the character, find Pose sheet and draw its first pose, with the price shown before. Once you keep it, the character shows here, and other poses and mouths can come later."
+none_at_all = "There is no character in the World yet. Create one there, with what it looks like, then draw its first pose under Pose sheet. Once you keep it, the character shows here."
+open_item = "Open {name} in the World"
+open_world = "Open the World"
+gone = "The character this scene shows, or its sheet, left the World. The scene keeps the pictures it has; pick another character to change the poses."
+sheet = "Its pose sheet"
+other_style = "Drawn in another style"
+other_style_has = "This video's style has a sheet of this character too."
+use_style = "Use the one in this video's style"
+other_style_none = "It can stay as it is. To match this video, draw a sheet in its style in the World."
+poses = "Poses"
+poses_hint = "The first shows from the start; each of the others takes its place on a word."
+from_start = "From the start"
+shows_on = "Shows on"
+no_word = "no word yet"
+needs_word = "Pick the word this pose shows on."
+pick_prompt = "Click the word it shows on, after the pose before it."
+silent = "No mouth"
+pose_missing = "This sheet does not have this pose: the first one shows in its place."
+pose_left_out = "There is no time to show it. Pick an earlier word, or remove a pose."
+change_pose = "Change pose"
+add_pose = "Add a pose"
+remove_pose = "Remove"
+poses_no_words = "This scene has no narrated words yet, so only one pose shows."
+stands = "How it stands"
+side = "Side"
+side_note = "In a vertical video, or with no text beside it, it stands in the middle."
+flip = "Face the other way"
+flip_note = "The drawing is mirrored, and so is anything written on it."
+speaks = "Mouth follows the voice"
+speaks_none = "None of these poses has an open mouth, so the mouth does not move. Mouths are drawn in the World."
+behind = "Behind it"
+behind_graphics = "The channel's graphics"
+behind_note = "A place of the World with a kept picture can stand behind it too."
+behind_all = "Show all {n} pictures"
+behind_newer = "This place has a newer picture. The scene keeps the one it has until you change it."
+behind_use_newer = "Use the newer one"
+behind_gone = "The picture behind it left the World. The scene keeps it until you pick another."
+texts = "Title and lines"
+add_line = "Add a line"
+missing_sheet = "The pictures of this character are gone."
+missing_backdrop = "The picture behind the character is gone."
+missing_file = "A picture of this scene cannot be read. If it is on a drive, connect it."
+missing_waits = "The scene needs a new clip and cannot be composed, so the video cannot be rendered until the picture is back, you pick another or the scene shows something else."
+missing_keeps = "The scene keeps the clip it has."
+no_character = "Pick a character."
+mouth_apart = "The mouth does not follow the voice here."
+
+[scenes.character.stand]
+left = "Left"
+right = "Right"
 
 [scenes.composed.flag]
 unbacked = "No confirmed entry of the dossier backs this value."

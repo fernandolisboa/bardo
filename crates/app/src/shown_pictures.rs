@@ -10,9 +10,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use bardo_domain::{
-    CharacterPictures, LEVELS_PER_SECOND, MissingPicture, MouthStep, Narration, PosedCharacter,
-    ProjectFiles, ProjectId, RepositoryError, Scene, SceneTrack, SceneVoice, SceneWords, ShownPart,
-    ShownPicture, SpokenWord, VideoProjectId, mouth_steps, poses_on_screen,
+    AspectRatio, CharacterPictures, ContentLanguage, Graphics, LEVELS_PER_SECOND, MissingPicture,
+    MouthStep, Narration, PictureShown, PosePicture, PosePictureId, PoseSheet, PoseSheetId,
+    PosedCharacter, ProjectFiles, ProjectId, RepositoryError, Scene, SceneTrack, SceneVoice,
+    SceneWords, SheetNow, ShownKind, ShownPart, ShownPicture, SpokenWord, Timeline, VideoItem,
+    VideoProjectId, WorldItemId, mouth_steps, pictures_shown, poses_on_screen,
 };
 use bardo_media::MediaEngine;
 use bardo_media::composed::{BadPicture, ComposeError, Figure, RenderError};
@@ -121,6 +123,27 @@ impl TrackSource {
     }
 }
 
+/// What `character` is drawn from with the pictures `shown`, in a scene
+/// that plays `start` to `end` of `narration`.
+fn track_of(
+    character: &PosedCharacter,
+    shown: &[PictureShown],
+    (narration, words): (Option<&Narration>, &SceneWords),
+    (start, end): (Duration, Duration),
+) -> FoundTrack {
+    let pictures = CharacterPictures::of(character, shown)?;
+    let voice = narration
+        .filter(|_| character.speaks)
+        .map(|narration| SceneVoice {
+            file: narration.audio_file.clone(),
+            start,
+            words: (!narration.words.as_slice().is_empty())
+                .then(|| SpokenWord::heard(narration.text.as_str(), &narration.words, start, end)),
+        });
+    let poses = poses_on_screen(character, words, end.saturating_sub(start));
+    Ok(SceneTrack::new(poses, pictures, voice))
+}
+
 impl WorldBook {
     /// What `character` is drawn from in a scene of `video` that plays
     /// `start` to `end` of `narration`.
@@ -132,21 +155,12 @@ impl WorldBook {
         (start, end): (Duration, Duration),
     ) -> Result<FoundTrack, RepositoryError> {
         let shown = self.shown.character_pictures(video, character)?;
-        let pictures = match CharacterPictures::of(character, &shown) {
-            Ok(pictures) => pictures,
-            Err(missing) => return Ok(Err(missing)),
-        };
-        let voice = narration
-            .filter(|_| character.speaks)
-            .map(|narration| SceneVoice {
-                file: narration.audio_file.clone(),
-                start,
-                words: (!narration.words.as_slice().is_empty()).then(|| {
-                    SpokenWord::heard(narration.text.as_str(), &narration.words, start, end)
-                }),
-            });
-        let poses = poses_on_screen(character, words, end.saturating_sub(start));
-        Ok(Ok(SceneTrack::new(poses, pictures, voice)))
+        Ok(track_of(
+            character,
+            &shown,
+            (narration, words),
+            (start, end),
+        ))
     }
 
     /// The bytes of a picture a scene shows.
@@ -155,6 +169,13 @@ impl WorldBook {
         self.files
             .read(&folder, &picture.file)
             .map_err(|error| error.to_string())
+    }
+
+    /// Whether the file of a picture a scene shows can be opened. Asked each
+    /// time the stage is read, so the file is not read whole.
+    fn has_shown(&self, picture: &ShownPicture) -> bool {
+        let folder = self.folder(picture.project);
+        self.files.opens(&folder, &picture.file)
     }
 
     /// Removes `files`, which `owner`'s World has no more use for, but
@@ -235,6 +256,138 @@ impl Bardo {
         }
     }
 
+    /// How many composed scenes, in videos that are not archived, keeping
+    /// `pictures` of `sheet` composes again (#826): those that show one of
+    /// them, in a linked copy too, unless their video keeps what it went out
+    /// with. Pictures that no longer wait count for nothing.
+    pub fn scenes_a_pose_changes(
+        &self,
+        character: WorldItemId,
+        sheet: PoseSheetId,
+        pictures: &[PosePictureId],
+    ) -> Result<usize, RepositoryError> {
+        let book = &self.world_book;
+        let Some(sheet) = book.pose_sheet(character, sheet)? else {
+            return Ok(0);
+        };
+        let new: Vec<&PosePicture> = (pictures.iter())
+            .filter_map(|id| sheet.picture(*id).filter(|picture| picture.is_waiting()))
+            .collect();
+        if new.is_empty() {
+            return Ok(0);
+        }
+        let videos = book.shown.videos_showing(ShownPart::Sheet(sheet.id))?;
+        let mut scenes = 0;
+        for used in videos.into_iter().filter(|used| !used.archived) {
+            let Some(plan) = self.scene_plans.scene_plan(used.video)? else {
+                continue;
+            };
+            let narration = self.narrations.narration(used.video)?;
+            let held = book.shown.held_pictures(used.video)?;
+            for scene in plan.scenes() {
+                let Some(shows) = character_of(scene) else {
+                    continue;
+                };
+                let now = book.shown.character_pictures(used.video, shows)?;
+                let Some(own) = self.sheet_shown(shows, &now, &sheet)? else {
+                    continue;
+                };
+                let (project, owner) = match now.first() {
+                    Some(first) => (first.picture.project, first.picture.owner),
+                    None => continue,
+                };
+                let sheet = (new.iter()).fold(own, |sheet, picture| sheet.with_in_use(picture));
+                let backdrop = (now.iter())
+                    .map(|shown| &shown.picture)
+                    .find(|picture| matches!(picture.kind, ShownKind::Backdrop(_)))
+                    .cloned();
+                let known: Vec<ShownPicture> =
+                    now.iter().map(|shown| shown.picture.clone()).collect();
+                let sheet = SheetNow {
+                    sheet: &sheet,
+                    owner,
+                    project,
+                };
+                let then = pictures_shown(shows, Some(&sheet), backdrop, &held, &known);
+                let words = crate::composed_scenes::scene_words(narration.as_ref(), scene);
+                // Whatever the graphics are: only the pictures differ.
+                let drawn = |shown: &[PictureShown]| {
+                    let said = (narration.as_ref(), &words);
+                    let track = track_of(shows, shown, said, (scene.start, scene.end)).ok()?;
+                    scene.wanted_fingerprint(
+                        &Graphics::default(),
+                        AspectRatio::Vertical,
+                        ContentLanguage::default(),
+                        &words,
+                        Some(&track),
+                    )
+                };
+                scenes += usize::from(drawn(&now) != drawn(&then));
+            }
+        }
+        Ok(scenes)
+    }
+
+    /// The sheet `character` shows, when it is `sheet` or the one a linked
+    /// copy has of it.
+    fn sheet_shown(
+        &self,
+        character: &PosedCharacter,
+        now: &[PictureShown],
+        sheet: &PoseSheet,
+    ) -> Result<Option<PoseSheet>, RepositoryError> {
+        if character.sheet == sheet.id {
+            return Ok(Some(sheet.clone()));
+        }
+        let copy = (now.iter())
+            .filter(|shown| matches!(shown.picture.kind, ShownKind::Pose { .. }))
+            .find_map(|shown| shown.picture.item)
+            .filter(|item| self.world_book.original_of(*item) == Some(sheet.character));
+        let Some(copy) = copy else {
+            return Ok(None);
+        };
+        let own = self.world_book.pose_sheet(copy, character.sheet)?;
+        Ok(own.filter(|own| own.look == sheet.look))
+    }
+
+    /// Whether the clip of character's `scene` and the narration part ways
+    /// where `item` of `timeline` plays it, so that its mouth does not
+    /// follow the voice there.
+    pub(crate) fn mouth_is_apart(
+        &self,
+        video: VideoProjectId,
+        scene: &Scene,
+        narration: Option<&Narration>,
+        (timeline, item): (&Timeline, &VideoItem),
+    ) -> Result<bool, RepositoryError> {
+        let (Some(character), Some(narration)) = (character_of(scene), narration) else {
+            return Ok(false);
+        };
+        let words = crate::composed_scenes::scene_words(Some(narration), scene);
+        let track = self.world_book.track(
+            video,
+            character,
+            (Some(narration), &words),
+            (scene.start, scene.end),
+        )?;
+        // No mouth of its poses moves.
+        if track.map_or(true, |track| track.voice.is_none()) {
+            return Ok(false);
+        }
+        let played: Vec<_> = (timeline.narration().iter())
+            .filter(|audio| audio.file == narration.audio_file)
+            .map(|audio| (audio.at, audio.start, audio.duration))
+            .collect();
+        let words = narration.words.as_slice();
+        let spoken: Vec<_> = words.iter().map(|word| (word.start, word.end)).collect();
+        Ok(bardo_domain::mouth_is_apart(
+            (scene.start, item.start),
+            (item.at, item.duration),
+            &played,
+            (!spoken.is_empty()).then_some(&spoken),
+        ))
+    }
+
     /// How many composed scenes of `video` show another picture than they
     /// would if it had kept none when it went out.
     pub(crate) fn scenes_showing_others(
@@ -247,7 +400,7 @@ impl Bardo {
         let shown = &self.world_book.shown;
         let mut others = 0;
         for character in plan.scenes().iter().filter_map(character_of) {
-            let files = |pictures: Vec<bardo_domain::PictureShown>| -> Vec<String> {
+            let files = |pictures: Vec<PictureShown>| -> Vec<String> {
                 pictures
                     .into_iter()
                     .map(|shown| shown.picture.file)
@@ -283,11 +436,11 @@ impl Bardo {
             Err(missing) => Some(missing),
             Ok(track) => track
                 .files()
-                .any(|picture| self.world_book.read_shown(picture).is_err())
+                .any(|picture| !self.world_book.has_shown(picture))
                 .then_some(MissingPicture::File),
         })
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

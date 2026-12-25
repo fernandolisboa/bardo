@@ -13,18 +13,18 @@ use crate::scenes::tests::{Harness, done};
 use crate::world::WorldError;
 use crate::world::tests::{character, owner};
 
-const LOOK: Look = Look::Style(VisualStyle::InkDrawing);
+pub(crate) const LOOK: Look = Look::Style(VisualStyle::InkDrawing);
 
 /// A video whose scenes are drawn, and a character with its first pose,
 /// the pose that points and the wide mouth of both, all kept.
-struct Setup {
-    h: Harness,
-    app: Bardo,
-    video: VideoProject,
-    rosa: WorldItem,
+pub(crate) struct Setup {
+    pub h: Harness,
+    pub app: Bardo,
+    pub video: VideoProject,
+    pub rosa: WorldItem,
 }
 
-fn setup() -> Setup {
+pub(crate) fn setup() -> Setup {
     let h = Harness::new();
     let app = h.start();
     let (video, _) = h.drawn_project(&app);
@@ -37,7 +37,7 @@ fn setup() -> Setup {
     }
 }
 
-fn posed(app: &Bardo, owner: Option<ProjectId>) -> WorldItem {
+pub(crate) fn posed(app: &Bardo, owner: Option<ProjectId>) -> WorldItem {
     let rosa = character(app, owner, "Rosa", "White hair in a bun, green shawl");
     draw(app, &rosa, &[PoseSlot::FIRST], &LOOK);
     draw(app, &rosa, &[PoseSlot::pose(PoseKey::Point)], &LOOK);
@@ -47,7 +47,7 @@ fn posed(app: &Bardo, owner: Option<ProjectId>) -> WorldItem {
 }
 
 /// Draws `slots`, over what is kept, and keeps them.
-fn draw(app: &Bardo, rosa: &WorldItem, slots: &[PoseSlot], look: &Look) {
+pub(crate) fn draw(app: &Bardo, rosa: &WorldItem, slots: &[PoseSlot], look: &Look) {
     let job = app
         .draw_poses(rosa.id, look, slots, true, BudgetConsent::Ask)
         .unwrap();
@@ -60,12 +60,12 @@ fn draw(app: &Bardo, rosa: &WorldItem, slots: &[PoseSlot], look: &Look) {
     settle(app);
 }
 
-fn sheet(app: &Bardo, rosa: &WorldItem) -> PoseSheet {
+pub(crate) fn sheet(app: &Bardo, rosa: &WorldItem) -> PoseSheet {
     app.pose_sheets(rosa.id).unwrap().remove(0)
 }
 
 /// The character of `sheet` at rest beside a title.
-fn scene_of(sheet: &PoseSheet, backdrop: Option<&ReferencePicture>) -> Composition {
+pub(crate) fn scene_of(sheet: &PoseSheet, backdrop: Option<&ReferencePicture>) -> Composition {
     let mut value = serde_json::json!({
         "format": 2,
         "design": "character",
@@ -79,12 +79,12 @@ fn scene_of(sheet: &PoseSheet, backdrop: Option<&ReferencePicture>) -> Compositi
     Composition::read(&value.to_string()).unwrap()
 }
 
-fn plan(app: &Bardo, video: &VideoProject) -> ScenePlan {
+pub(crate) fn plan(app: &Bardo, video: &VideoProject) -> ScenePlan {
     app.scene_plans.scene_plan(video.id).unwrap().unwrap()
 }
 
 /// Makes scene `index` of `video` this composition, and composes it.
-fn show(app: &Bardo, video: &VideoProject, index: usize, composition: Composition) {
+pub(crate) fn show(app: &Bardo, video: &VideoProject, index: usize, composition: Composition) {
     let mut plan = plan(app, video);
     plan.set_scene_composed(index, Some(composition), SystemTime::now())
         .unwrap();
@@ -107,7 +107,7 @@ fn retitle(app: &Bardo, video: &VideoProject, rosa: &WorldItem) {
     crate::scenes::tests::wait_done(app, job);
 }
 
-fn clip(app: &Bardo, video: &VideoProject, index: usize) -> String {
+pub(crate) fn clip(app: &Bardo, video: &VideoProject, index: usize) -> String {
     plan(app, video).scenes()[index]
         .composed_clip()
         .expect("a clip")
@@ -115,7 +115,7 @@ fn clip(app: &Bardo, video: &VideoProject, index: usize) -> String {
         .clone()
 }
 
-fn waits(app: &Bardo, video: &VideoProject) -> Vec<usize> {
+pub(crate) fn waits(app: &Bardo, video: &VideoProject) -> Vec<usize> {
     app.scenes(video.id).unwrap().to_compose
 }
 
@@ -143,7 +143,7 @@ fn in_use<E: Into<PoseDrawError>>(refused: Result<(), E>) -> Vec<String> {
 }
 
 /// A place with a kept picture.
-fn place(app: &Bardo) -> (WorldItem, ReferencePicture) {
+pub(crate) fn place(app: &Bardo) -> (WorldItem, ReferencePicture) {
     let place = app
         .create_world_item(
             owner(app),
@@ -159,7 +159,7 @@ fn place(app: &Bardo) -> (WorldItem, ReferencePicture) {
     (place, picture)
 }
 
-fn place_picture(app: &Bardo, place: &WorldItem) -> ReferencePicture {
+pub(crate) fn place_picture(app: &Bardo, place: &WorldItem) -> ReferencePicture {
     let job = app
         .draw_world_picture(place.id, LOOK, BudgetConsent::Ask)
         .unwrap();
@@ -574,4 +574,135 @@ fn a_change_of_pose_is_a_change_of_picture() {
         Composition::read(&value.to_string()).unwrap(),
     );
     assert!(still() < whole);
+}
+
+/// The pictures of `slots` drawn again and waiting for review.
+fn waiting(app: &Bardo, rosa: &WorldItem, slots: &[PoseSlot]) -> (PoseSheetId, Vec<PosePictureId>) {
+    let job = app
+        .draw_poses(rosa.id, &LOOK, slots, true, BudgetConsent::Ask)
+        .unwrap();
+    done(app, job);
+    let sheet = sheet(app, rosa);
+    let new = sheet.pictures.iter().filter(|picture| picture.is_waiting());
+    (sheet.id, new.map(|picture| picture.id).collect())
+}
+
+/// Before a pose is kept, the World says how many scenes it composes
+/// again: those that show it, and no others.
+#[test]
+fn the_scenes_a_new_pose_changes_are_counted_before_it_is_kept() {
+    let Setup {
+        h: _h,
+        app,
+        video,
+        rosa,
+    } = setup();
+    let at_rest = scene_of(&sheet(&app, &rosa), None);
+    show(&app, &video, 0, at_rest.clone());
+    show(&app, &video, 1, at_rest);
+    let (id, point) = waiting(&app, &rosa, &[PoseSlot::pose(PoseKey::Point)]);
+    let count =
+        |pictures: &[PosePictureId]| app.scenes_a_pose_changes(rosa.id, id, pictures).unwrap();
+    assert_eq!(count(&point), 0, "no scene shows it");
+    let (_, both) = waiting(&app, &rosa, &[PoseSlot::FIRST]);
+    let first: Vec<_> = both
+        .iter()
+        .copied()
+        .filter(|id| !point.contains(id))
+        .collect();
+    assert_eq!(count(&first), 2);
+    assert_eq!(count(&both), 2, "each scene once");
+    assert_eq!(count(&[]), 0);
+
+    // What is said is what happens.
+    let before = [clip(&app, &video, 0), clip(&app, &video, 1)];
+    app.keep_pose(rosa.id, id, first[0]).unwrap();
+    settle(&app);
+    assert_ne!(clip(&app, &video, 0), before[0]);
+    assert_ne!(clip(&app, &video, 1), before[1]);
+    assert_eq!(count(&first), 0, "in use by now");
+
+    // A video that went out keeps its pictures.
+    app.keep_graphics(
+        video.id,
+        app.composed_graphics(&video).unwrap(),
+        &app.shown_now(video.id).unwrap(),
+    );
+    let (_, newer) = waiting(&app, &rosa, &[PoseSlot::FIRST]);
+    assert_eq!(count(&newer), 0);
+}
+
+/// Scenes of a linked copy are among those counted on the original.
+#[test]
+fn a_linked_copys_scenes_are_counted_on_the_original() {
+    let h = Harness::new();
+    let app = h.start();
+    let (space, _sea) = crate::sharing::tests::two_projects(&app);
+    let rosa = posed(&app, Some(space));
+    let item = bardo_domain::LibraryItem::World(rosa.id);
+    app.set_item_shareable(item, true).unwrap();
+    let bardo_domain::LibraryItem::World(copy) = app
+        .import_item(item, bardo_domain::CopyKind::Linked, None)
+        .unwrap()
+    else {
+        panic!("a world item");
+    };
+    let copy = app.world_book.world.character(copy).unwrap().unwrap();
+    let (video, _) = h.drawn_project(&app);
+    show(&app, &video, 0, scene_of(&sheet(&app, &copy), None));
+    let (id, new) = waiting(&app, &rosa, &[PoseSlot::FIRST]);
+    assert_eq!(app.scenes_a_pose_changes(rosa.id, id, &new).unwrap(), 1);
+}
+
+/// Moving the clip away from the words it speaks is said in the inspector
+/// and in the render review, and locks nothing.
+#[test]
+fn a_clip_moved_from_its_words_says_the_mouth_does_not_follow() {
+    use crate::{EditAction, Editor};
+    let Setup {
+        h: _h,
+        app,
+        video,
+        rosa,
+    } = setup();
+    show(&app, &video, 0, scene_of(&sheet(&app, &rosa), None));
+    let mut editor: Editor = app.open_editor(video.id).unwrap();
+    let apart = || -> usize {
+        let clips = app.editor_view(video.id).unwrap().clips;
+        let mut scenes = clips.iter().filter_map(|clip| clip.composed_scene);
+        usize::from(scenes.next().unwrap().mouth_apart)
+    };
+    assert_eq!(apart(), 0);
+    assert_eq!(app.render_review(video.id).unwrap().mouths_apart, 0);
+    app.edit(&mut editor, EditAction::Reorder { from: 0, to: 1 })
+        .unwrap();
+    assert_eq!(apart(), 1);
+    let review = app.render_review(video.id).unwrap();
+    assert_eq!(review.mouths_apart, 1);
+    let gate = bardo_domain::Gate::MouthsApart(1);
+    assert!(review.gates.contains(&gate));
+    assert!(!gate.blocks());
+}
+
+/// The render names the scenes that wait for a clip nobody can draw.
+#[test]
+fn the_render_names_the_scenes_with_a_picture_missing() {
+    let Setup {
+        h: _h,
+        app,
+        video,
+        rosa,
+    } = setup();
+    show(&app, &video, 0, scene_of(&sheet(&app, &rosa), None));
+    let folder = app.world_book.folder(rosa.owner_project);
+    let file = kept(&app, &rosa, PoseSlot::FIRST);
+    app.world_book.files.remove(&folder, &file).unwrap();
+    let view = app.scenes(video.id).unwrap();
+    assert_eq!(view.missing_pictures, vec![(0, MissingPicture::File)]);
+    let review = app.render_review(video.id).unwrap();
+    assert!(review.scenes_missing_pictures.is_empty(), "its clip serves");
+    retitle(&app, &video, &rosa);
+    let review = app.render_review(video.id).unwrap();
+    assert_eq!(review.scenes_missing_pictures, vec![0]);
+    assert!(review.scenes_to_compose);
 }

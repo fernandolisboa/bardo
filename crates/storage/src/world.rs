@@ -546,6 +546,10 @@ impl WorldFiles for LocalWorldFiles {
         std::fs::read(folder.join(plain(name)?))
     }
 
+    fn opens(&self, folder: &Path, name: &str) -> bool {
+        plain(name).is_ok_and(|name| std::fs::File::open(folder.join(name)).is_ok())
+    }
+
     fn remove(&self, folder: &Path, name: &str) -> std::io::Result<()> {
         match std::fs::remove_file(folder.join(plain(name)?)) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),

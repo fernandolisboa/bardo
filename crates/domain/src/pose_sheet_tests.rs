@@ -418,3 +418,23 @@ fn a_pose_is_asked_from_the_first_and_a_mouth_changes_nothing_else() {
         None
     );
 }
+
+#[test]
+fn a_picture_taken_into_use_takes_the_place_and_the_mouths_of_the_one_before() {
+    let mut sheet = sheet();
+    keep(&mut sheet, PoseSlot::FIRST);
+    let mouth = PoseSlot::mouth(PoseKey::Rest, Mouth::Wide);
+    keep(&mut sheet, mouth);
+    let new = wait(&mut sheet, PoseSlot::FIRST);
+    let new = sheet.picture(new).unwrap().clone();
+    let after = sheet.clone().with_in_use(&new);
+    assert_eq!(after.kept(PoseSlot::FIRST).unwrap().id, new.id);
+    assert!(after.kept(mouth).is_none(), "a patch of the old picture");
+
+    let new = wait(&mut sheet, mouth);
+    let new = sheet.picture(new).unwrap().clone();
+    let first = sheet.kept(PoseSlot::FIRST).unwrap().id;
+    let after = sheet.with_in_use(&new);
+    assert_eq!(after.kept(mouth).unwrap().id, new.id);
+    assert_eq!(after.kept(PoseSlot::FIRST).unwrap().id, first);
+}

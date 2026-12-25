@@ -114,8 +114,27 @@ pub fn poses_on_screen(
     words: &SceneWords,
     length: Duration,
 ) -> Vec<PoseAt> {
+    place_poses(character, words, length).0
+}
+
+/// The poses, by their place in the list, whose word holds and that the
+/// scene has no time to show: less than [`LEAST_POSE`] would be left.
+pub fn poses_left_out(
+    character: &PosedCharacter,
+    words: &SceneWords,
+    length: Duration,
+) -> Vec<usize> {
+    place_poses(character, words, length).1
+}
+
+fn place_poses(
+    character: &PosedCharacter,
+    words: &SceneWords,
+    length: Duration,
+) -> (Vec<PoseAt>, Vec<usize>) {
     let mut shown: Vec<PoseAt> = Vec::with_capacity(character.poses.len());
-    for pose in &character.poses {
+    let mut left_out = Vec::new();
+    for (index, pose) in character.poses.iter().enumerate() {
         let Some(last) = shown.last() else {
             shown.push(PoseAt {
                 at: Duration::ZERO,
@@ -126,16 +145,21 @@ pub fn poses_on_screen(
         let Some(time) = pose.cue.as_ref().and_then(|cue| cue.time(words)) else {
             continue;
         };
-        let at = time.max(last.at + LEAST_POSE);
         // The same pose again is no change of picture.
-        if last.pose != pose.pose && at + LEAST_POSE <= length {
+        if last.pose == pose.pose {
+            continue;
+        }
+        let at = time.max(last.at + LEAST_POSE);
+        if at + LEAST_POSE <= length {
             shown.push(PoseAt {
                 at,
                 pose: pose.pose,
             });
+        } else {
+            left_out.push(index);
         }
     }
-    shown
+    (shown, left_out)
 }
 
 /// A word as the narration says it, from the scene's start. One that began
@@ -176,6 +200,57 @@ impl SpokenWord {
 /// How many times a second the mouth may change, as drawn animation does:
 /// faster reads as flicker.
 pub const MOUTH_STEPS_PER_SECOND: u32 = 12;
+
+/// Whether a character's clip and the narration part ways where the cut
+/// plays both. The clip of a scene that starts at `scene` of the narration
+/// plays from `from` of its own start, at `at` of the cut and for `length`;
+/// `played` are the stretches of the narration on the cut, each where it
+/// starts there, where it starts in the file and how long it is; `words`
+/// the whole narration's, from the start of its file, `None` with no word
+/// timings. A word heard more than a step of the mouth away from the
+/// clip's own time for it is apart; so is one the clip speaks in silence.
+pub fn mouth_is_apart(
+    (scene, from): (Duration, Duration),
+    (at, length): (Duration, Duration),
+    played: &[(Duration, Duration, Duration)],
+    words: Option<&[(Duration, Duration)]>,
+) -> bool {
+    let step = Duration::from_secs(1) / MOUTH_STEPS_PER_SECOND;
+    let start = scene + from;
+    // A word on the clip's own edge is cut with it, not apart from it.
+    let well_inside = |on: Duration| on >= at + step && on + step < at + length;
+    let Some(words) = words else {
+        // Looked at once a step: what the narration plays there against
+        // what the clip was drawn for.
+        let mut silent = true;
+        let steps = u32::try_from(length.as_millis() / step.as_millis()).unwrap_or(u32::MAX);
+        for on in (1..steps).map(|n| at + step * n) {
+            for (starts, from, length) in played {
+                if *starts <= on && on < *starts + *length {
+                    silent = false;
+                    if (*from + on - *starts).abs_diff(start + on - at) > step {
+                        return true;
+                    }
+                }
+            }
+        }
+        return silent && steps > 1;
+    };
+    words.iter().any(|(starts, ends)| {
+        let source = *starts + ends.saturating_sub(*starts) / 2;
+        let mut heard = played
+            .iter()
+            .filter(|(_, from, length)| *from <= source && source < *from + *length)
+            .map(|(starts, from, _)| *starts + source - *from);
+        if start <= source && source < start + length {
+            let shown = at + source - start;
+            well_inside(shown) && !heard.any(|heard| heard.abs_diff(shown) <= step)
+        } else {
+            // Said while the clip is on, and not by it.
+            heard.any(well_inside)
+        }
+    })
+}
 
 /// How many levels of the narration's loudness there are in a second.
 pub const LEVELS_PER_SECOND: u32 = 60;

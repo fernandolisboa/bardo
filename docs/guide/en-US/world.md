@@ -63,7 +63,7 @@ Every later video in the same look gets the kept picture for free: the estimate 
 <a id="poses"></a>
 ## Pose sheet
 
-A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. In this version you make and review the sheet; composed scenes do not show it yet. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
+A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. The **Character** design [shows it](scenes.md#composed-character), changing pose on the words you pick, for free. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
 
 A sheet is drawn in three steps. Each button shows its price first, and each picture waits for you: **Keep** puts it in use, **Discard** throws it away.
 
@@ -80,6 +80,7 @@ Pick a pose to see it large. It opens on the first mouth that waits for you. Cho
 - **Marks** tell you where to look and lock nothing: a pose of another size than the first one, a pose drawn from an older first pose, and a mouth whose change was not one clear patch.
 - **Refused**: the provider would not draw it, which happens at random with harmless requests. **Try again** often passes.
 - **No answer**: the picture may have been drawn and charged, but it never arrived. Bardo never sends it again by itself.
+- **Keeping it composes n scenes again**: the composed scenes that show the picture in use follow the new one, for free. A video that was published or exported keeps what it went out with.
 - **Draw again…** puts another picture beside the one in use, and you choose. A mouth is a patch of its exact pose, so replacing a pose drops its mouths; Bardo says what drawing them again costs before you pay for the pose. After the first pose is replaced the others stay, marked, and **Draw them again** redoes them.
 - **Remove…** drops a pose with its mouths, or a mouth alone. The first pose goes only with the whole sheet. While a composed scene of a video that is not archived shows what you would remove, Bardo refuses and names the videos.
 

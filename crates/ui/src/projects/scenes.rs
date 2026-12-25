@@ -5358,7 +5358,8 @@ pub(crate) fn framed_picture(
             .p_2()
             .text_caption()
             .text_color(t.text2)
-            .child(none),
+            // In a narrow frame the words wrap, never past its sides.
+            .child(div().min_w_0().text_center().child(none)),
     };
     // An upright picture alone starts at the section's start.
     h_flex().child(framed_box).into_any_element()

@@ -3421,6 +3421,9 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
         if composed.moving_at_cut {
             lines.push(bardo.text(Text::EditorStillMoving).into_owned());
         }
+        if composed.mouth_apart {
+            lines.push(bardo.text(Text::SceneCharacterMouthApart).into_owned());
+        }
         return lines;
     }
     if clip.performance.is_some() {

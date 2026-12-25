@@ -221,6 +221,18 @@ Google's page offers two things that could replace this step, and neither is use
 
 In an ad it is offered by hand like the other designs, with the same line about claims.
 
+As built (#826; `crates/app/src/composed_form.rs`, `character_scenes.rs`, `crates/ui/src/projects/character_form.rs`):
+
+- **Turning to the design** picks the first character offered, in the video's look when it has a sheet there, so the preview shows at once. The lines another design needed and nobody wrote are dropped.
+- **Two tracks.** The poses' words go by each other alone and the texts' by theirs, so neither narrows what the other may be placed on. A pose just added asks for its word and does not save without one; the preview shows the others meanwhile.
+- **A pose with no time left** (under half a second) is said on its row, from the preview's own reading.
+- **Changing sheets** keeps Bardo's poses by key. The user's own are matched by name, as each sheet numbers its own; one with no match becomes the pose at rest.
+- **What left the World.** A character, sheet or backdrop the scene still shows is said to have left, and the scene keeps its pictures. An archived item is offered only in a video that shows it already.
+- **The way to the World** opens the character on the video's look with its pose sheet in view, in the project's World or in the Global library's.
+- **The count before keeping** (*Keeping it composes n scenes again, for free*) compares each scene's fingerprint with and without the new picture, so it counts exactly those that change; scenes of linked copies are in it, videos that went out are not. Nothing is said at zero.
+- **Out of step** is a word of the narration heard more than a twelfth of a second, a step of the mouth, from where the clip was drawn for it. A word cut by the clip's own edge does not count, nor does a scene whose poses have no mouth.
+- **The claims line** shows for this design in an ad whether or not a text holds a number: a character's words can be a claim.
+
 ## Proposed by the planner
 
 - **When.** *Propose composed scenes* is on, the video is no ad, and at least one character in *Who appears* has a kept pose sheet in the video's look with two poses or more. Otherwise the plan's request is byte for byte what it is without this feature. There is no new setting: picking the character is the choice.

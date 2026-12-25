@@ -1,4 +1,4 @@
-use bardo_domain::{Composition, Cue, Design, DossierEntryId};
+use bardo_domain::{Composition, Cue, Design, DossierEntryId, PoseKey, PoseSheetId, Stand};
 
 use super::*;
 
@@ -201,4 +201,84 @@ fn entries_sit_on_the_values_of_each_design() {
         ComposedDraft::new(Design::Timeline).entry_slots(),
         [EntrySlot::Item(0), EntrySlot::Item(1)]
     );
+}
+
+/// A character with its title and one more pose on the fourth word.
+fn posed() -> ComposedDraft {
+    let mut draft = ComposedDraft::new(Design::Character);
+    draft.character.sheet = Some(PoseSheetId::new());
+    draft.title = "Why the signal fades".into();
+    let slot = draft.add_pose(PoseKey::Point).unwrap();
+    draft.set_cue(slot, cue(3, "three"));
+    draft
+}
+
+#[test]
+fn a_character_reads_back_as_it_was_saved_and_needs_no_text() {
+    let mut draft = posed();
+    draft.character.stand = Stand::Right;
+    draft.character.flip = true;
+    draft.character.speaks = false;
+    draft.add_item();
+    draft.items[0].text = "Signals weaken with distance".into();
+    let composition = draft.to_composition().unwrap();
+    assert_eq!(ComposedDraft::of(&composition), draft);
+    let character = composition.character().unwrap();
+    assert_eq!(character.poses.len(), 2);
+    assert!(character.flip && !character.speaks);
+
+    let mut alone = ComposedDraft::new(Design::Character);
+    assert_eq!(alone.errors().form, Some(FormProblem::NoCharacter));
+    alone.character.sheet = Some(PoseSheetId::new());
+    assert!(alone.to_composition().is_ok(), "a character alone");
+}
+
+/// The lines another design asked for and nobody wrote do not follow.
+#[test]
+fn turning_to_a_character_brings_only_the_lines_written() {
+    let mut draft = ComposedDraft::new(Design::RankedList);
+    draft.items[0].text = "The far one".into();
+    let draft = draft.with_design(Design::Character);
+    assert_eq!(draft.items.len(), 1);
+    assert_eq!(draft.items[0].text, "The far one");
+}
+
+#[test]
+fn poses_go_by_each_others_words_and_texts_by_theirs() {
+    let mut draft = posed();
+    let last = draft.add_pose(PoseKey::Think).unwrap();
+    assert_eq!(draft.cue_range(last, 10), 3..10);
+    assert_eq!(draft.cue_range(CueSlot::Title, 10), 0..10, "a track apart");
+    draft.set_cue(CueSlot::Title, cue(6, "six"));
+    assert_eq!(draft.cue_range(CueSlot::Pose(1), 10), 0..10);
+    draft.set_cue(last, cue(7, "seven"));
+    assert_eq!(draft.cue_range(CueSlot::Pose(1), 10), 0..8);
+    assert!(draft.errors().is_empty());
+}
+
+/// A pose just added has no word: it does not save, and the preview shows
+/// the others meanwhile.
+#[test]
+fn a_pose_waits_for_its_word() {
+    let mut draft = posed();
+    draft.add_pose(PoseKey::Think).unwrap();
+    assert_eq!(draft.errors().poses, vec![2]);
+    assert!(draft.to_composition().is_err());
+    assert_eq!(draft.preview_poses(), vec![0, 1]);
+    let preview = draft.preview_composition().unwrap();
+    assert_eq!(preview.character().unwrap().poses.len(), 2);
+
+    // The first one left out hands its place to the next, from the start.
+    draft.remove_pose(2);
+    draft.remove_pose(0);
+    assert_eq!(draft.character.poses.len(), 1);
+    assert_eq!(draft.character.poses[0].pose, PoseKey::Point);
+    assert!(draft.character.poses[0].cue.is_none());
+    draft.remove_pose(0);
+    assert_eq!(draft.character.poses.len(), 1, "one always stays");
+    while draft.can_add_pose() {
+        draft.add_pose(PoseKey::Think);
+    }
+    assert_eq!(draft.character.poses.len(), 6);
+    assert_eq!(draft.add_pose(PoseKey::Rest), None);
 }

@@ -350,8 +350,8 @@ pub use composition::{
     SceneWord, SceneWords, ShownPose, SpokenWord, Stand, StoredComposition, TextRefusal,
     UNCUED_STEP, ValueField, ValueFlag, ValueFlagged, check_values, composed_fingerprint,
     composition_text, drawable_set, entrances, fold_word, holds_digit, is_drawable,
-    limits as composition_limits, mouth_steps, nearest_mouth, number_tokens, planned_composition,
-    poses_on_screen, quotation_in, settled_at, syllables,
+    limits as composition_limits, mouth_is_apart, mouth_steps, nearest_mouth, number_tokens,
+    planned_composition, poses_left_out, poses_on_screen, quotation_in, settled_at, syllables,
 };
 pub use connection::{
     AppCredentials, AppCredentialsFieldError, BrowserSignIn, ConnectedIdentity, ConnectionSecrets,

@@ -809,6 +809,24 @@ impl WorldScreen {
         cx.notify();
     }
 
+    /// Shows a character with its pose sheet in `look` in view: a scene's
+    /// form led here to draw it (#826).
+    pub fn show_poses(
+        &mut self,
+        id: WorldItemId,
+        look: Option<&Look>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.reload_list(cx);
+        // What the form holds of the same character stays as it was typed.
+        if self.editing != Some(id) {
+            self.edit(id, window, cx);
+        }
+        self.poses
+            .update(cx, |poses, cx| poses.show_look(look, window, cx));
+    }
+
     /// Whether a saved character is being edited: only those have poses.
     fn shows_poses(&self) -> bool {
         self.editing_card()

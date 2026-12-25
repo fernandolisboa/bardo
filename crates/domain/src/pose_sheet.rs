@@ -626,6 +626,27 @@ impl PoseSheet {
         )
     }
 
+    /// The sheet as it is once `picture`, drawn for one of its places, is
+    /// in use there: in place of the one kept before, whose mouths go with
+    /// it when it was a pose.
+    pub fn with_in_use(mut self, picture: &PosePicture) -> Self {
+        let Some(drawing) = picture.drawing().cloned() else {
+            return self;
+        };
+        let replaces_pose = picture.slot.mouth.is_none() && self.kept(picture.slot).is_some();
+        self.pictures.retain(|other| {
+            other.slot != picture.slot
+                && !(replaces_pose
+                    && other.slot.pose == picture.slot.pose
+                    && other.slot.mouth.is_some())
+        });
+        self.pictures.push(PosePicture {
+            state: PoseState::Kept(drawing),
+            ..picture.clone()
+        });
+        self
+    }
+
     /// What removing `pose` takes out: its pictures and its mouths.
     pub fn dropped_by_removing(&self, pose: PoseKey) -> Result<Vec<&PosePicture>, PoseSheetError> {
         if pose == PoseKey::Rest {

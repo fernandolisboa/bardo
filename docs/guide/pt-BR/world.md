@@ -63,7 +63,7 @@ Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estima
 <a id="poses"></a>
 ## Folha de poses
 
-Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. Nesta versão você faz e revisa a folha; as cenas compostas ainda não a mostram. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
+Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. O design **Personagem** [a mostra](scenes.md#composed-character), trocando de pose nas palavras que você escolhe, de graça. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
 
 Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cada imagem espera por você: **Manter** a coloca em uso, **Descartar** a joga fora.
 
@@ -80,6 +80,7 @@ Escolha uma pose para vê-la grande. Ela abre na primeira boca que espera por vo
 - Os **avisos** dizem onde olhar e não travam nada: uma pose de tamanho diferente da primeira, uma pose desenhada de uma primeira pose anterior e uma boca cuja mudança não ficou em um só ponto claro.
 - **Recusada**: o provedor não quis desenhar, o que acontece ao acaso com pedidos inofensivos. **Tentar de novo** costuma passar.
 - **Sem resposta**: a imagem pode ter sido desenhada e cobrada, mas nunca chegou. O Bardo nunca pede de novo sozinho.
+- **Mantê-la compõe n cenas de novo**: as cenas compostas que mostram a imagem em uso passam a mostrar a nova, de graça. Um vídeo publicado ou exportado fica com o que saiu.
 - **Desenhar de novo…** coloca outra imagem ao lado da que está em uso, e você escolhe. Uma boca é um recorte daquela pose exata, então trocar uma pose descarta as bocas dela; o Bardo diz quanto custa desenhá-las de novo antes de você pagar pela pose. Trocada a primeira pose, as outras ficam, marcadas, e **Desenhá-las de novo** as refaz.
 - **Remover…** tira uma pose com as bocas dela, ou só uma boca. A primeira pose só sai com a folha inteira. Enquanto uma cena composta de um vídeo não arquivado mostra o que você quer remover, o Bardo recusa e cita os vídeos.
 

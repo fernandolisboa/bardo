@@ -45,7 +45,9 @@ use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
-use crate::projects::{EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, ProjectsScreen};
+use crate::projects::{
+    EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, OpenWorld, ProjectsScreen,
+};
 use crate::research::ResearchScreen;
 use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
@@ -469,6 +471,33 @@ impl Shell {
                 |this, _, _: &OpenProducts, window, cx| {
                     this.library_tab = LibraryTab::Products;
                     this.pick(Destination::Library, window, cx);
+                },
+            ),
+            // A scene's character, to draw it in the World (#826).
+            cx.subscribe_in(
+                &projects,
+                window,
+                |this, _, event: &OpenWorld, window, cx| {
+                    let global = match &event.item {
+                        Some(item) => item.owner_project.is_none(),
+                        None => event.loose,
+                    };
+                    let world = match global {
+                        true => {
+                            this.library_tab = LibraryTab::World;
+                            this.pick(Destination::Library, window, cx);
+                            this.global_world.clone()
+                        }
+                        false => {
+                            this.pick(Destination::World, window, cx);
+                            this.world.clone()
+                        }
+                    };
+                    if let Some(item) = &event.item {
+                        world.update(cx, |world, cx| {
+                            world.show_poses(item.id, event.look.as_ref(), window, cx)
+                        });
+                    }
                 },
             ),
             // An ad angle's project, asked for on Products.

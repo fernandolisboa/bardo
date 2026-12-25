@@ -525,6 +525,20 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
+        // Some of them for a picture that is gone (#826).
+        if !review.scenes_missing_pictures.is_empty() {
+            let scenes: Vec<String> = (review.scenes_missing_pictures.iter())
+                .map(|index| (index + 1).to_string())
+                .collect();
+            notices.push(
+                kit::notice(
+                    Tone::Danger,
+                    bardo.text_with(Text::RenderScenesMissing, &[("scenes", &scenes.join(", "))]),
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         // Custom scenes wait for their page or their clip (#741).
         if review.custom_holds.all() > 0 {
             notices.push(

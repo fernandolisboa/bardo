@@ -1285,6 +1285,27 @@ fn a_pose_waits_for_the_one_before_it_and_for_time_to_be_seen() {
         shown(&[("rest", 0)]),
         "no time left"
     );
+    let left_out = |list: serde_json::Value| {
+        let character = posed(with(character(), "poses", list));
+        poses_left_out(&character, &words, ms(5_000))
+    };
+    let on = |pose: &str, at: usize, word: &str| json!({ "pose": pose, "cue": { "at": at, "word": word } });
+    let rest = json!({ "pose": "rest" });
+    assert_eq!(left_out(json!([rest, on("explain", 3, "end")])), [1]);
+    assert_eq!(
+        left_out(json!([
+            rest,
+            on("rest", 1, "two"),
+            on("explain", 2, "three")
+        ])),
+        [0_usize; 0],
+        "the same pose again is not left out"
+    );
+    assert_eq!(
+        left_out(json!([rest, on("explain", 3, "gone")])),
+        [0_usize; 0],
+        "a word that is gone is picked again"
+    );
     assert_eq!(
         poses(&[("explain", 9)]),
         shown(&[("rest", 0)]),
@@ -1453,4 +1474,57 @@ fn the_first_six_designs_keep_their_bytes_and_their_fingerprints() {
             "3000ed13eec8a4f8",
         ]
     );
+}
+
+#[test]
+fn a_mouth_is_apart_when_its_words_are_heard_at_another_time() {
+    // Words of a narration, and a scene from 10 s to 14 s of it.
+    let words = [
+        (ms(9_000), ms(9_800)),
+        (ms(10_200), ms(10_600)),
+        (ms(13_000), ms(13_900)),
+        (ms(14_100), ms(14_500)),
+    ];
+    let whole = [(ms(0), ms(0), ms(60_000))];
+    let scene = (ms(10_000), ms(0));
+    let on_cut = (ms(10_000), ms(4_000));
+    let both = |scene, on_cut, played: &[_]| {
+        [Some(&words[..]), None].map(|words| mouth_is_apart(scene, on_cut, played, words))
+    };
+    assert_eq!(both(scene, on_cut, &whole), [false, false], "as built");
+    // The clip moved, or the narration did.
+    assert_eq!(both(scene, (ms(11_000), ms(4_000)), &whole), [true, true]);
+    let later = [(ms(500), ms(0), ms(60_000))];
+    assert_eq!(both(scene, on_cut, &later), [true, true]);
+    // Less than a step of the mouth is not seen.
+    let hair = [(ms(40), ms(0), ms(60_000))];
+    assert_eq!(both(scene, on_cut, &hair), [false, false]);
+    // Trimmed at its start, it still plays each word on time.
+    assert_eq!(
+        both((ms(10_000), ms(800)), (ms(10_800), ms(3_200)), &whole),
+        [false, false]
+    );
+    // The narration is off there: the mouth speaks in silence.
+    assert_eq!(both(scene, on_cut, &[]), [true, true]);
+    // Both moved together, in pieces cut between words.
+    let pieces = [
+        (ms(2_000), ms(10_000), ms(1_500)),
+        (ms(3_500), ms(11_500), ms(8_000)),
+    ];
+    assert_eq!(both(scene, (ms(2_000), ms(4_000)), &pieces), [false, false]);
+}
+
+/// A clip that runs past the end of the narration follows it up to there.
+#[test]
+fn a_clip_longer_than_the_narration_is_not_apart() {
+    let words = [(ms(200), ms(900))];
+    let played = [(ms(0), ms(0), ms(1_000))];
+    for words in [Some(&words[..]), None] {
+        assert!(!mouth_is_apart(
+            (ms(0), ms(0)),
+            (ms(0), ms(3_000)),
+            &played,
+            words
+        ));
+    }
 }
