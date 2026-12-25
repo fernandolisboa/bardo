@@ -415,7 +415,7 @@ impl Bardo {
     }
 
     /// Whether `channel` or one of its `videos` uses a narrator, product,
-    /// learned style or template owned by the channel's project.
+    /// learned style, template, character or place owned by the channel's project.
     fn uses_project_items(
         &self,
         channel: &Channel,
@@ -450,6 +450,14 @@ impl Bardo {
         // The channel's default style, or a video's own, of the project
         // (#383).
         if self.uses_project_style(channel.id, videos, channel.project)? {
+            return Ok(true);
+        }
+        // A character or a place its composed scenes show (#825).
+        if self
+            .world_book
+            .shown
+            .channel_shows_items_of(channel.id, channel.project)?
+        {
             return Ok(true);
         }
         let templated = self.templates.videos_using_templates_of(channel.project)?;

@@ -1309,6 +1309,7 @@ pub(crate) struct SceneHandler {
     /// The project's media assets (#444): a plan answered after one of its
     /// listed media was removed draws that scene.
     pub(crate) media_assets: Arc<dyn bardo_domain::MediaAssetRepository>,
+    pub(crate) media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
     /// The video's dossier, whose real people no prompt may name (#435).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
@@ -1759,13 +1760,23 @@ impl SceneHandler {
                 .map_err(unexpected)?,
             found: {
                 let stretch = payload.found_stretch.map(bardo_domain::StretchLimit::new);
-                let assets = if payload.found.is_empty() {
+                let mut assets = if payload.found.is_empty() {
                     Vec::new()
                 } else {
                     self.media_assets
                         .media_assets(project)
                         .map_err(unexpected)?
                 };
+                if !assets.is_empty() {
+                    // Declared as commentary meanwhile, it goes on the cut in
+                    // excerpts, not as a scene (#479).
+                    let rights = self
+                        .media_rights
+                        .media_rights(project)
+                        .map_err(unexpected)?;
+                    let in_excerpts = crate::excerpts::commentary_files(&assets, &rights);
+                    assets.retain(|asset| !in_excerpts.contains(&asset.file));
+                }
                 payload
                     .found
                     .iter()
@@ -2643,7 +2654,7 @@ impl SceneHandler {
         if let Some(picture) = self.world.usable(item, look).map_err(unexpected)? {
             return match self.world.files.read(&folder, &picture.file) {
                 Ok(bytes) => Ok(Some(self.world_copy(project, &picture, &bytes)?)),
-                Err(_) if !self.world.files.reachable(&folder) => {
+                Err(_) if !self.world.reachable(&folder) => {
                     tracing::warn!("the world folder cannot be reached: a scene is described");
                     Ok(None)
                 }
@@ -2662,7 +2673,7 @@ impl SceneHandler {
             };
         }
         // Nothing paid is drawn that could not be kept.
-        if !self.world.files.reachable(&folder) {
+        if !self.world.reachable(&folder) {
             tracing::warn!("the world folder cannot be reached: a scene is described");
             return Ok(None);
         }
@@ -4813,6 +4824,12 @@ pub(crate) mod tests {
                 },
             )
             .unwrap();
+            self.save_keys(&mut app);
+            app
+        }
+
+        /// Accepts the privacy policy and saves a key for each provider.
+        pub(crate) fn save_keys(&self, app: &mut Bardo) {
             app.accept_privacy_policy().unwrap();
             for (provider, key) in [
                 (Provider::Claude, CLAUDE_KEY),
@@ -4822,7 +4839,6 @@ pub(crate) mod tests {
             ] {
                 app.save_provider_key(provider, key).unwrap();
             }
-            app
         }
 
         /// What a handler built here finds the picture model with: the
@@ -4836,7 +4852,7 @@ pub(crate) mod tests {
             }
         }
 
-        fn providers(&self) -> Providers {
+        pub(crate) fn providers(&self) -> Providers {
             Providers {
                 key_checker: Arc::new(FakeKeyChecker::default()),
                 market_data: Arc::new(FakeMarketData::default()),

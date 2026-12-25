@@ -105,6 +105,7 @@ pub fn last_frame(source: &VideoSource, length: Duration) -> Option<FrameSource>
         transition: None,
         motion: None,
         kept_as_is: false,
+        excerpt: None,
     };
     frame_source(&item, frame_time(frames - 1)).ok()
 }

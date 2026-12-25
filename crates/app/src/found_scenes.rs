@@ -262,8 +262,13 @@ impl Bardo {
             _ => None,
         };
         let mut media = Vec::new();
+        // Footage on the basis of commentary goes on the cut in excerpts:
+        // no scene shows it, and its name is not sent (#479).
+        let in_excerpts = crate::excerpts::commentary_files(&assets, &rights);
         for asset in &assets {
-            if !matches!(asset.kind, MediaKind::Picture | MediaKind::Video) {
+            if !matches!(asset.kind, MediaKind::Picture | MediaKind::Video)
+                || in_excerpts.contains(&asset.file)
+            {
                 continue;
             }
             let candidate = candidates.iter().find(|candidate| {

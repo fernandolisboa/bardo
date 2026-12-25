@@ -543,7 +543,7 @@ pub fn place_scenes(
             // It reads *Check the cues* until its form is saved (#473).
             let moved = scene.composition().and_then(|stored| {
                 let composition = stored.composition()?.clone();
-                let cued = composition.elements().iter().any(|(cue, _)| cue.is_some());
+                let cued = composition.has_cues();
                 let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
                 Some((
                     crate::StoredComposition::of(composition.with_cues_moved(said, &words)),
@@ -749,6 +749,9 @@ pub struct NewVersion {
     /// The licence records, declarations and derived links of the copied
     /// media (#439), under the version's ids.
     pub rights: crate::MediaRights,
+    /// The source's excerpts for commentary (#479), under the version's ids,
+    /// tied to its own sentences.
+    pub excerpts: Vec<crate::CommentaryExcerpt>,
     /// The source's media pool (#440), under the version's ids.
     pub pool: Vec<crate::MediaCandidate>,
     pub localization: Localization,

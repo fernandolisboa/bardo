@@ -295,4 +295,7 @@ fn every_error_names_what_it_is_about() {
         OwnPoseError::HoldsName("Ghibli"),
     )));
     assert!(named.contains("Ghibli"), "{named}");
+    let videos = vec!["Tides".to_owned(), "Moons".to_owned()];
+    let shown = said(PoseDrawError::World(WorldError::InUse(videos)));
+    assert!(shown.contains("Tides, Moons"), "{shown}");
 }

@@ -21,9 +21,9 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    AssetSource, Declaration, DeclarationDraft, DeclarationError, MediaAsset, MediaAssetId,
-    MediaAssetRepository, MediaKind, MediaRightsRepository, Picture, PictureSize, ProfileId,
-    ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline, TimelineRepository,
+    AssetSource, CommentaryExcerpt, Declaration, DeclarationDraft, DeclarationError, MediaAsset,
+    MediaAssetId, MediaAssetRepository, MediaKind, MediaRightsRepository, Picture, PictureSize,
+    ProfileId, ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline, TimelineRepository,
     VideoProjectId, creditable, declarable, frame_time, reaches_the_bin,
 };
 use bardo_media::MediaEngine;
@@ -51,6 +51,16 @@ pub enum DeclaredImportError {
     NotDeclarable,
     #[error(transparent)]
     Declaration(#[from] DeclarationError),
+    /// Commentary or criticism takes footage only (#479).
+    #[error("only footage can be declared as commentary")]
+    FootageOnly,
+    /// Found scenes (from 0) show the file whole, which commentary does not
+    /// (#479).
+    #[error("found scenes show the file: {0:?}")]
+    ShownByScenes(Vec<usize>),
+    /// The clips on the cut could not become excerpts.
+    #[error("the cut could not be saved: {0}")]
+    Cut(#[from] crate::EditorError),
     /// The file is on the cut: removing it would leave the cut without it.
     #[error("the file is still on the cut")]
     StillOnTheCut,
@@ -78,6 +88,9 @@ impl DeclaredImportError {
                 Text::DeclaredNotDeclarable
             }
             DeclaredImportError::Declaration(error) => declaration_message(*error),
+            DeclaredImportError::FootageOnly => Text::DeclaredFootageOnly,
+            DeclaredImportError::ShownByScenes(_) => Text::DeclaredShownByScenes,
+            DeclaredImportError::Cut(error) => error.message(),
             DeclaredImportError::StillOnTheCut => Text::DeclaredRemoveOnCut,
             DeclaredImportError::Unreadable => Text::MediaImportUnreadable,
             DeclaredImportError::Unsupported(_) => Text::DeclaredUnsupported,
@@ -97,6 +110,8 @@ pub fn declaration_message(error: DeclarationError) -> Text {
         DeclarationError::Address => Text::DeclaredNeedsAddress,
         DeclarationError::GrantedBy => Text::DeclaredNeedsGrantedBy,
         DeclarationError::What => Text::DeclaredNeedsWhat,
+        DeclarationError::Work => Text::DeclaredNeedsWork,
+        DeclarationError::WorkTooLong => Text::DeclaredWorkTooLong,
         DeclarationError::DetailTooLong
         | DeclarationError::CreditLineTooLong
         | DeclarationError::NoticeTooLong => Text::DeclaredTooLong,
@@ -111,6 +126,9 @@ pub struct DeclaredItem {
     pub declaration: Declaration,
     /// It is on the cut (only a declared *my own* can be).
     pub on_cut: bool,
+    /// How many excerpts for commentary are of it, on the cut or not (#479):
+    /// they go with it.
+    pub excerpts: usize,
 }
 
 impl DeclaredItem {
@@ -225,6 +243,9 @@ impl DeclaredImport {
             .copy_in(self.project, &file, path)
             .map_err(|error| DeclaredImportError::NotCopied(error.to_string()))?;
         let asset = self.read(id, file.clone(), name).and_then(|asset| {
+            if !draft.basis.takes(asset.kind) {
+                return Err(DeclaredImportError::FootageOnly);
+            }
             self.rights.save_declared_import(&asset, &declaration)?;
             Ok(asset)
         });
@@ -323,6 +344,7 @@ impl Bardo {
         let assets = self.media_assets.media_assets(video)?;
         let rights = self.media_rights.media_rights(video)?;
         let saved = self.timelines.saved_timeline(video)?;
+        let excerpts = self.commentary_excerpts.commentary_excerpts(video)?;
         // A found scene showing it puts it on the cut too (#444).
         let plan = self.scene_plans.scene_plan(video)?;
         let shown =
@@ -334,6 +356,10 @@ impl Bardo {
                 let asset = assets.iter().find(|asset| asset.id == declaration.asset)?;
                 Some(DeclaredItem {
                     on_cut: on_cut(saved.as_ref(), &asset.file) || shown(asset),
+                    excerpts: excerpts
+                        .iter()
+                        .filter(|excerpt| excerpt.asset == asset.id)
+                        .count(),
                     asset: asset.clone(),
                     declaration: declaration.clone(),
                 })
@@ -430,7 +456,8 @@ impl Bardo {
 
     /// Declares `draft`'s basis for imported asset `asset` of `video`, in
     /// place of any before it, with the time it was confirmed. Footage on
-    /// the cut keeps its place: its credit follows the new basis.
+    /// the cut keeps its place: its credit follows the new basis, and as
+    /// commentary each of its clips becomes an excerpt (#479).
     pub fn declare_basis(
         &self,
         video: VideoProjectId,
@@ -440,8 +467,70 @@ impl Bardo {
         let video = self.own_video(video)?;
         let asset = self.declarable_asset(video, asset)?;
         let declaration = Declaration::new(asset.id, video, draft, SystemTime::now())?;
+        if declaration.basis.is_commentary() {
+            if !draft.basis.takes(asset.kind) {
+                return Err(DeclaredImportError::FootageOnly);
+            }
+            let shown: Vec<usize> = (self.scene_plans.scene_plan(video)?.iter())
+                .flat_map(|plan| plan.scenes().iter().enumerate())
+                .filter(|(_, scene)| scene.found().is_some_and(|found| found.asset == asset.id))
+                .map(|(index, _)| index)
+                .collect();
+            if !shown.is_empty() {
+                return Err(DeclaredImportError::ShownByScenes(shown));
+            }
+            self.name_excerpts(video, &asset)?;
+        }
         self.media_rights.declare(&declaration)?;
         Ok(declaration)
+    }
+
+    /// Makes each clip of footage `asset` on the cut that names no excerpt
+    /// one of its own, with nothing said of it yet. A cut the scenes or the
+    /// narration left behind is left alone: it starts over when opened.
+    fn name_excerpts(
+        &self,
+        video: VideoProjectId,
+        asset: &MediaAsset,
+    ) -> Result<(), DeclaredImportError> {
+        if !on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file) {
+            return Ok(());
+        }
+        let view = self.editor_view(video)?;
+        let (Some(mut timeline), Some(basis), false) =
+            (view.timeline, view.basis, view.cut_outdated)
+        else {
+            return Ok(());
+        };
+        let mut excerpts = Vec::new();
+        timeline.name_excerpts(&asset.file, |stretch, placing| {
+            let now = SystemTime::now();
+            let excerpt = CommentaryExcerpt::picked(video, asset.id, stretch, placing, now);
+            let id = excerpt.id;
+            excerpts.push(excerpt);
+            id
+        });
+        if !excerpts.is_empty() {
+            self.commentary_excerpts
+                .save_commentary_excerpts(&excerpts)?;
+            self.save_cut(video, &timeline, basis)?;
+        }
+        Ok(())
+    }
+
+    /// What the Media tab says of `error`, with the scenes it names.
+    pub fn declared_error_text(&self, error: &DeclaredImportError) -> String {
+        match error {
+            DeclaredImportError::ShownByScenes(scenes) => {
+                let numbers: Vec<String> =
+                    scenes.iter().map(|index| (index + 1).to_string()).collect();
+                self.text_with(
+                    Text::DeclaredShownByScenes,
+                    &[("scenes", &numbers.join(", "))],
+                )
+            }
+            other => self.text(other.message()).into_owned(),
+        }
     }
 
     /// Removes declared import `asset` of `video`, its declaration and its

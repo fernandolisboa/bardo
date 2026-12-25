@@ -6,6 +6,7 @@
 //! backup, a version). Anything that breaks a rule refuses the whole
 //! composition: nothing is cut, rounded or guessed.
 
+mod character;
 mod cues;
 mod drawable;
 mod numbers;
@@ -16,8 +17,12 @@ use std::collections::HashMap;
 
 use serde_json::{Map, Value};
 
-use crate::DossierEntryId;
+use crate::{DossierEntryId, PoseKey, PoseSheetId, ReferencePictureId};
 
+pub use character::{
+    LEAST_POSE, LEVELS_PER_SECOND, MOUTH_STEPS_PER_SECOND, MouthStep, PoseAt, PosedCharacter,
+    ShownPose, SpokenWord, Stand, mouth_steps, nearest_mouth, poses_on_screen, syllables,
+};
 pub use cues::{
     COUNT, Cue, ENTRANCE, ElementMotion, Entrance, MAX_CUE_WORD, SETTLE, SceneWord, SceneWords,
     UNCUED_STEP, entrances, fold_word, settled_at,
@@ -31,15 +36,15 @@ pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
 /// The newest composition format this Bardo reads. Every new design, and
 /// every new field of an existing design, raises it; every older format
 /// stays readable for good.
-pub const COMPOSITION_FORMAT: u64 = 1;
+pub const COMPOSITION_FORMAT: u64 = 2;
 
 /// The most bytes a stored composition holds.
 pub const MAX_COMPOSITION_BYTES: usize = 16 * 1024;
 
-/// Design codes no composition of format 1 may name. `character` is kept for
-/// a design specified later (#482), which arrives in a format of its own.
-/// `free` is never given a meaning: the scene it was kept for is a kind of
-/// its own, a custom scene (ADR-0066).
+/// Design codes no composition of format 1 may name. `character` came with
+/// format 2, which is for it alone (#825). `free` is never given a meaning,
+/// in any format: the scene it was kept for is a kind of its own, a custom
+/// scene (ADR-0066).
 pub const RESERVED_DESIGNS: [&str; 2] = ["character", "free"];
 
 /// One of the fixed catalog of ways to show a composition.
@@ -57,10 +62,25 @@ pub enum Design {
     Timeline,
     /// A quotation and who said it.
     Quote,
+    /// A posed character of the World, with a title and a few lines
+    /// (docs/spec/posed-characters.md).
+    Character,
 }
 
 impl Design {
-    pub const ALL: [Design; 6] = [
+    pub const ALL: [Design; 7] = [
+        Design::Title,
+        Design::KeyNumber,
+        Design::Comparison,
+        Design::RankedList,
+        Design::Timeline,
+        Design::Quote,
+        Design::Character,
+    ];
+
+    /// The designs drawn from their fields alone, with no picture of the
+    /// World: those of format 1.
+    pub const PLAIN: [Design; 6] = [
         Design::Title,
         Design::KeyNumber,
         Design::Comparison,
@@ -68,6 +88,15 @@ impl Design {
         Design::Timeline,
         Design::Quote,
     ];
+
+    /// The composition format it is written in. A design keeps the format
+    /// it was made in, so an older Bardo goes on reading the ones it knows.
+    pub fn format(self) -> u64 {
+        match self {
+            Design::Character => 2,
+            _ => 1,
+        }
+    }
 
     /// Stable code, stored in the composition and asked of the planner.
     pub fn code(self) -> &'static str {
@@ -78,6 +107,7 @@ impl Design {
             Design::RankedList => "ranked_list",
             Design::Timeline => "timeline",
             Design::Quote => "quote",
+            Design::Character => "character",
         }
     }
 
@@ -109,6 +139,10 @@ pub mod limits {
     pub const LINES: (usize, usize) = (1, 7);
     /// Events of a timeline.
     pub const EVENTS: (usize, usize) = (2, 8);
+    /// Poses of a character's scene.
+    pub const POSES: (usize, usize) = (1, 6);
+    /// Lines beside a character.
+    pub const CHARACTER_LINES: (usize, usize) = (0, 3);
 }
 
 /// What a composed scene shows: its design's fields, and the title and
@@ -144,6 +178,7 @@ pub enum Body {
         items: Vec<Event>,
     },
     Quote(Quotation),
+    Character(PosedCharacter),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -236,6 +271,11 @@ pub enum CompositionError {
     /// An element's cue is before the cue of the element before it.
     #[error("cue {0} goes back")]
     CuesGoBack(String),
+    #[error("field {0} is not a pose's key")]
+    BadPose(String),
+    /// The first pose shows from the scene's start.
+    #[error("the first pose has no cue")]
+    FirstPoseCue,
 }
 
 /// A composition as stored with its scene: its text, never rewritten,
@@ -359,7 +399,8 @@ impl Composition {
         fields.take("format");
         let code = fields.string("design")?;
         let design = match Design::from_code(&code) {
-            Some(design) => design,
+            Some(design) if design.format() == format => design,
+            Some(_) => return Err(CompositionError::ReservedDesign(code)),
             None if RESERVED_DESIGNS.contains(&code.as_str()) => {
                 return Err(CompositionError::ReservedDesign(code));
             }
@@ -419,13 +460,7 @@ impl Composition {
                 grouping: fields.flag("grouping", true)?,
             },
             Design::RankedList => Body::RankedList {
-                items: fields.items("items", limits::LINES, |item| {
-                    Ok(Line {
-                        text: item.text("text", limits::LINE)?,
-                        entry: item.entry("entry")?,
-                        cue: item.cue("cue")?,
-                    })
-                })?,
+                items: fields.items("items", limits::LINES, read_line)?,
                 numbered: fields.flag("numbered", true)?,
                 descending: fields.flag("descending", false)?,
             },
@@ -447,6 +482,25 @@ impl Composition {
                 cue: fields.cue("cue")?,
                 by_cue: fields.cue("by_cue")?,
             }),
+            Design::Character => Body::Character(PosedCharacter {
+                sheet: PoseSheetId::from(fields.id("sheet")?),
+                poses: read_poses(&mut fields)?,
+                speaks: fields.flag("speaks", true)?,
+                stand: match fields.map.contains_key("stand") {
+                    true => Stand::from_code(&fields.string("stand")?)
+                        .ok_or_else(|| CompositionError::WrongType("stand".into()))?,
+                    false => Stand::default(),
+                },
+                flip: fields.flag("flip", false)?,
+                backdrop: match fields.map.contains_key("backdrop") {
+                    true => Some(ReferencePictureId::from(fields.id("backdrop")?)),
+                    false => None,
+                },
+                lines: match fields.map.contains_key("lines") {
+                    true => fields.items("lines", limits::CHARACTER_LINES, read_line)?,
+                    false => Vec::new(),
+                },
+            }),
         };
         fields.done()?;
         let composition = Self {
@@ -467,12 +521,14 @@ impl Composition {
             Body::RankedList { .. } => Design::RankedList,
             Body::Timeline { .. } => Design::Timeline,
             Body::Quote(_) => Design::Quote,
+            Body::Character(_) => Design::Character,
         }
     }
 
     /// Its elements' cues and motions, in the design's order: the title
     /// first, then the design's elements; a quote's attribution after the
-    /// quotation. What [`entrances`] times.
+    /// quotation. What [`entrances`] times. A character's poses are a track
+    /// of their own ([`PosedCharacter::poses`]).
     pub fn elements(&self) -> Vec<(Option<&Cue>, ElementMotion)> {
         let mut elements = Vec::new();
         if self.title.is_some() {
@@ -520,23 +576,65 @@ impl Composition {
                 elements.push((quote.cue.as_ref(), ElementMotion::Entrance));
                 elements.push((quote.by_cue.as_ref(), ElementMotion::Entrance));
             }
+            Body::Character(character) => {
+                elements.extend(
+                    character
+                        .lines
+                        .iter()
+                        .map(|line| (line.cue.as_ref(), ElementMotion::Entrance)),
+                );
+            }
         }
         elements
     }
 
-    /// Cues never go back: each is at or after the cue of the element
-    /// before it, in the design's order.
-    fn check_cue_order(&self) -> Result<(), CompositionError> {
-        let mut last: Option<usize> = None;
-        for (index, (cue, _)) in self.elements().into_iter().enumerate() {
-            if let Some(cue) = cue {
-                if last.is_some_and(|last| cue.at < last) {
-                    return Err(CompositionError::CuesGoBack(format!("element {index}")));
-                }
-                last = Some(cue.at);
-            }
+    /// The posed character it shows, when that is its design.
+    pub fn character(&self) -> Option<&PosedCharacter> {
+        match &self.body {
+            Body::Character(character) => Some(character),
+            _ => None,
         }
-        Ok(())
+    }
+
+    /// Whether anything in it enters on a word: an element, or a pose.
+    pub fn has_cues(&self) -> bool {
+        self.elements().iter().any(|(cue, _)| cue.is_some())
+            || self
+                .character()
+                .is_some_and(|character| character.poses.iter().any(|pose| pose.cue.is_some()))
+    }
+
+    /// Cues never go back: each is at or after the cue of the element
+    /// before it, in the design's order. A character's poses keep an order
+    /// of their own.
+    fn check_cue_order(&self) -> Result<(), CompositionError> {
+        let in_order = |name: &str, cues: Vec<Option<&Cue>>| {
+            let mut last: Option<usize> = None;
+            for (index, cue) in cues.into_iter().enumerate() {
+                if let Some(cue) = cue {
+                    if last.is_some_and(|last| cue.at < last) {
+                        return Err(CompositionError::CuesGoBack(format!("{name} {index}")));
+                    }
+                    last = Some(cue.at);
+                }
+            }
+            Ok(())
+        };
+        in_order(
+            "element",
+            self.elements().into_iter().map(|(cue, _)| cue).collect(),
+        )?;
+        match self.character() {
+            Some(character) => in_order(
+                "pose",
+                character
+                    .poses
+                    .iter()
+                    .map(|pose| pose.cue.as_ref())
+                    .collect(),
+            ),
+            None => Ok(()),
+        }
     }
 
     /// Its values, in the design's order (docs/spec/composed-scenes.md §
@@ -557,7 +655,8 @@ impl Composition {
                     entry: bar.entry,
                 })
                 .collect(),
-            Body::RankedList { items, .. } => items
+            Body::RankedList { items, .. }
+            | Body::Character(PosedCharacter { lines: items, .. }) => items
                 .iter()
                 .filter(|line| holds_digit(&line.text))
                 .map(|line| CompositionValue {
@@ -594,7 +693,8 @@ impl Composition {
             Body::Title { .. } => Vec::new(),
             Body::KeyNumber(_) | Body::Quote(_) => vec![None],
             Body::Comparison { items, .. } => (0..items.len()).map(Some).collect(),
-            Body::RankedList { items, .. } => items
+            Body::RankedList { items, .. }
+            | Body::Character(PosedCharacter { lines: items, .. }) => items
                 .iter()
                 .enumerate()
                 .filter(|(_, line)| holds_digit(&line.text))
@@ -621,7 +721,10 @@ impl Composition {
             Body::Title { .. } => {}
             Body::KeyNumber(number) => rename(&mut number.entry),
             Body::Comparison { items, .. } => items.iter_mut().for_each(|b| rename(&mut b.entry)),
-            Body::RankedList { items, .. } => items.iter_mut().for_each(|l| rename(&mut l.entry)),
+            Body::RankedList { items, .. }
+            | Body::Character(PosedCharacter { lines: items, .. }) => {
+                items.iter_mut().for_each(|l| rename(&mut l.entry));
+            }
             Body::Timeline { items } => items.iter_mut().for_each(|e| rename(&mut e.entry)),
             Body::Quote(quote) => rename(&mut quote.entry),
         }
@@ -631,7 +734,8 @@ impl Composition {
     /// The composition with every cue moved to the word at the same place
     /// of a version's scene (`from` words before, `to` now): see
     /// [`Cue::moved`]. Their order holds, since the mapping never goes
-    /// back.
+    /// back. Of a character's poses that land on one word only the last
+    /// stays, and one with no word left to land on goes.
     pub fn with_cues_moved(mut self, from: usize, to: &SceneWords) -> Self {
         let mut cues: Vec<&mut Option<Cue>> = vec![&mut self.title_cue];
         match &mut self.body {
@@ -639,6 +743,10 @@ impl Composition {
             Body::KeyNumber(number) => cues.push(&mut number.cue),
             Body::Comparison { items, .. } => cues.extend(items.iter_mut().map(|b| &mut b.cue)),
             Body::RankedList { items, .. } => cues.extend(items.iter_mut().map(|l| &mut l.cue)),
+            Body::Character(character) => {
+                character.move_pose_cues(from, to);
+                cues.extend(character.lines.iter_mut().map(|l| &mut l.cue));
+            }
             Body::Timeline { items } => cues.extend(items.iter_mut().map(|e| &mut e.cue)),
             Body::Quote(quote) => {
                 cues.push(&mut quote.cue);
@@ -655,7 +763,7 @@ impl Composition {
     /// stored for a composition made here.
     pub fn to_json(&self) -> String {
         let mut map = Map::new();
-        map.insert("format".into(), Value::from(COMPOSITION_FORMAT));
+        map.insert("format".into(), Value::from(self.design().format()));
         map.insert("design".into(), Value::from(self.design().code()));
         put_text(&mut map, "title", self.title.as_deref());
         put_cue(&mut map, "title_cue", self.title_cue.as_ref());
@@ -700,14 +808,7 @@ impl Composition {
                 numbered,
                 descending,
             } => {
-                let items = items.iter().map(|line| {
-                    let mut item = Map::new();
-                    item.insert("text".into(), Value::from(line.text.as_str()));
-                    put_entry(&mut item, line.entry);
-                    put_cue(&mut item, "cue", line.cue.as_ref());
-                    Value::Object(item)
-                });
-                map.insert("items".into(), Value::Array(items.collect()));
+                map.insert("items".into(), lines_json(items));
                 put_flag(&mut map, "numbered", *numbered, true);
                 put_flag(&mut map, "descending", *descending, false);
             }
@@ -730,6 +831,27 @@ impl Composition {
                 put_cue(&mut map, "cue", quote.cue.as_ref());
                 put_cue(&mut map, "by_cue", quote.by_cue.as_ref());
             }
+            Body::Character(character) => {
+                map.insert("sheet".into(), Value::from(character.sheet.to_string()));
+                let poses = character.poses.iter().map(|shown| {
+                    let mut item = Map::new();
+                    item.insert("pose".into(), Value::from(shown.pose.code()));
+                    put_cue(&mut item, "cue", shown.cue.as_ref());
+                    Value::Object(item)
+                });
+                map.insert("poses".into(), Value::Array(poses.collect()));
+                put_flag(&mut map, "speaks", character.speaks, true);
+                if character.stand != Stand::default() {
+                    map.insert("stand".into(), Value::from(character.stand.code()));
+                }
+                put_flag(&mut map, "flip", character.flip, false);
+                if let Some(backdrop) = character.backdrop {
+                    map.insert("backdrop".into(), Value::from(backdrop.to_string()));
+                }
+                if !character.lines.is_empty() {
+                    map.insert("lines".into(), lines_json(&character.lines));
+                }
+            }
         }
         Value::Object(map).to_string()
     }
@@ -741,7 +863,9 @@ impl Composition {
 /// (how it writes numbers), the elements' entrances in milliseconds and
 /// the scene's length. A scene whose clip was made for another
 /// fingerprint reads *To compose*. Bardo's own version is not in it: an
-/// update never makes a clip stale by itself.
+/// update never makes a clip stale by itself. A posed character's clip
+/// adds its `track`: the pictures it shows and what moves its mouth. No
+/// other design has one, and theirs reads as it always did.
 pub fn composed_fingerprint(
     composition: &str,
     graphics: &crate::Graphics,
@@ -749,6 +873,7 @@ pub fn composed_fingerprint(
     language: crate::ContentLanguage,
     entrances: &[Entrance],
     length: std::time::Duration,
+    track: Option<&crate::SceneTrack>,
 ) -> String {
     let timing: Vec<String> = entrances
         .iter()
@@ -764,7 +889,7 @@ pub fn composed_fingerprint(
             Entrance::Settled => "s".to_owned(),
         })
         .collect();
-    let fields = [
+    let mut fields = vec![
         composition.to_owned(),
         graphics.code(),
         aspect.code().to_owned(),
@@ -772,6 +897,7 @@ pub fn composed_fingerprint(
         timing.join(","),
         length.as_millis().to_string(),
     ];
+    fields.extend(track.map(crate::SceneTrack::code));
     fingerprint_of(&fields)
 }
 
@@ -784,6 +910,51 @@ pub(crate) fn fingerprint_of(fields: &[String]) -> String {
             (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
         });
     format!("{hash:016x}")
+}
+
+/// A line of a list, or beside a character.
+fn read_line(item: &mut Fields<'_>) -> Result<Line, CompositionError> {
+    Ok(Line {
+        text: item.text("text", limits::LINE)?,
+        entry: item.entry("entry")?,
+        cue: item.cue("cue")?,
+    })
+}
+
+fn lines_json(lines: &[Line]) -> Value {
+    lines
+        .iter()
+        .map(|line| {
+            let mut item = Map::new();
+            item.insert("text".into(), Value::from(line.text.as_str()));
+            put_entry(&mut item, line.entry);
+            put_cue(&mut item, "cue", line.cue.as_ref());
+            Value::Object(item)
+        })
+        .collect()
+}
+
+/// The poses of a character's scene: the first shows from the scene's
+/// start, and each of the others on a word.
+fn read_poses(fields: &mut Fields<'_>) -> Result<Vec<ShownPose>, CompositionError> {
+    let poses = fields.items("poses", limits::POSES, |item| {
+        let pose = PoseKey::from_code(&item.string("pose")?)
+            .ok_or_else(|| CompositionError::BadPose(item.name("pose")))?;
+        Ok(ShownPose {
+            pose,
+            cue: item.cue("cue")?,
+        })
+    })?;
+    for (index, shown) in poses.iter().enumerate() {
+        match (index, &shown.cue) {
+            (0, Some(_)) => return Err(CompositionError::FirstPoseCue),
+            (1.., None) => {
+                return Err(CompositionError::Missing(format!("poses[{index}].cue")));
+            }
+            _ => {}
+        }
+    }
+    Ok(poses)
 }
 
 fn put_text(map: &mut Map<String, Value>, key: &str, text: Option<&str>) {
@@ -894,17 +1065,23 @@ impl<'a> Fields<'a> {
     }
 
     fn entry(&mut self, key: &'static str) -> Result<Option<DossierEntryId>, CompositionError> {
-        match self.take(key) {
-            None => Ok(None),
-            // Only the plain lowercase form: a package renames an id where
-            // its text appears whole in that form (ADR-0048).
-            Some(Value::String(id)) => uuid::Uuid::parse_str(id)
-                .ok()
-                .filter(|parsed| parsed.hyphenated().to_string() == *id)
-                .map(|id| Some(DossierEntryId::from(id)))
-                .ok_or_else(|| CompositionError::WrongType(self.name(key))),
-            Some(_) => Err(CompositionError::WrongType(self.name(key))),
+        match self.map.contains_key(key) {
+            true => Ok(Some(DossierEntryId::from(self.id(key)?))),
+            false => {
+                self.taken.push(key);
+                Ok(None)
+            }
         }
+    }
+
+    /// An id, only in the plain lowercase form: a package renames an id
+    /// where its text appears whole in that form (ADR-0048).
+    fn id(&mut self, key: &'static str) -> Result<uuid::Uuid, CompositionError> {
+        let id = self.string(key)?;
+        uuid::Uuid::parse_str(&id)
+            .ok()
+            .filter(|parsed| parsed.hyphenated().to_string() == id)
+            .ok_or_else(|| CompositionError::WrongType(self.name(key)))
     }
 
     fn cue(&mut self, key: &'static str) -> Result<Option<Cue>, CompositionError> {

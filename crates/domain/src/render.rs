@@ -360,6 +360,9 @@ pub struct Render {
     /// What the file shows that its posts credit, and the attribution card
     /// it ends on (#442).
     pub credits: RenderedCredits,
+    /// The excerpts for commentary it shows (#479), with all that their
+    /// measures and their record need; `None` for one that shows none.
+    pub excerpts: Option<crate::ShownExcerpts>,
     /// The graphics its composed scenes were made in (#504): what the video
     /// keeps once this file is out. `None` with no composed scene.
     pub graphics: Option<crate::Graphics>,
@@ -368,6 +371,9 @@ pub struct Render {
     pub job: Option<JobId>,
     /// What the gates of its review warned of when it was rendered.
     pub warnings: Vec<Gate>,
+    /// The World's pictures its composed scenes showed (#825): what the
+    /// video keeps once this file is out.
+    pub shows: Vec<crate::ShownLink>,
     pub rendered_at: SystemTime,
 }
 

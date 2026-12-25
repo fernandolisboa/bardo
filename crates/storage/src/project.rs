@@ -188,15 +188,17 @@ impl ProjectRepository for Database {
     }
 
     fn move_channel(&self, channel: ChannelId, to: ProjectId) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
-                "UPDATE channel SET owner_project_id = ?2,
-                                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-                 WHERE id = ?1",
-                params![channel.to_string(), to.to_string()],
-            )
-            .map_err(boxed)?;
-        Ok(())
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        crate::shown_picture::leave_behind(&tx, &channel.to_string()).map_err(boxed)?;
+        tx.execute(
+            "UPDATE channel SET owner_project_id = ?2,
+                                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE id = ?1",
+            params![channel.to_string(), to.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
     }
 }
 

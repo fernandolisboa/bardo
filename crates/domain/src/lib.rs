@@ -64,6 +64,11 @@ mod claims_check;
 mod claude_code;
 mod clip;
 mod clip_reference;
+mod commentary;
+mod commentary_cut;
+mod commentary_measures;
+#[cfg(test)]
+mod commentary_tests;
 mod composition;
 mod connection;
 mod content_review;
@@ -180,6 +185,7 @@ mod schedule;
 mod script;
 mod sharing;
 mod shot_look;
+mod shown_picture;
 mod soundtrack;
 mod source_link;
 mod source_video;
@@ -325,15 +331,27 @@ pub use clip_reference::{
     ReferenceChoice, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
     clip_prompt_with_references, reference_notes, reference_notes_in,
 };
+pub use commentary::{
+    CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, PURPOSE_WORDS_MAX,
+    Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, spoken_sentences,
+};
+pub use commentary_cut::{AllTracks, ExcerptFootage};
+pub use commentary_measures::{
+    COMMENTARY_REACH, ExcerptLimit, ExcerptLimits, ExcerptMeasures, ExcerptReading, ExcerptWarning,
+    FileMeasure, KeptTie, ShownClip, ShownExcerpt, ShownExcerpts, ShownFile, ShownPercent,
+    passes_length,
+};
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
-    DRAWABLE_SIGNS, Decimal, Design, ENTRANCE, ElementMotion, Entrance, Event, KeyNumber, Line,
-    MAX_COMPOSITION_BYTES, MAX_CUE_WORD, NotDecimal, NumberMarks, NumberValue, PlannedEntry,
-    PlannedRefusal, PlannedSource, Quotation, RESERVED_DESIGNS, SETTLE, SceneWord, SceneWords,
-    StoredComposition, TextRefusal, UNCUED_STEP, ValueField, ValueFlag, ValueFlagged, check_values,
-    composed_fingerprint, composition_text, drawable_set, entrances, fold_word, holds_digit,
-    is_drawable, limits as composition_limits, number_tokens, planned_composition, quotation_in,
-    settled_at,
+    DRAWABLE_SIGNS, Decimal, Design, ENTRANCE, ElementMotion, Entrance, Event, KeyNumber,
+    LEAST_POSE, LEVELS_PER_SECOND, Line, MAX_COMPOSITION_BYTES, MAX_CUE_WORD,
+    MOUTH_STEPS_PER_SECOND, MouthStep, NotDecimal, NumberMarks, NumberValue, PlannedEntry,
+    PlannedRefusal, PlannedSource, PoseAt, PosedCharacter, Quotation, RESERVED_DESIGNS, SETTLE,
+    SceneWord, SceneWords, ShownPose, SpokenWord, Stand, StoredComposition, TextRefusal,
+    UNCUED_STEP, ValueField, ValueFlag, ValueFlagged, check_values, composed_fingerprint,
+    composition_text, drawable_set, entrances, fold_word, holds_digit, is_drawable,
+    limits as composition_limits, mouth_steps, nearest_mouth, number_tokens, planned_composition,
+    poses_on_screen, quotation_in, settled_at, syllables,
 };
 pub use connection::{
     AppCredentials, AppCredentialsFieldError, BrowserSignIn, ConnectedIdentity, ConnectionSecrets,
@@ -770,6 +788,11 @@ pub use sharing::{
 pub use shot_look::{
     BackdropDirection, BackdropId, DeviceKind, ProductLayout, ShotBackdrop, ShotBackdropDrawing,
     ShotColor, ShotLook, ShotPlacement,
+};
+pub use shown_picture::{
+    CharacterPictures, MissingPicture, PictureShown, PosePictures, PoseStand, SceneTrack,
+    SceneVoice, SheetNow, ShownKind, ShownLink, ShownPart, ShownPicture, ShownPictureId,
+    ShownPictureRepository, newly_held, photographic_sheet, pictures_shown,
 };
 pub use soundtrack::{
     ComposedFrom, MAX_SOUNDTRACK_BYTES, SOUNDTRACK_NAME_LIMIT, Soundtrack, SoundtrackId,

@@ -342,6 +342,7 @@ impl PoseDrawError {
     pub fn message(&self) -> Text {
         match self {
             PoseDrawError::World(WorldError::Busy) => Text::PoseBusy,
+            PoseDrawError::World(WorldError::InUse(_)) => Text::PoseInScene,
             PoseDrawError::World(WorldError::OverBudget(_)) => Text::PoseOverBudget,
             PoseDrawError::World(error) => error.message(),
             PoseDrawError::Sheet(PoseSheetError::NoFirstPose) => Text::PoseNoFirst,
@@ -371,6 +372,9 @@ impl Bardo {
     pub fn pose_error_text(&self, error: &PoseDrawError) -> String {
         let text = error.message();
         match error {
+            PoseDrawError::World(WorldError::InUse(videos)) => {
+                self.text_with(text, &[("videos", &videos.join(", "))])
+            }
             PoseDrawError::Sheet(PoseSheetError::Own(OwnPoseError::HoldsName(name))) => {
                 self.text_with(text, &[("name", name)])
             }

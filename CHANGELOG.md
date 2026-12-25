@@ -275,6 +275,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   recording a narration was taken from can be brought into the media,
   with its own map. The privacy policy says what is sent, so Bardo asks
   you to accept it again.
+- **Excerpts for commentary** (#479): footage of someone else's work that
+  your narration comments on can be declared as **Commentary or
+  criticism**, with the work it is of. It goes on the cut in excerpts you
+  pick on its map, over the voice or in a pause made for it, and each says
+  which sentences comment on it and what it is for. The editor and the
+  reviews show how much they take and how much you comment, and say when
+  one has no sentence, no purpose or passes a limit. The limits are
+  Bardo's own, yours to change in Settings › Dossier, and nothing is
+  blocked. A new narration keeps your excerpts, ready to put back. Each
+  export writes a record of them, `excerpts.txt`, and **Save the record…**
+  under Credits writes it for an upload. They play without their own sound
+  for now.
 
 ### Ads
 
@@ -670,6 +682,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   show a sheet yet.
 - The privacy policy says what drawing a pose sheet sends, so Bardo asks you
   to accept it again before using YouTube (#823).
+- **A composed scene can show a character that talks** (#825): the second
+  part of posed characters, still with no form to make one. Bardo draws the
+  character of a pose sheet standing in the scene, changing pose on the
+  words you pick, its mouth moving with the narration, over a place of the
+  World or the channel's graphics, with a title and up to three lines beside
+  it. It is made on your computer, for free, and laid out for each shape,
+  the export for ads included.
+- **A new pose reaches the videos that show it, and only those not out yet**
+  (#825): keeping one composes their scenes again, for free. A video that
+  was published or exported keeps the pictures it went out with until
+  **Follow the channel's again**.
+- **What a scene shows cannot be removed by accident** (#825): removing a
+  pose, a sheet, a character or a place that a composed scene uses is
+  refused, naming the videos. Archived videos do not hold it, and keep their
+  pictures. A project file carries every picture its scenes show, global
+  ones included.
+- A global item of the World can have its picture drawn before any other
+  global file exists: on a new installation Bardo refused, saying that the
+  folder was not found (#825).
 
 ## 0.9.0
 

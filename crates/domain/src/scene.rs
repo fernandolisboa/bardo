@@ -1395,6 +1395,10 @@ pub struct SceneRecord {
     pub clip_failure: Option<JobFailureKind>,
 }
 
+/// The fingerprint a character's scene wants while a picture it shows
+/// cannot be found: that of no clip.
+const MISSING_PICTURE: &str = "missing-picture";
+
 impl Scene {
     pub fn restore(record: SceneRecord) -> Self {
         Self {
@@ -1741,20 +1745,26 @@ impl Scene {
     /// The fingerprint a composed scene's clip must have now
     /// ([`crate::composed_fingerprint`]): of its composition as stored, in
     /// `graphics`, `aspect` and `language`, with its cues read on `words`
-    /// (the scene's words) and its length. `None` for a scene that is not
-    /// composed, or whose composition this Bardo cannot read.
+    /// (the scene's words) and its length. A posed character's adds its
+    /// `track`: while one of its pictures cannot be found there is none,
+    /// and the scene wants a clip it cannot have yet. `None` for a scene
+    /// that is not composed, or whose composition this Bardo cannot read.
     pub fn wanted_fingerprint(
         &self,
         graphics: &Graphics,
         aspect: AspectRatio,
         language: ContentLanguage,
         words: &SceneWords,
+        track: Option<&crate::SceneTrack>,
     ) -> Option<String> {
         let stored = self
             .composition
             .as_ref()
             .filter(|_| self.is_composed_scene())?;
         let composition = stored.composition()?;
+        if composition.character().is_some() && track.is_none() {
+            return Some(MISSING_PICTURE.to_owned());
+        }
         let entrances = crate::entrances(&composition.elements(), words, self.duration());
         Some(crate::composed_fingerprint(
             stored.text(),
@@ -1763,6 +1773,7 @@ impl Scene {
             language,
             &entrances,
             self.duration(),
+            track,
         ))
     }
 
@@ -7899,7 +7910,8 @@ mod tests {
                 &Graphics::default(),
                 AspectRatio::Vertical,
                 ContentLanguage::English,
-                &SceneWords::default()
+                &SceneWords::default(),
+                None,
             ),
             None,
             "a newer Bardo's composition is not composed here"
@@ -7931,6 +7943,7 @@ mod tests {
                     AspectRatio::Vertical,
                     ContentLanguage::English,
                     &words,
+                    None,
                 )
                 .unwrap()
         };

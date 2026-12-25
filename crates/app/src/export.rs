@@ -40,6 +40,7 @@ use crate::ad_publishing::AdPublishing;
 use crate::ads::{as_data, with_ad_rules, with_ad_texts_rules, with_concept_rules};
 use crate::claims_check::{CheckBrief, CheckRun, check_call_ahead, check_posts};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::excerpts::Record;
 use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::render::RenderError;
@@ -213,6 +214,8 @@ pub enum ExportBlock {
 /// One network account of the channel at the Publishing stage.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExportTarget {
+    /// The excerpts for commentary its rendered file shows (#479).
+    pub excerpts: Option<crate::ExcerptsNotice>,
     pub account: NetworkAccountId,
     pub network: Network,
     /// Empty for a file target.
@@ -404,6 +407,8 @@ pub struct ExportView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The rendered files whose excerpt record can be saved (#479).
+    pub records: Vec<crate::KeptRecord>,
     /// The video is much like its channel's last ones (#476). Its notice
     /// never blocks.
     pub variety: Option<crate::VarietyNotice>,
@@ -432,6 +437,22 @@ pub struct ExportView {
 }
 
 impl ExportView {
+    /// What the rendered files show of excerpts for commentary (#479),
+    /// once for the networks whose files show the same.
+    pub fn excerpts(&self) -> Vec<(Vec<Network>, &crate::ExcerptsNotice)> {
+        let mut notices: Vec<(Vec<Network>, &crate::ExcerptsNotice)> = Vec::new();
+        for target in &self.targets {
+            let Some(notice) = &target.excerpts else {
+                continue;
+            };
+            match (notices.iter_mut()).find(|(_, known)| known.says_as(notice)) {
+                Some((networks, _)) => networks.push(target.network),
+                None => notices.push((vec![target.network], notice)),
+            }
+        }
+        notices
+    }
+
     /// The networks the user may pick: those with nothing in the way.
     pub fn exportable(&self) -> Vec<Network> {
         self.targets
@@ -563,6 +584,10 @@ struct ExportOrder {
     /// `thumbnail.jpg`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     thumbnail: Option<String>,
+    /// The excerpt record (#479), written as `excerpts.txt`; `None` for a
+    /// render that shows no excerpt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    excerpts: Option<String>,
     /// What an ad's export was reviewed with, kept with the export.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ad: Option<OrderReview>,
@@ -574,6 +599,9 @@ struct OrderReview {
     disclosure: String,
     acknowledged: Vec<String>,
 }
+
+/// The excerpt record's name in a network's export folder (#479).
+pub(crate) const EXCERPTS_FILE: &str = "excerpts.txt";
 
 /// The thumbnail's name in a network's export folder.
 const THUMBNAIL_FILE: &str = "thumbnail.jpg";
@@ -627,6 +655,7 @@ fn export_stamp(
     disclosure: bool,
     thumbnail: Option<&str>,
     ad: Option<&AdPublishing>,
+    record: Option<&Record>,
 ) -> String {
     let mut stamp = post.fingerprint();
     if disclosure {
@@ -639,6 +668,10 @@ fn export_stamp(
     if let Some(ad) = ad {
         stamp.push('+');
         stamp.push_str(&ad.stamp());
+    }
+    if let Some(record) = record {
+        stamp.push_str("+excerpts:");
+        stamp.push_str(&record.stamp);
     }
     stamp
 }
@@ -986,6 +1019,20 @@ impl ExportHandler {
         self.export_files
             .write(package, network, METADATA_FILE, order.metadata.as_bytes())
             .map_err(file_failure)?;
+        match &order.excerpts {
+            Some(record) => self
+                .export_files
+                .write(package, network, EXCERPTS_FILE, record.as_bytes())
+                .map_err(file_failure)?,
+            // One left from an earlier export tells of another video. Most
+            // have none: only a folder there before is looked in.
+            None if order.previous.is_some() => {
+                if let Err(error) = self.export_files.remove(package, network, EXCERPTS_FILE) {
+                    tracing::warn!("could not remove the last export's excerpt record: {error}");
+                }
+            }
+            None => {}
+        }
         match &order.thumbnail {
             Some(thumbnail) => {
                 let mut picture = self.files.open(project, thumbnail).map_err(file_failure)?;
@@ -1196,7 +1243,8 @@ impl Bardo {
     /// voice, and the narration speaks with it, generated or a capture
     /// voiced with it (a recording the user imported, or a capture left in
     /// their own voice, is their own voice); or its cut shows a performed
-    /// clip of a look that reads as a real person (#192); or, for an ad, a
+    /// clip of a look that reads as a real person (#192), or a posed
+    /// character whose sheet reads as a photograph (#825); or, for an ad, a
     /// *product in use* scene drawn in a photographic style or one Bardo
     /// cannot tell (#282).
     pub fn needs_disclosure(&self, project: VideoProjectId) -> Result<bool, ExportError> {
@@ -1206,7 +1254,10 @@ impl Bardo {
         if project.is_highlight() {
             return Ok(false);
         }
-        if self.cut_performs_realistic_look(project.id)? || self.ad_needs_synthetic(&project)? {
+        if self.cut_performs_realistic_look(project.id)?
+            || self.cut_shows_photographic_character(project.id)?
+            || self.ad_needs_synthetic(&project)?
+        {
             return Ok(true);
         }
         let own_voice = self
@@ -1282,6 +1333,46 @@ impl Bardo {
             .collect();
         Ok(saved.video.iter().any(|item| {
             matches!(&item.picture, bardo_domain::Picture::Footage(file) if files.contains(file))
+        }))
+    }
+
+    /// Whether the project's cut, as the editor shows it, shows a composed
+    /// scene with a posed character of a sheet that reads as a photograph.
+    fn cut_shows_photographic_character(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<bool, RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(project)? else {
+            return Ok(false);
+        };
+        let mut photographic = Vec::new();
+        for (index, scene) in plan.scenes().iter().enumerate() {
+            let shows = match crate::shown_pictures::character_of(scene) {
+                Some(character) => self
+                    .world_book
+                    .shown
+                    .character_pictures(project, character)?
+                    .iter()
+                    .any(|shown| shown.picture.is_photographic()),
+                None => false,
+            };
+            if shows {
+                photographic.push(index);
+            }
+        }
+        if photographic.is_empty() {
+            return Ok(false);
+        }
+        // A cut never saved, or left behind, is the rough cut: it shows
+        // every scene.
+        let narration = self.narrations.narration(project)?.map(|n| n.id);
+        let saved = self.timelines.saved_timeline(project)?.filter(|saved| {
+            saved.basis.scene_plan() == Some(plan.id) && narration == saved.basis.narration()
+        });
+        Ok(saved.is_none_or(|saved| {
+            saved.video.iter().any(|item| {
+                matches!(&item.picture, bardo_domain::Picture::Scene(index) if photographic.contains(index))
+            })
         }))
     }
 
@@ -1456,16 +1547,33 @@ impl Bardo {
                     .iter()
                     .find(|export| export.network == account.network)
                     .cloned();
+                let excerpts = (render.as_ref())
+                    .and_then(|render| render.excerpts.as_ref())
+                    .map(|shown| self.excerpts_notice(project.id, shown))
+                    .transpose()?;
+                let record = match (&render, &post) {
+                    (Some(render), Some(post)) if excerpts.is_some() => {
+                        let file = video_file_name(post.title.as_deref().unwrap_or(&project.title));
+                        self.record_of(&project, render, &file)?
+                    }
+                    _ => None,
+                };
                 let last_current = last.as_ref().is_some_and(|last| {
                     render
                         .as_ref()
                         .is_some_and(|render| render.id == last.render)
                         && post.as_ref().is_some_and(|post| {
-                            export_stamp(post, disclosure, thumbnail.as_deref(), ad.as_ref())
-                                == last.post
+                            export_stamp(
+                                post,
+                                disclosure,
+                                thumbnail.as_deref(),
+                                ad.as_ref(),
+                                record.as_ref(),
+                            ) == last.post
                         })
                 });
-                ExportTarget {
+                Ok(ExportTarget {
+                    excerpts,
                     account: account.id,
                     network: account.network,
                     handle: account.details.handle().to_owned(),
@@ -1493,9 +1601,9 @@ impl Bardo {
                     conditions,
                     claims,
                     lost_credit,
-                }
+                })
             })
-            .collect::<Vec<_>>();
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
         let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
@@ -1514,6 +1622,7 @@ impl Bardo {
             voice_disclosure,
             synthetic_reasons,
             reuse,
+            records: self.kept_records(project.id)?,
             variety: None,
             texts_review: None,
             review_follows,
@@ -1690,6 +1799,7 @@ impl Bardo {
                 let render = target.render.as_ref().ok_or(ExportError::Blocked)?;
                 let post = target.post().ok_or(ExportError::Blocked)?;
                 let video_file = video_file_name(post.title.as_deref().unwrap_or(&project.title));
+                let record = self.record_of(&project, render, &video_file)?;
                 Ok(ExportOrder {
                     network: target.network.code().to_owned(),
                     account: target.account.to_string(),
@@ -1703,8 +1813,15 @@ impl Bardo {
                         now.disclosure,
                         ad,
                     ),
-                    post: export_stamp(&post, now.disclosure, target.thumbnail.as_deref(), ad),
+                    post: export_stamp(
+                        &post,
+                        now.disclosure,
+                        target.thumbnail.as_deref(),
+                        ad,
+                        record.as_ref(),
+                    ),
                     thumbnail: target.thumbnail.clone(),
+                    excerpts: record.map(|record| record.text),
                     ad: review.clone(),
                     previous: target
                         .last
@@ -1724,9 +1841,14 @@ impl Bardo {
         let out = targets
             .iter()
             .find_map(|target| target.render.as_ref()?.graphics);
+        let shows: Vec<bardo_domain::ShownLink> = targets
+            .iter()
+            .filter_map(|target| target.render.as_ref())
+            .flat_map(|render| render.shows.iter().copied())
+            .collect();
         let job = Job::new(self.profile.id, JobKind::Export, to_json(&payload));
         let id = self.jobs.enqueue(job)?;
-        self.keep_graphics(project.id, out);
+        self.keep_graphics(project.id, out, &shows);
         Ok(id)
     }
 
@@ -1743,6 +1865,21 @@ impl Bardo {
     /// Where a network's export folder is on disk.
     pub fn export_folder(&self, export: &Export) -> PathBuf {
         self.export_files.folder(&export.package, export.network)
+    }
+
+    /// The record of the excerpts `render` shows, for the file its export
+    /// is named (#479); `None` for one that shows none.
+    fn record_of(
+        &self,
+        project: &VideoProject,
+        render: &Render,
+        video_file: &str,
+    ) -> Result<Option<Record>, RepositoryError> {
+        (render.excerpts.as_ref())
+            .map(|shown| {
+                self.excerpts_record(project, render.network, video_file, render.duration, shown)
+            })
+            .transpose()
     }
 
     /// The metadata file of one network's export, in the interface

@@ -501,13 +501,23 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and more frames (#717) and their sound (#714) and narrated parts (#715), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790), and captions in other languages (#718), and the pacing check's limits (#475), and custom scenes (#741), and depth on moving stills (#480), and the footage map (#477), and pose sheets (#823); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and more frames (#717) and their sound (#714) and narrated parts (#715), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790), and captions in other languages (#718), and the pacing check's limits (#475), and custom scenes (#741), and depth on moving stills (#480), and the footage map (#477), and pose sheets (#823), and excerpts for commentary (#479); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE pose_sheet_picture;
+        "ALTER TABLE user_profile DROP COLUMN excerpt_commentary;
+         ALTER TABLE user_profile DROP COLUMN excerpt_share;
+         ALTER TABLE user_profile DROP COLUMN excerpt_length;
+         ALTER TABLE rendered_cut DROP COLUMN excerpts;
+         ALTER TABLE timeline_item DROP COLUMN excerpt_id;
+         DROP TABLE commentary_excerpt;
+         DROP TABLE video_holds;
+         DROP TABLE render_shows;
+         DROP TABLE scene_shows;
+         DROP TABLE shown_picture;
+         DROP TABLE pose_sheet_picture;
          DROP TABLE pose_sheet_own;
          DROP TABLE pose_sheet;
          DROP TRIGGER source_video_removed_reading;
@@ -1507,8 +1517,18 @@ impl SharingRepository for Database {
                             .collect::<rusqlite::Result<_>>()
                     })
                     .map_err(boxed)?;
+                let from: Option<String> = tx
+                    .query_row(
+                        &format!("SELECT owner_project_id FROM {} WHERE id = ?1", table.table),
+                        [&id],
+                        |row| row.get(0),
+                    )
+                    .map_err(boxed)?;
                 for copy in &copies {
                     repoint_uses(&tx, table, copy, &id)?;
+                    if table.table == "character" {
+                        crate::shown_picture::repoint_copy(&tx, copy, &id)?;
+                    }
                     tx.execute(
                         &format!("DELETE FROM {t} WHERE id = ?1", t = table.table),
                         [copy],
@@ -1535,6 +1555,11 @@ impl SharingRepository for Database {
                     params![id, name],
                 )
                 .map_err(boxed)?;
+                if table.table == "character"
+                    && let Some(from) = from
+                {
+                    crate::shown_picture::follow_global(&tx, &id, &from)?;
+                }
             }
         }
         tx.commit().map_err(boxed)

@@ -28,7 +28,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div, point, px};
 
-use super::{OpenEditor, ProjectsScreen, clock, muted};
+use super::{EditorAt, OpenEditor, ProjectsScreen, clock, muted};
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -543,6 +543,13 @@ impl ProjectsScreen {
             review.reuse.as_ref(),
             cx,
         ));
+        notices.extend(self.excerpts_notice(
+            "render-excerpts",
+            review.project,
+            None,
+            review.excerpts.as_ref(),
+            cx,
+        ));
         notices.extend(super::found_scenes::synthetic_reasons(
             bardo,
             &review.synthetic_reasons,
@@ -577,7 +584,7 @@ impl ProjectsScreen {
                     this.pause_control();
                     cx.emit(OpenEditor {
                         project,
-                        still_at: Some(at),
+                        at: EditorAt::Still(at),
                     });
                 }))
             });
@@ -934,7 +941,14 @@ impl ProjectsScreen {
                 guide::note(
                     bardo,
                     "render-outdated-more",
-                    tr(bardo, Text::RenderLastOutdatedHint),
+                    tr(
+                        bardo,
+                        if target.basis_changed {
+                            Text::RenderBasisChanged
+                        } else {
+                            Text::RenderLastOutdatedHint
+                        },
+                    ),
                     guide::refs::RENDER_LAST,
                     cx,
                 )

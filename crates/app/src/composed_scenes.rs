@@ -10,8 +10,9 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AspectRatio, ChannelRepository, ComposedClip, Composition, ContentLanguage, Cue,
     DossierEntryId, EntryState, FrameShape, Graphics, JobFailure, JobFailureKind, JobId, Mark,
-    Narration, RepositoryError, Scene, ScenePlan, ScenePlanId, SceneWords, ThemeRepository,
-    ValueFlagged, VideoProject, VideoProjectId, check_values, entrances, holds_digit,
+    Narration, ProjectFiles, RepositoryError, Scene, ScenePlan, ScenePlanId, SceneWords,
+    ThemeRepository, ValueFlagged, VideoProject, VideoProjectId, check_values, entrances,
+    holds_digit,
 };
 use bardo_media::MediaEngine;
 use bardo_media::composed::{
@@ -22,6 +23,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::jobs::JobContext;
 use crate::scenes::SceneHandler;
+use crate::shown_pictures::{FoundTrack, TrackSource, missing};
+use crate::world::WorldBook;
 use crate::{Bardo, SceneError};
 
 /// The words of `scene` in `narration`: what its cues point at.
@@ -137,6 +140,8 @@ pub(crate) struct ClipOrder {
     pub length: Duration,
     /// What the scene wants its clip made for.
     pub fingerprint: String,
+    /// A posed character's pictures and voice (#825), or what is missing.
+    pub track: Option<(TrackSource, FoundTrack)>,
 }
 
 impl ClipOrder {
@@ -146,29 +151,60 @@ impl ClipOrder {
         scene: &Scene,
         narration: Option<&Narration>,
         look: &ComposeLook,
-    ) -> Option<Self> {
-        let composition = scene
+        (video, world): (VideoProjectId, &WorldBook),
+    ) -> Result<Option<Self>, RepositoryError> {
+        let Some(composition) = scene
             .composition()
             .and_then(|stored| stored.composition())
-            .filter(|_| scene.is_composed_scene())?;
+            .filter(|_| scene.is_composed_scene())
+        else {
+            return Ok(None);
+        };
         let words = scene_words(narration, scene);
-        let fingerprint =
-            scene.wanted_fingerprint(&look.graphics, look.aspect, look.language, &words)?;
-        Some(ClipOrder {
+        let track = track_of(scene, composition, (narration, &words), (video, world))?;
+        let found = track.as_ref().and_then(|(_, track)| track.as_ref().ok());
+        let Some(fingerprint) =
+            scene.wanted_fingerprint(&look.graphics, look.aspect, look.language, &words, found)
+        else {
+            return Ok(None);
+        };
+        Ok(Some(ClipOrder {
             composition: composition.clone(),
             look: look.clone(),
             words,
             length: scene.duration(),
             fingerprint,
-        })
+            track,
+        }))
     }
+}
+
+/// What a posed character's `composition` is drawn from in `scene` of
+/// `video`; `None` for another design.
+fn track_of(
+    scene: &Scene,
+    composition: &Composition,
+    said: (Option<&Narration>, &SceneWords),
+    (video, world): (VideoProjectId, &WorldBook),
+) -> Result<Option<(TrackSource, FoundTrack)>, RepositoryError> {
+    let Some(character) = composition.character() else {
+        return Ok(None);
+    };
+    let track = world.track(video, character, said, (scene.start, scene.end))?;
+    let source = TrackSource {
+        book: world.clone(),
+        video,
+    };
+    Ok(Some((source, track)))
 }
 
 /// Draws `order` in `shape` into the file at `destination` with `media`.
 /// Only the frames' pixels reach the sidecar. Software H.264, so a clip is
-/// the same on every machine.
+/// the same on every machine. A posed character's mouth moves with the
+/// narration in `files`.
 pub(crate) fn draw_composed(
     media: &dyn MediaEngine,
+    files: &dyn ProjectFiles,
     order: &ClipOrder,
     shape: FrameShape,
     destination: &Path,
@@ -190,6 +226,15 @@ pub(crate) fn draw_composed(
     if shaper.missing_glyph() {
         return Err(ComposeError::Render(RenderError::MissingGlyph));
     }
+    let layout = match (&order.track, order.composition.character()) {
+        (Some((source, track)), Some(character)) => {
+            let track = track.as_ref().map_err(|gone| missing(*gone))?;
+            let mouth = source.mouth(media, files, track, order.length)?;
+            let texts = !layout.is_bare();
+            layout.with_figure(source.figure(character, track, texts, shape, &mouth)?)
+        }
+        _ => layout,
+    };
     let encoder = media.encoders()?.for_drawn_clips()?;
     let sink = media.composed_writer(destination, layout.size(), encoder)?;
     draw_clip(&layout, order.length, MAX_THREADS, sink, monitor)
@@ -261,18 +306,23 @@ impl SceneHandler {
             };
             let narration = self.narrations.narration(project).map_err(unexpected)?;
             let look = self.look_now(project, look).map_err(unexpected)?;
-            let next = first
-                .iter()
-                .copied()
-                .chain(0..plan.scenes().len())
-                .find_map(|index| {
-                    let scene = plan.scenes().get(index)?;
-                    let order = ClipOrder::of(scene, narration.as_ref(), &look)?;
-                    let wanted = (index, order.fingerprint.clone());
-                    (scene.needs_composing(Some(&order.fingerprint))
-                        && !run.tried.contains(&wanted))
-                    .then_some(wanted)
-                });
+            let mut next = None;
+            for index in first.iter().copied().chain(0..plan.scenes().len()) {
+                let Some(scene) = plan.scenes().get(index) else {
+                    continue;
+                };
+                let within = (project, &self.world);
+                let Some(order) =
+                    ClipOrder::of(scene, narration.as_ref(), &look, within).map_err(unexpected)?
+                else {
+                    continue;
+                };
+                let wanted = (index, order.fingerprint.clone());
+                if scene.needs_composing(Some(&order.fingerprint)) && !run.tried.contains(&wanted) {
+                    next = Some(wanted);
+                    break;
+                }
+            }
             let Some(next) = next else {
                 return Ok(Composed::Done);
             };
@@ -314,11 +364,15 @@ impl SceneHandler {
             return Ok(Composed::Done);
         };
         let narration = self.narrations.narration(project).map_err(unexpected)?;
-        let Some(order) = plan
-            .scenes()
-            .get(index)
-            .and_then(|scene| ClipOrder::of(scene, narration.as_ref(), look))
-            .filter(|order| plan.scenes()[index].needs_composing(Some(&order.fingerprint)))
+        let order = match plan.scenes().get(index) {
+            Some(scene) => {
+                let within = (project, &self.world);
+                ClipOrder::of(scene, narration.as_ref(), look, within).map_err(unexpected)?
+            }
+            None => None,
+        };
+        let Some(order) =
+            order.filter(|order| plan.scenes()[index].needs_composing(Some(&order.fingerprint)))
         else {
             return Ok(Composed::Done);
         };
@@ -326,6 +380,7 @@ impl SceneHandler {
         let path = self.files.path(project, &file);
         match draw_composed(
             self.media.as_ref(),
+            self.files.as_ref(),
             &order,
             look.aspect.into(),
             &path,
@@ -485,6 +540,8 @@ pub struct ComposedPreview {
     /// A form's sample: the title and the line under it, over the
     /// composition's bars.
     opening: Option<(&'static str, &'static str)>,
+    /// A posed character's pictures, its mouth closed.
+    track: Option<(TrackSource, FoundTrack)>,
 }
 
 impl ComposedPreview {
@@ -507,6 +564,7 @@ impl ComposedPreview {
             words: SceneWords::default(),
             length: Duration::from_secs(6),
             opening: Some(opening),
+            track: None,
         }
     }
 
@@ -526,9 +584,19 @@ impl ComposedPreview {
             Some((title, subtitle)) => Layout::sample(&scene, title, subtitle, &mut shaper),
             None => Layout::new(&scene, &mut shaper),
         };
+        let layout = match (&self.track, self.composition.character()) {
+            (Some((source, track)), Some(character)) => {
+                let track = track.as_ref().map_err(|missing| missing.to_string())?;
+                let texts = !layout.is_bare();
+                let figure = source
+                    .figure(character, track, texts, scene.shape, &[])
+                    .map_err(|error| error.to_string())?;
+                layout.with_figure(figure)
+            }
+            _ => layout,
+        };
         let (width, height) = layout.size();
-        let mut renderer = Renderer::new((width, height), layout.room(), layout.type_pair())
-            .map_err(|e| format!("{e:?}"))?;
+        let mut renderer = Renderer::of(&layout).map_err(|e| format!("{e:?}"))?;
         let rgba = renderer.draw(&layout.frame(layout.settled_at()));
         Ok(shrunk(rgba, width, height, side))
     }
@@ -724,12 +792,20 @@ impl Bardo {
         let plan = self.own_plan(project)?;
         let scene = plan.scene(index)?;
         let narration = self.narrations.narration(project)?;
+        let words = scene_words(narration.as_ref(), scene);
+        let track = track_of(
+            scene,
+            &composition,
+            (narration.as_ref(), &words),
+            (project, &self.world_book),
+        )?;
         Ok(ComposedPreview {
             composition,
             look: self.compose_look(&video)?,
-            words: scene_words(narration.as_ref(), scene),
+            words,
             length: scene.duration(),
             opening: None,
+            track,
         })
     }
 
@@ -777,14 +853,19 @@ impl Bardo {
             .map(|details| details.language())
             .unwrap_or_default();
         let narration = self.narrations.narration(video.id)?;
-        Ok(plan
-            .scenes()
+        let look = ComposeLook {
+            graphics,
+            language,
+            aspect,
+        };
+        plan.scenes()
             .iter()
             .map(|scene| {
-                let words = scene_words(narration.as_ref(), scene);
-                scene.wanted_fingerprint(&graphics, aspect, language, &words)
+                let within = (video.id, &self.world_book);
+                Ok(ClipOrder::of(scene, narration.as_ref(), &look, within)?
+                    .map(|order| order.fingerprint))
             })
-            .collect())
+            .collect()
     }
 
     /// Whether composed scenes of `project` wait for their clip: the

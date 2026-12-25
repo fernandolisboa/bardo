@@ -746,9 +746,10 @@ impl Bardo {
         };
         // Its composed clips are made by the job, in the look it holds.
         let out = self.composed_graphics(&project)?;
+        let shows = self.shown_now(project.id)?;
         let job = Job::new(self.profile.id, JobKind::PlacementExport, to_json(&payload));
         let id = self.jobs.enqueue(job)?;
-        self.keep_graphics(project.id, out);
+        self.keep_graphics(project.id, out, &shows);
         Ok(id)
     }
 
@@ -1026,11 +1027,20 @@ impl PlacementHandler {
             aspect: clip.aspect,
             ..look.clone()
         };
-        let drawn = ClipOrder::of(scene, narration.as_ref(), &look)
+        let within = (project, &self.scenes.world);
+        let drawn = ClipOrder::of(scene, narration.as_ref(), &look, within)
+            .map_err(unexpected)?
             .filter(|drawn| drawn.fingerprint == clip.fingerprint)
             .ok_or_else(changed)?;
         let path = self.files().path(project, &order.file);
-        match draw_composed(self.media(), &drawn, shape, &path, &StopWith(cx)) {
+        match draw_composed(
+            self.media(),
+            self.files(),
+            &drawn,
+            shape,
+            &path,
+            &StopWith(cx),
+        ) {
             Ok(()) => Ok(()),
             Err(ComposeError::Cancelled) => Err(JobFailure::new(
                 JobFailureKind::Files,

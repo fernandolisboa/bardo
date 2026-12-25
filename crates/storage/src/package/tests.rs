@@ -1505,6 +1505,92 @@ fn a_reading_travels_with_the_video_whose_footage_it_is_of() {
 }
 
 #[test]
+fn excerpts_for_commentary_travel_with_the_cut_that_plays_them() {
+    use bardo_domain::{
+        CommentaryExcerptRepository, MediaAssetRepository, MediaRightsRepository, ShownClip,
+        ShownExcerpt, ShownExcerpts, ShownFile, TimelineRepository,
+    };
+
+    let source = source();
+    let video = source.seeded.video;
+    let film = crate::commentary::tests::film(&source.db, video, source.owner);
+    let excerpt = crate::commentary::tests::excerpt(&film, 100);
+    source
+        .db
+        .save_commentary_excerpts(std::slice::from_ref(&excerpt))
+        .unwrap();
+    source
+        .db
+        .save_timeline(&crate::commentary::tests::cut(
+            &film,
+            &[(Some(excerpt.id), 100, 9)],
+        ))
+        .unwrap();
+    // What a posted file shows of it.
+    let shown = ShownExcerpts {
+        picture: Duration::from_secs(60),
+        commentary: Duration::from_secs(20),
+        narration: bardo_domain::NarrationId::new(),
+        files: vec![ShownFile {
+            asset: film.id,
+            name: film.name.clone(),
+            length: film.duration,
+            work: "Nosferatu".into(),
+        }],
+        excerpts: vec![ShownExcerpt {
+            id: excerpt.id,
+            asset: film.id,
+            clips: vec![ShownClip {
+                at: Duration::from_secs(2),
+                from: Duration::from_secs(100),
+                duration: Duration::from_secs(9),
+                heard: false,
+            }],
+            ties: Vec::new(),
+        }],
+        sentences: Vec::new(),
+    };
+    sql(
+        &source.db,
+        "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, excerpts)
+         SELECT render_id, project_id, 60000000000, '16:9', 'cut', ?1 FROM publication
+         WHERE project_id = ?2 AND post_id IS NOT NULL",
+        &[&shown.to_json(), &video.to_string()],
+    );
+
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let project: String = db
+        .conn()
+        .query_row("SELECT id FROM video_project", [], |row| row.get(0))
+        .unwrap();
+    let project = VideoProjectId::from(Uuid::parse_str(&project).unwrap());
+    let kept = db.commentary_excerpts(project).unwrap();
+    let assets = db.media_assets(project).unwrap();
+    let rights = db.media_rights(project).unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_ne!(kept[0].id, excerpt.id);
+    assert_eq!(kept[0].asset, assets[0].id);
+    assert_eq!(rights.declarations[0].asset, assets[0].id);
+    assert!(rights.declarations[0].basis.is_commentary());
+    assert_eq!(
+        (&kept[0].ties, &kept[0].purpose, &kept[0].stretches),
+        (&excerpt.ties, &excerpt.purpose, &excerpt.stretches)
+    );
+    let cut = db.saved_timeline(project).unwrap().unwrap();
+    assert_eq!(cut.video[0].excerpt, Some(kept[0].id));
+    let shown: String = db
+        .conn()
+        .query_row("SELECT excerpts FROM rendered_cut", [], |row| row.get(0))
+        .unwrap();
+    let shown = ShownExcerpts::from_json(&shown).unwrap();
+    assert_eq!(shown.excerpts[0].id, kept[0].id);
+    assert_eq!(shown.excerpts[0].asset, assets[0].id);
+    assert_eq!(shown.files[0].asset, assets[0].id);
+}
+
+#[test]
 fn highlights_travel_with_their_source() {
     let source = source();
     let owner = source.owner.to_string();

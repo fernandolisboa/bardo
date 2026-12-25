@@ -30,9 +30,9 @@ use bardo_domain::{
     GLOBAL_DIR, Generation, GenerationId, ImageRequest, Job, JobFailure, JobFailureKind, JobId,
     JobKind, Look, PictureOrigin, PictureProvenance, PoseSheet, ProfileId, ProjectFiles, ProjectId,
     ProjectRepository, Provider, ReferencePicture, ReferencePictureId, RepositoryError, SceneImage,
-    ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook, VideoProject, VideoProjectId,
-    WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails, WorldItemDraft, WorldItemFieldError,
-    WorldItemId, WorldItemUse, WorldKind, WorldPick, WorldRepository,
+    ScenePlan, ScenePrompt, SecretStore, ShownPart, TokenUsage, VideoLook, VideoProject,
+    VideoProjectId, WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails, WorldItemDraft,
+    WorldItemFieldError, WorldItemId, WorldItemUse, WorldKind, WorldPick, WorldRepository,
 };
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +46,11 @@ use crate::{AppError, Bardo, BudgetConsent, SpendEstimate, Text};
 #[derive(Clone)]
 pub(crate) struct WorldBook {
     pub(crate) world: Arc<dyn WorldRepository>,
+    /// The pictures composed scenes show, whose files stay while anything
+    /// shows them (#825).
+    pub(crate) shown: Arc<dyn bardo_domain::ShownPictureRepository>,
+    /// How loud the narration a mouth last moved with is.
+    pub(crate) voice: Arc<crate::shown_pictures::VoiceLevels>,
     /// Linked copies follow their originals' pictures (#340).
     pub(crate) sharing: Arc<dyn bardo_domain::SharingRepository>,
     pub(crate) files: Arc<dyn WorldFiles>,
@@ -141,6 +146,19 @@ impl WorldBook {
                     .join(GLOBAL_DIR)
                     .join(dir)
             }
+        }
+    }
+
+    /// Whether `folder`, one of [`Self::folder`]'s or
+    /// [`Self::boards_folder`]'s, can be read and written. The global
+    /// library's are made with the first file they hold, so they are there
+    /// once the base folder is, or can be made.
+    pub(crate) fn reachable(&self, folder: &std::path::Path) -> bool {
+        self.files.reachable(folder) || {
+            let chosen = self.folders.base_folder(self.owner).ok().flatten();
+            let base = self.places.base(chosen.as_deref());
+            let global = base.join(GLOBAL_DIR);
+            folder.starts_with(&global) && !global.is_dir() && self.files.reachable(&base)
         }
     }
 
@@ -264,7 +282,7 @@ impl WorldBook {
         let folder = self.folder(found.owner_project);
         let bytes = match self.files.read(&folder, &picture.file) {
             Ok(bytes) => bytes,
-            Err(_) if !self.files.reachable(&folder) => {
+            Err(_) if !self.reachable(&folder) => {
                 return Err(JobFailure::new(
                     JobFailureKind::Files,
                     format!("the world folder {} cannot be reached", folder.display()),
@@ -501,10 +519,7 @@ impl WorldBook {
             })
             .collect();
         self.world.save_picture(picture)?;
-        let folder = self.folder(owner);
-        for other in replaced {
-            let _ = self.files.remove(&folder, &other.file);
-        }
+        self.erase(owner, replaced.iter().map(|other| other.file.as_str()));
         if picture.kept {
             // Its linked copies got the row in the same write; the file
             // follows now.
@@ -528,20 +543,22 @@ impl WorldBook {
     }
 
     /// Copies the kept pictures' files of `from` that `to` (a copy of it)
-    /// lacks into `to`'s folder. `Updating` while one could not be copied.
-    fn fill(&self, from: &WorldItem, to: &WorldItem) -> crate::PictureFollowing {
+    /// lacks into `to`'s folder, and says whether any arrived. `Updating`
+    /// while one could not be copied.
+    fn fill(&self, from: &WorldItem, to: &WorldItem) -> (crate::PictureFollowing, bool) {
         let source = self.folder(from.owner_project);
         let target = self.folder(to.owner_project);
-        if !self.files.reachable(&source) || !self.files.reachable(&target) {
-            return crate::PictureFollowing::WaitingForFolder;
+        if !self.reachable(&source) || !self.reachable(&target) {
+            return (crate::PictureFollowing::WaitingForFolder, false);
         }
         let Ok(pictures) = self.world.pictures(to.id) else {
-            return crate::PictureFollowing::Updating;
+            return (crate::PictureFollowing::Updating, false);
         };
         let Ok(sheets) = self.world.pose_sheets(to.id) else {
-            return crate::PictureFollowing::Updating;
+            return (crate::PictureFollowing::Updating, false);
         };
         let mut state = crate::PictureFollowing::Current;
+        let mut arrived = false;
         let kept = pictures
             .iter()
             .filter(|picture| picture.kept)
@@ -555,26 +572,34 @@ impl WorldBook {
                 .files
                 .read(&source, file)
                 .and_then(|bytes| self.files.write(&target, file, &bytes));
-            if let Err(error) = copied {
-                tracing::warn!("a followed world picture was not copied yet: {error}");
-                state = crate::PictureFollowing::Updating;
+            match copied {
+                Ok(()) => arrived = true,
+                Err(error) => {
+                    tracing::warn!("a followed world picture was not copied yet: {error}");
+                    state = crate::PictureFollowing::Updating;
+                }
             }
         }
-        state
+        (state, arrived)
     }
 
     /// Brings a linked copy's picture files over from its original's
     /// folder, and says whether they all arrived.
     pub(crate) fn follow_into(&self, copy: WorldItemId) -> crate::PictureFollowing {
+        self.bring_into(copy).0
+    }
+
+    /// [`Self::follow_into`], saying whether a file arrived with it.
+    pub(crate) fn bring_into(&self, copy: WorldItemId) -> (crate::PictureFollowing, bool) {
         let Some(original) = self.original_of(copy) else {
-            return crate::PictureFollowing::Current;
+            return (crate::PictureFollowing::Current, false);
         };
         match (
             self.world.character(original).ok().flatten(),
             self.world.character(copy).ok().flatten(),
         ) {
             (Some(from), Some(to)) => self.fill(&from, &to),
-            _ => crate::PictureFollowing::Current,
+            _ => (crate::PictureFollowing::Current, false),
         }
     }
 
@@ -583,7 +608,7 @@ impl WorldBook {
     pub(crate) fn copy_pictures(&self, from: WorldItemId, to: WorldItemId) {
         if let (Ok(Some(from)), Ok(Some(to))) =
             (self.world.character(from), self.world.character(to))
-            && self.fill(&from, &to) != crate::PictureFollowing::Current
+            && self.fill(&from, &to).0 != crate::PictureFollowing::Current
         {
             tracing::warn!("a copied world item's pictures wait for their folders");
         }
@@ -633,7 +658,7 @@ impl WorldBook {
         if files.is_empty() {
             return Ok(files);
         }
-        if !self.files.reachable(&source) || !self.files.reachable(&target) {
+        if !self.reachable(&source) || !self.reachable(&target) {
             return Err(());
         }
         for file in &files {
@@ -669,7 +694,7 @@ impl WorldBook {
                     continue;
                 }
             }
-            let _ = self.files.remove(&source, &file);
+            self.erase(from, [file.as_str()]);
         }
     }
 
@@ -679,8 +704,7 @@ impl WorldBook {
             tracing::warn!("could not remove a world picture: {error}");
             return;
         }
-        // A file that will not go only costs disk space.
-        let _ = self.files.remove(&self.folder(owner), &picture.file);
+        self.erase(owner, [picture.file.as_str()]);
     }
 }
 
@@ -1035,7 +1059,7 @@ impl JobHandler for WorldPictureHandler {
             return Err(unexpected("the character's appearance changed meanwhile"));
         }
         let folder = self.book.folder(found.owner_project);
-        if !self.book.files.reachable(&folder) {
+        if !self.book.reachable(&folder) {
             return Err(JobFailure::new(
                 JobFailureKind::Files,
                 format!("the world folder {} cannot be reached", folder.display()),
@@ -1415,11 +1439,12 @@ impl Bardo {
     }
 
     /// Deletes the character with its pictures. Refused while a video that
-    /// is not archived picked it or shows it; archived videos keep their
+    /// is not archived picked it, shows it or composes a scene with one of
+    /// its pictures; archived videos keep their
     /// cast member as their own.
     pub fn delete_world_item(&self, id: WorldItemId) -> Result<(), WorldError> {
         let character = self.own_item(id)?;
-        let busy: Vec<String> = self
+        let mut busy: Vec<String> = self
             .world_book
             .world
             .character_uses(id)?
@@ -1427,6 +1452,11 @@ impl Bardo {
             .filter(|used| !used.archived)
             .map(|used| used.title)
             .collect();
+        for title in self.world_book.shown_in(ShownPart::Item(id))? {
+            if !busy.contains(&title) {
+                busy.push(title);
+            }
+        }
         if !busy.is_empty() {
             return Err(WorldError::InUse(busy));
         }
@@ -1437,10 +1467,8 @@ impl Bardo {
         }
         let files = self.world_book.files_of(id)?;
         self.world_book.world.delete_character(id)?;
-        let folder = self.world_book.folder(character.owner_project);
-        for file in files {
-            let _ = self.world_book.files.remove(&folder, &file);
-        }
+        self.world_book
+            .erase(character.owner_project, files.iter().map(String::as_str));
         Ok(())
     }
 
@@ -1515,7 +1543,7 @@ impl Bardo {
             return Err(WorldError::MissingKey(picture.provider()));
         }
         let folder = self.world_book.folder(character.owner_project);
-        if !self.world_book.files.reachable(&folder) {
+        if !self.world_book.reachable(&folder) {
             return Err(WorldError::FolderNotFound);
         }
         if let Err(estimate) = self.check_budget_for(work, &[picture_call(&picture)], consent)? {
@@ -1562,10 +1590,8 @@ impl Bardo {
         waiting.kept = true;
         self.world_book.world.save_picture(&waiting)?;
         if let Some(replaced) = replaced {
-            let _ = self
-                .world_book
-                .files
-                .remove(&self.world_book.folder(found.owner_project), &replaced.file);
+            self.world_book
+                .erase(found.owner_project, [replaced.file.as_str()]);
         }
         Ok(())
     }
@@ -2008,7 +2034,7 @@ impl Bardo {
         })?;
         let picture = bardo_domain::ProductPicture::image(bytes).map_err(WorldError::Import)?;
         let folder = self.world_book.folder(found.owner_project);
-        if !self.world_book.files.reachable(&folder) {
+        if !self.world_book.reachable(&folder) {
             return Err(WorldError::FolderNotFound);
         }
         let id = ReferencePictureId::new();

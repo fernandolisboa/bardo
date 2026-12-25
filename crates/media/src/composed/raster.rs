@@ -1,19 +1,22 @@
 //! Fills a display list on a tiny-skia pixmap: shapes anti-aliased, text
 //! as the fonts' glyph outlines (cached per glyph) filled as paths, and
-//! everything but the ground cut to the composed room.
+//! everything but the ground and a character's pictures cut to the
+//! composed room.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 use tiny_skia::{
-    Color, FillRule, GradientStop, LinearGradient, Mask, Paint, Path, PathBuilder, Pixmap, Point,
-    Rect, Shader, SpreadMode, Transform,
+    Color, FillRule, GradientStop, LinearGradient, Mask, Paint, Path, PathBuilder, Pixmap,
+    PixmapPaint, Point, Rect, Shader, SpreadMode, Transform,
 };
 
 use bardo_domain::TypePair;
 
+use super::design::Layout;
 use super::display::{Anchor, Area, Op, Rgba};
+use super::figure::BadPicture;
 use super::text::{BadFont, Face, Shaper};
 
 /// Draws frames of one size, one at a time.
@@ -21,13 +24,15 @@ pub struct Renderer {
     pixmap: Pixmap,
     room: Mask,
     shaper: Shaper,
+    /// What [`Op::Picture`] names.
+    pictures: Arc<Vec<Pixmap>>,
     /// Glyph outlines in font units, y up; `None` for a glyph with none
     /// (a space).
     outlines: HashMap<(Face, u32), Option<Arc<Path>>>,
 }
 
 /// A frame that cannot be drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RenderError {
     #[error("a frame of this size cannot be drawn")]
     Size,
@@ -37,6 +42,8 @@ pub enum RenderError {
     Worker,
     #[error("a text has a letter its font cannot draw")]
     MissingGlyph,
+    #[error(transparent)]
+    Picture(#[from] BadPicture),
 }
 
 impl Renderer {
@@ -53,7 +60,17 @@ impl Renderer {
             pixmap,
             room: mask,
             shaper: Shaper::new(pair)?,
+            pictures: Arc::default(),
             outlines: HashMap::new(),
+        })
+    }
+
+    /// A renderer for the frames of `layout`.
+    pub fn of(layout: &Layout) -> Result<Renderer, RenderError> {
+        let renderer = Renderer::new(layout.size(), layout.room(), layout.type_pair())?;
+        Ok(Renderer {
+            pictures: layout.pictures(),
+            ..renderer
         })
     }
 
@@ -124,6 +141,18 @@ impl Renderer {
                             FillRule::Winding,
                             Transform::identity(),
                             Some(&self.room),
+                        );
+                    }
+                }
+                Op::Picture { picture, x, y } => {
+                    if let Some(picture) = self.pictures.get(*picture) {
+                        self.pixmap.draw_pixmap(
+                            *x,
+                            *y,
+                            picture.as_ref(),
+                            &PixmapPaint::default(),
+                            Transform::identity(),
+                            None,
                         );
                     }
                 }

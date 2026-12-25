@@ -81,7 +81,7 @@ Escolha uma pose para vê-la grande. Ela abre na primeira boca que espera por vo
 - **Recusada**: o provedor não quis desenhar, o que acontece ao acaso com pedidos inofensivos. **Tentar de novo** costuma passar.
 - **Sem resposta**: a imagem pode ter sido desenhada e cobrada, mas nunca chegou. O Bardo nunca pede de novo sozinho.
 - **Desenhar de novo…** coloca outra imagem ao lado da que está em uso, e você escolhe. Uma boca é um recorte daquela pose exata, então trocar uma pose descarta as bocas dela; o Bardo diz quanto custa desenhá-las de novo antes de você pagar pela pose. Trocada a primeira pose, as outras ficam, marcadas, e **Desenhá-las de novo** as refaz.
-- **Remover…** tira uma pose com as bocas dela, ou só uma boca. A primeira pose só sai com a folha inteira.
+- **Remover…** tira uma pose com as bocas dela, ou só uma boca. A primeira pose só sai com a folha inteira. Enquanto uma cena composta de um vídeo não arquivado mostra o que você quer remover, o Bardo recusa e cita os vídeos.
 
 Se você cancelar um passo, ou ele falhar no meio, o que foi desenhado fica: começar de novo desenha só o que falta. Tudo é pago no projeto do personagem, em **Folha de poses** nos [Custos](costs.md).
 

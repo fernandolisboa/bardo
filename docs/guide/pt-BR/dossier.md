@@ -177,7 +177,7 @@ Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças Co
 
 O que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entra como uma **importação declarada**: **Adicionar importação declarada**, no cabeçalho da seção, pede o arquivo e depois a [base](#basis), uma **linha de crédito** (até 200 caracteres, obrigatória a menos que a base seja Própria) e um **aviso** (opcional, até 300 caracteres, como *Sem endosso de Nome do Estúdio*). Marque **Declaro que posso usar este arquivo com esta base** e **Declarar**: o Bardo copia o arquivo para a pasta do vídeo, guarda a sua declaração e quando você a fez, e mostra o que ela pede. Ele não a julga.
 
-Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 pixels por lado, ou uma filmagem que o Bardo consiga tocar; áudio não é declarado. Com a seção aberta, cada uma aparece com o tipo, a base e o que você digitou ao lado dela, o crédito e o aviso, e se está na aba Mídia do editor. **Mudar a base** abre o formulário de novo, para confirmar de novo; uma filmagem no corte continua nele, e o crédito segue a nova base. **Remover** pergunta antes e depois remove o arquivo e a declaração; uma que esteja no corte sai do corte no editor primeiro.
+Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 pixels por lado, ou uma filmagem que o Bardo consiga tocar; áudio não é declarado. Com a seção aberta, cada uma aparece com o tipo, a base e o que você digitou ao lado dela, o crédito e o aviso, e se está na aba Mídia do editor. **Mudar a base** abre o formulário de novo, para confirmar de novo; uma filmagem no corte continua nele, e o crédito segue a nova base. **Remover** pergunta antes e depois remove o arquivo e a declaração, com os [trechos citados](editor.md#excerpts) tirados dele; uma que esteja no corte sai do corte no editor primeiro.
 
 <a id="basis"></a>
 ## Bases
@@ -188,9 +188,10 @@ O que a base escolhida pede aparece sempre embaixo dos botões, com **Mais no gu
 - **Kit de imprensa**: material que um kit de imprensa oferece para cobertura, com o endereço do kit.
 - **Permissão concedida**: alguém que detém os direitos deixou você usar; digite quem.
 - **Própria**: você fez ou detém os direitos. Só material seu pode depois ser alterado por um modelo.
+- **Comentário ou crítica**: um vídeo de obra de outra pessoa que a sua narração comenta, critica ou analisa; digite a obra. Ele entra no corte em [trechos citados](editor.md#excerpts), e você diz quais frases comentam cada um e para que ele serve.
 - **Outra**: qualquer outra base; digite qual é.
 
-O Bardo nunca presume uso aceitável (fair use): a base é a sua declaração, e a linha de crédito e o aviso vão para todo post que mostrar o arquivo ([Créditos](uploading.md#credits)).
+O Bardo nunca presume uso aceitável (*fair use*) nem qualquer outra exceção: a base é uma declaração sua, e cabe a você julgar se ela se sustenta. A linha de crédito e o aviso vão para todo post que mostrar o arquivo ([Créditos](uploading.md#credits)).
 
 <a id="own-footage"></a>
 ## Filmagens importadas no editor

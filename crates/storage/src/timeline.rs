@@ -2,10 +2,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CaptionTranslation,
-    CropPosition, CutBasis, Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix,
-    Motion, NarrationId, Pane, PartPlace, Picture, ProfileId, RepositoryError, SavedAudioItem,
-    SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, Split,
-    TimelineRepository, Touches, Transition, TransitionKind, TwoKind, TwoWindows, VideoProjectId,
+    CommentaryExcerptId, CropPosition, CutBasis, Decibels, Ducking, Finish, Framing,
+    HighlightPieceId, LaneMix, Mix, Motion, NarrationId, Pane, PartPlace, Picture, ProfileId,
+    RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId,
+    ShotWindow, ShotWindows, Split, TimelineRepository, Touches, Transition, TransitionKind,
+    TwoKind, TwoWindows, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -16,7 +17,7 @@ use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 #[error("stored timeline is invalid: {0}")]
 struct InvalidRow(String);
 
-fn invalid(detail: impl Into<String>) -> RepositoryError {
+pub(crate) fn invalid(detail: impl Into<String>) -> RepositoryError {
     boxed(InvalidRow(detail.into()))
 }
 
@@ -267,6 +268,7 @@ struct ItemRow {
     kept_as_is: bool,
     piece: bool,
     part: Option<String>,
+    excerpt: Option<String>,
 }
 
 /// What a cut was made on, as stored: a plan with its narration, or a
@@ -376,7 +378,7 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength, kept_as_is, piece, part, motion_depth
+                        motion_strength, kept_as_is, piece, part, motion_depth, excerpt_id
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -403,6 +405,7 @@ impl TimelineRepository for Database {
                     kept_as_is: row.get(15)?,
                     piece: row.get(16)?,
                     part: row.get(17)?,
+                    excerpt: row.get(19)?,
                 })
             })
             .map_err(boxed)?
@@ -495,6 +498,10 @@ impl TimelineRepository for Database {
                     transition: transition(row.transition, row.transition_frames)?,
                     motion: motion(row.motion, row.motion_strength, row.motion_depth)?,
                     kept_as_is: row.kept_as_is,
+                    excerpt: (row.excerpt.as_deref())
+                        .map(uuid)
+                        .transpose()?
+                        .map(CommentaryExcerptId::from),
                 });
                 continue;
             }
@@ -629,9 +636,9 @@ pub(crate) fn write_timeline(
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
                       transition_frames, motion, motion_strength, kept_as_is, piece, part,
-                      motion_depth)
+                      motion_depth, excerpt_id)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17, ?18, ?19, ?20, ?21)",
+                         ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
@@ -670,6 +677,7 @@ pub(crate) fn write_timeline(
                         _ => None,
                     },
                     motion_depth,
+                    item.excerpt.map(|excerpt| excerpt.to_string()),
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -708,11 +716,12 @@ pub(crate) fn write_timeline(
                     false,
                     None::<&str>,
                     false,
+                    None::<&str>,
                 ])
                 .map_err(boxed)?;
         }
     }
-    Ok(())
+    crate::commentary::follow_cut(tx, timeline)
 }
 
 #[cfg(test)]
@@ -782,6 +791,7 @@ pub(crate) mod tests {
                         .with_depth(true),
                     ),
                     kept_as_is: false,
+                    excerpt: None,
                 },
                 SavedVideoItem {
                     picture: Picture::Footage("media-walk.mov".into()),
@@ -791,6 +801,7 @@ pub(crate) mod tests {
                     transition: Some(Transition::new(TransitionKind::SlideUp, 9)),
                     motion: None,
                     kept_as_is: true,
+                    excerpt: None,
                 },
                 SavedVideoItem {
                     picture: Picture::Scene(0),
@@ -803,6 +814,7 @@ pub(crate) mod tests {
                         bardo_domain::MotionStrength::Subtle,
                     )),
                     kept_as_is: false,
+                    excerpt: None,
                 },
             ],
             narration_items: vec![

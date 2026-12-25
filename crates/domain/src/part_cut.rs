@@ -330,6 +330,7 @@ impl Timeline {
             transition: None,
             motion: None,
             kept_as_is: beside.is_some_and(|item| item.kept_as_is),
+            excerpt: None,
         });
         let item = VideoItem {
             duration: part.duration(),

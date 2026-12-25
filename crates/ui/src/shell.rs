@@ -45,7 +45,7 @@ use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
-use crate::projects::{NewAd, OpenEditor, OpenProducts, OpenSource, ProjectsScreen};
+use crate::projects::{EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, ProjectsScreen};
 use crate::research::ResearchScreen;
 use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
@@ -412,9 +412,15 @@ impl Shell {
                 window,
                 |this, _, event: &OpenEditor, window, cx| {
                     this.open_editor(event.project, window, cx);
-                    if let (Some(at), Some((editor, _))) = (event.still_at, &this.editor) {
-                        editor.update(cx, |editor, cx| editor.show_pacing(Some(at), cx));
-                    }
+                    let Some((editor, _)) = &this.editor else {
+                        return;
+                    };
+                    editor.update(cx, |editor, cx| match event.at {
+                        EditorAt::Cut => {}
+                        EditorAt::Still(at) => editor.show_pacing(Some(at), cx),
+                        EditorAt::Excerpts(excerpt) => editor.show_excerpts_at(excerpt, cx),
+                        EditorAt::Map(asset) => editor.open_map_of(asset, window, cx),
+                    });
                 },
             ),
             // A highlight's source, and the video a highlight became.

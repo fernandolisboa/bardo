@@ -9,10 +9,14 @@ use bardo_storage::{Database, LocalProjectFiles, LocalProjectFolders, MemorySecr
 
 use super::*;
 use crate::testing::arriving::ended;
-use crate::{Removable, Repositories, testing};
+use crate::{BudgetConsent, Removable, Repositories, testing};
 
 /// Bardo with its media in real folders under `dir`.
 fn on_disk(dir: &Path) -> Bardo {
+    on_disk_with(dir, testing::providers())
+}
+
+fn on_disk_with(dir: &Path, providers: crate::Providers) -> Bardo {
     let db = Arc::new(Database::open_in_memory().unwrap());
     let files = Arc::new(LocalProjectFiles::with_folders(
         dir.join("old"),
@@ -20,6 +24,7 @@ fn on_disk(dir: &Path) -> Bardo {
     ));
     let repositories = Repositories {
         project_folders: Arc::new(LocalProjectFolders::new()),
+        world_files: Arc::new(bardo_storage::LocalWorldFiles),
         places: FolderPlaces {
             documents: Some(dir.join("Documents")),
             home: dir.to_owned(),
@@ -29,7 +34,7 @@ fn on_disk(dir: &Path) -> Bardo {
         },
         ..Repositories::shared_with_files(db, Arc::new(MemorySecretStore::default()), files)
     };
-    Bardo::start(repositories, testing::providers(), Some("en-US")).unwrap()
+    Bardo::start(repositories, providers, Some("en-US")).unwrap()
 }
 
 fn project(app: &Bardo, name: &str) -> Project {
@@ -360,8 +365,10 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
             timing: None,
             credits: Default::default(),
             graphics: None,
+            shows: Vec::new(),
             job: None,
             warnings: Vec::new(),
+            excerpts: None,
             rendered_at: SystemTime::now(),
         })
         .unwrap();
@@ -612,4 +619,98 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
     assert_eq!(pool[0].asset, Some(new_found.id));
     assert_eq!(pool[1].state, bardo_domain::CandidateState::Rejected);
     assert_eq!(pool[0].review.as_ref().map(|review| review.fit), Some(77));
+}
+
+/// A scene's posed character and backdrop come along when both are global,
+/// with every picture it shows, and it composes on a profile that never
+/// had them (#825).
+#[test]
+fn a_global_character_and_place_a_scene_shows_come_along_and_compose() {
+    use bardo_domain::{
+        Composition, Look, PoseKey, PoseSlot, ScenePlanRepository as _, VisualStyle,
+    };
+
+    const LOOK: Look = Look::Style(VisualStyle::InkDrawing);
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = crate::scenes::tests::Harness::new();
+    h.media = Arc::new(crate::editor::testing::FakeMedia::default());
+    let mut from = on_disk_with(&dir.path().join("a"), h.providers());
+    h.save_keys(&mut from);
+    let bakery = project(&from, "Bakery");
+    let (video, _) = h.drawn_project(&from);
+    let item = |kind, name: &str| {
+        from.create_world_item(
+            None,
+            kind,
+            WorldItemDraft {
+                name: name.into(),
+                appearance: "As it always looks, drawn in ink".into(),
+                ..WorldItemDraft::default()
+            },
+        )
+        .unwrap()
+    };
+    let (rosa, harbor) = (
+        item(WorldKind::Character, "Rosa"),
+        item(WorldKind::Place, "The harbor"),
+    );
+    for slot in [PoseSlot::FIRST, PoseSlot::pose(PoseKey::Point)] {
+        let job = from
+            .draw_poses(rosa.id, &LOOK, &[slot], false, BudgetConsent::Ask)
+            .unwrap();
+        assert_eq!(ended(&from, job).state(), JobState::Done);
+        let sheet = from.pose_sheets(rosa.id).unwrap().remove(0);
+        let waiting = sheet.pictures.iter().find(|p| p.is_waiting()).unwrap();
+        from.keep_pose(rosa.id, sheet.id, waiting.id).unwrap();
+    }
+    let sheet = from.pose_sheets(rosa.id).unwrap().remove(0);
+    let job = from
+        .draw_world_picture(harbor.id, LOOK, BudgetConsent::Ask)
+        .unwrap();
+    assert_eq!(ended(&from, job).state(), JobState::Done);
+    let picture = from.world_book.world.pictures(harbor.id).unwrap().remove(0);
+    from.keep_world_picture(harbor.id, picture.id).unwrap();
+    let composition = serde_json::json!({
+        "format": 2, "design": "character", "sheet": sheet.id.to_string(),
+        "poses": [{ "pose": "rest" }], "backdrop": picture.id.to_string(),
+        "title": "Why the signal fades",
+    });
+    let mut plan = from.scene_plans.scene_plan(video.id).unwrap().unwrap();
+    plan.set_scene_composed(
+        0,
+        Some(Composition::read(&composition.to_string()).unwrap()),
+        SystemTime::now(),
+    )
+    .unwrap();
+    from.scene_plans.save_scene_plan(&plan).unwrap();
+    let package = dir.path().join("bakery.bardo-project");
+    exported(&from, bakery.id, &package);
+
+    let media = Arc::new(crate::editor::testing::FakeMedia::default());
+    let mut there = testing::providers();
+    there.media = Arc::clone(&media) as _;
+    let to = on_disk_with(&dir.path().join("b"), there);
+    let id = imported(&to, &package);
+    let copy = videos(&to, id).pop().unwrap();
+    let plan = to.scene_plans.scene_plan(copy.id).unwrap().unwrap();
+    assert_eq!(
+        to.missing_picture(copy.id, &plan.scenes()[0]).unwrap(),
+        None
+    );
+    // Opening the package may have started it already.
+    let _ = to.compose_waiting(copy.id).unwrap();
+    crate::composed_scenes::tests::settle(&to);
+    let plan = to.scene_plans.scene_plan(copy.id).unwrap().unwrap();
+    assert!(plan.scenes()[0].composed_clip().is_some());
+    assert!(to.scenes(copy.id).unwrap().to_compose.is_empty());
+    let drawn = media.composed.lock().unwrap();
+    let frame = &drawn.last().unwrap().last;
+    assert!(
+        frame
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[..3] == [60, 80, 120]),
+        "the figure's coat"
+    );
 }

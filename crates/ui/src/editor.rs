@@ -18,6 +18,7 @@
 //! selection and the primary button.
 
 mod bridge;
+mod excerpts;
 mod footage_map;
 mod framing;
 mod pacing;
@@ -177,6 +178,7 @@ pub struct EditorScreen {
     /// The inspector's body, so a tour can scroll a control into view.
     inspector_scroll: ScrollHandle,
     pacing_list: pacing::PacingList,
+    excerpts_form: excerpts::ExcerptsForm,
     /// The scene picked to cover a performed clip with, by the clip's
     /// index: else the scene the playhead is over.
     cover_scene: Option<(usize, usize)>,
@@ -244,6 +246,8 @@ impl EditorScreen {
             })
             .collect();
         subscriptions.extend(touches.subscribe(cx));
+        let excerpts_form = excerpts::ExcerptsForm::new(window, cx);
+        subscriptions.push(excerpts_form.subscribe(window, cx));
         let mut screen = Self {
             bardo,
             editor,
@@ -265,6 +269,7 @@ impl EditorScreen {
             retention: retention::RetentionState::default(),
             inspector_scroll: ScrollHandle::new(),
             pacing_list: pacing::PacingList::default(),
+            excerpts_form,
             cover_scene: None,
             cover_length: COVER_LENGTH,
             bridge: bridge::BridgeForm::default(),
@@ -556,6 +561,7 @@ impl EditorScreen {
     pub(crate) fn edit(&mut self, action: EditAction, cx: &mut Context<Self>) {
         // A scene picked to cover a clip belongs to the cut it was picked on.
         self.cover_scene = None;
+        self.excerpts_edited();
         let back = (self.map.as_mut().zip(self.editor.as_ref()))
             .and_then(|(map, editor)| map.cut_edited(&action, editor.playhead()));
         let Self { bardo, editor, .. } = self;
@@ -622,6 +628,7 @@ impl EditorScreen {
             || self.bridge_note.focus_handle(cx).is_focused(window)
             || self.touches.is_typing(window, cx)
             || self.types_in_map(window, cx)
+            || self.excerpts_form.is_typing(window, cx)
         {
             return;
         }
@@ -843,6 +850,50 @@ fn on_app_ground(piece: impl IntoElement, cx: &App) -> AnyElement {
         .text_color(theme.foreground)
         .child(piece)
         .into_any_element()
+}
+
+/// How much of the cut is someone else's material (#444), on one line: past
+/// the user's threshold too, what the networks' policies say of it waits
+/// behind the mark, since the lines here take their room from the preview.
+fn reuse_line(bardo: &Bardo, reuse: &bardo_app::ReuseNotice, cx: &App) -> gpui_kit::Div {
+    let values = [
+        ("percent", reuse.percent().to_string()),
+        ("threshold", reuse.threshold.percent().to_string()),
+    ];
+    let values: Vec<(&str, &str)> = (values.iter())
+        .map(|(name, value)| (*name, value.as_str()))
+        .collect();
+    let (line, more, mark, ink) = match reuse.over() {
+        true => (
+            Text::ReuseShareOver,
+            Text::ReuseNoticeOver,
+            (IconName::TriangleAlert, WARNING),
+            WARNING,
+        ),
+        false => (
+            Text::ReuseShareLine,
+            Text::ReuseShareHint,
+            (IconName::Info, TEXT_2),
+            TEXT_2,
+        ),
+    };
+    h_flex()
+        .px_3()
+        .py_1p5()
+        .gap_2()
+        .bg(color(RAISED))
+        .border_b_1()
+        .border_color(color(HAIRLINE))
+        .child(icon(mark.0, mark.1))
+        .child(label(SharedString::from(bardo.text_with(line, &values)), ink).min_w_0())
+        .child(guide::info_inked(
+            bardo,
+            "reuse-share-info",
+            (color(TEXT_2), color(RAISED_HOVER)),
+            SharedString::from(bardo.text_with(more, &values)),
+            guide::refs::EDITOR_REUSE,
+            cx,
+        ))
 }
 
 /// A flat toolbar button in the editor's look: 32 px targets.
@@ -1353,6 +1404,11 @@ impl EditorScreen {
                     ClipMedia::ProxyCancelled => Some((Text::EditorProxyCancelled, ERROR)),
                 };
                 let id = asset.id;
+                // Footage for commentary goes on the cut in excerpts only,
+                // picked on its map (#479).
+                let in_excerpts = view
+                    .and_then(|view| view.excerpts.as_ref())
+                    .is_some_and(|excerpts| excerpts.takes(id));
                 let place = |button: &'static str, text: Text, track: Track| {
                     tool_button((button, row), editing, false)
                         .h(px(22.))
@@ -1379,13 +1435,20 @@ impl EditorScreen {
                             }))
                         })
                 });
-                let open_map = asset.is_mapped().then(|| {
+                let open_map = (in_excerpts || asset.is_mapped()).then(|| {
                     let footage = asset.clone();
                     let button = tool_button(("media-map", row), true, self.maps(id))
                         .h(px(22.))
                         .border_1()
                         .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::FootageOpen))
+                        .child(tr(
+                            bardo,
+                            if in_excerpts {
+                                Text::ExcerptPick
+                            } else {
+                                Text::FootageOpen
+                            },
+                        ))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             if !this.maps(footage.id) {
                                 this.open_map(footage.clone(), window, cx);
@@ -1410,6 +1473,9 @@ impl EditorScreen {
                     .children(put_on_cut)
                     .children(open_map)
                     .children(asset.kind.tracks().iter().filter_map(|&track| {
+                        if in_excerpts {
+                            return None;
+                        }
                         let (button, text) = match track {
                             Track::Music => ("media-music", Text::EditorMediaAddMusic),
                             Track::Sfx => ("media-sfx", Text::EditorMediaAddSfx),
@@ -2006,10 +2072,13 @@ impl EditorScreen {
                 .into_any_element(),
             (None, None, None, None) => v_flex()
                 .flex_1()
-                .children(
-                    self.render_pacing_list(cx)
-                        .map(|list| div().p_3().pb_0().child(list)),
-                )
+                .children({
+                    let mut checks = [self.render_pacing_list(cx), self.render_excerpts_list(cx)];
+                    if self.excerpts_form.first {
+                        checks.reverse();
+                    }
+                    (checks.into_iter().flatten()).map(|list| div().p_3().pb_0().child(list))
+                })
                 .children(
                     self.render_finish_controls(cx)
                         .map(|finish| div().p_3().child(finish)),
@@ -2091,6 +2160,7 @@ impl EditorScreen {
                             })),
                     )
                     .children(framing_first)
+                    .children(self.render_excerpt_controls(cx))
                     .child(
                         v_flex()
                             .gap_1p5()
@@ -3187,22 +3257,16 @@ impl EditorScreen {
             .error
             .or_else(|| self.editor.as_ref().and_then(Editor::error));
         let cut_reset = self.editor.as_ref().is_some_and(Editor::cut_reset);
-        let reuse = crate::projects::found_scenes::reuse_notice(bardo, view.reuse.as_ref(), cx)
-            .map(|notice| {
-                div()
-                    .px_3()
-                    .py_1p5()
-                    .border_b_1()
-                    .border_color(color(HAIRLINE))
-                    .child(notice)
-            });
+        let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
+        let excerpts = self.render_excerpts_banner(cx);
         if problems.is_empty()
             && !view.stale
             && error.is_none()
             && !cut_reset
             && reuse.is_none()
             && pacing.is_none()
+            && excerpts.is_none()
         {
             return None;
         }
@@ -3273,6 +3337,7 @@ impl EditorScreen {
                 .children(notes)
                 .children(pacing)
                 .children(reuse)
+                .children(excerpts)
                 .into_any_element(),
         )
     }
@@ -3504,6 +3569,7 @@ impl Render for EditorScreen {
             self.sync_caption_input(text, window, cx);
         }
         self.sync_touches(window, cx);
+        self.sync_excerpts(window, cx);
         self.refresh_retention(cx);
         // A drag whose clip left the preview (playback moved on, the clip
         // changed) never sees its mouse-up: drop it without an edit.

@@ -13,8 +13,7 @@ use crate::{ContentLanguage, DossierEntryId};
 
 use super::numbers::StatedNumbers;
 use super::{
-    Body, COMPOSITION_FORMAT, Composition, CompositionError, Cue, SceneWords, fold_word,
-    quotation_in,
+    Body, Composition, CompositionError, Cue, PosedCharacter, SceneWords, fold_word, quotation_in,
 };
 
 /// A confirmed dossier entry the plan's request listed, as it is when the
@@ -52,6 +51,9 @@ pub enum PlannedRefusal {
     Quotation,
 }
 
+/// The format of every design the planner proposes ([`super::Design::PLAIN`]).
+const PLANNED_FORMAT: u64 = 1;
+
 /// The keys an answer never writes: Bardo gives them.
 const OURS: [&str; 5] = ["format", "title_cue", "subtitle_cue", "cue", "by_cue"];
 
@@ -86,7 +88,7 @@ pub fn planned_composition(
         lookup.element(answer, &mut fields);
         lookup.cue(answer, &mut fields, "by", "by_cue");
     }
-    fields.insert("format".into(), Value::from(COMPOSITION_FORMAT));
+    fields.insert("format".into(), Value::from(PLANNED_FORMAT));
     let composition = Composition::from_value(&Value::Object(fields))?;
     hold_to_source(&composition, source)?;
     Ok(composition)
@@ -261,9 +263,11 @@ fn hold_to_source(
             }
             Ok(())
         }
-        Body::RankedList { items, .. } => items
-            .iter()
-            .try_for_each(|line| texts(&backed(line.entry), &[("items.text", Some(&line.text))])),
+        Body::RankedList { items, .. } | Body::Character(PosedCharacter { lines: items, .. }) => {
+            items.iter().try_for_each(|line| {
+                texts(&backed(line.entry), &[("items.text", Some(&line.text))])
+            })
+        }
         Body::Timeline { items } => items.iter().try_for_each(|event| {
             texts(
                 &backed(event.entry),

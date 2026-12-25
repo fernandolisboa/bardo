@@ -25,13 +25,13 @@ use bardo_domain::{
     Accent, Alternative, ApiKey, AppCredentials, AudienceSegment, BankCode, BankKey, BatchOptions,
     Budget, CaptionHighlight, CarriedSheet, ChannelDraft, ChatPlacement, Claim, ClaimId, ClaimKind,
     ClaimRecord, ClaimSource, ClaimState, ClipFit, ClipModelRef, ConnectedIdentity,
-    ConnectionStatus, DecisionEngineId, Density, GuideRendererId, InterfaceSize, Meter,
-    MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
-    NetworkConnection, Objection, Persona, Product, ProductBrief, ProductDraft, ProductKind,
-    ProductOwnership, ProductSheet, ProductionMode, Provider, Rate, Resolution, RestrictedCategory,
-    RunAheadChoices, ScenesView, Score, SheetSource, SheetText, SidebarMode, StartScreen,
-    StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle,
-    UiThemePreference, VideoFormat, VoiceFlag, WordList, listed_words,
+    ConnectionStatus, DecisionEngineId, Density, ExcerptLimit, ExcerptLimits, GuideRendererId,
+    InterfaceSize, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
+    NetworkAccountDraft, NetworkConnection, Objection, Persona, Product, ProductBrief,
+    ProductDraft, ProductKind, ProductOwnership, ProductSheet, ProductionMode, Provider, Rate,
+    Resolution, RestrictedCategory, RunAheadChoices, ScenesView, Score, SheetSource, SheetText,
+    SidebarMode, StartScreen, StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition,
+    UiLanguage, UiStyle, UiThemePreference, VideoFormat, VoiceFlag, WordList, listed_words,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -462,6 +462,10 @@ struct PreferencesEntry {
     still_limit_short: Option<i64>,
     #[serde(default)]
     still_limit_long: Option<i64>,
+    /// What excerpts for commentary are compared with (#479). Missing from
+    /// older files: the current limits stay.
+    #[serde(default)]
+    excerpt_limits: Option<ExcerptLimitsEntry>,
     /// The motion guide renderers (#624): each on or off and the default.
     /// Missing from older files: the current settings stay.
     #[serde(default)]
@@ -1071,6 +1075,34 @@ struct StyleEntry {
     sections: String,
 }
 
+/// The limits of excerpts for commentary in a settings file (#479); one
+/// that is missing is no limit.
+#[derive(Serialize, Deserialize)]
+struct ExcerptLimitsEntry {
+    length: Option<i64>,
+    share: Option<i64>,
+    commentary: Option<i64>,
+}
+
+impl ExcerptLimitsEntry {
+    fn of(limits: &ExcerptLimits) -> Self {
+        let value = |limit| limits.get(limit).map(i64::from);
+        Self {
+            length: value(ExcerptLimit::Length),
+            share: value(ExcerptLimit::Share),
+            commentary: value(ExcerptLimit::Commentary),
+        }
+    }
+
+    fn get(&self, limit: ExcerptLimit) -> Option<i64> {
+        match limit {
+            ExcerptLimit::Length => self.length,
+            ExcerptLimit::Share => self.share,
+            ExcerptLimit::Commentary => self.commentary,
+        }
+    }
+}
+
 /// The motion guide renderers in a settings file (#624).
 #[derive(Serialize, Deserialize)]
 struct GuideRenderersEntry {
@@ -1625,6 +1657,7 @@ impl Bardo {
                 variety_look_back: i64::try_from(profile.variety_look_back.videos()).ok(),
                 still_limit_short: Some(profile.still_limits.short.seconds().into()),
                 still_limit_long: Some(profile.still_limits.long.seconds().into()),
+                excerpt_limits: Some(ExcerptLimitsEntry::of(&profile.excerpt_limits)),
                 guide_renderers: Some(GuideRenderersEntry {
                     rust: profile.guide_renderers.is_on(GuideRendererId::Rust),
                     cpp: profile.guide_renderers.is_on(GuideRendererId::Cpp),
@@ -2395,6 +2428,12 @@ impl Bardo {
             self.set_still_limit(VideoFormat::Long, seconds)
                 .map_err(failed)?;
         }
+        if let Some(limits) = &entry.excerpt_limits {
+            for limit in ExcerptLimit::ALL {
+                self.set_excerpt_limit(limit, limits.get(limit))
+                    .map_err(failed)?;
+            }
+        }
         if let Some(guides) = &entry.guide_renderers {
             // Saved at once, as the file has them; a default this copy
             // does not know leaves the one here (made to fit what is on).
@@ -2890,6 +2929,10 @@ pub(crate) mod tests {
         app.set_variety_threshold(80).unwrap();
         app.set_variety_look_back(7).unwrap();
         app.set_still_limit(VideoFormat::Short, 4).unwrap();
+        app.set_excerpt_limit(ExcerptLimit::Length, Some(30))
+            .unwrap();
+        app.set_excerpt_limit(ExcerptLimit::Commentary, None)
+            .unwrap();
         app.set_still_limit(VideoFormat::Long, 15).unwrap();
         // The motion guide renderers (#624).
         app.set_guide_default(bardo_domain::GuideDefault::Renderer(GuideRendererId::Cpp))
@@ -3405,6 +3448,8 @@ pub(crate) mod tests {
         assert_eq!(other.analysis_limit().minutes(), 25);
         assert!(other.allow_share_alike());
         assert_eq!(other.reuse_threshold().percent(), 55);
+        assert_eq!(other.excerpt_limits(), app.excerpt_limits());
+        assert_eq!(other.excerpt_limits().get(ExcerptLimit::Commentary), None);
         assert_eq!(other.variety_threshold().percent(), 80);
         assert_eq!(other.variety_look_back().videos(), 7);
         assert_eq!(other.still_limits(), app.still_limits());

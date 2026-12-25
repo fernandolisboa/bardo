@@ -81,7 +81,7 @@ Pick a pose to see it large. It opens on the first mouth that waits for you. Cho
 - **Refused**: the provider would not draw it, which happens at random with harmless requests. **Try again** often passes.
 - **No answer**: the picture may have been drawn and charged, but it never arrived. Bardo never sends it again by itself.
 - **Draw again…** puts another picture beside the one in use, and you choose. A mouth is a patch of its exact pose, so replacing a pose drops its mouths; Bardo says what drawing them again costs before you pay for the pose. After the first pose is replaced the others stay, marked, and **Draw them again** redoes them.
-- **Remove…** drops a pose with its mouths, or a mouth alone. The first pose goes only with the whole sheet.
+- **Remove…** drops a pose with its mouths, or a mouth alone. The first pose goes only with the whole sheet. While a composed scene of a video that is not archived shows what you would remove, Bardo refuses and names the videos.
 
 If you cancel a step, or it fails midway, what was drawn stays: starting it again draws only what is missing. Everything is paid under the character's project, under **Pose sheet** in [Costs](costs.md).
 

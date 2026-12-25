@@ -563,6 +563,8 @@ pub(crate) struct LocalizationHandler {
     /// Licence records, declarations and derived links of the media a
     /// version copies (#439).
     pub(crate) rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// The excerpts of footage on the basis of commentary (#479).
+    pub(crate) excerpts: Arc<dyn bardo_domain::CommentaryExcerptRepository>,
     /// The dossier's media pool (#440).
     pub(crate) pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
@@ -1012,6 +1014,18 @@ impl LocalizationHandler {
                 .media_rights(source.id)
                 .map_err(unexpected)?
                 .copied(version, &ids);
+            // And the excerpts of what is commented on, off the version's cut
+            // until the user puts them back (#479).
+            let excerpts = crate::excerpts::copied_excerpts(
+                &self
+                    .excerpts
+                    .commentary_excerpts(source.id)
+                    .map_err(unexpected)?,
+                version,
+                &ids,
+                &narration,
+                &adapted.sentences,
+            );
             // And its pool, each candidate under its copied asset (#440).
             let pool = bardo_domain::copied_pool(
                 &self.pool.candidates(source.id).map_err(unexpected)?,
@@ -1091,6 +1105,7 @@ impl LocalizationHandler {
                 tracks: copied_tracks,
                 backdrops,
                 rights,
+                excerpts,
                 pool,
                 localization,
             }) {
@@ -2318,6 +2333,7 @@ mod tests {
             runs_ahead: Arc::clone(&h.db) as _,
             styles: Arc::clone(&h.db) as _,
             dossiers: Arc::clone(&h.db) as _,
+            excerpts: Arc::clone(&h.db) as _,
             reviews: Arc::clone(&h.db) as _,
             rights: Arc::clone(&h.db) as _,
             pool: Arc::clone(&h.db) as _,

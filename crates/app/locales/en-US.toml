@@ -4416,7 +4416,7 @@ body = "Bardo scores points where a sentence ends, the narrator pauses or the sc
 
 [tour.editor-more.render]
 title = "Review and render"
-body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself. If the picture stays the same for too long somewhere, a line above the timeline says so, and Show them lists where."
+body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself. If the picture stays the same for too long somewhere, a line above the timeline says so, and Show them lists where. When the cut shows works you comment on, another line says how much of them it takes."
 
 [tour.render]
 name = "Render tour"
@@ -6674,7 +6674,7 @@ scheduled_post = "A post waits for its time in Bardo. Send it now or cancel its 
 held_on_network = "A post waits on its network to go public at its time. Make it public or remove it on the network first."
 active_job = "A job for this channel or one of its videos is queued or running. Wait for it or cancel it in Jobs."
 version_elsewhere = "One of its videos is a localized version of, or has one in, another channel of this project. Versions stay inside one project."
-project_items = "The channel or one of its videos uses a narrator, product or learned style of this project, or was written with one of its templates. A project's own items stay in it: pick global narrators, products and styles first; a video made with this project's templates keeps the channel here."
+project_items = "The channel or one of its videos uses a narrator, product or learned style of this project, shows one of its characters or places in a composed scene, or was written with one of its templates. A project's own items stay in it: make them global or pick global ones first; a video made with this project's templates keeps the channel here."
 
 [project_spend]
 unknown = "Removed project"
@@ -7171,6 +7171,7 @@ round = "Rounded"
 
 [world.poses.error]
 busy = "This character's poses are being drawn. Try again when that ends."
+in_scene = "Composed scenes of these videos show it, so it cannot be removed: {videos}. Archive them first."
 over_budget = "Drawing them goes past this month's budget."
 no_first = "Keep a first pose before drawing the others."
 not_kept = "Keep the pose before drawing its mouths."
@@ -8112,7 +8113,7 @@ body = "A picture or footage no media bank offers, such as gameplay or a press k
 
 [tour.dossier-media.declared]
 title = "Declared imports"
-body = "The section is closed until you select its name; the number beside it says how many it holds. Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it."
+body = "The section is closed until you select its name; the number beside it says how many it holds. Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it. Footage you comment on goes on the cut in excerpts."
 
 [tour.dossier-media.own-footage]
 title = "Footage imported in the editor"
@@ -8164,6 +8165,12 @@ own_title = "Footage imported in the editor"
 own_hint = "Footage you import in the editor is your own. Declare another basis for any that is not."
 own_none = "No footage imported in the editor."
 declare_another = "Declare another basis"
+detail_work = "The work"
+detail_work_placeholder = "Such as: Nosferatu, F. W. Murnau, 1922"
+pick_excerpt = "Pick an excerpt…"
+in_excerpts = "It goes on the cut in excerpts, picked on its map in the editor."
+remove_ask_excerpt = "Remove {name} from this video? Its file, its declaration and its excerpt go, with what you said of it."
+remove_ask_excerpts = "Remove {name} from this video? Its file, its declaration and its {n} excerpts go, with what you said of them."
 
 [dossier.media.error]
 not_declarable = "Only pictures and footage you brought in can have a declared basis."
@@ -8176,12 +8183,17 @@ needs_granted_by = "Type who granted the permission."
 needs_what = "Type what the basis is."
 too_long = "Use at most 300 characters beside the basis and in the notice, and 200 in the credit line."
 needs_credit = "Type a credit line: every declared import other than your own is credited."
+needs_work = "Type the work: title, author and year."
+work_too_long = "Use at most 200 characters for the work."
+footage_only = "Commentary or criticism takes footage only. Declare a picture as Other."
+shown_by_scenes = "A found scene shows this file whole: scene {scenes}. Draw it, or show other media there, before you change the basis."
 
 [dossier.basis]
 "publisher-rules" = "Publisher's content rules"
 "press-kit" = "Press kit"
 permission = "Permission granted"
 "my-own" = "My own"
+commentary = "Commentary or criticism"
 other = "Other"
 
 [dossier.basis_hint]
@@ -8189,6 +8201,7 @@ other = "Other"
 "press-kit" = "Material a press kit offers for coverage. Paste the press kit's address."
 permission = "Someone who holds the rights let you use it. Type who."
 "my-own" = "You made it or hold its rights. Only your own material may be changed by a model."
+commentary = "Footage of someone else's work that your narration comments on, criticizes or analyzes. Type the work. You put it on the cut in excerpts, and say which sentences comment on each and what it is for."
 other = "Any other basis. Type what it is."
 
 [licence]
@@ -8542,9 +8555,148 @@ not_reviewed = "A picture on a side of this cut is found media the media review 
 person = "A picture on a side of this cut is found media in which the media review flagged an identifiable person or a minor: it never goes to a video model."
 
 [reuse]
+share_over = "Someone else's material: {percent}% of the picture, above your {threshold}%"
 share = "Someone else's material: {percent}% of the picture"
 hint = "The share of the cut's picture time that shows found media, clips made from it, and declared imports that are not your own. The narration, the editing and what changes from one video to the next are what make a video the channel's own."
 over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
+
+[excerpts]
+part_covered_many = "Parts of {n} other excerpts were covered."
+part_covered_one = "Part of another excerpt was covered."
+covered_many = "{n} other excerpts were covered and are now off the cut."
+covered_one = "Another excerpt was covered and is now off the cut."
+more_many = "{n} more excerpts have warnings"
+more_one = "1 more excerpt has warnings"
+line = "Excerpts: {n}, from {works} · {time}, {share} of the video · commentary {spoken}, {commentary} of it"
+line_off = "Excerpts: none on the cut, {n} off it"
+line_none = "Excerpts: none yet. Pick one on the map of the footage you comment on."
+works_one = "{n} work"
+works_many = "{n} works"
+warnings_one = "{n} warning"
+warnings_many = "{n} warnings"
+show = "Show them"
+title = "Excerpts"
+hint = "Stretches of someone else's work that your narration comments on. Commentary is the time your narration speaks over them or within 10 seconds of them. The limits are Bardo's rule of thumb, in Settings › Dossier. Nothing is blocked."
+review_hint = "Excerpts of other works, from what you declared. The limits are Bardo's rule of thumb, not a network's number, and nothing is blocked."
+on_networks = "On {networks}:"
+off_title = "Not on the cut"
+open = "Open the list"
+number = "Excerpt {n}"
+warning_of = "{work}: {warning}"
+at = "At {times} · {length} · {share} of the file"
+off_length = "{length}, from {from} in the file"
+commented_by = "Commented on by {sentences}"
+go_to = "Select it on the cut"
+put_back = "Put back on the cut"
+put_back_all = "Put all back on the cut"
+back_at = "Goes back at {at}, where \"{sentence}\" starts"
+no_place = "The cut plays none of its sentences, so it has no place to go back to. Tick one to put it back."
+stayed = "Still off the cut, which plays none of their sentences: {works}."
+remove = "Remove"
+remove_ask = "Remove this excerpt and what you said of it? This has no undo."
+describe = "Sentences and purpose"
+sentences = "Sentences that comment on it"
+sentences_near = "Heard over it, or right before and after"
+sentences_rest = "The rest of the narration"
+sentences_show_all = "Show every sentence ({n})"
+sentences_show_fewer = "Show only those near it"
+sentences_none = "The cut plays no sentence of the narration."
+lost_ties = "Not in the narration the cut plays: {words}. Tick another sentence, or let this one go."
+drop_tie = "Let it go"
+purpose = "Purpose"
+purpose_words = "In your own words (optional)"
+purpose_placeholder = "Such as: the shadow arrives before the man does"
+purpose_too_long = "Use at most 300 characters."
+take_off = "Take off the cut"
+take_off_hint = "Takes off every clip of this excerpt. It stays in the list, to put back."
+only = "You comment on this footage, so it goes on the cut in excerpts: pick one on its map."
+gone = "That excerpt was removed, so it cannot come back to the cut."
+on_cut = "Take the excerpt off the cut before you remove it."
+not_placed = "The cut changed meanwhile, so nothing was added. Add it again."
+quoted = "\"{words}\""
+not_said = "Not said"
+purpose_with_words = "{kind}. {words}"
+basis_changed = "Out of date: a file it shows was changed to or from Commentary or criticism. The picture is the same, but only a new render can say what it shows."
+
+[excerpts.map]
+pick = "Pick an excerpt…"
+title = "Pick an excerpt"
+hint = "Mark only what your narration comments on, by words, by shots or with two points in the player. Two points need nothing read."
+marked = "{share} of the file"
+marked_much = "It is more than {limit} of the file."
+over_voice = "Over the voice"
+over_voice_hint = "Covers the pictures from the playhead on. The voice plays on."
+in_pause = "In a pause"
+in_pause_hint = "The voice stops for it, at the end of the sentence nearest to the playhead. Everything after moves later."
+added = "The excerpt is on the cut. Say which sentences comment on it and what it is for, now or later."
+done = "Done"
+silent = "It plays without its own sound."
+
+[excerpts.warning]
+no_sentence = "No sentence comments on it."
+sentence_changed = "Its sentence changed. It was {words}"
+no_purpose = "Its purpose is not said."
+too_long = "Longer than {limit}."
+share_over = "More than {limit} of the file is shown."
+low_commentary = "Commentary is {percent} of the excerpts' time; your limit is {limit}."
+
+[excerpts.settings]
+title = "Excerpts"
+hint = "What the excerpts you comment on are compared with, in the editor and in the reviews. The numbers are Bardo's rule of thumb: no network and no law gives one. Passing a limit is only shown. Nothing is blocked."
+no_limit = "No limit"
+not_saved = "Could not save the limits of the excerpts."
+
+[excerpts.record]
+which = "Which file?"
+save = "Save the record…"
+save_hint = "A text file for you that lists every excerpt a rendered file shows: its times, its work, your declaration, its purpose and its sentences. Each export writes it too. It is sent nowhere."
+saved = "Record saved."
+not_saved = "Could not save the record."
+gone = "That file was rendered again meanwhile. Choose again."
+of = "{network}, {length}"
+of_posted = "{network}, the file posted, {length}"
+of_last = "{network}, the last one rendered, {length}"
+title = "Excerpts in this video"
+video = "Video: {title}"
+file = "File: {file} ({network}), {length}"
+written = "Written by Bardo {version} on {day}"
+count = "Excerpts: {n}, from {works}, {time} in all ({share} of the video)"
+commentary = "Commentary over or within 10 seconds of them: {time} ({share} of the video)"
+removed = "Removed since from the video's media. File: {file}"
+credit = "Credit: {credit}"
+notice = "Notice: {notice}"
+basis = "Basis: {basis}, declared on {day} at {time}"
+span = "{from} to {to}"
+in_video = "In the video: {spans}"
+in_file = "In the file: {spans} ({length}; {share} of the file)"
+in_file_shared = "In the file: {spans} ({length}; {share} of the file with the others)"
+heard = "Sound: heard"
+not_heard = "Sound: not heard"
+purpose = "Purpose: {purpose}"
+commented = "Commented on by:"
+commented_none = "Commented on by: no sentence"
+declared = "The basis, the purposes and the sentences are what the author of the video declared."
+
+[excerpts.purpose_name]
+criticised = "What is being criticized"
+illustration = "An illustration of the argument"
+historical = "A historical sequence"
+another = "Another"
+
+[excerpts.settings.label]
+length = "Say when one is longer than"
+share = "Say when a file is shown for more than"
+commentary = "Say when commentary is under this share of the excerpts' time"
+
+[excerpts.settings.less]
+length = "Lower the longest excerpt"
+share = "Lower the share of a file"
+commentary = "Lower the commentary limit"
+
+[excerpts.settings.more]
+length = "Raise the longest excerpt"
+share = "Raise the share of a file"
+commentary = "Raise the commentary limit"
 
 [variety]
 over = "This video is much like the channel's last ones: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
@@ -8774,6 +8926,7 @@ comparison = "Comparison"
 ranked_list = "Ranked list"
 timeline = "Timeline"
 quote = "Quote"
+character = "Character"
 
 [scenes.composed.item]
 comparison = "Bar {n}"

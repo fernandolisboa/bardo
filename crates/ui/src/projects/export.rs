@@ -845,6 +845,7 @@ impl ProjectsScreen {
             view.reuse.as_ref(),
             cx,
         ));
+        notices.extend(self.export_excerpts(view, cx));
         notices.extend(self.variety_notice("export-variety", view.variety.as_ref(), cx));
         if view.generation().is_none()
             && !view.targets.is_empty()
@@ -1344,7 +1345,7 @@ impl ProjectsScreen {
                 .children(render)
                 .into_any_element(),
         );
-        body.extend(self.credits_section(view.project, target, cx));
+        body.extend(self.credits_section(view.project, target, &view.records, cx));
         let bardo = self.bardo.read(cx);
 
         // Its last export.

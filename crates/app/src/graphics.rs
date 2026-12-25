@@ -6,7 +6,7 @@
 use bardo_domain::{
     AspectRatio, ChannelDetails, ChannelDraft, ChannelId, ContentLanguage, Graphics,
     PinnedGraphicsRepository, RenderId, RenderRepository, RepositoryError, Scene, ScenePlan,
-    ScenePlanRepository, VideoProject, VideoProjectId, VideoSettings,
+    ScenePlanRepository, ShownLink, VideoProject, VideoProjectId, VideoSettings,
 };
 
 use crate::composed_scenes::ComposedPreview;
@@ -49,7 +49,8 @@ pub struct VideoGraphicsView {
     /// composes again.
     pub composed: usize,
     /// How many scenes are composed again when it drops that copy: none
-    /// when its channel's or settings' graphics are the same.
+    /// when its channel's or settings' graphics are the same, but those
+    /// whose character or place has another picture by now.
     pub composed_again: usize,
     pub language: ContentLanguage,
     pub aspect: AspectRatio,
@@ -211,11 +212,39 @@ impl Bardo {
         }
     }
 
+    /// The World's pictures `video`'s composed scenes show now: what a file
+    /// rendered now is linked to.
+    pub(crate) fn shown_now(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Vec<ShownLink>, RepositoryError> {
+        let mut links: Vec<ShownLink> = Vec::new();
+        for (_, link) in self.world_book.shown.scenes_show(video)? {
+            if !links.contains(&link) {
+                links.push(link);
+            }
+        }
+        Ok(links)
+    }
+
     /// Keeps the graphics of the file going out (`out`) as `video`'s copy,
-    /// unless it keeps one already or the file shows no composed scene.
+    /// unless it keeps one already or the file shows no composed scene, and
+    /// the World's pictures it `shows` (#825) beside those it keeps: a
+    /// picture for a pose it holds none of is added, and none is replaced.
     /// Scenes composed since in others are composed again in these. What
     /// goes out stands even when the copy cannot be kept.
-    pub(crate) fn keep_graphics(&self, video: VideoProjectId, out: Option<Graphics>) {
+    pub(crate) fn keep_graphics(
+        &self,
+        video: VideoProjectId,
+        out: Option<Graphics>,
+        shows: &[ShownLink],
+    ) {
+        if !shows.is_empty() {
+            match self.world_book.shown.hold_pictures(video, shows) {
+                Ok(()) => tracing::info!("a video keeps the pictures it went out with"),
+                Err(error) => tracing::warn!("could not keep a video's pictures: {error}"),
+            }
+        }
         let Some(graphics) = out else {
             return;
         };
@@ -231,6 +260,7 @@ impl Bardo {
                 tracing::info!("a video keeps the graphics it went out with");
                 self.compose_waiting_quietly(video);
             }
+            Ok(false) if !shows.is_empty() => self.compose_waiting_quietly(video),
             Ok(false) => {}
             Err(error) => tracing::warn!("could not keep a video's graphics: {error}"),
         }
@@ -242,12 +272,12 @@ impl Bardo {
     pub(crate) fn keep_linked_graphics(&self, video: &VideoProject, render: RenderId) {
         let out = self.renders.renders(video.id).and_then(|renders| {
             match renders.into_iter().find(|one| one.id == render) {
-                Some(render) => Ok(render.graphics),
-                None => self.composed_graphics(video),
+                Some(render) => Ok((render.graphics, render.shows)),
+                None => Ok((self.composed_graphics(video)?, self.shown_now(video.id)?)),
             }
         });
         match out {
-            Ok(out) => self.keep_graphics(video.id, out),
+            Ok((graphics, shows)) => self.keep_graphics(video.id, graphics, &shows),
             Err(error) => tracing::warn!("could not keep a video's graphics: {error}"),
         }
     }
@@ -289,7 +319,8 @@ impl Bardo {
             composed,
             composed_again: match pinned {
                 Some(kept) if kept != followed => composed,
-                _ => 0,
+                Some(_) => self.scenes_showing_others(video.id)?,
+                None => 0,
             },
             language: details
                 .as_ref()
@@ -337,6 +368,8 @@ impl Bardo {
     pub fn follow_graphics_again(&self, video: VideoProjectId) -> Result<(), GraphicsError> {
         let video = self.graphics_video(video)?;
         self.themes.unpin_graphics(video.id)?;
+        self.world_book.shown.let_pictures_go(video.id)?;
+        self.world_book.sweep_shown();
         tracing::info!("a video follows its channel's graphics again");
         self.compose_waiting_quietly(video.id);
         Ok(())

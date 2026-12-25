@@ -44,6 +44,7 @@ pub mod dossiers;
 mod downloads;
 mod editor;
 mod end_cards;
+mod excerpts;
 mod export;
 mod fit;
 mod flow;
@@ -138,6 +139,7 @@ mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod shown_pictures;
 mod soundtracks;
 mod source_match;
 mod source_videos;
@@ -299,6 +301,10 @@ pub use editor::{
     media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
+pub use excerpts::{
+    CoveredExcerpts, EditorExcerpts, ExcerptReview, ExcerptRow, ExcerptsNotice, KeptRecord,
+    MarkedExcerpt, OffExcerpt, RecordError,
+};
 pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
     export_job_networks,
@@ -672,6 +678,9 @@ pub struct Repositories {
     /// The world's characters, their pictures and who appears in each
     /// video (issue #337). Shared with the job queue.
     pub world: Arc<dyn bardo_domain::WorldRepository>,
+    /// The World's pictures composed scenes show, and what went out with
+    /// them (#825).
+    pub shown_pictures: Arc<dyn bardo_domain::ShownPictureRepository>,
     /// What projects share of their library items, and the linked copies
     /// that follow them (#340).
     pub sharing: Arc<dyn bardo_domain::SharingRepository>,
@@ -688,6 +697,8 @@ pub struct Repositories {
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    /// Excerpts for commentary (#479). Shared with the job queue.
+    pub commentary_excerpts: Arc<dyn bardo_domain::CommentaryExcerptRepository>,
     /// What a narrator says around a highlight (#715).
     pub narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     pub caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
@@ -862,6 +873,7 @@ impl Repositories {
             removals: Arc::clone(&db) as _,
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
+            shown_pictures: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
@@ -870,6 +882,7 @@ impl Repositories {
             footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            commentary_excerpts: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
             caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
@@ -1189,6 +1202,7 @@ pub struct Bardo {
     footage: Arc<dyn bardo_domain::FootageRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    commentary_excerpts: Arc<dyn bardo_domain::CommentaryExcerptRepository>,
     narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
@@ -1390,6 +1404,7 @@ impl Bardo {
             footage,
             highlights,
             highlight_pieces,
+            commentary_excerpts,
             narrated_parts,
             caption_translations,
             highlight_videos,
@@ -1440,6 +1455,7 @@ impl Bardo {
             trash,
             places,
             world,
+            shown_pictures,
             sharing,
             world_files,
             packages,
@@ -1645,6 +1661,7 @@ impl Bardo {
             timelines: Arc::clone(&timelines),
             media: Arc::clone(&media_assets),
             rights: Arc::clone(&media_rights),
+            excerpts: Arc::clone(&commentary_excerpts),
             pool: Arc::clone(&media_pool),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
@@ -1855,6 +1872,8 @@ impl Bardo {
         };
         let world_book = world::WorldBook {
             world,
+            shown: shown_pictures,
+            voice: Arc::default(),
             sharing,
             files: world_files,
             projects: Arc::clone(&projects),
@@ -1907,6 +1926,7 @@ impl Bardo {
             channels: Arc::clone(&channels),
             media_pool: Arc::clone(&media_pool),
             media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
@@ -2350,6 +2370,7 @@ impl Bardo {
             footage,
             highlights,
             highlight_pieces,
+            commentary_excerpts,
             narrated_parts,
             caption_translations,
             highlight_videos,
@@ -2465,6 +2486,7 @@ impl Bardo {
             if bardo.role == RunnerRole::App {
                 crate::style_learning::remove_left_copies(std::time::SystemTime::now());
                 bardo.queue_staging_cleanup();
+                bardo.world_book.sweep_shown();
             }
         })
     }
@@ -5910,6 +5932,7 @@ mod tests {
             removals: Arc::clone(&db) as _,
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
+            shown_pictures: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
@@ -5918,6 +5941,7 @@ mod tests {
             footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            commentary_excerpts: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
             caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,

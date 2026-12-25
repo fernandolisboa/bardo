@@ -215,6 +215,9 @@ pub struct UploadReview {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The excerpts for commentary the rendered file shows (#479); none of
+    /// their warnings blocks.
+    pub excerpts: Option<crate::ExcerptsNotice>,
     /// The video is much like its channel's last ones (#476). Its notice
     /// never blocks.
     pub variety: Option<crate::VarietyNotice>,
@@ -2572,6 +2575,7 @@ impl Bardo {
             voice_disclosure: view.voice_disclosure,
             synthetic_reasons: view.synthetic_reasons.clone(),
             reuse: view.reuse,
+            excerpts: target.excerpts,
             variety: view.variety.clone(),
             replaces,
             cost,
@@ -2882,7 +2886,7 @@ impl Bardo {
                 tracing::info!(network = now.network.code(), "queued an upload");
                 // From here its render may go out at any time: the video
                 // keeps the graphics it was made in (#504).
-                self.keep_graphics(now.project, render.graphics);
+                self.keep_graphics(now.project, render.graphics, &render.shows);
                 Ok(id)
             }
             Err(error) => {
