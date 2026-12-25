@@ -23,8 +23,8 @@ use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
     Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides, ProfileId,
     Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
-    RepositoryError, Resolution, TRUE_PEAK_CEILING, Timeline, VideoMetadataDraft, VideoProjectId,
-    block_fingerprint, cut_gates, cut_timing, needs_card, output_gates_with_card,
+    RepositoryError, Resolution, ShownExcerpts, TRUE_PEAK_CEILING, Timeline, VideoMetadataDraft,
+    VideoProjectId, block_fingerprint, cut_gates, cut_timing, needs_card, output_gates_with_card,
     warnings_from_json, warnings_json,
 };
 use bardo_media::MediaEngine;
@@ -36,6 +36,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attribution::{AttributionSource, CardOrder, plan_files};
 use crate::editor::{ClipMedia, EditorError, EditorView, PlanMedia, timeline_plan};
+use crate::excerpts::files_shown;
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json};
 use crate::still_depths::{self, DepthMaker, LoadedDepth};
@@ -168,6 +169,9 @@ pub struct RenderTarget {
     /// Whether `last` was rendered from the cut as it is now, in the
     /// preset as it is now.
     pub last_current: bool,
+    /// `last` shows the cut as it is, but a file it shows was changed to the
+    /// basis of commentary, or from it, since (#479).
+    pub basis_changed: bool,
 }
 
 impl RenderTarget {
@@ -228,6 +232,9 @@ pub struct RenderReview {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The excerpts for commentary on the cut (#479); none of their warnings
+    /// blocks.
+    pub excerpts: Option<crate::ExcerptsNotice>,
     /// Where the picture does not change for longer than the video's limit
     /// (#475): a warning gate, with its list; never a lock.
     pub pacing: Option<crate::PacingNotice>,
@@ -317,7 +324,13 @@ impl RenderReview {
     /// out of this review as it was ordered; `None` once one would not.
     pub(crate) fn left_of(&self, job: &Job) -> Option<Vec<(NetworkAccountId, String)>> {
         let payload: RenderPayload = serde_json::from_str(job.payload()).ok()?;
-        if payload.credited != self.credited {
+        let ordered = payload
+            .excerpts
+            .as_deref()
+            .and_then(ShownExcerpts::from_json);
+        let shown = self.excerpts.as_ref().map(|notice| &notice.shown);
+        if payload.credited != self.credited || files_shown(ordered.as_ref()) != files_shown(shown)
+        {
             return None;
         }
         let done = job
@@ -593,6 +606,9 @@ pub(crate) struct RenderPayload {
     /// with no composed scene.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphics: Option<String>,
+    /// The excerpts for commentary the cut shows (#479, as stored).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    excerpts: Option<String>,
 }
 
 /// The targets a render job has finished, by account.
@@ -795,6 +811,8 @@ impl Bardo {
                 .count(),
             mix: None,
         };
+        let excerpts = view.excerpts.and_then(|excerpts| excerpts.on_cut);
+        let commentary = files_shown(excerpts.as_ref().map(|notice| &notice.shown));
         let mut targets: Vec<RenderTarget> = accounts
             .into_iter()
             .zip(presets)
@@ -829,8 +847,15 @@ impl Bardo {
                                 && shown == block_fingerprint(&block)
                         }
                     };
-                let last_current = last.as_ref().is_some_and(|last| {
+                // Only a new render can say what a file shows on the basis of
+                // commentary (#479).
+                let basis_changed = last.as_ref().is_some_and(|last| {
                     Some(last.cut.as_str()) == current_cut
+                        && files_shown(last.excerpts.as_ref()) != commentary
+                });
+                let last_current = last.as_ref().is_some_and(|last| {
+                    !basis_changed
+                        && Some(last.cut.as_str()) == current_cut
                         && last.preset == preset
                         && last.credits.files == credited
                         && card_current
@@ -854,6 +879,7 @@ impl Bardo {
                     bare,
                     gates: Vec::new(),
                     last_current,
+                    basis_changed,
                     last,
                 }
             })
@@ -872,6 +898,7 @@ impl Bardo {
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
             reuse: view.reuse,
+            excerpts,
             pacing: view.pacing,
             synthetic_reasons,
             project,
@@ -1029,7 +1056,12 @@ impl Bardo {
                 .find(|(of, _)| *of == account)
                 .map(|(_, card)| card.clone())
         };
+        let shown = (view.excerpts.as_ref())
+            .and_then(|excerpts| excerpts.on_cut.as_ref())
+            .map(|notice| &notice.shown);
+        let reviewed_shown = review.excerpts.as_ref().map(|notice| &notice.shown);
         if credited != review.credited
+            || files_shown(shown) != files_shown(reviewed_shown)
             || targets.iter().any(|target| {
                 card_of(target.account, &cards) != card_of(target.account, &review.cards)
             })
@@ -1053,6 +1085,7 @@ impl Bardo {
             graphics: self
                 .composed_graphics(&view.project)?
                 .map(|graphics| graphics.to_json()),
+            excerpts: shown.map(ShownExcerpts::to_json),
         };
         let job = Job::new(self.profile.id, JobKind::Render, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -1417,6 +1450,10 @@ impl JobHandler for RenderHandler {
                     .graphics
                     .as_deref()
                     .and_then(bardo_domain::Graphics::from_json),
+                excerpts: payload
+                    .excerpts
+                    .as_deref()
+                    .and_then(ShownExcerpts::from_json),
                 job: Some(cx.id()),
                 warnings: warnings_from_json(&order.warnings)
                     .into_iter()
@@ -2231,6 +2268,7 @@ pub(crate) mod tests {
             plans: Vec::new(),
             credited: vec!["media-launch.mp4".into()],
             graphics: None,
+            excerpts: Some("{}".into()),
         };
         let back: RenderPayload = parse(&to_json(&payload)).unwrap();
         assert_eq!(back, payload);

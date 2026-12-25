@@ -299,6 +299,11 @@ impl DossierPanel {
     /// whether the video has a dossier. Another video starts on its
     /// Research tab with nothing said; the same one keeps its tab, its
     /// filters and an entry being typed.
+    /// The Media tab.
+    pub fn media(&self) -> &Entity<DossierMediaPanel> {
+        &self.media
+    }
+
     pub fn show(
         &mut self,
         video: Option<VideoProjectId>,

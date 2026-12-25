@@ -41,6 +41,15 @@ impl ExcerptLimit {
         ExcerptLimit::Commentary,
     ];
 
+    /// Stable name, in the settings file and the texts.
+    pub fn code(self) -> &'static str {
+        match self {
+            ExcerptLimit::Length => "length",
+            ExcerptLimit::Share => "share",
+            ExcerptLimit::Commentary => "commentary",
+        }
+    }
+
     /// The least, the most and the step between.
     pub fn range(self) -> (u16, u16, u16) {
         match self {
@@ -149,7 +158,8 @@ impl ShownPercent {
         self.tenths.is_multiple_of(10).then_some(self.tenths / 10)
     }
 
-    fn over(self, limit: u16) -> bool {
+    /// Whether it reads as more than `limit` percent.
+    pub fn over(self, limit: u16) -> bool {
         self.tenths > u64::from(limit) * 10
     }
 }
@@ -157,6 +167,11 @@ impl ShownPercent {
 /// Whole seconds, rounded, as a length is shown.
 fn shown_seconds(time: Duration) -> u64 {
     (time + Duration::from_millis(500)).as_secs()
+}
+
+/// Whether a length reads as more than `limit` seconds.
+pub fn passes_length(time: Duration, limit: u16) -> bool {
+    shown_seconds(time) > u64::from(limit)
 }
 
 /// A file on the basis of commentary that the cut shows.
@@ -514,7 +529,7 @@ impl ShownExcerpts {
                 warnings.push(ExcerptWarning::NoPurpose(id));
             }
             if let Some(limit) = limits.get(ExcerptLimit::Length)
-                && shown_seconds(reading.shown.length()) > u64::from(limit)
+                && passes_length(reading.shown.length(), limit)
             {
                 warnings.push(ExcerptWarning::TooLong { id, limit });
             }

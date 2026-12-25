@@ -43,6 +43,7 @@ pub mod dossiers;
 mod downloads;
 mod editor;
 mod end_cards;
+mod excerpts;
 mod export;
 mod fit;
 mod flow;
@@ -291,6 +292,9 @@ pub use editor::{
     media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
+pub use excerpts::{
+    EditorExcerpts, ExcerptRow, ExcerptsNotice, KeptRecord, MarkedExcerpt, OffExcerpt, RecordError,
+};
 pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
     export_job_networks,
@@ -676,6 +680,8 @@ pub struct Repositories {
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    /// Excerpts for commentary (#479). Shared with the job queue.
+    pub commentary_excerpts: Arc<dyn bardo_domain::CommentaryExcerptRepository>,
     /// What a narrator says around a highlight (#715).
     pub narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     pub caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
@@ -858,6 +864,7 @@ impl Repositories {
             footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            commentary_excerpts: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
             caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
@@ -1174,6 +1181,7 @@ pub struct Bardo {
     footage: Arc<dyn bardo_domain::FootageRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    commentary_excerpts: Arc<dyn bardo_domain::CommentaryExcerptRepository>,
     narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     caption_translations: Arc<dyn bardo_domain::CaptionTranslationRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
@@ -1373,6 +1381,7 @@ impl Bardo {
             footage,
             highlights,
             highlight_pieces,
+            commentary_excerpts,
             narrated_parts,
             caption_translations,
             highlight_videos,
@@ -1628,6 +1637,7 @@ impl Bardo {
             timelines: Arc::clone(&timelines),
             media: Arc::clone(&media_assets),
             rights: Arc::clone(&media_rights),
+            excerpts: Arc::clone(&commentary_excerpts),
             pool: Arc::clone(&media_pool),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
@@ -1890,6 +1900,7 @@ impl Bardo {
             channels: Arc::clone(&channels),
             media_pool: Arc::clone(&media_pool),
             media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
@@ -2331,6 +2342,7 @@ impl Bardo {
             footage,
             highlights,
             highlight_pieces,
+            commentary_excerpts,
             narrated_parts,
             caption_translations,
             highlight_videos,
@@ -5898,6 +5910,7 @@ mod tests {
             footage: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            commentary_excerpts: Arc::clone(&db) as _,
             narrated_parts: Arc::clone(&db) as _,
             caption_translations: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,

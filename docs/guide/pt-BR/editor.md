@@ -34,7 +34,7 @@ O corte corre da esquerda para a direita em cinco faixas:
 
 Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas.
 
-O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)).
+O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)). A filmagem que você comenta tem **Escolher um trecho citado…** no lugar ([Trechos citados](#excerpts)).
 
 <a id="cuts"></a>
 ## Cortar
@@ -106,6 +106,34 @@ A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em p
 **Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer [clipe que você adiciona](#timeline), a duração do corte segue a faixa de vídeo.
 
 O mapa não muda nada no que pode entrar num vídeo: ele lê os seus arquivos e as importações que você declarou. Mídia [encontrada](scenes.md#found) num acervo e clipes feitos por um modelo não têm mapa.
+
+<a id="excerpts"></a>
+## Trechos citados
+
+Um vídeo que critica um filme ou desmonta uma propaganda precisa mostrá-los. A filmagem que você declarou como [Comentário ou crítica](dossier.md#basis) entra no corte em **trechos citados**: pedaços que a sua narração comenta, cada um com as frases que o comentam e para que ele serve. O Bardo nunca propõe um, nunca põe um sozinho e nunca diz se um uso é permitido.
+
+**Escolha um.** Embaixo do arquivo, em **Mídia**, clique em **Escolher um trecho citado…** (o mesmo botão fica embaixo do arquivo na aba Mídia do dossiê). O [mapa](#footage-map) dele abre. Marque um trecho por momentos, por palavras ou com dois pontos no player; dois pontos não precisam de nada lido, então nada é enviado nem pago. O mapa diz quanto o trecho dura e quanto ele é do arquivo, e se isso passa de um dos seus limites. Depois escolha como ele entra, no cursor de reprodução:
+
+- **Sobre a voz** cobre as imagens pelo tempo dele. A voz e tudo o que vem depois ficam onde estão.
+- **Em uma pausa** para a voz para ele passar, no fim da frase mais perto do cursor. Tudo o que vem depois é adiado pela duração dele; a música que já está tocando continua.
+
+O arquivo inteiro nunca entra no corte em um clique só, e um trecho citado passa sem o som dele.
+
+**Diga para que ele serve.** Um formulário abre quando você o põe no corte, e fica no inspetor sempre que um clipe dele está selecionado. Marque as **frases que o comentam**: as ouvidas sobre ele, e logo antes e depois, vêm primeiro, e o Bardo não marca nenhuma. Depois escolha uma **finalidade** e, se quiser, diga com as suas palavras. Dá para deixar as duas para depois. Elas não fazem parte do corte, então mudá-las não pede um novo render. Em uma narração nova, a marca segue as palavras; quando as palavras somem, o formulário as mostra e pede outra frase.
+
+**No corte** ele é um clipe como os outros: divida, apare, mova. Enquanto nenhuma voz toca embaixo de um, aparar ou apagar move tudo o que vem depois em todas as faixas, então a pausa continua do tamanho dele. **Tirar do corte** tira todos os clipes dele de uma vez: a imagem ao lado preenche o tempo, ou a pausa se fecha. Um trecho citado sobrevive ao corte: depois de uma narração nova ou de um novo plano de cenas, ele espera na lista, em **Fora do corte**, e **Pôr de volta no corte** o coloca onde começa a primeira das frases dele. **Remover** o esquece.
+
+**A linha acima da linha do tempo** diz quantos trechos citados o corte mostra, de quantas obras, o tempo deles, a parte do vídeo e o **comentário**: o tempo em que a sua narração fala sobre eles ou a até 10 segundos deles. **Ver a lista** mostra cada um com a imagem, os tempos, a parte do arquivo, a finalidade, as frases e os avisos. As revisões do [render](render.md), do [envio](uploading.md) e da [exportação](exporting.md) dizem o mesmo.
+
+**Os avisos** dizem o que acontece: nenhuma frase o comenta, a frase dele mudou, a finalidade não foi informada, ele passa de 15 segundos, mais de 10% do arquivo é mostrado, ou o comentário é mais curto que os trechos juntos. Os números são a regra prática do Bardo, de nenhuma rede e de nenhuma lei, e você pode mudá-los ou desligá-los em [Configurações › Dossiê](dossier-settings.md#excerpts). Eles não bloqueiam nada.
+
+<a id="excerpts-record"></a>
+**O registro.** A pasta de cada rede na [exportação](exporting.md) recebe um `excerpts.txt`: cada trecho citado que o arquivo mostra, com os tempos no vídeo e no arquivo, a obra, o crédito, a sua declaração, a finalidade e as frases. **Salvar o registro…**, nos [Créditos](uploading.md#credits) da rede, grava o mesmo arquivo para um vídeo que você envia. Ele é para você, e não é enviado a lugar nenhum.
+
+**O que o YouTube diz** (lido em 25 de dezembro de 2026):
+
+- Sobre [uso aceitável](https://support.google.com/youtube/answer/9783148?hl=pt-BR): os tribunais decidem caso a caso, e o YouTube não pode decidir. Dar crédito ao dono, ou escrever que não há intenção de violar direitos, não torna um uso aceitável por si só. Trechos pequenos têm mais chance que os grandes, mas não quando são o coração da obra.
+- Sobre [conteúdo reutilizado](https://support.google.com/youtube/answer/1311392?hl=pt-BR): essa política é separada dos direitos autorais e vale mesmo com permissão. Ela aceita clipes usados em uma análise crítica, e quer que o público veja uma diferença significativa em relação ao original.
 
 <a id="pacing"></a>
 ## Checagem de ritmo

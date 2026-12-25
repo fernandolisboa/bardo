@@ -34,7 +34,7 @@ The cut runs left to right on five tracks:
 
 Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar.
 
-The bin on the left lists the project's **Scenes** (click one to jump to its clip) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)).
+The bin on the left lists the project's **Scenes** (click one to jump to its clip) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)). Footage you comment on has **Pick an excerpt…** instead ([Excerpts for commentary](#excerpts)).
 
 <a id="cuts"></a>
 ## Cutting
@@ -106,6 +106,34 @@ The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept a
 **Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any [clip you add](#timeline), the length of the cut follows the video track.
 
 The map changes nothing in what may enter a video: it reads your own files and the imports you declared. Media [found](scenes.md#found) in a bank and clips made by a model have no map.
+
+<a id="excerpts"></a>
+## Excerpts for commentary
+
+A video that criticizes a film or takes an advertisement apart has to show it. Footage you declared as [Commentary or criticism](dossier.md#basis) goes on the cut in **excerpts**: stretches that your narration comments on, each with the sentences that do and what it is for. Bardo never proposes one, never places one by itself and never says whether a use is allowed.
+
+**Pick one.** Under the file, in **Media**, select **Pick an excerpt…** (the same button is under the file on the dossier's Media tab). Its [map](#footage-map) opens. Mark a stretch by moments, by words or with two points in the player; two points need nothing read, so nothing is sent or paid. The map says how long the stretch is and how much of the file, and whether that passes one of your limits. Then choose how it goes in, at the playhead:
+
+- **Over the voice** covers the pictures for its length. The voice and everything after stay where they are.
+- **In a pause** stops the voice for it, at the end of the sentence nearest to the playhead. Everything after moves later by its length; music that is already playing goes on.
+
+The whole file never goes on the cut in one click, and an excerpt plays without its own sound.
+
+**Say what it is for.** A form opens as you place it, and is in the inspector whenever one of its clips is selected. Tick the **sentences that comment on it**: those heard over it, and right before and after, come first, and Bardo ticks none. Then pick a **purpose** and, if you like, say it in your own words. You can leave both for later. They are not part of the cut, so changing them asks for no new render. In a new narration a tick stays with its words; when the words are gone, the form shows them and asks for another sentence.
+
+**On the cut** it is a clip like the others: split it, trim it, move it. While no voice plays under one, trimming or deleting it moves everything after it on every track, so its pause stays as long as it is. **Take off the cut** takes off all its clips in one step: the picture beside them fills the time, or the pause closes. An excerpt outlives the cut: after a new narration or a new scene plan, it waits in the list as **Not on the cut**, and **Put back on the cut** puts it where the first of its sentences starts. **Remove** forgets it.
+
+**The line above the timeline** says how many excerpts the cut shows, from how many works, their time, their share of the video and the **commentary**: the time your narration speaks over them or within 10 seconds of them. **Show them** lists each with its picture, times, share of its file, purpose, sentences and warnings. The [render](render.md), [upload](uploading.md) and [export](exporting.md) reviews say the same.
+
+**The warnings** say what is so: no sentence comments on one, its sentence changed, its purpose is not said, it is longer than 15 seconds, more than 10% of its file is shown, or commentary is shorter than the excerpts together. The numbers are Bardo's own rule of thumb, no network's and no law's, and are yours to change or turn off in [Settings › Dossier](dossier-settings.md#excerpts). They block nothing.
+
+<a id="excerpts-record"></a>
+**The record.** Each network's [export](exporting.md) folder gets an `excerpts.txt`: every excerpt its file shows, with the times in the video and in the file, the work, the credit, your declaration, the purpose and the sentences. **Save the record…**, in the network's [Credits](uploading.md#credits), writes the same file for a video you upload. It is for you, and it is sent nowhere.
+
+**What YouTube says** (read on December 25, 2026):
+
+- On [fair use](https://support.google.com/youtube/answer/9783148): courts decide it case by case, and YouTube cannot. Crediting the owner, or writing that no infringement is intended, does not make a use fair by itself. Small portions are likelier to be fair than large ones, though not when they are the heart of the work.
+- On [reused content](https://support.google.com/youtube/answer/1311392): this policy is separate from copyright and applies even with permission. It accepts clips used for a critical review, and wants viewers to see a meaningful difference from the original.
 
 <a id="pacing"></a>
 ## Pacing check

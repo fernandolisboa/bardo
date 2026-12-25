@@ -13,7 +13,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    JobState, MediaAsset, MediaAssetId, ReadStretches, SourceRange, moment_at,
+    CommentaryExcerptId, JobState, MediaAsset, MediaAssetId, Placing, ReadStretches, SourceRange,
+    moment_at,
 };
 use bardo_app::{
     BudgetConsent, ControlPlayer, EditAction, Editor, EditorView, FootageMap, FootageReading,
@@ -137,6 +138,9 @@ pub(super) struct FootageMapView {
     picking: bool,
     /// What was marked is on the cut.
     added: bool,
+    /// The excerpt just put on the cut, whose form is in the moments' place
+    /// (#479).
+    describing: Option<CommentaryExcerptId>,
     /// Where the playhead was before each stretch added since any other
     /// edit, and where adding it left the playhead.
     went: Vec<(Duration, Duration)>,
@@ -175,6 +179,7 @@ impl FootageMapView {
     fn set_mark(&mut self, mark: Option<Mark>) {
         self.mark = mark;
         self.added = false;
+        self.describing = None;
     }
 
     /// The cut was edited: what was added may be off it again. Gives where
@@ -233,6 +238,38 @@ fn fine(bardo: &bardo_app::Bardo, at: Duration) -> String {
 impl EditorScreen {
     pub(super) fn maps(&self, asset: MediaAssetId) -> bool {
         self.map.as_ref().is_some_and(|map| map.asset.id == asset)
+    }
+
+    /// The excerpt whose form the map shows.
+    pub(super) fn map_describes(&self) -> Option<CommentaryExcerptId> {
+        self.map.as_ref()?.describing
+    }
+
+    /// Whether the map's file goes on the cut in excerpts (#479).
+    fn maps_excerpts(&self) -> bool {
+        (self.map.as_ref().zip(self.excerpts()))
+            .is_some_and(|(map, excerpts)| excerpts.takes(map.asset.id))
+    }
+
+    /// Opens the map of the video's footage `asset`, once the editor shows
+    /// it.
+    pub fn open_map_of(
+        &mut self,
+        asset: MediaAssetId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let footage = self.editor.as_ref().and_then(|editor| {
+            (editor.view().media.iter())
+                .map(|media| &media.asset)
+                .find(|footage| footage.id == asset)
+                .cloned()
+        });
+        if let Some(footage) = footage
+            && !self.maps(asset)
+        {
+            self.open_map(footage, window, cx);
+        }
     }
 
     /// Opens the map of footage `asset`: the preview pauses under it.
@@ -313,6 +350,7 @@ impl EditorScreen {
             pressed: None,
             picking: false,
             added: false,
+            describing: None,
             went: Vec::new(),
             pictures: HashMap::new(),
             wanted: Vec::new(),
@@ -681,9 +719,37 @@ impl EditorScreen {
         };
         let from = self.editor.as_ref().map(Editor::playhead);
         self.edit(EditAction::PlaceStretch { asset, stretch }, cx);
-        if self.error.is_some() {
-            return;
+        if self.error.is_none() {
+            self.after_adding(from, cx);
         }
+    }
+
+    /// Puts what is marked on the cut as an excerpt, and opens its form.
+    fn add_excerpt(&mut self, placing: Placing, cx: &mut Context<Self>) {
+        let Some((asset, stretch)) = (self.map.as_ref())
+            .and_then(|map| Some((map.asset.id, map.stretch()?)))
+            .filter(|_| self.has_timeline())
+        else {
+            return;
+        };
+        let from = self.editor.as_ref().map(Editor::playhead);
+        let placed = self.with_excerpts(cx, |bardo, editor| {
+            bardo.place_excerpt(editor, asset, stretch, placing)
+        });
+        match placed {
+            Some(Some(id)) => {
+                self.after_adding(from, cx);
+                if let Some(map) = self.map.as_mut() {
+                    map.describing = Some(id);
+                }
+            }
+            Some(None) => self.error = Some(Text::ExcerptNotPlaced),
+            None => {}
+        }
+    }
+
+    /// Moves the playhead past what was just added, from `from`.
+    fn after_adding(&mut self, from: Option<Duration>, cx: &mut Context<Self>) {
         let at = self.editor.as_ref().and_then(|editor| {
             let (at, length) = editor.view().span(editor.selection()?)?;
             // Past it, so that the next stretch goes after this one.
@@ -714,7 +780,7 @@ impl EditorScreen {
             "space" => self.toggle_map(cx),
             "i" => self.mark_map_point(false, cx),
             "o" => self.mark_map_point(true, cx),
-            "escape" if map.mark.is_some() => self.clear_map_mark(cx),
+            "escape" if map.mark.is_some() || map.describing.is_some() => self.clear_map_mark(cx),
             "escape" => self.close_map(cx),
             _ => return false,
         }
@@ -798,6 +864,19 @@ impl EditorScreen {
             .child(icon(IconName::Close, TEXT_2))
             .child(tr(bardo, Text::FootageClose))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_map(cx)));
+        let (title, hint, page) = if self.maps_excerpts() {
+            (
+                Text::ExcerptMapTitle,
+                Text::ExcerptMapHint,
+                guide::refs::EDITOR_EXCERPTS,
+            )
+        } else {
+            (
+                Text::FootageTitle,
+                Text::FootageHint,
+                guide::refs::EDITOR_FOOTAGE,
+            )
+        };
         let header = h_flex()
             .flex_none()
             .h(px(36.))
@@ -806,7 +885,7 @@ impl EditorScreen {
             .border_b_1()
             .border_color(color(HAIRLINE))
             .child(
-                label(tr(bardo, Text::FootageTitle), TEXT)
+                label(tr(bardo, title), TEXT)
                     .flex_none()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD),
             )
@@ -814,8 +893,8 @@ impl EditorScreen {
                 bardo,
                 "footage-info",
                 (color(TEXT_2), color(RAISED_HOVER)),
-                tr(bardo, Text::FootageHint),
-                guide::refs::EDITOR_FOOTAGE,
+                tr(bardo, hint),
+                page,
                 cx,
             ))
             .child(
@@ -830,7 +909,9 @@ impl EditorScreen {
         let marked = self.mark_row(map, view, cx);
         // With no words, nothing can be told not to be said.
         let said = !map.map.transcript.text.words.is_empty();
-        let search = said.then(|| self.map_search(map, cx));
+        // The form of an excerpt just placed takes the moments' place.
+        let form = (map.describing).and_then(|id| self.placed_form(id, cx));
+        let search = (said && form.is_none()).then(|| self.map_search(map, cx));
         let items = list(
             map.list.clone(),
             cx.processor(move |this, ix: usize, _, cx| match ix {
@@ -843,7 +924,14 @@ impl EditorScreen {
             .min_w_0()
             .min_h_0()
             .children(search)
-            .child(div().flex_1().min_h_0().child(items.size_full()));
+            .child(match form {
+                Some(form) => form,
+                None => div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(items.size_full())
+                    .into_any_element(),
+            });
         let body = if narrow {
             v_flex()
                 .flex_1()
@@ -1063,41 +1151,45 @@ impl EditorScreen {
                     this.play_map_from(stretch.start, Some(stretch.end), cx)
                 }))
         });
-        let add = stretch.map(|_| {
-            div()
-                .id("map-add")
-                .flex_none()
-                .h(px(28.))
-                .px_3()
-                .flex()
-                .items_center()
-                .rounded(px(4.))
-                .text_size(px(12.))
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .whitespace_nowrap()
-                .map(|button| {
-                    if cut && !map.added {
-                        button.bg(color(ACCENT)).text_color(color(APP))
-                    } else {
-                        button
-                            .border_1()
-                            .border_color(color(OUTLINE))
-                            .text_color(color(TEXT_2))
-                    }
+        // An excerpt goes over the voice, or the voice stops for it.
+        let excerpts = self.maps_excerpts();
+        let marked = (stretch.filter(|_| excerpts))
+            .map(|stretch| bardo.marked_excerpt(stretch, map.asset.duration));
+        let place = |id: &'static str, text: Text, hint: Text, placing: Placing| {
+            let first = placing == Placing::OverVoice && !map.added;
+            add_button(id, tr(bardo, text), cut, first)
+                .tooltip(crate::kit::tip(tr(bardo, hint)))
+                .when(cut, |button| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.add_excerpt(placing, cx);
+                    }))
                 })
-                .child(tr(bardo, Text::FootageAdd))
-                .map(|button| {
-                    if cut {
-                        button
-                            .cursor_pointer()
-                            .hover(|style| style.opacity(0.9))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.add_marked(cx);
-                            }))
-                    } else {
-                        button.opacity(0.5)
-                    }
-                })
+        };
+        let places = marked.is_some().then(|| {
+            [
+                place(
+                    "map-in-pause",
+                    Text::ExcerptInPause,
+                    Text::ExcerptInPauseHint,
+                    Placing::InPause,
+                ),
+                place(
+                    "map-over-voice",
+                    Text::ExcerptOverVoice,
+                    Text::ExcerptOverVoiceHint,
+                    Placing::OverVoice,
+                ),
+            ]
+        });
+        let add = stretch.filter(|_| !excerpts).map(|_| {
+            add_button("map-add", tr(bardo, Text::FootageAdd), cut, !map.added).when(
+                cut,
+                |button| {
+                    button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.add_marked(cx);
+                    }))
+                },
+            )
         });
         let clear = tool_button("map-clear", true, false)
             .child(icon(IconName::Close, TEXT_2))
@@ -1106,7 +1198,7 @@ impl EditorScreen {
         let note = if !has_cut && stretch.is_some() {
             Some(Text::FootageNoCut)
         } else {
-            map.added.then_some(Text::FootageAdded)
+            (map.added && !excerpts).then_some(Text::FootageAdded)
         };
         Some(
             v_flex()
@@ -1124,9 +1216,42 @@ impl EditorScreen {
                         .child(label(says, TEXT).flex_1())
                         .children(play)
                         .child(clear)
-                        .children(add),
+                        .children(add)
+                        .children(places.into_iter().flatten()),
                 )
+                .children(marked.map(|marked| {
+                    h_flex()
+                        .flex_wrap()
+                        .gap_x_2()
+                        .child(small(bardo.marked_excerpt_text(&marked), TEXT_2))
+                        .children(
+                            (bardo.marked_excerpt_notes(&marked).into_iter())
+                                .map(|note| small(note, WARNING)),
+                        )
+                }))
                 .children(note.map(|note| small(tr(bardo, note), TEXT_2)))
+                .into_any_element(),
+        )
+    }
+
+    /// What is said of the excerpt just placed, asked for right there.
+    fn placed_form(&self, id: CommentaryExcerptId, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let form = self.excerpt_form(id, cx)?;
+        let back = add_button("map-described", tr(bardo, Text::ExcerptDone), true, true)
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
+        Some(
+            v_flex()
+                .id("map-excerpt")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .p_3()
+                .gap_3()
+                .child(small(tr(bardo, Text::ExcerptAdded), TEXT_2))
+                .child(small(tr(bardo, Text::ExcerptSilent), TEXT_2))
+                .child(form)
+                .child(h_flex().child(back))
                 .into_any_element(),
         )
     }
@@ -1653,6 +1778,45 @@ impl EditorScreen {
 }
 
 /// A line of small text that wraps.
+/// A button that puts what is marked on the cut; the `first` thing to do
+/// stands out.
+fn add_button(
+    id: &'static str,
+    text: SharedString,
+    enabled: bool,
+    first: bool,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    div()
+        .id(id)
+        .flex_none()
+        .h(px(28.))
+        .px_3()
+        .flex()
+        .items_center()
+        .rounded(px(4.))
+        .text_size(px(12.))
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .whitespace_nowrap()
+        .map(|button| {
+            if enabled && first {
+                button.bg(color(ACCENT)).text_color(color(APP))
+            } else {
+                button
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .text_color(color(TEXT_2))
+            }
+        })
+        .child(text)
+        .map(|button| {
+            if enabled {
+                button.cursor_pointer().hover(|style| style.opacity(0.9))
+            } else {
+                button.opacity(0.5)
+            }
+        })
+}
+
 fn small(text: impl Into<SharedString>, ink: super::EditorColor) -> gpui_kit::Div {
     div()
         .text_size(px(11.))

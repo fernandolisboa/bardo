@@ -19,7 +19,7 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{
     Accent, AntigravityFailureKind, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION,
     BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
-    HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, LookBack,
+    ExcerptLimit, HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, LookBack,
     MetricsSyncOnStart, ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider,
     ResearchDepth, ResearchProvider, ReuseThreshold, ReviewModel, ScenesView, SidebarMode,
     StartScreen, StillLimit, TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider,
@@ -286,6 +286,7 @@ pub struct SettingsScreen {
     picture_check_error: Option<Text>,
     /// Why the reuse threshold could not be saved (#444).
     reuse_threshold_error: Option<Text>,
+    excerpts_error: Option<Text>,
     variety_error: Option<Text>,
     pacing_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
@@ -520,6 +521,7 @@ impl SettingsScreen {
             review_model_error: None,
             picture_check_error: None,
             reuse_threshold_error: None,
+            excerpts_error: None,
             variety_error: None,
             pacing_error: None,
             decision_engine,
@@ -4362,13 +4364,15 @@ impl SettingsScreen {
     /// Settings › Dossier: the default research depth (#436), the
     /// channels with a depth of their own, what a dossier sends, the
     /// indexes looked up for leads, the licences found media may have,
-    /// the review's model, the reuse notice's share and what the variety
-    /// notice compares.
+    /// the review's model, the reuse notice's share, the limits of excerpts
+    /// for commentary, what the variety notice compares and the pacing
+    /// check's limits.
     fn render_dossier(&self, cx: &mut Context<Self>) -> AnyElement {
         let leads = self.index_leads_group(cx);
         let licences = self.licences_group(cx);
         let review = self.review_model_group(cx);
         let reuse = self.reuse_threshold_group(cx);
+        let excerpts = self.excerpts_group(cx);
         let variety = self.variety_group(cx);
         let pacing = self.pacing_group(cx);
         let bardo = self.bardo.read(cx);
@@ -4474,7 +4478,7 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
         self.tab_form(
             vec![
-                research, channels, sent, leads, licences, review, reuse, variety, pacing,
+                research, channels, sent, leads, licences, review, reuse, excerpts, variety, pacing,
             ],
             cx,
         )
@@ -4602,6 +4606,85 @@ impl SettingsScreen {
                 FormField::unlabeled(stepper)
                     .failed(self.reuse_threshold_error.map(|error| tr(bardo, error))),
             )
+    }
+
+    fn set_excerpt_limit(
+        &mut self,
+        limit: ExcerptLimit,
+        value: Option<i64>,
+        cx: &mut Context<Self>,
+    ) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_excerpt_limit(limit, value);
+            cx.notify();
+            saved
+        });
+        self.excerpts_error = saved.err().map(|_| Text::SettingsExcerptsNotSaved);
+        cx.notify();
+    }
+
+    /// Settings › Dossier: what the excerpts for commentary are compared
+    /// with (#479). *No limit* comes after the loosest value of each.
+    fn excerpts_group(&self, cx: &mut Context<Self>) -> FormGroup {
+        let bardo = self.bardo.read(cx);
+        let stepper = |limit: ExcerptLimit| {
+            let ids = match limit {
+                ExcerptLimit::Length => ["excerpt-length-less", "excerpt-length-more"],
+                ExcerptLimit::Share => ["excerpt-share-less", "excerpt-share-more"],
+                ExcerptLimit::Commentary => ["excerpt-commentary-less", "excerpt-commentary-more"],
+            };
+            let mut values: Vec<Option<i64>> =
+                limit.choices().map(|value| Some(value.into())).collect();
+            match limit {
+                ExcerptLimit::Length | ExcerptLimit::Share => values.push(None),
+                ExcerptLimit::Commentary => values.insert(0, None),
+            }
+            let now = bardo.excerpt_limits().get(limit).map(i64::from);
+            let at = values.iter().position(|value| *value == now).unwrap_or(0);
+            let button = |id, icon, name, to: Option<Option<i64>>| {
+                kit::icon_button(id, icon, tr(bardo, name), kit::Rank::Secondary)
+                    .disabled(to.is_none())
+                    .when_some(to, |button, to| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.set_excerpt_limit(limit, to, cx)
+                        }))
+                    })
+            };
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(button(
+                    ids[0],
+                    IconName::Minus,
+                    Text::SettingsExcerptLimitLess(limit),
+                    at.checked_sub(1).map(|before| values[before]),
+                ))
+                .child(
+                    div()
+                        .font_semibold()
+                        .child(SharedString::from(bardo.excerpt_limit_text(limit))),
+                )
+                .child(button(
+                    ids[1],
+                    IconName::Plus,
+                    Text::SettingsExcerptLimitMore(limit),
+                    values.get(at + 1).copied(),
+                ))
+        };
+        let [length, share, commentary] = ExcerptLimit::ALL.map(|limit| {
+            FormField::new(tr(bardo, Text::SettingsExcerptLimit(limit)), stepper(limit))
+        });
+        FormGroup::new(tr(bardo, Text::SettingsExcerpts))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsExcerptsHint),
+                guide::refs::DOSSIER_SETTINGS_EXCERPTS,
+                true,
+            ))
+            .field(length)
+            .field(share)
+            .field(commentary.failed(self.excerpts_error.map(|error| tr(bardo, error))))
+            .anchor(TourAnchor::Control(Control::SettingsExcerpts))
     }
 
     fn set_variety(

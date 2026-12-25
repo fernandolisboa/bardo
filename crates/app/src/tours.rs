@@ -163,6 +163,8 @@ pub enum Control {
     SettingsVariety,
     /// Settings › Dossier: the pacing check's limits (#475).
     SettingsPacing,
+    /// Settings › Dossier: the limits of excerpts for commentary (#479).
+    SettingsExcerpts,
     /// Settings › Media banks: each bank, its switch and *Test search*
     /// (#440).
     SettingsMediaBanks,
@@ -483,6 +485,8 @@ pub enum Control {
     EditorPacing,
     /// Editor: the way to the footage map of a file in the media (#477).
     EditorFootage,
+    /// The editor: what the cut shows of works it comments on (#479).
+    EditorExcerpts,
     /// Editor: Review & render.
     EditorRender,
     /// Render: the picked target's checks.

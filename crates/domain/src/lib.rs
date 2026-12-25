@@ -338,6 +338,7 @@ pub use commentary_cut::{AllTracks, ExcerptFootage};
 pub use commentary_measures::{
     COMMENTARY_REACH, ExcerptLimit, ExcerptLimits, ExcerptMeasures, ExcerptReading, ExcerptWarning,
     FileMeasure, KeptTie, ShownClip, ShownExcerpt, ShownExcerpts, ShownFile, ShownPercent,
+    passes_length,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,

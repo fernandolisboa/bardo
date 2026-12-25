@@ -46,6 +46,7 @@ impl EditorScreen {
             self.toggle_cuts(cx);
         }
         self.select(None, cx);
+        self.excerpts_form.first = false;
         self.inspector_scroll.set_offset(Default::default());
         if let Some(at) = at {
             self.seek_into_view(at, cx);
@@ -57,8 +58,12 @@ impl EditorScreen {
         self.pacing_list.reveal.set(on_a_row);
     }
 
-    /// Whether the inspector shows the list now.
-    fn lists_pacing(&self) -> bool {
+    pub(super) fn has_pacing(&self) -> bool {
+        self.pacing().is_some()
+    }
+
+    /// Whether the inspector shows this list, and the excerpts', now.
+    pub(super) fn lists_checks(&self) -> bool {
         self.map.is_none()
             && !self.retention.on
             && !self.cuts.on
@@ -72,6 +77,9 @@ impl EditorScreen {
     pub(super) fn render_pacing_banner(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let pacing = self.pacing()?;
+        // Under the excerpts, it may start out of sight.
+        let under = self.excerpts_form.first && self.excerpts().is_some();
+        let listed = self.lists_checks() && !under;
         Some(
             h_flex()
                 // As tall with the button as without it, so the preview
@@ -92,7 +100,7 @@ impl EditorScreen {
                         .text_color(color(TEXT_2))
                         .child(SharedString::from(bardo.gate_text(&pacing.gate()))),
                 )
-                .when(!self.lists_pacing(), |banner| {
+                .when(!listed, |banner| {
                     banner.child(
                         tool_button("pacing-show", true, false)
                             .flex_none()

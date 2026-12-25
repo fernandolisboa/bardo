@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Configurações do dossiê
 
-[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter, qual modelo revisa os candidatos e quando o Bardo avisa de material de terceiros, de vídeos parecidos demais e de uma imagem que fica igual por tempo demais. [Mostre a aba](bardo:tour/dossier-settings).
+[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter, qual modelo revisa os candidatos e quando o Bardo avisa de material de terceiros, do que os trechos que você comenta ocupam, de vídeos parecidos demais e de uma imagem que fica igual por tempo demais. [Mostre a aba](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -71,6 +71,17 @@ Cada revisão mostra o preço antes de começar, e a escolha vale a partir da pr
 ## Aviso de reúso
 
 **Aviso de reúso acima de** define a parte de material de terceiros num corte (mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas) acima da qual a Edição e as revisões do render, do envio e da exportação mostram um [aviso](editor.md#reuse), de 10% a 90% em passos de 5. 40% é a regra prática do Bardo, não um número de alguma rede, e o aviso nunca bloqueia. A escolha vai junto no [arquivo de configurações](backup.md#settings-file).
+
+<a id="excerpts"></a>
+## Trechos citados
+
+Com o que os [trechos citados](editor.md#excerpts) de um corte são comparados, no editor e nas revisões:
+
+- **Avisar quando um for mais longo que**: começa em 15 segundos, de 5 a 120.
+- **Avisar quando for mostrado de um arquivo mais de**: começa em 10% dele, de 5% a 50%. Todos os trechos de um arquivo contam juntos.
+- **Avisar quando o comentário for, do tempo deles, menos de**: começa em 100%, de 50% a 300%. É quanto a sua narração fala sobre eles ou a até 10 segundos deles.
+
+Cada um pode ficar **Sem limite**. Os números são a regra prática do Bardo: nenhuma rede e nenhuma lei dá um, e passar de um limite só aparece na tela. Eles valem para todo canal e vão junto no [arquivo de configurações](backup.md#settings-file).
 
 <a id="variety"></a>
 ## Aviso de variedade

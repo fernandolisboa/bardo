@@ -275,6 +275,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   recording a narration was taken from can be brought into the media,
   with its own map. The privacy policy says what is sent, so Bardo asks
   you to accept it again.
+- **Excerpts for commentary** (#479): footage of someone else's work that
+  your narration comments on can be declared as **Commentary or
+  criticism**, with the work it is of. It goes on the cut in excerpts you
+  pick on its map, over the voice or in a pause made for it, and each says
+  which sentences comment on it and what it is for. The editor and the
+  reviews show how much they take and how much you comment, and say when
+  one has no sentence, no purpose or passes a limit. The limits are
+  Bardo's own, yours to change in Settings › Dossier, and nothing is
+  blocked. A new narration keeps your excerpts, ready to put back. Each
+  export writes a record of them, `excerpts.txt`, and **Save the record…**
+  under Credits writes it for an upload. They play without their own sound
+  for now.
 
 ### Ads
 

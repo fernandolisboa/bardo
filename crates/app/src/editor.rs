@@ -114,6 +114,16 @@ pub enum EditorError {
     /// video onto the cut.
     #[error("the edit would bring a file waiting outside the media bin onto the cut")]
     HeldBack,
+    /// Footage on the basis of commentary goes on the cut in excerpts, picked
+    /// on its map (#479).
+    #[error("this footage goes on the cut in excerpts")]
+    InExcerpts,
+    /// The excerpt was removed: an undo cannot bring it back.
+    #[error("the excerpt was removed")]
+    ExcerptGone,
+    /// An excerpt the cut plays is taken off it before it is removed.
+    #[error("the cut plays the excerpt")]
+    ExcerptOnCut,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -133,6 +143,9 @@ impl EditorError {
             EditorError::Edit(_) => Text::EditorCannotEdit,
             EditorError::NotSaved(_) => Text::EditorEditNotSaved,
             EditorError::HeldBack => Text::EditorHeldBack,
+            EditorError::InExcerpts => Text::ExcerptsOnly,
+            EditorError::ExcerptGone => Text::ExcerptGone,
+            EditorError::ExcerptOnCut => Text::ExcerptOnCut,
             EditorError::Repository(_) => Text::EditorNotLoaded,
         }
     }
@@ -423,6 +436,9 @@ pub struct EditorView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The video's excerpts for commentary (#479); `None` while it has no
+    /// footage on that basis.
+    pub excerpts: Option<crate::EditorExcerpts>,
     /// Where the picture does not change for longer than the video's limit
     /// (#475); `None` when nowhere.
     pub pacing: Option<crate::PacingNotice>,
@@ -1124,6 +1140,18 @@ impl Editor {
             .ok_or(EditError::NoSuchItem)
     }
 
+    /// A file that goes on the cut whole, or by any stretch of it: footage on
+    /// the basis of commentary goes in excerpts (#479).
+    fn placed_whole(&self, asset: MediaAssetId) -> Result<&MediaAsset, EditorError> {
+        let asset = self.bin_asset(asset)?;
+        let in_excerpts = (self.view.timeline.as_ref())
+            .is_some_and(|timeline| timeline.commentary().contains(&asset.file));
+        match in_excerpts {
+            true => Err(EditorError::InExcerpts),
+            false => Ok(asset),
+        }
+    }
+
     /// The edit an action makes, and what is selected after it (`None`
     /// keeps the selection as it is).
     fn edit_for(&self, action: EditAction) -> Result<(Edit, Option<Option<ItemRef>>), EditorError> {
@@ -1250,13 +1278,13 @@ impl Editor {
                 )
             }
             EditAction::Place { asset, track } => {
-                let asset = self.bin_asset(asset)?;
+                let asset = self.placed_whole(asset)?;
                 let (at, _) = self.snapped(self.playhead, Duration::ZERO);
                 let (edit, placed) = timeline.place(asset, track, at)?;
                 (edit, Some(Some(placed)))
             }
             EditAction::PlaceStretch { asset, stretch } => {
-                let asset = self.bin_asset(asset)?;
+                let asset = self.placed_whole(asset)?;
                 let (at, _) = self.snapped(self.playhead, Duration::ZERO);
                 let (edit, placed) = timeline.place_stretch(asset, stretch, at)?;
                 (edit, Some(Some(placed)))
@@ -2575,10 +2603,8 @@ impl Bardo {
         assets.retain(|asset| !tracks.holds_back(asset.id));
         // Found footage and declared imports join the bin now that credits
         // reach every post; pictures wait for found scenes (#444).
-        let held_back = crate::declared_imports::held_back_files(
-            &assets,
-            &self.media_rights.media_rights(project.id)?,
-        );
+        let rights = self.media_rights.media_rights(project.id)?;
+        let held_back = crate::declared_imports::held_back_files(&assets, &rights);
         assets.retain(|asset| !held_back.contains(&asset.file));
         // Brought into the media, the recording is one of its files.
         let recording = self
@@ -2670,6 +2696,16 @@ impl Bardo {
             }
             _ => (None, None, false),
         };
+        let timeline = timeline.map(|timeline| {
+            timeline.with_commentary(crate::excerpts::commentary_files(&assets, &rights))
+        });
+        let excerpts = self.editor_excerpts(
+            project.id,
+            timeline.as_ref(),
+            narration.as_ref(),
+            &assets,
+            &rights,
+        )?;
         let mut clips = Vec::new();
         let (mut ready, mut total) = (0, 0);
         if let Some(timeline) = &timeline {
@@ -2983,6 +3019,7 @@ impl Bardo {
         };
         Ok(EditorView {
             reuse,
+            excerpts,
             pacing,
             graphics: match highlight {
                 Some(_) => self.video_graphics(&project)?,
@@ -3251,9 +3288,9 @@ impl Bardo {
         Ok(())
     }
 
-    fn change(&self, editor: &mut Editor, change: Change) -> Result<(), EditorError> {
+    pub(crate) fn change(&self, editor: &mut Editor, change: Change) -> Result<(), EditorError> {
         let project = editor.project();
-        if self.cut_basis(project)? != editor.view.basis {
+        if self.cut_basis(project)? != editor.view.basis || self.commentary_changed(editor)? {
             return self.refresh_editor(editor);
         }
         let (Some(mut timeline), Some(basis)) = (editor.view.timeline.clone(), editor.view.basis)
@@ -3290,6 +3327,9 @@ impl Bardo {
                     .map(|()| (true, selection))
             }
             Change::Edit(edit) => history.apply(&mut timeline, &edit).map(|()| (true, None)),
+            Change::Placed(edit, selection) => history
+                .apply(&mut timeline, &edit)
+                .map(|()| (true, Some(selection))),
         };
         let selection = match made {
             Ok((true, selection)) => selection,
@@ -3326,6 +3366,9 @@ impl Bardo {
             !before.contains(&file) && (held_back.iter().any(|held| held == file) || gone(file))
         }) {
             return Err(EditorError::HeldBack);
+        }
+        if !self.keeps_excerpts_of(project, &timeline)? {
+            return Err(EditorError::ExcerptGone);
         }
         // A sentence an undo brought back has its translation at once.
         timeline.take_translations(&editor.view.caption_sources);
@@ -3471,9 +3514,12 @@ impl Bardo {
 
 /// What `Bardo::change` makes: an action from the timeline, or an edit
 /// that carries more than an action can (a caption's text).
-enum Change {
+pub(crate) enum Change {
     Action(EditAction),
     Edit(Edit),
+    /// An edit worked out outside the timeline, and what is selected after
+    /// it.
+    Placed(Edit, Option<ItemRef>),
 }
 
 /// The files the latest proxies job could not do, and why: a failed job's
