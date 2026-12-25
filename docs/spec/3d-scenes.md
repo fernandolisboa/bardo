@@ -323,6 +323,7 @@ What the first slice settled, or does otherwise than the sections above:
 - **A build that fails is the scene's fault**, with no test map after it: the build uses no card, and the test in Settings built the same map with this Blender. The map decides for frames alone.
 - **Clocks count the time Bardo was awake.** A computer that slept in the middle of a frame does not end it.
 - **What the test of another drive says.** The hostile script also lists other drives, writes to the user's registry and opens the program that holds the wall. CI has a drive in exFAT, which keeps no permissions.
+- **Only a refusal counts as one.** A try that runs out of time says `no answer`, and the test is not passed. WMI is asked through COM: Python's own way to it gives up after a tenth of a second, before Windows has refused anything.
 - **An update asks for the test again** when it changed the wall, the runner or the hostile script: they are in what the test was made with.
 
 ## Slices
