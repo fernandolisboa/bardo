@@ -377,8 +377,19 @@ impl BlenderRoom {
 
     /// What draws: the device picked, or the first that passed. A card that
     /// was picked and did not pass is an error, never the processor in
-    /// silence, which would turn minutes into hours.
+    /// silence, which would turn minutes into hours. `Err(None)` asks for the
+    /// test: none was passed, Blender, Windows, a driver or Bardo's own wall
+    /// is another since, or nobody looked yet in this run ([`Self::look`]).
     pub fn draws_with(&self) -> Result<DrawsWith, Option<Device>> {
+        let tested = self.program().is_some_and(|program| {
+            let now = locked(&self.seen).fingerprints.get(&program.path).cloned();
+            let kept = locked(&self.kept);
+            let test = kept.passed.get(&program.path);
+            now.is_some() && now.as_ref() == test.map(|test| &test.fingerprint)
+        });
+        if !tested {
+            return Err(None);
+        }
         let devices = self.devices();
         let device = match self.chosen_device() {
             Some(chosen) => devices
@@ -479,9 +490,9 @@ impl BlenderRoom {
                         kept.passed.remove(path);
                     });
                 }
-                locked(&self.seen)
-                    .failed
-                    .insert(path.to_owned(), (step, fault, report));
+                let mut seen = locked(&self.seen);
+                seen.failed.insert(path.to_owned(), (step, fault, report));
+                seen.fingerprints.insert(path.to_owned(), fingerprint);
             }
         }
     }
@@ -679,12 +690,15 @@ mod tests {
 
         let (again, fake) = room(Some(file));
         assert_eq!(again.standing(), BlenderStanding::Looking);
+        assert_eq!(again.draws_with(), Err(None), "nobody looked yet");
         look(&again);
         assert_eq!(again.standing(), BlenderStanding::Passed);
+        assert!(again.draws_with().is_ok());
         assert_eq!(again.report().as_deref(), Some("all well"));
         *locked(&fake.fingerprint) = "a new driver".to_owned();
         look(&again);
         assert_eq!(again.standing(), BlenderStanding::Changed);
+        assert_eq!(again.draws_with(), Err(None), "it asks for the test");
         test(&again);
         assert_eq!(again.standing(), BlenderStanding::Passed);
         // Another one is not known by it.

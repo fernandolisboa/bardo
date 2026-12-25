@@ -291,7 +291,7 @@ impl SettingsScreen {
             }),
         }
         .render();
-        let gone = room.draws_with().is_err();
+        let gone = matches!(room.draws_with(), Err(Some(_)));
         let only_processor = first.is_some_and(|one| one.device == Device::Processor);
         FormGroup::unnamed()
             .anchor(TourAnchor::Control(Control::SettingsBlenderDevice))

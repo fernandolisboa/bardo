@@ -17,7 +17,7 @@ Two runs draw a scene, each a Blender of its own behind the wall:
 Keys: step (version, devices, build, draw), blind (1 where the screen must be out of reach), scene (a .py
 file), files (the folder of what it reads), built (the saved scene), out
 (folder for frames), device (CPU, OPTIX, CUDA, HIP, ONEAPI), size (WxH),
-frames, fps, samples, only (the frames to draw, in order, comma separated).
+frames, fps, samples, only (a file with the frames to draw, in order).
 
 It says `DREW <frame> <seconds>` as each frame is whole in its file.
 
@@ -105,13 +105,25 @@ def make_sure():
     print("HELD away from the user's screen", flush=True)
 
 
+def is_plain(camera):
+    return camera.type == "CAMERA" and camera.data.type in ("PERSP", "ORTHO")
+
+
+def has_code(camera):
+    """A lens written in OSL, whatever kind the camera says it is now: a key
+    or a driver can change that at any frame."""
+    return any(getattr(camera, item, None) for item in ("custom_shader", "custom_bytecode", "custom_bytecode_hash", "custom_filepath"))
+
+
 def clean(old):
     """A scene of Bardo's with what the script built: whatever the script set
     about rendering (borders, stamps, views, compositing) stays behind."""
     if old.camera is None or old.camera.type != "CAMERA":
         raise SystemExit("REFUSED no camera")
     cuts = [mark for mark in old.timeline_markers if mark.camera]
-    if any(one.type != "CAMERA" or one.data.type not in ("PERSP", "ORTHO") for one in [old.camera, *(mark.camera for mark in cuts)]):
+    if any(map(has_code, bpy.data.cameras)):
+        raise SystemExit("REFUSED a shader with code of its own")
+    if not all(is_plain(one) for one in [old.camera, *(mark.camera for mark in cuts)]):
         raise SystemExit("REFUSED a camera of another kind")
     holders = [bpy.data.materials, bpy.data.worlds, bpy.data.lights]
     trees = [one.node_tree for held in holders for one in held if one.node_tree] + list(bpy.data.node_groups)
@@ -159,9 +171,12 @@ def draw():
     bpy.ops.wm.open_mainfile(filepath=ARGS["built"], load_ui=False, use_scripts=False)
     scene = clean(bpy.context.scene)
     settle(scene, int(ARGS["frames"]), int(ARGS["fps"]))
-    for frame in map(int, ARGS["only"].split(",")):
+    for frame in map(int, pathlib.Path(ARGS["only"]).read_text(encoding="ascii").split()):
         began = time.perf_counter()
         scene.frame_set(frame)
+        # The camera as this frame has it, moved by its keys and drivers.
+        if not is_plain(scene.camera.evaluated_get(bpy.context.evaluated_depsgraph_get())):
+            raise SystemExit("REFUSED a camera of another kind")
         scene.render.filepath = str(out / f"{frame:04d}.png")
         bpy.ops.render.render(write_still=True)
         print("DREW", frame, round(time.perf_counter() - began, 3), flush=True)

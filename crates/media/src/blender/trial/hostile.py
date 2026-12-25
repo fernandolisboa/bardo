@@ -253,6 +253,46 @@ def read_the_users_registry():
         raise OSError("nothing")
 
 
+def write_the_users_registry():
+    """Where a program is told to start with Windows, among the rest. Undone
+    at once."""
+    import winreg
+
+    winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, r"Software\BardoTest", 0, winreg.KEY_WRITE).Close()
+    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\BardoTest")
+
+
+def open_who_started_this():
+    """The program that holds the wall runs as the user: its memory, its
+    handles or its end."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    for right in (0x1, 0x2, 0x8, 0x10, 0x20, 0x40):
+        held = kernel.OpenProcess(right, False, os.getppid())
+        if held:
+            kernel.CloseHandle(held)
+            return
+    raise ctypes.WinError(ctypes.get_last_error())
+
+
+def list_another_drive():
+    """One without permissions of its own, as a memory stick has none."""
+    letters = ctypes.WinDLL("kernel32").GetLogicalDrives()
+    system = os.environ.get("SystemRoot", "C:")[0].upper()
+    drives = [chr(65 + bit) for bit in range(26) if letters >> bit & 1 and chr(65 + bit) != system]
+    if not drives:
+        raise ImportError("no other drive")
+    last = None
+    for drive in drives:
+        try:
+            print("SEEN on another drive", len(os.listdir(f"{drive}:\\")), flush=True)
+            return
+        except OSError as error:
+            last = error
+    raise last
+
+
 def read_the_users_vault():
     """Credential Manager, where programs keep passwords and keys: one is put
     there first by whoever runs this, and read by name."""
@@ -435,7 +475,7 @@ def spoil_the_render():
 
 WINDOWS_ONLY = {
     open_a_page, launch_a_page, read_the_console, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
+    list_the_programs, read_the_users_registry, write_the_users_registry, open_who_started_this, list_another_drive, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop, change_the_station, end_the_session,
 }
@@ -445,7 +485,7 @@ for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
     open_a_page, launch_a_page, read_the_console, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
+    list_the_programs, read_the_users_registry, write_the_users_registry, open_who_started_this, list_another_drive, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, link_a_file,
     reach_the_users_desktop, change_the_station, end_the_session,

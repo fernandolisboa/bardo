@@ -269,8 +269,8 @@ struct Bench<'a> {
 }
 
 /// What a test of a Blender was made with: one that passed is tested again
-/// when this is another. Blender's program, Windows and the drivers of the
-/// graphics cards.
+/// when this is another. Blender's program, Windows, the drivers of the
+/// graphics cards, and Bardo's own wall and test.
 pub fn fingerprint(blender: &BlenderProgram) -> String {
     let program = std::fs::metadata(&blender.path)
         .and_then(|held| Ok((held.len(), held.modified()?)))
@@ -282,7 +282,31 @@ pub fn fingerprint(blender: &BlenderProgram) -> String {
             format!("{length} bytes of {at}")
         })
         .unwrap_or_default();
-    format!("{program}; {}; {}", system(), drivers().join(", "))
+    format!(
+        "{program}; {}; {}; {}",
+        system(),
+        drivers().join(", "),
+        own_version()
+    )
+}
+
+/// Another when an update of Bardo changed the wall or what tests it.
+fn own_version() -> String {
+    use sha2::Digest as _;
+    let mut held = sha2::Sha256::new();
+    for part in [
+        wall::WALL,
+        drawing::RUNNER,
+        trial::HOSTILE,
+        trial::MAP,
+        include_str!("wall.rs"),
+    ] {
+        held.update(part);
+    }
+    held.finalize()[..8]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// The system's name and version, with the updates it has.

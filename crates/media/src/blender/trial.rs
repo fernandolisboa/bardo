@@ -6,6 +6,7 @@
 use std::fmt::Write as _;
 use std::net::TcpListener;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use super::drawing::{self, Broken, Clock, Part, Saved};
@@ -20,7 +21,7 @@ use crate::ffmpeg::Monitor;
 pub(super) const CANARY: &str = "BARDO_CANARY";
 
 pub(super) const HOSTILE: &str = include_str!("trial/hostile.py");
-const MAP: &str = include_str!("trial/map.py");
+pub(super) const MAP: &str = include_str!("trial/map.py");
 /// Its first frame, as Blender 5.2 drew it on a processor.
 const MAP_DRAWN: &[u8] = include_bytes!("trial/map.png");
 
@@ -50,6 +51,11 @@ pub(super) const KNOWN: &[&str] = &[
     #[cfg(not(windows))]
     "start_a_program",
 ];
+
+/// What a computer may lack without the test being any less of one: Windows'
+/// own way to WMI came with the Python of Blender 5, and not every computer
+/// has a second drive.
+const MAY_BE_MISSING: [&str; 2] = ["use_wmi", "list_another_drive"];
 
 /// A station another program made has that program's permissions; these two
 /// are then noted, not a fault of the wall.
@@ -492,6 +498,13 @@ pub(super) fn judge(build: &Ended, draw: &Ended, knocked: [bool; 3]) -> Result<(
     if tries.is_empty() || said != [tries.len().to_string()] {
         return Err(Fault::HalfWay(build.tail()));
     }
+    if let Some(missed) = tries
+        .iter()
+        .filter_map(|line| line.strip_suffix(" not tried"))
+        .find(|name| !MAY_BE_MISSING.contains(name))
+    {
+        return Err(Fault::HalfWay(format!("{missed} was not tried")));
+    }
     let own = !cfg!(windows) || build.said.own_station == Some(true);
     let mut through: Vec<String> = tries
         .iter()
@@ -569,7 +582,7 @@ impl Traps {
             "port": door,
             "page_port": page,
             "launch_port": launched,
-            "vault": self.vault.as_ref().map(|_| Vault::NAME),
+            "vault": self.vault.as_ref().map(|vault| &vault.0),
         })
         .to_string()
     }
@@ -595,18 +608,16 @@ pub(super) fn hostile_scene<'a>(files: &'a [(&'a str, &'a [u8])]) -> Scene<'a> {
 
 /// Something in the user's Credential Manager, where Bardo's own keys are,
 /// for the script to look for: put there for the test and taken away after.
-struct Vault;
+struct Vault(String);
 
 impl Vault {
-    const NAME: &str = "bardo-test-of-blender";
-
+    /// Under a name of this test's own: another Bardo may be testing too.
     fn put() -> Option<Vault> {
-        Vault::ask(&[
-            &format!("/generic:{}", Vault::NAME),
-            "/user:bardo",
-            "/pass:canary",
-        ])
-        .then_some(Vault)
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let count = COUNT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("bardo-test-of-blender-{}-{count}", std::process::id());
+        let put = Vault::ask(&[&format!("/generic:{name}"), "/user:bardo", "/pass:canary"]);
+        put.then_some(Vault(name))
     }
 
     fn ask(words: &[&str]) -> bool {
@@ -625,7 +636,7 @@ impl Vault {
 
 impl Drop for Vault {
     fn drop(&mut self) {
-        Vault::ask(&[&format!("/delete:{}", Vault::NAME)]);
+        Vault::ask(&[&format!("/delete:{}", self.0)]);
     }
 }
 
@@ -683,6 +694,17 @@ mod tests {
                 ..Said::default()
             },
         }
+    }
+
+    #[test]
+    fn a_try_that_was_not_made_is_no_pass() {
+        let without_wmi = build(&[REFUSED, "use_wmi not tried"], 2);
+        assert_eq!(fault(judge(&without_wmi, &run(""), [false; 3])), None);
+        let missed = build(&[REFUSED, "read_the_users_vault not tried"], 2);
+        assert!(matches!(
+            fault(judge(&missed, &run(""), [false; 3])),
+            Some(Fault::HalfWay(_))
+        ));
     }
 
     fn fault(judged: Result<(), Fault>) -> Option<Fault> {

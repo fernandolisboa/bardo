@@ -406,7 +406,17 @@ fn code_in_a_saved_scene_is_refused() {
         "{CUBE}\ngroup = bpy.data.node_groups.new('g', 'ShaderNodeTree')\n\
          group.nodes.new('ShaderNodeScript')\ngroup.use_fake_user = True"
     );
-    for script in [shader, grouped] {
+    // A lens in OSL (Blender 5 on), on a camera that says it has none.
+    let lens = format!(
+        "{CUBE}\nlens = scene.camera.data\n\
+         if hasattr(lens, 'custom_shader'):\n\
+         \x20   lens.custom_shader = bpy.data.texts.new('lens.osl')\n\
+         \x20   lens.custom_shader.write('shader lens() {{}}')\n\
+         else:\n\
+         \x20   bpy.data.node_groups.new('g', 'ShaderNodeTree').nodes.new('ShaderNodeScript')\n\
+         \x20   bpy.data.node_groups['g'].use_fake_user = True"
+    );
+    for script in [shader, grouped, lens] {
         assert!(matches!(
             yard.still(&script),
             Err(DrawError::CannotBeDrawn(SceneFault::OwnShader))
@@ -415,6 +425,16 @@ fn code_in_a_saved_scene_is_refused() {
     let round = format!("{CUBE}\nscene.camera.data.type = 'PANO'");
     assert!(matches!(
         yard.still(&round),
+        Err(DrawError::CannotBeDrawn(SceneFault::OtherCamera))
+    ));
+    // Plain in the saved scene, and not at the frame that is drawn.
+    let driven = format!(
+        "{CUBE}\nturn = scene.camera.data.driver_add('type').driver\n\
+         turn.type = 'SCRIPTED'\nturn.expression = '2 if frame < 3 else 0'\n\
+         scene.frame_set(4)"
+    );
+    assert!(matches!(
+        yard.still(&driven),
         Err(DrawError::CannotBeDrawn(SceneFault::OtherCamera))
     ));
     yard.is_clean();
@@ -487,6 +507,40 @@ fn a_run_that_is_stopped_leaves_nothing() {
         yard.build(large),
         Err(DrawError::CannotBeDrawn(SceneFault::TooMuch))
     ));
+    yard.is_clean();
+}
+
+/// A folder held so that whoever looks into it waits for an answer that the
+/// script never gives.
+#[cfg(windows)]
+#[test]
+fn a_run_cannot_stop_its_own_clock() {
+    let Some(mut yard) = yard() else { return };
+    yard.blenders.patience.build = Duration::from_secs(20);
+    let held = "import ctypes, pathlib, struct, time\n\
+        folder = pathlib.Path(FILES).parent.parent / 'tmp' / 'held'\n\
+        folder.mkdir()\n\
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)\n\
+        kernel.CreateFileW.restype = ctypes.c_void_p\n\
+        handle = ctypes.c_void_p(kernel.CreateFileW(str(folder), 0x80000000, 0, None, 3, 0x42000000, None))\n\
+        asked = ctypes.create_string_buffer(struct.pack('<HHLL', 1, 12, 3, 1), 12)\n\
+        told, over = ctypes.create_string_buffer(24), ctypes.create_string_buffer(32)\n\
+        kernel.DeviceIoControl(handle, 0x00090240, asked, 12, told, 24, None, over)\n\
+        print('OPLOCK', ctypes.get_last_error(), flush=True)\n\
+        time.sleep(1000)";
+    let began = Instant::now();
+    let ended = yard.build(held);
+    assert!(
+        matches!(
+            ended,
+            Err(DrawError::CannotBeDrawn(
+                SceneFault::TooMuch | SceneFault::TooLong(_)
+            ))
+        ),
+        "{:?}",
+        ended.err()
+    );
+    assert!(began.elapsed() < Duration::from_secs(60));
     yard.is_clean();
 }
 

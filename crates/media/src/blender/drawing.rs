@@ -16,7 +16,7 @@ use super::{
 };
 use crate::ffmpeg::{FrameSink, MediaError, Monitor};
 
-const RUNNER: &str = include_str!("runner.py");
+pub(super) const RUNNER: &str = include_str!("runner.py");
 
 /// The most a saved scene may hold.
 const MOST_SAVED: u64 = 1 << 30;
@@ -274,9 +274,10 @@ impl Bench<'_> {
         clock: Clock,
         take: Take<'_>,
     ) -> Result<Ended, Broken> {
-        let room = self.room(&[])?;
-        std::fs::copy(saved.path(), room.at("in/scene.blend"))?;
+        // In a file: a command line on Windows has no room for a long clip's.
         let only: Vec<String> = list.iter().map(u32::to_string).collect();
+        let room = self.room(&[("only.txt", only.join("\n").as_bytes())])?;
+        std::fs::copy(saved.path(), room.at("in/scene.blend"))?;
         let pairs = [
             ("built", room.at("in/scene.blend")),
             ("out", room.at("out")),
@@ -285,7 +286,7 @@ impl Bench<'_> {
             ("frames", scene.frames.to_string()),
             ("fps", scene.fps.to_string()),
             ("samples", scene.samples.to_string()),
-            ("only", only.join(",")),
+            ("only", room.at("in/only.txt")),
         ];
         let mut next = 0;
         let (mut began, mut slowest) = (Instant::now(), Duration::ZERO);

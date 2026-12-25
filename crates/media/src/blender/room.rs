@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use cap_fs_ext::DirExt as _;
 use cap_std::fs::Dir;
 
 use super::{results, wall};
@@ -32,6 +33,8 @@ pub(super) const MOST_ON_DISK: u64 = 4 << 30;
 const LEAST_FREE: u64 = 1 << 30;
 /// More files than this are not counted: that many is too many.
 const MOST_FILES: usize = 20_000;
+/// Folders in folders beyond this are not counted either.
+const DEEPEST: usize = 32;
 
 /// What has no more room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,21 +136,54 @@ impl Room {
     }
 
     /// Whether the run wrote more than it may, or the disk has little left.
+    /// For a run that ended: a live one can keep whoever looks waiting.
+    pub fn full(&self) -> Option<Full> {
+        match self.gauge() {
+            Ok(gauge) => gauge.full(),
+            Err(_) => Some(Full::Room),
+        }
+    }
+
+    /// What measures the run from a thread of its own.
+    pub fn gauge(&self) -> std::io::Result<Gauge> {
+        Ok(Gauge {
+            room: self.held().try_clone()?,
+            container: wall::container_folder(&self.container),
+            disk: self.folder.clone(),
+        })
+    }
+}
+
+/// Measures what a run wrote.
+pub(super) struct Gauge {
+    room: Dir,
+    /// The folder Windows gives the run's container.
+    container: Option<PathBuf>,
+    disk: PathBuf,
+}
+
+impl Gauge {
     pub fn full(&self) -> Option<Full> {
         let mut left = Left {
             bytes: MOST_ON_DISK,
             files: MOST_FILES,
         };
-        let own = wall::container_folder(&self.container);
-        let folders = [self.path().join("out"), self.path().join("tmp")];
-        if folders
+        let holds = ["out", "tmp"]
             .iter()
-            .chain(own.as_ref())
-            .any(|folder| !left.holds(folder))
-        {
+            .all(|name| left.holds(&self.room, Path::new(name), 0))
+            && self.container.as_ref().is_none_or(|folder| {
+                let (Some(all), Some(name)) = (folder.parent(), folder.file_name()) else {
+                    return false;
+                };
+                match results::folder(all) {
+                    Ok(all) => left.holds(&all, Path::new(name), 0),
+                    Err(error) => error.kind() == ErrorKind::NotFound,
+                }
+            });
+        if !holds {
             return Some(Full::Room);
         }
-        free(&self.folder)
+        free(&self.disk)
             .is_some_and(|free| free < LEAST_FREE)
             .then_some(Full::Disk)
     }
@@ -218,34 +254,46 @@ struct Left {
 }
 
 impl Left {
-    /// Takes what is under `folder` from what is left. No link is followed.
-    fn holds(&mut self, folder: &Path) -> bool {
-        let mut waiting = vec![folder.to_owned()];
-        while let Some(folder) = waiting.pop() {
-            let entries = match std::fs::read_dir(folder) {
-                Ok(entries) => entries,
-                // A folder a run closed to the user holds nobody knows what.
-                Err(error) if error.kind() == ErrorKind::PermissionDenied => return false,
-                Err(_) => continue,
+    /// Takes what is in `parent`'s folder `name` from what is left. No link
+    /// is gone into, and what cannot be looked at, or is there under a name
+    /// that is read as another, counts as too much: nobody knows what it
+    /// holds.
+    fn holds(&mut self, parent: &Dir, name: &Path, deep: usize) -> bool {
+        // What ended between the look and the opening holds nothing.
+        let gone = |error: &std::io::Error| error.kind() == ErrorKind::NotFound;
+        let folder = match parent.open_dir_nofollow(name) {
+            Ok(folder) => folder,
+            Err(error) => return gone(&error),
+        };
+        let entries = match folder.entries() {
+            Ok(entries) => entries,
+            Err(error) => return gone(&error),
+        };
+        for entry in entries {
+            let Ok(entry) = entry else { return false };
+            let name = entry.file_name();
+            // Windows drops these from the end of a name it opens.
+            if cfg!(windows) && name.to_string_lossy().ends_with(['.', ' ']) {
+                return false;
+            }
+            // Asked of the file itself: a folder on Windows still lists the
+            // old size of a file that is being written.
+            let held = match folder.symlink_metadata(&name) {
+                Ok(held) => held,
+                Err(error) if gone(&error) => continue,
+                Err(_) => return false,
             };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                // Asked of the file itself: a folder on Windows still lists
-                // the old size of a file that is being written.
-                let Ok(held) = std::fs::symlink_metadata(&path).or_else(|_| entry.metadata())
-                else {
-                    continue;
-                };
-                if held.is_dir() {
-                    waiting.push(path);
-                }
-                let (Some(bytes), Some(files)) = (
-                    self.bytes.checked_sub(held.len()),
-                    self.files.checked_sub(1),
-                ) else {
-                    return false;
-                };
-                (self.bytes, self.files) = (bytes, files);
+            let (Some(bytes), Some(files)) = (
+                self.bytes.checked_sub(held.len()),
+                self.files.checked_sub(1),
+            ) else {
+                return false;
+            };
+            (self.bytes, self.files) = (bytes, files);
+            if held.is_dir()
+                && (deep == DEEPEST || !self.holds(&folder, Path::new(&name), deep + 1))
+            {
+                return false;
             }
         }
         true
@@ -347,6 +395,11 @@ mod tests {
         assert!(young.exists() && other.exists());
     }
 
+    fn left(folder: &Path, bytes: u64, files: usize) -> bool {
+        let parent = results::folder(folder.parent().unwrap()).unwrap();
+        Left { bytes, files }.holds(&parent, Path::new(folder.file_name().unwrap()), 0)
+    }
+
     #[test]
     fn a_file_still_being_written_counts() {
         use std::io::Write as _;
@@ -354,13 +407,7 @@ mod tests {
         let mut open = File::create(home.path().join("open")).unwrap();
         open.write_all(&[0; 90]).unwrap();
         open.flush().unwrap();
-        assert!(
-            !Left {
-                bytes: 80,
-                files: 9
-            }
-            .holds(home.path())
-        );
+        assert!(!left(home.path(), 80, 9));
         drop(open);
     }
 
@@ -372,10 +419,40 @@ mod tests {
         std::fs::write(home.path().join("b"), vec![0; 41]).unwrap();
         #[cfg(unix)]
         std::os::unix::fs::symlink("/usr", home.path().join("link")).unwrap();
-        let left = |bytes, files| Left { bytes, files }.holds(home.path());
-        assert!(left(1 << 20, 10));
-        assert!(!left(100, 10));
-        assert!(!left(1 << 20, 2));
+        assert!(left(home.path(), 1 << 20, 10));
+        assert!(!left(home.path(), 100, 10));
+        assert!(!left(home.path(), 1 << 20, 2));
+    }
+
+    #[test]
+    fn what_cannot_be_counted_is_too_much() {
+        let rooms = tempfile::tempdir().unwrap();
+        let room = Room::new(rooms.path(), &[]).unwrap();
+        assert_eq!(room.full(), None);
+        // One in another, further than anyone looks.
+        let mut deep = room.path().join("tmp");
+        deep.extend(std::iter::repeat_n("d", DEEPEST + 2));
+        std::fs::create_dir_all(&deep).unwrap();
+        assert_eq!(room.full(), Some(Full::Room));
+        std::fs::remove_dir_all(room.path().join("tmp").join("d")).unwrap();
+        assert_eq!(room.full(), None);
+        // A link in place of the folder itself.
+        std::fs::remove_dir(room.path().join("tmp")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("/usr", room.path().join("tmp")).unwrap();
+        #[cfg(windows)]
+        junction(&std::env::temp_dir(), &room.path().join("tmp"));
+        assert_eq!(room.full(), Some(Full::Room));
+    }
+
+    #[cfg(windows)]
+    fn junction(to: &Path, at: &Path) {
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([at, to])
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
     }
 
     #[cfg(windows)]

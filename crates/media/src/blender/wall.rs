@@ -5,14 +5,16 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::mpsc::{
+    Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, channel, sync_channel,
+};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
 use super::Failure;
 use super::finding::BlenderProgram;
-use super::room::Room;
+use super::room::{Full, Gauge, Room};
 
 /// The log Bardo keeps of a run: half from its start, half from its end.
 const LOG: usize = 1024 * 1024;
@@ -20,6 +22,9 @@ const LOG: usize = 1024 * 1024;
 const LINE: usize = 4 * 1024;
 /// How long a run that was told to end has before its keeper is killed.
 const GOODBYE: Duration = Duration::from_secs(10);
+/// A run whose folder cannot be measured in this time is ended: a script can
+/// hold a folder so that whoever looks into it waits for the script.
+const UNMEASURED: Duration = Duration::from_secs(30);
 
 /// One run of Blender.
 pub(super) struct Order<'a> {
@@ -92,10 +97,22 @@ pub(super) fn run<E>(
     if order.room.full().is_some() {
         return Err(Cut::Full);
     }
+    let gauge = order
+        .room
+        .gauge()
+        .map_err(|error| Cut::Failure(Failure::Wall(error.to_string())))?;
     let mut keeper = Keeper::start(order).map_err(Cut::Failure)?;
     let (sender, lines) = sync_channel(256);
     let printed = keeper.printed();
-    let reader = std::thread::spawn(move || follow_lines(printed, &sender));
+    let (keep, kept) = channel();
+    // Neither thread is ever waited for without a limit: what they wait on is
+    // in the run's hands.
+    std::thread::spawn(move || {
+        let _ = keep.send(follow_lines(printed, &sender));
+    });
+    let (measured, measures) = channel();
+    let (over, until_over) = channel::<()>();
+    std::thread::spawn(move || measure(&gauge, &measured, &until_over));
     let (mut began, mut looked) = (Instant::now(), Instant::now());
     let mut open = true;
     let cut = loop {
@@ -114,21 +131,30 @@ pub(super) fn run<E>(
         if began.elapsed() > allowed {
             break Some(Cut::TimeUp);
         }
-        if looked.elapsed() > Duration::from_secs(1) {
-            if order.room.full().is_some() {
-                break Some(Cut::Full);
-            }
-            looked = Instant::now();
+        match measures.try_recv() {
+            Ok(None) => looked = Instant::now(),
+            Err(TryRecvError::Empty) if looked.elapsed() < UNMEASURED => {}
+            Ok(Some(_)) | Err(_) => break Some(Cut::Full),
         }
     };
+    drop(over);
     // What still waits to be told is not read any more.
     drop(lines);
     let said = keeper.end(order.room);
-    let log = reader.join().unwrap_or_default();
+    let log = kept.recv_timeout(GOODBYE).unwrap_or_default();
     match (cut, said) {
         (Some(cut), _) => Err(cut),
         (None, Err(failure)) => Err(Cut::Failure(failure)),
         (None, Ok(said)) => Ok(Ended { log, said }),
+    }
+}
+
+/// Measures the run each second until it is over.
+fn measure(gauge: &Gauge, measured: &Sender<Option<Full>>, until_over: &Receiver<()>) {
+    while until_over.recv_timeout(Duration::from_secs(1)) == Err(RecvTimeoutError::Timeout) {
+        if measured.send(gauge.full()).is_err() {
+            return;
+        }
     }
 }
 
@@ -228,8 +254,7 @@ impl Keeper {
     }
 }
 
-#[cfg(windows)]
-const WALL: &str = include_str!("wall.py");
+pub(super) const WALL: &str = include_str!("wall.py");
 
 #[cfg(windows)]
 fn python(program: &Path) -> Command {

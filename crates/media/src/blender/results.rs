@@ -100,7 +100,11 @@ pub(super) fn most_of(size: (u32, u32)) -> u64 {
 /// is looked at before a pixel is.
 pub(super) fn picture(bytes: &[u8], size: (u32, u32)) -> Result<RgbImage, Refused> {
     let not = |error: image::ImageError| Refused::NotAPicture(error.to_string());
-    let png = image::codecs::png::PngDecoder::new(std::io::Cursor::new(bytes)).map_err(not)?;
+    // What is not a pixel (a profile, a text) can unfold to gigabytes.
+    let mut limits = image::Limits::no_limits();
+    limits.max_alloc = Some(most_of(size) * 2);
+    let png = image::codecs::png::PngDecoder::with_limits(std::io::Cursor::new(bytes), limits)
+        .map_err(not)?;
     let (width, height) = png.dimensions();
     if (width, height) != size {
         return Err(Refused::OtherSize(width, height));
@@ -134,6 +138,28 @@ mod tests {
             .write_to(&mut bytes, image::ImageFormat::Png)
             .unwrap();
         bytes.into_inner()
+    }
+
+    /// A kilobyte in the file that unfolds to far more than the picture.
+    #[test]
+    fn what_unfolds_beside_the_pixels_is_not_held() {
+        use image::ImageEncoder as _;
+        let with = |profile: usize| {
+            let mut bytes = Vec::new();
+            let mut encoder = image::codecs::png::PngEncoder::new(&mut bytes);
+            encoder.set_icc_profile(vec![0; profile]).unwrap();
+            encoder
+                .write_image(&[9; 96], 8, 4, image::ExtendedColorType::Rgb8)
+                .unwrap();
+            bytes
+        };
+        assert!(picture(&with(100), (8, 4)).is_ok());
+        let large = with(64 << 20);
+        assert!(large.len() < 1 << 20);
+        assert!(matches!(
+            picture(&large, (8, 4)),
+            Err(Refused::NotAPicture(_))
+        ));
     }
 
     struct Yard {
