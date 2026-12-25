@@ -74,9 +74,9 @@ Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cad
 <a id="poses-review"></a>
 ## Revisar e refazer poses
 
-Escolha uma pose para vê-la grande. Quando ela tem bocas, escolha uma para vê-la parada, ou **Ver falando** para vê-las em movimento.
+Escolha uma pose para vê-la grande. Ela abre na primeira boca que espera por você. Escolha outra para vê-la parada, ou **Ver falando** para vê-las em movimento.
 
-- **A revisar**, **Em uso**: uma imagem que espera por você, e a que a folha guarda. **Manter todas** mantém em um clique as imagens que esperam sem nenhum aviso e não substituem nada.
+- **A revisar**, **Em uso**: uma imagem que espera por você, e a que a folha guarda. **Manter as … sem ressalvas** mantém em um clique as imagens que esperam sem nenhum aviso e não substituem nada.
 - Os **avisos** dizem onde olhar e não travam nada: uma pose de tamanho diferente da primeira, uma pose desenhada de uma primeira pose anterior e uma boca cuja mudança não ficou em um só ponto claro.
 - **Recusada**: o provedor não quis desenhar, o que acontece ao acaso com pedidos inofensivos. **Tentar de novo** costuma passar.
 - **Sem resposta**: a imagem pode ter sido desenhada e cobrada, mas nunca chegou. O Bardo nunca pede de novo sozinho.

@@ -74,7 +74,7 @@ A sheet is drawn in three steps. Each button shows its price first, and each pic
 <a id="poses-review"></a>
 ## Reviewing and redoing poses
 
-Pick a pose to see it large. When it has mouths, choose one to see it still, or **See it speak** to watch them move.
+Pick a pose to see it large. It opens on the first mouth that waits for you. Choose another to see it still, or **See it speak** to watch them move.
 
 - **To review**, **In use**: a picture that waits for you, and the one the sheet holds. **Keep all** keeps in one click the waiting pictures that carry no mark and replace nothing.
 - **Marks** tell you where to look and lock nothing: a pose of another size than the first one, a pose drawn from an older first pose, and a mouth whose change was not one clear patch.

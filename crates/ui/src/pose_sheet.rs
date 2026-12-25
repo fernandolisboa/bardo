@@ -5,6 +5,7 @@
 //! answer. Rules, storage and the job live in `bardo_app`; this file maps
 //! them to the screen.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -27,8 +28,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, ObjectFit, RenderImage, SharedString, Subscription,
-    Task, Window, div, img,
+    AnyElement, App, ClickEvent, Div, Entity, ObjectFit, RenderImage, ScrollHandle, SharedString,
+    Subscription, Task, Window, div, img,
 };
 
 use crate::guide;
@@ -69,15 +70,20 @@ impl SearchableListItem for LookChoice {
     }
 }
 
-/// Where on the card a drawing was asked for: its budget question shows
-/// there.
+/// Where on the card something was asked for: what came of it shows there,
+/// since the card is taller than most windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Place {
     First,
-    Picked,
+    /// The picked pose, or one of its mouths.
+    Picked(PoseSlot),
+    /// *Try again* of one refused or lost.
+    Retry(PoseSlot),
+    KeepAll,
     Outdated,
     Poses,
     Mouths,
+    Sheet,
 }
 
 /// A drawing to start.
@@ -95,7 +101,23 @@ enum Ask {
     /// Keeping this picture takes the mouths of the one in use.
     Keep(PosePictureId),
     RemovePose,
-    RemoveMouth(PosePictureId),
+    RemoveMouth(PosePictureId, PoseSlot),
+}
+
+impl Ask {
+    /// The mouth it is about; `None` for one about the pose.
+    fn mouth(self) -> Option<Mouth> {
+        match self {
+            Ask::Again(slot) | Ask::RemoveMouth(_, slot) => slot.mouth,
+            Ask::Keep(_) | Ask::RemovePose => None,
+        }
+    }
+}
+
+/// Whether a mouth came back as the pose had it, with nothing to show.
+fn is_unchanged(view: &PoseView) -> bool {
+    let found = view.picture.drawing().and_then(|drawing| drawing.mouth);
+    found.is_some_and(|found| found.patch.is_none())
 }
 
 /// What each button would cost now.
@@ -180,6 +202,13 @@ pub struct PoseSheetPanel {
     over: Option<(Draw, SpendEstimate)>,
     own: Option<OwnForm>,
     notice: Option<(Tone, SharedString)>,
+    /// Where the user last asked for something.
+    at: Option<Place>,
+    /// The scroll of the form the card is in.
+    scroll: ScrollHandle,
+    /// What just opened, and what just came of a click, scroll into view.
+    show_question: Rc<Cell<bool>>,
+    show_answer: Rc<Cell<bool>>,
     /// The strip's pictures and the ones that wait, each at the height it
     /// was made for; `None` for one that cannot be read.
     stills: HashMap<Still, Option<Arc<RenderImage>>>,
@@ -200,7 +229,12 @@ pub struct PoseSheetPanel {
 }
 
 impl PoseSheetPanel {
-    pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        bardo: Entity<Bardo>,
+        scroll: ScrollHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let look = cx.new(|cx| {
             SelectState::new(SearchableVec::new(Vec::new()), None, window, cx).searchable(true)
         });
@@ -210,6 +244,7 @@ impl PoseSheetPanel {
                 if let SelectEvent::Confirm(Some(_)) = event {
                     this.start_over();
                     this.load(cx);
+                    this.open_on_new_mouth();
                     cx.notify();
                 }
             },
@@ -246,7 +281,10 @@ impl PoseSheetPanel {
             over: None,
             own: None,
             notice: None,
-
+            at: None,
+            scroll,
+            show_question: Rc::default(),
+            show_answer: Rc::default(),
             stills: HashMap::new(),
             drawing_stills: Task::ready(()),
             faces: None,
@@ -280,6 +318,9 @@ impl PoseSheetPanel {
         }
         self.list_looks(another, window, cx);
         self.load(cx);
+        if another {
+            self.open_on_new_mouth();
+        }
         cx.notify();
     }
 
@@ -300,9 +341,30 @@ impl PoseSheetPanel {
         self.over = None;
         self.own = None;
         self.notice = None;
+        self.at = None;
         self.mouth = None;
         self.old_mouths = false;
         self.speaking = None;
+    }
+
+    /// The mouths of the picked pose that wait for the user and have
+    /// something to show.
+    fn new_mouths(&self) -> Vec<(Mouth, PosePictureId)> {
+        self.screen
+            .as_ref()
+            .and_then(|screen| screen.card(self.picked))
+            .into_iter()
+            .flat_map(|card| &card.mouths)
+            .filter_map(|(mouth, place)| {
+                let view = place.waiting.as_ref()?;
+                (!is_unchanged(view)).then_some((*mouth, view.picture.id))
+            })
+            .collect()
+    }
+
+    /// Shows the first mouth that waits, so none is kept unseen.
+    fn open_on_new_mouth(&mut self) {
+        self.mouth = self.new_mouths().first().map(|(mouth, _)| *mouth);
     }
 
     /// The looks of the picker: those with a sheet first, with how much it
@@ -589,7 +651,13 @@ impl PoseSheetPanel {
         }
         self.revision = revision;
         let before = self.screen.clone();
+        let had = self.new_mouths();
         self.load(cx);
+        if let Some((mouth, _)) = self.new_mouths().iter().find(|new| !had.contains(new)) {
+            self.mouth = Some(*mouth);
+            self.old_mouths = false;
+            self.make_faces(cx);
+        }
         if self.screen != before {
             cx.notify();
         }
@@ -618,6 +686,7 @@ impl PoseSheetPanel {
             Ok(()) => done.map(|(tone, text)| (tone, tr(bardo, text))),
             Err(error) => Some((Tone::Danger, bardo.pose_error_text(error).into())),
         };
+        self.show_answer.set(true);
         self.changed(window, cx);
         result.is_ok()
     }
@@ -636,6 +705,10 @@ impl PoseSheetPanel {
         let (Some(character), Some(look)) = (self.character, self.chosen_look(cx)) else {
             return;
         };
+        self.at = Some(match draw.place {
+            Place::Retry(slot) => Place::Picked(slot),
+            place => place,
+        });
         let started =
             self.bardo
                 .read(cx)
@@ -644,6 +717,7 @@ impl PoseSheetPanel {
             Err(PoseDrawError::World(WorldError::OverBudget(estimate))) => {
                 self.notice = None;
                 self.over = Some((draw, estimate));
+                self.show_question.set(true);
                 cx.notify();
             }
             started => {
@@ -661,10 +735,17 @@ impl PoseSheetPanel {
         cx.notify();
     }
 
-    fn keep(&mut self, pictures: &[PosePictureId], window: &mut Window, cx: &mut Context<Self>) {
+    fn keep(
+        &mut self,
+        pictures: &[PosePictureId],
+        place: Place,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (Some(character), Some(sheet)) = (self.character, self.sheet_id()) else {
             return;
         };
+        self.at = Some(place);
         let kept = self.bardo.read(cx).keep_poses(character, sheet, pictures);
         self.acted(kept, Some((Tone::Success, Text::PoseKept)), window, cx);
     }
@@ -672,6 +753,7 @@ impl PoseSheetPanel {
     fn discard(
         &mut self,
         picture: PosePictureId,
+        slot: PoseSlot,
         said: Text,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -679,6 +761,7 @@ impl PoseSheetPanel {
         let (Some(character), Some(sheet)) = (self.character, self.sheet_id()) else {
             return;
         };
+        self.at = Some(Place::Picked(slot));
         let gone = self.bardo.read(cx).discard_pose(character, sheet, picture);
         self.acted(gone, Some((Tone::Neutral, said)), window, cx);
     }
@@ -687,6 +770,7 @@ impl PoseSheetPanel {
         let (Some(character), Some(sheet)) = (self.character, self.sheet_id()) else {
             return;
         };
+        self.at = Some(Place::Picked(PoseSlot::pose(self.picked)));
         let bardo = self.bardo.read(cx);
         let gone = bardo.remove_pose(character, sheet, self.picked);
         self.acted(gone, Some((Tone::Neutral, Text::PoseRemoved)), window, cx);
@@ -696,6 +780,7 @@ impl PoseSheetPanel {
         let (Some(character), Some(sheet)) = (self.character, self.sheet_id()) else {
             return;
         };
+        self.at = Some(Place::Sheet);
         let gone = self.bardo.read(cx).remove_pose_sheet(character, sheet);
         if self.acted(gone, Some((Tone::Neutral, Text::PoseRemoved)), window, cx) {
             self.ticks.clear();
@@ -731,6 +816,7 @@ impl PoseSheetPanel {
         match bardo.describe_pose(character, sheet, &name, &gesture) {
             Ok(_) => {
                 self.own = None;
+                self.at = Some(Place::Poses);
                 self.acted(
                     Ok(()),
                     Some((Tone::Success, Text::PoseOwnAdded)),
@@ -753,9 +839,10 @@ impl PoseSheetPanel {
             self.picked = pose;
             self.ask = None;
             self.over = None;
-            self.mouth = None;
+            self.notice = None;
             self.old_mouths = false;
             self.speaking = None;
+            self.open_on_new_mouth();
             self.price(cx);
             self.make_stills(cx);
             self.make_faces(cx);
@@ -807,12 +894,99 @@ impl PoseSheetPanel {
         }
     }
 
+    /// `question` just opened by a click, scrolled into view once.
+    fn opened(&self, question: impl IntoElement) -> AnyElement {
+        div()
+            .relative()
+            .child(question)
+            .child(kit::reveal_once(
+                Rc::clone(&self.show_question),
+                Some(&self.scroll),
+            ))
+            .into_any_element()
+    }
+
+    fn open_ask(&mut self, ask: Ask, cx: &mut Context<Self>) {
+        self.ask = Some(ask);
+        self.notice = None;
+        self.show_question.set(true);
+        cx.notify();
+    }
+
+    /// Where what came of the last click shows: where it was asked for, or
+    /// the nearest place still there. `None` is the top of the card.
+    fn answer_place(&self, screen: &PoseScreen) -> Option<Place> {
+        let picked = PoseSlot::pose(self.picked);
+        let card = screen.card(self.picked);
+        let strip = (!screen.poses.is_empty()).then_some(Place::KeepAll);
+        match self.at? {
+            Place::First if screen.is_blank() => Some(Place::First),
+            Place::First => card.map(|_| Place::Picked(picked)),
+            Place::Picked(slot) | Place::Retry(slot) => match card {
+                Some(card) if slot.pose == card.key => {
+                    let there = card
+                        .mouths
+                        .iter()
+                        .any(|(mouth, _)| slot.mouth == Some(*mouth));
+                    Some(Place::Picked(if there { slot } else { picked }))
+                }
+                _ => strip,
+            },
+            Place::KeepAll => strip,
+            place @ (Place::Outdated | Place::Poses | Place::Mouths) => {
+                screen.grows().then_some(place)
+            }
+            Place::Sheet if screen.sheet.is_some() => Some(Place::Sheet),
+            Place::Sheet => screen.is_blank().then_some(Place::First),
+        }
+    }
+
+    /// Whether there is something to say at `place`, so a step whose last
+    /// picture is on its way stays there to say it.
+    fn answers_at(&self, place: Place, screen: &PoseScreen) -> bool {
+        self.answer_place(screen) == Some(place)
+            && (self.notice.is_some() || screen.work.is_some() || screen.stopped.is_some())
+    }
+
+    /// The drawing under way, how the last one stopped and what came of a
+    /// click, when they show at `place`.
+    fn render_answer(
+        &self,
+        place: Option<Place>,
+        screen: &PoseScreen,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        if self.answer_place(screen) != place {
+            return None;
+        }
+        let work = self.render_work(screen, cx);
+        let notice = self
+            .notice
+            .clone()
+            .map(|(tone, text)| kit::notice(tone, text, cx));
+        if work.is_none() && notice.is_none() {
+            return None;
+        }
+        Some(
+            v_flex()
+                .relative()
+                .gap_2()
+                .children(work)
+                .children(notice)
+                .child(kit::reveal_once(
+                    Rc::clone(&self.show_answer),
+                    Some(&self.scroll),
+                ))
+                .into_any_element(),
+        )
+    }
+
     /// The question a drawing asked for at `place` raised, past a budget.
     fn budget(&self, place: Place, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (draw, estimate) = self.over.as_ref().filter(|(draw, _)| draw.place == place)?;
         let draw = draw.clone();
         let bardo = self.bardo.read(cx);
-        Some(budget_question(
+        let question = budget_question(
             "pose-budget",
             bardo,
             estimate,
@@ -824,7 +998,8 @@ impl PoseSheetPanel {
                 this.over = None;
                 cx.notify();
             }),
-        ))
+        );
+        Some(self.opened(question))
     }
 
     /// A paid button with its price under it and, past the budget, the
@@ -1044,12 +1219,12 @@ impl PoseSheetPanel {
                 let (tone, state) = Self::tile_state(screen, card);
                 let view = card.place.kept.as_ref().or(card.place.waiting.as_ref());
                 let picture = view.map(|view| self.still((view.picture.id, TILE_PIXELS), cx));
+                // As wide as its state, where a font makes that wider.
                 let content = v_flex()
-                    .w(kit::fixed(TILE * 0.75))
                     .gap_1()
                     .child(
                         div()
-                            .w_full()
+                            .w(kit::fixed(TILE * 0.75))
                             .h(kit::fixed(TILE))
                             .rounded(t.radius)
                             .overflow_hidden()
@@ -1067,7 +1242,7 @@ impl PoseSheetPanel {
                     )
                     .child(
                         div()
-                            .w_full()
+                            .w(kit::fixed(TILE * 0.75))
                             .text_caption()
                             .truncate()
                             .when(chosen, |name| name.font_semibold())
@@ -1222,7 +1397,7 @@ impl PoseSheetPanel {
             let which = card.compares_mouths().then(|| {
                 kit::segmented(
                     "pose-which-mouths",
-                    [Text::PoseShowNew, Text::PoseInUse].map(|text| tr(bardo, text)),
+                    [Text::PoseShowNew, Text::PoseShowOld].map(|text| tr(bardo, text)),
                     Some(usize::from(self.old_mouths)),
                     cx.listener(|this, ix: &usize, _, cx| {
                         this.old_mouths = *ix == 1;
@@ -1278,27 +1453,21 @@ impl PoseSheetPanel {
             kit::Rank::Secondary,
         )
         .disabled(self.holds(screen) || self.ask.is_some())
-        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-            this.ask = Some(Ask::Again(slot));
-            this.notice = None;
-            cx.notify();
-        }))
+        .on_click(
+            cx.listener(move |this, _: &ClickEvent, _, cx| this.open_ask(Ask::Again(slot), cx)),
+        )
         .into_any_element()
     }
 
     fn ask_button(&self, ask: Ask, screen: &PoseScreen, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let id: SharedString = match ask {
-            Ask::RemoveMouth(id) => format!("pose-remove-{id}").into(),
+            Ask::RemoveMouth(id, _) => format!("pose-remove-{id}").into(),
             _ => "pose-remove".into(),
         };
         kit::button(id, tr(bardo, Text::PoseRemoveAsk), kit::Rank::Quiet)
             .disabled(screen.work.is_some() || self.ask.is_some())
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.ask = Some(ask);
-                this.notice = None;
-                cx.notify();
-            }))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_ask(ask, cx)))
             .into_any_element()
     }
 
@@ -1335,11 +1504,9 @@ impl PoseSheetPanel {
             .disabled(self.ask.is_some())
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 if asks {
-                    this.ask = Some(Ask::Keep(id));
-                    this.notice = None;
-                    cx.notify();
+                    this.open_ask(Ask::Keep(id), cx);
                 } else {
-                    this.keep(&[id], window, cx);
+                    this.keep(&[id], Place::Picked(slot), window, cx);
                 }
             }));
             let discard = kit::button(
@@ -1348,7 +1515,7 @@ impl PoseSheetPanel {
                 kit::Rank::Quiet,
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.discard(id, Text::PoseDiscarded, window, cx)
+                this.discard(id, slot, Text::PoseDiscarded, window, cx)
             }));
             kit::buttons().child(keep).child(discard).children(again)
         });
@@ -1404,7 +1571,7 @@ impl PoseSheetPanel {
             kit::Rank::Quiet,
         )
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            this.discard(id, Text::PoseDiscarded, window, cx)
+            this.discard(id, slot, Text::PoseDiscarded, window, cx)
         }))
         .into_any_element();
         let held = self.holds(screen) || self.ask.is_some();
@@ -1413,7 +1580,7 @@ impl PoseSheetPanel {
             label,
             self.prices.one.get(&slot),
             Draw {
-                place: Place::Picked,
+                place: Place::Retry(slot),
                 slots: vec![slot],
                 again: true,
             },
@@ -1435,6 +1602,7 @@ impl PoseSheetPanel {
     fn render_mouth(
         &self,
         screen: &PoseScreen,
+        card: &PoseCard,
         slot: PoseSlot,
         place: &PosePlace,
         cx: &mut Context<Self>,
@@ -1442,20 +1610,33 @@ impl PoseSheetPanel {
         let bardo = self.bardo.read(cx);
         let (tone, state) = Self::state_of(screen, slot, place);
         let shown = place.waiting.as_ref().or(place.kept.as_ref());
-        let unchanged = shown.is_some_and(|view| {
-            let found = view.picture.drawing().and_then(|drawing| drawing.mouth);
-            found.is_some_and(|found| found.patch.is_none())
-        });
+        let unchanged = shown.is_some_and(is_unchanged);
+        let (tone, state) = match unchanged && place.waiting.is_some() {
+            true => (Tone::Neutral, Text::PoseMouthSame),
+            false => (tone, state),
+        };
+        let ix = slot.mouth.map_or(0, |mouth| mouth as usize + 1);
+        let name = self.slot_name(screen, slot, bardo);
+        // Its name shows it on the pose, when there is something to show.
+        let name = match shown.is_some() && !unchanged {
+            true => kit::link(("pose-see-mouth", ix), name)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.speaking = None;
+                    this.mouth = slot.mouth;
+                    cx.notify();
+                }))
+                .into_any_element(),
+            false => div()
+                .text_body()
+                .font_semibold()
+                .child(name)
+                .into_any_element(),
+        };
         let heading = h_flex()
             .flex_wrap()
             .gap_1()
             .items_center()
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(self.slot_name(screen, slot, bardo)),
-            )
+            .child(name)
             .child(kit::chip(tone, tr(bardo, state), cx))
             .children(
                 shown
@@ -1465,7 +1646,6 @@ impl PoseSheetPanel {
             );
         let note = unchanged
             .then(|| Self::muted(tr(bardo, Text::PoseMouthUnchanged), cx).into_any_element());
-        let ix = slot.mouth.map_or(0, |mouth| mouth as usize + 1);
         let mut actions: Vec<AnyElement> = Vec::new();
         if !screen.linked {
             if let Some(view) = &place.waiting {
@@ -1479,7 +1659,7 @@ impl PoseSheetPanel {
                         )
                         .disabled(self.ask.is_some())
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.keep(&[id], window, cx)
+                            this.keep(&[id], Place::Picked(slot), window, cx)
                         }))
                         .into_any_element(),
                     );
@@ -1491,7 +1671,7 @@ impl PoseSheetPanel {
                         kit::Rank::Quiet,
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.discard(id, Text::PoseDiscarded, window, cx)
+                        this.discard(id, slot, Text::PoseDiscarded, window, cx)
                     }))
                     .into_any_element(),
                 );
@@ -1500,13 +1680,15 @@ impl PoseSheetPanel {
                 actions.push(self.ask_again("pose-mouth-again", slot, screen, cx));
             }
             if let Some(kept) = place.kept.as_ref().filter(|_| place.waiting.is_none()) {
-                actions.push(self.ask_button(Ask::RemoveMouth(kept.picture.id), screen, cx));
+                actions.push(self.ask_button(Ask::RemoveMouth(kept.picture.id, slot), screen, cx));
             }
         }
         let missing = place
             .missing
             .as_ref()
             .map(|view| self.render_missing(screen, slot, view, cx));
+        let ask = self.render_ask(screen, card, slot.mouth, cx);
+        let answer = self.render_answer(Some(Place::Picked(slot)), screen, cx);
         v_flex()
             .gap_1()
             .child(heading)
@@ -1515,17 +1697,21 @@ impl PoseSheetPanel {
                 row.child(kit::buttons().children(actions))
             })
             .children(missing)
+            .children(ask)
+            .children(answer)
             .into_any_element()
     }
 
-    /// The question open on the picked pose.
+    /// The question open on the picked pose, or on its `mouth`.
     fn render_ask(
         &self,
         screen: &PoseScreen,
         card: &PoseCard,
+        mouth: Option<Mouth>,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let ask = self.ask?;
+        let ask = self.ask.filter(|ask| ask.mouth() == mouth)?;
+        let pose = PoseSlot::pose(card.key);
         let cancel = {
             let bardo = self.bardo.read(cx);
             kit::button(
@@ -1590,7 +1776,7 @@ impl PoseSheetPanel {
                         Text::PoseDrawAgain,
                         self.prices.one.get(&slot),
                         Draw {
-                            place: Place::Picked,
+                            place: Place::Picked(slot),
                             slots: vec![slot],
                             again: true,
                         },
@@ -1619,7 +1805,7 @@ impl PoseSheetPanel {
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.keep(&[id], window, cx)
+                                    this.keep(&[id], Place::Picked(pose), window, cx)
                                 },
                             )),
                         )
@@ -1628,7 +1814,7 @@ impl PoseSheetPanel {
                 );
                 body
             }
-            Ask::RemovePose | Ask::RemoveMouth(_) => {
+            Ask::RemovePose | Ask::RemoveMouth(..) => {
                 let text = match ask {
                     Ask::RemovePose => Text::PoseRemovePoseAsk,
                     _ => Text::PoseRemoveMouthAsk,
@@ -1642,7 +1828,9 @@ impl PoseSheetPanel {
                 )
                 .on_click(
                     cx.listener(move |this, _: &ClickEvent, window, cx| match ask {
-                        Ask::RemoveMouth(id) => this.discard(id, Text::PoseRemoved, window, cx),
+                        Ask::RemoveMouth(id, mouth) => {
+                            this.discard(id, mouth, Text::PoseRemoved, window, cx)
+                        }
                         _ => this.remove_pose(window, cx),
                     }),
                 );
@@ -1655,14 +1843,12 @@ impl PoseSheetPanel {
                 ]
             }
         };
-        Some(
-            kit::card(cx)
-                .p_3()
-                .gap_2()
-                .border_color(cx.theme().warning)
-                .children(body)
-                .into_any_element(),
-        )
+        let question = kit::card(cx)
+            .p_3()
+            .gap_2()
+            .border_color(cx.theme().warning)
+            .children(body);
+        Some(self.opened(question))
     }
 
     /// The picked pose, whole.
@@ -1684,10 +1870,31 @@ impl PoseSheetPanel {
             .mouths
             .iter()
             .map(|(mouth, place)| {
-                self.render_mouth(screen, PoseSlot::mouth(card.key, *mouth), place, cx)
+                self.render_mouth(screen, card, PoseSlot::mouth(card.key, *mouth), place, cx)
             })
             .collect();
-        let ask = self.render_ask(screen, card, cx);
+        let ask = self.render_ask(screen, card, None, cx);
+        let answer = self.render_answer(Some(Place::Picked(slot)), screen, cx);
+        // Beside a new picture there is no room for them: they go below
+        // what is asked of the two.
+        let below = in_use.is_some() && waiting.is_some();
+        let has_pictures = in_use.is_some() || waiting.is_some();
+        let has_mouths = !mouths.is_empty();
+        let mouths = has_mouths.then(|| {
+            v_flex()
+                .flex_grow(1.)
+                .flex_shrink(1.)
+                .flex_basis(kit::scaled(240.))
+                .min_w_0()
+                .max_w_full()
+                .gap_4()
+                .children(speaking)
+                .children(mouths)
+        });
+        let (beside, below) = match below {
+            true => (None, mouths),
+            false => (mouths, None),
+        };
         // The question of a retry shows under its own button.
         let bardo = self.bardo.read(cx);
         let name = self.slot_name(screen, slot, bardo);
@@ -1707,32 +1914,22 @@ impl PoseSheetPanel {
                                 .child(div().text_body().font_semibold().child(name))
                                 .children(gesture),
                         )
-                        .when(
-                            in_use.is_some() || waiting.is_some() || !mouths.is_empty(),
-                            |col| {
-                                col.child(
-                                    h_flex()
-                                        .flex_wrap()
-                                        .items_start()
-                                        .gap_4()
-                                        .children(in_use)
-                                        .children(waiting)
-                                        .when(!mouths.is_empty(), |row| {
-                                            row.child(
-                                                v_flex()
-                                                    .flex_1()
-                                                    .min_w(kit::scaled(240.))
-                                                    .gap_4()
-                                                    .children(speaking)
-                                                    .children(mouths),
-                                            )
-                                        }),
-                                )
-                            },
-                        )
+                        .when(has_pictures || beside.is_some(), |col| {
+                            col.child(
+                                h_flex()
+                                    .flex_wrap()
+                                    .items_start()
+                                    .gap_4()
+                                    .children(in_use)
+                                    .children(waiting)
+                                    .children(beside),
+                            )
+                        })
                         .children(missing)
                         .children(described)
-                        .children(ask),
+                        .children(ask)
+                        .children(answer)
+                        .children(below.map(IntoElement::into_any_element)),
                 )
                 .into_any_element(),
         )
@@ -1785,11 +1982,14 @@ impl PoseSheetPanel {
         screen: &PoseScreen,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let nothing = (draw.slots.is_empty())
-            .then(|| Self::muted(tr(self.bardo.read(cx), Text::PoseNothingTicked), cx));
         let held = self.holds(screen) || self.ask.is_some();
+        // Asked for only while a box can be ticked.
+        let nothing = (draw.slots.is_empty() && !held)
+            .then(|| Self::muted(tr(self.bardo.read(cx), Text::PoseNothingTicked), cx));
+        let answer = self.render_answer(Some(draw.place), screen, cx);
         self.paid(id, label, price, draw, held, Vec::new(), cx)
             .children(nothing)
+            .children(answer)
             .into_any_element()
     }
 
@@ -1826,7 +2026,7 @@ impl PoseSheetPanel {
         }
         let offered = screen.offered_poses();
         let ticks = self.render_ticks("pose-tick", &offered, screen, cx);
-        let step = (!offered.is_empty()).then(|| {
+        let step = (!offered.is_empty() || self.answers_at(Place::Poses, screen)).then(|| {
             self.render_step(
                 "pose-draw-poses",
                 Text::PosePosesDraw,
@@ -1948,7 +2148,7 @@ impl PoseSheetPanel {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let offered = screen.offered_mouths();
-        if offered.is_empty() {
+        if offered.is_empty() && !self.answers_at(Place::Mouths, screen) {
             return None;
         }
         let ticks = self.render_ticks("pose-mouth-tick", &offered, screen, cx);
@@ -2005,7 +2205,13 @@ impl PoseSheetPanel {
     /// The poses of an older first pose, drawn again in one click.
     fn render_outdated(&self, screen: &PoseScreen, cx: &mut Context<Self>) -> Option<AnyElement> {
         let slots = screen.outdated_poses();
-        if slots.is_empty() {
+        let bardo = self.bardo.read(cx);
+        let names: Vec<SharedString> = slots
+            .iter()
+            .map(|slot| self.slot_name(screen, *slot, bardo))
+            .collect();
+        let names = names.join(", ");
+        if slots.is_empty() && !self.answers_at(Place::Outdated, screen) {
             return None;
         }
         let step = self.render_step(
@@ -2024,11 +2230,15 @@ impl PoseSheetPanel {
         Some(
             v_flex()
                 .gap_2()
-                .child(kit::notice(
-                    Tone::Warning,
-                    tr(bardo, Text::PoseOutdated),
-                    cx,
-                ))
+                .children((!names.is_empty()).then(|| {
+                    kit::notice(
+                        Tone::Warning,
+                        SharedString::from(
+                            bardo.text_with(Text::PoseOutdated, &[("poses", &names)]),
+                        ),
+                        cx,
+                    )
+                }))
                 .child(step)
                 .into_any_element(),
         )
@@ -2049,7 +2259,7 @@ impl PoseSheetPanel {
                     kit::button("pose-keep-all", label, kit::Rank::Secondary)
                         .disabled(self.ask.is_some())
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.keep(&pictures, window, cx)
+                            this.keep(&pictures, Place::KeepAll, window, cx)
                         })),
                 )
                 .into_any_element(),
@@ -2064,62 +2274,63 @@ impl PoseSheetPanel {
         if screen.sheet.is_none() || screen.linked {
             return None;
         }
+        let answer = self.render_answer(Some(Place::Sheet), screen, cx);
         let bardo = self.bardo.read(cx);
         if !self.confirm_sheet {
+            let remove = kit::buttons().child(
+                kit::button(
+                    "pose-remove-sheet",
+                    tr(bardo, Text::PoseRemoveSheet),
+                    kit::Rank::Quiet,
+                )
+                .disabled(screen.work.is_some())
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.confirm_sheet = true;
+                    this.notice = None;
+                    this.show_question.set(true);
+                    cx.notify();
+                })),
+            );
             return Some(
-                kit::buttons()
-                    .child(
-                        kit::button(
-                            "pose-remove-sheet",
-                            tr(bardo, Text::PoseRemoveSheet),
-                            kit::Rank::Quiet,
-                        )
-                        .disabled(screen.work.is_some())
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.confirm_sheet = true;
-                                this.notice = None;
-                                cx.notify();
-                            },
-                        )),
-                    )
+                v_flex()
+                    .gap_1()
+                    .child(remove)
+                    .children(answer)
                     .into_any_element(),
             );
         }
-        Some(
-            kit::card(cx)
-                .p_3()
-                .gap_2()
-                .border_color(cx.theme().danger)
-                .child(div().text_body().child(tr(bardo, Text::PoseRemoveSheetAsk)))
-                .child(
-                    kit::buttons()
-                        .child(
-                            kit::button(
-                                "pose-remove-sheet-confirm",
-                                tr(bardo, Text::PoseRemoveConfirm),
-                                kit::Rank::Danger,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.remove_sheet(window, cx),
-                            )),
+        let question = kit::card(cx)
+            .p_3()
+            .gap_2()
+            .border_color(cx.theme().danger)
+            .child(div().text_body().child(tr(bardo, Text::PoseRemoveSheetAsk)))
+            .child(
+                kit::buttons()
+                    .child(
+                        kit::button(
+                            "pose-remove-sheet-confirm",
+                            tr(bardo, Text::PoseRemoveConfirm),
+                            kit::Rank::Danger,
                         )
-                        .child(
-                            kit::button(
-                                "pose-remove-sheet-cancel",
-                                tr(bardo, Text::PoseCancel),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.confirm_sheet = false;
-                                    cx.notify();
-                                },
-                            )),
-                        ),
-                )
-                .into_any_element(),
-        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.remove_sheet(window, cx),
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            "pose-remove-sheet-cancel",
+                            tr(bardo, Text::PoseCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
+                                this.confirm_sheet = false;
+                                cx.notify();
+                            },
+                        )),
+                    ),
+            );
+        Some(self.opened(question))
     }
 }
 
@@ -2129,15 +2340,11 @@ impl Render for PoseSheetPanel {
             return div().into_any_element();
         };
         let mut body = self.render_notices(&screen, cx);
-        body.extend(self.render_work(&screen, cx));
-        body.extend(
-            self.notice
-                .clone()
-                .map(|(tone, text)| kit::notice(tone, text, cx).into_any_element()),
-        );
+        body.extend(self.render_answer(None, &screen, cx));
         if !screen.poses.is_empty() {
             body.push(self.render_strip(&screen, window, cx));
             body.extend(self.render_keep_all(&screen, cx));
+            body.extend(self.render_answer(Some(Place::KeepAll), &screen, cx));
             body.extend(self.render_picked(&screen, cx));
         }
         if screen.is_blank() && !screen.linked {

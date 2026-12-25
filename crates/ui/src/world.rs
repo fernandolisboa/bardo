@@ -286,7 +286,9 @@ impl WorldScreen {
             )
             .in_menu()
         });
-        let poses = cx.new(|cx| PoseSheetPanel::new(bardo.clone(), window, cx));
+        let form_scroll = ScrollHandle::new();
+        let poses =
+            cx.new(|cx| PoseSheetPanel::new(bardo.clone(), form_scroll.clone(), window, cx));
         // Linked copies made while a folder could not be reached catch up.
         bardo.read(cx).follow_world_pictures();
         let subscriptions = vec![
@@ -345,7 +347,7 @@ impl WorldScreen {
             cards: Vec::new(),
             load_failed: false,
             show_archived: false,
-            form_scroll: ScrollHandle::new(),
+            form_scroll,
             editing: None,
             name,
             appearance,

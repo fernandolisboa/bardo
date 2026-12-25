@@ -86,6 +86,8 @@ As built (#824), below a saved character's reference pictures. One look at a tim
 - **The poses in a row**, each with its state (*To review*, *In use*, *Refused*, *No answer*, *Drawing…*, *Not drawn*); the picked one large below, with its marks and what can be done with it. A kept pose shows its mouths laid over it as a scene will, one at a time or *speaking*: two short made-up phrases at the twelfth of a second of a mouth track, with no sound. A new picture stands beside the one in use.
 - **Keep all** takes the waiting pictures that carry no mark and take nothing's place. Everything else is kept one by one.
 - **The steps below** open as the one before is kept: ticks for what can be drawn, one button, one price. A step stopped halfway needs no button of its own, since asking for it again draws what is missing.
+- **What came of a click** shows where the click was, since the section is taller than most windows: the question, the work under way with its *Cancel*, how it went. When that is out of sight, the form scrolls to it once.
+- **No mouth is kept unseen**: a pose opens on the first mouth that waits, and a mouth's name in its row shows it.
 - **What a pose's mouths cost** is said twice: before a pose with mouths is drawn again, and before the new picture is kept.
 - An item file leaves the sheet out, and the confirmation of the save says so.
 
