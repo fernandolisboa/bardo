@@ -447,6 +447,7 @@ mod tests {
                 personas: Arc::clone(&self.db) as _,
                 products: Arc::clone(&self.db) as _,
                 world: Arc::clone(&self.db) as _,
+                shown_pictures: Arc::clone(&self.db) as _,
                 sharing: Arc::clone(&self.db) as _,
                 styles: Arc::clone(&self.db) as _,
                 reference_videos: Arc::clone(&self.db) as _,

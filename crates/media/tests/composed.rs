@@ -3,13 +3,19 @@
 //! and cancelling leaves no file. Needs `cargo xtask fetch-ffmpeg`.
 
 use std::cell::Cell;
+use std::io::Write as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_domain::{
-    Composition, ContentLanguage, FrameShape, Rgb, STARTING_GRAPHICS, SceneWords, entrances,
+    Body, CharacterPictures, Composition, ContentLanguage, FrameShape, Mouth, MouthPatch,
+    MouthStep, PictureShown, PosePictureId, PoseStand, ProfileId, Rgb, STARTING_GRAPHICS,
+    SceneTrack, SceneVoice, SceneWords, ShownKind, ShownPicture, ShownPictureId, entrances,
+    poses_on_screen,
 };
-use bardo_media::composed::{ComposeError, ComposedScene, Layout, Shaper, draw_clip, frame_count};
+use bardo_media::composed::{
+    ComposeError, ComposedScene, Figure, Layout, Shaper, draw_clip, frame_count,
+};
 use bardo_media::ffmpeg::{Ffmpeg, FrameSink, Monitor, VideoEncoder};
 
 fn ffmpeg() -> Ffmpeg {
@@ -179,4 +185,145 @@ fn a_four_second_clip_is_made_in_seconds() {
         eprintln!("composed clip, 4 s, {shape:?}: {took:?}");
         assert!(took < Duration::from_secs(20), "{shape:?} took {took:?}");
     }
+}
+
+/// A character's picture the size a model draws one: a figure with hair of
+/// loose strands, so its edge is as busy as a drawn one's, and its mouth
+/// open or closed.
+fn drawn_pose(open: bool) -> Vec<u8> {
+    let picture = image::RgbaImage::from_fn(864, 1_152, |x, y| {
+        let (dx, dy) = (f64::from(x) - 432.0, f64::from(y) - 300.0);
+        let head = (dx / 170.0).powi(2) + (dy / 220.0).powi(2);
+        let strand = (x * 7 + y * 3) % 5 == 0 && head < 1.3 && y < 300;
+        let mouth = (dx / 45.0).powi(2) + ((f64::from(y) - 420.0) / 25.0).powi(2) < 1.0;
+        let body = y >= 480 && dx.abs() < 190.0;
+        match (head < 1.0, body) {
+            (true, _) if mouth && open => image::Rgba([90, 20, 30, 255]),
+            (true, _) => image::Rgba([225, 180, 140, 255]),
+            (_, true) => image::Rgba([40, 90 + (y % 40) as u8, 160, 255]),
+            _ if strand => image::Rgba([40, 30, 20, 200]),
+            _ => image::Rgba([0, 0, 0, 0]),
+        }
+    });
+    let mut png = std::io::Cursor::new(Vec::new());
+    picture.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
+/// The issue's bar (#825): ten character scenes of five seconds, whose
+/// mouths change twelve times a second, drawn and encoded as a video's
+/// are. Held to a loose bound; the time is printed for the spec.
+#[test]
+fn ten_character_scenes_are_made_in_reasonable_time() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("character");
+    let length = Duration::from_secs(5);
+    let composition = Composition::read(
+        r#"{"format":2,"design":"character","sheet":"5a1c0c0e-7b2f-4a55-9a5e-0f6d2f0a7c11",
+            "poses":[{"pose":"rest"}],"title":"Por que o sinal enfraquece",
+            "lines":[{"text":"Distância"},{"text":"24,9 bilhões de km"}]}"#,
+    )
+    .unwrap();
+    let Body::Character(character) = &composition.body else {
+        panic!("a character's scene");
+    };
+    let picture = |file: &str, kind| PictureShown {
+        picture: ShownPicture {
+            id: ShownPictureId::new(),
+            owner: ProfileId::new(),
+            project: None,
+            item: None,
+            file: file.to_owned(),
+            kind,
+        },
+        speaking: true,
+    };
+    let (rest, sheet, pose) = (
+        PosePictureId::new(),
+        character.sheet,
+        character.poses[0].pose,
+    );
+    let shown = [
+        picture(
+            "rest.png",
+            ShownKind::Pose {
+                picture: rest,
+                sheet,
+                pose,
+                stand: PoseStand {
+                    head_top: 80,
+                    head_middle: 432,
+                    bottom: 1_152,
+                },
+                photographic: false,
+            },
+        ),
+        picture(
+            "open.png",
+            ShownKind::Mouth {
+                picture: PosePictureId::new(),
+                sheet,
+                pose,
+                mouth: Mouth::Small,
+                of: rest,
+                patch: MouthPatch {
+                    x: 370,
+                    y: 380,
+                    width: 124,
+                    height: 80,
+                },
+            },
+        ),
+    ];
+    let track = SceneTrack::new(
+        poses_on_screen(character, &SceneWords::default(), length),
+        CharacterPictures::of(character, &shown).unwrap(),
+        Some(SceneVoice {
+            file: "narration.mp3".into(),
+            start: Duration::ZERO,
+            words: None,
+        }),
+    );
+    let mouth: Vec<MouthStep> = (0..60)
+        .map(|step| MouthStep {
+            at: Duration::from_secs_f64(f64::from(step) / 12.0),
+            mouth: (step % 2 == 1).then_some(Mouth::Small),
+        })
+        .collect();
+    let (shut, open) = (drawn_pose(false), drawn_pose(true));
+    let graphics = STARTING_GRAPHICS[1].graphics;
+    let timing = entrances(&composition.elements(), &SceneWords::default(), length);
+    let started = std::time::Instant::now();
+    for scene in 0..10 {
+        let shape = [FrameShape::Vertical, FrameShape::Landscape][scene % 2];
+        let mut shaper = Shaper::new(graphics.type_pair).unwrap();
+        let figure = Figure::new(character, &track, true, shape, &mouth, &|picture| {
+            Ok(match picture.file.as_str() {
+                "rest.png" => shut.clone(),
+                _ => open.clone(),
+            })
+        })
+        .unwrap();
+        let layout = Layout::new(
+            &ComposedScene {
+                composition: &composition,
+                graphics: &graphics,
+                language: ContentLanguage::Portuguese,
+                shape,
+                entrances: &timing,
+            },
+            &mut shaper,
+        )
+        .with_figure(figure);
+        let clip = dir.join(format!("{scene}.mp4"));
+        let sink = ffmpeg
+            .composed_writer(&clip, layout.size(), encoder(&ffmpeg))
+            .unwrap();
+        draw_clip(&layout, length, 4, sink, &()).unwrap();
+        assert_eq!(frame_count(length), 150);
+    }
+    let took = started.elapsed();
+    // Straight to the terminal: a test that passes shows no `eprintln!`.
+    let _ = writeln!(std::io::stderr(), "ten character scenes of 5 s: {took:?}");
+    assert!(took < Duration::from_secs(120), "took {took:?}");
 }

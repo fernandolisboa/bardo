@@ -247,7 +247,7 @@ fn png_of(frame: &RgbImage) -> Result<Vec<u8>, ShotError> {
 
 /// The picture in a product image's file, upright as a camera's note of
 /// its turn says.
-fn read(bytes: &[u8]) -> Result<RgbaImage, ShotError> {
+pub(crate) fn read(bytes: &[u8]) -> Result<RgbaImage, ShotError> {
     let unreadable = |error: image::ImageError| ShotError::Unreadable(error.to_string());
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_SIDE);

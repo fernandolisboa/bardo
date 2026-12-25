@@ -220,7 +220,7 @@ fn every_design_has_its_shape_and_every_field_is_required() {
         .iter()
         .filter_map(|shape| shape["properties"]["design"]["enum"][0].as_str())
         .collect();
-    let catalog: Vec<&str> = bardo_domain::Design::ALL
+    let catalog: Vec<&str> = bardo_domain::Design::PLAIN
         .iter()
         .map(|design| design.code())
         .collect();

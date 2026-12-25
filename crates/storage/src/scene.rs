@@ -1046,6 +1046,22 @@ pub(crate) fn insert_backdrop(
     Ok(())
 }
 
+/// Links what `scene` shows of the World to it (#825).
+fn link_shown(
+    tx: &Transaction<'_>,
+    plan: &ScenePlan,
+    index: usize,
+    scene: &Scene,
+) -> Result<(), RepositoryError> {
+    crate::shown_picture::link_scene(
+        tx,
+        &plan.project.to_string(),
+        &plan.id.to_string(),
+        position(index)?,
+        scene.composition(),
+    )
+}
+
 pub(crate) fn write_scene_plan(
     tx: &Transaction<'_>,
     plan: &ScenePlan,
@@ -1090,6 +1106,7 @@ pub(crate) fn write_scene_plan(
     }
     for (index, scene) in plan.scenes().iter().enumerate() {
         insert_scene(tx, &id, index, scene)?;
+        link_shown(tx, plan, index, scene)?;
     }
     Ok(())
 }
@@ -1245,6 +1262,7 @@ impl ScenePlanRepository for Database {
             return Err(invalid(format!("plan {id} has no scene {index}")));
         }
         write_clips(&tx, &id, position(index)?, scene)?;
+        link_shown(&tx, plan, index, scene)?;
         tx.commit().map_err(boxed)
     }
 
@@ -1390,7 +1408,7 @@ impl ScenePlanRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::SystemTime;
 
     use bardo_domain::{
@@ -1412,9 +1430,9 @@ mod tests {
         SystemTime::UNIX_EPOCH + Duration::from_millis(secs * 1000 + 250)
     }
 
-    struct Setup {
-        db: Database,
-        project: VideoProject,
+    pub(crate) struct Setup {
+        pub(crate) db: std::rc::Rc<Database>,
+        pub(crate) project: VideoProject,
         template: TemplateVersion,
         narration: Narration,
     }
@@ -1423,19 +1441,26 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         let profile = UserProfile::new(UiLanguage::EnUs);
         ProfileRepository::save(&db, &profile).unwrap();
+        let space = crate::project::test_project(&db, profile.id);
+        video_in(std::rc::Rc::new(db), profile.id, space)
+    }
+
+    /// A narrated video of a new channel in project `space`.
+    pub(crate) fn video_in(
+        db: std::rc::Rc<Database>,
+        owner: ProfileId,
+        space: bardo_domain::ProjectId,
+    ) -> Setup {
         let details = ChannelDetails::validate(ChannelDraft {
-            name: "Space Archives".into(),
+            // One name per channel of a profile.
+            name: format!("Space {}", Uuid::new_v4()),
             ..ChannelDraft::default()
         })
         .unwrap();
-        let channel = Channel::new(
-            profile.id,
-            crate::project::test_project(&db, profile.id),
-            details,
-        );
-        ChannelRepository::save(&db, &channel).unwrap();
+        let channel = Channel::new(owner, space, details);
+        ChannelRepository::save(&*db, &channel).unwrap();
         let mut theme = Theme::suggested(
-            profile.id,
+            owner,
             channel.id,
             Niche::new("space history").unwrap(),
             ThemeIdea::new("The lost probe", "").unwrap(),
@@ -1446,17 +1471,25 @@ mod tests {
         db.save_themes(std::slice::from_ref(&theme)).unwrap();
         let project = theme.approve(time(1_800_000_001)).unwrap();
         db.start_project(&theme, &project).unwrap();
-        let template = TemplateVersion::first(
-            profile.id,
-            TemplateBody::new(
-                TemplateKind::ImagePrompt,
-                "Rules.",
-                "{{narration_sentences}}",
-            )
-            .unwrap(),
-            time(1_800_000_002),
-        );
-        db.add_template_version(&template).unwrap();
+        // The second video of a profile uses the first one's template.
+        let template = db
+            .template_versions(owner, None, TemplateKind::ImagePrompt)
+            .unwrap()
+            .pop()
+            .unwrap_or_else(|| {
+                let template = TemplateVersion::first(
+                    owner,
+                    TemplateBody::new(
+                        TemplateKind::ImagePrompt,
+                        "Rules.",
+                        "{{narration_sentences}}",
+                    )
+                    .unwrap(),
+                    time(1_800_000_002),
+                );
+                db.add_template_version(&template).unwrap();
+                template
+            });
         let alignment = Alignment {
             chars: TEXT
                 .chars()
@@ -1471,7 +1504,7 @@ mod tests {
         let narration = Narration {
             id: NarrationId::new(),
             project: project.id,
-            owner: profile.id,
+            owner,
             text: ScriptText::new(TEXT).unwrap(),
             source: bardo_domain::NarrationSource::Generated {
                 voice: VoiceRef::elevenlabs("FrS6cKLB1wg4WYgPa9GW", "Wyatt").unwrap(),
@@ -1517,7 +1550,7 @@ mod tests {
         }
     }
 
-    fn plan(s: &Setup) -> ScenePlan {
+    pub(crate) fn plan(s: &Setup) -> ScenePlan {
         ScenePlan::from_drafts(
             generation(s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,

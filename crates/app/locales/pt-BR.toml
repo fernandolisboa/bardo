@@ -6673,7 +6673,7 @@ scheduled_post = "Uma publicação espera o horário no Bardo. Envie agora ou ca
 held_on_network = "Uma publicação espera na rede para ficar pública no horário. Publique ou remova na rede antes."
 active_job = "Uma tarefa deste canal ou de um vídeo dele está na fila ou em andamento. Espere terminar ou cancele em Tarefas."
 version_elsewhere = "Um dos vídeos dele é versão localizada de outro canal deste projeto, ou tem uma versão lá. Versões ficam dentro de um projeto."
-project_items = "O canal ou um vídeo dele usa um narrador, produto ou estilo aprendido deste projeto, ou foi escrito com um dos modelos dele. Os itens de um projeto ficam nele: escolha narradores, produtos e estilos globais antes; um vídeo feito com os modelos deste projeto mantém o canal aqui."
+project_items = "O canal ou um vídeo dele usa um narrador, produto ou estilo aprendido deste projeto, mostra um personagem ou lugar dele em uma cena composta, ou foi escrito com um dos modelos dele. Os itens de um projeto ficam nele: torne-os globais ou escolha itens globais antes; um vídeo feito com os modelos deste projeto mantém o canal aqui."
 
 [project_spend]
 unknown = "Projeto removido"
@@ -8782,6 +8782,7 @@ comparison = "Comparação"
 ranked_list = "Lista em ordem"
 timeline = "Linha do tempo"
 quote = "Citação"
+character = "Personagem"
 
 [scenes.composed.item]
 comparison = "Barra {n}"

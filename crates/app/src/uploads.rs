@@ -2886,7 +2886,7 @@ impl Bardo {
                 tracing::info!(network = now.network.code(), "queued an upload");
                 // From here its render may go out at any time: the video
                 // keeps the graphics it was made in (#504).
-                self.keep_graphics(now.project, render.graphics);
+                self.keep_graphics(now.project, render.graphics, &render.shows);
                 Ok(id)
             }
             Err(error) => {

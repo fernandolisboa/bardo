@@ -6,8 +6,8 @@
 //! [`Composition::from_value`], the way every other way in is.
 
 use bardo_domain::{
-    Body, Composition, CompositionError, Cue, Decimal, Design, DossierEntryId, TextRefusal,
-    composition_limits as limits, composition_text,
+    Body, Composition, CompositionError, Cue, Decimal, Design, DossierEntryId, PosedCharacter,
+    TextRefusal, composition_limits as limits, composition_text,
 };
 use serde_json::{Map, Value};
 
@@ -148,6 +148,10 @@ pub struct ComposedDraft {
     /// The decimal mark the video's language writes, as numbers are
     /// typed: the other mark is a thousands separator, refused.
     pub decimal: char,
+    /// A posed character as it was saved (#825): its poses, its side and
+    /// its place, which this form does not show yet and never loses. Its
+    /// lines are `items`.
+    pub character: Option<PosedCharacter>,
 }
 
 impl ComposedDraft {
@@ -176,6 +180,7 @@ impl ComposedDraft {
             role: String::new(),
             by_cue: None,
             decimal: '.',
+            character: None,
         }
         .with_design(design)
     }
@@ -270,6 +275,19 @@ impl ComposedDraft {
                 draft.entry = quote.entry;
                 draft.cue = quote.cue.clone();
                 draft.by_cue = quote.by_cue.clone();
+            }
+            Body::Character(character) => {
+                draft.items = character
+                    .lines
+                    .iter()
+                    .map(|line| DraftItem {
+                        text: line.text.clone(),
+                        entry: line.entry,
+                        cue: line.cue.clone(),
+                        ..DraftItem::default()
+                    })
+                    .collect();
+                draft.character = Some(character.clone());
             }
         }
         draft
@@ -410,7 +428,7 @@ impl ComposedDraft {
                     fields.push((DraftField::ItemValue(index), 0, true));
                 }
             }
-            Design::RankedList => {
+            Design::RankedList | Design::Character => {
                 for index in 0..self.items.len() {
                     fields.push((DraftField::ItemText(index), limits::LINE, true));
                 }
@@ -445,7 +463,7 @@ impl ComposedDraft {
                 }
             }
             Design::KeyNumber => slots.push(CueSlot::Main),
-            Design::Comparison | Design::RankedList | Design::Timeline => {
+            Design::Comparison | Design::RankedList | Design::Timeline | Design::Character => {
                 slots.extend((0..self.items.len()).map(CueSlot::Item));
             }
             Design::Quote => slots.extend([CueSlot::Main, CueSlot::By]),
@@ -509,7 +527,7 @@ impl ComposedDraft {
         match self.design {
             Design::Title => Vec::new(),
             Design::KeyNumber | Design::Quote => vec![EntrySlot::Main],
-            Design::Comparison | Design::RankedList | Design::Timeline => {
+            Design::Comparison | Design::RankedList | Design::Timeline | Design::Character => {
                 (0..self.items.len()).map(EntrySlot::Item).collect()
             }
         }
@@ -588,7 +606,7 @@ impl ComposedDraft {
     /// The form as a composition's JSON: empty fields left out.
     fn to_value(&self) -> Value {
         let mut map = Map::new();
-        map.insert("format".into(), Value::from(1));
+        map.insert("format".into(), Value::from(self.design.format()));
         map.insert("design".into(), Value::from(self.design.code()));
         if self.has_title() {
             text(&mut map, "title", &self.title);
@@ -669,6 +687,31 @@ impl ComposedDraft {
                 cue(&mut map, "cue", self.cue.as_ref());
                 cue(&mut map, "by_cue", self.by_cue.as_ref());
             }
+            Design::Character => {
+                // Everything but its texts, as it was saved.
+                if let Some(character) = &self.character {
+                    let saved = Composition {
+                        title: None,
+                        title_cue: None,
+                        footnote: None,
+                        body: Body::Character(PosedCharacter {
+                            lines: Vec::new(),
+                            ..character.clone()
+                        }),
+                    };
+                    if let Ok(Value::Object(saved)) = serde_json::from_str(&saved.to_json()) {
+                        map.extend(saved);
+                    }
+                }
+                let lines = self.items.iter().map(|item| {
+                    let mut line = Map::new();
+                    line.insert("text".into(), Value::from(item.text.clone()));
+                    entry(&mut line, item.entry);
+                    cue(&mut line, "cue", item.cue.as_ref());
+                    Value::Object(line)
+                });
+                map.insert("lines".into(), Value::Array(lines.collect()));
+            }
         }
         Value::Object(map)
     }
@@ -679,6 +722,7 @@ fn item_limits(design: Design) -> Option<(usize, usize)> {
         Design::Comparison => Some(limits::BARS),
         Design::RankedList => Some(limits::LINES),
         Design::Timeline => Some(limits::EVENTS),
+        Design::Character => Some(limits::CHARACTER_LINES),
         Design::Title | Design::KeyNumber | Design::Quote => None,
     }
 }

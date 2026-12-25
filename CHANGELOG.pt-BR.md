@@ -698,6 +698,25 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz o que desenhar uma folha de poses envia,
   então o Bardo pede que você a aceite de novo antes de usar o YouTube
   (#823).
+- **Uma cena composta pode mostrar um personagem que fala** (#825): a
+  segunda parte dos personagens com poses, ainda sem formulário para criar
+  uma. O Bardo desenha o personagem de uma folha de poses de pé na cena,
+  trocando de pose nas palavras que você escolhe, com a boca acompanhando a
+  narração, sobre um lugar do Mundo ou o grafismo do canal, com um título e
+  até três linhas ao lado. É feito no seu computador, de graça, e arrumado
+  para cada formato, inclusive na exportação para anúncios.
+- **Uma pose nova chega aos vídeos que a mostram, e só aos que ainda não
+  saíram** (#825): mantê-la compõe as cenas deles de novo, de graça. Um
+  vídeo publicado ou exportado fica com as imagens com que saiu até você
+  usar **Voltar a seguir o canal**.
+- **O que uma cena mostra não é removido por engano** (#825): remover uma
+  pose, uma folha, um personagem ou um lugar que uma cena composta usa é
+  recusado, com os nomes dos vídeos. Vídeos arquivados não impedem, e ficam
+  com as imagens deles. Um arquivo de projeto leva todas as imagens que as
+  cenas mostram, inclusive as globais.
+- Um item global do Mundo pode ter a imagem desenhada antes de existir
+  outro arquivo global: numa instalação nova o Bardo recusava, dizendo que a
+  pasta não foi encontrada (#825).
 
 ## 0.9.0
 
