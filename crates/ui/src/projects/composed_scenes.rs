@@ -4,7 +4,9 @@
 //! as the form changes; and what the stage, Clips and the editor say of
 //! such a scene.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::kit::TextRoles as _;
@@ -48,6 +50,9 @@ pub(super) struct ComposedForm {
     pub choosing: Option<EntrySlot>,
     /// *Save* was pressed with something wrong: every error shows.
     pub tried: bool,
+    /// *Save* was just refused: what it says scrolls into view, since the
+    /// errors that open above push it down.
+    show_refusal: Rc<Cell<bool>>,
     preview: Preview,
     /// What only a posed character's part of the form keeps (#826).
     pub character: CharacterPart,
@@ -87,6 +92,7 @@ impl ComposedForm {
             picking: None,
             choosing: None,
             tried: false,
+            show_refusal: Rc::default(),
             preview: Preview::default(),
             character: CharacterPart::default(),
         }
@@ -468,6 +474,7 @@ impl ProjectsScreen {
             Ok(composition) => composition,
             Err(_) => {
                 form.tried = true;
+                form.show_refusal.set(true);
                 cx.notify();
                 return;
             }
@@ -1010,7 +1017,15 @@ impl ProjectsScreen {
                     .enumerate()
                     .map(|(n, group)| kit::form_group(group, n, columns, None, cx)),
             )
-            .child(kit::save_bar(Vec::new(), save, None, blocked))
+            .child(
+                div()
+                    .relative()
+                    .child(kit::save_bar(Vec::new(), save, None, blocked))
+                    .child(kit::reveal_once(
+                        Rc::clone(&form.show_refusal),
+                        Some(&self.inspector_scroll),
+                    )),
+            )
             .into_any_element()
     }
 

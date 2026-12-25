@@ -525,7 +525,8 @@ impl ProjectsScreen {
                 id: ("scene-pose-pick", n).into(),
                 name: bardo.pose_choice_name(pose).into(),
                 picture: pose_frame(form, Some(pose), cx),
-                width: POSE * 0.75,
+                // Wider than the picture: a pose's name is one long word.
+                width: POSE + 4.,
                 chosen: chosen == Some(key),
                 locked,
                 on_pick: Box::new(cx.listener(move |this, _: &(), _, cx| {
