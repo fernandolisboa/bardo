@@ -160,8 +160,8 @@ impl BasisKind {
         BasisKind::PressKit,
         BasisKind::Permission,
         BasisKind::MyOwn,
-        BasisKind::Other,
         BasisKind::Commentary,
+        BasisKind::Other,
     ];
 
     /// Stable name stored in the database.

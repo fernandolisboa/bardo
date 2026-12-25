@@ -234,7 +234,8 @@ impl Timeline {
         let (Edit::Trim { track, index, .. } | Edit::Delete { track, index }) = *edit else {
             return Ok(None);
         };
-        if track != Track::Video || self.excerpt_at(index).is_none() {
+        // A highlight's voice follows its picture: its edits are its own.
+        if track != Track::Video || self.is_tied() || self.excerpt_at(index).is_none() {
             return Ok(None);
         }
         let clip = &self.video[index];

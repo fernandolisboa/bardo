@@ -8472,7 +8472,7 @@ basis_changed = "Out of date: a file it shows was changed to or from Commentary 
 pick = "Pick an excerpt…"
 title = "Pick an excerpt"
 hint = "Mark only what your narration comments on, by words, by shots or with two points in the player. Two points need nothing read."
-marked = "{length}, {share} of the file"
+marked = "{share} of the file"
 marked_much = "It is more than {limit} of the file."
 over_voice = "Over the voice"
 over_voice_hint = "Covers the pictures from the playhead on. The voice plays on."
@@ -8535,7 +8535,7 @@ another = "Another"
 [excerpts.settings.label]
 length = "Say when one is longer than"
 share = "Say when a file is shown for more than"
-commentary = "Say when commentary is under, of the excerpts' time"
+commentary = "Say when commentary is under this share of the excerpts' time"
 
 [excerpts.settings.less]
 length = "Lower the longest excerpt"

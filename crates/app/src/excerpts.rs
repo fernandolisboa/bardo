@@ -732,15 +732,12 @@ impl Bardo {
             .join(", ")
     }
 
-    /// What is marked on a map, as an excerpt: its length and how much of
-    /// the file it is.
+    /// What is marked on a map, as an excerpt: how much of the file it
+    /// is. Its length is beside it already.
     pub fn marked_excerpt_text(&self, marked: &MarkedExcerpt) -> String {
         self.text_with(
             Text::ExcerptMarked,
-            &[
-                ("length", &self.seconds(marked.length)),
-                ("share", &self.shown_percent(marked.share)),
-            ],
+            &[("share", &self.shown_percent(marked.share))],
         )
     }
 

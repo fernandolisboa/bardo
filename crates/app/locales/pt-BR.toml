@@ -8471,7 +8471,7 @@ basis_changed = "Desatualizado: a base de um arquivo mostrado mudou para Coment�
 pick = "Escolher um trecho citado…"
 title = "Escolher um trecho citado"
 hint = "Marque só o que a sua narração comenta, por palavras, por cortes de câmera ou com dois pontos no player. Dois pontos não precisam de nada lido."
-marked = "{length}, {share} do arquivo"
+marked = "{share} do arquivo"
 marked_much = "É mais de {limit} do arquivo."
 over_voice = "Sobre a voz"
 over_voice_hint = "Cobre as imagens a partir do cursor de reprodução. A voz continua."
@@ -8534,7 +8534,7 @@ another = "Outra"
 [excerpts.settings.label]
 length = "Avisar quando um for mais longo que"
 share = "Avisar quando for mostrado de um arquivo mais de"
-commentary = "Avisar quando o comentário for, do tempo deles, menos de"
+commentary = "Avisar quando o comentário for menos que esta parte do tempo deles"
 
 [excerpts.settings.less]
 length = "Diminuir a duração máxima"

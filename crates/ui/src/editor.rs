@@ -3219,7 +3219,7 @@ impl EditorScreen {
                     .py_1p5()
                     .border_b_1()
                     .border_color(color(HAIRLINE))
-                    .child(notice)
+                    .child(on_app_ground(notice, cx))
             });
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);

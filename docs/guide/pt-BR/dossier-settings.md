@@ -79,7 +79,7 @@ Com o que os [trechos citados](editor.md#excerpts) de um corte são comparados, 
 
 - **Avisar quando um for mais longo que**: começa em 15 segundos, de 5 a 120.
 - **Avisar quando for mostrado de um arquivo mais de**: começa em 10% dele, de 5% a 50%. Todos os trechos de um arquivo contam juntos.
-- **Avisar quando o comentário for, do tempo deles, menos de**: começa em 100%, de 50% a 300%. É quanto a sua narração fala sobre eles ou a até 10 segundos deles.
+- **Avisar quando o comentário for menos que esta parte do tempo deles**: começa em 100%, de 50% a 300%. É quanto a sua narração fala sobre eles ou a até 10 segundos deles.
 
 Cada um pode ficar **Sem limite**. Os números são a regra prática do Bardo: nenhuma rede e nenhuma lei dá um, e passar de um limite só aparece na tela. Eles valem para todo canal e vão junto no [arquivo de configurações](backup.md#settings-file).
 

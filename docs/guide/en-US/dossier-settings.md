@@ -79,7 +79,7 @@ What the [excerpts for commentary](editor.md#excerpts) on a cut are compared wit
 
 - **Say when one is longer than**: 15 seconds at first, from 5 to 120.
 - **Say when a file is shown for more than**: 10% of it at first, from 5% to 50%. All the excerpts of a file count together.
-- **Say when commentary is under, of the excerpts' time**: 100% at first, from 50% to 300%. It is how long your narration speaks over them or within 10 seconds of them.
+- **Say when commentary is under this share of the excerpts' time**: 100% at first, from 50% to 300%. It is how long your narration speaks over them or within 10 seconds of them.
 
 Each can be **No limit**. The numbers are Bardo's rule of thumb: no network and no law gives one, and passing a limit is only shown. They apply to every channel and travel in the [settings file](backup.md#settings-file).
 
