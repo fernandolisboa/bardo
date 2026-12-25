@@ -501,6 +501,9 @@ impl LocalizationRepository for Database {
             insert_backdrop(&tx, backdrop)?;
         }
         crate::media_rights::insert_rights(&tx, &version.rights)?;
+        for excerpt in &version.excerpts {
+            crate::commentary::insert_excerpt(&tx, excerpt)?;
+        }
         for candidate in &version.pool {
             crate::media_pool::insert_candidate(&tx, candidate)?;
         }
@@ -797,6 +800,7 @@ mod tests {
                 drawn_at: time(1_800_000_016),
                 kept: true,
             }],
+            excerpts: Vec::new(),
             rights: bardo_domain::MediaRights::default(),
             pool: Vec::new(),
             localization,
@@ -915,6 +919,7 @@ mod tests {
                 transition: Some(Transition::new(TransitionKind::Crossfade, 12)),
                 motion: None,
                 kept_as_is: false,
+                excerpt: None,
             }],
             narration_items: Vec::new(),
             music_items: Vec::new(),

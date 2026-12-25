@@ -150,15 +150,18 @@ pub enum BasisKind {
     MyOwn,
     /// Something else, typed.
     Other,
+    /// Commentary or criticism of the work typed beside it (#479).
+    Commentary,
 }
 
 impl BasisKind {
-    pub const ALL: [BasisKind; 5] = [
+    pub const ALL: [BasisKind; 6] = [
         BasisKind::PublisherRules,
         BasisKind::PressKit,
         BasisKind::Permission,
         BasisKind::MyOwn,
         BasisKind::Other,
+        BasisKind::Commentary,
     ];
 
     /// Stable name stored in the database.
@@ -169,6 +172,7 @@ impl BasisKind {
             BasisKind::Permission => "permission",
             BasisKind::MyOwn => "my-own",
             BasisKind::Other => "other",
+            BasisKind::Commentary => "commentary",
         }
     }
 
@@ -182,8 +186,15 @@ impl BasisKind {
             BasisKind::PublisherRules | BasisKind::PressKit => Some(BasisDetail::Address),
             BasisKind::Permission => Some(BasisDetail::GrantedBy),
             BasisKind::Other => Some(BasisDetail::What),
+            BasisKind::Commentary => Some(BasisDetail::Work),
             BasisKind::MyOwn => None,
         }
+    }
+
+    /// Whether a file of `kind` may be declared on it: a picture has no
+    /// stretch to pick, so commentary takes footage only.
+    pub fn takes(self, kind: MediaKind) -> bool {
+        declarable(kind) && (self != BasisKind::Commentary || kind == MediaKind::Video)
     }
 }
 
@@ -196,6 +207,18 @@ pub enum BasisDetail {
     GrantedBy,
     /// What the basis is.
     What,
+    /// The work commented on: title, author, year.
+    Work,
+}
+
+impl BasisDetail {
+    /// The most characters it holds: a work starts the credit line.
+    pub fn most(self) -> usize {
+        match self {
+            BasisDetail::Work => CREDIT_LINE_MAX,
+            BasisDetail::Address | BasisDetail::GrantedBy | BasisDetail::What => BASIS_DETAIL_MAX,
+        }
+    }
 }
 
 /// The basis a declared import is used on, with what it needs.
@@ -206,6 +229,7 @@ pub enum Basis {
     Permission { by: String },
     MyOwn,
     Other { what: String },
+    Commentary { work: String },
 }
 
 impl Basis {
@@ -216,6 +240,7 @@ impl Basis {
             Basis::Permission { .. } => BasisKind::Permission,
             Basis::MyOwn => BasisKind::MyOwn,
             Basis::Other { .. } => BasisKind::Other,
+            Basis::Commentary { .. } => BasisKind::Commentary,
         }
     }
 
@@ -225,6 +250,7 @@ impl Basis {
             Basis::PublisherRules { address } | Basis::PressKit { address } => address,
             Basis::Permission { by } => by,
             Basis::Other { what } => what,
+            Basis::Commentary { work } => work,
             Basis::MyOwn => "",
         }
     }
@@ -239,6 +265,7 @@ impl Basis {
             BasisKind::Permission => Basis::Permission { by: detail },
             BasisKind::MyOwn => Basis::MyOwn,
             BasisKind::Other => Basis::Other { what: detail },
+            BasisKind::Commentary => Basis::Commentary { work: detail },
         }
     }
 
@@ -247,6 +274,12 @@ impl Basis {
     /// bin before attribution (#442).
     pub fn is_my_own(&self) -> bool {
         matches!(self, Basis::MyOwn)
+    }
+
+    /// Whether it is commentary or criticism: the file goes on the cut in
+    /// excerpts only (#479).
+    pub fn is_commentary(&self) -> bool {
+        matches!(self, Basis::Commentary { .. })
     }
 }
 
@@ -279,8 +312,12 @@ pub enum DeclarationError {
     GrantedBy,
     #[error("the basis needs what it is")]
     What,
+    #[error("the basis needs the work commented on")]
+    Work,
     #[error("what was typed beside the basis is too long")]
     DetailTooLong,
+    #[error("the work is too long")]
+    WorkTooLong,
     #[error("a declared import other than your own needs a credit line")]
     CreditLine,
     #[error("the credit line is too long")]
@@ -332,10 +369,18 @@ impl Declaration {
             Some(BasisDetail::What) if detail.is_empty() => {
                 return Err(DeclarationError::What);
             }
+            Some(BasisDetail::Work) if detail.is_empty() => {
+                return Err(DeclarationError::Work);
+            }
             _ => {}
         }
-        if draft.basis.detail().is_some() && detail.chars().count() > BASIS_DETAIL_MAX {
-            return Err(DeclarationError::DetailTooLong);
+        if let Some(kind) = draft.basis.detail()
+            && detail.chars().count() > kind.most()
+        {
+            return Err(match kind {
+                BasisDetail::Work => DeclarationError::WorkTooLong,
+                _ => DeclarationError::DetailTooLong,
+            });
         }
         if credit_line.is_empty() && draft.basis != BasisKind::MyOwn {
             return Err(DeclarationError::CreditLine);

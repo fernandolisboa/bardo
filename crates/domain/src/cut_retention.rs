@@ -249,6 +249,8 @@ pub struct RenderedCut {
     /// [`cut_timing`] of the timeline it was rendered from; `None` for a
     /// file rendered before the timing was recorded.
     pub timing: Option<String>,
+    /// The excerpts for commentary it shows (#479).
+    pub excerpts: Option<crate::ShownExcerpts>,
 }
 
 #[cfg(test)]

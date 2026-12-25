@@ -64,6 +64,11 @@ mod claims_check;
 mod claude_code;
 mod clip;
 mod clip_reference;
+mod commentary;
+mod commentary_cut;
+mod commentary_measures;
+#[cfg(test)]
+mod commentary_tests;
 mod composition;
 mod connection;
 mod content_review;
@@ -323,6 +328,15 @@ pub use clip_reference::{
     CLIP_PROMPT_CHARS, ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference,
     ReferenceChoice, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
     clip_prompt_with_references, reference_notes, reference_notes_in,
+};
+pub use commentary::{
+    CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, PURPOSE_WORDS_MAX,
+    Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, spoken_sentences,
+};
+pub use commentary_cut::{AllTracks, ExcerptFootage};
+pub use commentary_measures::{
+    COMMENTARY_REACH, ExcerptLimit, ExcerptLimits, ExcerptMeasures, ExcerptReading, ExcerptWarning,
+    FileMeasure, KeptTie, ShownClip, ShownExcerpt, ShownExcerpts, ShownFile, ShownPercent,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,

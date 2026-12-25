@@ -1372,6 +1372,7 @@ impl Editor {
                     transition: None,
                     motion: None,
                     kept_as_is: false,
+                    excerpt: None,
                 };
                 let (edit, covered) = timeline.cover(from, length, picture)?;
                 (edit, Some(Some(covered)))
