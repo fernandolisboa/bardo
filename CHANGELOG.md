@@ -490,6 +490,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Styles, Clips, Render, Performance and **Settings › Appearance** were
   cut. A long button now takes a second line, and the rest wraps. A theme
   with no rank yet says what to do in full.
+  On Costs and Performance, the words beside a number now stand on the
+  same line as it, not a little below.
 
 ### Composed scenes
 

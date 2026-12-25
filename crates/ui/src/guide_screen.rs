@@ -1325,6 +1325,13 @@ impl GuideScreen {
     /// One block of Markdown, following its links here.
     fn markdown(&self, id: String, markdown: &str, cx: &mut Context<Self>) -> TextView {
         let this = cx.entity().downgrade();
+        // Five columns fit in the narrowest window, where the component's
+        // own width for a cell cuts the last one.
+        let cell = StyleRefinement::default();
+        let cell = match layout::room(cx).class() {
+            bardo_app::WindowClass::Narrow => cell.min_w(rems(3.)).px_1(),
+            _ => cell,
+        };
         // The guide's own pictures (the finishes' test cards) go inline.
         TextView::markdown(
             ElementId::Name(id.into()),
@@ -1334,9 +1341,7 @@ impl GuideScreen {
         .style(
             TextViewStyle::default()
                 .paragraph_gap(rems(0.75))
-                // Five columns fit in the narrowest window, where the
-                // component's own width for a cell cuts the last one.
-                .table_cell(StyleRefinement::default().min_w(rems(3.))),
+                .table_cell(cell),
         )
         .on_link_click(move |url, _, _, cx| {
             let url = url.to_string();

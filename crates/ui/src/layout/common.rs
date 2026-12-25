@@ -1806,7 +1806,7 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
     let beside_part = || {
         beside
             .clone()
-            .map(|beside| div().min_w_0().font_semibold().child(beside))
+            .map(|beside| div().min_w_0().text_body().font_semibold().child(beside))
     };
     if said_in_words(&value) {
         return h_flex()
@@ -1849,14 +1849,37 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
         return number_alone();
     }
     // What is beside the number goes under it where the card does not hold
-    // both on one line, on as many lines as it needs.
+    // both on one line, on as many lines as it needs. A row aligns its
+    // boxes' bottoms, and the larger the text the higher its baseline is
+    // over that: the words rise by the difference.
+    let rise = under_baseline(TextRole::Display, mono.clone(), cx)
+        - under_baseline(TextRole::Body, cx.theme().font_family.clone(), cx);
     h_flex()
         .flex_wrap()
         .gap_x_2()
         .items_baseline()
         .child(number_alone())
-        .children(beside_part())
+        .children(beside_part().map(|beside| beside.relative().bottom(rise)))
         .into_any_element()
+}
+
+/// How far a line of `role` in `family`, semibold, goes on under its
+/// baseline, at the line height texts have.
+fn under_baseline(role: TextRole, family: SharedString, cx: &App) -> Rems {
+    // Everything here is in proportion, so any size of a rem does.
+    let rem = kit::fixed(16.);
+    let size = look(cx).tokens.text(role).to_pixels(rem);
+    let line = size * 1.618;
+    let system = cx.text_system();
+    let font = system.resolve_font(&gpui_kit::Font {
+        weight: gpui_kit::FontWeight::SEMIBOLD,
+        ..gpui_kit::font(family)
+    });
+    // A line's room over and under its letters is the same. A font gives
+    // its descent as a negative number on some systems.
+    let descent = system.descent(font, size).abs();
+    let room = (line - system.ascent(font, size) - descent) / 2.;
+    Rems((room + descent) / rem)
 }
 
 /// Records, for the look job's walk, a figure whose value its card did

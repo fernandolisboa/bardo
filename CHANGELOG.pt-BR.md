@@ -509,6 +509,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Configurações › Aparência** ficavam cortados. Um botão longo agora
   usa uma segunda linha, e o resto quebra a linha. Um tema ainda sem
   ranqueamento diz por inteiro o que fazer.
+  Em Custos e Desempenho, as palavras ao lado de um número agora ficam
+  na mesma linha dele, e não um pouco abaixo.
 
 ### Cenas compostas
 

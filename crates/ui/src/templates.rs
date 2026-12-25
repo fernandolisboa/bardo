@@ -565,7 +565,7 @@ impl TemplatesScreen {
                 h_flex()
                     .flex_wrap()
                     .gap_x_2()
-                    .items_baseline()
+                    .items_start()
                     .child(
                         div()
                             .min_w(kit::scaled(150.))
