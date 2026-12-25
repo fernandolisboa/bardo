@@ -33,8 +33,13 @@ html5ever = "0.40"
 markup5ever_rcdom = "0.40"
 cssparser = { version = "0.38", default-features = false }
 base64.workspace = true
-# Finds what a browser started outside its Job Object, to end it (#740).
-sysinfo = { version = "0.31", default-features = false, features = ["system"] }
+# Finds what a browser started outside its Job Object, to end it (#740);
+# the computer's memory and the space left on a disk, for Blender (#734).
+sysinfo = { version = "0.31", default-features = false, features = ["disk", "system"] }
+# Open what a 3D scene's run left only under that run's folder, following no
+# link in any part of the path (#734, ADR-0067): std guards the last alone.
+cap-std = "4.0"
+cap-fs-ext = { version = "4.0", default-features = false, features = ["std"] }
 
 [target.'cfg(windows)'.dependencies]
 # The Job Object that ends a filming browser and all it started (#740), as

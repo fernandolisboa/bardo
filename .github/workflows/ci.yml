@@ -60,3 +60,42 @@ jobs:
           BARDO_REQUIRE_MOTION_GUIDE: "1"
       - name: Build app
         run: cargo build -p bardo-ui --locked
+
+  blender:
+    name: Blender behind the wall (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # Pinned by its hash: what `docs/spec/3d-scenes.md` calls 5.2 LTS.
+      BLENDER: "5.2.6"
+      BLENDER_SHA256: "005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache the pinned Blender
+        id: blender
+        uses: actions/cache@v4
+        with:
+          path: blender.zip
+          key: blender-${{ runner.os }}-${{ env.BLENDER_SHA256 }}
+      - name: Fetch the pinned Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o blender.zip \
+            "https://download.blender.org/release/Blender${BLENDER%.*}/blender-$BLENDER-windows-x64.zip"
+      - name: Put it where its installer does
+        # Readable there to every sandbox, as the wall asks.
+        run: |
+          echo "$BLENDER_SHA256  blender.zip" | sha256sum -c
+          mkdir unpacked
+          7z x -y -ounpacked blender.zip > /dev/null
+          mkdir -p "/c/Program Files/Blender Foundation"
+          cp -r "unpacked/blender-$BLENDER-windows-x64" "/c/Program Files/Blender Foundation/Blender ${BLENDER%.*}"
+      - name: The wall, the test in Settings and the drawing (#734)
+        run: cargo test -p bardo-media --lib --locked -- blender:: --nocapture --test-threads=1
+        env:
+          BARDO_REQUIRE_BLENDER: "1"
