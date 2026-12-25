@@ -460,6 +460,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   amount. One that could be thousands or decimals, such as 1.000 or
   1,000, used to be read as one dollar; it is now refused, with how to
   type it.
+- **A tour's card always shows its buttons** (#840): a long step could
+  make the card taller than the window and leave **Next** and **Back**
+  below its edge. The step's text now scrolls inside the card, with a bar
+  beside it, by the wheel or by ↑ and ↓, and the buttons stay in sight.
 
 ### Composed scenes
 
