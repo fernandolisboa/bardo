@@ -3521,6 +3521,7 @@ impl ProjectsScreen {
         let script = view.script.as_ref();
 
         let title_row = h_flex()
+            .flex_wrap()
             .gap_2()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ScriptTitle)))
@@ -3998,6 +3999,7 @@ impl ProjectsScreen {
             .map(|check| tagged(TourAnchor::Control(Control::NarrationCheck), check));
 
         let title_row = h_flex()
+            .flex_wrap()
             .gap_2()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::NarrationTitle)))
