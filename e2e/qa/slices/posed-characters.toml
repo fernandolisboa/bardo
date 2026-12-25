@@ -263,3 +263,72 @@ place = "World, Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q827"
+title = "A posed character proposed by the planner"
+issues = [827]
+built = true
+
+[[check]]
+id = "Q827.01"
+text = "On a recording, a video with Rosa in Who appears, her pose sheet in the video's style with three poses in use, and a place of the World with a kept picture, is planned from an answer with a character scene at that place, one with a pose the sheet lacks and one with a year nobody says. The first comes back Composed, with its clip made, the place behind it and nothing To compose; the other two are Drawn with their prompts. Costs lists one scene plan and nothing else."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q827.02"
+text = "That scene opens in the form with who it is, each pose on its word, the place behind it, its title and its lines; Play shows each pose on its word and the mouth on the voice. Drawn turns it back with the plan's image prompt, and Composed brings it again."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q827.03"
+text = "With one pose in use, with the sheet in another style, with nobody in Who appears, with Propose composed scenes off, and in an ad with the same character, the plan's request holds no list of characters."
+place = "Scenes, World"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q827.04"
+text = "The hint under Propose composed scenes reads whole in the channel's form and in a loose video's settings, in the three interface styles and at 640 x 600, in both languages."
+place = "Channels, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q827.05"
+text = "Capture run, Claude Opus 5.6: the scene plan of a one-minute script with an opening question and a turn, in English and in Brazilian Portuguese, with one character whose sheet has four poses, one of them silent. The schema is accepted; character scenes sit where the narration speaks to the viewer and never where an action or a place must be shown; composed scenes of any design are never two in a row and at most one in three; poses change where the sense does, at most about once every two seconds; the silent pose is a short beat. Keep both answers and count how many fell back to drawn, and why: more than one in four asks for the rules to be written again."
+place = "Scenes"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q827.06"
+text = "Capture run, OpenAI and Google: the English scene plan of Q827.05 on each. Both accept the schema with the design character, and at least one character scene of each is kept."
+place = "Scenes"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[capture]]
+account = "anthropic"
+what = "Q827.05: two one-minute scene plans that may stand a character, on Opus 5.6"
+estimate_usd = [0.4, 0.9]
+
+[[capture]]
+account = "openai"
+what = "Q827.06: one one-minute scene plan that may stand a character"
+estimate_usd = [0.1, 0.4]
+
+[[capture]]
+account = "google"
+what = "Q827.06: one one-minute scene plan that may stand a character"
+estimate_usd = [0.1, 0.3]

@@ -21,7 +21,12 @@ fn recorded(request: &TextRequest) -> String {
     )
 }
 
-fn ask(h: &Harness, app: &Bardo, video: bardo_domain::VideoProjectId, answer: String) -> String {
+pub(super) fn ask(
+    h: &Harness,
+    app: &Bardo,
+    video: bardo_domain::VideoProjectId,
+    answer: String,
+) -> String {
     h.answer(answer);
     done(
         app,
@@ -68,6 +73,16 @@ fn with_the_setting_off_and_in_an_ad_the_request_is_what_it_was() {
     }
 }
 
+/// A plan asked with three characters' worth of different poses.
+fn every_pose() -> PlanComposed {
+    let own = (1..=30).map(bardo_domain::PoseKey::Own);
+    let poses: Vec<_> = bardo_domain::PoseKey::LISTED
+        .into_iter()
+        .chain(own)
+        .collect();
+    PlanComposed::with_poses(&poses)
+}
+
 const EN: &str = "Voyager left in 1977. The first probe is 24.9 billion kilometers away and the \
     second 20.8. Twenty-five people waited. Carl Sagan said we are made of star stuff. The \
     signal faded slowly. Nobody knows why. The team kept listening. They still listen today.";
@@ -77,7 +92,7 @@ const PT: &str = "A Voyager partiu em 1977. A primeira sonda está a 24,9 bilhõ
     Eles ainda ouvem hoje.";
 
 /// A narrated video in `language` whose channel proposes composed scenes.
-fn narrated(h: &Harness, app: &Bardo, language: ContentLanguage) -> VideoProject {
+pub(super) fn narrated(h: &Harness, app: &Bardo, language: ContentLanguage) -> VideoProject {
     let project = crate::scenes::tests::project(app);
     let id = project.channel.unwrap();
     let channel = app.channels.get(id).unwrap().unwrap();
@@ -120,6 +135,21 @@ fn add_entry(app: &Bardo, video: &VideoProject, mark: Mark, name: &str, when: &s
     .unwrap();
 }
 
+/// The request recorded before the planner knew posed characters (#827):
+/// a video with none ready is still asked for in the same words.
+#[test]
+fn with_no_character_ready_the_request_is_what_it_was() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = narrated(&h, &app, ContentLanguage::English);
+    app.start_dossier(video.id, Marks::of(&[Mark::Fact]))
+        .unwrap();
+    add_entry(&app, &video, Mark::Fact, "", "1977", "It weighed 722 kg.");
+    let answer = include_str!("fixtures/answer-en.json");
+    let asked = ask(&h, &app, video.id, answer.to_owned());
+    assert_eq!(asked, include_str!("fixtures/composed.txt"));
+}
+
 fn planned(h: &Harness, app: &Bardo, video: &VideoProject, answer: &str) -> ScenePlan {
     ask(h, app, video.id, answer.to_owned());
     app.scenes(video.id).unwrap().plan.unwrap()
@@ -149,8 +179,11 @@ fn composed(plan: &ScenePlan) -> Vec<bool> {
 /// was used. This holds them to it.
 #[test]
 fn the_recorded_answers_have_the_shape_that_is_asked_for() {
-    let schema: Value =
-        serde_json::from_str(&plan_schema(crate::scenes::PLAN_SCHEMA.to_owned(), true)).unwrap();
+    let schema: Value = serde_json::from_str(&plan_schema(
+        crate::scenes::PLAN_SCHEMA.to_owned(),
+        Some(&every_pose()),
+    ))
+    .unwrap();
     let scene = &schema["properties"]["scenes"]["items"];
     fn keys(value: &Value) -> Vec<&String> {
         let mut keys: Vec<_> = value.as_object().unwrap().keys().collect();
@@ -162,6 +195,8 @@ fn the_recorded_answers_have_the_shape_that_is_asked_for() {
         include_str!("fixtures/answer-pt.json"),
         include_str!("fixtures/answer-en-dossier.json"),
         include_str!("fixtures/answer-pt-dossier.json"),
+        include_str!("fixtures/answer-en-character.json"),
+        include_str!("fixtures/answer-pt-character.json"),
     ] {
         let answer: Value = serde_json::from_str(answer).unwrap();
         for answered in answer["scenes"].as_array().unwrap() {
@@ -177,11 +212,13 @@ fn the_recorded_answers_have_the_shape_that_is_asked_for() {
                 .find(|shape| shape["properties"]["design"]["enum"][0] == composed["design"])
                 .unwrap();
             assert_eq!(keys(composed), keys(&shape["properties"]));
-            for item in composed["items"].as_array().into_iter().flatten() {
-                assert_eq!(
-                    keys(item),
-                    keys(&shape["properties"]["items"]["items"]["properties"])
-                );
+            for list in ["items", "poses", "lines"] {
+                for item in composed[list].as_array().into_iter().flatten() {
+                    assert_eq!(
+                        keys(item),
+                        keys(&shape["properties"][list]["items"]["properties"])
+                    );
+                }
             }
         }
     }
@@ -211,7 +248,7 @@ fn every_design_has_its_shape_and_every_field_is_required() {
             .flatten()
             .for_each(check);
     }
-    let schema = composed_schema();
+    let schema = composed_schema(&every_pose().pose_codes());
     check(&schema);
     assert!(schema.get("type").is_none(), "no type beside anyOf");
     let designs: Vec<&str> = schema["anyOf"]
@@ -224,7 +261,13 @@ fn every_design_has_its_shape_and_every_field_is_required() {
         .iter()
         .map(|design| design.code())
         .collect();
-    assert_eq!(designs, catalog);
+    assert_eq!(designs.split_last(), Some((&"character", &catalog[..])));
+    // With no character ready, nothing of one.
+    let without = composed_schema(&[]);
+    assert_eq!(
+        without["anyOf"].as_array().unwrap()[..],
+        schema["anyOf"].as_array().unwrap()[..=catalog.len()]
+    );
     for design in catalog {
         assert!(
             COMPOSED_RULES.contains(&format!("- `{design}`:")),
@@ -233,10 +276,12 @@ fn every_design_has_its_shape_and_every_field_is_required() {
     }
     // With the setting off, nothing of it.
     let plain = crate::scenes::PLAN_SCHEMA.to_owned();
-    assert_eq!(plan_schema(plain.clone(), false), plain);
+    assert_eq!(plan_schema(plain.clone(), None), plain);
     // The longest schema a plan is asked with still fits on the command
     // line of a run on the Claude plan, with room for what closes it.
-    let whole = plan_schema(crate::found_scenes::plan_schema(plain, true, true), true);
+    let whole = crate::found_scenes::plan_schema(plain, true, true);
+    let whole =
+        crate::custom_scenes::plan::plan_schema(plan_schema(whole, Some(&every_pose())), true);
     let whole: Value = serde_json::from_str(&whole).unwrap();
     let quoted = bardo_ai::claude_code::quoted_length(&whole.to_string());
     assert!(

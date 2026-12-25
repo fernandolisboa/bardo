@@ -1,0 +1,237 @@
+{
+ "story": "A probe leaves and is listened to for decades.",
+ "cast": [],
+ "places": [
+  {
+   "name": "The harbor",
+   "description": "A quay"
+  }
+ ],
+ "props": [],
+ "scenes": [
+  {
+   "first_sentence": 0,
+   "prompt": "Scene 0 as a picture",
+   "cast": [],
+   "place": 0,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "character",
+    "character": 1,
+    "poses": [
+     {
+      "cue_words": "",
+      "pose": "rest"
+     },
+     {
+      "cue_words": "left in",
+      "pose": "point"
+     }
+    ],
+    "title": "Voyager",
+    "title_cue_words": "Voyager",
+    "lines": [
+     {
+      "text": "Left in 1977",
+      "cue_words": "1977",
+      "entry": 0
+     }
+    ]
+   }
+  },
+  {
+   "first_sentence": 1,
+   "prompt": "Scene 1 as a picture",
+   "cast": [],
+   "place": 0,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": null
+  },
+  {
+   "first_sentence": 2,
+   "prompt": "Scene 2 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "character",
+    "character": 1,
+    "poses": [
+     {
+      "cue_words": "",
+      "pose": "rest"
+     },
+     {
+      "cue_words": "waited",
+      "pose": "doubt"
+     }
+    ],
+    "title": "",
+    "title_cue_words": "",
+    "lines": []
+   }
+  },
+  {
+   "first_sentence": 3,
+   "prompt": "Scene 3 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "character",
+    "character": 1,
+    "poses": [
+     {
+      "cue_words": "",
+      "pose": "rest"
+     }
+    ],
+    "title": "",
+    "title_cue_words": "",
+    "lines": [
+     {
+      "text": "Said in 1980",
+      "cue_words": "star stuff",
+      "entry": 0
+     }
+    ]
+   }
+  },
+  {
+   "first_sentence": 4,
+   "prompt": "Scene 4 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": null
+  },
+  {
+   "first_sentence": 5,
+   "prompt": "Scene 5 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "character",
+    "character": 1,
+    "poses": [
+     {
+      "cue_words": "Nobody",
+      "pose": "point"
+     },
+     {
+      "cue_words": "knows why",
+      "pose": "rest"
+     },
+     {
+      "cue_words": "at all",
+      "pose": "point"
+     }
+    ],
+    "title": "Nobody knows",
+    "title_cue_words": "knows",
+    "lines": []
+   }
+  },
+  {
+   "first_sentence": 6,
+   "prompt": "Scene 6 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "character",
+    "character": 2,
+    "poses": [
+     {
+      "cue_words": "",
+      "pose": "rest"
+     }
+    ],
+    "title": "",
+    "title_cue_words": "",
+    "lines": []
+   }
+  },
+  {
+   "first_sentence": 7,
+   "prompt": "Scene 7 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": null
+  }
+ ]
+}

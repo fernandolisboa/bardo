@@ -11,18 +11,23 @@
 //! - The answer is taken in by the domain
 //!   ([`bardo_domain::planned_composition`]), which makes a drawn scene of
 //!   anything it cannot show as written.
+//! - A posed character of the video joins the designs when one is ready
+//!   ([`characters`], #827).
 //! - The composed scenes of the new plan are drawn at once, for free, in
 //!   the plan's own job.
+
+mod characters;
 
 use bardo_domain::Narration;
 use bardo_domain::{
     AspectRatio, ContentLanguage, DossierEntry, ENTRY_TEXT_MAX, EntryState, Graphics, JobFailure,
     PlannedCompositions, PlannedEntry, RepositoryError, ScenePlan, ScenePlanId, VideoProject,
-    VideoProjectId, data_line, holds_digit,
+    VideoProjectId, WorldItemId, data_line, holds_digit,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use self::characters::{AskedCharacter, ReadyCharacter};
 use crate::Bardo;
 use crate::composed_scenes::{ComposeLook, ComposeRun};
 use crate::jobs::JobContext;
@@ -39,6 +44,8 @@ pub(crate) struct Proposals {
     /// The dossier's confirmed entries, in the order the request numbers
     /// them.
     pub entries: Vec<DossierEntry>,
+    /// The posed characters a scene may show, likewise.
+    pub characters: Vec<ReadyCharacter>,
 }
 
 /// [`Proposals`] as the plan job's payload keeps them.
@@ -48,6 +55,8 @@ pub(crate) struct PlanComposed {
     aspect: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     entries: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    characters: Vec<AskedCharacter>,
 }
 
 impl PlanComposed {
@@ -60,6 +69,30 @@ impl PlanComposed {
                 .iter()
                 .map(|entry| entry.id.to_string())
                 .collect(),
+            characters: proposals
+                .characters
+                .iter()
+                .map(AskedCharacter::of)
+                .collect(),
+        }
+    }
+
+    /// The poses the answer's schema lists; none when the request told of
+    /// no character.
+    pub(crate) fn pose_codes(&self) -> Vec<String> {
+        characters::pose_codes(&self.characters)
+    }
+
+    /// Asked with no entry, and with a character of `poses` when there are
+    /// any.
+    #[cfg(test)]
+    pub(crate) fn with_poses(poses: &[bardo_domain::PoseKey]) -> Self {
+        let character = || AskedCharacter::with_poses(poses);
+        Self {
+            language: ContentLanguage::English.code().to_owned(),
+            aspect: AspectRatio::Vertical.code().to_owned(),
+            entries: Vec::new(),
+            characters: (!poses.is_empty()).then(character).into_iter().collect(),
         }
     }
 
@@ -139,8 +172,9 @@ pub(crate) fn entry_lines(entries: &[DossierEntry]) -> String {
         .join("\n")
 }
 
-/// The plan's request with the rules for composed scenes and the entries
-/// their values may name. Unchanged without `proposals`.
+/// The plan's request with the rules for composed scenes, the entries
+/// their values may name and the characters they may show. Unchanged
+/// without `proposals`.
 pub(crate) fn add_to_request(prompt: &mut String, proposals: Option<&Proposals>) {
     let Some(proposals) = proposals else {
         return;
@@ -152,6 +186,7 @@ pub(crate) fn add_to_request(prompt: &mut String, proposals: Option<&Proposals>)
             entry_lines(&proposals.entries)
         ));
     }
+    characters::add_to_request(prompt, &proposals.characters);
 }
 
 /// An object of the answer whose every field is required, in order.
@@ -173,8 +208,9 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
 /// Every field is required, as in the rest of the plan ([`crate::scenes`]):
 /// an optional text is left empty. An item ends in its entry's number, so
 /// a list of them never ends in free text
-/// (`bardo_ai::claude`'s `item_end`).
-fn composed_schema() -> Value {
+/// (`bardo_ai::claude`'s `item_end`). The design `character` is there
+/// only with `poses` to show.
+fn composed_schema(poses: &[String]) -> Value {
     let text = || json!({ "type": "string" });
     let flag = || json!({ "type": "boolean" });
     let entry = || json!({ "type": "integer" });
@@ -189,7 +225,7 @@ fn composed_schema() -> Value {
         fields.push(("footnote", text()));
         object(fields)
     };
-    json!({
+    let mut schema = json!({
         "description": "The graphic Bardo draws for this scene instead of a picture; null for \
             every other scene.",
         "anyOf": [
@@ -241,18 +277,23 @@ fn composed_schema() -> Value {
                 ("entry", entry()),
             ]),
         ]
-    })
+    });
+    if let (false, Some(shapes)) = (poses.is_empty(), schema["anyOf"].as_array_mut()) {
+        shapes.push(characters::schema(poses));
+    }
+    schema
 }
 
 /// The plan's answer schema with a scene's `composed` when the plan
-/// `proposes` composed scenes. Unchanged otherwise.
-pub(crate) fn plan_schema(schema: String, proposes: bool) -> String {
-    if !proposes {
+/// proposes them, as its payload keeps what it was `asked` with. Unchanged
+/// otherwise.
+pub(crate) fn plan_schema(schema: String, asked: Option<&PlanComposed>) -> String {
+    let Some(asked) = asked else {
         return schema;
-    }
+    };
     let mut value: Value = serde_json::from_str(&schema).expect("the plan schema is JSON");
     let scene = &mut value["properties"]["scenes"]["items"];
-    scene["properties"]["composed"] = composed_schema();
+    scene["properties"]["composed"] = composed_schema(&asked.pose_codes());
     if let Some(required) = scene["required"].as_array_mut() {
         required.push(json!("composed"));
     }
@@ -294,16 +335,19 @@ impl Bardo {
             language: details.language(),
             aspect: self.video_format(project)?.aspect(),
             entries,
+            characters: self.ready_characters(project)?,
         }))
     }
 }
 
 impl SceneHandler {
     /// What the answer's compositions are read against: the entries the
-    /// request listed, as they are now.
+    /// request listed, as they are now, and the characters with what may
+    /// stand behind them in `places`, the world's the video picked.
     pub(crate) fn planned_compositions(
         &self,
         project: VideoProjectId,
+        places: &[WorldItemId],
         asked: Option<&PlanComposed>,
     ) -> Result<Option<PlannedCompositions>, RepositoryError> {
         let Some((asked, language)) = asked.and_then(|asked| Some((asked, asked.language()?)))
@@ -328,7 +372,17 @@ impl SceneHandler {
                 })
             })
             .collect();
-        Ok(Some(PlannedCompositions { language, entries }))
+        let characters = self.world.asked_characters(&asked.characters)?;
+        let backdrops = match characters.is_empty() {
+            true => Vec::new(),
+            false => self.world.backdrops(project, places)?,
+        };
+        Ok(Some(PlannedCompositions {
+            language,
+            entries,
+            characters,
+            backdrops,
+        }))
     }
 
     /// Draws the clips of the plan's composed scenes, for free. One that
@@ -402,4 +456,4 @@ pub(crate) fn log_fallbacks(plan: &ScenePlan, proposed: usize) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
