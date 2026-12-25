@@ -96,6 +96,7 @@ jobs:
           mkdir -p "/c/Program Files/Blender Foundation"
           cp -r "unpacked/blender-$BLENDER-windows-x64" "/c/Program Files/Blender Foundation/Blender ${BLENDER%.*}"
       - name: The wall, the test in Settings and the drawing (#734)
-        run: cargo test -p bardo-media --lib --locked -- blender:: --nocapture --test-threads=1
+        run: |
+          cargo test -p bardo-media --lib --locked -- blender:: --nocapture --test-threads=1
         env:
           BARDO_REQUIRE_BLENDER: "1"

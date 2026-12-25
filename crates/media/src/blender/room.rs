@@ -56,11 +56,18 @@ impl Room {
         std::fs::create_dir_all(rooms)?;
         let rooms = plain(rooms.canonicalize()?);
         let me = std::process::id();
-        let (folder, count) = loop {
+        let (folder, count, lock) = loop {
             let count = COUNT.fetch_add(1, Ordering::Relaxed);
             let folder = rooms.join(format!("{PREFIX}{me}-{count}"));
             match std::fs::create_dir(&folder) {
-                Ok(()) => break (folder, count),
+                Ok(()) => {
+                    let lock = File::create(folder.join(LOCK))?;
+                    // Another Bardo that starts right now may have taken it
+                    // for one left behind, before it was locked.
+                    if lock.try_lock().is_ok() && folder.join(LOCK).exists() {
+                        break (folder, count, lock);
+                    }
+                }
                 // One a killed Bardo of the same process id left.
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error),
@@ -71,13 +78,10 @@ impl Room {
             .unwrap_or_default();
         let mut room = Room {
             folder,
-            lock: None,
+            lock: Some(lock),
             container: format!("Bardo.Scene.{me}.{count}.{}", now.as_nanos()),
             room: None,
         };
-        let lock = File::create(room.folder.join(LOCK))?;
-        lock.lock()?;
-        room.lock = Some(lock);
         std::fs::create_dir(room.folder.join(TAKEN))?;
         for folder in ["in/files", "out", "tmp"] {
             std::fs::create_dir_all(room.path().join(folder))?;
