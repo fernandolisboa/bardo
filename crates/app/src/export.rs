@@ -1196,7 +1196,8 @@ impl Bardo {
     /// voice, and the narration speaks with it, generated or a capture
     /// voiced with it (a recording the user imported, or a capture left in
     /// their own voice, is their own voice); or its cut shows a performed
-    /// clip of a look that reads as a real person (#192); or, for an ad, a
+    /// clip of a look that reads as a real person (#192), or a posed
+    /// character whose sheet reads as a photograph (#825); or, for an ad, a
     /// *product in use* scene drawn in a photographic style or one Bardo
     /// cannot tell (#282).
     pub fn needs_disclosure(&self, project: VideoProjectId) -> Result<bool, ExportError> {
@@ -1206,7 +1207,10 @@ impl Bardo {
         if project.is_highlight() {
             return Ok(false);
         }
-        if self.cut_performs_realistic_look(project.id)? || self.ad_needs_synthetic(&project)? {
+        if self.cut_performs_realistic_look(project.id)?
+            || self.cut_shows_photographic_character(project.id)?
+            || self.ad_needs_synthetic(&project)?
+        {
             return Ok(true);
         }
         let own_voice = self
@@ -1282,6 +1286,46 @@ impl Bardo {
             .collect();
         Ok(saved.video.iter().any(|item| {
             matches!(&item.picture, bardo_domain::Picture::Footage(file) if files.contains(file))
+        }))
+    }
+
+    /// Whether the project's cut, as the editor shows it, shows a composed
+    /// scene with a posed character of a sheet that reads as a photograph.
+    fn cut_shows_photographic_character(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<bool, RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(project)? else {
+            return Ok(false);
+        };
+        let mut photographic = Vec::new();
+        for (index, scene) in plan.scenes().iter().enumerate() {
+            let shows = match crate::shown_pictures::character_of(scene) {
+                Some(character) => self
+                    .world_book
+                    .shown
+                    .character_pictures(project, character)?
+                    .iter()
+                    .any(|shown| shown.picture.is_photographic()),
+                None => false,
+            };
+            if shows {
+                photographic.push(index);
+            }
+        }
+        if photographic.is_empty() {
+            return Ok(false);
+        }
+        // A cut never saved, or left behind, is the rough cut: it shows
+        // every scene.
+        let narration = self.narrations.narration(project)?.map(|n| n.id);
+        let saved = self.timelines.saved_timeline(project)?.filter(|saved| {
+            saved.basis.scene_plan() == Some(plan.id) && narration == saved.basis.narration()
+        });
+        Ok(saved.is_none_or(|saved| {
+            saved.video.iter().any(|item| {
+                matches!(&item.picture, bardo_domain::Picture::Scene(index) if photographic.contains(index))
+            })
         }))
     }
 
@@ -1724,9 +1768,14 @@ impl Bardo {
         let out = targets
             .iter()
             .find_map(|target| target.render.as_ref()?.graphics);
+        let shows: Vec<bardo_domain::ShownLink> = targets
+            .iter()
+            .filter_map(|target| target.render.as_ref())
+            .flat_map(|render| render.shows.iter().copied())
+            .collect();
         let job = Job::new(self.profile.id, JobKind::Export, to_json(&payload));
         let id = self.jobs.enqueue(job)?;
-        self.keep_graphics(project.id, out);
+        self.keep_graphics(project.id, out, &shows);
         Ok(id)
     }
 

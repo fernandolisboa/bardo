@@ -681,7 +681,7 @@ fn open_world(
     }
     let book = &app.world_book;
     let folder = book.folder(into);
-    if !pictures.is_empty() && !book.files.reachable(&folder) {
+    if !pictures.is_empty() && !book.reachable(&folder) {
         return Err(SharingError::FolderUnreachable);
     }
     let taken: Vec<String> = book

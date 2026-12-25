@@ -353,7 +353,7 @@ impl Bardo {
         let facts = self.item_facts(item)?;
         let sharing = self.world_book.sharing.sharing(item)?;
         let pictures = match item {
-            LibraryItem::World(id) if sharing.is_linked() => self.world_book.follow_into(id),
+            LibraryItem::World(id) if sharing.is_linked() => self.follow_and_compose(id),
             _ => PictureFollowing::Current,
         };
         Ok(ItemSharing {
@@ -524,9 +524,7 @@ impl Bardo {
                 self.world_book.folder(facts.owner),
                 self.world_book.folder(into),
             );
-            if !self.world_book.files.reachable(&source)
-                || !self.world_book.files.reachable(&target)
-            {
+            if !self.world_book.reachable(&source) || !self.world_book.reachable(&target) {
                 return Err(SharingError::FolderUnreachable);
             }
         }
@@ -642,6 +640,8 @@ impl Bardo {
             // space, and are left.
             self.world_book
                 .forget_files(id, (Some(project), None), &moved);
+            // The scenes of its linked copies name it now.
+            self.compose_showing(bardo_domain::ShownPart::Item(id));
         }
         if let Some(style) = &style {
             self.forget_board_files(style, Some(project));
@@ -754,10 +754,20 @@ impl Bardo {
             };
             for item in items {
                 if self.is_linked_copy(LibraryItem::World(item.id)) {
-                    self.world_book.follow_into(item.id);
+                    self.follow_and_compose(item.id);
                 }
             }
         }
+    }
+
+    /// Brings the linked copy `id`'s pictures over; the scenes that wait
+    /// for one that arrived are composed (#825).
+    fn follow_and_compose(&self, id: WorldItemId) -> PictureFollowing {
+        let (state, arrived) = self.world_book.bring_into(id);
+        if arrived {
+            self.compose_showing(bardo_domain::ShownPart::Item(id));
+        }
+        state
     }
 
     /// Whether the world item `id` is a linked copy.

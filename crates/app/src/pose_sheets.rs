@@ -27,7 +27,7 @@ use bardo_domain::{
     JobFailureKind, JobId, JobKind, LibraryItem, Look, Mouth, MouthFound, PoseDrawing, PoseKey,
     PosePicture, PosePictureId, PoseSheet, PoseSheetError, PoseSheetId, PoseSlot, PoseState,
     ProfileId, Progress, ProviderFailureKind, ReferenceImage, RepositoryError, SecretStore,
-    WorldItem, WorldItemId, WorldKind,
+    ShownPart, WorldItem, WorldItemId, WorldKind,
 };
 use bardo_media::pose;
 use serde::{Deserialize, Serialize};
@@ -209,7 +209,7 @@ impl PoseSheetHandler {
         })?;
         let folder = self.book.folder(item.owner_project);
         let files = |detail: String| JobFailure::new(JobFailureKind::Files, detail);
-        if !self.book.files.reachable(&folder) {
+        if !self.book.reachable(&folder) {
             return Err(files(format!(
                 "the world folder {} cannot be reached",
                 folder.display()
@@ -438,10 +438,8 @@ impl PoseSheetHandler {
             .world
             .save_pose_picture(&sheet, &picture)
             .map_err(unexpected)?;
-        let folder = self.book.folder(item.owner_project);
-        for file in replaced {
-            let _ = self.book.files.remove(&folder, &file);
-        }
+        self.book
+            .erase(item.owner_project, replaced.iter().map(String::as_str));
         Ok(())
     }
 }
@@ -471,13 +469,16 @@ impl WorldBook {
                 LibraryItem::World(copy) => self.world.character(copy).ok().flatten(),
                 _ => None,
             });
-        let mut folders = vec![self.folder(item.owner_project)];
-        folders.extend(copies.map(|copy| self.folder(copy.owner_project)));
-        for drawing in pictures.iter().filter_map(|picture| picture.drawing()) {
-            for folder in &folders {
-                // A file that will not go only costs disk space.
-                let _ = self.files.remove(folder, &drawing.file);
-            }
+        let files: Vec<&str> = pictures
+            .iter()
+            .filter_map(|picture| Some(picture.drawing()?.file.as_str()))
+            .collect();
+        for owner in copies
+            .map(|copy| copy.owner_project)
+            .chain([item.owner_project])
+            .collect::<Vec<_>>()
+        {
+            self.erase(owner, files.iter().copied());
         }
     }
 
@@ -714,7 +715,7 @@ impl Bardo {
             return Err(WorldError::MissingKey(provider).into());
         }
         let folder = self.world_book.folder(project);
-        if !self.world_book.files.reachable(&folder) {
+        if !self.world_book.reachable(&folder) {
             return Err(WorldError::FolderNotFound.into());
         }
         let calls = [sheet_call(&step.model, step.draws.len())];
@@ -787,11 +788,12 @@ impl Bardo {
         // Its linked copies got the row in the same write; the file
         // follows now.
         self.world_book.follow_pictures(character);
+        self.compose_showing(ShownPart::Sheet(sheet.id));
         Ok(())
     }
 
     /// Removes one picture that is not a kept pose: one that waits, what
-    /// was refused or lost, or a mouth. A kept pose goes with its mouths
+    /// was refused or lost, or a mouth no scene shows. A kept pose goes with its mouths
     /// ([`Self::remove_pose`]).
     pub fn discard_pose(
         &self,
@@ -804,6 +806,11 @@ impl Bardo {
             .picture(picture)
             .filter(|picture| !picture.is_kept() || picture.slot.mouth.is_some())
             .ok_or(WorldError::NothingWaiting)?;
+        if picture.is_kept()
+            && let Some(mouth) = picture.slot.mouth
+        {
+            self.refuse_shown(ShownPart::Mouth(sheet.id, picture.slot.pose, mouth))?;
+        }
         self.world_book.world.remove_pose_pictures(&[picture.id])?;
         self.world_book.remove_pose_files(&item, &[picture]);
         Ok(())
@@ -824,6 +831,15 @@ impl Bardo {
         Ok(key)
     }
 
+    /// Refuses to take `part` out of the World while a composed scene of a
+    /// video that is not archived shows it, naming the videos.
+    fn refuse_shown(&self, part: ShownPart) -> Result<(), WorldError> {
+        match self.world_book.shown_in(part)? {
+            videos if videos.is_empty() => Ok(()),
+            videos => Err(WorldError::InUse(videos)),
+        }
+    }
+
     /// Removes a pose with its mouths, and the user's description of it.
     pub fn remove_pose(
         &self,
@@ -835,6 +851,7 @@ impl Bardo {
         if self.drawing_poses(character) {
             return Err(WorldError::Busy.into());
         }
+        self.refuse_shown(ShownPart::Pose(sheet.id, pose))?;
         let dropped: Vec<PosePicture> = sheet
             .dropped_by_removing(pose)?
             .into_iter()
@@ -861,6 +878,7 @@ impl Bardo {
         if self.drawing_poses(character) {
             return Err(WorldError::Busy.into());
         }
+        self.refuse_shown(ShownPart::Sheet(sheet.id))?;
         self.world_book.world.remove_pose_sheet(sheet.id)?;
         self.world_book
             .remove_pose_files(&item, &sheet.pictures.iter().collect::<Vec<_>>());

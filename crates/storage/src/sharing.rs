@@ -507,7 +507,11 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE pose_sheet_picture;
+        "DROP TABLE video_holds;
+         DROP TABLE render_shows;
+         DROP TABLE scene_shows;
+         DROP TABLE shown_picture;
+         DROP TABLE pose_sheet_picture;
          DROP TABLE pose_sheet_own;
          DROP TABLE pose_sheet;
          DROP TRIGGER source_video_removed_reading;
@@ -1507,8 +1511,18 @@ impl SharingRepository for Database {
                             .collect::<rusqlite::Result<_>>()
                     })
                     .map_err(boxed)?;
+                let from: Option<String> = tx
+                    .query_row(
+                        &format!("SELECT owner_project_id FROM {} WHERE id = ?1", table.table),
+                        [&id],
+                        |row| row.get(0),
+                    )
+                    .map_err(boxed)?;
                 for copy in &copies {
                     repoint_uses(&tx, table, copy, &id)?;
+                    if table.table == "character" {
+                        crate::shown_picture::repoint_copy(&tx, copy, &id)?;
+                    }
                     tx.execute(
                         &format!("DELETE FROM {t} WHERE id = ?1", t = table.table),
                         [copy],
@@ -1535,6 +1549,11 @@ impl SharingRepository for Database {
                     params![id, name],
                 )
                 .map_err(boxed)?;
+                if table.table == "character"
+                    && let Some(from) = from
+                {
+                    crate::shown_picture::follow_global(&tx, &id, &from)?;
+                }
             }
         }
         tx.commit().map_err(boxed)

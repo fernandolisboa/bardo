@@ -1,17 +1,20 @@
-//! The six designs laid out (docs/spec/composed-scenes.md § *Drawing and
+//! The designs laid out (docs/spec/composed-scenes.md § *Drawing and
 //! the clip*): a [`Layout`] places a composition's texts and shapes once
 //! for a clip, in the composed room of the frame's shape, and
 //! [`Layout::frame`] gives the display list at any time, a pure function
 //! of the time. Tall rules below a square, wide rules from it.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
     Body, COUNT, Composition, ContentLanguage, Corners, Decimal, ENTRANCE, ElementMotion, Entrance,
-    FrameShape, Graphics, LineWeight, TypePair, caption_band, card_room,
+    FrameShape, Graphics, LineWeight, PosedCharacter, TypePair, caption_band, card_room,
 };
+use tiny_skia::Pixmap;
 
 use super::display::{Anchor, Area, Op, Rgba};
+use super::figure::{Figure, Place};
 use super::text::{Face, FitRule, Fitted, Shaper};
 
 /// The rules every text of a design is fitted by: a size, a floor and how
@@ -40,6 +43,10 @@ pub mod rules {
     pub const EVENT: FitRule = FitRule::new(30.0, 12.0, 2);
     /// An event's text in a wide frame, in a box two events wide.
     pub const EVENT_WIDE: FitRule = FitRule::new(30.0, 12.0, 3);
+    /// The title and the footnote beside a character in a square frame, in
+    /// their narrow column.
+    pub const TITLE_NARROW: FitRule = FitRule::new(76.0, 24.0, 3);
+    pub const FOOTNOTE_NARROW: FitRule = FitRule::new(26.0, 14.0, 3);
     pub const QUOTE: FitRule = FitRule::new(58.0, 18.0, 5);
     pub const BY: FitRule = FitRule::new(38.0, 16.0, 2);
     pub const ROLE: FitRule = FitRule::new(30.0, 14.0, 1);
@@ -169,6 +176,8 @@ pub struct Layout {
     pair: TypePair,
     /// The texts that did not hold at their floor (cut by the room).
     misfits: Vec<String>,
+    /// The character and what is behind it, in its own design.
+    figure: Option<Arc<Figure>>,
 }
 
 impl Layout {
@@ -229,6 +238,8 @@ impl Layout {
         let ground = Rgba::of(colours.ground);
         let mut builder = Builder {
             shaper,
+            shape: scene.shape,
+            ground,
             unit: scene.shape.size().0.min(scene.shape.size().1) as f32 / 1080.0,
             room: composed_room(scene.shape),
             tall: scene.shape.size().0 < scene.shape.size().1,
@@ -271,7 +282,28 @@ impl Layout {
             language: scene.language,
             pair: scene.graphics.type_pair,
             misfits,
+            figure: None,
         }
+    }
+
+    /// Whether it has no text at all: a character with none stands in the
+    /// middle of the frame.
+    pub fn is_bare(&self) -> bool {
+        self.pieces.is_empty()
+    }
+
+    /// The layout with `figure` behind its texts.
+    pub fn with_figure(mut self, figure: Figure) -> Layout {
+        self.figure = Some(Arc::new(figure));
+        self
+    }
+
+    /// The pictures its frames draw ([`Op::Picture`]).
+    pub(super) fn pictures(&self) -> Arc<Vec<Pixmap>> {
+        self.figure
+            .as_ref()
+            .map(|figure| figure.pictures())
+            .unwrap_or_default()
     }
 
     /// The frame's width and height.
@@ -279,7 +311,8 @@ impl Layout {
         self.size
     }
 
-    /// Where it draws; nothing is drawn outside it but the ground.
+    /// Where it draws; nothing is drawn outside it but the ground and a
+    /// character's pictures.
     pub fn room(&self) -> Area {
         self.room
     }
@@ -336,6 +369,9 @@ impl Layout {
             top: self.ground.0,
             bottom: self.ground.1,
         }];
+        if let Some(figure) = &self.figure {
+            figure.draw(t, &mut ops);
+        }
         for piece in &self.pieces {
             let Some(progress) = self.progress(piece.element, t) else {
                 continue;
@@ -513,9 +549,14 @@ pub fn counted(value: &Decimal, share: f64) -> Decimal {
     Decimal::parse(&text).unwrap_or_else(|_| value.clone())
 }
 
+/// Between the start of a character's line and its text: its dot.
+const DOT_COLUMN: f32 = 40.0;
+
 /// Lays out one composition, piece by piece.
 struct Builder<'s> {
     shaper: &'s mut Shaper,
+    shape: FrameShape,
+    ground: Rgba,
     unit: f32,
     room: Area,
     tall: bool,
@@ -679,6 +720,10 @@ impl Builder<'_> {
     }
 
     fn lay_out(&mut self, composition: &Composition) {
+        if let Body::Character(character) = &composition.body {
+            self.beside_character(composition, character);
+            return;
+        }
         let room = self.room;
         // The footnote sits at the room's bottom from the first frame.
         let mut bottom = room.bottom();
@@ -799,7 +844,7 @@ impl Builder<'_> {
                     false => self.timeline_wide(&events, element, area),
                 }
             }
-            Body::Title { .. } | Body::Quote(_) => {}
+            Body::Title { .. } | Body::Quote(_) | Body::Character(_) => {}
         }
     }
 
@@ -1156,6 +1201,121 @@ impl Builder<'_> {
                 top += self.height(block) + gap;
             }
             return;
+        }
+    }
+
+    /// The texts of a character's scene, where the figure leaves room:
+    /// above its head in a tall frame, on its free side in a wide one. The
+    /// title, the lines and the footnote are one stack, sized down
+    /// together until it holds. Over a picture, and always in a square
+    /// frame, where an arm may pass behind them, each lies on a panel of
+    /// the ground's colour that enters with it.
+    fn beside_character(&mut self, composition: &Composition, character: &PosedCharacter) {
+        let place = Place::of(self.shape);
+        let area = place.texts(self.room, character.stand);
+        let panels = character.backdrop.is_some() || self.shape == FrameShape::Square;
+        let (pad_x, pad_y) = match panels {
+            true => (self.u(24.0), self.u(16.0)),
+            false => (0.0, 0.0),
+        };
+        let width = area.width - 2.0 * pad_x;
+        let (title_rule, footnote_rule) = match self.shape {
+            FrameShape::Square => (rules::TITLE_NARROW, rules::FOOTNOTE_NARROW),
+            _ => (rules::TITLE, rules::FOOTNOTE),
+        };
+        let mut scale = 1.0;
+        let before = self.misfits.len();
+        // Each text with where it starts, its element and whether it is a
+        // line, which has a dot before it.
+        let (stack, gap, total) = loop {
+            let mut stack: Vec<(Block, Option<usize>, bool)> = Vec::new();
+            if let Some(title) = &composition.title {
+                let block = self.fit_scaled(Face::Display, title, title_rule, scale, width);
+                stack.push((block, Some(0), false));
+            }
+            let first = stack.len();
+            let column = self.u(DOT_COLUMN) * scale;
+            for (index, line) in character.lines.iter().enumerate() {
+                let block = self.fit_scaled(
+                    Face::Text,
+                    &line.text,
+                    rules::LIST_LINE,
+                    scale,
+                    width - column,
+                );
+                stack.push((block, Some(first + index), true));
+            }
+            if let Some(footnote) = &composition.footnote {
+                let block = self.fit_scaled(Face::Text, footnote, footnote_rule, scale, width);
+                stack.push((block, None, false));
+            }
+            let gap = self.u(if panels { 14.0 } else { 26.0 }) * scale;
+            let total = stack
+                .iter()
+                .map(|(block, ..)| self.height(block) + 2.0 * pad_y * scale + gap)
+                .sum::<f32>()
+                - gap;
+            if total > area.height && scale > 0.3 {
+                scale *= (area.height / total).max(0.5) * 0.98;
+                self.misfits.truncate(before);
+                continue;
+            }
+            self.overflow |= total > area.height + 0.5;
+            break (stack, gap, total);
+        };
+        let (pad_y, column) = (pad_y * scale, self.u(DOT_COLUMN) * scale);
+        let mut top = area.y + ((area.height - total) / 2.0).max(0.0);
+        let (ink, muted, accent, ground) = (self.ink, self.muted, self.accent, self.ground);
+        let rise = self.rise();
+        for (block, element, line) in &stack {
+            let height = self.height(block) + 2.0 * pad_y;
+            let slide = match (element, line) {
+                (None, _) => Slide::Still,
+                (_, true) => Slide::Right(self.u(48.0)),
+                (_, false) => rise,
+            };
+            let x = area.x + pad_x;
+            if panels {
+                let across = self.block_width(block) + if *line { column } else { 0.0 };
+                self.pieces.push(Piece {
+                    element: *element,
+                    slide,
+                    colour: ground,
+                    shape: Shape::Rect {
+                        area: Area {
+                            x: area.x,
+                            y: top,
+                            width: (across + 2.0 * pad_x).min(area.width),
+                            height,
+                        },
+                        radius: self.radius(self.u(72.0)).min(height / 2.0),
+                    },
+                });
+            }
+            let text_top = top + pad_y;
+            if *line {
+                let radius = block.size() * 0.22;
+                self.pieces.push(Piece {
+                    element: *element,
+                    slide,
+                    colour: accent,
+                    shape: Shape::Dot {
+                        x: x + radius,
+                        y: self.baseline(block, text_top) - block.size() * 0.33,
+                        radius,
+                    },
+                });
+            }
+            let left = if *line { x + column } else { x };
+            let colour = if element.is_none() { muted } else { ink };
+            self.place(
+                block,
+                (left, text_top, Anchor::Left),
+                *element,
+                slide,
+                colour,
+            );
+            top += height + gap;
         }
     }
 

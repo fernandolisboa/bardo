@@ -543,7 +543,7 @@ pub fn place_scenes(
             // It reads *Check the cues* until its form is saved (#473).
             let moved = scene.composition().and_then(|stored| {
                 let composition = stored.composition()?.clone();
-                let cued = composition.elements().iter().any(|(cue, _)| cue.is_some());
+                let cued = composition.has_cues();
                 let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
                 Some((
                     crate::StoredComposition::of(composition.with_cues_moved(said, &words)),

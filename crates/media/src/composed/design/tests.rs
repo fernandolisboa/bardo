@@ -12,6 +12,10 @@ use super::super::raster::Renderer;
 use super::super::text::{Face, Shaper};
 use super::*;
 
+#[path = "figure_tests.rs"]
+mod figure_tests;
+use figure_tests::character_layout;
+
 const SHAPES: [FrameShape; 2] = [FrameShape::Vertical, FrameShape::Landscape];
 const LANGUAGES: [ContentLanguage; 2] = [ContentLanguage::Portuguese, ContentLanguage::English];
 
@@ -95,8 +99,31 @@ fn sample(design: Design, language: ContentLanguage) -> Composition {
             "by": "Carl Sagan", "role": if pt { "astrônomo, em 1994" } else { "astronomer, in 1994" },
             "cue": cue(1), "by_cue": cue(7),
         }),
+        Design::Character => return character(language, false),
     };
     Composition::from_value(&value).expect("a sample composition")
+}
+
+const SHEET: &str = "5a1c0c0e-7b2f-4a55-9a5e-0f6d2f0a7c11";
+const BACKDROP: &str = "0b8f6a52-3c1e-4d7a-9f20-5e6b1c2d3a41";
+
+/// A character explaining something: two poses, a title and two lines.
+fn character(language: ContentLanguage, backdrop: bool) -> Composition {
+    let pt = language == ContentLanguage::Portuguese;
+    let mut value = json!({
+        "format": 2, "design": "character", "sheet": SHEET,
+        "poses": [{ "pose": "rest" }, { "pose": "explain", "cue": cue(5) }],
+        "title": if pt { "Por que o sinal enfraquece" } else { "Why the signal fades" },
+        "lines": [
+            { "text": if pt { "Distância" } else { "Distance" }, "cue": cue(3) },
+            { "text": if pt { "24,9 bilhões de km até a Voyager 1" } else { "24.9 billion km to Voyager 1" }, "cue": cue(8) },
+        ],
+        "footnote": if pt { "Em dezembro de 2026 · NASA" } else { "As of December 2026 · NASA" },
+    });
+    if backdrop {
+        value["backdrop"] = json!(BACKDROP);
+    }
+    Composition::from_value(&value).expect("a character's scene")
 }
 
 const LENGTH: Duration = Duration::from_millis(4_000);
@@ -434,6 +461,12 @@ fn longest(design: Design, wide: char) -> Composition {
             "format": 1, "design": "quote", "text": text(limits::QUOTATION),
             "by": text(limits::BY), "role": text(limits::ROLE), "footnote": text(limits::FOOTNOTE),
         }),
+        Design::Character => json!({
+            "format": 2, "design": "character", "sheet": SHEET, "poses": [{ "pose": "rest" }],
+            "backdrop": BACKDROP,
+            "title": text(limits::TITLE), "footnote": text(limits::FOOTNOTE),
+            "lines": (0..limits::CHARACTER_LINES.1).map(|_| json!({ "text": text(limits::LINE) })).collect::<Vec<_>>(),
+        }),
     };
     Composition::from_value(&json).expect("the longest composition")
 }
@@ -571,7 +604,7 @@ fn golden_frames_match_byte_for_byte() {
     let pictures = std::env::var_os("BARDO_GOLDEN_PNG").map(std::path::PathBuf::from);
     let mut lines = Vec::new();
     let mut draw = |name: String, layout: &Layout, at: Duration| {
-        let mut renderer = Renderer::new(layout.size(), layout.room(), layout.type_pair()).unwrap();
+        let mut renderer = Renderer::of(layout).unwrap();
         let frame = renderer.draw(&layout.frame(at)).to_vec();
         if let Some(folder) = &pictures {
             std::fs::create_dir_all(folder).unwrap();
@@ -591,7 +624,7 @@ fn golden_frames_match_byte_for_byte() {
             language.code()
         )
     };
-    for design in Design::ALL {
+    for design in Design::PLAIN {
         for shape in SHAPES {
             for language in LANGUAGES {
                 let layout = layout(design, language, shape);
@@ -605,11 +638,26 @@ fn golden_frames_match_byte_for_byte() {
     // Every other starting graphics once, settled: its type pair, corners
     // and weight with it (#504).
     for start in &STARTING_GRAPHICS[1..] {
-        for design in Design::ALL {
+        for design in Design::PLAIN {
             let (language, shape) = (ContentLanguage::Portuguese, FrameShape::Vertical);
             let layout = layout_in(&sample(design, language), &start.graphics, language, shape);
             let name = format!("{}-{}", named(design, shape, language), start.code);
             draw(name, &layout, ms(3_900));
+        }
+    }
+    // A character in the four shapes: at rest with its mouth closed, then
+    // on its second pose with the mouth open.
+    for shape in FrameShape::ALL {
+        for backdrop in [false, true] {
+            let layout = character_layout(shape, backdrop, &graphics());
+            for (moment, at) in [("rest", ms(600)), ("speaking", ms(3_900))] {
+                let behind = if backdrop { "place" } else { "ground" };
+                let name = format!(
+                    "character-{}-{behind}-{moment}",
+                    shape.code().replace(':', "x")
+                );
+                draw(name, &layout, at);
+            }
         }
     }
     let made = lines.join("\n") + "\n";

@@ -118,6 +118,13 @@ const LIBRARY: [&str; 5] = [
     "template_version",
 ];
 
+/// What a table points at that comes along when it is global: the library's
+/// items, and the records of the World's pictures shown (#825), which bring
+/// the character or place they are of.
+fn carried(table: &str) -> bool {
+    LIBRARY.contains(&table) || table == "shown_picture"
+}
+
 /// Library items whose names are unique per owner.
 const NAMED: [&str; 4] = ["persona", "product", "character", "learned_style"];
 
@@ -548,7 +555,7 @@ fn select(conn: &Connection, tables: &[Table], project: ProjectId) -> rusqlite::
         for table in &travelling {
             for key in &table.keys {
                 // A linked copy's original stays where it is.
-                if !LIBRARY.contains(&key.parent.as_str()) || key.from == ["linked_from"] {
+                if !carried(&key.parent) || key.from == ["linked_from"] {
                     continue;
                 }
                 came += pull_parents(conn, table, key, by_name[key.parent.as_str()])?;
@@ -1012,6 +1019,12 @@ fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan
         }
     }
 
+    conn.execute(
+        "UPDATE shown_picture SET owner_project_id = ?1 WHERE owner_project_id IS NULL",
+        [&old_project],
+    )
+    .map_err(database_error)?;
+
     // Carried template versions: ticked kinds become the project's
     // template; the others stay references where this profile has them,
     // else come in retired, so the generations keep what they were written
@@ -1440,7 +1453,9 @@ impl LocalPackages {
                      UNION
                      SELECT p.file FROM pose_sheet_picture p
                      JOIN character c ON c.id = p.character_id
-                     WHERE c.owner_project_id IS NULL AND p.file IS NOT NULL",
+                     WHERE c.owner_project_id IS NULL AND p.file IS NOT NULL
+                     UNION
+                     SELECT file FROM shown_picture WHERE owner_project_id IS NULL",
                 )
                 .and_then(|mut statement| {
                     statement

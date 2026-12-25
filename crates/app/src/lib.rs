@@ -136,6 +136,7 @@ mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod shown_pictures;
 mod soundtracks;
 mod source_match;
 mod source_videos;
@@ -660,6 +661,9 @@ pub struct Repositories {
     /// The world's characters, their pictures and who appears in each
     /// video (issue #337). Shared with the job queue.
     pub world: Arc<dyn bardo_domain::WorldRepository>,
+    /// The World's pictures composed scenes show, and what went out with
+    /// them (#825).
+    pub shown_pictures: Arc<dyn bardo_domain::ShownPictureRepository>,
     /// What projects share of their library items, and the linked copies
     /// that follow them (#340).
     pub sharing: Arc<dyn bardo_domain::SharingRepository>,
@@ -850,6 +854,7 @@ impl Repositories {
             removals: Arc::clone(&db) as _,
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
+            shown_pictures: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
@@ -1423,6 +1428,7 @@ impl Bardo {
             trash,
             places,
             world,
+            shown_pictures,
             sharing,
             world_files,
             packages,
@@ -1838,6 +1844,8 @@ impl Bardo {
         };
         let world_book = world::WorldBook {
             world,
+            shown: shown_pictures,
+            voice: Arc::default(),
             sharing,
             files: world_files,
             projects: Arc::clone(&projects),
@@ -2446,6 +2454,7 @@ impl Bardo {
             if bardo.role == RunnerRole::App {
                 crate::style_learning::remove_left_copies(std::time::SystemTime::now());
                 bardo.queue_staging_cleanup();
+                bardo.world_book.sweep_shown();
             }
         })
     }
@@ -5890,6 +5899,7 @@ mod tests {
             removals: Arc::clone(&db) as _,
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
+            shown_pictures: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,

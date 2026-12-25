@@ -593,6 +593,10 @@ pub(crate) struct RenderPayload {
     /// with no composed scene.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphics: Option<String>,
+    /// The World's pictures its composed scenes show (#825): their record
+    /// and whether the pose speaks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    shows: Vec<(String, bool)>,
 }
 
 /// The targets a render job has finished, by account.
@@ -1053,6 +1057,11 @@ impl Bardo {
             graphics: self
                 .composed_graphics(&view.project)?
                 .map(|graphics| graphics.to_json()),
+            shows: self
+                .shown_now(view.project.id)?
+                .into_iter()
+                .map(|link| (link.picture.to_string(), link.speaking))
+                .collect(),
         };
         let job = Job::new(self.profile.id, JobKind::Render, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -1417,6 +1426,16 @@ impl JobHandler for RenderHandler {
                     .graphics
                     .as_deref()
                     .and_then(bardo_domain::Graphics::from_json),
+                shows: payload
+                    .shows
+                    .iter()
+                    .filter_map(|(picture, speaking)| {
+                        Some(bardo_domain::ShownLink {
+                            picture: id(picture).ok()?,
+                            speaking: *speaking,
+                        })
+                    })
+                    .collect(),
                 job: Some(cx.id()),
                 warnings: warnings_from_json(&order.warnings)
                     .into_iter()
@@ -2231,6 +2250,7 @@ pub(crate) mod tests {
             plans: Vec::new(),
             credited: vec!["media-launch.mp4".into()],
             graphics: None,
+            shows: Vec::new(),
         };
         let back: RenderPayload = parse(&to_json(&payload)).unwrap();
         assert_eq!(back, payload);

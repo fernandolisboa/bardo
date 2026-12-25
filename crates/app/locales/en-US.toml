@@ -6674,7 +6674,7 @@ scheduled_post = "A post waits for its time in Bardo. Send it now or cancel its 
 held_on_network = "A post waits on its network to go public at its time. Make it public or remove it on the network first."
 active_job = "A job for this channel or one of its videos is queued or running. Wait for it or cancel it in Jobs."
 version_elsewhere = "One of its videos is a localized version of, or has one in, another channel of this project. Versions stay inside one project."
-project_items = "The channel or one of its videos uses a narrator, product or learned style of this project, or was written with one of its templates. A project's own items stay in it: pick global narrators, products and styles first; a video made with this project's templates keeps the channel here."
+project_items = "The channel or one of its videos uses a narrator, product or learned style of this project, shows one of its characters or places in a composed scene, or was written with one of its templates. A project's own items stay in it: make them global or pick global ones first; a video made with this project's templates keeps the channel here."
 
 [project_spend]
 unknown = "Removed project"
@@ -8632,6 +8632,7 @@ comparison = "Comparison"
 ranked_list = "Ranked list"
 timeline = "Timeline"
 quote = "Quote"
+character = "Character"
 
 [scenes.composed.item]
 comparison = "Bar {n}"

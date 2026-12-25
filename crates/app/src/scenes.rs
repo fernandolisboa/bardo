@@ -2643,7 +2643,7 @@ impl SceneHandler {
         if let Some(picture) = self.world.usable(item, look).map_err(unexpected)? {
             return match self.world.files.read(&folder, &picture.file) {
                 Ok(bytes) => Ok(Some(self.world_copy(project, &picture, &bytes)?)),
-                Err(_) if !self.world.files.reachable(&folder) => {
+                Err(_) if !self.world.reachable(&folder) => {
                     tracing::warn!("the world folder cannot be reached: a scene is described");
                     Ok(None)
                 }
@@ -2662,7 +2662,7 @@ impl SceneHandler {
             };
         }
         // Nothing paid is drawn that could not be kept.
-        if !self.world.files.reachable(&folder) {
+        if !self.world.reachable(&folder) {
             tracing::warn!("the world folder cannot be reached: a scene is described");
             return Ok(None);
         }
@@ -4813,6 +4813,12 @@ pub(crate) mod tests {
                 },
             )
             .unwrap();
+            self.save_keys(&mut app);
+            app
+        }
+
+        /// Accepts the privacy policy and saves a key for each provider.
+        pub(crate) fn save_keys(&self, app: &mut Bardo) {
             app.accept_privacy_policy().unwrap();
             for (provider, key) in [
                 (Provider::Claude, CLAUDE_KEY),
@@ -4822,7 +4828,6 @@ pub(crate) mod tests {
             ] {
                 app.save_provider_key(provider, key).unwrap();
             }
-            app
         }
 
         /// What a handler built here finds the picture model with: the
@@ -4836,7 +4841,7 @@ pub(crate) mod tests {
             }
         }
 
-        fn providers(&self) -> Providers {
+        pub(crate) fn providers(&self) -> Providers {
             Providers {
                 key_checker: Arc::new(FakeKeyChecker::default()),
                 market_data: Arc::new(FakeMarketData::default()),

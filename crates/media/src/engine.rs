@@ -45,6 +45,10 @@ pub trait MediaEngine: Send + Sync {
     /// Peaks of an audio file's first stream.
     fn waveform(&self, path: &Path, peaks_per_second: u32) -> Result<Waveform, MediaError>;
 
+    /// How loud the voice in an audio file is, `per_second` levels of it
+    /// from 0 to 1 against the loud end of the whole file (#825).
+    fn speech_levels(&self, path: &Path, per_second: u32) -> Result<Vec<f32>, MediaError>;
+
     /// Frames of `plan` from `from` on, as they decode.
     fn preview(
         &self,
@@ -392,6 +396,10 @@ impl MediaEngine for BundledFfmpeg {
 
     fn waveform(&self, path: &Path, peaks_per_second: u32) -> Result<Waveform, MediaError> {
         self.ffmpeg()?.waveform(path, peaks_per_second)
+    }
+
+    fn speech_levels(&self, path: &Path, per_second: u32) -> Result<Vec<f32>, MediaError> {
+        self.ffmpeg()?.speech_levels(path, per_second)
     }
 
     fn preview(

@@ -6,7 +6,7 @@ use bardo_domain::{
     PoseKey, PosePicture, PosePictureId, PoseSheet, PoseSheetId, PoseSheetRepository, PoseSlot,
     PoseState, Provider, RepositoryError, WorldItemId,
 };
-use rusqlite::{Row, Transaction, named_params, params};
+use rusqlite::{Connection, Row, Transaction, named_params, params};
 use uuid::Uuid;
 
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
@@ -228,91 +228,98 @@ fn remove_pictures(tx: &Transaction<'_>, pictures: &[PosePictureId]) -> rusqlite
     Ok(())
 }
 
+/// The character's sheets, with their poses and pictures, by number.
+pub(crate) fn read_sheets(
+    conn: &Connection,
+    character: WorldItemId,
+) -> Result<Vec<PoseSheet>, RepositoryError> {
+    let id = character.to_string();
+    let mut sheets: Vec<PoseSheet> = Vec::new();
+    let rows = conn
+        .prepare(
+            "SELECT id, number, look, look_channel, look_notes, own_ever, created_at
+                 FROM pose_sheet WHERE character_id = ?1 ORDER BY number",
+        )
+        .and_then(|mut statement| {
+            statement
+                .query_map([&id], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, u32>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, Option<String>>(3)?,
+                        row.get::<_, Option<String>>(4)?,
+                        row.get::<_, u32>(5)?,
+                        row.get::<_, i64>(6)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(boxed)?;
+    for (sheet, number, look, channel, notes, own_ever, created_at) in rows {
+        let channel = channel
+            .as_deref()
+            .map(uuid)
+            .transpose()?
+            .map(ChannelId::from);
+        // A look of a newer Bardo is no sheet here.
+        let Some(look) = Look::from_parts(&look, channel, notes) else {
+            continue;
+        };
+        sheets.push(PoseSheet {
+            id: PoseSheetId::from(uuid(&sheet)?),
+            character,
+            number,
+            look,
+            own: Vec::new(),
+            own_ever,
+            created_at: from_unix_millis(created_at),
+            pictures: Vec::new(),
+        });
+    }
+    let own = conn
+        .prepare(
+            "SELECT sheet, number, name, gesture FROM pose_sheet_own
+                 WHERE character_id = ?1 ORDER BY sheet, number",
+        )
+        .and_then(|mut statement| {
+            statement
+                .query_map([&id], |row| {
+                    Ok((
+                        row.get::<_, u32>(0)?,
+                        OwnPose::restore(row.get(1)?, row.get(2)?, row.get(3)?),
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(boxed)?;
+    for (number, own) in own {
+        if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.number == number) {
+            sheet.own.push(own);
+        }
+    }
+    let pictures = conn
+        .prepare(SELECT_PICTURE)
+        .and_then(|mut statement| {
+            statement
+                .query_map([&id], PictureRow::read)?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(boxed)?;
+    for row in pictures {
+        let number = row.sheet;
+        if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.number == number)
+            && let Some(picture) = row.into_picture()?
+        {
+            sheet.pictures.push(picture);
+        }
+    }
+    Ok(sheets)
+}
+
 impl PoseSheetRepository for Database {
     fn pose_sheets(&self, character: WorldItemId) -> Result<Vec<PoseSheet>, RepositoryError> {
-        let conn = self.conn();
-        let id = character.to_string();
-        let mut sheets: Vec<PoseSheet> = Vec::new();
-        let rows = conn
-            .prepare(
-                "SELECT id, number, look, look_channel, look_notes, own_ever, created_at
-                 FROM pose_sheet WHERE character_id = ?1 ORDER BY number",
-            )
-            .and_then(|mut statement| {
-                statement
-                    .query_map([&id], |row| {
-                        Ok((
-                            row.get::<_, String>(0)?,
-                            row.get::<_, u32>(1)?,
-                            row.get::<_, String>(2)?,
-                            row.get::<_, Option<String>>(3)?,
-                            row.get::<_, Option<String>>(4)?,
-                            row.get::<_, u32>(5)?,
-                            row.get::<_, i64>(6)?,
-                        ))
-                    })?
-                    .collect::<Result<Vec<_>, _>>()
-            })
-            .map_err(boxed)?;
-        for (sheet, number, look, channel, notes, own_ever, created_at) in rows {
-            let channel = channel
-                .as_deref()
-                .map(uuid)
-                .transpose()?
-                .map(ChannelId::from);
-            // A look of a newer Bardo is no sheet here.
-            let Some(look) = Look::from_parts(&look, channel, notes) else {
-                continue;
-            };
-            sheets.push(PoseSheet {
-                id: PoseSheetId::from(uuid(&sheet)?),
-                character,
-                number,
-                look,
-                own: Vec::new(),
-                own_ever,
-                created_at: from_unix_millis(created_at),
-                pictures: Vec::new(),
-            });
-        }
-        let own = conn
-            .prepare(
-                "SELECT sheet, number, name, gesture FROM pose_sheet_own
-                 WHERE character_id = ?1 ORDER BY sheet, number",
-            )
-            .and_then(|mut statement| {
-                statement
-                    .query_map([&id], |row| {
-                        Ok((
-                            row.get::<_, u32>(0)?,
-                            OwnPose::restore(row.get(1)?, row.get(2)?, row.get(3)?),
-                        ))
-                    })?
-                    .collect::<Result<Vec<_>, _>>()
-            })
-            .map_err(boxed)?;
-        for (number, own) in own {
-            if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.number == number) {
-                sheet.own.push(own);
-            }
-        }
-        let pictures = conn
-            .prepare(SELECT_PICTURE)
-            .and_then(|mut statement| {
-                statement
-                    .query_map([&id], PictureRow::read)?
-                    .collect::<Result<Vec<_>, _>>()
-            })
-            .map_err(boxed)?;
-        for row in pictures {
-            let number = row.sheet;
-            if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.number == number)
-                && let Some(picture) = row.into_picture()?
-            {
-                sheet.pictures.push(picture);
-            }
-        }
-        Ok(sheets)
+        read_sheets(&self.conn(), character)
     }
 
     fn add_pose_sheet(&self, sheet: &PoseSheet) -> Result<(), RepositoryError> {
@@ -422,6 +429,18 @@ impl PoseSheetRepository for Database {
         if kept == 0 {
             return Err(boxed(rusqlite::Error::QueryReturnedNoRows));
         }
+        // The scenes that show the sheet follow, those of its linked
+        // copies too, whose rows the mirrors changed with it.
+        let sheet: String = tx
+            .query_row(
+                "SELECT s.id FROM pose_sheet s JOIN pose_sheet_picture p
+                     ON p.character_id = s.character_id AND p.sheet = s.number
+                 WHERE p.id = ?1",
+                [picture.to_string()],
+                |row| row.get(0),
+            )
+            .map_err(boxed)?;
+        crate::shown_picture::link_sheet(&tx, &sheet)?;
         tx.commit().map_err(boxed)
     }
 

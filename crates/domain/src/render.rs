@@ -368,6 +368,9 @@ pub struct Render {
     pub job: Option<JobId>,
     /// What the gates of its review warned of when it was rendered.
     pub warnings: Vec<Gate>,
+    /// The World's pictures its composed scenes showed (#825): what the
+    /// video keeps once this file is out.
+    pub shows: Vec<crate::ShownLink>,
     pub rendered_at: SystemTime,
 }
 
