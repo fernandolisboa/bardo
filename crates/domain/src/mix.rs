@@ -12,6 +12,8 @@
 
 use std::time::Duration;
 
+use crate::ExcerptMix;
+
 /// A level in tenths of a decibel: exact, so mixes compare and save as
 /// they were set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -103,6 +105,9 @@ impl Default for Ducking {
 pub struct Mix {
     lanes: [LaneMix; 3],
     pub ducking: Ducking,
+    /// The sound of the excerpts for commentary (#752), which is on no lane:
+    /// it belongs to clips of the video track.
+    pub excerpts: ExcerptMix,
 }
 
 impl Mix {
@@ -123,8 +128,17 @@ impl Mix {
     /// Whether `lane` is heard: not muted, and soloed when any lane is.
     pub fn is_audible(&self, lane: AudioLane) -> bool {
         let mix = self.lane(lane);
-        let soloing = self.lanes.iter().any(|lane| lane.solo);
-        !mix.muted && (!soloing || mix.solo)
+        !mix.muted && (!self.is_soloing() || mix.solo)
+    }
+
+    fn is_soloing(&self) -> bool {
+        self.lanes.iter().any(|lane| lane.solo)
+    }
+
+    /// Whether the excerpts that play their own sound are heard: not muted,
+    /// and no lane soloed.
+    pub fn hears_excerpts(&self) -> bool {
+        !self.excerpts.muted && !self.is_soloing()
     }
 
     /// Every level within its range.
@@ -135,6 +149,7 @@ impl Mix {
             .iter()
             .all(|lane| in_range(lane.gain, GAIN_RANGE))
             && in_range(self.ducking.depth, DUCK_RANGE)
+            && in_range(self.excerpts.gain, GAIN_RANGE)
     }
 }
 

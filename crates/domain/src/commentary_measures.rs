@@ -340,14 +340,12 @@ impl ShownExcerpts {
         let mut files: Vec<ShownFile> = Vec::new();
         let mut shown: Vec<ShownExcerpt> = Vec::new();
         for id in ids {
-            let items: Vec<_> = timeline
-                .video()
-                .iter()
-                .filter(|item| timeline.excerpt_of(item) == Some(id))
+            let items: Vec<_> = (timeline.video().iter().enumerate())
+                .filter(|(_, item)| timeline.excerpt_of(item) == Some(id))
                 .collect();
             let Some(asset) = items
                 .first()
-                .and_then(|item| item.source.file())
+                .and_then(|(_, item)| item.source.file())
                 .and_then(|file| assets.iter().find(|asset| asset.file == file))
             else {
                 continue;
@@ -376,11 +374,11 @@ impl ShownExcerpts {
                 asset: asset.id,
                 clips: items
                     .iter()
-                    .map(|item| ShownClip {
+                    .map(|&(index, item)| ShownClip {
                         at: item.at,
                         from: item.start,
                         duration: item.duration,
-                        heard: false,
+                        heard: timeline.is_heard(index),
                     })
                     .collect(),
                 ties: ties

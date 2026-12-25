@@ -35,10 +35,10 @@ use std::time::Duration;
 
 use crate::{
     AllTracks, AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle,
-    CutTracks, DUCK_RANGE, DepthFit, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset,
-    Motion, MotionDefault, ShotWindow, ShotWindows, SourceRange, Timeline, Touches, Transition,
-    TranslatedCaptions, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
-    nearest_frame,
+    CommentaryExcerptId, CutTracks, DUCK_RANGE, DepthFit, Ducking, ExcerptMix, ExcerptSound,
+    Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, ShotWindow,
+    ShotWindows, SourceRange, Timeline, Touches, Transition, TranslatedCaptions, VideoItem,
+    VideoSource, caption_text, frame_at, frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -271,6 +271,15 @@ pub enum Edit {
     /// Turns the music's ducking on or off and sets its depth (kept within
     /// [`DUCK_RANGE`]).
     SetDucking(Ducking),
+    /// Sets what every clip of a commentary excerpt sounds like (#752), its
+    /// level kept within [`GAIN_RANGE`].
+    SetExcerptSound {
+        excerpt: CommentaryExcerptId,
+        sound: ExcerptSound,
+    },
+    /// Sets the level of every excerpt's sound (kept within
+    /// [`GAIN_RANGE`]) and whether it is muted.
+    SetExcerptMix(ExcerptMix),
     /// Sets an audio item's fades. They are kept as given, so undoing gives
     /// back exactly what was there; an item shorter than its fades plays
     /// them cut short (`AudioItem::fades`).
@@ -772,6 +781,8 @@ impl Timeline {
             Edit::Insert { track, index, item } => self.insert(*track, *index, item)?,
             Edit::SetLane { lane, mix } => self.set_lane(*lane, *mix)?,
             Edit::SetDucking(ducking) => self.set_ducking(*ducking)?,
+            Edit::SetExcerptSound { excerpt, sound } => self.set_excerpt_sound(*excerpt, *sound)?,
+            Edit::SetExcerptMix(mix) => self.set_excerpt_mix(*mix)?,
             Edit::SetFades {
                 track,
                 index,
@@ -947,6 +958,7 @@ impl Timeline {
                     || first.motion != second.motion
                     || first.kept_as_is != second.kept_as_is
                     || first.excerpt != second.excerpt
+                    || first.sound != second.sound
                     || second.transition.is_some()
                     || second.start != first.start + first.duration
                 {

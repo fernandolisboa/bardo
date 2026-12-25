@@ -397,6 +397,7 @@ mod tests {
             motion: None,
             kept_as_is: false,
             excerpt: None,
+            sound: ExcerptSound::default(),
         }
     }
 

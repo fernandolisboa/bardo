@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CaptionTranslation,
-    CommentaryExcerptId, CropPosition, CutBasis, Decibels, Ducking, Finish, Framing,
-    HighlightPieceId, LaneMix, Mix, Motion, NarrationId, Pane, PartPlace, Picture, ProfileId,
-    RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId,
-    ShotWindow, ShotWindows, Split, TimelineRepository, Touches, Transition, TransitionKind,
-    TwoKind, TwoWindows, VideoProjectId,
+    CommentaryExcerptId, CropPosition, CutBasis, Decibels, Ducking, ExcerptMix, ExcerptSound,
+    Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId, Pane, PartPlace, Picture,
+    ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem,
+    ScenePlanId, ShotWindow, ShotWindows, Split, TimelineRepository, Touches, Transition,
+    TransitionKind, TwoKind, TwoWindows, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -269,6 +269,8 @@ struct ItemRow {
     piece: bool,
     part: Option<String>,
     excerpt: Option<String>,
+    excerpt_sound: bool,
+    excerpt_gain: i64,
 }
 
 /// What a cut was made on, as stored: a plan with its narration, or a
@@ -302,7 +304,7 @@ impl TimelineRepository for Database {
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
                         caption_highlight, finish, piece_id, shot_windows, touches,
-                        parts, caption_translation
+                        parts, caption_translation, excerpts_muted, excerpts_gain_tenths
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -313,6 +315,7 @@ impl TimelineRepository for Database {
                             row.get::<_, i64>(3)?,
                         ),
                         (row.get::<_, bool>(4)?, row.get::<_, i64>(5)?),
+                        (row.get::<_, bool>(17)?, row.get::<_, i64>(18)?),
                         (
                             row.get::<_, bool>(6)?,
                             row.get::<_, bool>(7)?,
@@ -335,6 +338,7 @@ impl TimelineRepository for Database {
         let Some((
             (owner, (plan, narration, piece), updated_at),
             (duck, depth),
+            (excerpts_muted, excerpts_gain),
             (has_captions, captions_shown, caption_style, caption_highlight, translation),
             aspect,
             (finish, windows, touches, parts),
@@ -346,6 +350,10 @@ impl TimelineRepository for Database {
         mix.ducking = Ducking {
             on: duck,
             depth: tenths(depth)?,
+        };
+        mix.excerpts = ExcerptMix {
+            gain: tenths(excerpts_gain)?,
+            muted: excerpts_muted,
         };
         let mut lanes = conn
             .prepare(
@@ -378,7 +386,8 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength, kept_as_is, piece, part, motion_depth, excerpt_id
+                        motion_strength, kept_as_is, piece, part, motion_depth, excerpt_id,
+                        excerpt_sound, excerpt_gain_tenths
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -406,6 +415,8 @@ impl TimelineRepository for Database {
                     piece: row.get(16)?,
                     part: row.get(17)?,
                     excerpt: row.get(19)?,
+                    excerpt_sound: row.get(20)?,
+                    excerpt_gain: row.get(21)?,
                 })
             })
             .map_err(boxed)?
@@ -502,6 +513,10 @@ impl TimelineRepository for Database {
                         .map(uuid)
                         .transpose()?
                         .map(CommentaryExcerptId::from),
+                    sound: ExcerptSound {
+                        on: row.excerpt_sound,
+                        gain: tenths(row.excerpt_gain)?,
+                    },
                 });
                 continue;
             }
@@ -549,9 +564,10 @@ pub(crate) fn write_timeline(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
                                caption_style, aspect, caption_highlight, finish, piece_id,
-                               shot_windows, touches, parts, caption_translation)
+                               shot_windows, touches, parts, caption_translation, excerpts_muted,
+                               excerpts_gain_tenths)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18)",
+                 ?17, ?18, ?19, ?20)",
         params![
             project,
             timeline.owner.to_string(),
@@ -590,6 +606,8 @@ pub(crate) fn write_timeline(
             (timeline.captions.as_ref())
                 .and_then(|captions| captions.translation.as_ref())
                 .map(CaptionTranslation::to_json),
+            timeline.mix.excerpts.muted,
+            timeline.mix.excerpts.gain.tenths(),
         ],
     )
     .map_err(boxed)?;
@@ -636,9 +654,9 @@ pub(crate) fn write_timeline(
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
                       transition_frames, motion, motion_strength, kept_as_is, piece, part,
-                      motion_depth, excerpt_id)
+                      motion_depth, excerpt_id, excerpt_sound, excerpt_gain_tenths)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+                         ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
@@ -678,6 +696,8 @@ pub(crate) fn write_timeline(
                     },
                     motion_depth,
                     item.excerpt.map(|excerpt| excerpt.to_string()),
+                    item.sound.on,
+                    item.sound.gain.tenths(),
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -717,6 +737,8 @@ pub(crate) fn write_timeline(
                     None::<&str>,
                     false,
                     None::<&str>,
+                    false,
+                    0i64,
                 ])
                 .map_err(boxed)?;
         }
@@ -792,6 +814,7 @@ pub(crate) mod tests {
                     ),
                     kept_as_is: false,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 },
                 SavedVideoItem {
                     picture: Picture::Footage("media-walk.mov".into()),
@@ -802,6 +825,7 @@ pub(crate) mod tests {
                     motion: None,
                     kept_as_is: true,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 },
                 SavedVideoItem {
                     picture: Picture::Scene(0),
@@ -815,6 +839,7 @@ pub(crate) mod tests {
                     )),
                     kept_as_is: false,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 },
             ],
             narration_items: vec![
@@ -882,6 +907,10 @@ pub(crate) mod tests {
                 mix.ducking = Ducking {
                     on: false,
                     depth: Decibels::from_tenths(185),
+                };
+                mix.excerpts = ExcerptMix {
+                    gain: Decibels::from_tenths(-25),
+                    muted: true,
                 };
                 mix
             },

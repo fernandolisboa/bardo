@@ -1406,6 +1406,7 @@ impl Editor {
                     motion: None,
                     kept_as_is: false,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 };
                 let (edit, covered) = timeline.cover(from, length, picture)?;
                 (edit, Some(Some(covered)))

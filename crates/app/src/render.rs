@@ -2272,6 +2272,7 @@ pub(crate) mod tests {
                     fade_in: Duration::ZERO,
                     fade_out: Duration::ZERO,
                     skipped: Duration::ZERO,
+                    clocked: false,
                 }],
                 gain_db: 0.0,
                 duck: None,

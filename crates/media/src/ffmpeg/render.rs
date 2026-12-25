@@ -24,6 +24,7 @@ use super::finish;
 use super::frames::{FrameSize, FrameStream};
 use super::graph::Graph;
 use super::parallax::{self, DeepStill};
+use super::piece::SOUND_SLIP;
 use super::process::{self, Span};
 use super::{
     Ffmpeg, MediaError, Monitor, VideoEncoder, partial_path, path_arg, remove_partial, seconds,
@@ -398,6 +399,12 @@ pub struct AudioClip {
     /// starting inside a clip leaves its head out, and its fade-in plays on
     /// from where it was.
     pub skipped: Duration,
+    /// Read by the file's own clock (#752): where the file has no sound yet,
+    /// or a gap in it, the clip is silent, so it stays with a picture read
+    /// so ([`ClipSource::Piece`]). Said only where it is so: any other plan
+    /// is written down as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clocked: bool,
 }
 
 /// A level envelope: down by `depth_db` in each dip, linear in decibels.
@@ -1407,7 +1414,9 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
     let mut chains = Vec::new();
     let clips: Vec<_> = plan.audio_clips().collect();
     let runs = read_together(&clips, |(before, ..), (clip, ..)| {
-        before.source == clip.source && reads_on(before.start, before.duration, clip.start)
+        before.source == clip.source
+            && before.clocked == clip.clocked
+            && reads_on(before.start, before.duration, clip.start)
     });
     for (index, (clip, gain_db, duck)) in clips.iter().enumerate() {
         let (first, count) = match runs[index] {
@@ -1417,6 +1426,13 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
                 (first, runs[first])
             }
             count => (index, count),
+        };
+        // What is missing of the sound is put in as it is read, before
+        // anything counts from its first sample.
+        let clock = if clip.clocked {
+            format!("aresample=async=1:min_hard_comp={SOUND_SLIP}:first_pts=0,")
+        } else {
+            String::new()
         };
         if first == index {
             let end = clips[first..first + count]
@@ -1434,7 +1450,7 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
                     .map(|clip| format!("[s{first}_{clip}]"))
                     .collect();
                 chains.push(format!(
-                    "[{}:a:0]asetpts=PTS-STARTPTS,asplit={count}{labels}",
+                    "[{}:a:0]{clock}asetpts=PTS-STARTPTS,asplit={count}{labels}",
                     first_input + inputs.len() - 1,
                 ));
             }
@@ -1447,10 +1463,12 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
                 clip.duration.as_secs_f64()
             )
         } else {
-            format!("[{}:a:0]", first_input + inputs.len() - 1)
+            format!("[{}:a:0]{clock}", first_input + inputs.len() - 1)
         };
         let delay = (clip.at.as_secs_f64() * f64::from(SAMPLE_RATE)).round() as u64;
-        // After the delay the clip's time is the timeline's. Ten
+        // After the delay the clip's time is the timeline's. It is counted
+        // again there: of some files (Matroska) `adelay` gives the silence
+        // it puts first no time, and a clip alone in the mix lost it. Ten
         // milliseconds a step keeps the envelope's ramps smooth.
         let ducked = duck
             .and_then(|duck| {
@@ -1462,7 +1480,7 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
         chains.push(format!(
             "{read_from}asetpts=PTS-STARTPTS,\
              aformat=sample_fmts=fltp:sample_rates={SAMPLE_RATE}:channel_layouts=stereo,\
-             volume={gain_db}dB{},adelay=delays={delay}S:all=1{ducked}[a{index}]",
+             volume={gain_db}dB{},adelay=delays={delay}S:all=1,asetpts=N/SR/TB{ducked}[a{index}]",
             fades(clip)
         ));
     }
@@ -1789,6 +1807,7 @@ mod tests {
             fade_in: Duration::ZERO,
             fade_out: Duration::ZERO,
             skipped: Duration::ZERO,
+            clocked: false,
         }
     }
 
@@ -2593,13 +2612,48 @@ mod tests {
         assert_eq!(inputs.len(), 2);
         assert_eq!(inputs[1].start, secs(10.0));
         assert!(graph.contains("[2:a:0]asetpts=PTS-STARTPTS,"));
-        assert!(graph.contains("volume=0dB,adelay=delays=24000S:all=1[a0]"));
+        assert!(graph.contains("volume=0dB,adelay=delays=24000S:all=1,asetpts=N/SR/TB[a0]"));
         assert!(graph.contains("[3:a:0]"));
-        assert!(graph.contains("volume=-12dB,adelay=delays=0S:all=1[a1]"));
+        assert!(graph.contains("volume=-12dB,adelay=delays=0S:all=1,asetpts=N/SR/TB[a1]"));
         assert!(graph.ends_with(
             "[a0][a1]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,\
              apad=whole_dur=5.000000,atrim=duration=5.000000[amix]"
         ));
+    }
+
+    #[test]
+    fn a_sound_read_by_its_files_clock_is_filled_as_it_is_read() {
+        let mut plan = plan();
+        let before = serde_json::to_string(&plan).unwrap();
+        assert!(!before.contains("clocked"));
+        assert!(!audio_graph(&plan, 0).1.contains("aresample"));
+
+        let clocked = |start, at| AudioClip {
+            clocked: true,
+            ..audio("film.mp4", start, 1.0, at)
+        };
+        plan.audio = vec![AudioTrack {
+            clips: vec![clocked(10.0, 0.0), clocked(11.0, 2.0), clocked(90.0, 3.5)],
+            gain_db: 0.0,
+            duck: None,
+        }];
+        let (inputs, graph) = audio_graph(&plan, 2);
+        assert_eq!(inputs.len(), 2, "what plays on is read once");
+        let clock = "aresample=async=1:min_hard_comp=0.03:first_pts=0,asetpts=PTS-STARTPTS";
+        assert!(
+            graph.contains(&format!("[2:a:0]{clock},asplit=2")),
+            "{graph}"
+        );
+        assert!(
+            graph.contains(&format!("[3:a:0]{clock},aformat")),
+            "{graph}"
+        );
+        assert_eq!(graph.matches("aresample").count(), 2, "{graph}");
+        // The same file read otherwise is another input.
+        plan.audio[0].clips[1].clocked = false;
+        assert_eq!(audio_graph(&plan, 2).0.len(), 3);
+        // It stays so wherever the plan starts.
+        assert!(plan.starting_at(secs(0.5)).audio[0].clips[0].clocked);
     }
 
     #[test]
@@ -2850,7 +2904,7 @@ mod tests {
         });
         let (_, graph) = audio_graph(&plan, 0);
         assert!(graph.contains(
-            "adelay=delays=0S:all=1,asetnsamples=n=480,volume=eval=frame:\
+            "adelay=delays=0S:all=1,asetpts=N/SR/TB,asetnsamples=n=480,volume=eval=frame:\
              volume='pow(10,-0.6000*(clip((t-0.3500)/0.1500,0,1)-clip((t-3.5000)/0.5000,0,1)))'[a1]"
         ));
         assert!(
@@ -2858,7 +2912,7 @@ mod tests {
             "a dip past the clip is left out"
         );
         assert!(
-            graph.contains("volume=0dB,adelay=delays=24000S:all=1[a0]"),
+            graph.contains("volume=0dB,adelay=delays=24000S:all=1,asetpts=N/SR/TB[a0]"),
             "the voice is not ducked"
         );
 

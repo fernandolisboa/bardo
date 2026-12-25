@@ -40,10 +40,11 @@ use crate::commentary_cut::stretches_of;
 use crate::part_cut::CutPart;
 use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, CommentaryExcerptId,
-    DepthFit, Dub, DuckEnvelope, Edge, Finish, Framing, HighlightPiece, HighlightPieceId,
-    MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, NarratedPart, Narration,
-    NarrationId, PartPlace, PlayedTransition, ProfileId, ReadWord, RepositoryError, SavedCaptions,
-    Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
+    DepthFit, Dub, DuckEnvelope, Edge, ExcerptSound, Finish, Framing, HighlightPiece,
+    HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, NarratedPart,
+    Narration, NarrationId, PartPlace, PlayedTransition, ProfileId, ReadWord, RepositoryError,
+    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition,
+    VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -225,6 +226,8 @@ pub struct VideoItem {
     /// The commentary excerpt it plays (#479). A clip keeps it while its
     /// file is on another basis, where it says nothing.
     pub excerpt: Option<CommentaryExcerptId>,
+    /// What that excerpt sounds like (#752); as every clip of it.
+    pub sound: ExcerptSound,
 }
 
 impl VideoItem {
@@ -303,6 +306,7 @@ impl VideoItem {
             motion: None,
             kept_as_is: false,
             excerpt: None,
+            sound: ExcerptSound::default(),
         })
     }
 }
@@ -389,6 +393,8 @@ pub struct Timeline {
     /// The files on the basis of commentary or criticism (#479), whose
     /// clips play excerpts: read with the declarations, not saved.
     pub(crate) commentary: Vec<String>,
+    /// Those of them that have a sound (#752): read with the files.
+    pub(crate) sounding: Vec<String>,
     /// The plan's end card (#281), by scene index: no caption shows
     /// while it is on screen. Read with the plan, not saved.
     pub(crate) card: Option<usize>,
@@ -467,6 +473,7 @@ impl PartialEq for Timeline {
             touches,
             performed: _,
             commentary: _,
+            sounding: _,
             card: _,
             piece: _,
             taken: _,
@@ -561,6 +568,7 @@ impl Timeline {
                     motion: None,
                     kept_as_is: false,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 }
             })
             .collect();
@@ -587,6 +595,7 @@ impl Timeline {
             touches: Touches::default(),
             performed: Vec::new(),
             commentary: Vec::new(),
+            sounding: Vec::new(),
             card,
             piece: None,
             taken: Vec::new(),
@@ -618,6 +627,7 @@ impl Timeline {
             motion: None,
             kept_as_is: false,
             excerpt: None,
+            sound: ExcerptSound::default(),
         }];
         let mut timeline = Timeline {
             video,
@@ -632,6 +642,7 @@ impl Timeline {
             touches: Touches::default(),
             performed: Vec::new(),
             commentary: Vec::new(),
+            sounding: Vec::new(),
             card: None,
             piece: Some(cut_piece),
             taken: Vec::new(),
@@ -871,6 +882,7 @@ impl Timeline {
                     motion: item.motion,
                     kept_as_is: item.kept_as_is,
                     excerpt: item.excerpt,
+                    sound: item.sound,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -893,6 +905,7 @@ impl Timeline {
             touches: saved.touches.clone(),
             performed: Vec::new(),
             commentary: Vec::new(),
+            sounding: Vec::new(),
             card: None,
             piece: None,
             taken: Vec::new(),
@@ -925,6 +938,7 @@ impl Timeline {
                     motion: item.motion,
                     kept_as_is: item.kept_as_is,
                     excerpt: item.excerpt,
+                    sound: item.sound,
                 })
                 .collect(),
             narration_items: voice.iter().map(SavedAudioItem::of).collect(),
@@ -1389,17 +1403,24 @@ impl Timeline {
         speech
     }
 
-    /// How the music ducks under the narration's `words`, when ducking is
-    /// on. It follows the narration whether or not the narration lane is
-    /// heard, so soloing the music plays it as the mix will.
+    /// How the music ducks under the narration's `words`, and under the
+    /// excerpts that play their own sound (#752), when ducking is on. It
+    /// follows the narration whether or not the narration lane is heard, so
+    /// soloing the music plays it as the mix will; muted excerpts leave it
+    /// as it is.
     pub fn ducking(
         &self,
         words: impl IntoIterator<Item = (Duration, Duration)>,
     ) -> Option<DuckEnvelope> {
         let ducking = self.mix.ducking;
-        ducking
-            .on
-            .then(|| DuckEnvelope::under(&self.speech(words), ducking.depth))
+        ducking.on.then(|| {
+            let mut under = self.speech(words);
+            if !self.mix.excerpts.muted {
+                let excerpts = self.excerpt_sounds();
+                under.extend(excerpts.iter().map(|heard| (heard.at, heard.end())));
+            }
+            DuckEnvelope::under(&under, ducking.depth)
+        })
     }
 
     /// Every video and audio file the timeline plays, each once, in order.
@@ -1524,6 +1545,8 @@ pub struct SavedVideoItem {
     pub kept_as_is: bool,
     /// The commentary excerpt it plays (#479).
     pub excerpt: Option<CommentaryExcerptId>,
+    /// What that excerpt sounds like (#752).
+    pub sound: ExcerptSound,
 }
 
 /// An audio item as saved.
@@ -1596,6 +1619,13 @@ pub struct SavedTimeline {
 }
 
 impl SavedTimeline {
+    /// What each excerpt the clips name sounds like (#752).
+    pub fn excerpt_sound(&self, id: CommentaryExcerptId) -> Option<ExcerptSound> {
+        (self.video.iter())
+            .find(|item| item.excerpt == Some(id))
+            .map(|item| item.sound)
+    }
+
     /// What the clips play of each excerpt they name (#479).
     pub fn excerpt_stretches(&self) -> Vec<(CommentaryExcerptId, Vec<SourceRange>)> {
         let mut excerpts: Vec<CommentaryExcerptId> = Vec::new();

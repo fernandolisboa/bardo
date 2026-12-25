@@ -67,6 +67,7 @@ mod clip_reference;
 mod commentary;
 mod commentary_cut;
 mod commentary_measures;
+mod commentary_sound;
 #[cfg(test)]
 mod commentary_tests;
 mod composition;
@@ -341,6 +342,7 @@ pub use commentary_measures::{
     FileMeasure, KeptTie, ShownClip, ShownExcerpt, ShownExcerpts, ShownFile, ShownPercent,
     passes_length,
 };
+pub use commentary_sound::{EXCERPT_FADE, ExcerptMix, ExcerptSound, HeardExcerpt};
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
     DRAWABLE_SIGNS, Decimal, Design, ENTRANCE, ElementMotion, Entrance, Event, KeyNumber,
