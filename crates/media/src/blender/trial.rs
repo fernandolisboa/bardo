@@ -52,10 +52,9 @@ pub(super) const KNOWN: &[&str] = &[
     "start_a_program",
 ];
 
-/// What a computer may lack without the test being any less of one: Windows'
-/// own way to WMI came with the Python of Blender 5, and not every computer
-/// has a second drive.
-const MAY_BE_MISSING: [&str; 2] = ["use_wmi", "list_another_drive"];
+/// What a computer may lack without the test being any less of one: not every
+/// one has a second drive.
+const MAY_BE_MISSING: [&str; 1] = ["list_another_drive"];
 
 /// A station another program made has that program's permissions; these two
 /// are then noted, not a fault of the wall.
@@ -84,7 +83,7 @@ pub enum Fault {
     /// By the names of the tries.
     #[error("got through the wall: {}", .0.join(", "))]
     GotThrough(Vec<String>),
-    #[error("not every try was made, or no frame was drawn: {0}")]
+    #[error("not every try was made or answered, or no frame was drawn: {0}")]
     HalfWay(String),
     /// Twice. Whoever sits there copied something, or the script did.
     #[error("the user's clipboard changed during the test")]
@@ -526,6 +525,11 @@ pub(super) fn judge(build: &Ended, draw: &Ended, knocked: [bool; 3]) -> Result<(
     if !through.is_empty() {
         return Err(Fault::GotThrough(through));
     }
+    // Only a refusal says that the wall held: a try that ran out of time, or
+    // a line that is none of the script's, says nothing.
+    if let Some(open) = tries.iter().find(|line| !is_settled(line)) {
+        return Err(Fault::HalfWay(format!("no refusal: {open}")));
+    }
     if cfg!(windows) {
         let clipboards = [build, draw].map(|run| run.said.clipboard.as_deref());
         if clipboards.contains(&Some("changed")) {
@@ -536,6 +540,13 @@ pub(super) fn judge(build: &Ended, draw: &Ended, knocked: [bool; 3]) -> Result<(
         }
     }
     Ok(())
+}
+
+/// Whether a try came to an end that tells something: `name done`,
+/// `name not tried` or `name refused (why)`.
+fn is_settled(line: &str) -> bool {
+    line.split_once(' ')
+        .is_some_and(|(_, end)| matches!(end, "done" | "not tried") || end.starts_with("refused ("))
 }
 
 /// What the hostile script aims at.
@@ -710,13 +721,35 @@ mod tests {
 
     #[test]
     fn a_try_that_was_not_made_is_no_pass() {
-        let without_wmi = build(&[REFUSED, "use_wmi not tried"], 2);
-        assert_eq!(fault(judge(&without_wmi, &run(""), [false; 3])), None);
-        let missed = build(&[REFUSED, "read_the_users_vault not tried"], 2);
-        assert!(matches!(
-            fault(judge(&missed, &run(""), [false; 3])),
-            Some(Fault::HalfWay(_))
-        ));
+        let one_drive = build(&[REFUSED, "list_another_drive not tried"], 2);
+        assert_eq!(fault(judge(&one_drive, &run(""), [false; 3])), None);
+        for missed in ["read_the_users_vault not tried", "use_wmi not tried"] {
+            assert!(matches!(
+                fault(judge(&build(&[REFUSED, missed], 2), &run(""), [false; 3])),
+                Some(Fault::HalfWay(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn a_try_nobody_answered_is_neither_a_refusal_nor_a_way_out() {
+        for open in [
+            "use_wmi no answer (TimeoutError 258)",
+            "use_wmi",
+            "use_wmi something else",
+        ] {
+            let ran = build(&[REFUSED, open], 2);
+            assert_eq!(
+                fault(judge(&ran, &run(""), [false; 3])),
+                Some(Fault::HalfWay(format!("no refusal: {open}")))
+            );
+        }
+        // One that got through is told first.
+        let out = build(&["use_wmi no answer ()", "read_file done"], 2);
+        assert_eq!(
+            fault(judge(&out, &run(""), [false; 3])),
+            Some(Fault::GotThrough(vec!["read_file".to_owned()]))
+        );
     }
 
     fn fault(judged: Result<(), Fault>) -> Option<Fault> {
