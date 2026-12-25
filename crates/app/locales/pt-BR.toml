@@ -2937,7 +2937,8 @@ product_unchecked_scenes = "O produto não foi conferido em: cena {scenes}. Conf
 end_card_out_of_date = "O cartão final mostra um design anterior, ou ainda não foi composto. Componha em Cenas antes de renderizar: é grátis."
 scenes_to_compose = "Algumas cenas compostas esperam o seu clipe, e a renderização espera por elas. O Bardo compõe uma cena sozinho, de graça, quando ela muda. Se alguma foi interrompida ou falhou, Compor agora, em Cenas, faz de novo."
 custom_scenes = "Algumas cenas livres não têm clipe para mostrar, e a renderização espera por elas. Em Cenas, escreva as que estão sem página, veja aquelas cujas palavras mudaram e filme as outras, de graça."
-scenes_missing = "Cenas que não podem ser compostas porque falta uma imagem do personagem: {scenes}. Abra-as em Cenas para ver o que falta."
+scenes_missing = "As cenas {scenes} não podem ser compostas, porque faltam imagens do que elas mostram. Abra-as em Cenas para ver o que falta."
+scenes_missing_one = "A cena {scenes} não pode ser composta, porque falta uma imagem do que ela mostra. Abra-a em Cenas para ver o que falta."
 
 [render.settings]
 title = "Ajustes deste vídeo"
@@ -8946,7 +8947,9 @@ none = "Nenhum personagem tem uma folha de poses pronta. No Mundo, abra o person
 none_at_all = "Ainda não há personagem no Mundo. Crie um lá, com a aparência dele, e desenhe a primeira pose em Folha de poses. Quando você a mantiver, o personagem aparece aqui."
 open_item = "Abrir {name} no Mundo"
 open_world = "Abrir o Mundo"
-gone = "O personagem que esta cena mostra, ou a folha dele, saiu do Mundo. A cena mantém as imagens que tem; escolha outro personagem para mudar as poses."
+gone = "O personagem que esta cena mostra, ou a folha dele, saiu do Mundo."
+gone_keeps = "A cena mantém as imagens que tem."
+gone_pick = "Escolha outro personagem para mudar as poses."
 sheet = "A folha de poses"
 other_style = "Desenhado em outro estilo"
 other_style_has = "Há uma folha deste personagem no estilo deste vídeo também."
@@ -8988,7 +8991,11 @@ missing_file = "Uma imagem desta cena não pode ser lida. Se está em um disco e
 missing_waits = "A cena precisa de um novo clipe e não pode ser composta, então o vídeo não pode ser renderizado até a imagem voltar, você escolher outra ou a cena mostrar outra coisa."
 missing_keeps = "A cena mantém o clipe que tem."
 no_character = "Escolha um personagem."
-mouth_apart = "A boca não acompanha a voz aqui."
+mouth_apart = "A boca não acompanha a voz aqui. Alinhe o clipe com a narração dele de novo."
+made = "Feita pelo Bardo, de graça. Nenhum modelo de vídeo a anima."
+in_cut = "Cena composta: desenhada pelo Bardo. Nenhum modelo de vídeo a anima."
+poses_need_word = "Uma pose ainda não tem palavra. Escolha em qual ela aparece, ou remova a pose."
+preview_waits = "A prévia aparece quando houver um personagem para mostrar."
 
 [scenes.character.stand]
 left = "Esquerda"

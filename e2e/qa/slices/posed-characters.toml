@@ -218,7 +218,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q826.03"
-text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save, and one with no time left says so. Play shows each pose on its word."
+text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save and the reason stands beside Save, and one with no time left says so. Play shows each pose on its word."
 place = "Scenes"
 route = "journey"
 ticket = 535

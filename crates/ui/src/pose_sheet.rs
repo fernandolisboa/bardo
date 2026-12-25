@@ -2458,17 +2458,18 @@ impl Render for PoseSheetPanel {
                 )
             });
         kit::card(cx)
+            .relative()
             .p_4()
             .gap_4()
+            // Over the whole of it, so that it starts at the top of the pane.
+            .child(kit::reveal_once(
+                Rc::clone(&self.show_section),
+                Some(&self.scroll),
+            ))
             .child(
                 h_flex()
-                    .relative()
                     .gap_1()
                     .items_center()
-                    .child(kit::reveal_once(
-                        Rc::clone(&self.show_section),
-                        Some(&self.scroll),
-                    ))
                     .child(kit::section_heading(tr(bardo, Text::PoseTitle)))
                     .child(guide::info(
                         bardo,

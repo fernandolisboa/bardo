@@ -519,7 +519,7 @@ impl ProjectsScreen {
             );
         }
         // Composed scenes wait for their clip (#472).
-        if review.scenes_to_compose {
+        if review.scenes_can_compose {
             notices.push(
                 kit::notice(Tone::Danger, tr(bardo, Text::RenderScenesToCompose), cx)
                     .into_any_element(),
@@ -530,10 +530,14 @@ impl ProjectsScreen {
             let scenes: Vec<String> = (review.scenes_missing_pictures.iter())
                 .map(|index| (index + 1).to_string())
                 .collect();
+            let says = match scenes.len() {
+                1 => Text::RenderScenesMissingOne,
+                _ => Text::RenderScenesMissing,
+            };
             notices.push(
                 kit::notice(
                     Tone::Danger,
-                    bardo.text_with(Text::RenderScenesMissing, &[("scenes", &scenes.join(", "))]),
+                    bardo.text_with(says, &[("scenes", &scenes.join(", "))]),
                     cx,
                 )
                 .into_any_element(),

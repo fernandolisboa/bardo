@@ -565,7 +565,12 @@ impl ProjectsScreen {
             }
             Some(form) if form.preview.failed => Some(Text::ComposedPreviewFailed),
             Some(form) if form.draft.preview_composition().is_none() && shown.is_none() => {
-                Some(Text::ComposedPreviewWaits)
+                Some(match form.draft.design {
+                    Design::Character if form.draft.character.sheet.is_none() => {
+                        Text::SceneCharacterPreviewWaits
+                    }
+                    _ => Text::ComposedPreviewWaits,
+                })
             }
             _ => None,
         };
@@ -592,6 +597,12 @@ impl ProjectsScreen {
             media = media.body(match missing {
                 Some(missing) => super::character_form::missing_note(bardo, missing, waits, cx),
                 None if waits => super::muted(cx, tr(bardo, Text::ComposedToCompose)),
+                None if (scene.composition())
+                    .and_then(|stored| stored.composition())
+                    .is_some_and(|it| it.character().is_some()) =>
+                {
+                    super::muted(cx, tr(bardo, Text::SceneCharacterMade))
+                }
                 None => super::muted(cx, tr(bardo, Text::ComposedNeverAnimated)),
             });
             if let Some(path) = clip {
@@ -982,9 +993,13 @@ impl ProjectsScreen {
                     })),
                 )
             });
-        let blocked = errors.form.as_ref().map(|problem| {
-            kit::field_error(form_problem_text(bardo, problem), cx).into_any_element()
-        });
+        let blocked = (errors.form.as_ref())
+            .map(|problem| form_problem_text(bardo, problem))
+            // Its row says it too, and may be a screen above.
+            .or_else(|| {
+                (!errors.poses.is_empty()).then(|| tr(bardo, Text::SceneCharacterPosesNeedWord))
+            })
+            .map(|says| kit::field_error(says, cx).into_any_element());
         let columns = 1;
         v_flex()
             .min_w_0()

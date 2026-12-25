@@ -220,12 +220,19 @@ impl ProjectsScreen {
         let mut group = FormGroup::new(tr(bardo, Text::SceneCharacterWho));
         let gone = form.draft.character.sheet.is_some() && shown.is_none();
         if gone {
-            group = group.body(kit::field_note(tr(bardo, Text::SceneCharacterGone), cx));
+            // The line over the scene says it when the pictures left too.
+            let keeps = (view.missing_pictures.iter()).all(|(at, _)| *at != form.index);
+            let says = [
+                Some(Text::SceneCharacterGone),
+                keeps.then_some(Text::SceneCharacterGoneKeeps),
+                (!choices.characters.is_empty()).then_some(Text::SceneCharacterGonePick),
+            ];
+            let says: Vec<String> = (says.into_iter().flatten())
+                .map(|says| bardo.text(says).into_owned())
+                .collect();
+            group = group.body(kit::field_note(SharedString::from(says.join(" ")), cx));
         }
         if choices.characters.is_empty() {
-            if gone {
-                return group;
-            }
             let note = match choices.to_draw {
                 Some(_) => Text::SceneCharacterNone,
                 None => Text::SceneCharacterNoneAtAll,

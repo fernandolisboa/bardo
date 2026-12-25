@@ -3413,9 +3413,10 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
     // A composed scene (#473) is drawn by Bardo and never animated; said
     // when an element still moves where the cut leaves it.
     if let Some(composed) = clip.composed_scene {
-        let says = match composed.custom {
-            true => Text::EditorCustomScene,
-            false => Text::EditorComposedScene,
+        let says = match (composed.custom, composed.character) {
+            (true, _) => Text::EditorCustomScene,
+            (_, true) => Text::SceneCharacterInCut,
+            _ => Text::EditorComposedScene,
         };
         lines.push(bardo.text(says).into_owned());
         if composed.moving_at_cut {

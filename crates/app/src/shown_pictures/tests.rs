@@ -696,6 +696,8 @@ fn a_clip_moved_from_its_words_says_the_mouth_does_not_follow() {
 /// The render names the scenes that wait for a clip nobody can draw.
 #[test]
 fn the_render_names_the_scenes_with_a_picture_missing() {
+    use crate::{EditAction, Editor};
+
     let Setup {
         h: _h,
         app,
@@ -714,4 +716,16 @@ fn the_render_names_the_scenes_with_a_picture_missing() {
     let review = app.render_review(video.id).unwrap();
     assert_eq!(review.scenes_missing_pictures, vec![0]);
     assert!(review.scenes_to_compose);
+    // No other scene waits, so there is nothing to compose now.
+    assert!(!review.scenes_can_compose);
+    // A clip that shows nothing has no mouth to be out of step.
+    let mut editor: Editor = app.open_editor(video.id).unwrap();
+    app.edit(&mut editor, EditAction::Reorder { from: 0, to: 1 })
+        .unwrap();
+    let clips = app.editor_view(video.id).unwrap().clips;
+    let mut scenes = clips.iter().filter_map(|clip| clip.composed_scene);
+    let scene = scenes.next().unwrap();
+    assert!(scene.character);
+    let review = app.render_review(video.id).unwrap();
+    assert_eq!(review.mouths_apart, 0);
 }

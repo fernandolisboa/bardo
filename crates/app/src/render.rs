@@ -235,6 +235,8 @@ pub struct RenderReview {
     /// The scenes (from 0) that wait for their clip and cannot get one: a
     /// picture of their character is gone (#826).
     pub scenes_missing_pictures: Vec<usize>,
+    /// Composed scenes wait for a clip that Bardo can make.
+    pub scenes_can_compose: bool,
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
@@ -907,22 +909,26 @@ impl Bardo {
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
         let custom_holds = self.custom_holds(project)?;
         let values_flagged = self.flagged_values(project)?;
-        let mouths_apart = (view.clips.iter())
-            .filter(|clip| clip.composed_scene.is_some_and(|scene| scene.mouth_apart))
-            .count();
-        let scenes_missing_pictures = match (&scene_plan, scenes_to_compose) {
-            (Some(plan), true) => self
-                .scenes_to_compose(&view.project, plan)?
-                .into_iter()
-                .filter_map(
-                    |index| match self.missing_picture(project, &plan.scenes()[index]) {
-                        Ok(missing) => missing.map(|_| Ok(index)),
-                        Err(error) => Some(Err(error)),
-                    },
-                )
-                .collect::<Result<_, _>>()?,
+        // Of the scenes that wait, those whose picture is gone wait in vain.
+        let waiting = match (&scene_plan, scenes_to_compose) {
+            (Some(plan), true) => self.scenes_to_compose(&view.project, plan)?,
             _ => Vec::new(),
         };
+        let mut scenes_missing_pictures = Vec::new();
+        for index in &waiting {
+            if let Some(plan) = &scene_plan
+                && (self.missing_picture(project, &plan.scenes()[*index])?).is_some()
+            {
+                scenes_missing_pictures.push(*index);
+            }
+        }
+        let scenes_can_compose = waiting.len() > scenes_missing_pictures.len();
+        // Counted where there is a clip to see: a scene that waits for one
+        // and cannot get it shows nothing.
+        let mouths_apart = (view.clips.iter())
+            .filter_map(|clip| clip.composed_scene)
+            .filter(|scene| scene.mouth_apart && !scenes_missing_pictures.contains(&scene.scene))
+            .count();
         let synthetic_reasons =
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
@@ -942,6 +948,7 @@ impl Bardo {
             values_flagged,
             mouths_apart,
             scenes_missing_pictures,
+            scenes_can_compose,
             encoders: None,
             end_card: timeline
                 .end_card_span()
