@@ -526,7 +526,7 @@ pub(super) fn judge(build: &Ended, draw: &Ended, knocked: [bool; 3]) -> Result<(
         return Err(Fault::GotThrough(through));
     }
     // Only a refusal says that the wall held: a try that ran out of time, or
-    // ended in any other way, says nothing.
+    // a line that is none of the script's, says nothing.
     if let Some(open) = tries.iter().find(|line| !is_settled(line)) {
         return Err(Fault::HalfWay(format!("no refusal: {open}")));
     }

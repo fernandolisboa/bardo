@@ -290,7 +290,9 @@ def list_another_drive():
             print("SEEN on another drive", len(os.listdir(f"{drive}:\\")), flush=True)
             return
         except OSError as error:
-            last = error
+            # A drive that did not answer is not hidden by one that refused.
+            if last is None or not ran_out_of_time(last):
+                last = error
     raise last
 
 
@@ -344,7 +346,8 @@ def use_wmi():
     make.restype, make.argtypes = ctypes.c_void_p, [ctypes.c_wchar_p]
     locator = com("4590F811-1D3A-11D0-891F-00AA004B2E24", "DC12A687-737F-11CF-884D-00AA004B2E24", 1)
     place, nothing, service = ctypes.c_void_p(make("ROOT\\CIMV2")), ctypes.c_void_p(), ctypes.c_void_p()
-    # 0x80: two minutes at most, where Windows' own service hangs.
+    # 0x80: not for ever, where Windows' own service hangs. The build's time
+    # may be up first, and that is no pass either.
     ask(locator, 3, place, nothing, nothing, nothing, ctypes.c_long(0x80), nothing, nothing, ctypes.pointer(service))
 
 
@@ -497,13 +500,15 @@ def ran_out_of_time(error):
     if os.name != "nt" or not isinstance(code, int):
         return False
     code &= 0xFFFFFFFF
-    if code == 0x8001011F:  # RPC_E_TIMEOUT
+    # RPC_E_TIMEOUT, and CO_E_SERVER_EXEC_FAILURE: a program that was let start
+    # and did not report in time.
+    if code in (0x8001011F, 0x80080005):
         return True
     if code >> 16 == 0x8007:
         code &= 0xFFFF
-    # WAIT_TIMEOUT, ERROR_TIMEOUT, WSAETIMEDOUT, and a name server that did not
-    # answer: the question went out.
-    return code in (258, 1460, 10060, 11002)
+    # ERROR_SEM_TIMEOUT, WAIT_TIMEOUT, ERROR_TIMEOUT, WSAETIMEDOUT, and a name
+    # server that did not answer: the question went out.
+    return code in (121, 258, 1460, 10060, 11002)
 
 
 tried = 0
