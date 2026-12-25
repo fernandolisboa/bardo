@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have, which model reviews its candidates, and when Bardo warns of reused material, of videos too much alike and of a picture that stays the same for too long. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have, which model reviews its candidates, and when Bardo warns of reused material, of what the excerpts you comment on take, of videos too much alike and of a picture that stays the same for too long. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -71,6 +71,17 @@ Each review shows its price before it starts, and the choice applies from the ne
 ## Reuse notice
 
 **Reuse notice above** sets the share of someone else's material in a cut (found media, clips made from it, and declared imports that are not your own) above which Edit and the render, upload and export reviews show a [notice](editor.md#reuse), from 10% to 90% in steps of 5. 40% is Bardo's rule of thumb, not a network's number, and the notice never blocks. It travels in the [settings file](backup.md#settings-file).
+
+<a id="excerpts"></a>
+## Excerpts
+
+What the [excerpts for commentary](editor.md#excerpts) on a cut are compared with, in the editor and in the reviews:
+
+- **Say when one is longer than**: 15 seconds at first, from 5 to 120.
+- **Say when a file is shown for more than**: 10% of it at first, from 5% to 50%. All the excerpts of a file count together.
+- **Say when commentary is under this share of the excerpts' time**: 100% at first, from 50% to 300%. It is how long your narration speaks over them or within 10 seconds of them.
+
+Each can be **No limit**. The numbers are Bardo's rule of thumb: no network and no law gives one, and passing a limit is only shown. They apply to every channel and travel in the [settings file](backup.md#settings-file).
 
 <a id="variety"></a>
 ## Variety notice

@@ -112,6 +112,8 @@ Um arquivo de um [acervo próprio](media-banks.md#custom) também aparece em **L
 
 Se o texto cresceu depois do render e nem o texto nem o cartão comportam os créditos, a rede aparece como **Créditos não cabem**, e a revisão do envio e a exportação a recusam: encurte o texto ou renderize de novo para o vídeo terminar num cartão.
 
+Um vídeo que mostra [trechos citados](editor.md#excerpts) de obras que você comenta também tem aqui **Salvar o registro…**: um arquivo de texto, para você, com cada trecho que o arquivo da rede mostra. Quando o arquivo postado não é o último renderizado, ele pergunta qual.
+
 <a id="page-recheck"></a>
 ## Checando as páginas de novo
 

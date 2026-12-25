@@ -4415,7 +4415,7 @@ body = "O Bardo dá uma nota a cada ponto onde uma frase termina, o narrador pau
 
 [tour.editor-more.render]
 title = "Revisar e renderizar"
-body = "Com o corte pronto, Revisar e renderizar leva você à etapa Render: as verificações, um arquivo por conta de rede e o render em si. Se a imagem fica igual por tempo demais em algum trecho, uma linha acima da linha do tempo avisa, e Ver quais lista onde."
+body = "Com o corte pronto, Revisar e renderizar leva você à etapa Render: as verificações, um arquivo por conta de rede e o render em si. Se a imagem fica igual por tempo demais em algum trecho, uma linha acima da linha do tempo avisa, e Ver quais lista onde. Quando o corte mostra obras que você comenta, outra linha diz quanto delas ele ocupa."
 
 [tour.render]
 name = "Tour do Render"
@@ -7969,7 +7969,7 @@ body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um ki
 
 [tour.dossier-media.declared]
 title = "Importações declaradas"
-body = "A seção fica fechada até você selecionar o nome dela; o número ao lado diz quantas importações ela tem. Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa."
+body = "A seção fica fechada até você selecionar o nome dela; o número ao lado diz quantas importações ela tem. Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa. A filmagem que você comenta entra no corte em trechos citados."
 
 [tour.dossier-media.own-footage]
 title = "Filmagens importadas no editor"
@@ -8021,6 +8021,12 @@ own_title = "Filmagens importadas no editor"
 own_hint = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
 own_none = "Nenhuma filmagem importada no editor."
 declare_another = "Declarar outra base"
+detail_work = "Obra"
+detail_work_placeholder = "Por exemplo: Nosferatu, F. W. Murnau, 1922"
+pick_excerpt = "Escolher um trecho citado…"
+in_excerpts = "Entra no corte do vídeo em trechos citados, escolhidos no mapa dela no editor."
+remove_ask_excerpt = "Remover {name} deste vídeo? O arquivo, a declaração e o trecho citado dele vão embora, com o que você disse do trecho."
+remove_ask_excerpts = "Remover {name} deste vídeo? O arquivo, a declaração e os {n} trechos citados dele vão embora, com o que você disse dos trechos."
 
 [dossier.media.error]
 not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
@@ -8033,12 +8039,17 @@ needs_granted_by = "Digite quem concedeu a permissão."
 needs_what = "Digite qual é a base."
 too_long = "Use no máximo 300 caracteres ao lado da base e no aviso, e 200 na linha de crédito."
 needs_credit = "Digite uma linha de crédito: toda importação declarada que não seja sua recebe crédito."
+needs_work = "Digite a obra: título, autor e ano."
+work_too_long = "Use no máximo 200 caracteres para a obra."
+footage_only = "Comentário ou crítica aceita só filmagem. Declare uma imagem como Outra."
+shown_by_scenes = "Uma cena de mídia encontrada mostra este arquivo inteiro: cena {scenes}. Desenhe a cena, ou mostre outra mídia nela, antes de mudar a base."
 
 [dossier.basis]
 "publisher-rules" = "Regras de conteúdo da editora"
 "press-kit" = "Kit de imprensa"
 permission = "Permissão concedida"
 "my-own" = "Própria"
+commentary = "Comentário ou crítica"
 other = "Outra"
 
 [dossier.basis_hint]
@@ -8046,6 +8057,7 @@ other = "Outra"
 "press-kit" = "Material que um kit de imprensa oferece para cobertura. Cole o endereço do kit."
 permission = "Alguém que detém os direitos deixou você usar. Digite quem."
 "my-own" = "Você fez ou detém os direitos. Só material seu pode ser alterado por um modelo."
+commentary = "Um vídeo de obra de outra pessoa que a sua narração comenta, critica ou analisa. Digite a obra. Ele entra no corte em trechos citados, e você diz quais frases comentam cada um e para que ele serve."
 other = "Qualquer outra base. Digite qual é."
 
 [licence]
@@ -8399,9 +8411,148 @@ not_reviewed = "Uma imagem de um lado deste corte é mídia encontrada que a rev
 person = "Uma imagem de um lado deste corte é mídia encontrada em que a revisão de mídia apontou uma pessoa identificável ou um menor de idade: ela nunca vai para um modelo de vídeo."
 
 [reuse]
+share_over = "Material de terceiros: {percent}% da imagem, acima dos seus {threshold}%"
 share = "Material de terceiros: {percent}% da imagem"
 hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro são o que faz o vídeo ser do canal."
 over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos são o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
+
+[excerpts]
+part_covered_many = "Partes de outros {n} trechos citados foram cobertas."
+part_covered_one = "Parte de outro trecho citado foi coberta."
+covered_many = "Outros {n} trechos citados foram cobertos e agora estão fora do corte."
+covered_one = "Outro trecho citado foi coberto e agora está fora do corte."
+more_many = "Mais {n} trechos citados têm avisos"
+more_one = "Mais 1 trecho citado tem avisos"
+line = "Trechos citados: {n}, de {works} · {time}, {share} do vídeo · comentário {spoken}, {commentary} dele"
+line_off = "Trechos citados: nenhum no corte, {n} fora dele"
+line_none = "Trechos citados: nenhum ainda. Escolha um no mapa da filmagem que você comenta."
+works_one = "{n} obra"
+works_many = "{n} obras"
+warnings_one = "{n} aviso"
+warnings_many = "{n} avisos"
+show = "Ver a lista"
+title = "Trechos citados"
+hint = "Trechos de obras de outras pessoas que a sua narração comenta. Comentário é o tempo em que a narração fala sobre eles ou a até 10 segundos deles. Os limites são a regra prática do Bardo, em Configurações › Dossiê. Nada é bloqueado."
+review_hint = "Trechos de outras obras, conforme o que você declarou. Os limites são a regra prática do Bardo, não um número das redes, e nada é bloqueado."
+on_networks = "Em {networks}:"
+off_title = "Fora do corte"
+open = "Abrir a lista"
+number = "Trecho citado {n}"
+warning_of = "{work}: {warning}"
+at = "Em {times} · {length} · {share} do arquivo"
+off_length = "{length}, a partir de {from} no arquivo"
+commented_by = "Comentado por {sentences}"
+go_to = "Selecionar no corte"
+put_back = "Pôr de volta no corte"
+put_back_all = "Pôr todos de volta no corte"
+back_at = "Volta em {at}, onde começa \"{sentence}\""
+no_place = "O corte não toca nenhuma das frases dele, então não há lugar para onde voltar. Marque uma para pôr de volta."
+stayed = "Continuam fora do corte, que não toca nenhuma das frases deles: {works}."
+remove = "Remover"
+remove_ask = "Remover este trecho citado, com as frases e a finalidade dele? Não dá para desfazer."
+describe = "Frases e finalidade"
+sentences = "Frases que o comentam"
+sentences_near = "Ouvidas sobre ele, ou logo antes e depois"
+sentences_rest = "O resto da narração"
+sentences_show_all = "Mostrar todas as frases ({n})"
+sentences_show_fewer = "Mostrar só as mais próximas"
+sentences_none = "O corte não toca nenhuma frase da narração."
+lost_ties = "Fora da narração que o corte toca: {words}. Marque outra frase, ou deixe esta de lado."
+drop_tie = "Deixar de lado"
+purpose = "Finalidade"
+purpose_words = "Nas suas palavras (opcional)"
+purpose_placeholder = "Por exemplo: a sombra chega antes do homem"
+purpose_too_long = "Use no máximo 300 caracteres."
+take_off = "Tirar do corte"
+take_off_hint = "Tira todos os clipes deste trecho citado. Ele continua na lista, para pôr de volta."
+only = "Você comenta esta filmagem, então ela entra no corte em trechos citados: escolha um no mapa dela."
+gone = "Esse trecho citado foi removido, então não pode voltar ao corte."
+on_cut = "Tire o trecho citado do corte antes de removê-lo."
+not_placed = "O corte mudou nesse meio-tempo, então nada foi posto. Ponha de novo."
+quoted = "\"{words}\""
+not_said = "Não informada"
+purpose_with_words = "{kind}. {words}"
+basis_changed = "Desatualizado: a base de um arquivo mostrado mudou para Comentário ou crítica, ou deixou de ser. A imagem é a mesma, mas só um novo render pode dizer o que ela mostra."
+
+[excerpts.map]
+pick = "Escolher um trecho citado…"
+title = "Escolher um trecho citado"
+hint = "Marque só o que a sua narração comenta, por palavras, por cortes de câmera ou com dois pontos no player. Dois pontos não precisam de nada lido."
+marked = "{share} do arquivo"
+marked_much = "É mais de {limit} do arquivo."
+over_voice = "Sobre a voz"
+over_voice_hint = "Cobre as imagens a partir do cursor de reprodução. A voz continua."
+in_pause = "Em uma pausa"
+in_pause_hint = "A voz para para ele passar, no fim da frase mais perto do cursor de reprodução. Tudo o que vem depois é adiado."
+added = "O trecho citado está no corte. Diga quais frases o comentam e para que ele serve, agora ou depois."
+done = "Pronto"
+silent = "Ele passa sem o som dele."
+
+[excerpts.warning]
+no_sentence = "Nenhuma frase o comenta."
+sentence_changed = "A frase dele mudou. Era {words}"
+no_purpose = "A finalidade dele não foi informada."
+too_long = "Mais longo que {limit}."
+share_over = "Mais de {limit} do arquivo é mostrado."
+low_commentary = "O comentário é {percent} do tempo dos trechos citados; o seu limite é {limit}."
+
+[excerpts.settings]
+title = "Trechos citados"
+hint = "Com o que os trechos que você comenta são comparados, no editor e nas revisões. Os números são a regra prática do Bardo: nenhuma rede e nenhuma lei dá um. Passar de um limite só aparece na tela. Nada é bloqueado."
+no_limit = "Sem limite"
+not_saved = "Não foi possível salvar os limites dos trechos citados."
+
+[excerpts.record]
+which = "De qual arquivo?"
+save = "Salvar o registro…"
+save_hint = "Um arquivo de texto para você que lista cada trecho citado que um arquivo renderizado mostra: os tempos, a obra, a sua declaração, a finalidade e as frases. Cada exportação também o grava. Ele não é enviado a lugar nenhum."
+saved = "Registro salvo."
+not_saved = "Não foi possível salvar o registro."
+gone = "Esse arquivo foi renderizado de novo nesse meio-tempo. Escolha outra vez."
+of = "{network}, {length}"
+of_posted = "{network}, o arquivo postado, {length}"
+of_last = "{network}, o último renderizado, {length}"
+title = "Trechos citados neste vídeo"
+video = "Vídeo: {title}"
+file = "Arquivo: {file} ({network}), {length}"
+written = "Escrito pelo Bardo {version} em {day}"
+count = "Trechos citados: {n}, de {works}, {time} ao todo ({share} do vídeo)"
+commentary = "Comentário sobre eles ou a até 10 segundos deles: {time} ({share} do vídeo)"
+removed = "Removido depois da mídia do vídeo. Arquivo: {file}"
+credit = "Crédito: {credit}"
+notice = "Aviso: {notice}"
+basis = "Base: {basis}, declarada em {day} às {time}"
+span = "{from} a {to}"
+in_video = "No vídeo: {spans}"
+in_file = "No arquivo: {spans} ({length}; {share} do arquivo)"
+in_file_shared = "No arquivo: {spans} ({length}; {share} do arquivo com os outros)"
+heard = "Som: ouvido"
+not_heard = "Som: não ouvido"
+purpose = "Finalidade: {purpose}"
+commented = "Comentado por:"
+commented_none = "Comentado por: nenhuma frase"
+declared = "A base, as finalidades e as frases são o que o autor do vídeo declarou."
+
+[excerpts.purpose_name]
+criticised = "O que está sendo criticado"
+illustration = "Uma ilustração do argumento"
+historical = "Uma sequência histórica"
+another = "Outra"
+
+[excerpts.settings.label]
+length = "Avisar quando um for mais longo que"
+share = "Avisar quando for mostrado de um arquivo mais de"
+commentary = "Avisar quando o comentário for menos que esta parte do tempo dos trechos"
+
+[excerpts.settings.less]
+length = "Diminuir a duração máxima"
+share = "Diminuir a parte do arquivo"
+commentary = "Diminuir o limite de comentário"
+
+[excerpts.settings.more]
+length = "Aumentar a duração máxima"
+share = "Aumentar a parte do arquivo"
+commentary = "Aumentar o limite de comentário"
 
 [variety]
 over = "Este vídeo é muito parecido com os últimos do canal: {repeated} das {compared} coisas que o Bardo compara são iguais na maioria dos últimos {videos} vídeos."

@@ -1,0 +1,80 @@
+# Excerpts for commentary. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q479"
+title = "Excerpts for commentary"
+built = true
+issues = [479]
+why = "Nothing here is paid: two points in the player pick an excerpt with nothing read. The video needs a narration and a cut, which any other line's video has."
+
+[[check]]
+id = "Q479.01"
+text = "A film declared on the dossier's Media tab as **Commentary or criticism**: the form asks for the work, and the credit line fills with it until another is typed. A picture does not offer that basis. **Pick an excerpt…** under the film opens the editor on its map, and neither there nor in the bin does the film have a button that puts it on the cut whole."
+place = "Dossier, Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.02"
+text = "Two points marked in the map's player: its length and its share of the file show, with the limits they pass. **Over the voice** covers the pictures at the playhead and the video keeps its length; **In a pause** cuts the voice at the end of a sentence and everything after moves later by the excerpt's length, captions included. Heard and seen in the preview and in the rendered file. Each comes off with one **Ctrl+Z**, and Costs and Jobs do not move."
+place = "Editor, Render, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.03"
+text = "The form after placing lists the sentences heard near the excerpt first, none ticked. With one ticked and a purpose picked, its two warnings go from the list, the line above the timeline and the render review, and the render already made stays **Rendered**. Closed and opened, Bardo keeps both."
+place = "Editor, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.04"
+text = "An excerpt in a pause trimmed at each end, then deleted: narration, music, effects and captions after it move by the same time and the words stay in sync. **Take off the cut** on an excerpt over the voice, split in two: both clips go in one step, the picture beside them fills the time, and **Ctrl+Z** brings everything back."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.05"
+text = "A new narration with the same script: the excerpts are under **Not on the cut**, each with its sentence and where it goes back, and **Put all back on the cut** puts them there in one edit. With a narration that no longer says the sentence, the form shows the old words and the excerpt stays off, named."
+place = "Editor, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.06"
+text = "The render, upload and export reviews show the line and the warnings of the file each is about, a warning opens the editor on its excerpt, and none of them stops a render, an export or a run ahead. A video with no such footage shows none of it."
+place = "Render, Publish, Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.07"
+text = "An export writes `excerpts.txt` beside `metadata.txt`, with accents right in Notepad, and its times match the video and the film. **Save the record…** under Credits opens the Windows save dialog and writes the same. After the purpose changes the export is out of date, and after the excerpts leave the cut the next export has no such file."
+place = "Publish, Export folder"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.08"
+text = "The basis of footage already on the cut and rendered changed to **Commentary or criticism**: nothing moves on the cut, each of its clips is an excerpt that warns, the render is **Out of date** and says why, and a new render clears it. A video whose found scene shows the file refuses the change and names the scene."
+place = "Dossier, Editor, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q479.09"
+text = "**Excerpts** in Settings › Dossier: each limit steps to its ends and to **No limit**, the warnings follow, and the choice is kept after closing and opening Bardo and in the settings file. The video exported as a package and imported on a clean profile has its excerpts on the cut with their sentences and purposes."
+place = "Settings, Editor, Projects"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

@@ -452,7 +452,7 @@ Settled in #494 (*and continue its clip*; Google's documentation read on 2026-12
 
 ## Excerpts for commentary
 
-- Status: Proposed, 2026-12-22 (#478, ADR-0068). Built by #479, then by #752 for an excerpt's own sound.
+- Status: Built by #479 (see *As built*); an excerpt's own sound is #752. Specified 2026-12-22 (#478, ADR-0068).
 - Builds on: declared imports (#439), attribution (#442), the reuse share (#444), covering part of the video track with one undoable edit (#193), the reading of a file (#706, `docs/spec/highlights.md`, *Reading a source*), the footage map (#477), localized versions (ADR-0023), project packages (ADR-0048), run ahead (ADR-0058)
 
 A video that criticises a film, reviews a game or takes an advertisement apart has to show it. The bases of a declared import do not say that: the user has no permission and no press kit, and *other* tells nobody what the footage is there for. An **excerpt** does: a stretch of someone else's footage, on the cut because the narration comments on it, that names the sentences that do and what it is for.
@@ -574,7 +574,7 @@ They never block, ask for no tick and stop nothing: not the render, the upload, 
 
 ### Where it shows
 
-- **Edit**, under the reuse share: one line, *Excerpts: 3, from 2 works · 24 s, 9% of the video · commentary 21%*, with the number of warnings. It opens the list: each excerpt with its picture, work, times, share, purpose, sentences and warnings, on the cut first, then those that are not, with *Put back on the cut*.
+- **Edit**, under the reuse share: one line, *Excerpts: 3, from 2 works · 24 s, 9% of the video · commentary 56 s, 21% of it*, with the number of warnings. It opens the list: each excerpt with its picture, work, times, share, purpose, sentences and warnings, on the cut first, then those that are not, with *Put back on the cut*.
 - **The render review, the upload review and the export review**, beside the reuse share: the same line and the warnings, of the cut in the first and of the rendered file in the other two. The reuse share goes on counting excerpts as it counts every declared import; its notice and threshold do not change.
 - A video with no footage of this basis shows none of it.
 
@@ -642,12 +642,31 @@ The line under the bases:
 
 > Bardo never assumes fair use or any other exception: the basis is your declaration, and whether it holds is yours to judge.
 
-> O Bardo nunca presume uso justo (*fair use*) nem qualquer outra exceção: a base é uma declaração sua, e cabe a você julgar se ela se sustenta.
+> O Bardo nunca presume uso aceitável (*fair use*) nem qualquer outra exceção: a base é uma declaração sua, e cabe a você julgar se ela se sustenta.
 
 A page section, *Excerpts for commentary* (*Trechos citados*), says how to pick, place and describe one, what each measure counts, and that the limits are Bardo's own. Under *What the networks say*, dated, and read again on the day the slice is built (as read on 2026-12-22):
 
 - YouTube says that courts decide fair use case by case and that it cannot; that crediting the owner, or a phrase that disclaims infringement, does not make a use fair by itself; and that small portions are likelier to be fair than large ones, though the heart of a work may not be.
 - Its reused content policy is separate from copyright, and applies even with permission. It accepts clips used for a critical review, and wants viewers to see a meaningful difference from the original.
+
+### As built
+
+What #479 settled beyond the text above:
+
+- **Dragging.** The media bin has no drag to the timeline, so there is nothing to redirect: a file on this basis has *Pick an excerpt…* in the place of *Open the map* and of its track buttons, and the editor refuses it whole from anywhere else.
+- **The form after placing** takes the place of the map's moments, so the user goes on in the map; *Done* brings them back. The playhead goes past the excerpt, as with any stretch, so the next one goes after it.
+- **Clips declared later** are kept as *in a pause* when no voice plays under them, else *over the voice*: the way they would be placed again.
+- **A trim at a clip's start** with no voice under it takes the time out there: what starts with the clip stays with it.
+- **In a pause**, an excerpt goes after those that already are in the same pause. Put back over the voice, one goes after an excerpt already showing there.
+- **A tie** is matched only among the sentences the cut plays.
+- **The share of a file** is warned of once, at its first excerpt. One removed since a render has no warning of its purpose, which nobody knows any more. In the record, *with the others* is said only when several excerpts share the file.
+- **The work and the credit line**: the line follows the work while the user has typed no other.
+- **A record** is per network, in its *Credits*: of the posted file and of the last one rendered, when they differ. A line of the reviews groups the networks whose files show the same.
+- **One over another.** An excerpt that goes on the cut may cover others. Nothing stops it: the form, or the list, says how many went off the cut and how many show for less, and one *Undo* brings them back.
+- **The line** gives the commentary's time beside its share of the video, *commentary 23 s, 39% of it*, since its limit is of the excerpts' time.
+- **A review** has one line per excerpt with all its warnings, four excerpts at most, then how many more have any, which opens the list at Edit.
+- **The reuse share at Edit** is one line past its threshold too, with the policies behind its info mark, so the two lines leave room for the preview at 640 × 600. In a narrow window the form after placing takes the footage's place as well.
+- **No limit** comes after the loosest value: past the most for the length and the share, below the least for the commentary.
 
 ## Originality and disclosure
 

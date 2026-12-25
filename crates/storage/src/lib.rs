@@ -13,6 +13,7 @@ mod bridge;
 mod caption_translation;
 mod capture;
 mod channel;
+mod commentary;
 mod connection;
 mod content_review;
 mod cost;

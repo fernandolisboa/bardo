@@ -527,7 +527,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 305] = [
+    pub const ALL: [Control; 307] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -571,6 +571,7 @@ impl Control {
         Control::SettingsReviewModel,
         Control::SettingsVariety,
         Control::SettingsPacing,
+        Control::SettingsExcerpts,
         Control::SettingsMediaBanks,
         Control::SettingsBankKey,
         Control::SettingsCustomBanks,
@@ -718,6 +719,7 @@ impl Control {
         Control::EditorRetention,
         Control::EditorPacing,
         Control::EditorFootage,
+        Control::EditorExcerpts,
         Control::EditorRender,
         Control::RenderChecks,
         Control::RenderSettings,
@@ -883,6 +885,7 @@ impl Control {
             Control::SettingsReviewModel => "settings-review-model",
             Control::SettingsVariety => "settings-variety",
             Control::SettingsPacing => "settings-pacing",
+            Control::SettingsExcerpts => "settings-excerpts",
             Control::SettingsMediaBanks => "settings-media-banks",
             Control::SettingsBankKey => "settings-bank-key",
             Control::SettingsCustomBanks => "settings-custom-banks",
@@ -1030,6 +1033,7 @@ impl Control {
             Control::EditorRetention => "editor-retention",
             Control::EditorPacing => "editor-pacing",
             Control::EditorFootage => "editor-footage",
+            Control::EditorExcerpts => "editor-excerpts",
             Control::EditorRender => "editor-render",
             Control::RenderChecks => "render-checks",
             Control::RenderSettings => "render-settings",

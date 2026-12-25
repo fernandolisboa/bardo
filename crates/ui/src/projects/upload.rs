@@ -1228,6 +1228,13 @@ impl ProjectsScreen {
                     cx,
                 )),
         );
+        card = card.children(self.excerpts_notice(
+            "upload-excerpts",
+            review.project,
+            None,
+            review.excerpts.as_ref(),
+            cx,
+        ));
         card = card.children(self.variety_notice("upload-variety", review.variety.as_ref(), cx));
 
         if let Some(replaced) = &review.replaces {

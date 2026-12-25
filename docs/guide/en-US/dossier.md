@@ -177,7 +177,7 @@ ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [
 
 What no media bank offers, such as gameplay, a press kit or a publisher's trailer, comes in as a **declared import**: **Add a declared import**, on the section's head, asks for the file, then for its [basis](#basis), a **credit line** (up to 200 characters, required unless the basis is My own) and a **notice** (optional, up to 300 characters, such as *Not endorsed by Studio Name*). Tick **I declare I may use this file on this basis** and **Declare**: Bardo copies the file into the video's folder, keeps your declaration and when you made it, and shows what it asks for. It does not judge it.
 
-A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. With the section open, each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the editor's Media tab. **Change the basis** opens the form again, to confirm again; footage on the cut stays there, and its credit follows the new basis. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
+A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. With the section open, each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the editor's Media tab. **Change the basis** opens the form again, to confirm again; footage on the cut stays there, and its credit follows the new basis. **Remove** asks first, then removes the file and its declaration, with the [excerpts](editor.md#excerpts) picked of it; one on the cut is taken off in the editor first.
 
 <a id="basis"></a>
 ## Bases
@@ -188,9 +188,10 @@ What the picked basis asks for always shows under the buttons, with **More in th
 - **Press kit**: material a press kit offers for coverage, with the press kit's address.
 - **Permission granted**: someone who holds the rights let you use it; type who.
 - **My own**: you made it or hold its rights. Only your own material may later be changed by a model.
+- **Commentary or criticism**: footage of someone else's work that your narration comments on, criticizes or analyzes; type the work. You put it on the cut in [excerpts](editor.md#excerpts), and say which sentences comment on each and what it is for.
 - **Other**: any other basis; type what it is.
 
-Bardo never assumes fair use: the basis is your declaration, and the credit line and the notice go into every post that shows the file ([Credits](uploading.md#credits)).
+Bardo never assumes fair use or any other exception: the basis is your declaration, and whether it holds is yours to judge. The credit line and the notice go into every post that shows the file ([Credits](uploading.md#credits)).
 
 <a id="own-footage"></a>
 ## Footage imported in the editor

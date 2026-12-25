@@ -3412,6 +3412,7 @@ mod tests {
             narrated_parts: Arc::clone(db) as _,
             caption_translations: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
+            commentary_excerpts: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             reviews: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,

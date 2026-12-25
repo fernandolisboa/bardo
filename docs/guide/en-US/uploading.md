@@ -112,6 +112,8 @@ A file from a [custom bank](media-banks.md#custom) also lists, under **Licenses 
 
 If the text grew after the render so that neither the text nor the card carries the credits, the network reads **Credits don't fit**, and the upload review and the export refuse it: shorten the text, or render again so the video ends on a card.
 
+A video that shows [excerpts](editor.md#excerpts) of works you comment on also has **Save the record…** here: a text file, for you, of every excerpt the network's file shows. When the file you posted is not the last one rendered, it asks which.
+
 <a id="page-recheck"></a>
 ## Checking the pages again
 

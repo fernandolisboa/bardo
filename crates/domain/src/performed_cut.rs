@@ -65,6 +65,7 @@ impl PerformedPlace {
             transition: None,
             motion: None,
             kept_as_is: false,
+            excerpt: None,
         }
     }
 }
@@ -108,6 +109,7 @@ impl VideoItem {
             transition: None,
             motion: None,
             kept_as_is: false,
+            excerpt: None,
         })
     }
 }
@@ -156,7 +158,7 @@ impl Timeline {
     /// plays: in the narration item that plays on from it, else in one
     /// that ends there. A take often starts where the user split the
     /// narration, and the piece after the split is the one heard then.
-    fn heard_at(&self, source: Duration) -> Option<Duration> {
+    pub(crate) fn heard_at(&self, source: Duration) -> Option<Duration> {
         self.narration()
             .iter()
             .find(|item| item.start <= source && source < item.start + item.duration)
@@ -207,11 +209,22 @@ impl Timeline {
         if to <= from {
             return Err(EditError::OutsideItem);
         }
+        item.duration = frame_time(to) - frame_time(from);
+        item.transition = None;
+        self.overwrite_with(from, to, vec![item])
+    }
+
+    /// [`Timeline::overwrite`] with `over`, clips that play one after
+    /// another from frame `from` to frame `to`.
+    pub(crate) fn overwrite_with(
+        &self,
+        from: u64,
+        to: u64,
+        over: Vec<VideoItem>,
+    ) -> Result<(Edit, ItemRef), EditError> {
         if self.video.is_empty() {
             return Err(EditError::NoSuchItem);
         }
-        item.duration = frame_time(to) - frame_time(from);
-        item.transition = None;
         let first = self
             .video
             .iter()
@@ -233,7 +246,7 @@ impl Timeline {
             items.push(kept);
         }
         let index = first + items.len();
-        items.push(item);
+        items.extend(over);
         let tail = &self.video[last];
         if to < nearest_frame(tail.end()) {
             // As a split leaves it: further into its source, no

@@ -3,7 +3,8 @@ use std::time::Duration;
 use bardo_domain::{
     Bitrate, JobId, Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId,
     PresetOverrides, ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
-    RenderedCut, RepositoryError, Resolution, VideoProjectId, warnings_from_json, warnings_json,
+    RenderedCut, RepositoryError, Resolution, ShownExcerpts, VideoProjectId, warnings_from_json,
+    warnings_json,
 };
 use rusqlite::{OptionalExtension as _, params};
 use uuid::Uuid;
@@ -46,6 +47,7 @@ struct RenderRow {
     graphics: Option<String>,
     job: Option<String>,
     warnings: String,
+    excerpts: Option<String>,
     rendered_at: i64,
 }
 
@@ -102,6 +104,7 @@ impl RenderRow {
                     u64::try_from(self.card_length_ns).map_err(boxed)?,
                 ),
             },
+            excerpts: self.excerpts.as_deref().and_then(ShownExcerpts::from_json),
             graphics: self
                 .graphics
                 .as_deref()
@@ -124,7 +127,7 @@ impl RenderRepository for Database {
                         loudness_tenths, file, encoder, duration_ns, size_bytes,
                         integrated_cents, true_peak_cents, render.cut, rendered_cut.timing,
                         rendered_at, credited_files, card, card_length_ns, graphics,
-                        job_id, warnings
+                        job_id, warnings, rendered_cut.excerpts
                  FROM render LEFT JOIN rendered_cut ON rendered_cut.render_id = render.id
                  WHERE render.project_id = ?1",
             )
@@ -158,6 +161,7 @@ impl RenderRepository for Database {
                     graphics: row.get(23)?,
                     job: row.get(24)?,
                     warnings: row.get(25)?,
+                    excerpts: row.get(26)?,
                 })
             })
             .map_err(boxed)?
@@ -272,11 +276,13 @@ impl RenderRepository for Database {
         )
         .map_err(boxed)?;
         tx.execute(
-            "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing,
+                                       excerpts)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
              ON CONFLICT (render_id) DO UPDATE SET
                  length_ns = excluded.length_ns, aspect = excluded.aspect,
-                 cut = excluded.cut, timing = excluded.timing",
+                 cut = excluded.cut, timing = excluded.timing,
+                 excerpts = excluded.excerpts",
             params![
                 render.id.to_string(),
                 render.project.to_string(),
@@ -284,6 +290,7 @@ impl RenderRepository for Database {
                 preset.aspect.code(),
                 render.cut,
                 render.timing,
+                render.excerpts.as_ref().map(ShownExcerpts::to_json),
             ],
         )
         .map_err(boxed)?;
@@ -305,7 +312,8 @@ impl RenderRepository for Database {
         let row = self
             .conn()
             .query_row(
-                "SELECT length_ns, aspect, cut, timing FROM rendered_cut WHERE render_id = ?1",
+                "SELECT length_ns, aspect, cut, timing, excerpts FROM rendered_cut
+                 WHERE render_id = ?1",
                 [render.to_string()],
                 |row| {
                     Ok((
@@ -313,18 +321,20 @@ impl RenderRepository for Database {
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
                         row.get::<_, Option<String>>(3)?,
+                        row.get::<_, Option<String>>(4)?,
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        row.map(|(length, aspect, cut, timing)| {
+        row.map(|(length, aspect, cut, timing, excerpts)| {
             Ok(RenderedCut {
                 render,
                 length: Duration::from_nanos(u64::try_from(length).map_err(boxed)?),
                 aspect: aspect.parse().map_err(boxed)?,
                 cut,
                 timing,
+                excerpts: excerpts.as_deref().and_then(ShownExcerpts::from_json),
             })
         })
         .transpose()
@@ -545,6 +555,7 @@ mod tests {
             cut: "9f2c1a".into(),
             timing: Some("0011223344556677".into()),
             credits: RenderedCredits::default(),
+            excerpts: None,
             graphics: Some(bardo_domain::STARTING_GRAPHICS[2].graphics),
             job: Some(bardo_domain::JobId::new()),
             warnings: vec![bardo_domain::Gate::Silent],
@@ -663,6 +674,7 @@ mod tests {
             aspect: render.preset.aspect,
             cut: render.cut.clone(),
             timing: render.timing.clone(),
+            excerpts: render.excerpts.clone(),
         }
     }
 

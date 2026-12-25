@@ -1,8 +1,8 @@
 use bardo_domain::{
-    Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, HelpModel, InterfaceSize,
-    MetricsSyncOnStart, PrivacyConsent, ProfileId, ProfileRepository, RepositoryError,
-    ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, Score, SidebarMode, StartScreen,
-    StillLimit, StillLimits, UiLanguage, UiStyle, UiThemePreference, UserProfile,
+    Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, ExcerptLimit, ExcerptLimits,
+    HelpModel, InterfaceSize, MetricsSyncOnStart, PrivacyConsent, ProfileId, ProfileRepository,
+    RepositoryError, ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, Score, SidebarMode,
+    StartScreen, StillLimit, StillLimits, UiLanguage, UiStyle, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -31,7 +31,8 @@ impl ProfileRepository for Database {
                         index_papers_on, index_government_on, narration_model,
                         models_per_video, variety_threshold, variety_look_back,
                         checker, picture_review_model,
-                        still_limit_short, still_limit_long, scene_writing
+                        still_limit_short, still_limit_long, scene_writing,
+                        excerpt_length, excerpt_share, excerpt_commentary
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -107,6 +108,11 @@ impl ProfileRepository for Database {
                         ),
                         (row.get::<_, i64>(58)?, row.get::<_, i64>(59)?),
                         row.get::<_, Option<String>>(60)?,
+                        (
+                            row.get::<_, Option<i64>>(61)?,
+                            row.get::<_, Option<i64>>(62)?,
+                            row.get::<_, Option<i64>>(63)?,
+                        ),
                     ))
                 },
             )
@@ -162,6 +168,7 @@ impl ProfileRepository for Database {
             (variety_threshold, variety_look_back, checker, picture_review_model),
             (still_limit_short, still_limit_long),
             scene_writing,
+            (excerpt_length, excerpt_share, excerpt_commentary),
         )) = row
         else {
             return Ok(None);
@@ -199,6 +206,10 @@ impl ProfileRepository for Database {
                 short: StillLimit::new(still_limit_short),
                 long: StillLimit::new(still_limit_long),
             },
+            excerpt_limits: ExcerptLimits::default()
+                .with(ExcerptLimit::Length, excerpt_length)
+                .with(ExcerptLimit::Share, excerpt_share)
+                .with(ExcerptLimit::Commentary, excerpt_commentary),
             claude_code_path: claude_code_path.map(std::path::PathBuf::from),
             claude_route: bardo_domain::ClaudeRoute::from_code(&claude_route),
             claude_switches: bardo_domain::ClaudeRouteSwitches {
@@ -285,12 +296,13 @@ impl ProfileRepository for Database {
                                            variety_look_back, checker,
                                            picture_review_model,
                                            still_limit_short, still_limit_long,
-                                           scene_writing)
+                                           scene_writing, excerpt_length,
+                                           excerpt_share, excerpt_commentary)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
                          ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58,
-                         ?59, ?60, ?61)
+                         ?59, ?60, ?61, ?62, ?63, ?64)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -351,7 +363,10 @@ impl ProfileRepository for Database {
                      picture_review_model = excluded.picture_review_model,
                      still_limit_short = excluded.still_limit_short,
                      still_limit_long = excluded.still_limit_long,
-                     scene_writing = excluded.scene_writing",
+                     scene_writing = excluded.scene_writing,
+                     excerpt_length = excluded.excerpt_length,
+                     excerpt_share = excluded.excerpt_share,
+                     excerpt_commentary = excluded.excerpt_commentary",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -432,6 +447,9 @@ impl ProfileRepository for Database {
                     profile.still_limits.short.seconds(),
                     profile.still_limits.long.seconds(),
                     profile.scene_writing.as_ref().map(ToString::to_string),
+                    profile.excerpt_limits.get(ExcerptLimit::Length),
+                    profile.excerpt_limits.get(ExcerptLimit::Share),
+                    profile.excerpt_limits.get(ExcerptLimit::Commentary),
                 ],
             )
             .map_err(boxed)?;
@@ -630,6 +648,20 @@ mod tests {
             short: StillLimit::new(3),
             long: StillLimit::new(14),
         };
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_excerpt_limits_are_kept_and_may_be_none() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.excerpt_limits, ExcerptLimits::default());
+        profile.excerpt_limits = ExcerptLimits::default()
+            .with(ExcerptLimit::Length, Some(30))
+            .with(ExcerptLimit::Share, None);
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
     }

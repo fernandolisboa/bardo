@@ -368,6 +368,7 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
             shows: Vec::new(),
             job: None,
             warnings: Vec::new(),
+            excerpts: None,
             rendered_at: SystemTime::now(),
         })
         .unwrap();

@@ -18,11 +18,11 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Money, Narration,
-    NarrationSource, Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider,
-    RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap,
-    StyleChoice, TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft,
-    VideoProject, VideoProjectId,
+    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, Job, JobKind, JobState,
+    MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId, PersonaId,
+    ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError, ScenePlanId,
+    ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind, UnseenKind, VideoFormat,
+    VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -48,6 +48,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
+use crate::dossier_media::PickExcerpt;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _, Tone};
@@ -71,6 +72,7 @@ mod credits;
 mod custom_scenes;
 mod dossier_check;
 mod end_card;
+mod excerpts;
 mod export;
 pub(crate) mod found_scenes;
 mod highlight;
@@ -191,12 +193,23 @@ enum PromptShown {
     Metadata,
 }
 
-/// Asks the window to open a project in the editor, on the list of the
-/// pacing check with the playhead at a stretch's start (#475) when one is
-/// given.
+/// Asks the window to open a project in the editor, at `at`.
 pub struct OpenEditor {
     pub project: VideoProjectId,
-    pub still_at: Option<Duration>,
+    pub at: EditorAt,
+}
+
+/// What the editor opens at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorAt {
+    Cut,
+    /// The pacing check's list, with the playhead at the start of a still
+    /// stretch (#475).
+    Still(Duration),
+    /// The list of excerpts for commentary, or one of them (#479).
+    Excerpts(Option<CommentaryExcerptId>),
+    /// The map of a file, to pick an excerpt of it (#479).
+    Map(MediaAssetId),
 }
 
 impl EventEmitter<OpenEditor> for ProjectsScreen {}
@@ -227,6 +240,8 @@ pub struct ProjectsScreen {
     bardo: Entity<Bardo>,
     /// The video whose render review lists every still stretch (#475).
     stretches_shown: Option<VideoProjectId>,
+    /// The excerpt record being saved (#479).
+    record_saving: excerpts::RecordSaving,
     channels: Vec<Channel>,
     channel_select: ChoiceSelect<ChannelId>,
     /// The project's narrator: the channel's default (`None`) or a persona.
@@ -784,6 +799,18 @@ impl ProjectsScreen {
                 cx.notify();
             },
         ));
+        let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(
+            cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
+                if let Some(project) = this.project {
+                    this.pause_control();
+                    cx.emit(OpenEditor {
+                        project,
+                        at: EditorAt::Map(event.0),
+                    });
+                }
+            }),
+        );
         let run_ahead = cx.new(|cx| RunAheadPanel::new(bardo.clone(), window, cx));
         subscriptions.push(cx.observe(&run_ahead, |_, _, cx| cx.notify()));
         subscriptions.push(cx.subscribe_in(
@@ -869,6 +896,7 @@ impl ProjectsScreen {
         let mut screen = Self {
             bardo,
             stretches_shown: None,
+            record_saving: Default::default(),
             channels: Vec::new(),
             channel_select,
             narrator_select,
@@ -1376,7 +1404,7 @@ impl ProjectsScreen {
                 self.pause_control();
                 cx.emit(OpenEditor {
                     project: id,
-                    still_at: None,
+                    at: EditorAt::Cut,
                 });
             }
         } else if stage.is_page() {

@@ -36,13 +36,14 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use crate::commentary_cut::stretches_of;
 use crate::part_cut::CutPart;
 use crate::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DepthFit, Dub, DuckEnvelope,
-    Edge, Finish, Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion,
-    MotionDefault, MotionKind, NarratedPart, Narration, NarrationId, PartPlace, PlayedTransition,
-    ProfileId, ReadWord, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
-    ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, CommentaryExcerptId,
+    DepthFit, Dub, DuckEnvelope, Edge, Finish, Framing, HighlightPiece, HighlightPieceId,
+    MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, NarratedPart, Narration,
+    NarrationId, PartPlace, PlayedTransition, ProfileId, ReadWord, RepositoryError, SavedCaptions,
+    Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -221,6 +222,9 @@ pub struct VideoItem {
     pub motion: Option<Motion>,
     /// Kept as it is (#445): conformed by the cut's finish, never graded.
     pub kept_as_is: bool,
+    /// The commentary excerpt it plays (#479). A clip keeps it while its
+    /// file is on another basis, where it says nothing.
+    pub excerpt: Option<CommentaryExcerptId>,
 }
 
 impl VideoItem {
@@ -298,6 +302,7 @@ impl VideoItem {
             transition: None,
             motion: None,
             kept_as_is: false,
+            excerpt: None,
         })
     }
 }
@@ -381,6 +386,9 @@ pub struct Timeline {
     /// Where the project's performed clips belong in the narration
     /// (`crate::PerformedPlace`): not saved with the cut, read with it.
     pub(crate) performed: Vec<crate::PerformedPlace>,
+    /// The files on the basis of commentary or criticism (#479), whose
+    /// clips play excerpts: read with the declarations, not saved.
+    pub(crate) commentary: Vec<String>,
     /// The plan's end card (#281), by scene index: no caption shows
     /// while it is on screen. Read with the plan, not saved.
     pub(crate) card: Option<usize>,
@@ -458,6 +466,7 @@ impl PartialEq for Timeline {
             windows,
             touches,
             performed: _,
+            commentary: _,
             card: _,
             piece: _,
             taken: _,
@@ -551,6 +560,7 @@ impl Timeline {
                     transition: None,
                     motion: None,
                     kept_as_is: false,
+                    excerpt: None,
                 }
             })
             .collect();
@@ -576,6 +586,7 @@ impl Timeline {
             windows: ShotWindows::new(),
             touches: Touches::default(),
             performed: Vec::new(),
+            commentary: Vec::new(),
             card,
             piece: None,
             taken: Vec::new(),
@@ -606,6 +617,7 @@ impl Timeline {
             transition: None,
             motion: None,
             kept_as_is: false,
+            excerpt: None,
         }];
         let mut timeline = Timeline {
             video,
@@ -619,6 +631,7 @@ impl Timeline {
             windows: ShotWindows::new(),
             touches: Touches::default(),
             performed: Vec::new(),
+            commentary: Vec::new(),
             card: None,
             piece: Some(cut_piece),
             taken: Vec::new(),
@@ -857,6 +870,7 @@ impl Timeline {
                     transition: item.transition,
                     motion: item.motion,
                     kept_as_is: item.kept_as_is,
+                    excerpt: item.excerpt,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -878,6 +892,7 @@ impl Timeline {
             windows: saved.windows.clone(),
             touches: saved.touches.clone(),
             performed: Vec::new(),
+            commentary: Vec::new(),
             card: None,
             piece: None,
             taken: Vec::new(),
@@ -909,6 +924,7 @@ impl Timeline {
                     transition: item.transition,
                     motion: item.motion,
                     kept_as_is: item.kept_as_is,
+                    excerpt: item.excerpt,
                 })
                 .collect(),
             narration_items: voice.iter().map(SavedAudioItem::of).collect(),
@@ -1506,6 +1522,8 @@ pub struct SavedVideoItem {
     pub transition: Option<Transition>,
     pub motion: Option<Motion>,
     pub kept_as_is: bool,
+    /// The commentary excerpt it plays (#479).
+    pub excerpt: Option<CommentaryExcerptId>,
 }
 
 /// An audio item as saved.
@@ -1575,6 +1593,26 @@ pub struct SavedTimeline {
     /// Which reading of each narrated part it took (#715), by file.
     pub parts: Vec<(PartPlace, String)>,
     pub updated_at: SystemTime,
+}
+
+impl SavedTimeline {
+    /// What the clips play of each excerpt they name (#479).
+    pub fn excerpt_stretches(&self) -> Vec<(CommentaryExcerptId, Vec<SourceRange>)> {
+        let mut excerpts: Vec<CommentaryExcerptId> = Vec::new();
+        for id in self.video.iter().filter_map(|item| item.excerpt) {
+            if !excerpts.contains(&id) {
+                excerpts.push(id);
+            }
+        }
+        excerpts
+            .into_iter()
+            .map(|id| {
+                let clips = self.video.iter().filter(|item| item.excerpt == Some(id));
+                let stretches = stretches_of(clips.map(|item| (item.start, item.duration)));
+                (id, stretches)
+            })
+            .collect()
+    }
 }
 
 /// Persistence port for edited timelines.

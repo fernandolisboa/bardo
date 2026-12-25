@@ -17,14 +17,15 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
 };
-use gpui_kit::component::input::InputState;
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, PathPromptOptions, SharedString, Task, Window, div,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::guide;
@@ -71,10 +72,26 @@ impl Section {
 }
 
 /// What the tab says after the last action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Said {
     Done(Text),
-    Error(Text),
+    Error(SharedString),
+}
+
+/// Asks for the map of a file in the editor, to pick an excerpt of it
+/// (#479).
+pub struct PickExcerpt(pub MediaAssetId);
+
+impl EventEmitter<PickExcerpt> for DossierMediaPanel {}
+
+/// Whether a file is a picture by its name; which it is comes from what is
+/// in it, once it is brought in.
+fn named_as_picture(path: &std::path::Path) -> bool {
+    path.extension().is_some_and(|extension| {
+        ["png", "jpg", "jpeg", "webp"]
+            .iter()
+            .any(|picture| extension.eq_ignore_ascii_case(picture))
+    })
 }
 
 pub struct DossierMediaPanel {
@@ -87,6 +104,9 @@ pub struct DossierMediaPanel {
     confirmed: bool,
     detail: Entity<InputState>,
     credit: Entity<InputState>,
+    /// The work the credit line was filled with; typing another line keeps
+    /// it from following the work.
+    credit_filled: String,
     notice: Entity<InputState>,
     said: Option<Said>,
     /// The sections the user opened.
@@ -97,6 +117,7 @@ pub struct DossierMediaPanel {
     importing: Option<Task<()>>,
     /// The media terms, the bank search and the pool.
     pool: Entity<MediaPoolPanel>,
+    _typed: Subscription,
 }
 
 impl DossierMediaPanel {
@@ -109,6 +130,16 @@ impl DossierMediaPanel {
             )
         };
         let pool = cx.new(|cx| MediaPoolPanel::new(bardo.clone(), window, cx));
+        let detail = cx.new(|cx| InputState::new(window, cx));
+        let typed = cx.subscribe_in(
+            &detail,
+            window,
+            |this, _, event: &InputEvent, window, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.fill_credit(window, cx);
+                }
+            },
+        );
         Self {
             bardo,
             video: None,
@@ -116,7 +147,8 @@ impl DossierMediaPanel {
             form: None,
             basis: BasisKind::PublisherRules,
             confirmed: false,
-            detail: cx.new(|cx| InputState::new(window, cx)),
+            detail,
+            credit_filled: String::new(),
             credit: cx.new(|cx| InputState::new(window, cx).placeholder(credit_hint)),
             notice: cx.new(|cx| InputState::new(window, cx).placeholder(notice_hint)),
             said: None,
@@ -124,6 +156,7 @@ impl DossierMediaPanel {
             asking_remove: None,
             importing: None,
             pool,
+            _typed: typed,
         }
     }
 
@@ -160,7 +193,7 @@ impl DossierMediaPanel {
             .and_then(|video| match bardo.dossier_media(video) {
                 Ok(media) => Some(media),
                 Err(error) => {
-                    self.said = Some(Said::Error(error.message()));
+                    self.said = Some(Said::Error(tr(bardo, error.message())));
                     None
                 }
             });
@@ -249,6 +282,7 @@ impl DossierMediaPanel {
         self.form = None;
         self.confirmed = false;
         self.basis = BasisKind::PublisherRules;
+        self.credit_filled.clear();
         for input in [&self.detail, &self.credit, &self.notice] {
             input.update(cx, |input, cx| input.set_value("", window, cx));
         }
@@ -266,6 +300,9 @@ impl DossierMediaPanel {
         self.close_form(window, cx);
         if let Some(draft) = draft {
             self.basis = draft.basis;
+            if draft.basis == BasisKind::Commentary && draft.credit_line == draft.detail {
+                self.credit_filled = draft.detail.clone();
+            }
             self.detail
                 .update(cx, |input, cx| input.set_value(draft.detail, window, cx));
             self.credit.update(cx, |input, cx| {
@@ -296,7 +333,8 @@ impl DossierMediaPanel {
                 Ok(Ok(Some(paths))) => paths.into_iter().next(),
                 Ok(Err(_)) => {
                     let _ = this.update(cx, |this, cx| {
-                        this.said = Some(Said::Error(Text::FileDialogFailed));
+                        let said = tr(this.bardo.read(cx), Text::FileDialogFailed);
+                        this.said = Some(Said::Error(said));
                         cx.notify();
                     });
                     return;
@@ -314,6 +352,42 @@ impl DossierMediaPanel {
             }
         })
         .detach();
+    }
+
+    /// As commentary, the credit line is the work's text until the user
+    /// types another.
+    fn fill_credit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let credit = self.credit.read(cx).value();
+        if credit != self.credit_filled.as_str() {
+            return;
+        }
+        let work = match self.basis {
+            BasisKind::Commentary => self.detail.read(cx).value().trim().to_owned(),
+            _ => String::new(),
+        };
+        if work != self.credit_filled {
+            self.credit_filled = work.clone();
+            self.credit
+                .update(cx, |input, cx| input.set_value(work, window, cx));
+        }
+    }
+
+    /// The bases a file may be declared on: commentary takes footage only
+    /// (#479).
+    fn bases(&self) -> impl Iterator<Item = BasisKind> + use<> {
+        let picture = match &self.form {
+            Some((Target::New(path), _)) => named_as_picture(path),
+            Some((Target::Existing(asset), _)) => self.media.as_ref().is_some_and(|media| {
+                media
+                    .declared
+                    .iter()
+                    .any(|item| item.asset.id == *asset && item.asset.kind == MediaKind::Picture)
+            }),
+            None => false,
+        };
+        BasisKind::ALL
+            .into_iter()
+            .filter(move |basis| !picture || basis.takes(MediaKind::Picture))
     }
 
     fn draft(&self, cx: &App) -> DeclarationDraft {
@@ -339,7 +413,10 @@ impl DossierMediaPanel {
                         self.close_form(window, cx);
                         self.said = Some(Said::Done(Text::DeclaredDone));
                     }
-                    Err(error) => self.said = Some(Said::Error(error.message())),
+                    Err(error) => {
+                        let says = self.bardo.read(cx).declared_error_text(&error);
+                        self.said = Some(Said::Error(says.into()));
+                    }
                 }
                 self.reload(cx);
             }
@@ -347,7 +424,8 @@ impl DossierMediaPanel {
                 let import = match self.bardo.read(cx).declared_import(video) {
                     Ok(import) => import,
                     Err(error) => {
-                        self.said = Some(Said::Error(error.message()));
+                        let says = self.bardo.read(cx).declared_error_text(&error);
+                        self.said = Some(Said::Error(says.into()));
                         cx.notify();
                         return;
                     }
@@ -365,7 +443,10 @@ impl DossierMediaPanel {
                                 this.close_form(window, cx);
                                 this.said = Some(Said::Done(Text::DeclaredDone));
                             }
-                            Err(error) => this.said = Some(Said::Error(error.message())),
+                            Err(error) => {
+                                let says = this.bardo.read(cx).declared_error_text(&error);
+                                this.said = Some(Said::Error(says.into()));
+                            }
                         }
                         this.reload(cx);
                     });
@@ -380,12 +461,11 @@ impl DossierMediaPanel {
             return;
         };
         self.asking_remove = None;
-        self.said = Some(
-            match self.bardo.read(cx).remove_declared_import(video, asset) {
-                Ok(()) => Said::Done(Text::DeclaredRemoved),
-                Err(error) => Said::Error(error.message()),
-            },
-        );
+        let bardo = self.bardo.read(cx);
+        self.said = Some(match bardo.remove_declared_import(video, asset) {
+            Ok(()) => Said::Done(Text::DeclaredRemoved),
+            Err(error) => Said::Error(bardo.declared_error_text(&error).into()),
+        });
         if matches!(&self.form, Some((Target::Existing(open), _)) if *open == asset) {
             self.close_form(window, cx);
         }
@@ -397,8 +477,9 @@ impl DossierMediaPanel {
         let Some(video) = self.video else {
             return;
         };
-        if let Err(error) = self.bardo.read(cx).set_credit_on_screen(video, asset, on) {
-            self.said = Some(Said::Error(error.message()));
+        let bardo = self.bardo.read(cx);
+        if let Err(error) = bardo.set_credit_on_screen(video, asset, on) {
+            self.said = Some(Said::Error(tr(bardo, error.message())));
         }
         self.reload(cx);
     }
@@ -435,10 +516,10 @@ impl DossierMediaPanel {
 
     fn render_said(&self, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
-        self.said.map(|said| {
+        self.said.clone().map(|said| {
             match said {
                 Said::Done(text) => kit::notice(Tone::Success, tr(bardo, text), cx),
-                Said::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
+                Said::Error(says) => kit::notice(Tone::Danger, says, cx),
             }
             .into_any_element()
         })
@@ -461,15 +542,16 @@ impl DossierMediaPanel {
         let bases = h_flex()
             .flex_wrap()
             .gap_1()
-            .children(BasisKind::ALL.into_iter().map(|basis| {
+            .children(self.bases().map(|basis| {
                 kit::button(
                     ("declared-basis", basis as usize),
                     tr(bardo, Text::DeclaredBasisName(basis)),
                     kit::Rank::Secondary,
                 )
                 .selected(self.basis == basis)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.basis = basis;
+                    this.fill_credit(window, cx);
                     cx.notify();
                 }))
             }));
@@ -478,12 +560,15 @@ impl DossierMediaPanel {
                 BasisDetail::Address => Text::DeclaredDetailAddress,
                 BasisDetail::GrantedBy => Text::DeclaredDetailGrantedBy,
                 BasisDetail::What => Text::DeclaredDetailWhat,
+                BasisDetail::Work => Text::DeclaredDetailWork,
             };
+            let example = (detail == BasisDetail::Work)
+                .then(|| hint(tr(bardo, Text::DeclaredDetailWorkPlaceholder)));
             kit::field(
                 tr(bardo, label),
                 None,
                 kit::input(&self.detail).into_any_element(),
-                None,
+                example,
             )
         });
         let title = bardo.text_with(
@@ -604,6 +689,8 @@ impl DossierMediaPanel {
         };
         let state = if item.held_back() {
             (Tone::Neutral, Text::DeclaredPictureWaits)
+        } else if declaration.basis.is_commentary() {
+            (Tone::Info, Text::DeclaredInExcerpts)
         } else {
             (Tone::Success, Text::DeclaredInBin)
         };
@@ -615,11 +702,17 @@ impl DossierMediaPanel {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(
-                    div().text_body().child(
-                        bardo.text_with(Text::DeclaredRemoveAsk, &[("name", &item.asset.name)]),
-                    ),
-                )
+                .child(div().text_body().child(bardo.text_with(
+                    match item.excerpts {
+                        0 => Text::DeclaredRemoveAsk,
+                        1 => Text::DeclaredRemoveAskExcerptsOne,
+                        _ => Text::DeclaredRemoveAskExcerptsMany,
+                    },
+                    &[
+                        ("name", &item.asset.name),
+                        ("n", &item.excerpts.to_string()),
+                    ],
+                )))
                 .child(
                     kit::button(
                         ("declared-remove-yes", item_ix(asset)),
@@ -645,6 +738,16 @@ impl DossierMediaPanel {
             h_flex()
                 .flex_wrap()
                 .gap_2()
+                .children(declaration.basis.is_commentary().then(|| {
+                    kit::button(
+                        ("declared-pick-excerpt", item_ix(asset)),
+                        tr(bardo, Text::DeclaredPickExcerpt),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(PickExcerpt(asset))),
+                    )
+                }))
                 .child(
                     kit::button(
                         ("declared-change", item_ix(asset)),

@@ -10,7 +10,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use bardo_app::bardo_domain::{
     LicenceReading, PageChange, Placement, VideoProjectId, is_https, on_a_network,
 };
-use bardo_app::{Bardo, Control, ExportTarget, PageCheck, PageCheckItem, Text, TourAnchor};
+use bardo_app::{
+    Bardo, Control, ExportTarget, KeptRecord, PageCheck, PageCheckItem, Text, TourAnchor,
+};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
@@ -72,10 +74,27 @@ impl ProjectsScreen {
         &self,
         video: VideoProjectId,
         target: &ExportTarget,
+        records: &[KeptRecord],
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
+        let records: Vec<&KeptRecord> = (records.iter())
+            .filter(|record| record.network == target.network)
+            .collect();
+        let record = self.record_section(video, &records, cx);
         if target.credits.is_empty() {
-            return None;
+            // The file posted may show excerpts the last one does not.
+            return record.map(|record| {
+                v_flex()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_caption()
+                            .font_semibold()
+                            .child(tr(self.bardo.read(cx), Text::CreditsTitle)),
+                    )
+                    .child(record)
+                    .into_any_element()
+            });
         }
         self.drawn.publish(|shown| shown.credits = true);
         let draft = target.metadata.as_ref().map(|_| self.metadata_draft(cx));
@@ -159,7 +178,8 @@ impl ProjectsScreen {
             .child(block)
             .children(conditions)
             .children(claims)
-            .children((!target.credits.source_alone).then(|| self.page_recheck(video, cx)));
+            .children((!target.credits.source_alone).then(|| self.page_recheck(video, cx)))
+            .children(record);
         Some(
             kit::anchor_in(
                 TourAnchor::Control(Control::PublishCredits),

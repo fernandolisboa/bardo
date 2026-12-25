@@ -34,9 +34,9 @@
 use std::time::Duration;
 
 use crate::{
-    AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
-    DUCK_RANGE, DepthFit, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion,
-    MotionDefault, ShotWindow, ShotWindows, SourceRange, Timeline, Touches, Transition,
+    AllTracks, AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle,
+    CutTracks, DUCK_RANGE, DepthFit, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset,
+    Motion, MotionDefault, ShotWindow, ShotWindows, SourceRange, Timeline, Touches, Transition,
     TranslatedCaptions, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
     nearest_frame,
 };
@@ -357,6 +357,10 @@ pub enum Edit {
         touches: Box<Touches>,
         tracks: Option<Box<CutTracks>>,
     },
+    /// Puts these items on every track at once: how a commentary excerpt
+    /// goes on the cut and off it with everything after it (#479), and its
+    /// undo.
+    SetTracks(Box<AllTracks>),
 }
 
 /// Why an edit was not made. The timeline is left as it was.
@@ -747,6 +751,11 @@ impl Timeline {
     /// Makes `edit` and returns the edit that undoes it. On error the
     /// timeline is unchanged.
     pub fn apply(&mut self, edit: &Edit) -> Result<Edit, EditError> {
+        if let Some(tracks) = self.with_an_excerpt_changed(edit)? {
+            let undo = self.set_tracks(tracks);
+            self.relayout();
+            return Ok(undo);
+        }
         let tied = self.tied(edit)?;
         let undo = match tied.as_ref().unwrap_or(edit) {
             Edit::Split { track, index, at } => self.split(*track, *index, *at)?,
@@ -795,6 +804,10 @@ impl Timeline {
                 items,
             } => self.replace(*index, *count, items)?,
             Edit::Retouch { touches, tracks } => self.set_touches(touches, tracks.as_deref())?,
+            Edit::SetTracks(tracks) => {
+                self.can_take_tracks(tracks)?;
+                self.set_tracks((**tracks).clone())
+            }
         };
         self.relayout();
         Ok(undo)
@@ -859,7 +872,7 @@ impl Timeline {
 
     /// Whether `item` can go on the video track: a stretch of a piece only
     /// on a cut of that piece.
-    fn takes(&self, item: &VideoItem) -> Result<(), EditError> {
+    pub(crate) fn takes(&self, item: &VideoItem) -> Result<(), EditError> {
         if item.duration < min_length()
             || (item.is_piece() && !self.in_the_piece(item))
             || (item.narrated()).is_some_and(|place| self.backdrop(place).is_none())
@@ -933,6 +946,7 @@ impl Timeline {
                     || first.framing != second.framing
                     || first.motion != second.motion
                     || first.kept_as_is != second.kept_as_is
+                    || first.excerpt != second.excerpt
                     || second.transition.is_some()
                     || second.start != first.start + first.duration
                 {
@@ -965,7 +979,7 @@ impl Timeline {
         Ok(Edit::Split { track, index, at })
     }
 
-    fn trim(
+    pub(crate) fn trim(
         &mut self,
         track: Track,
         index: usize,
@@ -1046,7 +1060,7 @@ impl Timeline {
         Ok(Edit::Reorder { from: to, to: from })
     }
 
-    fn delete(&mut self, track: Track, index: usize) -> Result<Edit, EditError> {
+    pub(crate) fn delete(&mut self, track: Track, index: usize) -> Result<Edit, EditError> {
         self.check(track, index)?;
         let item = match track {
             Track::Video => Item::Video(self.video.remove(index)),

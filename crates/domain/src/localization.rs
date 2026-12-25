@@ -749,6 +749,9 @@ pub struct NewVersion {
     /// The licence records, declarations and derived links of the copied
     /// media (#439), under the version's ids.
     pub rights: crate::MediaRights,
+    /// The source's excerpts for commentary (#479), under the version's ids,
+    /// tied to its own sentences.
+    pub excerpts: Vec<crate::CommentaryExcerpt>,
     /// The source's media pool (#440), under the version's ids.
     pub pool: Vec<crate::MediaCandidate>,
     pub localization: Localization,
