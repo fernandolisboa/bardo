@@ -474,6 +474,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   5.00. Nos dois idiomas, vírgula e ponto são lidos como o mesmo valor.
   Um valor que pode ser milhares ou decimais, como 1.000 ou 1,000, era
   lido como um dólar; agora ele é recusado, com o jeito de digitar.
+- **Nomes longos de seção quebram a linha no Guia** (#843): numa janela
+  estreita, um título longo de seção passava da borda e ficava cortado,
+  e o mesmo acontecia com os botões para as seções do guia embaixo de
+  uma resposta do Pergunte ao Bardo. Agora os dois usam quantas linhas
+  precisarem.
 
 ### Cenas compostas
 

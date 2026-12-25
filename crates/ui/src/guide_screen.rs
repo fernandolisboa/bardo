@@ -34,7 +34,7 @@ use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, ClipboardItem, ElementId, Entity, EventEmitter,
+    AnyElement, App, Bounds, ClickEvent, ClipboardItem, Div, ElementId, Entity, EventEmitter,
     FocusHandle, Focusable as _, KeyBinding, KeyDownEvent, Pixels, Point, ScrollHandle,
     SharedString, Subscription, Task, Window, actions, canvas, div, point, px, rems,
 };
@@ -1366,9 +1366,7 @@ impl GuideScreen {
                 v_flex()
                     .relative()
                     .gap_2()
-                    .child(kit::section_heading(SharedString::from(
-                        section.title.clone(),
-                    )))
+                    .child(section_title(&section.title))
                     .child(self.markdown(format!("{key}-{}", section.id), &section.body, cx))
                     .child(probe)
                     .into_any_element(),
@@ -1517,11 +1515,9 @@ impl GuideScreen {
                 .enumerate()
                 .map(|(number, source)| match &source.link {
                     Some(_) => {
-                        let button = kit::button_with_icon(
+                        let button = source_button(
                             ElementId::Name(format!("help-source-{ix}-{number}").into()),
-                            IconName::BookOpen,
-                            SharedString::from(source.title.clone()),
-                            kit::Rank::Quiet,
+                            &source.title,
                         );
                         self.action_button(
                             AnswerAction::Source {
@@ -1546,7 +1542,6 @@ impl GuideScreen {
             body.push(
                 v_flex()
                     .gap_1()
-                    .items_start()
                     .child(
                         div()
                             .text_caption()
@@ -1597,15 +1592,12 @@ impl GuideScreen {
                 .gap_2()
                 .items_center()
                 .flex_wrap()
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .child(SharedString::from(format!(
-                            "{cost} · {}",
-                            self.bardo.read(cx).time_ago(turn.asked_at)
-                        ))),
-                )
+                .child(div().min_w_0().text_caption().text_color(t.text2).child(
+                    SharedString::from(format!(
+                        "{cost} · {}",
+                        self.bardo.read(cx).time_ago(turn.asked_at)
+                    )),
+                ))
                 .children(ask_again)
                 .children(copy)
                 .into_any_element(),
@@ -1942,6 +1934,38 @@ fn bound_text(bardo: &Bardo, bound: Option<Money>) -> String {
     )
 }
 
+/// A section's title over its text. It stands alone, on as many lines as
+/// it needs: in [`kit::section_heading`]'s row, made for what goes beside
+/// a heading, a long title ran past the window's edge instead.
+fn section_title(title: &str) -> Div {
+    div()
+        .text_heading()
+        .font_semibold()
+        .child(SharedString::from(title.to_owned()))
+}
+
+/// The button to a section an answer used, "Page › Section": as wide as
+/// the answer, the name on as many lines as it needs.
+fn source_button(id: ElementId, title: &str) -> Button {
+    let title = SharedString::from(title.to_owned());
+    let t = crate::appearance::tokens();
+    kit::button_holding(id, title.clone(), kit::Rank::Quiet)
+        .icon(IconName::BookOpen)
+        .h_auto()
+        .min_h(t.control)
+        .w_full()
+        .py_1()
+        .justify_start()
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .whitespace_normal()
+                .text_body()
+                .child(title),
+        )
+}
+
 /// The user's question, set apart.
 fn question_bubble(question: &str, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
@@ -2254,5 +2278,131 @@ impl Render for GuideScreen {
         parts.collection = Some(self.collection(&page, cx));
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_app::Guide;
+    use bardo_app::bardo_domain::{UiStyle, UiTheme, UiThemePreference};
+    use gpui_kit::TestAppContext;
+
+    use super::*;
+    use crate::appearance;
+
+    /// The narrowest a page is drawn: Palco at 640 px.
+    const NARROWEST: f32 = 264.;
+    /// How many section names of each language are drawn.
+    const COUNT: usize = 24;
+
+    thread_local! {
+        /// The size each probe was drawn at in the last frame, by name.
+        static DRAWN: RefCell<HashMap<String, (f32, f32)>> = RefCell::default();
+    }
+
+    /// `element`, noting under `key` the size it was drawn at.
+    fn probed(key: String, element: impl IntoElement) -> Div {
+        div().flex_none().relative().child(element).child(
+            canvas(
+                move |bounds: Bounds<Pixels>, _, _| {
+                    let size = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+                    DRAWN.with_borrow_mut(|drawn| drawn.insert(key, size));
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full(),
+        )
+    }
+
+    fn drawn(key: String) -> (f32, f32) {
+        DRAWN.with_borrow(|drawn| drawn[&key])
+    }
+
+    /// Each section's title and source button in a column as narrow as
+    /// the page gets, and each text on one line, for its length.
+    struct Titles(Vec<(String, String)>);
+
+    impl Render for Titles {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let column = |key: String, element: AnyElement| {
+                probed(key, v_flex().w(kit::fixed(NARROWEST)).child(element))
+            };
+            let line = |key: String, text: Div| {
+                h_flex().child(probed(key, text.flex_none().whitespace_nowrap()))
+            };
+            v_flex().children(self.0.iter().enumerate().flat_map(|(ix, (title, source))| {
+                [
+                    line(
+                        format!("title-line-{ix}"),
+                        div().text_heading().font_semibold().child(title.clone()),
+                    ),
+                    column(
+                        format!("title-{ix}"),
+                        section_title(title).into_any_element(),
+                    ),
+                    line(
+                        format!("source-line-{ix}"),
+                        // A button's lines are this close.
+                        div()
+                            .text_body()
+                            .line_height(gpui_kit::relative(1.25))
+                            .child(source.clone()),
+                    ),
+                    column(
+                        format!("source-{ix}"),
+                        source_button(ElementId::from(("source", ix)), source).into_any_element(),
+                    ),
+                ]
+            }))
+        }
+    }
+
+    /// Issue #843: at 640 px a long section title, and the button to
+    /// that section under an answer, ran past the window's edge.
+    #[gpui_kit::test]
+    fn a_long_section_name_takes_the_lines_it_needs(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+        });
+        for &style in UiStyle::ALL {
+            for language in UiLanguage::ALL {
+                cx.update(|cx| {
+                    let paper = UiThemePreference::fixed(UiTheme::Paper);
+                    appearance::init(style, appearance::Choices::themed(paper), cx);
+                });
+                let mut names: Vec<(String, String)> = Guide::load(language)
+                    .pages()
+                    .iter()
+                    .flat_map(|page| {
+                        page.sections.iter().map(|section| {
+                            let source = format!("{} › {}", page.title, section.title);
+                            (section.title.clone(), source)
+                        })
+                    })
+                    .collect();
+                // The longest are the ones at risk, and quick to draw.
+                names.sort_by_key(|(title, _)| std::cmp::Reverse(title.chars().count()));
+                names.truncate(COUNT);
+                let (_, cx) = cx.add_window_view(|_, _| Titles(names.clone()));
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+                for kind in ["title", "source"] {
+                    let mut long = 0;
+                    for (ix, name) in names.iter().enumerate() {
+                        let (length, line) = drawn(format!("{kind}-line-{ix}"));
+                        let (_, height) = drawn(format!("{kind}-{ix}"));
+                        let lines = (length / NARROWEST).ceil();
+                        long += usize::from(lines > 1.);
+                        assert!(
+                            height + 0.5 >= lines * line,
+                            "{style:?} {language:?}: {name:?} is {length} long and {height} high",
+                        );
+                    }
+                    assert!(long > 0, "{style:?} {language:?}: no long {kind} to check");
+                }
+            }
+        }
     }
 }
