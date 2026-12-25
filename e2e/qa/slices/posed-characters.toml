@@ -1,0 +1,76 @@
+# Posed characters (docs/spec/posed-characters.md, ADR-0072): a World
+# character drawn once as a pose sheet and shown by composed scenes. The pull
+# request of a slice sets `built = true` on its line and writes its checks.
+# Guarded by `qa_plan` in crates/e2e.
+#
+# The sheet's records, request and job (#823) have no screen of their own:
+# their checks run from the section that #824 draws on World, on written
+# recordings but for Q823.07.
+
+[[line]]
+id = "Q823"
+title = "A pose sheet and how it is drawn"
+issues = [823]
+built = true
+calls = ["Poses on a see-through ground: Google (Interactions API)"]
+
+[[check]]
+id = "Q823.01"
+text = "On recordings, a character with a portrait gets a whole sheet: the first pose with its estimate and nothing else asked for; three poses once it is kept; six mouths once those are kept. Costs lists ten pictures as Pose sheet under the character's project, and Jobs names each of the three steps. The section reads well in the three styles."
+place = "World, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.02"
+text = "Bardo is closed while the second pose of three is being drawn. Opened again, the job says that the answer was lost and that it may have been charged, the first pose of the step waits for review, and nothing was sent by itself. Starting the step again draws only the two that are missing."
+place = "World, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.03"
+text = "A pose refused twice as prohibited content shows as refused, with the reason and Try again, while the others of the step are drawn. Costs does not count it. One whose answer never came shows as maybe drawn and charged, and Costs counts it as an estimate."
+place = "World, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.04"
+text = "With no Google key, and with a monthly budget already reached, asking for a first pose sends nothing: the first says which key is missing, the second asks before it goes on. A step that stopped half-way asks the budget again when its job is retried, for the pictures left only."
+place = "World, Jobs, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.05"
+text = "A pose drawn again waits beside the one in use. Keeping it drops that pose's mouths and no other. A new first pose leaves the others, marked as drawn from an older one. A new description of the character drops its reference pictures and keeps the sheet, marked."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.06"
+text = "A character with a sheet is duplicated, linked into another project, exported in its project's file and imported, and brought back from a backup: every kept pose and mouth is there each time. In the linked copy nothing can be drawn, and a pose kept in the original shows up in it."
+place = "World, Videos, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q823.07"
+text = "One real sheet of ten pictures of a character with a portrait, and one more first pose of it without the portrait. The same face, clothes and size in every pose, with nothing left of a ground around the figure; each mouth's patch holds the mouth and only it. The two first poses are compared: if the portrait spoils the framing or the ground, docs/spec/posed-characters.md goes back to the description alone. The estimate shown before each step is within 30% of what Google counts."
+place = "World"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[capture]]
+account = "google"
+what = "Q823.07: one pose sheet of ten pictures and one more first pose"
+estimate_usd = [0.4, 0.7]

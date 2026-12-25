@@ -1,0 +1,23 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "created": "2026-12-24T12:00:00Z",
+  "model": "gemini-nano-banana-3",
+  "object": "interaction",
+  "status": "completed",
+  "updated": "2026-12-24T12:00:09Z",
+  "steps": [
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "image",
+          "mime_type": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAwAAAAQCAYAAAAiYZ4HAAAAGUlEQVR4nGNgGPzgRJTGf3Q8qmFUAy00AACikJSKukeBwwAAAABJRU5ErkJggg=="
+        }
+      ]
+    }
+  ]
+}

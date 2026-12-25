@@ -1,0 +1,10 @@
+HTTP/2 400
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "error": {
+    "message": "The request was blocked because it may contain prohibited content.",
+    "code": "prohibited_content"
+  }
+}

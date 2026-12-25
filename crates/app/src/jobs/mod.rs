@@ -99,6 +99,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) move_media: crate::folders::MoveMediaHandler,
     pub(crate) pack_media: crate::removal::PackMediaHandler,
     pub(crate) world_pictures: crate::world::WorldPictureHandler,
+    pub(crate) pose_sheets: crate::pose_sheets::PoseSheetHandler,
     pub(crate) project_exports: crate::packages::ProjectExportHandler,
     pub(crate) project_imports: crate::packages::ProjectImportHandler,
     pub(crate) media_search: crate::media_pool::MediaSearchHandler,
@@ -167,6 +168,7 @@ pub(crate) fn built_in_handlers(
         move_media,
         pack_media,
         world_pictures,
+        pose_sheets,
         project_exports,
         project_imports,
         media_search,
@@ -244,6 +246,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::UnpackMedia, Arc::new(pack_media.unpacking()));
     handlers.insert(JobKind::PackMedia, Arc::new(pack_media));
     handlers.insert(JobKind::WorldPicture, Arc::new(world_pictures));
+    handlers.insert(JobKind::PoseSheet, Arc::new(pose_sheets));
     handlers.insert(JobKind::ProjectExport, Arc::new(project_exports));
     handlers.insert(JobKind::ProjectImport, Arc::new(project_imports));
     handlers.insert(JobKind::MediaSearch, Arc::new(media_search));
@@ -308,6 +311,7 @@ impl JobActionError {
             JobActionError::Busy => Text::RestoreWaitsForJobs,
             JobActionError::Superseded => Text::JobSuperseded,
             JobActionError::HighlightsMovedOn => Text::JobHighlightsMovedOn,
+            JobActionError::PosesMovedOn => Text::JobPosesMovedOn,
             JobActionError::Restyled => Text::JobRestyled,
             JobActionError::ScenesMovedOn => Text::JobScenesMovedOn,
             JobActionError::ScenesTaken => Text::JobScenesTaken,
@@ -736,6 +740,9 @@ impl Bardo {
         if self.superseded_finding(id) {
             return Err(JobActionError::HighlightsMovedOn);
         }
+        if self.poses_moved_on(id) {
+            return Err(JobActionError::PosesMovedOn);
+        }
         if self.restyled_images(id) {
             return Err(JobActionError::Restyled);
         }
@@ -839,7 +846,8 @@ impl Bardo {
         // and the search for its highlights (#707), or the words of one
         // that is made (#709), which no video's cap was asked about; nor
         // a soundtrack, which goes under many (#714);
-        // nor a product's concept image (#280).
+        // nor a product's concept image (#280), nor a character's poses
+        // (#823).
         let project = job.origin().project;
         if let Some(calls) = self
             .sheet_calls_left(job)
@@ -849,6 +857,7 @@ impl Bardo {
             .or_else(|| self.finding_calls_left(job))
             .or_else(|| self.making_calls_left(job))
             .or_else(|| self.soundtrack_calls_left(job))
+            .or_else(|| self.pose_calls_left(job))
         {
             return Some((PaidAgainst::Budget(project), calls));
         }

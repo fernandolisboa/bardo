@@ -101,6 +101,7 @@ mod place_catalog;
 mod placements;
 mod plans;
 mod pointers;
+mod pose_sheets;
 mod posting;
 mod primary;
 mod product_checks;
@@ -404,6 +405,7 @@ pub use plans::{
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
 };
+pub use pose_sheets::{PoseDrawError, PoseStep};
 pub use posting::{
     MadePost, NetworkLimit, PlannedHighlight, PlannedPost, PostBlock, PostReview, PostingAccount,
     PostingChecks, PostingChoices, PostingDraft, PostingFound, PostingOffer, PostingReview,
@@ -1874,6 +1876,13 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let pose_sheet_handler = pose_sheets::PoseSheetHandler {
+            owner: profile.id,
+            book: world_book.clone(),
+            pictures: pictures.clone(),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
         let composer: Arc<dyn bardo_domain::ShotComposer> = Arc::new(bardo_media::ProductShots);
         let scene_handler = SceneHandler {
             owner: profile.id,
@@ -2228,6 +2237,7 @@ impl Bardo {
                     move_media: move_media_handler,
                     pack_media: pack_media_handler,
                     world_pictures: world_picture_handler,
+                    pose_sheets: pose_sheet_handler,
                     project_exports: project_export_handler,
                     project_imports: project_import_handler,
                     media_search: crate::media_pool::MediaSearchHandler {
@@ -3836,9 +3846,29 @@ pub(crate) mod testing {
         pub(crate) drawing: Mutex<Option<Vec<u8>>>,
         /// The key each drawing was paid with, in order.
         pub(crate) keys: Mutex<Vec<String>>,
+        /// The figures asked for (#823), apart from the other pictures.
+        pub(crate) figures: Mutex<Vec<bardo_domain::FigureRequest>>,
+        /// What the next figures come back as, in order; a drawn one once
+        /// there is none left.
+        pub(crate) figure_answers: Mutex<std::collections::VecDeque<FigureAnswer>>,
+        /// The figure asked for after this many waits while it is set.
+        pub(crate) hold_figure: Mutex<Option<usize>>,
+    }
+
+    pub(crate) enum FigureAnswer {
+        Drawn(Vec<u8>),
+        Failed(ProviderFailure),
     }
 
     impl FakeImages {
+        pub(crate) fn figures(&self) -> Vec<bardo_domain::FigureRequest> {
+            self.figures.lock().unwrap().clone()
+        }
+
+        pub(crate) fn next_figure(&self, answer: FigureAnswer) {
+            self.figure_answers.lock().unwrap().push_back(answer);
+        }
+
         pub(crate) fn prompts(&self) -> Vec<String> {
             self.requests
                 .lock()
@@ -3924,6 +3954,65 @@ pub(crate) mod testing {
                 },
             })
         }
+
+        fn draw_figure(
+            &self,
+            key: &ApiKey,
+            request: &bardo_domain::FigureRequest,
+        ) -> Result<GeneratedImage, ProviderFailure> {
+            bardo_domain::draws_figure(&self.models(), request)
+                .expect("a pose sheet job sent a model that draws no figures");
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            let before = {
+                let mut figures = self.figures.lock().unwrap();
+                figures.push(request.clone());
+                figures.len() - 1
+            };
+            while *self.hold_figure.lock().unwrap() == Some(before) {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let bytes = match self.figure_answers.lock().unwrap().pop_front() {
+                Some(FigureAnswer::Failed(failure)) => return Err(failure),
+                Some(FigureAnswer::Drawn(bytes)) => bytes,
+                None if request.prompt.contains("the mouth") => figure_png(14),
+                None => figure_png(0),
+            };
+            Ok(GeneratedImage {
+                bytes,
+                format: ImageFormat::Png,
+                model: request.model.clone(),
+                usage: bardo_domain::Metered {
+                    input_tokens: 1_200,
+                    output_tokens: 900,
+                    image_tokens: 1_120,
+                    ..bardo_domain::Metered::default()
+                },
+            })
+        }
+    }
+
+    /// A figure on nothing: a head over a coat, and a mouth as wide open
+    /// as `mouth` says.
+    pub(crate) fn figure_png(mouth: u32) -> Vec<u8> {
+        let mut picture = image::RgbaImage::new(216, 288);
+        let mut block = |(x, y, w, h): (u32, u32, u32, u32), color: [u8; 4]| {
+            for y in y..y + h {
+                for x in x..x + w {
+                    picture.put_pixel(x, y, image::Rgba(color));
+                }
+            }
+        };
+        block((78, 15, 60, 75), [230, 180, 150, 255]);
+        block((58, 90, 100, 198), [60, 80, 120, 255]);
+        block((100, 72, 16, 2 + mouth), [90, 20, 20, 255]);
+        let mut bytes = Vec::new();
+        picture
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
+            .unwrap();
+        bytes
     }
 
     /// The bytes of every fake clip: the start of an MP4 file.

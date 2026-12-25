@@ -21,9 +21,10 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use bardo_domain::{
-    ApiKey, ChannelRepository, CostPurpose, GeneratedImage, ImageGenerator, ImageModel,
-    ImageModelRef, ImageRequest, JobFailure, JobFailureKind, Metered, Provider, ProviderFailure,
-    RetiredImageModel, ThemeRepository, VideoProjectId, model_takes, picture_model_in_force,
+    ApiKey, ChannelRepository, CostPurpose, FigureRequest, GeneratedImage, ImageGenerator,
+    ImageModel, ImageModelRef, ImageRequest, JobFailure, JobFailureKind, Metered, Provider,
+    ProviderFailure, RetiredImageModel, ThemeRepository, VideoProjectId, draws_figure, model_takes,
+    picture_model_in_force,
 };
 
 use crate::costs::PlannedCall;
@@ -87,6 +88,23 @@ impl ImageGenerator for PictureCatalog {
             unreachable!("model_takes refuses a model no generator offers");
         };
         generator.generate(key, request)
+    }
+
+    fn draw_figure(
+        &self,
+        key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        draws_figure(&self.models(), request)?;
+        let Some(generator) = self.generators.iter().find(|generator| {
+            generator
+                .models()
+                .iter()
+                .any(|model| model.id.model() == request.model)
+        }) else {
+            unreachable!("draws_figure refuses a model no generator offers");
+        };
+        generator.draw_figure(key, request)
     }
 }
 
@@ -225,18 +243,35 @@ impl PictureChoice {
     ) -> Result<GeneratedImage, ProviderFailure> {
         let mut request = request.clone();
         request.model = pen.model.model().to_owned();
-        let mut image = self
-            .images
-            .generate(&pen.key, &request)
-            .map_err(|mut failure| {
-                // A failure that was billed is recorded under the model too.
-                if let Some(billed) = failure.billed.as_mut() {
-                    billed.model = drawn_by(&pen.model, &billed.model);
-                }
-                failure
-            })?;
-        image.model = drawn_by(&pen.model, &image.model);
-        Ok(image)
+        recorded_under(&pen.model, self.images.generate(&pen.key, &request))
+    }
+
+    /// [`Self::draw`] for a figure with nothing behind it (#823).
+    pub(crate) fn draw_figure(
+        &self,
+        pen: &Pen,
+        mut request: FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        request.model = pen.model.model().to_owned();
+        recorded_under(&pen.model, self.images.draw_figure(&pen.key, &request))
+    }
+
+    /// Whether figures with nothing behind them can be drawn with `model`,
+    /// exactly this one: a retired model's replacement draws another face.
+    pub(crate) fn draws_figures(&self, model: &ImageModelRef) -> bool {
+        self.images
+            .models()
+            .iter()
+            .any(|offered| offered.see_through && offered.id == *model)
+    }
+
+    /// The first model of the catalog that draws them.
+    pub(crate) fn figure_model(&self) -> Option<ImageModelRef> {
+        self.images
+            .models()
+            .into_iter()
+            .find(|offered| offered.see_through)
+            .map(|offered| offered.id)
     }
 
     /// What a picture job draws with: the model pinned in its `payload`
@@ -292,6 +327,26 @@ impl PictureChoice {
                 )
             })?;
         Ok(Pen { key, model })
+    }
+}
+
+/// `drawn` under the model it is recorded with ([`drawn_by`]), a failure
+/// that was billed too.
+fn recorded_under(
+    model: &ImageModelRef,
+    drawn: Result<GeneratedImage, ProviderFailure>,
+) -> Result<GeneratedImage, ProviderFailure> {
+    match drawn {
+        Ok(mut image) => {
+            image.model = drawn_by(model, &image.model);
+            Ok(image)
+        }
+        Err(mut failure) => {
+            if let Some(billed) = failure.billed.as_mut() {
+                billed.model = drawn_by(model, &billed.model);
+            }
+            Err(failure)
+        }
     }
 }
 
@@ -570,7 +625,8 @@ pub(crate) fn is_picture(purpose: CostPurpose, provider: Provider) -> bool {
         CostPurpose::SceneImage
         | CostPurpose::ThumbnailImage
         | CostPurpose::ShotBackdrop
-        | CostPurpose::WorldPicture => true,
+        | CostPurpose::WorldPicture
+        | CostPurpose::PoseSheet => true,
         // Written by the text provider, then drawn.
         CostPurpose::ProductConcept | CostPurpose::PersonaLook => {
             matches!(provider, Provider::Gemini | Provider::OpenAi)

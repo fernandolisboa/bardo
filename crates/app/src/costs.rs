@@ -506,6 +506,14 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
                 ..Metered::default()
             }
         }
+        // A 1K figure with the picture it is drawn from in, thought
+        // through before it is drawn (#823).
+        CostPurpose::PoseSheet => Metered {
+            input_tokens: 1_300,
+            output_tokens: 1_100,
+            image_tokens: bardo_ai::gemini_figures::LIST_TOKENS,
+            ..Metered::default()
+        },
         // The narration's sentences in, a dozen short titles out.
         CostPurpose::Chapters => tokens(4_000, 600),
         // Claude writes a paragraph of prompt; the image provider draws it

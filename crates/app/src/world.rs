@@ -17,7 +17,8 @@
 //!
 //! **Editing a character's appearance** drops its pictures in every look and
 //! the portraits of the videos that show it, whose drawn scenes then read
-//! *old portrait*; its name and notes keep them.
+//! *old portrait*; its name and notes keep them. Its pose sheets
+//! (`pose_sheets`, #823) stay, marked.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -27,7 +28,7 @@ use std::time::SystemTime;
 use bardo_domain::{
     CastMember, CastRecord, ChannelRepository, CostPurpose, FolderPlaces, FolderRepository,
     GLOBAL_DIR, Generation, GenerationId, ImageRequest, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, Look, PictureOrigin, PictureProvenance, ProfileId, ProjectFiles, ProjectId,
+    JobKind, Look, PictureOrigin, PictureProvenance, PoseSheet, ProfileId, ProjectFiles, ProjectId,
     ProjectRepository, Provider, ReferencePicture, ReferencePictureId, RepositoryError, SceneImage,
     ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook, VideoProject, VideoProjectId,
     WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails, WorldItemDraft, WorldItemFieldError,
@@ -537,15 +538,23 @@ impl WorldBook {
         let Ok(pictures) = self.world.pictures(to.id) else {
             return crate::PictureFollowing::Updating;
         };
+        let Ok(sheets) = self.world.pose_sheets(to.id) else {
+            return crate::PictureFollowing::Updating;
+        };
         let mut state = crate::PictureFollowing::Current;
-        for picture in pictures.iter().filter(|picture| picture.kept) {
-            if self.files.read(&target, &picture.file).is_ok() {
+        let kept = pictures
+            .iter()
+            .filter(|picture| picture.kept)
+            .map(|picture| picture.file.as_str())
+            .chain(kept_pose_files(&sheets));
+        for file in kept {
+            if self.files.read(&target, file).is_ok() {
                 continue;
             }
             let copied = self
                 .files
-                .read(&source, &picture.file)
-                .and_then(|bytes| self.files.write(&target, &picture.file, &bytes));
+                .read(&source, file)
+                .and_then(|bytes| self.files.write(&target, file, &bytes));
             if let Err(error) = copied {
                 tracing::warn!("a followed world picture was not copied yet: {error}");
                 state = crate::PictureFollowing::Updating;
@@ -598,42 +607,69 @@ impl WorldBook {
         all
     }
 
-    /// Copies the item's kept pictures' files from `from`'s world folder to
-    /// `to`'s, before the item moves there. Fails when one cannot be.
+    /// The files of the item's pictures and of its pose sheets', kept or
+    /// waiting.
+    fn files_of(&self, item: WorldItemId) -> Result<Vec<String>, RepositoryError> {
+        let pictures = self.world.pictures(item)?;
+        let sheets = self.world.pose_sheets(item)?;
+        Ok(pictures
+            .into_iter()
+            .map(|picture| picture.file)
+            .chain(pose_files(&sheets).map(str::to_owned))
+            .collect())
+    }
+
+    /// Copies the item's pictures' files from `from`'s world folder to
+    /// `to`'s, before the item moves there, and names them. Fails when one
+    /// cannot be.
     pub(crate) fn move_pictures(
         &self,
         item: WorldItemId,
         from: Option<ProjectId>,
         to: Option<ProjectId>,
-    ) -> Result<(), ()> {
+    ) -> Result<Vec<String>, ()> {
         let (source, target) = (self.folder(from), self.folder(to));
-        let pictures = self.world.pictures(item).map_err(|_| ())?;
-        if pictures.is_empty() {
-            return Ok(());
+        let files = self.files_of(item).map_err(|_| ())?;
+        if files.is_empty() {
+            return Ok(files);
         }
         if !self.files.reachable(&source) || !self.files.reachable(&target) {
             return Err(());
         }
-        for picture in &pictures {
-            let bytes = match self.files.read(&source, &picture.file) {
+        for file in &files {
+            let bytes = match self.files.read(&source, file) {
                 Ok(bytes) => bytes,
                 // Gone already: the next use draws it again.
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(_) => return Err(()),
             };
-            self.files
-                .write(&target, &picture.file, &bytes)
-                .map_err(|_| ())?;
+            self.files.write(&target, file, &bytes).map_err(|_| ())?;
         }
-        Ok(())
+        Ok(files)
     }
 
-    /// Removes the item's picture files from `owner`'s folder, once they
-    /// moved elsewhere.
-    pub(crate) fn forget_files(&self, item: WorldItemId, owner: Option<ProjectId>) {
-        let folder = self.folder(owner);
-        for picture in self.world.pictures(item).unwrap_or_default() {
-            let _ = self.files.remove(&folder, &picture.file);
+    /// Removes the item's picture files from `from`'s folder once it moved
+    /// to `to`, where `moved` went before. One that a job saved meanwhile
+    /// goes over first.
+    pub(crate) fn forget_files(
+        &self,
+        item: WorldItemId,
+        (from, to): (Option<ProjectId>, Option<ProjectId>),
+        moved: &[String],
+    ) {
+        let (source, target) = (self.folder(from), self.folder(to));
+        for file in self.files_of(item).unwrap_or_default() {
+            if !moved.contains(&file) {
+                let copied = self
+                    .files
+                    .read(&source, &file)
+                    .and_then(|bytes| self.files.write(&target, &file, &bytes));
+                if let Err(error) = copied {
+                    tracing::warn!("a world picture made during a move was not moved: {error}");
+                    continue;
+                }
+            }
+            let _ = self.files.remove(&source, &file);
         }
     }
 
@@ -824,6 +860,23 @@ impl WorldError {
             WorldError::Repository(_) => Text::WorldNotSaved,
         }
     }
+}
+
+/// The files of every picture of `sheets`, kept or waiting.
+pub(crate) fn pose_files(sheets: &[PoseSheet]) -> impl Iterator<Item = &str> {
+    sheets
+        .iter()
+        .flat_map(|sheet| &sheet.pictures)
+        .filter_map(|picture| Some(picture.drawing()?.file.as_str()))
+}
+
+/// The files of the kept pictures of `sheets`.
+fn kept_pose_files(sheets: &[PoseSheet]) -> impl Iterator<Item = &str> {
+    sheets
+        .iter()
+        .flat_map(|sheet| &sheet.pictures)
+        .filter(|picture| picture.is_kept())
+        .filter_map(|picture| Some(picture.drawing()?.file.as_str()))
 }
 
 /// A character's picture as a screen shows it.
@@ -1111,7 +1164,7 @@ impl Bardo {
     /// The character, when it is the profile's.
     /// The item, refused when it is a linked copy (#340): what an edit of
     /// it or its pictures needs.
-    fn item_to_change(&self, id: WorldItemId) -> Result<WorldItem, WorldError> {
+    pub(crate) fn item_to_change(&self, id: WorldItemId) -> Result<WorldItem, WorldError> {
         let found = self.own_item(id)?;
         if self.is_linked_copy(bardo_domain::LibraryItem::World(id)) {
             return Err(WorldError::Linked);
@@ -1119,7 +1172,7 @@ impl Bardo {
         Ok(found)
     }
 
-    fn own_item(&self, id: WorldItemId) -> Result<WorldItem, WorldError> {
+    pub(crate) fn own_item(&self, id: WorldItemId) -> Result<WorldItem, WorldError> {
         self.world_book
             .world
             .character(id)?
@@ -1340,6 +1393,9 @@ impl Bardo {
                 ..picture
             })?;
         }
+        self.world_book
+            .copy_pose_sheets(id, &copy)
+            .map_err(WorldError::Repository)?;
         Ok(copy)
     }
 
@@ -1372,11 +1428,11 @@ impl Bardo {
         if !self.world_book.follow_pictures(id) {
             return Err(WorldError::FolderNotFound);
         }
-        let pictures = self.world_book.world.pictures(id)?;
+        let files = self.world_book.files_of(id)?;
         self.world_book.world.delete_character(id)?;
         let folder = self.world_book.folder(character.owner_project);
-        for picture in pictures {
-            let _ = self.world_book.files.remove(&folder, &picture.file);
+        for file in files {
+            let _ = self.world_book.files.remove(&folder, &file);
         }
         Ok(())
     }
