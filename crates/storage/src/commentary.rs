@@ -5,15 +5,15 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, MediaAssetId, Placing,
-    Purpose, PurposeKind, RepositoryError, SavedTimeline, SourceRange, TiedSentence,
-    VideoProjectId,
+    CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, ExcerptSound,
+    MediaAssetId, Placing, Purpose, PurposeKind, RepositoryError, SavedTimeline, SourceRange,
+    TiedSentence, VideoProjectId,
 };
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::timeline::invalid;
+use crate::timeline::{invalid, tenths};
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 fn uuid(text: &str) -> Result<Uuid, RepositoryError> {
@@ -50,12 +50,14 @@ pub(crate) fn insert_excerpt(
         .collect();
     conn.execute(
         "INSERT INTO commentary_excerpt (id, project_id, asset_id, stretches, purpose,
-                                         purpose_words, ties, placing, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                                         purpose_words, ties, placing, created_at, sound,
+                                         sound_gain_tenths)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
          ON CONFLICT (id) DO UPDATE SET
              stretches = excluded.stretches, purpose = excluded.purpose,
              purpose_words = excluded.purpose_words, ties = excluded.ties,
-             placing = excluded.placing",
+             placing = excluded.placing, sound = excluded.sound,
+             sound_gain_tenths = excluded.sound_gain_tenths",
         params![
             excerpt.id.to_string(),
             excerpt.project.to_string(),
@@ -66,21 +68,28 @@ pub(crate) fn insert_excerpt(
             serde_json::to_string(&ties).map_err(boxed)?,
             excerpt.placing.code(),
             to_unix_millis(excerpt.created_at),
+            excerpt.sound.on,
+            excerpt.sound.gain.tenths(),
         ],
     )
     .map_err(boxed)?;
     Ok(())
 }
 
-/// Writes what the clips of `cut` play of each excerpt they name.
+/// Writes what the clips of `cut` play of each excerpt they name, and what
+/// it sounds like.
 pub(crate) fn follow_cut(conn: &Connection, cut: &SavedTimeline) -> Result<(), RepositoryError> {
     for (excerpt, stretches) in cut.excerpt_stretches() {
+        let sound = cut.excerpt_sound(excerpt).unwrap_or_default();
         conn.execute(
-            "UPDATE commentary_excerpt SET stretches = ?3 WHERE id = ?1 AND project_id = ?2",
+            "UPDATE commentary_excerpt SET stretches = ?3, sound = ?4, sound_gain_tenths = ?5
+             WHERE id = ?1 AND project_id = ?2",
             params![
                 excerpt.to_string(),
                 cut.project.to_string(),
                 stretches_json(&stretches)?,
+                sound.on,
+                sound.gain.tenths(),
             ],
         )
         .map_err(boxed)?;
@@ -96,7 +105,8 @@ impl CommentaryExcerptRepository for Database {
         let conn = self.conn();
         let mut statement = conn
             .prepare(
-                "SELECT id, asset_id, stretches, purpose, purpose_words, ties, placing, created_at
+                "SELECT id, asset_id, stretches, purpose, purpose_words, ties, placing, created_at,
+                        sound, sound_gain_tenths
                  FROM commentary_excerpt WHERE project_id = ?1
                  ORDER BY created_at, rowid",
             )
@@ -112,6 +122,7 @@ impl CommentaryExcerptRepository for Database {
                     row.get::<_, String>(5)?,
                     row.get::<_, String>(6)?,
                     row.get::<_, i64>(7)?,
+                    (row.get::<_, bool>(8)?, row.get::<_, i64>(9)?),
                 ))
             })
             .map_err(boxed)?
@@ -119,7 +130,7 @@ impl CommentaryExcerptRepository for Database {
             .map_err(boxed)?;
         rows.into_iter()
             .map(
-                |(id, asset, stretches, purpose, words, ties, placing, created_at)| {
+                |(id, asset, stretches, purpose, words, ties, placing, created_at, (on, gain))| {
                     let stretches: Vec<[u64; 2]> =
                         serde_json::from_str(&stretches).map_err(boxed)?;
                     let ties: Vec<StoredTie> = serde_json::from_str(&ties).map_err(boxed)?;
@@ -151,6 +162,10 @@ impl CommentaryExcerptRepository for Database {
                             .collect(),
                         placing: Placing::from_code(&placing)
                             .ok_or_else(|| invalid("an excerpt placed in an unknown way"))?,
+                        sound: ExcerptSound {
+                            on,
+                            gain: tenths(gain)?,
+                        },
                         created_at: from_unix_millis(created_at),
                     })
                 },
@@ -186,8 +201,8 @@ pub(crate) mod tests {
     use std::time::SystemTime;
 
     use bardo_domain::{
-        AspectRatio, AssetSource, BasisKind, CutBasis, Declaration, DeclarationDraft, Finish,
-        Framing, MediaAsset, MediaAssetRepository, MediaKind, MediaRightsRepository, Mix,
+        AspectRatio, AssetSource, BasisKind, CutBasis, Decibels, Declaration, DeclarationDraft,
+        Finish, Framing, MediaAsset, MediaAssetRepository, MediaKind, MediaRightsRepository, Mix,
         NarrationId, Picture, PictureSize, ProfileId, SavedVideoItem, ScenePlanId, ShotWindows,
         TimelineRepository, Touches,
     };
@@ -251,6 +266,12 @@ pub(crate) mod tests {
         }
     }
 
+    /// What the clips of [`cut`] make their excerpts sound like.
+    pub(crate) const LOUD: ExcerptSound = ExcerptSound {
+        on: true,
+        gain: Decibels::from_tenths(-35),
+    };
+
     /// A cut that plays `clips` of `film`: the excerpt each names, and the
     /// seconds it starts at and lasts.
     pub(crate) fn cut(
@@ -275,6 +296,7 @@ pub(crate) mod tests {
                     motion: None,
                     kept_as_is: false,
                     excerpt,
+                    sound: excerpt.map_or(ExcerptSound::default(), |_| LOUD),
                 })
                 .collect(),
             narration_items: Vec::new(),
@@ -306,6 +328,7 @@ pub(crate) mod tests {
         first.purpose = Purpose::default();
         first.ties.clear();
         first.placing = Placing::OverVoice;
+        first.sound = LOUD;
         db.save_commentary_excerpts(std::slice::from_ref(&first))
             .unwrap();
         db.remove_commentary_excerpt(second.id).unwrap();
@@ -342,6 +365,7 @@ pub(crate) mod tests {
             end: Duration::from_secs(end),
         };
         assert_eq!(kept[0].stretches, [stretch(101, 104), stretch(300, 304)]);
+        assert_eq!(kept[0].sound, LOUD);
         assert_eq!(kept[1], other);
         // A cut that plays none leaves them as they were.
         db.save_timeline(&cut(&film, &[(None, 0, 1)])).unwrap();

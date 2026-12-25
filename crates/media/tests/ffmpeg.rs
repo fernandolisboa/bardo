@@ -96,6 +96,7 @@ fn short_plan() -> RenderPlan {
                     fade_in: Duration::ZERO,
                     fade_out: Duration::ZERO,
                     skipped: Duration::ZERO,
+                    clocked: false,
                 }],
                 gain_db: 0.0,
                 duck: None,
@@ -110,6 +111,7 @@ fn short_plan() -> RenderPlan {
                     fade_in: Duration::ZERO,
                     fade_out: Duration::ZERO,
                     skipped: Duration::ZERO,
+                    clocked: false,
                 }],
                 gain_db: -12.0,
                 duck: None,
@@ -519,6 +521,7 @@ fn music_plan() -> RenderPlan {
                 fade_in: Duration::ZERO,
                 fade_out: Duration::ZERO,
                 skipped: Duration::ZERO,
+                clocked: false,
             }],
             gain_db: 0.0,
             duck: None,
@@ -558,6 +561,165 @@ fn level(ffmpeg: &Ffmpeg, path: &Path, from: f64, length: f64) -> f64 {
     assert!(!samples.is_empty());
     let power = samples.iter().map(|s| f64::from(*s).powi(2)).sum::<f64>() / samples.len() as f64;
     10.0 * power.max(1e-12).log10()
+}
+
+/// 10 s of black that flashes white at 4 s and at 8 s, for 0.2 s, and
+/// sounds as it does. Its sound starts 2 s late and has a gap from 6 to 7 s:
+/// a file whose sound read from its first sample is out of time.
+fn flashing_film(ffmpeg: &Ffmpeg, name: &str) -> PathBuf {
+    let path = scratch(name).join("film.mkv");
+    let flash = "between(mod(t,4),0,0.2)*gte(t,4)";
+    // In one graph: an input's sound would be counted again from its first
+    // sample.
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-filter_complex"])
+        .arg(format!(
+            "color=black:s=320x180:r=25:d=10,drawbox=t=fill:c=white:enable='{flash}'[v];\
+             aevalsrc='0.5*sin(2*PI*1000*t)*{flash}':s=48000:d=10,asetnsamples=480,\
+             aselect='gte(t,2)*not(between(t,6,7))'[a]"
+        ))
+        .args(["-map", "[v]", "-map", "[a]"])
+        .args(["-c:v", "libopenh264", "-b:v", "500k", "-c:a", "pcm_s16le"])
+        .arg(&path)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    path
+}
+
+/// Where a rendered file turns white, and where it starts to sound.
+fn flashes_and_beeps(ffmpeg: &Ffmpeg, path: &Path) -> (Vec<f64>, Vec<f64>) {
+    let read = |args: &[&str]| {
+        let output = std::process::Command::new(ffmpeg.ffmpeg_path())
+            .args(["-v", "error", "-i"])
+            .arg(path)
+            .args(args)
+            .arg("pipe:1")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        output.stdout
+    };
+    let starts = |on: Vec<bool>, rate: f64| -> Vec<f64> {
+        (0..on.len())
+            .filter(|&at| on[at] && (at == 0 || !on[at - 1]))
+            .map(|at| at as f64 / rate)
+            .collect()
+    };
+    let picture = read(&["-vf", "fps=30,scale=1:1,format=gray", "-f", "rawvideo"]);
+    let sound = read(&["-vn", "-ac", "1", "-ar", "48000", "-f", "f32le"]);
+    // Loud in any of 5 ms.
+    let loud = (sound.as_chunks::<4>().0.chunks(240))
+        .map(|part| part.iter().any(|s| f32::from_le_bytes(*s).abs() > 0.05))
+        .collect();
+    (
+        starts(picture.iter().map(|luma| *luma > 128).collect(), 30.0),
+        starts(loud, 200.0),
+    )
+}
+
+/// `clips` of `film` after a second of black, with their own sound: where
+/// each starts in the file and how long it plays.
+fn heard_plan(film: &Path, clips: &[(f64, f64)]) -> RenderPlan {
+    let mut plan = music_plan();
+    plan.video[0].duration = secs(1.0);
+    plan.audio[0].clips.clear();
+    let mut at = 1.0;
+    for &(start, duration) in clips {
+        plan.video.push(VideoClip {
+            source: ClipSource::Piece(film.into()),
+            start: secs(start),
+            duration: secs(duration),
+            framing: Framing::Crop { x: 0.5, y: 0.5 },
+            ..plan.video[0].clone()
+        });
+        plan.audio[0].clips.push(AudioClip {
+            source: film.into(),
+            start: secs(start),
+            duration: secs(duration),
+            at: secs(at),
+            gain_db: 0.0,
+            fade_in: secs(0.005),
+            fade_out: secs(0.005),
+            skipped: Duration::ZERO,
+            clocked: true,
+        });
+        at += duration;
+    }
+    plan
+}
+
+/// An excerpt's own sound (#752) is heard within a frame of its picture,
+/// however its file keeps time and however the cut splits it.
+#[test]
+fn an_excerpts_sound_is_heard_with_its_picture() {
+    let ffmpeg = ffmpeg();
+    let film = flashing_film(&ffmpeg, "flashing-film");
+    let proxy = scratch("flashing-film-proxy").join("proxy.mkv");
+    ffmpeg
+        .build_proxy(&film, &proxy, ProxySettings::DEFAULT, &())
+        .unwrap();
+    // Each with where it flashes on the timeline.
+    type Case<'a> = (&'a str, &'a [(f64, f64)], &'a [f64]);
+    let cases: [Case; 4] = [
+        // From before its sound starts, over the gap.
+        ("whole", &[(1.0, 8.5)], &[4.0, 8.0]),
+        ("split", &[(1.0, 2.5), (3.5, 4.0), (7.5, 2.0)], &[4.0, 8.0]),
+        ("from inside the gap", &[(6.5, 3.0)], &[2.5]),
+        ("moved about", &[(7.5, 1.5), (3.0, 2.0)], &[1.5, 3.5]),
+    ];
+    for (name, clips, expected) in cases {
+        let plan = heard_plan(&film, clips);
+        let file = scratch("heard-excerpt").join("out.mp4");
+        render_audio(&ffmpeg, &plan, &file);
+        let (flashes, beeps) = flashes_and_beeps(&ffmpeg, &file);
+        assert_eq!(flashes.len(), expected.len(), "{name}: {flashes:?}");
+        assert_eq!(beeps.len(), expected.len(), "{name}: {beeps:?}");
+        for ((flash, beep), at) in flashes.iter().zip(&beeps).zip(expected) {
+            assert!((flash - at).abs() < 0.045, "{name}: {flashes:?}");
+            assert!(
+                (flash - beep).abs() < 0.045,
+                "{name}: {flashes:?} {beeps:?}"
+            );
+        }
+        // The preview shows the proxy's picture with the file's own sound.
+        let mut preview = plan.clone();
+        for clip in &mut preview.video {
+            clip.source = ClipSource::Piece(proxy.clone());
+        }
+        render_audio(&ffmpeg, &preview, &file);
+        let (shown, _) = flashes_and_beeps(&ffmpeg, &file);
+        assert_eq!(shown.len(), expected.len(), "{name}: {shown:?}");
+        for (flash, beep) in shown.iter().zip(&beeps) {
+            assert!((flash - beep).abs() < 0.045, "{name}: {shown:?} {beeps:?}");
+        }
+        // The preview plays the same mix, from wherever the playhead is.
+        let from = expected[0] - 0.6;
+        let mut heard = Vec::new();
+        let stream = ffmpeg.preview_audio(&plan, secs(from)).unwrap();
+        while let Some(samples) = stream.next_chunk() {
+            heard.extend(samples);
+        }
+        let first = heard.iter().position(|s| s.abs() > 0.05).unwrap() / 2;
+        let first = first as f64 / 48_000.0;
+        assert!((first - 0.6).abs() < 0.02, "{name}: {first}");
+    }
+}
+
+/// A stretch the file has no sound in is silence, alone in the mix or not.
+#[test]
+fn an_excerpt_from_where_its_file_is_silent_renders() {
+    let ffmpeg = ffmpeg();
+    let film = flashing_film(&ffmpeg, "flashing-film-silent");
+    let file = scratch("silent-excerpt").join("out.mp4");
+    for clips in [&[(0.0, 1.5)][..], &[(0.0, 1.5), (3.5, 1.0)]] {
+        let plan = heard_plan(&film, clips);
+        render_audio(&ffmpeg, &plan, &file);
+        let (_, beeps) = flashes_and_beeps(&ffmpeg, &file);
+        assert_eq!(beeps.len(), clips.len() - 1, "{beeps:?}");
+        let length = ffmpeg.probe(&file).unwrap().duration;
+        assert!(close(length, plan.duration().as_secs_f64(), 0.05));
+    }
 }
 
 fn render_audio(ffmpeg: &Ffmpeg, plan: &RenderPlan, destination: &Path) {
@@ -736,6 +898,7 @@ fn rough_cut_plan() -> RenderPlan {
                 fade_in: Duration::ZERO,
                 fade_out: Duration::ZERO,
                 skipped: Duration::ZERO,
+                clocked: false,
             }],
             gain_db: 0.0,
             duck: None,

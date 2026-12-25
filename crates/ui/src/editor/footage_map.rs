@@ -190,6 +190,11 @@ impl FootageMapView {
         action: &EditAction,
         playhead: Duration,
     ) -> Option<Duration> {
+        // One more to undo, that took the playhead nowhere.
+        if let EditAction::SetExcerptSound { .. } | EditAction::SetExcerptMix(_) = action {
+            self.went.push((playhead, playhead));
+            return None;
+        }
         self.added = false;
         match action {
             EditAction::Undo => {
@@ -1259,7 +1264,6 @@ impl EditorScreen {
                     .min_w_0()
                     .gap_0p5()
                     .child(small(tr(bardo, Text::ExcerptAdded), TEXT_2))
-                    .child(small(tr(bardo, Text::ExcerptSilent), TEXT_2))
                     .children(self.covered_line()),
             )
             .child(back.flex_none());
@@ -1275,7 +1279,12 @@ impl EditorScreen {
                         .min_h_0()
                         .overflow_y_scroll()
                         .p_3()
-                        .child(form),
+                        .child(
+                            v_flex()
+                                .gap_3()
+                                .children(self.excerpt_sound(id, cx))
+                                .child(form),
+                        ),
                 )
                 .into_any_element(),
         )

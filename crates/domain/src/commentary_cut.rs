@@ -18,9 +18,9 @@
 use std::time::Duration;
 
 use crate::{
-    AudioItem, CommentaryExcerptId, Edge, Edit, EditError, Framing, ItemRef, Picture, Placing,
-    ScenePlan, SourceRange, Timeline, Track, VideoItem, VideoSource, frame_time, min_length,
-    nearest_frame, scene_at_narration,
+    AudioItem, CommentaryExcerptId, Edge, Edit, EditError, ExcerptSound, Framing, ItemRef, Picture,
+    Placing, ScenePlan, SourceRange, Timeline, Track, VideoItem, VideoSource, frame_time,
+    min_length, nearest_frame, scene_at_narration,
 };
 
 /// Every item of the four tracks.
@@ -40,6 +40,7 @@ pub struct ExcerptFootage {
     pub file: String,
     pub length: Duration,
     pub stretches: Vec<SourceRange>,
+    pub sound: ExcerptSound,
 }
 
 impl ExcerptFootage {
@@ -68,6 +69,7 @@ impl ExcerptFootage {
                     motion: None,
                     kept_as_is: false,
                     excerpt: Some(self.id),
+                    sound: self.sound,
                 })
             })
             .collect();
@@ -502,7 +504,8 @@ impl Timeline {
 
     /// Names an excerpt for each clip of `file` that plays none, asking
     /// `new` for each with what the clip plays and how it lies on the cut.
-    /// Whether any was.
+    /// Whether any was. The cut goes on sounding as it did: they play none of
+    /// their sound.
     pub fn name_excerpts(
         &mut self,
         file: &str,
@@ -523,7 +526,9 @@ impl Timeline {
             } else {
                 Placing::InPause
             };
-            self.video[index].excerpt = Some(new(stretch, placing));
+            let excerpt = new(stretch, placing);
+            let item = &mut self.video[index];
+            (item.excerpt, item.sound) = (Some(excerpt), ExcerptSound::default());
             named = true;
         }
         named

@@ -1580,6 +1580,8 @@ fn excerpts_for_commentary_travel_with_the_cut_that_plays_them() {
     );
     let cut = db.saved_timeline(project).unwrap().unwrap();
     assert_eq!(cut.video[0].excerpt, Some(kept[0].id));
+    let loud = crate::commentary::tests::LOUD;
+    assert_eq!((cut.video[0].sound, kept[0].sound), (loud, loud));
     let shown: String = db
         .conn()
         .query_row("SELECT excerpts FROM rendered_cut", [], |row| row.get(0))

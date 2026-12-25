@@ -21,10 +21,10 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    AssetSource, CommentaryExcerpt, Declaration, DeclarationDraft, DeclarationError, MediaAsset,
-    MediaAssetId, MediaAssetRepository, MediaKind, MediaRightsRepository, Picture, PictureSize,
-    ProfileId, ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline, TimelineRepository,
-    VideoProjectId, creditable, declarable, frame_time, reaches_the_bin,
+    AssetSource, CommentaryExcerpt, Declaration, DeclarationDraft, DeclarationError, ExcerptSound,
+    MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, MediaRightsRepository, Picture,
+    PictureSize, ProfileId, ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline,
+    TimelineRepository, VideoProjectId, creditable, declarable, frame_time, reaches_the_bin,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
@@ -505,7 +505,11 @@ impl Bardo {
         let mut excerpts = Vec::new();
         timeline.name_excerpts(&asset.file, |stretch, placing| {
             let now = SystemTime::now();
-            let excerpt = CommentaryExcerpt::picked(video, asset.id, stretch, placing, now);
+            // The cut goes on sounding as it did.
+            let excerpt = CommentaryExcerpt {
+                sound: ExcerptSound::default(),
+                ..CommentaryExcerpt::picked(video, asset.id, stretch, placing, now)
+            };
             let id = excerpt.id;
             excerpts.push(excerpt);
             id

@@ -15,8 +15,8 @@ use std::time::{Duration, SystemTime};
 
 use crate::narration::key;
 use crate::{
-    MediaAssetId, Narration, RepositoryError, SourceRange, Timeline, VideoProjectId, min_length,
-    sentences,
+    ExcerptSound, MediaAssetId, Narration, RepositoryError, SourceRange, Timeline, VideoProjectId,
+    min_length, sentences,
 };
 
 uuid_id!(
@@ -212,6 +212,9 @@ pub struct CommentaryExcerpt {
     pub ties: Vec<TiedSentence>,
     /// How it was last placed.
     pub placing: Placing,
+    /// What it sounds like (#752): as it was placed, then as the last cut
+    /// that played it had it.
+    pub sound: ExcerptSound,
     pub created_at: SystemTime,
 }
 
@@ -232,6 +235,7 @@ impl CommentaryExcerpt {
             purpose: Purpose::default(),
             ties: Vec::new(),
             placing,
+            sound: ExcerptSound::placed(placing),
             created_at: now,
         }
     }

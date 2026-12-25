@@ -1,8 +1,11 @@
 //! Excerpts for commentary (#479): declared, picked, described, measured,
 //! and followed through renders, exports, the record and a new narration.
 
-use bardo_domain::{BasisKind, DeclarationDraft, DeclarationError, ExportFiles, Network};
-use bardo_media::ffmpeg::{MediaInfo, VideoStream};
+use bardo_domain::{
+    AspectRatio, BasisKind, Decibels, DeclarationDraft, DeclarationError, ExcerptMix, ExcerptSound,
+    ExportFiles, Network,
+};
+use bardo_media::ffmpeg::{AudioTrack, ClipSource, MediaInfo, VideoStream};
 
 use super::*;
 use crate::editor::EditAction;
@@ -57,6 +60,30 @@ fn file(s: &Setup, dir: &tempfile::TempDir, name: &str) -> std::path::PathBuf {
         },
     );
     path
+}
+
+/// A film declared as commentary, looked at: it has a sound or is `silent`.
+fn looked_at(s: &Setup, silent: bool) -> MediaAsset {
+    let film = declared(s, "film", &commentary());
+    let file = bardo_domain::FootageFile {
+        asset: film.id,
+        owner: film.owner,
+        fingerprint: "film".into(),
+        silent,
+    };
+    assert!(s.app.footage.save_footage_file(&file).unwrap());
+    film
+}
+
+/// The track of the excerpts' own sound in what the preview plays.
+fn own_sound(editor: &Editor) -> Option<AudioTrack> {
+    editor.preview_plan().unwrap().audio.get(3).cloned()
+}
+
+fn cut_fingerprint(s: &Setup, editor: &Editor) -> String {
+    s.app
+        .cut_fingerprint(editor.view(), AspectRatio::Landscape)
+        .unwrap()
 }
 
 /// A declared file, `draft` being what it is.
@@ -522,4 +549,148 @@ fn nothing_is_said_of_a_render_with_no_excerpt() {
     let view = generated(&s);
     assert!(view.excerpts().is_empty());
     assert!(view.records.is_empty());
+}
+
+#[test]
+fn an_excerpt_in_a_pause_plays_its_sound_and_the_user_turns_it_off() {
+    let s = unrendered_with(&[]);
+    let film = looked_at(&s, false);
+    let mut editor = opened(&s);
+    assert_eq!(excerpts(&editor).has_sound(film.id), Some(true));
+    let before = cut_fingerprint(&s, &editor);
+    editor.seek(Duration::ZERO);
+    let place = |editor: &mut Editor, placing| {
+        s.app
+            .place_excerpt(editor, film.id, stretch(300, 303), placing)
+            .unwrap()
+            .unwrap()
+    };
+    let id = place(&mut editor, Placing::InPause);
+    let track = own_sound(&editor).unwrap();
+    assert_eq!((track.gain_db, track.duck), (0.0, None));
+    let clip = &track.clips[0];
+    assert_eq!((clip.start, clip.duration), (secs(300), secs(3)));
+    assert!(clip.clocked && clip.source.ends_with(&film.file));
+    assert_eq!(clip.fade_in, bardo_domain::EXCERPT_FADE);
+    // Its picture is read by the clock its sound is.
+    let plan = editor.preview_plan().unwrap();
+    assert!(matches!(plan.video[0].source, ClipSource::Piece(_)));
+    assert!(on_cut(&editor).rows[0].clips[0].heard);
+
+    let on = cut_fingerprint(&s, &editor);
+    let quiet = ExcerptSound {
+        on: true,
+        gain: Decibels::from_tenths(-60),
+    };
+    let set = |editor: &mut Editor, sound| {
+        let set = EditAction::SetExcerptSound { excerpt: id, sound };
+        s.app.edit(editor, set).unwrap();
+    };
+    set(&mut editor, quiet);
+    assert_eq!(own_sound(&editor).unwrap().clips[0].gain_db, -6.0);
+    assert_eq!(excerpts(&editor).get(id).unwrap().sound, quiet);
+    let off = ExcerptSound { on: false, ..quiet };
+    set(&mut editor, off);
+    assert_eq!(own_sound(&editor), None);
+    assert!(!on_cut(&editor).rows[0].clips[0].heard);
+    let silent = cut_fingerprint(&s, &editor);
+    assert!(silent != on && silent != before);
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(cut_fingerprint(&s, &editor), on);
+
+    // Muted in the mix it is as if none were heard; it is kept so.
+    let mute = |muted| {
+        EditAction::SetExcerptMix(ExcerptMix {
+            gain: Decibels::from_tenths(-30),
+            muted,
+        })
+    };
+    s.app.edit(&mut editor, mute(true)).unwrap();
+    assert_eq!(own_sound(&editor), None);
+    assert_eq!(cut_fingerprint(&s, &editor), silent);
+    drop(editor);
+    let mut editor = opened(&s);
+    assert_eq!(own_sound(&editor), None);
+    s.app.edit(&mut editor, mute(false)).unwrap();
+    assert_eq!(own_sound(&editor).unwrap().gain_db, -3.0);
+
+    // Off the cut and back, it sounds as it did.
+    set(&mut editor, quiet);
+    let said = excerpts(&editor).sentences_for(id).0[0].tie();
+    s.app
+        .describe_excerpt(&mut editor, id, Purpose::default(), vec![said])
+        .unwrap();
+    s.app.take_excerpt_off(&mut editor, id).unwrap();
+    assert_eq!(own_sound(&editor), None);
+    s.app.put_excerpts_back(&mut editor, &[id]).unwrap();
+    assert_eq!(own_sound(&editor).unwrap().clips[0].gain_db, -6.0);
+
+    // Over the voice, two would speak at once.
+    let over = place(&mut editor, Placing::OverVoice);
+    assert_eq!(
+        excerpts(&editor).get(over).unwrap().sound,
+        ExcerptSound::default()
+    );
+}
+
+#[test]
+fn a_file_with_no_sound_plays_none_and_changes_no_plan() {
+    let s = unrendered_with(&[]);
+    let film = looked_at(&s, true);
+    let mut editor = opened(&s);
+    assert_eq!(excerpts(&editor).has_sound(film.id), Some(false));
+    s.app
+        .place_excerpt(&mut editor, film.id, stretch(300, 303), Placing::InPause)
+        .unwrap();
+    assert_eq!(own_sound(&editor), None);
+    assert!(!on_cut(&editor).rows[0].clips[0].heard);
+    let plan = editor.preview_plan().unwrap();
+    assert!(matches!(plan.video[0].source, ClipSource::Video(_)));
+    assert!(!serde_json::to_string(&plan).unwrap().contains("clocked"));
+
+    // One nobody looked at yet is not taken for either.
+    let sounds = |sounds: &[(MediaAssetId, bool)]| EditorExcerpts {
+        sounds: sounds.to_vec(),
+        ..excerpts(&editor).clone()
+    };
+    assert!(!sounds(&[(film.id, false)]).is_unheard_of());
+    assert!(sounds(&[]).is_unheard_of());
+    assert_eq!(sounds(&[]).has_sound(film.id), None);
+}
+
+#[test]
+fn turning_its_sound_off_outdates_the_render_and_the_record_follows_the_render() {
+    let s = unrendered_with(&[]);
+    let film = looked_at(&s, false);
+    let mut editor = opened(&s);
+    editor.seek(Duration::ZERO);
+    let id = s
+        .app
+        .place_excerpt(&mut editor, film.id, stretch(300, 302), Placing::InPause)
+        .unwrap()
+        .unwrap();
+    let said = |heard| {
+        render_all(&s.app, s.project.id);
+        let kept = s.app.kept_records(s.project.id).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("record.txt");
+        s.app.save_record(s.project.id, &kept[0], &path).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains(&*s.app.text(heard)), "{text}");
+    };
+    let current = || {
+        let review = s.app.render_review(s.project.id).unwrap();
+        (review.targets.iter()).all(|target| target.last.is_none() || target.last_current)
+    };
+    said(Text::ExcerptsRecordHeard);
+    assert!(current());
+    let off = EditAction::SetExcerptSound {
+        excerpt: id,
+        sound: ExcerptSound::default(),
+    };
+    s.app.edit(&mut editor, off).unwrap();
+    assert!(!current());
+    said(Text::ExcerptsRecordNotHeard);
+    assert!(current());
 }

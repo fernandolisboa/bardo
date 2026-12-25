@@ -293,8 +293,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Bardo, você os muda em Configurações › Dossiê, e nada é bloqueado. Uma
   narração nova guarda os seus trechos, prontos para voltar. Cada
   exportação grava um registro deles, `excerpts.txt`, e **Salvar o
-  registro…**, em Créditos, o grava para um envio. Por enquanto eles
-  passam sem o próprio som.
+  registro…**, em Créditos, o grava para um envio.
+- **Trechos citados tocam o próprio som** (#752): um trecho em uma pausa
+  agora é ouvido, e um sobre a voz também quando você liga **Tocar o som
+  dele**. Cada um tem um volume, e o cabeçalho da faixa de vídeo tem um
+  volume e um mudo para todos. A música abaixa para eles, o loudness do
+  render os conta, e o registro diz quais são ouvidos. Trechos que já
+  estavam em um corte continuam em silêncio até você ligar o som deles.
 
 ### Anúncios
 

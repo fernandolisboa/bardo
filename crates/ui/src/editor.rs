@@ -561,7 +561,13 @@ impl EditorScreen {
     pub(crate) fn edit(&mut self, action: EditAction, cx: &mut Context<Self>) {
         // A scene picked to cover a clip belongs to the cut it was picked on.
         self.cover_scene = None;
-        self.excerpts_edited();
+        // How an excerpt sounds moves none.
+        if !matches!(
+            action,
+            EditAction::SetExcerptSound { .. } | EditAction::SetExcerptMix(_)
+        ) {
+            self.excerpts_edited();
+        }
         let back = (self.map.as_mut().zip(self.editor.as_ref()))
             .and_then(|(map, editor)| map.cut_edited(&action, editor.playhead()));
         let Self { bardo, editor, .. } = self;
@@ -2101,7 +2107,13 @@ impl EditorScreen {
                 )
                 .into_any_element(),
             (None, Some(clip), _, _) => {
-                let provenance = provenance_lines(bardo, &clip);
+                // An excerpt's own form names its work and says if its sound
+                // plays (#752).
+                let excerpt = self.render_excerpt_controls(cx);
+                let provenance = match excerpt {
+                    Some(_) => Vec::new(),
+                    None => provenance_lines(bardo, &clip),
+                };
                 let framing = (self.editor.as_ref())
                     .and_then(Editor::selected_clip)
                     .and_then(|index| self.render_framing_controls(index, cx));
@@ -2160,7 +2172,7 @@ impl EditorScreen {
                             })),
                     )
                     .children(framing_first)
-                    .children(self.render_excerpt_controls(cx))
+                    .children(excerpt)
                     .child(
                         v_flex()
                             .gap_1p5()

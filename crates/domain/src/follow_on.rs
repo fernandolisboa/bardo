@@ -16,8 +16,8 @@ use std::time::Duration;
 
 use crate::bridge::frame_source;
 use crate::{
-    FrameSource, Framing, Picture, Scene, ScenePlan, VideoItem, VideoSource, frame_time,
-    nearest_frame,
+    ExcerptSound, FrameSource, Framing, Picture, Scene, ScenePlan, VideoItem, VideoSource,
+    frame_time, nearest_frame,
 };
 
 /// What a follow-on clip's prompt says before the scene's motion prompt:
@@ -106,6 +106,7 @@ pub fn last_frame(source: &VideoSource, length: Duration) -> Option<FrameSource>
         motion: None,
         kept_as_is: false,
         excerpt: None,
+        sound: ExcerptSound::default(),
     };
     frame_source(&item, frame_time(frames - 1)).ok()
 }

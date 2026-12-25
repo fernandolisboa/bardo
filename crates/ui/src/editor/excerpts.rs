@@ -9,12 +9,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CommentaryExcerpt, CommentaryExcerptId, ExcerptWarning, ItemRef, MediaAssetId,
-    PURPOSE_WORDS_MAX, Purpose, PurposeKind, SpokenSentence, TiedSentence,
+    CommentaryExcerpt, CommentaryExcerptId, Decibels, ExcerptMix, ExcerptSound, ExcerptWarning,
+    GAIN_RANGE, ItemRef, MediaAssetId, PURPOSE_WORDS_MAX, Purpose, PurposeKind, SpokenSentence,
+    TiedSentence,
 };
 use bardo_app::{
-    Bardo, Control, EditorError, EditorExcerpts, ExcerptRow, ExcerptsNotice, OffExcerpt, Side,
-    Text, TourAnchor,
+    Bardo, Control, EditAction, EditorError, EditorExcerpts, ExcerptRow, ExcerptsNotice,
+    OffExcerpt, Side, Text, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::component::{IconName, Sizable as _, h_flex, v_flex};
@@ -25,8 +26,8 @@ use gpui_kit::{
 };
 
 use super::{
-    ACCENT, APP, ERROR, Editor, EditorScreen, HAIRLINE, OUTLINE, RAISED, RAISED_HOVER, TEXT,
-    TEXT_2, TEXT_3, WARNING, color, icon, label, tool_button,
+    ACCENT, APP, ERROR, Editor, EditorScreen, GAIN_STEP, HAIRLINE, OUTLINE, RAISED, RAISED_HOVER,
+    TEXT, TEXT_2, TEXT_3, WARNING, color, icon, label, tool_button,
 };
 use crate::guide;
 use crate::kit;
@@ -59,6 +60,10 @@ pub(super) struct ExcerptsForm {
     /// Each excerpt's first picture: `None` for one that cannot be made.
     pictures: HashMap<(MediaAssetId, Duration), Option<PathBuf>>,
     making: Option<Task<()>>,
+    /// Whether each file has a sound is being looked at, once.
+    looking: Option<Task<()>>,
+    /// That look is over: a file still unknown could not be read.
+    looked: bool,
 }
 
 impl ExcerptsForm {
@@ -75,6 +80,8 @@ impl ExcerptsForm {
             too_long: false,
             pictures: HashMap::new(),
             making: None,
+            looking: None,
+            looked: false,
         }
     }
 
@@ -116,6 +123,12 @@ fn bordered(
         .border_1()
         .border_color(color(OUTLINE))
         .child(text)
+}
+
+/// `gain` one step up or down, unless it is as far as it goes.
+fn nudged(gain: Decibels, by: i16) -> Option<Decibels> {
+    let moved = gain.nudged(Decibels::from_tenths(by * GAIN_STEP.tenths()), GAIN_RANGE);
+    (moved != gain).then_some(moved)
 }
 
 /// An excerpt's elements are named by it.
@@ -199,6 +212,25 @@ impl EditorScreen {
             }
         }
         self.want_excerpt_pictures(cx);
+        self.want_excerpt_sounds(cx);
+    }
+
+    /// Looks at the footage nobody looked at yet, to know whether it has a
+    /// sound: a localized version's copy, or a package's.
+    fn want_excerpt_sounds(&mut self, cx: &mut Context<Self>) {
+        if self.excerpts_form.looking.is_some()
+            || !(self.excerpts()).is_some_and(EditorExcerpts::is_unheard_of)
+        {
+            return;
+        }
+        let look = self.bardo.read(cx).look_at_footage();
+        self.excerpts_form.looking = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().spawn(async move { look() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.excerpts_form.looked = true;
+                this.reload(cx);
+            });
+        }));
     }
 
     /// Keeps the words typed for the excerpt they were loaded from.
@@ -543,6 +575,7 @@ impl EditorScreen {
                     )
                 }))
                 .children(self.covered_line())
+                .children(self.excerpts_mix(cx))
                 .children(of_the_video)
                 .children(on_cut)
                 .children(off)
@@ -608,6 +641,10 @@ impl EditorScreen {
                             .child(SharedString::from(format!("{}. {}", index + 1, row.work))),
                     )
                     .child(small(says, TEXT_2))
+                    .children(
+                        (row.clips.iter().any(|clip| clip.heard))
+                            .then(|| small(tr(bardo, Text::ExcerptSoundHeard), TEXT_2)),
+                    )
                     .children(purpose.map(|purpose| small(purpose, TEXT_2)))
                     .children(held)
                     .children(
@@ -800,6 +837,7 @@ impl EditorScreen {
                                 .map(|warning| small(bardo.excerpt_warning_text(warning), WARNING)),
                         ),
                 )
+                .children(self.excerpt_sound(id, cx))
                 .children(self.excerpt_form(id, cx))
                 .child(
                     h_flex().child(
@@ -812,6 +850,113 @@ impl EditorScreen {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// Whether excerpt `id`, which the cut plays, plays its own sound (#752)
+    /// and how loud; that its file has none, for one that has none.
+    pub(super) fn excerpt_sound(
+        &self,
+        id: CommentaryExcerptId,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let excerpts = self.excerpts()?;
+        let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
+        let sound = timeline.excerpt_sound(id)?;
+        let says = |text: Text, ink| small(tr(bardo, text), ink);
+        let heard = match excerpts.has_sound(excerpts.get(id)?.asset) {
+            None => {
+                let unknown = match self.excerpts_form.looked {
+                    true => Text::ExcerptSoundUnread,
+                    false => Text::ExcerptSoundUnknown,
+                };
+                return Some(says(unknown, TEXT_2).into_any_element());
+            }
+            Some(false) => return Some(says(Text::ExcerptSoundNone, TEXT_2).into_any_element()),
+            Some(true) => timeline.mix().hears_excerpts(),
+        };
+        let ducks = timeline.mix().ducking.on;
+        let set = |sound| EditAction::SetExcerptSound { excerpt: id, sound };
+        let gain = |by: i16| {
+            let gain = nudged(sound.gain, by)?;
+            sound.on.then(|| set(ExcerptSound { gain, ..sound }))
+        };
+        Some(
+            v_flex()
+                .gap_1p5()
+                .child(self.switch_row(
+                    "excerpt-sound",
+                    tr(bardo, Text::ExcerptSoundPlay),
+                    sound.on,
+                    set(ExcerptSound {
+                        on: !sound.on,
+                        ..sound
+                    }),
+                    cx,
+                ))
+                .children(sound.on.then(|| {
+                    self.stepper(
+                        "excerpt-gain",
+                        tr(bardo, Text::EditorLevel),
+                        bardo.decibels(sound.gain),
+                        gain(-1),
+                        gain(1),
+                        cx,
+                    )
+                }))
+                .children((sound.on && !heard).then(|| says(Text::ExcerptSoundNotHeard, WARNING)))
+                .children(
+                    (sound.on && heard && ducks).then(|| says(Text::ExcerptSoundHint, TEXT_3)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The level of every excerpt's sound in the mix, and its mute, while
+    /// one plays its own.
+    fn excerpts_mix(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let mix = self.excerpts_playing()?;
+        let heard = (self.editor.as_ref()?.view().timeline.as_ref()?.mix()).hears_excerpts();
+        let gain = |by: i16| {
+            let gain = nudged(mix.gain, by)?;
+            Some(EditAction::SetExcerptMix(ExcerptMix { gain, ..mix }))
+        };
+        Some(
+            v_flex()
+                .gap_1p5()
+                .py_2()
+                .border_y_1()
+                .border_color(color(HAIRLINE))
+                .child(label(tr(bardo, Text::ExcerptsSoundTitle), TEXT_2))
+                .child(self.stepper(
+                    "excerpts-gain",
+                    tr(bardo, Text::EditorLevel),
+                    bardo.decibels(mix.gain),
+                    gain(-1),
+                    gain(1),
+                    cx,
+                ))
+                .child(self.switch_row(
+                    "excerpts-mute",
+                    tr(bardo, Text::EditorMute),
+                    mix.muted,
+                    EditAction::SetExcerptMix(ExcerptMix {
+                        muted: !mix.muted,
+                        ..mix
+                    }),
+                    cx,
+                ))
+                .children((!heard).then(|| small(tr(bardo, Text::ExcerptSoundNotHeard), WARNING)))
+                .into_any_element(),
+        )
+    }
+
+    /// The excerpts' place in the mix, while the cut has one that plays its
+    /// sound.
+    pub(super) fn excerpts_playing(&self) -> Option<ExcerptMix> {
+        let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
+        (!timeline.excerpt_sounds().is_empty()).then(|| timeline.mix().excerpts)
     }
 
     /// The form of excerpt `id`: the sentences that comment on it, none

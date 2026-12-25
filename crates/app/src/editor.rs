@@ -51,18 +51,18 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
-    CaptionSpan, CaptionStyle, ContentLanguage, CropPosition, CutBasis, DepthFit, DuckEnvelope,
-    Ducking, Edge, Edit, EditError, FPS, Finish, FramedPicture, Framing, Generation, Graphics,
-    HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset,
-    MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength,
-    MotionView, NarratedPart, Narration, NarrationRepository, Pane, PaneView, PartPlace,
-    PerformedClip, PerformedPlace, PerformedSync, Picture, PictureSize, PieceFaces,
-    PlayedTransition, ProjectFiles, Region, RepositoryError, SMALLEST_WINDOW, Scene,
-    ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository, Timeline,
-    TimelineRepository, Track, Transition, TranslationShown, TwoKind, TwoWindows, VideoFormat,
-    VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint, WindowWay,
-    frame_at, frame_time, min_length, nearest_frame, position_on, snap, source_on_end_card,
-    window_centred, window_region, window_share,
+    CaptionSpan, CaptionStyle, CommentaryExcerptId, ContentLanguage, CropPosition, CutBasis,
+    DepthFit, DuckEnvelope, Ducking, Edge, Edit, EditError, ExcerptMix, ExcerptSound, FPS, Finish,
+    FramedPicture, Framing, Generation, Graphics, HighlightPiece, HighlightVideo, History, ItemRef,
+    Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault,
+    MotionKind, MotionPattern, MotionStrength, MotionView, NarratedPart, Narration,
+    NarrationRepository, Pane, PaneView, PartPlace, PerformedClip, PerformedPlace, PerformedSync,
+    Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region, RepositoryError,
+    SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository,
+    Timeline, TimelineRepository, Track, Transition, TranslationShown, TwoKind, TwoWindows,
+    VideoFormat, VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint,
+    WindowWay, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
+    source_on_end_card, window_centred, window_region, window_share,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
@@ -622,6 +622,13 @@ pub enum EditAction {
     },
     /// Turns the music's ducking on or off, or changes its depth.
     SetDucking(Ducking),
+    /// Sets whether an excerpt plays its own sound (#752), and how loud.
+    SetExcerptSound {
+        excerpt: CommentaryExcerptId,
+        sound: ExcerptSound,
+    },
+    /// Sets the level of every excerpt's sound, and mutes them.
+    SetExcerptMix(ExcerptMix),
     /// Sets an audio item's fades, cut short to fit in it.
     SetFades {
         item: ItemRef,
@@ -1240,6 +1247,10 @@ impl Editor {
             }
             EditAction::SetLane { lane, mix } => (Edit::SetLane { lane, mix }, None),
             EditAction::SetDucking(ducking) => (Edit::SetDucking(ducking), None),
+            EditAction::SetExcerptSound { excerpt, sound } => {
+                (Edit::SetExcerptSound { excerpt, sound }, None)
+            }
+            EditAction::SetExcerptMix(mix) => (Edit::SetExcerptMix(mix), None),
             EditAction::SetFades {
                 item,
                 fade_in,
@@ -1406,6 +1417,7 @@ impl Editor {
                     motion: None,
                     kept_as_is: false,
                     excerpt: None,
+                    sound: ExcerptSound::default(),
                 };
                 let (edit, covered) = timeline.cover(from, length, picture)?;
                 (edit, Some(Some(covered)))
@@ -1967,7 +1979,9 @@ impl Editor {
         let mut changed = view.timeline != self.view.timeline
             || view.proxies_ready != self.view.proxies_ready
             || view.depths() != self.view.depths()
-            || view.faces != self.view.faces;
+            || view.faces != self.view.faces
+            || view.timeline.as_ref().map(Timeline::sounding)
+                != self.view.timeline.as_ref().map(Timeline::sounding);
         let was_unready = !self.can_play();
         self.view = view;
         // A previewed bridge used, discarded or off its cut since.
@@ -2039,7 +2053,10 @@ pub(crate) fn timeline_plan(
                     path,
                     blurred: timeline.is_blurred(index),
                 },
-                Some((ProxyKind::Clip, path)) if item.shows_piece() => ClipSource::Piece(path),
+                // So are those of an excerpt that is heard.
+                Some((ProxyKind::Clip, path)) if item.shows_piece() || timeline.is_heard(index) => {
+                    ClipSource::Piece(path)
+                }
                 Some((ProxyKind::Clip, path)) => ClipSource::Video(path),
                 Some((_, path)) => ClipSource::Still(path),
                 None => ClipSource::Black,
@@ -2129,7 +2146,7 @@ pub(crate) fn timeline_plan(
         });
     }
     let mix = timeline.mix();
-    let audio = AudioLane::ALL
+    let mut audio = AudioLane::ALL
         .map(|lane| {
             let items = match lane {
                 AudioLane::Narration => &voice[..],
@@ -2150,6 +2167,7 @@ pub(crate) fn timeline_plan(
                         fade_in,
                         fade_out,
                         skipped: Duration::ZERO,
+                        clocked: false,
                     }
                 })
                 .collect();
@@ -2164,6 +2182,30 @@ pub(crate) fn timeline_plan(
             }
         })
         .to_vec();
+    // The excerpts' own sound, on a track of its own only where one is heard:
+    // the plan of any other cut is written down as before.
+    let heard: Vec<AudioClip> = (timeline.excerpt_sounds().into_iter())
+        .filter(|_| mix.hears_excerpts())
+        .filter(|heard| files.exists(project, &heard.file))
+        .map(|heard| AudioClip {
+            source: files.path(project, &heard.file),
+            start: heard.start,
+            duration: heard.duration,
+            at: heard.at,
+            gain_db: heard.gain.db(),
+            fade_in: heard.fade,
+            fade_out: heard.fade,
+            skipped: Duration::ZERO,
+            clocked: true,
+        })
+        .collect();
+    if !heard.is_empty() {
+        audio.push(AudioTrack {
+            clips: heard,
+            gain_db: mix.excerpts.gain.db(),
+            duck: None,
+        });
+    }
     let captions = timeline.captions();
     let captions = captions.shown().then(|| CaptionTrack {
         style: captions.style(),
@@ -2701,15 +2743,17 @@ impl Bardo {
             }
             _ => (None, None, false),
         };
+        let sounds = self.commentary_sounds(&assets, &rights)?;
         let timeline = timeline.map(|timeline| {
-            timeline.with_commentary(crate::excerpts::commentary_files(&assets, &rights))
+            (timeline.with_commentary(crate::excerpts::commentary_files(&assets, &rights)))
+                .with_sounding(crate::excerpts::sounding_files(&assets, &sounds))
         });
         let excerpts = self.editor_excerpts(
             project.id,
             timeline.as_ref(),
             narration.as_ref(),
-            &assets,
-            &rights,
+            (&assets, &rights),
+            sounds,
         )?;
         let mut clips = Vec::new();
         let (mut ready, mut total) = (0, 0);

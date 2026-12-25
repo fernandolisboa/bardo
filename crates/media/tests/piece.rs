@@ -101,6 +101,7 @@ fn plan(picture: &Path, sound: &Path, from: Duration, length: f64) -> RenderPlan
                 fade_in: Duration::ZERO,
                 fade_out: Duration::ZERO,
                 skipped: Duration::ZERO,
+                clocked: false,
             }],
             gain_db: 0.0,
             duck: None,
