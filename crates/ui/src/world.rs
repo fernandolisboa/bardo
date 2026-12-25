@@ -40,6 +40,7 @@ use crate::parts::{
     Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
     More, MoreItem, ScreenParts, Tile,
 };
+use crate::pose_sheet::PoseSheetPanel;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -226,8 +227,8 @@ pub struct WorldScreen {
     notice: Option<Notice>,
     confirm_delete: bool,
     /// A new appearance waits for the user to accept what it drops: the
-    /// looks' names and the videos' count.
-    confirm_drops: Option<(String, usize)>,
+    /// looks' names, the videos' count, and whether its pose sheets stay.
+    confirm_drops: Option<(String, usize, bool)>,
     /// The looks a picture can be drawn in, as the picker lists them.
     looks: Vec<(Look, SharedString)>,
     look: LookSelect,
@@ -236,6 +237,8 @@ pub struct WorldScreen {
     ask: Option<SpendEstimate>,
     picture_notice: Option<PictureNotice>,
     confirm_remove: Option<ReferencePictureId>,
+    /// The edited character's pose sheets, below its pictures.
+    poses: Entity<PoseSheetPanel>,
     /// The characters an object may belong to, as the picker lists them.
     owners: Vec<(Option<WorldItemId>, SharedString)>,
     belongs: OwnerSelect,
@@ -283,6 +286,9 @@ impl WorldScreen {
             )
             .in_menu()
         });
+        let form_scroll = ScrollHandle::new();
+        let poses =
+            cx.new(|cx| PoseSheetPanel::new(bardo.clone(), form_scroll.clone(), window, cx));
         // Linked copies made while a folder could not be reached catch up.
         bardo.read(cx).follow_world_pictures();
         let subscriptions = vec![
@@ -341,7 +347,7 @@ impl WorldScreen {
             cards: Vec::new(),
             load_failed: false,
             show_archived: false,
-            form_scroll: ScrollHandle::new(),
+            form_scroll,
             editing: None,
             name,
             appearance,
@@ -358,6 +364,7 @@ impl WorldScreen {
             ask: None,
             picture_notice: None,
             confirm_remove: None,
+            poses,
             owners: Vec::new(),
             belongs,
             belongings: Vec::new(),
@@ -548,7 +555,7 @@ impl WorldScreen {
 
     /// The look's name: a catalog style, a channel's notes, or a learned
     /// look (`channel` is then the style's name).
-    fn look_name(bardo: &Bardo, look: &Look, channel: &str) -> SharedString {
+    pub fn look_name(bardo: &Bardo, look: &Look, channel: &str) -> SharedString {
         match look {
             Look::Style(style) => tr(bardo, Text::VisualStyleName(StyleChoice::Catalog(*style))),
             Look::Notes { .. } if channel.is_empty() => {
@@ -629,6 +636,7 @@ impl WorldScreen {
             });
             self.looks = looks;
         }
+        self.sync_poses(window, cx);
         cx.notify();
     }
 
@@ -775,6 +783,7 @@ impl WorldScreen {
         self.refresh_owners(window, cx);
         self.sharing
             .update(cx, |sharing, cx| sharing.show(None, cx));
+        self.sync_poses(window, cx);
         cx.notify();
     }
 
@@ -796,7 +805,22 @@ impl WorldScreen {
         self.fill(&WorldItemDraft::from(&character.details), window, cx);
         self.read_belongings(cx);
         self.refresh_owners(window, cx);
+        self.sync_poses(window, cx);
         cx.notify();
+    }
+
+    /// Whether a saved character is being edited: only those have poses.
+    fn shows_poses(&self) -> bool {
+        self.editing_card()
+            .is_some_and(|card| card.character.kind == WorldKind::Character)
+    }
+
+    /// The pose sheets follow the edited item and what is known of it.
+    fn sync_poses(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let character = self.editing.filter(|_| self.shows_poses());
+        let looks = self.looks.clone();
+        self.poses
+            .update(cx, |poses, cx| poses.show(character, &looks, window, cx));
     }
 
     /// Reads the names of the edited character's belongings.
@@ -819,7 +843,11 @@ impl WorldScreen {
         self.confirm_drops = None;
         match error {
             WorldError::Field(field) => self.field_errors = vec![*field],
-            WorldError::DropsPictures { looks, videos } => {
+            WorldError::DropsPictures {
+                looks,
+                videos,
+                poses,
+            } => {
                 let bardo = self.bardo.read(cx);
                 let names: Vec<String> = looks
                     .iter()
@@ -829,7 +857,7 @@ impl WorldScreen {
                     true => bardo.text(Text::CharacterDropsNone).into_owned(),
                     false => names.join(", "),
                 };
-                self.confirm_drops = Some((names, videos.len()));
+                self.confirm_drops = Some((names, videos.len(), *poses));
             }
             WorldError::InUse(videos) => {
                 let text = self
@@ -862,6 +890,7 @@ impl WorldScreen {
                 self.fill(&WorldItemDraft::from(&saved.details), window, cx);
                 self.filled = Some(saved.details);
                 self.notice = Some(Notice::Saved);
+                self.sync_poses(window, cx);
                 true
             }
             Err(error) => {
@@ -1498,7 +1527,13 @@ impl WorldScreen {
     }
 
     /// Asks before a new appearance drops the pictures and portraits.
-    fn render_drops(&self, looks: &str, videos: usize, cx: &mut Context<Self>) -> AnyElement {
+    fn render_drops(
+        &self,
+        looks: &str,
+        videos: usize,
+        poses: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         kit::card(cx)
@@ -1519,6 +1554,12 @@ impl WorldScreen {
                         &[("looks", looks), ("videos", &videos.to_string())],
                     ))),
             )
+            .children(poses.then(|| {
+                div()
+                    .text_body()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, Text::CharacterDropsKeepsPoses))
+            }))
             .child(
                 h_flex()
                     .gap_2()
@@ -1635,7 +1676,7 @@ impl WorldScreen {
         let drops = self
             .confirm_drops
             .clone()
-            .map(|(looks, videos)| self.render_drops(&looks, videos, cx));
+            .map(|(looks, videos, poses)| self.render_drops(&looks, videos, poses, cx));
         let more = self.more(cx);
         let linked = self.sharing.read(cx).is_linked();
         let changed = self.changed(cx);
@@ -1839,6 +1880,19 @@ impl Render for WorldScreen {
                 )
                 .into_any_element(),
             );
+            if self.shows_poses() {
+                let unsaved = self.dirty(cx);
+                self.poses
+                    .update(cx, |poses, cx| poses.set_unsaved(unsaved, cx));
+                body.push(
+                    kit::anchor_in(
+                        TourAnchor::Control(Control::WorldPoseSheet),
+                        self.poses.clone(),
+                        scroll,
+                    )
+                    .into_any_element(),
+                );
+            }
         }
         let archived = self.archived_count();
         let bardo = self.bardo.read(cx);

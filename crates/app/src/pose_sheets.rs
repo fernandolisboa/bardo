@@ -112,6 +112,16 @@ impl Asked {
     }
 }
 
+/// The places the sheet job `job` was asked to draw; `None` for a job of
+/// another kind.
+pub(crate) fn asked_slots(job: &Job) -> Option<Vec<PoseSlot>> {
+    if job.kind() != JobKind::PoseSheet {
+        return None;
+    }
+    let payload: SheetPayload = parse(job.payload()).ok()?;
+    Some(payload.items.iter().filter_map(Asked::slot).collect())
+}
+
 /// `calls` pictures of a pose sheet drawn with `model`.
 fn sheet_call(model: &ImageModelRef, calls: usize) -> PlannedCall {
     crate::pictures::picture_call(model, CostPurpose::PoseSheet, calls as u64)
@@ -927,6 +937,19 @@ impl Bardo {
             .map(|(_, asked)| asked)
             .collect();
         Some((sheet, left))
+    }
+
+    /// The sheet the job `job` draws in, and how many pictures it was asked
+    /// for.
+    pub(crate) fn pose_job_asks(&self, job: &Job) -> Option<(PoseSheetId, usize)> {
+        let payload: SheetPayload = parse(job.payload()).ok()?;
+        Some((id(&payload.sheet).ok()?, payload.items.len()))
+    }
+
+    /// The places the sheet job `job` has yet to draw.
+    pub(crate) fn pose_slots_left(&self, job: &Job) -> Vec<PoseSlot> {
+        let (_, left) = self.poses_left(job).unwrap_or_default();
+        left.iter().filter_map(Asked::slot).collect()
     }
 
     /// What a retry of the sheet job `job` would still pay for.

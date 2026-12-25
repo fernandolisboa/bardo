@@ -527,7 +527,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 307] = [
+    pub const ALL: [Control; 308] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -651,6 +651,7 @@ impl Control {
         Control::WorldKinds,
         Control::WorldCharacter,
         Control::WorldPictures,
+        Control::WorldPoseSheet,
         Control::WorldActions,
         Control::SourceFile,
         Control::SourceLink,
@@ -965,6 +966,7 @@ impl Control {
             Control::WorldKinds => "world-kinds",
             Control::WorldCharacter => "world-character",
             Control::WorldPictures => "world-pictures",
+            Control::WorldPoseSheet => "world-pose-sheet",
             Control::WorldActions => "world-actions",
             Control::SourceFile => "source-file",
             Control::SourceLink => "source-link",

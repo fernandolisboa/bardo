@@ -409,10 +409,17 @@ impl SharingPanel {
                 match chosen {
                     Ok(Ok(Some(path))) => match this.bardo.read(cx).save_item_file(item, &path) {
                         Ok(()) => {
-                            let text = this.bardo.read(cx).text_with(
+                            let bardo = this.bardo.read(cx);
+                            let mut text = bardo.text_with(
                                 Text::SharingSaved,
                                 &[("path", &path.display().to_string())],
                             );
+                            if let LibraryItem::World(id) = item
+                                && bardo.pose_looks(id).is_ok_and(|looks| !looks.is_empty())
+                            {
+                                text.push(' ');
+                                text.push_str(&bardo.text(Text::SharingFileLeavesPoses));
+                            }
                             this.notice = Some((Tone::Success, text.into()));
                         }
                         Err(error) => this.failed(&error, cx),

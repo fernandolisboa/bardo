@@ -33,7 +33,7 @@ The list holds the items of the open tab, of the open project (or of the global 
 - **Appearance** (required): face, hair, build and clothes, at most 1,500 characters. Every reference picture is drawn from this text, and the scene plan copies it as it is into the cast.
 - **Always** and **Never**: what always holds (carries a red umbrella) and what never happens (never speaks on screen), at most 1,000 characters each. The scene planner reads them in every video that picks the character.
 
-The same fields hold for places and objects. A new **appearance** drops the item's reference pictures in every look and the portraits of the videos that show it, since they no longer match. Before saving, Bardo says which looks and how many videos: **Save and drop them** confirms. Each picture is drawn again, and paid again, the next time it is needed. A new name or new notes keep the pictures.
+The same fields hold for places and objects. A new **appearance** drops the item's reference pictures in every look and the portraits of the videos that show it, since they no longer match. Before saving, Bardo says which looks and how many videos: **Save and drop them** confirms. Each picture is drawn again, and paid again, the next time it is needed. A new name or new notes keep the pictures. [Pose sheets](#poses) stay in use whatever changes.
 
 <a id="belongings"></a>
 ## Belongings
@@ -60,14 +60,43 @@ A place's or an object's picture can also be **imported**: pick the look, press 
 
 Every later video in the same look gets the kept picture for free: the estimate does not count it and no paid call is made. Other notes on a channel are another look, so they draw a new picture. Deleting the video that first drew a picture leaves the picture. **Remove** drops a kept picture; the next video in that look draws a new one.
 
+<a id="poses"></a>
+## Pose sheet
+
+A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. In this version you make and review the sheet; composed scenes do not show it yet. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
+
+A sheet is drawn in three steps. Each button shows its price first, and each picture waits for you: **Keep** puts it in use, **Discard** throws it away.
+
+1. **First pose**: at rest, from the knees up. It is drawn from the character's appearance, and from the picture kept for that look when there is one. Every other picture copies its face, so it is drawn alone.
+2. **Poses**: Bardo offers explaining, pointing, thinking, surprised and doubtful, and ticks the three most useful. **Describe a pose…** adds one of yours, with a name (40 characters) and a gesture (300 characters). A sheet holds up to 12 poses.
+3. **Mouths**: a little open, wide open and rounded, for each pose that should speak. The first two are enough. A pose with no mouths stays silent. Mouths were only tried on faces turned to the viewer, and the step says so when a ticked pose may look away.
+
+<a id="poses-review"></a>
+## Reviewing and redoing poses
+
+Pick a pose to see it large. It opens on the first mouth that waits for you. Choose another to see it still, or **See it speak** to watch them move.
+
+- **To review**, **In use**: a picture that waits for you, and the one the sheet holds. **Keep all** keeps in one click the waiting pictures that carry no mark and replace nothing.
+- **Marks** tell you where to look and lock nothing: a pose of another size than the first one, a pose drawn from an older first pose, and a mouth whose change was not one clear patch.
+- **Refused**: the provider would not draw it, which happens at random with harmless requests. **Try again** often passes.
+- **No answer**: the picture may have been drawn and charged, but it never arrived. Bardo never sends it again by itself.
+- **Draw again…** puts another picture beside the one in use, and you choose. A mouth is a patch of its exact pose, so replacing a pose drops its mouths; Bardo says what drawing them again costs before you pay for the pose. After the first pose is replaced the others stay, marked, and **Draw them again** redoes them.
+- **Remove…** drops a pose with its mouths, or a mouth alone. The first pose goes only with the whole sheet. While a composed scene of a video that is not archived shows what you would remove, Bardo refuses and names the videos.
+
+If you cancel a step, or it fails midway, what was drawn stays: starting it again draws only what is missing. Everything is paid under the character's project, under **Pose sheet** in [Costs](costs.md).
+
+Poses need a see-through ground, which only some picture models give. Bardo draws them with one that does, on your Gemini key, and says so with the price when your pictures are drawn by another model; that choice does not change. If the model of a sheet stops being offered, the sheet stays in use, and adding to it asks for another first pose.
+
+Editing the **appearance** leaves the sheets in use, marked as drawn from an older description. Copies, project packages and backups carry them; a linked copy shows its original's and draws none. An item file (`.bardo-item`) leaves them out, since their pictures are too large for it.
+
 <a id="archive"></a>
 ## Duplicate, archive and delete
 
 These wait in the item's **⋯** menu, beside its title; **Save** stays at the foot of the form and lights up while the form has changes.
 
-- **Duplicate** copies the fields and the kept pictures under a new name.
+- **Duplicate** copies the fields, the kept pictures and the kept [poses](#poses) under a new name.
 - **Archive** hides the item from [Who appears](scenes.md#who-appears); videos that already picked it keep it. **Restore** brings it back.
-- **Delete** removes the item with its pictures. It is refused while a video in progress uses it, and the message names those videos: archive the item, or archive or delete those videos first. Videos that showed it keep their pictures; their cast member or place becomes one of the video's own, and its objects stop belonging to a deleted character.
+- **Delete** removes the item with its pictures and pose sheets. It is refused while a video in progress uses it, and the message names those videos: archive the item, or archive or delete those videos first. Videos that showed it keep their pictures; their cast member or place becomes one of the video's own, and its objects stop belonging to a deleted character.
 
 <a id="sharing"></a>
 ## Sharing with other projects

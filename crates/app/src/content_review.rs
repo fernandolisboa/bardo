@@ -711,7 +711,7 @@ impl Bardo {
 
     /// What a job is called in the list of jobs: its kind's name, or for an
     /// AI review the name its stage gives it, since each reads another
-    /// thing.
+    /// thing, and for a pose sheet the step it draws.
     pub fn job_name(&self, job: &Job) -> Text {
         let kind = ReviewPayload::of(job).and_then(|payload| payload.kind().ok());
         match kind {
@@ -722,7 +722,9 @@ impl Bardo {
             Some(ReviewKind::Dossier) => Text::DossierReviewTitle,
             Some(ReviewKind::Narration) => Text::NarrationCheckTitle,
             Some(ReviewKind::PostTexts) => Text::PostReviewTitle,
-            None => Text::JobKindName(job.kind()),
+            None => self
+                .pose_job_name(job)
+                .unwrap_or(Text::JobKindName(job.kind())),
         }
     }
 

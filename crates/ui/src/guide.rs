@@ -295,6 +295,7 @@ pub mod refs {
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");
+    pub const WORLD_POSES: GuideRef = at("world", "poses");
     pub const WORLD_ARCHIVE: GuideRef = at("world", "archive");
     pub const WORLD_SAVE: GuideRef = at("world", "save");
     pub const WORLD_BELONGINGS: GuideRef = at("world", "belongings");

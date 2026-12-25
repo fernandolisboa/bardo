@@ -11,6 +11,7 @@
 use std::collections::VecDeque;
 
 use bardo_domain::{FigureMeasure, MouthFound, MouthPatch};
+use image::imageops::FilterType;
 use image::{ImageReader, Limits, RgbaImage};
 
 /// An alpha under this counts as empty: Google's page tells of traces up
@@ -32,6 +33,10 @@ const SAME_PATCH: f32 = 0.25;
 /// makes two patches.
 const SECOND_PATCH: f32 = 0.5;
 
+/// How far in from a patch's edge the pose still shows through, in pixels
+/// of the picture.
+const SOFT_EDGE: f32 = 8.0;
+
 /// Why a picture could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PoseError {
@@ -47,12 +52,109 @@ pub fn measure(picture: &[u8]) -> Result<FigureMeasure, PoseError> {
 }
 
 /// Where the mouth is in `edit`, an edit of `pose`, and whether to look
-/// closely at it: nothing changed, more than one place did, or the place
-/// is not in the head's part of the picture.
+/// closely at it: nothing changed, another place than the eyes did too,
+/// or the place is not in the head's part of the picture.
 pub fn find_mouth(pose: &[u8], edit: &[u8]) -> Result<MouthFound, PoseError> {
     let (pose, edit) = (read(pose)?, read(edit)?);
     let head = stands(&pose).ok_or(PoseError::Empty)?;
     Ok(mouth(&pose, &edit, &head))
+}
+
+/// A pose ready to show: blue, green, red and alpha of each pixel, the
+/// alpha apart from the colors.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PoseFrame {
+    pub width: u32,
+    pub height: u32,
+    pub bgra: Vec<u8>,
+}
+
+impl std::fmt::Debug for PoseFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PoseFrame")
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .finish_non_exhaustive()
+    }
+}
+
+/// `pose` as it is, then with the patch of each of `mouths` (an edit of
+/// it, and where its mouth is) laid over it, none taller than `height`
+/// pixels.
+pub fn with_mouths(
+    pose: &[u8],
+    mouths: &[(Vec<u8>, MouthPatch)],
+    height: u32,
+) -> Result<Vec<PoseFrame>, PoseError> {
+    let pose = read(pose)?;
+    let mut frames = vec![frame(&pose, height)];
+    for (edit, patch) in mouths {
+        let mut shown = pose.clone();
+        lay(&mut shown, &read(edit)?, *patch);
+        frames.push(frame(&shown, height));
+    }
+    Ok(frames)
+}
+
+/// Lays `patch` of `edit` over `pose`, fading into it at its edge.
+fn lay(pose: &mut RgbaImage, edit: &RgbaImage, patch: MouthPatch) {
+    for y in 0..patch.height {
+        for x in 0..patch.width {
+            let edge = x.min(y).min(patch.width - 1 - x).min(patch.height - 1 - y);
+            let share = (edge as f32 / SOFT_EDGE).min(1.0);
+            let at = (patch.x + x, patch.y + y);
+            let (Some(over), Some(under)) = (
+                edit.get_pixel_checked(at.0, at.1),
+                pose.get_pixel_mut_checked(at.0, at.1),
+            ) else {
+                continue;
+            };
+            // By alpha, so what is empty has no color to give.
+            let (a, b) = (
+                f32::from(over[3]) * share,
+                f32::from(under[3]) * (1.0 - share),
+            );
+            if a + b > 0.0 {
+                for c in 0..3 {
+                    let mixed = f32::from(over[c]) * a + f32::from(under[c]) * b;
+                    under[c] = (mixed / (a + b)).round() as u8;
+                }
+            }
+            under[3] = (a + b).round() as u8;
+        }
+    }
+}
+
+fn frame(picture: &RgbaImage, height: u32) -> PoseFrame {
+    let height = height.clamp(1, picture.height().max(1));
+    let width = (u64::from(picture.width()) * u64::from(height)
+        / u64::from(picture.height().max(1)))
+    .max(1) as u32;
+    // Made smaller by alpha too: a see-through pixel's color, whatever it
+    // is, would leave a fringe.
+    let mut by_alpha = picture.clone();
+    for pixel in by_alpha.pixels_mut() {
+        let alpha = u16::from(pixel[3]);
+        for c in 0..3 {
+            pixel[c] = ((u16::from(pixel[c]) * alpha + 127) / 255) as u8;
+        }
+    }
+    let small = image::imageops::resize(&by_alpha, width, height, FilterType::Triangle);
+    let bgra = small
+        .pixels()
+        .flat_map(|pixel| {
+            let color = |c: usize| match u32::from(pixel[3]) {
+                0 => 0,
+                alpha => ((u32::from(pixel[c]) * 255 + alpha / 2) / alpha).min(255) as u8,
+            };
+            [color(2), color(1), color(0), pixel[3]]
+        })
+        .collect();
+    PoseFrame {
+        width,
+        height,
+        bgra,
+    }
 }
 
 fn read(bytes: &[u8]) -> Result<RgbaImage, PoseError> {
@@ -152,10 +254,6 @@ fn mouth(pose: &RgbaImage, edit: &RgbaImage, head: &FigureMeasure) -> MouthFound
     let floor = (peak * SAME_PATCH).max(LEAST_CHANGE);
     let mut seen = vec![false; changed.len()];
     let found = grow(&changed, (width, height), peak_at, floor, &mut seen);
-    let second = changed
-        .iter()
-        .zip(&seen)
-        .any(|(change, seen)| !seen && *change > peak * SECOND_PATCH);
     let (left, top) = (found.0.saturating_sub(room), found.1.saturating_sub(room));
     let (right, bottom) = (
         (found.2 + room + 1).min(width),
@@ -167,6 +265,19 @@ fn mouth(pose: &RgbaImage, edit: &RgbaImage, head: &FigureMeasure) -> MouthFound
         width: (right - left) as u32,
         height: (bottom - top) as u32,
     };
+    // The eyes are drawn again with an open mouth as often as not, and the
+    // patch leaves them out: they say nothing against it. What changed
+    // below it does, since the patch may then be the eyes.
+    let eyes = |at: usize| {
+        let (column, row) = ((at % width) as u32, (at / width) as u32);
+        column.abs_diff(head.head_middle) <= head.head_width / 2
+            && (head.head_top..patch.y).contains(&row)
+    };
+    let second = changed
+        .iter()
+        .zip(&seen)
+        .enumerate()
+        .any(|(at, (change, seen))| !seen && *change > peak * SECOND_PATCH && !eyes(at));
     MouthFound {
         patch: Some(patch),
         doubtful: second || !at_the_head(&patch, head),
@@ -403,6 +514,24 @@ mod tests {
     }
 
     #[test]
+    fn eyes_redrawn_with_the_mouth_are_not_marked_but_taken_for_it_they_are() {
+        let mut both = figure();
+        block(&mut both, (396, 285, 72, 50), DARK);
+        for x in [350, 470] {
+            block(&mut both, (x, 170, 40, 22), COAT);
+        }
+        let found = find(&both);
+        assert!(!found.doubtful, "{found:?}");
+        assert!(found.patch.unwrap().y > 200, "{found:?}");
+        // The eyes changed the most, the mouth less: the patch is not it.
+        let mut eyes = figure();
+        block(&mut eyes, (396, 285, 72, 22), Rgba([110, 60, 60, 255]));
+        block(&mut eyes, (350, 170, 60, 50), DARK);
+        let found = find(&eyes);
+        assert!(found.doubtful, "{found:?}");
+    }
+
+    #[test]
     fn what_is_no_picture_or_has_nothing_on_it_is_an_error() {
         assert!(matches!(
             measure(b"not a picture"),
@@ -412,5 +541,34 @@ mod tests {
             measure(&png(&RgbaImage::new(30, 40))),
             Err(PoseError::Empty)
         );
+    }
+
+    /// The mouth shows whole in the middle of its patch, and nothing of
+    /// the edit shows outside it, nor any color where nothing is drawn.
+    #[test]
+    fn a_mouth_is_laid_over_its_pose_and_only_there() {
+        let pose = figure();
+        let mut edit = figure();
+        block(&mut edit, (390, 290, 84, 60), DARK);
+        // Redrawn a little elsewhere, as an edit comes back.
+        block(&mut edit, (232, 600, 400, 40), Rgba([70, 90, 130, 255]));
+        let patch = find_mouth(&png(&pose), &png(&edit)).unwrap().patch.unwrap();
+        let frames = with_mouths(&png(&pose), &[(png(&edit), patch)], 1_152).unwrap();
+        let at = |frame: &PoseFrame, x: u32, y: u32| -> [u8; 4] {
+            let start = ((y * frame.width + x) * 4) as usize;
+            frame.bgra[start..start + 4].try_into().unwrap()
+        };
+        let [closed, open] = &frames[..] else {
+            panic!("{frames:?}");
+        };
+        assert_eq!((closed.width, closed.height), (864, 1_152));
+        assert_eq!(at(closed, 432, 320), [150, 180, 230, 255]);
+        assert_eq!(at(open, 432, 320), [20, 20, 90, 255]);
+        assert_eq!(at(open, 432, 620), at(closed, 432, 620), "the coat's own");
+        assert_eq!(at(open, 5, 900), [0; 4]);
+
+        let small = with_mouths(&png(&pose), &[], 288).unwrap();
+        assert_eq!((small[0].width, small[0].height), (216, 288));
+        assert_eq!(at(&small[0], 108, 200), [120, 80, 60, 255]);
     }
 }
