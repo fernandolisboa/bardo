@@ -48,7 +48,7 @@ Nada é desenhado com um Blender que não passou. **Testar** ([mostrar](bardo:sh
 | Algo foi copiado durante o teste | Teste de novo sem copiar nada |
 | Nada foi copiado desde que você entrou no Windows | Copie um texto qualquer e teste de novo: sem nenhuma cópia antes, não dá para contar mudanças |
 
-Depois de uma mudança do Blender, do Windows ou do driver da placa de vídeo, a aba pede o teste de novo.
+Depois de uma mudança do Blender, do Windows, do driver da placa de vídeo ou do próprio teste do Bardo, a aba pede o teste de novo.
 
 **Copiar o relatório** põe o último teste na área de transferência, em inglês: versões, cada tentativa, cada placa e o tempo dela. O seu nome de usuário do Windows é retirado dele.
 

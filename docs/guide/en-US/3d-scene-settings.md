@@ -48,7 +48,7 @@ Nothing is drawn with a Blender that did not pass. **Test** ([show me](bardo:sho
 | Something was copied during the test | Test again without copying anything |
 | Nothing was copied since you signed in | Copy any text and test again: with nothing ever copied, changes cannot be counted |
 
-After a change of Blender, Windows or the graphics driver, the tab asks for the test again.
+After a change of Blender, Windows, the graphics driver or Bardo's own test, the tab asks for the test again.
 
 **Copy the report** puts the last test on the clipboard, in English: versions, each try, each card and its time. Your Windows user name is taken out of it.
 
