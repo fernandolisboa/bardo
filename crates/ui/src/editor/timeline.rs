@@ -24,8 +24,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    AudioItem, AudioLane, DUCK_RANGE, Decibels, DuckEnvelope, Ducking, Edge, ItemRef, LaneMix,
-    PartPlace, PerformedSync, Track as Lane, timecode,
+    AudioItem, AudioLane, DUCK_RANGE, Decibels, DuckEnvelope, Ducking, Edge, ExcerptMix, ItemRef,
+    LaneMix, PartPlace, PerformedSync, Track as Lane, timecode,
 };
 use bardo_app::{
     ClipMedia, ClipView, Control, EditAction, Editor, EditorView, Side, Text, TourAnchor,
@@ -718,21 +718,16 @@ impl EditorScreen {
             .items_center()
             .border_b_1()
             .border_color(color(HAIRLINE));
-        let (Some(lane), Some(mix)) = (track.lane(), view.timeline.as_ref().map(|t| *t.mix()))
-        else {
-            return header
-                .child(chip)
-                .child(label(tr(bardo, name), TEXT_2))
-                .into_any_element();
+        let readout = |text: String| {
+            label(text, TEXT_3)
+                .text_size(px(10.))
+                .font_family(mono.clone())
+                .overflow_hidden()
+                .text_ellipsis()
         };
-        let lane_mix = mix.lane(lane);
-        let picked = self
-            .editor
-            .as_ref()
-            .is_some_and(|editor| editor.selected_lane() == Some(lane));
-        let switch = |id: &'static str, short: Text, on: bool, set: LaneMix| {
+        let switch = |id: &'static str, place: usize, short: Text, on: bool, set: EditAction| {
             div()
-                .id((id, lane as usize))
+                .id((id, place))
                 .w(px(18.))
                 .h(px(16.))
                 .flex()
@@ -752,34 +747,83 @@ impl EditorScreen {
                 .child(tr(bardo, short))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::SetLane { lane, mix: set }, cx);
+                    this.edit(set, cx);
                 }))
         };
+        let (Some(lane), Some(mix)) = (track.lane(), view.timeline.as_ref().map(|t| *t.mix()))
+        else {
+            let Some(excerpts) = matches!(track, Track::Video)
+                .then(|| self.excerpts_playing())
+                .flatten()
+            else {
+                return header
+                    .child(chip)
+                    .child(label(tr(bardo, name), TEXT_2))
+                    .into_any_element();
+            };
+            // The excerpts' own sound (#752) is of this track's clips: its
+            // level and mute are here, and a click opens their list.
+            let level = bardo.decibels(excerpts.gain);
+            let says = bardo.text_with(Text::ExcerptsSoundReadout, &[("level", &level)]);
+            let set = EditAction::SetExcerptMix(ExcerptMix {
+                muted: !excerpts.muted,
+                ..excerpts
+            });
+            return header
+                .id("video-header")
+                .cursor_pointer()
+                .hover(|style| style.bg(color(RAISED)))
+                .child(chip)
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            label(tr(bardo, name), TEXT_2)
+                                .overflow_hidden()
+                                .text_ellipsis(),
+                        )
+                        .child(readout(says)),
+                )
+                .child(
+                    switch(
+                        "excerpts-mute-short",
+                        0,
+                        Text::EditorMuteShort,
+                        excerpts.muted,
+                        set,
+                    )
+                    .tooltip(crate::kit::tip(tr(bardo, Text::ExcerptsSoundMute))),
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.show_excerpts(cx)))
+                .into_any_element();
+        };
+        let lane_mix = mix.lane(lane);
+        let picked = self
+            .editor
+            .as_ref()
+            .is_some_and(|editor| editor.selected_lane() == Some(lane));
+        let set = |mix: LaneMix| EditAction::SetLane { lane, mix };
         let mute = switch(
             "lane-mute",
+            lane as usize,
             Text::EditorMuteShort,
             lane_mix.muted,
-            LaneMix {
+            set(LaneMix {
                 muted: !lane_mix.muted,
                 ..lane_mix
-            },
+            }),
         );
         let solo = switch(
             "lane-solo",
+            lane as usize,
             Text::EditorSoloShort,
             lane_mix.solo,
-            LaneMix {
+            set(LaneMix {
                 solo: !lane_mix.solo,
                 ..lane_mix
-            },
+            }),
         );
-        let readout = |text: String| {
-            label(text, TEXT_3)
-                .text_size(px(10.))
-                .font_family(mono.clone())
-                .overflow_hidden()
-                .text_ellipsis()
-        };
         let ducked = (lane == AudioLane::Music && mix.ducking.on).then(|| {
             let depth = bardo.decibels(Decibels::from_tenths(-mix.ducking.depth.tenths()));
             readout(bardo.text_with(Text::EditorDuckReadout, &[("depth", &depth)]))

@@ -117,7 +117,9 @@ Um vídeo que critica um filme ou desmonta uma propaganda precisa mostrá-los. A
 - **Sobre a voz** cobre as imagens pelo tempo dele. A voz e tudo o que vem depois ficam onde estão.
 - **Em uma pausa** para a voz para ele passar, no fim da frase mais perto do cursor. Tudo o que vem depois é adiado pela duração dele; a música que já está tocando continua.
 
-Um posto sobre a voz pode cobrir outro trecho citado: o Bardo diz quantos, e **Ctrl+Z** os traz de volta. O arquivo inteiro nunca entra no corte em um clique só, e um trecho citado passa sem o som dele.
+Um posto sobre a voz pode cobrir outro trecho citado: o Bardo diz quantos, e **Ctrl+Z** os traz de volta. O arquivo inteiro nunca entra no corte em um clique só.
+
+**O som dele.** Um trecho citado em uma pausa toca o próprio som, e um sobre a voz não toca, então duas pessoas nunca falam ao mesmo tempo sem você pedir. Selecione um clipe dele para ligar ou desligar **Tocar o som dele** e ajustar o **Volume** dele em relação aos outros. O som é do clipe: o que você divide, apara, move ou desfaz muda os dois. A música abaixa para ele, e a voz não. Um arquivo sem som avisa que não tem. Enquanto algum toca o próprio som, o cabeçalho da faixa de vídeo (V1) mostra o volume de todos, o **M** dali silencia todos, e um clique nele abre a lista, com os mesmos **Volume** e **Mudo**. Ligar ou desligar um som pede um novo render. Trechos citados não ganham legendas.
 
 **Diga para que ele serve.** Um formulário abre quando você o põe no corte, e fica no inspetor sempre que um clipe dele está selecionado. Marque as **frases que o comentam**: as ouvidas sobre ele, e logo antes e depois, vêm primeiro, e o Bardo não marca nenhuma. Depois escolha uma **finalidade** e, se quiser, diga com as suas palavras. Dá para deixar as duas para depois. Elas não fazem parte do corte, então mudá-las não pede um novo render. Em uma narração nova, a marca segue as palavras; quando as palavras somem, o formulário as mostra e pede outra frase.
 
@@ -168,14 +170,14 @@ Toda edição, inclusive de transições, mixagem, legendas, enquadramento e mov
 <a id="mix"></a>
 ## A mixagem
 
-Clique no cabeçalho de uma faixa de áudio para escolhê-la: o inspetor mostra o **Volume** (de −30 a +12 dB), **Mudo** e **Solo**. **M** e **S** no cabeçalho fazem o mesmo. Uma faixa que não vai tocar, muda ou deixada de fora pelo solo de outra, fica com o nome apagado.
+Clique no cabeçalho de uma faixa de áudio para escolhê-la: o inspetor mostra o **Volume** (de −30 a +12 dB), **Mudo** e **Solo**. **M** e **S** no cabeçalho fazem o mesmo. Uma faixa que não vai tocar, muda ou deixada de fora pelo solo de outra, fica com o nome apagado. O som dos seus [trechos citados](#excerpts) tem o volume e o **M** dele na faixa de vídeo (V1), e o solo de outra faixa também o silencia.
 
 Selecione um trecho de áudio para ajustar os **Fades**: entrada gradual no início e saída gradual no fim, desenhadas como rampas sobre o trecho.
 
 <a id="ducking"></a>
 ## Atenuação
 
-**Atenuar música sob a narração** abaixa a música enquanto a narração fala e a devolve nas pausas, seguindo as palavras. Escolha a faixa de música (A2) para definir **Atenuar em**, de 1 a 30 dB; o cabeçalho da faixa mostra a profundidade enquanto a atenuação está ligada.
+**Atenuar música sob a narração** abaixa a música enquanto a narração fala e a devolve nas pausas, seguindo as palavras. Ela faz o mesmo sob um [trecho citado](#excerpts) que toca o próprio som. Escolha a faixa de música (A2) para definir **Atenuar em**, de 1 a 30 dB; o cabeçalho da faixa mostra a profundidade enquanto a atenuação está ligada.
 
 <a id="captions"></a>
 ## Legendas

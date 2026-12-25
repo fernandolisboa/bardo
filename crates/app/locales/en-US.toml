@@ -2253,7 +2253,7 @@ mute_short = "M"
 solo_short = "S"
 duck = "Duck under the narration"
 duck_depth = "Duck by"
-duck_hint = "Lowers the music while the narration speaks, following its words."
+duck_hint = "Lowers the music while the narration speaks, following its words, and while an excerpt plays its sound."
 duck_readout = "Duck {depth}"
 no_music = "No music on this track yet"
 fades = "Fades"
@@ -4396,7 +4396,7 @@ name = "Editor tour, part 2"
 
 [tour.editor-more.mix]
 title = "The mix"
-body = "Click an audio track's header to set its level, or use M and S to mute it or play it solo. Select an audio piece to fade it in or out. Duck music under narration lowers the music while the narrator speaks; the music track's header sets how deep."
+body = "Click an audio track's header to set its level, or use M and S to mute it or play it solo. Select an audio piece to fade it in or out. Duck music under narration lowers the music while the narrator speaks; the music track's header sets how deep. An excerpt that plays its own sound has its level and its M on the video track's header."
 
 [tour.editor-more.captions]
 title = "Captions"
@@ -8626,6 +8626,17 @@ not_said = "Not said"
 purpose_with_words = "{kind}. {words}"
 basis_changed = "Out of date: a file it shows was changed to or from Commentary or criticism. The picture is the same, but only a new render can say what it shows."
 
+[excerpts.sound]
+play = "Play its sound"
+hint = "The music ducks under it; the voice does not."
+none = "This file has no sound."
+unknown = "Bardo has not read this file yet, so it does not know whether it has sound."
+not_heard = "Not heard now: in the mix, the excerpts are muted or another track is soloed."
+heard = "Its sound plays"
+all = "Sound of all excerpts"
+mute = "Mute every excerpt's sound"
+readout = "Excerpts {level}"
+
 [excerpts.map]
 pick = "Pick an excerpt…"
 title = "Pick an excerpt"
@@ -8638,7 +8649,6 @@ in_pause = "In a pause"
 in_pause_hint = "The voice stops for it, at the end of the sentence nearest to the playhead. Everything after moves later."
 added = "The excerpt is on the cut. Say which sentences comment on it and what it is for, now or later."
 done = "Done"
-silent = "It plays without its own sound."
 
 [excerpts.warning]
 no_sentence = "No sentence comments on it."

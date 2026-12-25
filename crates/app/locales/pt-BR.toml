@@ -2253,7 +2253,7 @@ mute_short = "M"
 solo_short = "S"
 duck = "Atenuar sob a narração"
 duck_depth = "Atenuar em"
-duck_hint = "Abaixa a música enquanto a narração fala, seguindo as palavras."
+duck_hint = "Abaixa a música enquanto a narração fala, seguindo as palavras, e enquanto um trecho citado toca o próprio som."
 duck_readout = "Atenua {depth}"
 no_music = "Ainda não há música nesta faixa"
 fades = "Fades"
@@ -4395,7 +4395,7 @@ name = "Tour do editor, parte 2"
 
 [tour.editor-more.mix]
 title = "A mixagem"
-body = "Clique no cabeçalho de uma faixa de áudio para ajustar o volume, ou use M e S para deixá-la muda ou tocar só ela. Selecione um trecho de áudio para dar entrada ou saída gradual. A atenuação abaixa a música enquanto o narrador fala; o cabeçalho da faixa de música define o quanto."
+body = "Clique no cabeçalho de uma faixa de áudio para ajustar o volume, ou use M e S para deixá-la muda ou tocar só ela. Selecione um trecho de áudio para dar entrada ou saída gradual. A atenuação abaixa a música enquanto o narrador fala; o cabeçalho da faixa de música define o quanto. Um trecho citado que toca o próprio som tem o volume e o M no cabeçalho da faixa de vídeo."
 
 [tour.editor-more.captions]
 title = "Legendas"
@@ -8625,6 +8625,17 @@ not_said = "Não informada"
 purpose_with_words = "{kind}. {words}"
 basis_changed = "Desatualizado: a base de um arquivo mostrado mudou para Comentário ou crítica, ou deixou de ser. A imagem é a mesma, mas só um novo render pode dizer o que ela mostra."
 
+[excerpts.sound]
+play = "Tocar o som dele"
+hint = "A música abaixa para ele; a voz não."
+none = "Este arquivo não tem som."
+unknown = "O Bardo ainda não leu este arquivo e não sabe se ele tem som."
+not_heard = "Não se ouve agora: na mixagem, os trechos estão mudos ou outra faixa está em solo."
+heard = "O som dele toca"
+all = "Som de todos os trechos"
+mute = "Silenciar o som de todos os trechos"
+readout = "Trechos {level}"
+
 [excerpts.map]
 pick = "Escolher um trecho citado…"
 title = "Escolher um trecho citado"
@@ -8637,7 +8648,6 @@ in_pause = "Em uma pausa"
 in_pause_hint = "A voz para para ele passar, no fim da frase mais perto do cursor de reprodução. Tudo o que vem depois é adiado."
 added = "O trecho citado está no corte. Diga quais frases o comentam e para que ele serve, agora ou depois."
 done = "Pronto"
-silent = "Ele passa sem o som dele."
 
 [excerpts.warning]
 no_sentence = "Nenhuma frase o comenta."

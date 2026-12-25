@@ -78,3 +78,58 @@ place = "Settings, Editor, Projects"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q752"
+title = "The excerpts' own sound"
+built = true
+issues = [752]
+why = "Nothing here is paid. It needs a film with sound, best with someone speaking on screen, and one with no sound track; the video needs a narration, music and a cut."
+
+[[check]]
+id = "Q752.01"
+text = "A film with sound, declared as **Commentary or criticism**. An excerpt placed **In a pause** is heard in the preview at once, in sync with its picture from its first word to its last, with no click where it starts and ends; one placed **Over the voice** is silent until **Play its sound** is on. A film with no sound track says so in the inspector and in the form after placing, and has no switch."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q752.02"
+text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound heard is that of the picture shown, and the split itself is not heard."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q752.03"
+text = "With music under the narration and ducking on, the music goes down under an excerpt that is heard and comes back after it. **M** on the video track's header silences every excerpt and the music no longer ducks for them; its level moves all of them, and an excerpt's own **Level** only its own. A solo on another track silences them too. Closed and opened, the cut sounds the same."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q752.04"
+text = "The rendered file sounds as the preview does, excerpts included, at the network's loudness. **Play its sound** turned off, and the level changed, each mark the render **Out of date**; **Ctrl+Z** brings it back to **Rendered**. A video rendered before the update, with an excerpt or without, is still **Rendered** and sounds as it did."
+place = "Editor, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q752.05"
+text = "`excerpts.txt` says *Sound: heard* for an excerpt that is heard in the rendered file and *not heard* for the others, and goes on saying so after the switch changes, until the next render."
+place = "Publish, Export folder"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q752.06"
+text = "A video with an excerpt that is heard, exported as a package and imported on a clean profile, plays the same sound at the same level. In its version for another language, the excerpt put back on the cut is heard as well."
+place = "Editor, Projects"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
