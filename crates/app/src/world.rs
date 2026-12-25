@@ -772,6 +772,8 @@ pub enum WorldError {
     DropsPictures {
         looks: Vec<Look>,
         videos: Vec<String>,
+        /// The character has a pose sheet, which stays in use (#824).
+        poses: bool,
     },
     /// The user did not confirm they may use an imported picture.
     #[error("not confirmed")]
@@ -1268,7 +1270,12 @@ impl Bardo {
                         looks.push(picture.look.clone());
                     }
                 }
-                return Err(WorldError::DropsPictures { looks, videos });
+                let poses = !self.world_book.world.pose_sheets(id)?.is_empty();
+                return Err(WorldError::DropsPictures {
+                    looks,
+                    videos,
+                    poses,
+                });
             }
         }
         character.details = details;
@@ -3187,7 +3194,7 @@ pub(crate) mod tests {
 
         draft.appearance = "A woman in her seventies, short grey hair, red coat".into();
         match app.edit_world_item(rosa.id, draft.clone(), false) {
-            Err(WorldError::DropsPictures { looks, videos }) => {
+            Err(WorldError::DropsPictures { looks, videos, .. }) => {
                 assert_eq!(looks, std::slice::from_ref(&picture.look));
                 assert_eq!(videos, std::slice::from_ref(&video.title));
             }

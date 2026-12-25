@@ -33,7 +33,7 @@ A lista guarda os itens da aba aberta, do projeto aberto (ou da biblioteca globa
 - **Aparência** (obrigatória): rosto, cabelo, porte e roupas, no máximo 1.500 caracteres. Toda imagem de referência é desenhada a partir deste texto, e o plano de cenas o copia como está para o elenco.
 - **Sempre** e **Nunca**: o que sempre vale (carrega um guarda-chuva vermelho) e o que nunca acontece (nunca fala em cena), no máximo 1.000 caracteres cada. O planejador de cenas as lê em todo vídeo que escolhe o personagem.
 
-Os mesmos campos valem para lugares e objetos. Uma nova **aparência** descarta as imagens de referência do item em todos os visuais e os retratos dos vídeos que o mostram, porque deixam de corresponder. Antes de salvar, o Bardo diz quais visuais e quantos vídeos: **Salvar e descartar** confirma. Cada imagem é desenhada de novo, e paga de novo, na próxima vez em que for preciso. Um novo nome ou novas notas mantêm as imagens.
+Os mesmos campos valem para lugares e objetos. Uma nova **aparência** descarta as imagens de referência do item em todos os visuais e os retratos dos vídeos que o mostram, porque deixam de corresponder. Antes de salvar, o Bardo diz quais visuais e quantos vídeos: **Salvar e descartar** confirma. Cada imagem é desenhada de novo, e paga de novo, na próxima vez em que for preciso. Um novo nome ou novas notas mantêm as imagens. As [folhas de poses](#poses) continuam em uso, mude o que mudar.
 
 <a id="belongings"></a>
 ## Pertences
@@ -60,14 +60,43 @@ A imagem de um lugar ou de um objeto também pode ser **importada**: escolha o v
 
 Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estimativa não a conta e nenhuma chamada paga é feita. Outras notas em um canal são outro visual, então desenham uma nova imagem. Excluir o vídeo que desenhou a imagem primeiro mantém a imagem. **Remover** descarta uma imagem mantida; o próximo vídeo nesse visual desenha uma nova.
 
+<a id="poses"></a>
+## Folha de poses
+
+Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. Nesta versão você faz e revisa a folha; as cenas compostas ainda não a mostram. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
+
+Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cada imagem espera por você: **Manter** a coloca em uso, **Descartar** a joga fora.
+
+1. **Primeira pose**: em repouso, dos joelhos para cima. É desenhada a partir da aparência do personagem, e da imagem mantida nesse visual quando há uma. Todas as outras imagens copiam o rosto dela, então ela é desenhada sozinha.
+2. **Poses**: o Bardo oferece explicando, apontando, pensando, com surpresa e com dúvida, e já marca as três mais úteis. **Descrever uma pose…** adiciona uma sua, com nome (40 caracteres) e gesto (300 caracteres). Uma folha comporta até 12 poses.
+3. **Bocas**: entreaberta, bem aberta e arredondada, para cada pose que deve falar. As duas primeiras bastam. Uma pose sem bocas fica em silêncio. As bocas só foram testadas em rostos virados para quem assiste, e o passo avisa quando uma pose marcada pode olhar para o lado.
+
+<a id="poses-review"></a>
+## Revisar e refazer poses
+
+Escolha uma pose para vê-la grande. Quando ela tem bocas, escolha uma para vê-la parada, ou **Ver falando** para vê-las em movimento.
+
+- **A revisar**, **Em uso**: uma imagem que espera por você, e a que a folha guarda. **Manter todas** mantém em um clique as imagens que esperam sem nenhum aviso e não substituem nada.
+- Os **avisos** dizem onde olhar e não travam nada: uma pose de tamanho diferente da primeira, uma pose desenhada de uma primeira pose anterior e uma boca cuja mudança não ficou em um só ponto claro.
+- **Recusada**: o provedor não quis desenhar, o que acontece ao acaso com pedidos inofensivos. **Tentar de novo** costuma passar.
+- **Sem resposta**: a imagem pode ter sido desenhada e cobrada, mas nunca chegou. O Bardo nunca pede de novo sozinho.
+- **Desenhar de novo…** coloca outra imagem ao lado da que está em uso, e você escolhe. Uma boca é um recorte daquela pose exata, então trocar uma pose descarta as bocas dela; o Bardo diz quanto custa desenhá-las de novo antes de você pagar pela pose. Trocada a primeira pose, as outras ficam, marcadas, e **Desenhá-las de novo** as refaz.
+- **Remover…** tira uma pose com as bocas dela, ou só uma boca. A primeira pose só sai com a folha inteira.
+
+Se você cancelar um passo, ou ele falhar no meio, o que foi desenhado fica: começar de novo desenha só o que falta. Tudo é pago no projeto do personagem, em **Folha de poses** nos [Custos](costs.md).
+
+As poses precisam de fundo transparente, que só alguns modelos de imagem entregam. O Bardo as desenha com um que entrega, na sua chave do Gemini, e avisa com o preço quando suas imagens são desenhadas por outro modelo; essa escolha não muda. Se o modelo de uma folha deixar de ser oferecido, a folha continua em uso, e adicionar algo a ela pede outra primeira pose.
+
+Editar a **aparência** deixa as folhas em uso, marcadas como desenhadas de uma descrição anterior. Cópias, pacotes de projeto e backups as levam; uma cópia vinculada mostra as do original e não desenha nenhuma. Um arquivo de item (`.bardo-item`) as deixa de fora, porque as imagens são grandes demais para ele.
+
 <a id="archive"></a>
 ## Duplicar, arquivar e excluir
 
 Eles ficam no menu **⋯** do item, ao lado do título; **Salvar** fica no pé do formulário e acende enquanto o formulário tem alterações.
 
-- **Duplicar** copia os campos e as imagens mantidas com um novo nome.
+- **Duplicar** copia os campos, as imagens mantidas e as [poses](#poses) mantidas com um novo nome.
 - **Arquivar** esconde o item de [Quem aparece](scenes.md#who-appears); os vídeos que já o escolheram continuam com ele. **Restaurar** o traz de volta.
-- **Excluir** remove o item com suas imagens. É recusado enquanto um vídeo em andamento o usa, e a mensagem cita esses vídeos: arquive o item, ou arquive ou exclua esses vídeos antes. Os vídeos que o mostraram mantêm suas imagens; a pessoa do elenco ou o lugar passa a ser do próprio vídeo, e os objetos de um personagem excluído deixam de pertencer a ele.
+- **Excluir** remove o item com suas imagens e folhas de poses. É recusado enquanto um vídeo em andamento o usa, e a mensagem cita esses vídeos: arquive o item, ou arquive ou exclua esses vídeos antes. Os vídeos que o mostraram mantêm suas imagens; a pessoa do elenco ou o lugar passa a ser do próprio vídeo, e os objetos de um personagem excluído deixam de pertencer a ele.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos

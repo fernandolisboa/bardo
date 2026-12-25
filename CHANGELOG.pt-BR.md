@@ -666,13 +666,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o Bardo pede que você a aceite de novo antes de usar o YouTube (#741).
 
 - **Um personagem do Mundo pode ter uma folha de poses** (#823): a primeira
-  parte dos personagens com poses, ainda sem nada na tela para começar uma.
-  O Nano Banana 3 desenha o personagem em repouso, depois em outras poses,
-  depois com a boca aberta, com fundo transparente. Cada uma das três etapas
-  mostra a estimativa e espera você manter as imagens da anterior. Cada
-  imagem é paga uma vez, mesmo que o Bardo feche no meio, e uma recusada ou
-  perdida pode ser pedida de novo. Uma cópia, uma cópia vinculada, um
-  arquivo de projeto e um backup levam a folha.
+  parte dos personagens com poses. O Nano Banana 3 desenha o personagem em
+  repouso, depois em outras poses, depois com a boca aberta, com fundo
+  transparente. Cada uma das três etapas mostra a estimativa e espera você
+  manter as imagens da anterior. Cada imagem é paga uma vez, mesmo que o
+  Bardo feche no meio, e uma recusada ou perdida pode ser pedida de novo. Uma
+  cópia, uma cópia vinculada, um arquivo de projeto e um backup levam a
+  folha.
+- **A folha de poses tem sua seção no Mundo** (#824): em um personagem salvo,
+  visual por visual, **Folha de poses** conduz os três passos, cada botão com
+  o preço. Escolha uma pose para vê-la grande, com as bocas sobre ela,
+  paradas ou falando; mantenha, descarte, desenhe de novo ou remova, e
+  descreva poses suas. Desenhar uma pose de novo diz também quanto as bocas
+  dela vão custar, e a seção diz o que olhar em uma imagem, o que foi
+  recusado e o que pode ter sido cobrado. Sem uma chave do Gemini, ou com
+  suas imagens desenhadas por outro modelo, ela diz o que falta e quanto
+  custa. Um arquivo de item deixa as folhas de fora, e avisa ao ser salvo. As
+  cenas compostas ainda não mostram uma folha.
 - A política de privacidade diz o que desenhar uma folha de poses envia,
   então o Bardo pede que você a aceite de novo antes de usar o YouTube
   (#823).

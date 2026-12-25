@@ -4,8 +4,8 @@
 # Guarded by `qa_plan` in crates/e2e.
 #
 # The sheet's records, request and job (#823) have no screen of their own:
-# their checks run from the section that #824 draws on World, on written
-# recordings but for Q823.07.
+# their checks run from the section of #824 on World, on written recordings
+# but for Q823.07.
 
 [[line]]
 id = "Q823"
@@ -74,3 +74,66 @@ evidence = ["screen", "file"]
 account = "google"
 what = "Q823.07: one pose sheet of ten pictures and one more first pose"
 estimate_usd = [0.4, 0.7]
+
+[[line]]
+id = "Q824"
+title = "The pose sheet on the World screen"
+issues = [824]
+built = true
+calls = ["Poses on a see-through ground: Google (Interactions API)"]
+
+[[check]]
+id = "Q824.01"
+text = "On recordings, the section is walked from a character with no sheet to a whole one: the price stands by every button that pays, and follows the ticks of the second and third steps. Nothing ticked, the button is off and says why. Each tile says its state while the others are drawn, and the picked pose stays picked as pictures arrive."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q824.02"
+text = "A pose with two mouths is shown closed, with each mouth, and speaking; the mouth sits on the face with no edge around it, and moves without the figure jumping. A pose with no mouths offers none of it."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q824.03"
+text = "Drawing a pose with mouths again says that they go and what drawing them again costs, before it is paid and again before the new picture is kept. A new first pose marks the others, and Draw them again shows one price for all of them."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q824.04"
+text = "With no Google key the section says which one it needs and Add the key opens its card in Settings; back on World with the key saved, the first step can be drawn. With another picture model chosen in Settings, the section names both models and the price of its own."
+place = "World, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q824.05"
+text = "A pose of the user's own: an empty name, a gesture that names a real artist, and then a good one, which is ticked for the next drawing. Taken out before and after it is drawn."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q824.06"
+text = "A step cancelled halfway says it is stopping, then that starting it again draws only what is missing, and the price shown is for those alone. The same after the job is retried from Jobs instead."
+place = "World, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q824.07"
+text = "Saving a character with a sheet to an item file says that the sheets are not in it; the file opened in another project gives the character with no sheet. Editing the appearance asks first, and says that the sheets stay."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]

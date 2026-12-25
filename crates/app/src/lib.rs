@@ -101,6 +101,7 @@ mod place_catalog;
 mod placements;
 mod plans;
 mod pointers;
+mod pose_screen;
 mod pose_sheets;
 mod posting;
 mod primary;
@@ -216,8 +217,9 @@ pub use backup::{
     backup_file_name, backup_folder, beside_another_window,
 };
 pub use bardo_domain;
-/// How each caption style looks, for the editor's style swatches.
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
+/// How each caption style looks, for the editor's style swatches.
+pub use bardo_media::pose::PoseFrame;
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
 };
@@ -404,6 +406,10 @@ pub use plans::{
 };
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
+};
+pub use pose_screen::{
+    PoseCard, PoseFaces, PoseMark, PosePlace, PoseScreen, PoseTalk, PoseView, PoseWork, TALK,
+    TALK_STEP, nearest_mouth,
 };
 pub use pose_sheets::{PoseDrawError, PoseStep};
 pub use posting::{

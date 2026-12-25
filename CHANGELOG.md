@@ -642,13 +642,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   you to accept it again before using YouTube (#741).
 
 - **A character of the World can have a pose sheet** (#823): the first part
-  of posed characters, still with nothing on screen to start one. Nano
-  Banana 3 draws the character at rest, then in other poses, then with its
-  mouth open, on a see-through ground. Each of the three steps shows its
-  estimate and waits for you to keep the pictures before it. Each picture is
-  paid once, even if Bardo closes halfway, and one refused or lost can be
-  asked for again. A copy, a linked copy, a project file and a backup carry
-  the sheet.
+  of posed characters. Nano Banana 3 draws the character at rest, then in
+  other poses, then with its mouth open, on a see-through ground. Each of the
+  three steps shows its estimate and waits for you to keep the pictures
+  before it. Each picture is paid once, even if Bardo closes halfway, and one
+  refused or lost can be asked for again. A copy, a linked copy, a project
+  file and a backup carry the sheet.
+- **The pose sheet has its section on World** (#824): on a saved character,
+  look by look, **Pose sheet** walks the three steps, each button with its
+  price. Pick a pose to see it large, with its mouths laid over it still or
+  speaking; keep, discard, draw again or remove it, and describe poses of
+  your own. Drawing a pose again says what its mouths will cost too, and the
+  section says what to look at in a picture, what was refused and what may
+  have been charged. Without a Gemini key, or with your pictures drawn by
+  another model, it says what is needed and what it costs. An item file
+  leaves the sheets out, and says so when it is saved. Composed scenes do not
+  show a sheet yet.
 - The privacy policy says what drawing a pose sheet sends, so Bardo asks you
   to accept it again before using YouTube (#823).
 

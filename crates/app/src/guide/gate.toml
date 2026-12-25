@@ -251,6 +251,12 @@ answer = "scenes#cast"
 
 [[question]]
 language = "en-US"
+text = "make a sprite sheet of my character in several poses"
+answer = "world#poses"
+own_words = true
+
+[[question]]
+language = "en-US"
 text = "erase a whole project for good"
 answer = "your-projects#delete"
 own_words = true
@@ -661,6 +667,12 @@ answer = "scenes#cast"
 
 
 # pt-BR, with a word the guide never uses
+
+[[question]]
+language = "pt-BR"
+text = "fazer sprites do meu personagem em várias poses"
+answer = "world#poses"
+own_words = true
 
 [[question]]
 language = "pt-BR"

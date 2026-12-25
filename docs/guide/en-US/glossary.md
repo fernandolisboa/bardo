@@ -84,6 +84,8 @@ The words Bardo uses, in plain terms.
 
 **Scene plan**: the narration split into scenes as a storyboard, each scene with an image prompt, the people who come back and the places the video returns to.
 
+**Pose sheet**: a World character drawn as a few poses on a see-through ground, some with the mouth open, in one look ([World](world.md#poses)).
+
 **Place**: a place more than one scene happens in, described once in the scene plan so every scene there is drawn the same ([The same place from scene to scene](scenes.md#same-place)).
 
 **Visual style**: how a video's pictures are drawn (photorealistic, anime, manga, watercolor, clay and so on), picked per channel and changeable per project. Bardo adds it to every scene image, portrait and thumbnail background ([Visual style](channels.md#style)).

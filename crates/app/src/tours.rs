@@ -333,6 +333,8 @@ pub enum Control {
     WorldCharacter,
     /// World: a character's reference pictures, one per look.
     WorldPictures,
+    /// World: a character's pose sheet, one per look.
+    WorldPoseSheet,
     /// World: Save, Duplicate, Archive and Delete.
     WorldActions,
     /// Highlights: a source video's file, *Locate…* and the part to read.
@@ -1389,15 +1391,15 @@ pub const PERSONAS: Tour = {
 };
 
 /// World: the Characters, Places and Objects tabs, the list, one item's
-/// appearance and notes, keeping the world tidy and its reference
-/// pictures, in the order the form shows them.
+/// appearance and notes, keeping the world tidy, its reference pictures
+/// and a character's pose sheet, in the order the form shows them.
 pub const WORLD: Tour = {
     const AT: Destination = Destination::World;
     const PAGE: &str = "world";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::World,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "kinds", control(Control::WorldKinds)).learn(PAGE, "kinds"),
@@ -1414,6 +1416,9 @@ pub const WORLD: Tour = {
             on(AT, "pictures", control(Control::WorldPictures))
                 .missing(FORM)
                 .learn(PAGE, "pictures"),
+            on(AT, "poses", control(Control::WorldPoseSheet))
+                .missing(FORM)
+                .learn(PAGE, "poses"),
         ],
     }
 };

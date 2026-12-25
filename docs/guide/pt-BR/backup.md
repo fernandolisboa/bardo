@@ -68,6 +68,8 @@ A aba lista o que este computador ainda precisa: as chaves (as do app e as próp
 <a id="moving"></a>
 ## Trocar de computador
 
+Para levar seus dados para um computador novo:
+
 1. No computador antigo, faça um backup com **Incluir mídias** marcado e copie o arquivo para o novo.
 2. [Instale o Bardo](install.md) no computador novo, abra e restaure o arquivo em **Configurações › Backup**.
 3. Depois de reiniciar, siga a lista: salve de novo suas chaves e credenciais de app e reconecte cada conta. Um [arquivo de configurações](#settings-file) feito no computador antigo traz as chaves e credenciais de app de uma vez.
