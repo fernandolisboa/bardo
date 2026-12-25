@@ -277,6 +277,8 @@ pub enum SettingsTab {
     MotionGuides,
     /// The browser custom scenes are filmed with (#742).
     CustomScenes,
+    /// The Blender 3D scenes are drawn with, and its test (#734).
+    ThreeD,
     /// Where media lives: the base folder new projects' folders go in.
     Storage,
     /// The open project's own API keys and budgets (#343).
@@ -288,7 +290,7 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 13] = [
+    pub const ALL: [SettingsTab; 14] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
@@ -298,11 +300,19 @@ impl SettingsTab {
         SettingsTab::MediaBanks,
         SettingsTab::MotionGuides,
         SettingsTab::CustomScenes,
+        SettingsTab::ThreeD,
         SettingsTab::Storage,
         SettingsTab::Project,
         SettingsTab::Backup,
         SettingsTab::About,
     ];
+
+    /// The tabs this copy of Bardo shows: all but one still switched off.
+    pub fn offered() -> impl Iterator<Item = SettingsTab> {
+        Self::ALL
+            .into_iter()
+            .filter(|tab| *tab != SettingsTab::ThreeD || crate::three_d_offered())
+    }
 
     /// The tab's name in links (`bardo:go/settings/keys`).
     pub fn code(self) -> &'static str {
@@ -316,6 +326,7 @@ impl SettingsTab {
             SettingsTab::MediaBanks => "media-banks",
             SettingsTab::MotionGuides => "motion-guides",
             SettingsTab::CustomScenes => "custom-scenes",
+            SettingsTab::ThreeD => "3d-scenes",
             SettingsTab::Storage => "storage",
             SettingsTab::Project => "project",
             SettingsTab::Backup => "backup",
@@ -339,6 +350,7 @@ impl SettingsTab {
             SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
             SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
             SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
+            SettingsTab::ThreeD => Text::SettingsThreeDTab,
             SettingsTab::Storage => Text::SettingsStorageTab,
             SettingsTab::Project => Text::SettingsProjectTab,
             SettingsTab::Backup => Text::SettingsBackupTab,

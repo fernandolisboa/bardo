@@ -75,7 +75,7 @@ fn site_text(language: UiLanguage) -> SiteText {
 /// Fails with every problem found: a page missing in a language, a
 /// section that differs, or a link that leads nowhere.
 pub fn guide_site(options: &SiteOptions) -> Result<Vec<SiteFile>, Vec<String>> {
-    let guides = UiLanguage::ALL.map(Guide::load);
+    let guides = UiLanguage::ALL.map(Guide::load_released);
     build(&guides, options)
 }
 
@@ -429,7 +429,7 @@ mod tests {
     fn the_real_guide_makes_a_site_with_every_page_in_both_languages() {
         let files = guide_site(&options()).unwrap();
         for language in UiLanguage::ALL {
-            let guide = Guide::load(language);
+            let guide = Guide::load_released(language);
             let summary = file(&files, &format!("{language}/src/SUMMARY.md"));
             for page in guide.pages() {
                 let markdown = file(&files, &format!("{language}/src/{}.md", page.id));
@@ -442,6 +442,11 @@ mod tests {
             }
         }
         assert!(file(&files, "site/index.html").contains("\"pt-BR/index.html\""));
+        // What no installed Bardo has yet is not on the site.
+        assert_eq!(
+            files.iter().any(|file| file.path.contains("3d-scene")),
+            crate::blender_room::THREE_D_IN_RELEASES
+        );
     }
 
     #[test]

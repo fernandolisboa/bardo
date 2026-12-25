@@ -1461,6 +1461,7 @@ pub(crate) mod tests {
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&Arc::default()),
+                blender: crate::BlenderRoom::none(),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),
                 post_insights: Vec::new(),

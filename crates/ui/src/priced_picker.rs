@@ -48,6 +48,11 @@ pub struct PricedPicker<M> {
 impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
     /// The button naming the choice in force, that opens every model.
     pub fn render(self) -> AnyElement {
+        self.render_held(false)
+    }
+
+    /// The same button, that opens nothing while `held`.
+    pub fn render_held(self, held: bool) -> AnyElement {
         let following = self.value.is_none();
         let priced = |title: String, price: &Option<String>| match price {
             Some(price) => SharedString::from(format!("{title} — {price}")),
@@ -85,7 +90,7 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
             .collect();
         let on_pick = self.on_pick;
         kit::choice_button(self.id, label)
-            .disabled(items.is_empty() && follow.is_none())
+            .disabled(held || (items.is_empty() && follow.is_none()))
             .dropdown_menu(move |menu, _, _| {
                 // A row ends with its price: the library's 500 px cut it.
                 let mut menu = menu.scrollable(true).max_w(kit::scaled_px(600.));

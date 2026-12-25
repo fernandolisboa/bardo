@@ -1,0 +1,55 @@
+# 3D scenes (docs/spec/3d-scenes.md, ADR-0067): scenes the user's own Blender
+# draws, isolated by Windows. The pull request of a slice sets `built = true`
+# on its line and writes its checks. Guarded by `qa_plan` in crates/e2e.
+#
+# The isolation (#734) is held on every pull request by `crates/media`, with
+# a real Blender on the runner's processor: every try of the hostile script,
+# the same script without the isolation, results that are links or too large,
+# cancelling, a killed Bardo, two runs side by side and a browser beside one.
+# The checks here are what the user sees of it.
+
+[[line]]
+id = "Q734"
+title = "The user's Blender, isolated, and its test in Settings"
+issues = [734]
+built = true
+
+[[check]]
+id = "Q734.01"
+text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard does not hold the user's name. In the three styles, at 1280×800 and at 640×600."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q734.02"
+text = "With no Blender the tab has one line and a link to its download, and no other screen mentions 3D. A Blender unpacked in a folder that only the user may read is refused with Install Blender with its installer, one of version 4.2 with the versions Bardo takes, and the permissions of both folders are as they were."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q734.03"
+text = "The test stopped in its second step, and Bardo ended in its third and opened again: no process of Blender and no container of Bardo's is left, the folder of its runs is empty, the tab says that Blender was not tested, and Test works at once."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q734.04"
+text = "A text copied during both tries of the second step: the test says that something was copied and to try again, not that Blender failed, and passes the next time."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q734.05"
+text = "On a person's own computer with a graphics card, the test passes with an antivirus running and a browser open, lists the card with its time, and the report says whether the card is reached apart from their desktop."
+place = "Settings"
+route = "person-hardware"
+ticket = 543
+evidence = ["screen"]

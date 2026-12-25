@@ -110,6 +110,8 @@ pub enum TourId {
     MotionGuideSettings,
     /// Settings › Custom scenes: the browsers that film them (#742).
     CustomSceneSettings,
+    /// Settings › 3D scenes: Blender and its test (#734).
+    ThreeDSettings,
     /// The Highlights place: source videos and their credit (#705).
     Highlights,
     /// Settings › This project: the open project's own keys and budgets.
@@ -117,7 +119,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 47] = [
+    pub const ALL: [TourId; 48] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -164,6 +166,7 @@ impl TourId {
         TourId::MediaBanks,
         TourId::MotionGuideSettings,
         TourId::CustomSceneSettings,
+        TourId::ThreeDSettings,
         TourId::Highlights,
     ];
 
@@ -215,6 +218,7 @@ impl TourId {
             TourId::MediaBanks => "media-banks",
             TourId::MotionGuideSettings => "motion-guide-settings",
             TourId::CustomSceneSettings => "custom-scene-settings",
+            TourId::ThreeDSettings => "3d-scene-settings",
             TourId::Highlights => "highlights",
         }
     }
