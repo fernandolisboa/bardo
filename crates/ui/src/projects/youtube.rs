@@ -721,6 +721,7 @@ impl ProjectsScreen {
         self.drawn.publish(|shown| shown.chapters = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
+            .flex_wrap()
             .gap_1()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ChaptersTitle)))

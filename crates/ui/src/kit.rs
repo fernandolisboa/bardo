@@ -932,12 +932,17 @@ pub fn title(text: impl Into<SharedString>) -> Div {
     div().text_title().font_semibold().child(text.into())
 }
 
-/// A section heading, with optional things beside it (a count, an ⓘ).
+/// A section heading, with optional things beside it (a count, an ⓘ). A
+/// long one takes the lines it needs, and leaves what stands beside it its
+/// room: a row of marks that may not fit next to it wraps (`flex_wrap`).
 pub fn section_heading(text: impl Into<SharedString>) -> Div {
-    h_flex()
-        .gap_2()
-        .items_center()
-        .child(div().text_heading().font_semibold().child(text.into()))
+    h_flex().min_w_0().gap_2().items_center().child(
+        div()
+            .min_w_0()
+            .text_heading()
+            .font_semibold()
+            .child(text.into()),
+    )
 }
 
 /// A row of a list of records; the selected one is tinted and edged. It
@@ -987,7 +992,8 @@ pub fn field(
         .child(
             h_flex()
                 .gap_1()
-                .child(div().text_body().font_semibold().child(label))
+                // A label that names a video takes the lines it needs.
+                .child(div().min_w_0().text_body().font_semibold().child(label))
                 .children(info),
         )
         .child(control)
@@ -1689,6 +1695,176 @@ mod tests {
             assert!(lines >= 2. * one_line, "{width}: {lines} over {one_line}");
             assert!(right - left <= long, "{width}: {left} to {right}");
             assert!(left >= 0. && right <= width, "{width}: {left} to {right}");
+        }
+    }
+
+    /// The narrowest a page is drawn: Palco at 640 px.
+    const NARROWEST: f32 = 264.;
+
+    /// Notes where the element it is a child of was drawn.
+    fn edges(key: String) -> impl IntoElement {
+        canvas(
+            move |bounds: Bounds<Pixels>, _, _| {
+                note(&format!("{key}.left"), f32::from(bounds.left()));
+                note(&format!("{key}.right"), f32::from(bounds.right()));
+                note(&format!("{key}.height"), f32::from(bounds.size.height));
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
+    /// Each heading in a card as narrow as they get: alone, with an ⓘ
+    /// beside its row, with a chip in it, and as a field's label. Each is
+    /// also drawn on one line, for its length.
+    struct Headings(Vec<SharedString>);
+
+    impl Render for Headings {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let cx: &App = cx;
+            v_flex()
+                .items_start()
+                .children(self.0.iter().enumerate().map(|(ix, text)| {
+                    let heading = |kind: &str| {
+                        section_heading(text.clone())
+                            .relative()
+                            .child(edges(format!("{kind}-{ix}")))
+                    };
+                    let mark = |kind: &str, mark: Div| {
+                        mark.flex_none()
+                            .relative()
+                            .child(edges(format!("{kind}-mark-{ix}")))
+                    };
+                    let info = icon_button(("info", ix), IconName::Info, "Info", Rank::Quiet);
+                    v_flex()
+                        .items_start()
+                        .child(
+                            div()
+                                .flex_none()
+                                .relative()
+                                .text_heading()
+                                .font_semibold()
+                                .whitespace_nowrap()
+                                .child(text.clone())
+                                .child(edges(format!("line-{ix}"))),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .relative()
+                                .text_body()
+                                .font_semibold()
+                                .whitespace_nowrap()
+                                .child(text.clone())
+                                .child(edges(format!("label-{ix}"))),
+                        )
+                        .child(
+                            card(cx).p_4().w(fixed(NARROWEST)).child(
+                                v_flex()
+                                    .relative()
+                                    .child(edges(format!("room-{ix}")))
+                                    .child(heading("alone"))
+                                    .child(
+                                        h_flex()
+                                            .gap_1()
+                                            .items_center()
+                                            .child(heading("beside"))
+                                            .child(mark("beside", div().child(info))),
+                                    )
+                                    .child(
+                                        heading("holding")
+                                            .child(mark("holding", chip(Tone::Info, "12", cx))),
+                                    )
+                                    .child(
+                                        field(text.clone(), None, div().into_any_element(), None)
+                                            .text_body()
+                                            .relative()
+                                            .child(edges(format!("field-{ix}"))),
+                                    ),
+                            ),
+                        )
+                }))
+        }
+    }
+
+    /// Issue #845: a heading longer than its card ran past the window's
+    /// edge, and took what stands beside it along.
+    #[gpui_kit::test]
+    fn a_long_section_heading_wraps_and_keeps_what_is_beside_it(cx: &mut TestAppContext) {
+        use bardo_app::Catalog;
+        use bardo_app::bardo_domain::UiLanguage;
+        init(cx);
+        let name = "The lighthouse keeper who answered a radio call from a ship lost in 1911";
+        for &style in UiStyle::ALL {
+            for language in UiLanguage::ALL {
+                let texts = Catalog::load(language);
+                let headings: Vec<SharedString> = [
+                    Text::BriefWordsTitle,
+                    Text::TakeSpendTitle,
+                    Text::SuggestInLine,
+                    Text::SourceMatchTitle,
+                    Text::PartTitle,
+                    Text::ScriptTitle,
+                ]
+                .into_iter()
+                .map(|text| SharedString::from(texts.get(text).into_owned()))
+                .chain([
+                    texts
+                        .format(Text::DeleteVideoTitle, &[("name", name)])
+                        .into(),
+                    "File:Lighthouse_of_Eddystone_1882_restored.jpg".into(),
+                ])
+                .collect();
+                cx.update(|cx| {
+                    let paper = UiThemePreference::fixed(UiTheme::Paper);
+                    appearance::init(style, appearance::Choices::themed(paper), cx);
+                });
+                let (_, cx) = cx.add_window_view(|_, _| Headings(headings.clone()));
+                SHEET.with_borrow_mut(BTreeMap::clear);
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+                let mut long = 0;
+                for (ix, text) in headings.iter().enumerate() {
+                    let at = format!("{style:?} {language:?} {text:?}");
+                    let length =
+                        read(&format!("line-{ix}.right")) - read(&format!("line-{ix}.left"));
+                    let line = read(&format!("line-{ix}.height"));
+                    let left = read(&format!("room-{ix}.left"));
+                    let right = read(&format!("room-{ix}.right"));
+                    let lines = (length / (right - left)).ceil();
+                    for kind in ["alone", "beside", "holding"] {
+                        let edge = read(&format!("{kind}-{ix}.right"));
+                        assert!(
+                            edge <= right + 0.5,
+                            "{at}: {kind} ends at {edge} of {right}"
+                        );
+                        let height = read(&format!("{kind}-{ix}.height"));
+                        assert!(
+                            height + 0.5 >= lines * line,
+                            "{at}: {kind} is {height} high"
+                        );
+                    }
+                    for kind in ["beside", "holding"] {
+                        let start = read(&format!("{kind}-mark-{ix}.left"));
+                        let end = read(&format!("{kind}-mark-{ix}.right"));
+                        assert!(
+                            start >= left && end <= right + 0.5,
+                            "{at}: {kind} ends at {end}"
+                        );
+                        assert!(end - start >= 20., "{at}: {kind} is {} wide", end - start);
+                    }
+                    let label =
+                        read(&format!("label-{ix}.right")) - read(&format!("label-{ix}.left"));
+                    let high = read(&format!("field-{ix}.height"));
+                    let needs =
+                        (label / (right - left)).ceil() * read(&format!("label-{ix}.height"));
+                    assert!(high + 0.5 >= needs, "{at}: the field is {high} high");
+                    long += usize::from(lines > 1.);
+                }
+                assert!(long > 0, "{style:?} {language:?}: no heading is long");
+            }
         }
     }
 

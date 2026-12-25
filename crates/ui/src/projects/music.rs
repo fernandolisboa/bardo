@@ -294,6 +294,7 @@ impl ProjectsScreen {
         let scripted = self.view.as_ref().is_some_and(|view| view.script.is_some());
 
         let title_row = h_flex()
+            .flex_wrap()
             .gap_2()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::MusicPromptTitle)))
