@@ -1892,7 +1892,8 @@ mod card_tests {
     use bardo_app::bardo_domain::{UiLanguage, UiStyle, UiTheme, UiThemePreference};
     use bardo_app::{Providers, Repositories, Tour};
     use bardo_storage::{
-        DataPaths, Database, MemoryExportFiles, MemorySecretStore, MemoryVoiceSamples,
+        DataPaths, Database, MemoryAgentTask, MemoryExportFiles, MemorySecretStore,
+        MemoryVoiceSamples,
     };
     use gpui_kit::{Bounds, Pixels, TestAppContext, VisualTestContext};
 
@@ -1924,6 +1925,10 @@ mod card_tests {
                 local: nowhere,
             },
         );
+        let repositories = Repositories {
+            agent_task: std::sync::Arc::new(MemoryAgentTask::default()),
+            ..repositories
+        };
         Bardo::start(repositories, Providers::live(), Some("en-US")).unwrap()
     }
 
