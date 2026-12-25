@@ -6,11 +6,12 @@ use std::time::{Duration, SystemTime};
 
 use crate::timeline::tests::{asset, image, ms, narration, plan, scene};
 use crate::{
-    AspectRatio, Basis, CommentaryExcerpt, CommentaryExcerptId, Declaration, Edge, Edit,
-    ExcerptFootage, ExcerptLimit, ExcerptLimits, ExcerptWarning, History, Item, ItemRef,
-    MediaAsset, MediaAssetId, MediaKind, MediaRights, Narration, PerformedPlace, Picture, Placing,
-    ScenePlan, Shift, ShownExcerpts, ShownPercent, SourceRange, Timeline, Track, WordTiming,
-    WordTimings, frame_at, frame_time, min_length, nearest_frame, sentences, spoken_sentences,
+    AspectRatio, Basis, CommentaryExcerpt, CommentaryExcerptId, Decibels, Declaration, Edge, Edit,
+    EditError, ExcerptFootage, ExcerptLimit, ExcerptLimits, ExcerptMix, ExcerptSound,
+    ExcerptWarning, History, Item, ItemRef, MediaAsset, MediaAssetId, MediaKind, MediaRights,
+    Narration, PerformedPlace, Picture, Placing, ScenePlan, Shift, ShownExcerpts, ShownPercent,
+    SourceRange, Timeline, Track, WordTiming, WordTimings, frame_at, frame_time, min_length,
+    nearest_frame, sentences, spoken_sentences,
 };
 
 const FILM: &str = "film.mp4";
@@ -71,6 +72,7 @@ fn footage(stretches: &[(u64, u64)]) -> ExcerptFootage {
                 end: ms(end),
             })
             .collect(),
+        sound: ExcerptSound::default(),
     }
 }
 
@@ -612,6 +614,249 @@ fn no_edit_of_an_excerpt_in_a_pause_parts_the_voice_from_its_pictures() {
         while history.redo(&mut timeline).unwrap() {}
         assert_eq!(timeline, after, "seed {seed}");
     }
+}
+
+fn aloud(stretches: &[(u64, u64)]) -> ExcerptFootage {
+    ExcerptFootage {
+        sound: ExcerptSound::placed(Placing::InPause),
+        ..footage(stretches)
+    }
+}
+
+fn sounding(timeline: Timeline) -> Timeline {
+    timeline.with_sounding(vec![FILM.into()])
+}
+
+/// What is heard follows what is shown, frame by frame.
+fn sound_follows_the_picture(timeline: &Timeline) {
+    let heard = timeline.excerpt_sounds();
+    for pair in heard.windows(2) {
+        assert!(pair[0].end() <= pair[1].at + ms(1), "one at a time");
+    }
+    for item in timeline.video() {
+        for frame in nearest_frame(item.at)..nearest_frame(item.end()) {
+            let middle = frame_time(frame) + frame_time(1) / 2;
+            let shown = item.start + middle.saturating_sub(item.at);
+            let plays = item.excerpt.is_some() && item.sound.on && shown < ms(100_000);
+            let sound = (heard.iter()).find(|sound| sound.at <= middle && middle < sound.end());
+            assert_eq!(sound.is_some(), plays, "frame {frame}");
+            if let Some(sound) = sound {
+                let played = sound.start + middle.saturating_sub(sound.at);
+                assert!(played.abs_diff(shown) < frame_time(1), "frame {frame}");
+                assert_eq!(sound.gain, item.sound.gain);
+                assert!(sound.fade * 2 <= sound.duration);
+            }
+        }
+    }
+}
+
+/// Whatever is done to the clips of excerpts, and undone, their sound is
+/// that of the pictures there.
+#[test]
+fn an_excerpts_sound_follows_its_picture_through_any_edits() {
+    for seed in 1..=300 {
+        let mut dice = Dice(u64::wrapping_mul(seed, 0x9E37_79B9_7F4A_7C15));
+        let (plan, narration, timeline) = cut();
+        let mut timeline = sounding(timeline);
+        let mut history = History::default();
+        for _ in 0..14 {
+            let clips: Vec<usize> = (0..timeline.video().len())
+                .filter(|&index| timeline.excerpt_at(index).is_some())
+                .collect();
+            let track = Track::Video;
+            let edit = if clips.is_empty() || dice.roll(4) == 0 {
+                // Some of them run to the end of the file.
+                let from = dice.roll(99_000);
+                let placing = [Placing::InPause, Placing::OverVoice][dice.roll(2) as usize];
+                let excerpt = ExcerptFootage {
+                    sound: ExcerptSound {
+                        on: dice.roll(4) > 0,
+                        gain: Decibels::ZERO,
+                    },
+                    ..footage(&[(from, from + 200 + dice.roll(4_000))])
+                };
+                let at = ms(dice.roll(timeline.duration().as_millis() as u64));
+                match timeline.place_excerpt(&excerpt, placing, at, &ends(&narration)) {
+                    Ok((edit, _)) => edit,
+                    Err(_) => continue,
+                }
+            } else {
+                let index = clips[dice.roll(clips.len() as u64) as usize];
+                let id = timeline.excerpt_at(index).unwrap();
+                let item = &timeline.video()[index];
+                let length = frame_at(item.duration).max(2);
+                let by = frame_time(1 + dice.roll(length));
+                match dice.roll(7) {
+                    0 => Edit::Split {
+                        track,
+                        index,
+                        at: item.at + frame_time(1 + dice.roll(length - 1)),
+                    },
+                    1 => Edit::Trim {
+                        track,
+                        index,
+                        edge: [Edge::Start, Edge::End][dice.roll(2) as usize],
+                        by: if dice.roll(2) == 0 {
+                            Shift::later(by)
+                        } else {
+                            Shift::earlier(by)
+                        },
+                    },
+                    2 => Edit::Delete { track, index },
+                    3 => match timeline.take_off(id, &plan) {
+                        Ok(edit) => edit,
+                        Err(_) => continue,
+                    },
+                    4 => Edit::Reorder {
+                        from: index,
+                        to: dice.roll(timeline.video().len() as u64) as usize,
+                    },
+                    5 => {
+                        history.undo(&mut timeline).unwrap();
+                        sound_follows_the_picture(&timeline);
+                        continue;
+                    }
+                    _ => Edit::SetExcerptSound {
+                        excerpt: id,
+                        sound: ExcerptSound {
+                            on: dice.roll(3) > 0,
+                            gain: Decibels::from_tenths(-10 * dice.roll(3) as i16),
+                        },
+                    },
+                }
+            };
+            let _ = history.apply(&mut timeline, &edit);
+            sound_follows_the_picture(&timeline);
+        }
+        while history.undo(&mut timeline).unwrap() {
+            sound_follows_the_picture(&timeline);
+        }
+        while history.redo(&mut timeline).unwrap() {
+            sound_follows_the_picture(&timeline);
+        }
+    }
+}
+
+#[test]
+fn a_split_or_a_join_is_not_heard() {
+    let (_, narration, before) = cut();
+    let (before, index) = place(
+        &sounding(before),
+        &narration,
+        &aloud(&[(10_000, 13_000)]),
+        Placing::InPause,
+        2_000,
+    );
+    let heard = before.excerpt_sounds();
+    assert_eq!(heard.len(), 1);
+    assert_eq!((heard[0].start, heard[0].duration), (ms(10_000), ms(3_000)));
+    assert_eq!(heard[0].fade, ms(5));
+    let track = Track::Video;
+    let at = before.video()[index].at + ms(1_000);
+    let split = made(&before, &Edit::Split { track, index, at });
+    assert_eq!(split.video().len(), before.video().len() + 1);
+    assert_eq!(split.excerpt_sounds(), heard);
+}
+
+#[test]
+fn an_excerpts_sound_is_set_on_all_its_clips() {
+    let (_, narration, before) = cut();
+    let excerpt = footage(&[(10_000, 11_000), (20_000, 21_000)]);
+    let (before, index) = place(
+        &sounding(before),
+        &narration,
+        &excerpt,
+        Placing::OverVoice,
+        1_000,
+    );
+    assert_eq!(before.excerpt_sounds(), []);
+    assert!(!before.is_heard(index));
+    let sound = ExcerptSound {
+        on: true,
+        gain: Decibels::from_tenths(990),
+    };
+    let set = Edit::SetExcerptSound {
+        excerpt: excerpt.id,
+        sound,
+    };
+    let after = made(&before, &set);
+    assert_eq!(after.excerpt_sounds().len(), 2);
+    assert!(after.is_heard(index) && after.is_heard(index + 1));
+    let kept = after.excerpt_sound(excerpt.id).unwrap();
+    assert_eq!(kept.gain, crate::GAIN_RANGE.1);
+    let mut again = after.clone();
+    assert_eq!(again.apply(&set), Err(EditError::NoChange));
+    let other = Edit::SetExcerptSound {
+        excerpt: CommentaryExcerptId::new(),
+        sound,
+    };
+    assert_eq!(again.apply(&other), Err(EditError::NoSuchItem));
+
+    // A file with no sound, or not known to have any, plays none.
+    let silent = after.clone().with_sounding(Vec::new());
+    assert_eq!(silent.excerpt_sounds(), []);
+    assert_eq!(silent, after, "it is no part of the cut");
+}
+
+#[test]
+fn the_mix_mutes_every_excerpt_and_the_music_ducks_under_those_heard() {
+    let (_, narration, before) = cut();
+    let words = || (narration.words.as_slice().iter()).map(|word| (word.start, word.end));
+    let (cut, index) = place(
+        &sounding(before),
+        &narration,
+        &aloud(&[(10_000, 13_000)]),
+        Placing::InPause,
+        2_000,
+    );
+    let item = &cut.video()[index];
+    let middle = item.at + item.duration / 2;
+    let gain = |cut: &Timeline| cut.ducking(words()).unwrap().gain_at(middle);
+    let mut quiet = cut.clone();
+    quiet.mix.ducking.on = true;
+    assert!(gain(&quiet) < -3.0);
+    assert!(quiet.is_heard(index));
+
+    let muted = made(
+        &quiet,
+        &Edit::SetExcerptMix(ExcerptMix {
+            muted: true,
+            gain: Decibels::from_tenths(-60),
+        }),
+    );
+    assert!(!muted.is_heard(index));
+    assert!(gain(&muted).abs() < 1e-3);
+
+    // Soloing a lane silences them too, and the music still ducks as the
+    // mix will.
+    let mut soloed = quiet.clone();
+    let lane = crate::AudioLane::Music;
+    let mix = crate::LaneMix {
+        solo: true,
+        ..quiet.mix().lane(lane)
+    };
+    soloed.apply(&Edit::SetLane { lane, mix }).unwrap();
+    assert!(!soloed.is_heard(index));
+    assert_eq!(gain(&soloed), gain(&quiet));
+}
+
+#[test]
+fn an_excerpt_in_a_pause_starts_with_its_sound_on() {
+    let film = film();
+    let picked = |placing| {
+        CommentaryExcerpt::picked(
+            film.project,
+            film.id,
+            SourceRange {
+                start: ms(0),
+                end: ms(1_000),
+            },
+            placing,
+            SystemTime::UNIX_EPOCH,
+        )
+    };
+    assert!(picked(Placing::InPause).sound.on);
+    assert!(!picked(Placing::OverVoice).sound.on);
 }
 
 fn declared(asset: &MediaAsset, work: &str) -> Declaration {

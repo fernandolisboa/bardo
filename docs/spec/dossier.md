@@ -452,7 +452,7 @@ Settled in #494 (*and continue its clip*; Google's documentation read on 2026-12
 
 ## Excerpts for commentary
 
-- Status: Built by #479 (see *As built*); an excerpt's own sound is #752. Specified 2026-12-22 (#478, ADR-0068).
+- Status: Built by #479, and an excerpt's own sound by #752 (see *As built*). Specified 2026-12-22 (#478, ADR-0068).
 - Builds on: declared imports (#439), attribution (#442), the reuse share (#444), covering part of the video track with one undoable edit (#193), the reading of a file (#706, `docs/spec/highlights.md`, *Reading a source*), the footage map (#477), localized versions (ADR-0023), project packages (ADR-0048), run ahead (ADR-0058)
 
 A video that criticises a film, reviews a game or takes an advertisement apart has to show it. The bases of a declared import do not say that: the user has no permission and no press kit, and *other* tells nobody what the footage is there for. An **excerpt** does: a stretch of someone else's footage, on the cut because the narration comments on it, that names the sentences that do and what it is for.
@@ -534,7 +534,7 @@ Each of these edits has an exact inverse, which undo uses: *Take off* is not its
 
 ### Its own sound
 
-Footage plays without its sound in Bardo, and slice #479 leaves it so: an excerpt in a pause plays over silence, or over the music. That is not enough for criticism of dialogue, a song or a performance, so #752 adds it, on what the cut of a highlight brings (#708: an item of the picture track with a sound of its own):
+Other footage plays without its sound in Bardo, and slice #479 left excerpts so: one in a pause played over silence, or over the music. That is not enough for criticism of dialogue, a song or a performance, so #752 gives an excerpt the sound of its file:
 
 - **Play its sound**, per excerpt: on for one placed in a pause, off for one over the voice, and the user's to change.
 - The sound belongs to the clip: a split, a trim, a move and an undo change both. It fades over a few milliseconds at its ends.
@@ -658,6 +658,16 @@ What #479 settled beyond the text above:
 - **Clips declared later** are kept as *in a pause* when no voice plays under them, else *over the voice*: the way they would be placed again.
 - **A trim at a clip's start** with no voice under it takes the time out there: what starts with the clip stays with it.
 - **In a pause**, an excerpt goes after those that already are in the same pause. Put back over the voice, one goes after an excerpt already showing there.
+
+What #752 settled:
+
+- **Whose it is.** Every clip of an excerpt carries whether its sound plays and its level, all of them the same, and the switch sets them together: a split, a join, a trim and an undo need no rule of their own. What the cut last had is kept with the excerpt, so one put back sounds as it did, and a version in another language and a package carry it.
+- **Nothing changes by itself.** Excerpts from before play no sound, in a pause or not, and neither do clips declared later: the cut goes on sounding as it did until the user turns one on.
+- **Where the mix has it.** The sound is of the video track's clips, so its level and mute are on that track's header and in the excerpts' list, shown while one plays its sound. It has no solo of its own; a solo on an audio track silences it, as it does the other tracks. Muted there, the music does not duck under it; under a solo it still does, as under the narration.
+- **Its level** goes from −30 to +12 dB, as a track's, for each and for all.
+- **In sync.** The picture and the sound of an excerpt that is heard are both read by the file's own clock, so a file whose sound starts late or has a gap stays in time; a gap is silence. The sound fades over 5 ms at its ends, not where one clip plays on from another, and a clip held past the end of its file is silent there. In a transition the sound changes at the cut.
+- **A file with no sound** says so in the place of the switch. Which files have one is looked at as they are brought in, and once more in the background for one that was not (the copy a version has, or a package's); until then the excerpt is silent and its form says that Bardo does not know yet.
+- **The render.** A render plan names the sound only where one is heard, so every other render stays up to date. Migration 0174. No ADR and no change to the privacy policy: nothing more leaves the computer.
 - **A tie** is matched only among the sentences the cut plays.
 - **The share of a file** is warned of once, at its first excerpt. One removed since a render has no warning of its purpose, which nobody knows any more. In the record, *with the others* is said only when several excerpts share the file.
 - **The work and the credit line**: the line follows the work while the user has typed no other.

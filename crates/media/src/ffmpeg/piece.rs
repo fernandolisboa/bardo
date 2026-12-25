@@ -63,7 +63,7 @@ const BITRATES: (f64, f64) = (8_000_000.0, 60_000_000.0);
 
 /// A gap or an overlap of the sound this long is put right, so it never
 /// drifts a frame from the picture; shorter ones are how files round.
-const SOUND_SLIP: &str = "0.03";
+pub(super) const SOUND_SLIP: &str = "0.03";
 
 /// A piece as it came out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -157,7 +157,7 @@ alone, filmed by a browser on your computer and checked on its frames
 
 **Mix**: how loud each audio track plays, with mute and solo.
 
-**Ducking**: lowering the music while the narrator speaks, by an amount you choose.
+**Ducking**: lowering the music while the narrator speaks, or while an excerpt plays its own sound, by an amount you choose.
 
 **Caption**: one line of on-screen text from the narration, timed to its words, with a style per channel or project.
 

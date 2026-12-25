@@ -40,6 +40,17 @@ pub(crate) fn commentary_files(assets: &[MediaAsset], rights: &MediaRights) -> V
         .collect()
 }
 
+/// The files of `assets` that `sounds` says have a sound.
+pub(crate) fn sounding_files(
+    assets: &[MediaAsset],
+    sounds: &[(MediaAssetId, bool)],
+) -> Vec<String> {
+    (assets.iter())
+        .filter(|asset| sounds.contains(&(asset.id, true)))
+        .map(|asset| asset.file.clone())
+        .collect()
+}
+
 /// The commentary files `shown` is of, as they are compared: a render that
 /// kept others than its cut has now is out of date.
 pub(crate) fn files_shown(shown: Option<&ShownExcerpts>) -> BTreeSet<String> {
@@ -159,6 +170,8 @@ pub struct EditorExcerpts {
     pub sentences: Vec<SpokenSentence>,
     /// The footage on this basis, with its work.
     pub works: Vec<(MediaAssetId, String)>,
+    /// Whether that footage has a sound, for the files looked at.
+    pub sounds: Vec<(MediaAssetId, bool)>,
 }
 
 impl EditorExcerpts {
@@ -198,6 +211,19 @@ impl EditorExcerpts {
             .iter()
             .find(|(of, _)| *of == asset)
             .map_or("", |(_, work)| work)
+    }
+
+    /// Whether `asset` has a sound; `None` until its file is looked at.
+    pub fn has_sound(&self, asset: MediaAssetId) -> Option<bool> {
+        (self.sounds.iter())
+            .find(|(of, _)| *of == asset)
+            .map(|(_, sound)| *sound)
+    }
+
+    /// Whether some of the footage is still to be looked at
+    /// ([`Bardo::look_at_footage`]) to know if it has a sound.
+    pub fn is_unheard_of(&self) -> bool {
+        (self.works.iter()).any(|(asset, _)| self.has_sound(*asset).is_none())
     }
 
     /// Whether `asset` goes on the cut in excerpts only.
@@ -275,6 +301,7 @@ fn footage_of(excerpt: &CommentaryExcerpt, asset: &MediaAsset) -> ExcerptFootage
         file: asset.file.clone(),
         length: asset.duration,
         stretches: excerpt.stretches.clone(),
+        sound: excerpt.sound,
     }
 }
 
@@ -394,6 +421,23 @@ impl Bardo {
         })
     }
 
+    /// Whether each file on the basis of commentary has a sound, for those
+    /// looked at.
+    pub(crate) fn commentary_sounds(
+        &self,
+        assets: &[MediaAsset],
+        rights: &MediaRights,
+    ) -> Result<Vec<(MediaAssetId, bool)>, RepositoryError> {
+        let files = commentary_files(assets, rights);
+        let mut sounds = Vec::new();
+        for asset in assets.iter().filter(|asset| files.contains(&asset.file)) {
+            if let Some(file) = self.footage.footage_file(asset.id)? {
+                sounds.push((asset.id, !file.silent));
+            }
+        }
+        Ok(sounds)
+    }
+
     /// The excerpts of `project` as the editor shows them; `None` while the
     /// video has no footage on this basis.
     pub(crate) fn editor_excerpts(
@@ -401,8 +445,8 @@ impl Bardo {
         project: VideoProjectId,
         timeline: Option<&Timeline>,
         narration: Option<&Narration>,
-        assets: &[MediaAsset],
-        rights: &MediaRights,
+        (assets, rights): (&[MediaAsset], &MediaRights),
+        sounds: Vec<(MediaAssetId, bool)>,
     ) -> Result<Option<EditorExcerpts>, RepositoryError> {
         let files = commentary_files(assets, rights);
         if files.is_empty() {
@@ -446,6 +490,7 @@ impl Bardo {
             all,
             sentences,
             works,
+            sounds,
         }))
     }
 

@@ -19,8 +19,8 @@
 use std::time::Duration;
 
 use crate::{
-    Edit, EditError, Framing, ItemRef, Picture, ScenePlan, Shift, Timeline, VideoItem, VideoSource,
-    frame_at, frame_time, min_length, nearest_frame,
+    Edit, EditError, ExcerptSound, Framing, ItemRef, Picture, ScenePlan, Shift, Timeline,
+    VideoItem, VideoSource, frame_at, frame_time, min_length, nearest_frame,
 };
 
 /// Where a performed clip belongs: the take it performs, as a stretch of
@@ -66,6 +66,7 @@ impl PerformedPlace {
             motion: None,
             kept_as_is: false,
             excerpt: None,
+            sound: ExcerptSound::default(),
         }
     }
 }
@@ -110,6 +111,7 @@ impl VideoItem {
             motion: None,
             kept_as_is: false,
             excerpt: None,
+            sound: ExcerptSound::default(),
         })
     }
 }

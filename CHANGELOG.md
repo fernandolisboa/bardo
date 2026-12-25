@@ -285,8 +285,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Bardo's own, yours to change in Settings › Dossier, and nothing is
   blocked. A new narration keeps your excerpts, ready to put back. Each
   export writes a record of them, `excerpts.txt`, and **Save the record…**
-  under Credits writes it for an upload. They play without their own sound
-  for now.
+  under Credits writes it for an upload.
+- **Excerpts play their own sound** (#752): an excerpt in a pause is now
+  heard, and one over the voice is when you turn on **Play its sound**.
+  Each has a level, and the video track's header has one level and mute
+  for all of them. The music ducks under them, the render's loudness
+  counts them, and the record says which are heard. Excerpts already on
+  a cut stay silent until you turn theirs on.
 
 ### Ads
 

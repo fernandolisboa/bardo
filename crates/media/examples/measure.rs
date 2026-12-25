@@ -253,6 +253,7 @@ fn plan(clips: &[PathBuf], sources: &Sources) -> RenderPlan {
             fade_in: Duration::ZERO,
             fade_out: Duration::ZERO,
             skipped: Duration::ZERO,
+            clocked: false,
         }],
         gain_db,
         duck: None,

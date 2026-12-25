@@ -117,7 +117,9 @@ A video that criticizes a film or takes an advertisement apart has to show it. F
 - **Over the voice** covers the pictures for its length. The voice and everything after stay where they are.
 - **In a pause** stops the voice for it, at the end of the sentence nearest to the playhead. Everything after moves later by its length; music that is already playing goes on.
 
-One placed over the voice may cover another excerpt: Bardo says how many, and **Ctrl+Z** brings them back. The whole file never goes on the cut in one click, and an excerpt plays without its own sound.
+One placed over the voice may cover another excerpt: Bardo says how many, and **Ctrl+Z** brings them back. The whole file never goes on the cut in one click.
+
+**Its sound.** An excerpt in a pause plays its own sound, and one over the voice does not, so two people never speak at once unless you ask for it. Select one of its clips to turn **Play its sound** on or off and to set its **Level** beside the others. The sound belongs to the clip: what you split, trim, move or undo changes both. The music ducks under it, and the voice does not. A file with no sound says so. While one plays its sound, the video track's header (V1) shows the level of all of them, **M** there mutes them all, and a click on it opens their list, with the same **Level** and **Mute**. Turning a sound on or off asks for a new render. Excerpts get no captions.
 
 **Say what it is for.** A form opens as you place it, and is in the inspector whenever one of its clips is selected. Tick the **sentences that comment on it**: those heard over it, and right before and after, come first, and Bardo ticks none. Then pick a **purpose** and, if you like, say it in your own words. You can leave both for later. They are not part of the cut, so changing them asks for no new render. In a new narration a tick stays with its words; when the words are gone, the form shows them and asks for another sentence.
 
@@ -168,14 +170,14 @@ Every edit, including transitions, the mix, captions, framing and motion, can be
 <a id="mix"></a>
 ## The mix
 
-Click an audio track's header to pick the track: the inspector shows its **Level** (−30 to +12 dB), **Mute** and **Solo**. **M** and **S** on the header do the same. A track that will not play, muted or left out by another track's solo, dims its name.
+Click an audio track's header to pick the track: the inspector shows its **Level** (−30 to +12 dB), **Mute** and **Solo**. **M** and **S** on the header do the same. A track that will not play, muted or left out by another track's solo, dims its name. The sound of your [excerpts](#excerpts) has its level and its **M** on the video track (V1), and a solo on another track silences it too; V1 then says **Excerpts silent**.
 
 Select an audio piece to set its **Fades**: a fade in at its start and a fade out at its end, drawn as ramps over the piece.
 
 <a id="ducking"></a>
 ## Ducking
 
-**Duck music under narration** lowers the music while the narration speaks and brings it back in the pauses, following the words. Pick the music track (A2) to set **Duck by**, from 1 to 30 dB; the track's header shows the depth while ducking is on.
+**Duck music under narration** lowers the music while the narration speaks and brings it back in the pauses, following the words. It does the same under an [excerpt](#excerpts) that plays its own sound. Pick the music track (A2) to set **Duck by**, from 1 to 30 dB; the track's header shows the depth while ducking is on.
 
 <a id="captions"></a>
 ## Captions

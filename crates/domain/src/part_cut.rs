@@ -20,8 +20,8 @@ use std::time::Duration;
 
 use crate::timeline::CutPiece;
 use crate::{
-    AudioItem, Captions, CutTracks, Edit, Framing, NarratedPart, PartBackdrop, PartPlace, Picture,
-    ReadWord, Timeline, VideoItem, frame_at, frame_time, min_length,
+    AudioItem, Captions, CutTracks, Edit, ExcerptSound, Framing, NarratedPart, PartBackdrop,
+    PartPlace, Picture, ReadWord, Timeline, VideoItem, frame_at, frame_time, min_length,
 };
 
 /// How far apart the times of the piece and of each part are: longer than
@@ -331,6 +331,7 @@ impl Timeline {
             motion: None,
             kept_as_is: beside.is_some_and(|item| item.kept_as_is),
             excerpt: None,
+            sound: ExcerptSound::default(),
         });
         let item = VideoItem {
             duration: part.duration(),

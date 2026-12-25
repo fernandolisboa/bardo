@@ -1,9 +1,10 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AudioLane, CarriedAudio, CarriedCut, Ducking, Finish, GenerationId, LaneMix, Localization,
-    LocalizationRepository, Mix, NewVersion, ProfileId, RepositoryError, SavedTimeline, SceneLook,
-    ScenePlan, ScenePlanId, Script, SourceSentence, VideoProject, VideoProjectId,
+    AudioLane, CarriedAudio, CarriedCut, Ducking, ExcerptMix, Finish, GenerationId, LaneMix,
+    Localization, LocalizationRepository, Mix, NewVersion, ProfileId, RepositoryError,
+    SavedTimeline, SceneLook, ScenePlan, ScenePlanId, Script, SourceSentence, VideoProject,
+    VideoProjectId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -54,6 +55,8 @@ struct LocalizationRow {
     caption_highlight: String,
     captions_shown: bool,
     finish: String,
+    excerpts_muted: bool,
+    excerpts_gain: i64,
     duck_music: bool,
     duck_depth: i64,
     created_at: i64,
@@ -235,8 +238,9 @@ fn insert_localization(
         "INSERT INTO localization (project_id, profile_id, source_project_id, source_title,
              source_language, source_country, source_length_ms, plan_id, aspect,
              caption_style, caption_highlight, captions_shown, duck_music, duck_depth_tenths,
-             created_at, finish)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+             created_at, finish, excerpts_muted, excerpts_gain_tenths)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+             ?17, ?18)",
         params![
             project,
             localization.owner.to_string(),
@@ -254,6 +258,8 @@ fn insert_localization(
             cut.mix.ducking.depth.tenths(),
             to_unix_millis(localization.created_at),
             cut.finish.code(),
+            cut.mix.excerpts.muted,
+            cut.mix.excerpts.gain.tenths(),
         ],
     )
     .map_err(boxed)?;
@@ -376,7 +382,7 @@ impl LocalizationRepository for Database {
                 "SELECT profile_id, source_project_id, source_title, source_language,
                      source_country, source_length_ms, plan_id, aspect, caption_style,
                      caption_highlight, captions_shown, duck_music, duck_depth_tenths, created_at,
-                     finish
+                     finish, excerpts_muted, excerpts_gain_tenths
                  FROM localization WHERE project_id = ?1",
                 [&id],
                 |row| {
@@ -396,6 +402,8 @@ impl LocalizationRepository for Database {
                         duck_depth: row.get(12)?,
                         created_at: row.get(13)?,
                         finish: row.get(14)?,
+                        excerpts_muted: row.get(15)?,
+                        excerpts_gain: row.get(16)?,
                     })
                 },
             )
@@ -409,6 +417,10 @@ impl LocalizationRepository for Database {
         mix.ducking = Ducking {
             on: row.duck_music,
             depth: tenths(row.duck_depth)?,
+        };
+        mix.excerpts = ExcerptMix {
+            gain: tenths(row.excerpts_gain)?,
+            muted: row.excerpts_muted,
         };
         lanes(&conn, &id, &mut mix)?;
         Ok(Some(Localization {
@@ -710,6 +722,10 @@ mod tests {
             on: false,
             depth: bardo_domain::Decibels::from_tenths(90),
         };
+        mix.excerpts = ExcerptMix {
+            gain: bardo_domain::Decibels::from_tenths(-45),
+            muted: true,
+        };
         mix.set_lane(
             AudioLane::Sfx,
             LaneMix {
@@ -920,6 +936,7 @@ mod tests {
                 motion: None,
                 kept_as_is: false,
                 excerpt: None,
+                sound: bardo_domain::ExcerptSound::default(),
             }],
             narration_items: Vec::new(),
             music_items: Vec::new(),
