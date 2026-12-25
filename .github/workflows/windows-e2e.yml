@@ -81,14 +81,14 @@ jobs:
       - name: Lay out the copy to try
         shell: pwsh
         run: |
-          Copy-Item -Recurse target/package/Bardo target/package/to-try
-          New-Item -ItemType Directory target/package/to-try/notices | Out-Null
-          Move-Item target/package/to-try/THIRD-PARTY-NOTICES.html target/package/to-try/notices/
+          Copy-Item -Recurse target/package/Bardo to-try
+          New-Item -ItemType Directory to-try/notices | Out-Null
+          Move-Item to-try/THIRD-PARTY-NOTICES.html to-try/notices/
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
           name: bardo-to-try
-          path: target/package/to-try/
+          path: to-try/
           retention-days: 30
           if-no-files-found: error
 
