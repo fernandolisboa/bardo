@@ -22,11 +22,11 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AssetSource, BRIDGE_NOTE_MAX_CHARS, Bridge, BridgeCut, BridgeId, BridgeRefusal,
     BridgeRepository, BridgeSpan, ClipDurations, ClipGenerator, ClipImage, ClipModel, ClipRequest,
-    CostPurpose, EditError, FrameSource, ImageFormat, ItemRef, Job, JobFailure, JobFailureKind,
-    JobId, JobKind, JobState, LastFrame, MediaAsset, MediaAssetId, MediaKind, Metered, Money,
-    Picture, PictureSize, ProfileId, ProjectFiles, Provider, ProviderFailure, ProviderFailureKind,
-    RepositoryError, SecretStore, StagedImage, Timeline, VideoItem, VideoProjectId, VideoSource,
-    no_last_frame, timecode,
+    CostPurpose, EditError, ExcerptSound, FrameSource, ImageFormat, ItemRef, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, JobState, LastFrame, MediaAsset, MediaAssetId, MediaKind,
+    Metered, Money, Picture, PictureSize, ProfileId, ProjectFiles, Provider, ProviderFailure,
+    ProviderFailureKind, RepositoryError, SecretStore, StagedImage, Timeline, VideoItem,
+    VideoProjectId, VideoSource, no_last_frame, timecode,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
