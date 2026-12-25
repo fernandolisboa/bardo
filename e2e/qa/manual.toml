@@ -605,6 +605,22 @@ steps = [
 expect = "The video is on the channel, private, with the title and description of the Publish stage and the AI label; what it spent is under the cap and near the form's estimate; nothing went to another account."
 covers = ["Q510.08"]
 
+# --- A again: Blender on their own computer ---------------------------
+
+[[item]]
+id = "M38"
+session = "A"
+title = "Test Blender on your computer"
+kind = "only"
+why = "Whether your graphics card is reached from inside the isolation, beside your own antivirus and programs, only your computer can tell."
+steps = [
+  "Install Blender with its installer (`.msi`, 5.2 LTS or newer) if you do not have it.",
+  "In Bardo open **Settings › 3D scenes** and press **Test**. Copy nothing until it ends, a few minutes.",
+  "Press **Copy the report** and paste it in a comment on this issue.",
+]
+expect = "**Passed**, with your card in **Card or processor**, and no window of Blender on screen. If your antivirus says something, write down what."
+covers = ["Q734.05"]
+
 # --- Routes that changed since the audits -----------------------------
 
 [[moved]]

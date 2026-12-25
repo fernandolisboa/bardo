@@ -206,7 +206,6 @@ impl SettingsScreen {
             row.child(stop)
                 .child(Spinner::new().small())
                 .child(kit::field_note(tr(bardo, at), cx))
-                .child(kit::field_note(tr(bardo, Text::BlenderTestHint), cx))
         } else {
             let label = match report {
                 Some(_) => Text::BlenderTestAgain,
@@ -238,7 +237,17 @@ impl SettingsScreen {
                         .then(|| kit::field_note(tr(bardo, Text::BlenderReportCopied), cx)),
                 )
         };
-        kit::anchor(TourAnchor::Control(Control::SettingsBlenderTest), row).into_any_element()
+        // What to know before it starts, and until it ends.
+        let hint = matches!(
+            standing,
+            BlenderStanding::NotTested
+                | BlenderStanding::Changed
+                | BlenderStanding::Failed(..)
+                | BlenderStanding::Testing(_)
+        )
+        .then(|| kit::field_note(tr(bardo, Text::BlenderTestHint), cx));
+        let test = v_flex().min_w_0().gap_2().child(row).children(hint);
+        kit::anchor(TourAnchor::Control(Control::SettingsBlenderTest), test).into_any_element()
     }
 
     /// *Automatic*, or one of the devices that passed.
@@ -287,15 +296,18 @@ impl SettingsScreen {
         FormGroup::unnamed()
             .anchor(TourAnchor::Control(Control::SettingsBlenderDevice))
             .field(
-                FormField::new(tr(bardo, Text::BlenderDeviceTitle), picker)
-                    .failed(gone.then(|| tr(bardo, Text::BlenderDeviceGone)))
-                    .hint(guide::hint(
-                        bardo,
-                        tr(bardo, Text::BlenderDeviceHint),
-                        guide::refs::THREE_D_DEVICE,
-                        true,
-                    ))
-                    .wide(),
+                FormField::new(
+                    tr(bardo, Text::BlenderDeviceTitle),
+                    h_flex().min_w_0().child(picker),
+                )
+                .failed(gone.then(|| tr(bardo, Text::BlenderDeviceGone)))
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::BlenderDeviceHint),
+                    guide::refs::THREE_D_DEVICE,
+                    true,
+                ))
+                .wide(),
             )
             .body(
                 v_flex().min_w_0().children(only_processor.then(|| {

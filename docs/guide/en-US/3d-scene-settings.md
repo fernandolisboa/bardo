@@ -8,10 +8,10 @@ tour: 3d-scene-settings
 
 # 3D scenes
 
-3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs on this computer, and nothing is sent anywhere. [Show me the tab](bardo:tour/3d-scene-settings).
+3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs here, and nothing is sent anywhere. [Show me the tab](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
-## The Blender on this computer
+## Your Blender
 
 Bardo draws with Blender **4.5 LTS**, and with **5.2 LTS or newer**. It never installs, updates or changes Blender.
 
@@ -57,4 +57,4 @@ After a change of Blender, Windows or the graphics driver, the tab asks for the 
 
 After the test, **Card or processor** lists what passed, with the time a small frame took. **Automatic** takes the first card that passed, and the processor only when none did. Pick one and only that one draws: when it stops working, drawing stops and says so. Bardo never puts the processor in its place, because what takes a card minutes can take the processor hours.
 
-What you pick here and the result of the test belong to this computer and never leave it.
+The choice and the result of the test stay here.

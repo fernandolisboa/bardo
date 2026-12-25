@@ -483,6 +483,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   falhou. **Escrita de cenas**, entre as escolhas de quem faz o trabalho
   de IA, escolhe um modelo só para elas.
 
+### Cenas 3D
+
+- **Teste do Blender em Configurações › Cenas 3D** (#734), a primeira
+  parte das cenas desenhadas em 3D pelo Blender do seu computador. A aba
+  o encontra, roda ele isolado dos seus arquivos, das suas senhas, da sua
+  tela e da rede, tenta sair desse isolamento e desenha um mapa pequeno em
+  cada placa de vídeo. Ela diz qual etapa não passou, e o relatório pode
+  ser copiado sem o seu nome nele. A aba ainda não está no Bardo
+  instalado: ela vem com as primeiras cenas que ele souber desenhar.
+
 ### Modelos de IA de cada vídeo
 
 - **Cada vídeo pode ter os seus próprios modelos** (#607): as

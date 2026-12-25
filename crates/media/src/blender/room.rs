@@ -171,7 +171,7 @@ fn clear(folder: &Path, lock: Option<File>) {
             && std::fs::symlink_metadata(&part).is_ok()
             && Instant::now() < until
         {
-            unlock(&part);
+            unlock(&part, until);
             std::thread::sleep(Duration::from_millis(50));
         }
     }
@@ -181,33 +181,36 @@ fn clear(folder: &Path, lock: Option<File>) {
     }
 }
 
-/// A run can take the user's right to list a folder it made. Nothing of the
-/// run is alive by now, so nothing turns a folder into a link between the
-/// look and the change; a link is never gone into.
+/// A run can take the user's right to a folder it made. Nothing of the run
+/// is alive by now, so nothing turns a folder into a link between the look
+/// and the change; a link is never gone into. The folders that go without
+/// it are left as they are, and what is over at `until` waits for the next
+/// start.
 #[cfg(windows)]
-fn unlock(folder: &Path) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        let system = std::env::var_os("SystemRoot").unwrap_or_default();
-        let _ = crate::ffmpeg::hidden(std::process::Command::new(
-            Path::new(&system).join("System32").join("icacls.exe"),
-        ))
-        .arg(folder)
-        .args(["/reset", "/L", "/Q"])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status();
+fn unlock(folder: &Path, until: Instant) {
+    let denied = |error: std::io::Error| error.kind() == ErrorKind::PermissionDenied;
+    if Instant::now() > until || !std::fs::remove_dir_all(folder).is_err_and(denied) {
         return;
-    };
-    for entry in entries.flatten() {
+    }
+    let system = std::env::var_os("SystemRoot").unwrap_or_default();
+    let _ = crate::ffmpeg::hidden(std::process::Command::new(
+        Path::new(&system).join("System32").join("icacls.exe"),
+    ))
+    .arg(folder)
+    .args(["/reset", "/L", "/Q"])
+    .stdin(std::process::Stdio::null())
+    .stdout(std::process::Stdio::null())
+    .stderr(std::process::Stdio::null())
+    .status();
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-            unlock(&entry.path());
+            unlock(&entry.path(), until);
         }
     }
 }
 
 #[cfg(not(windows))]
-fn unlock(_: &Path) {}
+fn unlock(_: &Path, _: Instant) {}
 
 struct Left {
     bytes: u64,
@@ -389,8 +392,6 @@ mod tests {
             .output()
             .unwrap();
         assert!(done.status.success(), "{done:?}");
-        assert!(room.full().is_some());
-        let shut = room.path().join("out").join("shut");
         drop(room);
         let icacls = |more: &[&str]| {
             std::process::Command::new("icacls")

@@ -8,10 +8,10 @@ tour: 3d-scene-settings
 
 # Cenas 3D
 
-As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda neste computador, e nada é enviado a lugar nenhum. [Mostre a aba](bardo:tour/3d-scene-settings).
+As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda aqui, e nada é enviado a lugar nenhum. [Mostre a aba](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
-## O Blender deste computador
+## O seu Blender
 
 O Bardo desenha com o Blender **4.5 LTS** e com o **5.2 LTS ou mais novo**. Ele nunca instala, atualiza nem muda o Blender.
 
@@ -57,4 +57,4 @@ Depois de uma mudança do Blender, do Windows ou do driver da placa de vídeo, a
 
 Depois do teste, **Placa ou processador** lista o que passou, com o tempo de um quadro pequeno. **Automático** usa a primeira placa que passou, e o processador só quando nenhuma passou. Escolha uma e só ela desenha: quando ela deixa de funcionar, o desenho para e avisa. O Bardo nunca põe o processador no lugar dela, porque o que leva minutos em uma placa pode levar horas no processador.
 
-O que você escolhe aqui e o resultado do teste são só deste computador.
+A escolha e o resultado do teste ficam só aqui.

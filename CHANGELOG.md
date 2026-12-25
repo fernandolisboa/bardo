@@ -467,6 +467,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   writing**, among the choices of who does the AI work, picks a model of
   its own for them.
 
+### 3D scenes
+
+- **Test Blender in Settings › 3D scenes** (#734), the first part of
+  scenes drawn in 3D by the Blender on your computer. The tab finds it,
+  runs it isolated from your files, your passwords, your screen and the
+  network, tries to get out of that isolation, and draws a small map on
+  each graphics card. It says which step failed, and its report can be
+  copied without your name in it. The tab is not in the installed Bardo
+  yet: it comes with the first scenes it can draw.
+
 ### AI models of each video
 
 - **Each video can have its own models** (#607): a video's settings have an
