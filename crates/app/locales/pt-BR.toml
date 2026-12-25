@@ -8630,11 +8630,13 @@ play = "Tocar o som dele"
 hint = "A música abaixa para ele; a voz não."
 none = "Este arquivo não tem som."
 unknown = "O Bardo ainda não leu este arquivo e não sabe se ele tem som."
+unread = "O Bardo não conseguiu ler este arquivo e não sabe se ele tem som."
 not_heard = "Não se ouve agora: na mixagem, os trechos estão mudos ou outra faixa está em solo."
 heard = "O som dele toca"
 all = "Som de todos os trechos"
 mute = "Silenciar o som de todos os trechos"
 readout = "Trechos {level}"
+silent = "Trechos: silêncio"
 
 [excerpts.map]
 pick = "Escolher um trecho citado…"

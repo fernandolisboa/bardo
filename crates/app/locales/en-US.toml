@@ -8631,11 +8631,13 @@ play = "Play its sound"
 hint = "The music ducks under it; the voice does not."
 none = "This file has no sound."
 unknown = "Bardo has not read this file yet, so it does not know whether it has sound."
+unread = "Bardo could not read this file, so it does not know whether it has sound."
 not_heard = "Not heard now: in the mix, the excerpts are muted or another track is soloed."
 heard = "Its sound plays"
 all = "Sound of all excerpts"
 mute = "Mute every excerpt's sound"
 readout = "Excerpts {level}"
+silent = "Excerpts silent"
 
 [excerpts.map]
 pick = "Pick an excerpt…"

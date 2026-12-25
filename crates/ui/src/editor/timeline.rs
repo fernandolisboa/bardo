@@ -337,10 +337,10 @@ impl EditorScreen {
                     .border_color(color(HAIRLINE)),
             )
             .child(self.render_track_header(view, Track::Captions, cx))
-            .child(self.render_track_header(view, Track::Video, cx))
             .child(
                 v_flex()
                     .relative()
+                    .child(self.render_track_header(view, Track::Video, cx))
                     .child(self.render_track_header(view, Track::Narration, cx))
                     .child(self.render_track_header(view, Track::Music, cx))
                     .child(self.render_track_header(view, Track::Sfx, cx))
@@ -764,7 +764,13 @@ impl EditorScreen {
             // The excerpts' own sound (#752) is of this track's clips: its
             // level and mute are here, and a click opens their list.
             let level = bardo.decibels(excerpts.gain);
-            let says = bardo.text_with(Text::ExcerptsSoundReadout, &[("level", &level)]);
+            // Muted, or another track is soloed.
+            let silent = (view.timeline.as_ref()).is_some_and(|t| !t.mix().hears_excerpts());
+            let says = if silent {
+                bardo.text(Text::ExcerptsSoundSilent).into_owned()
+            } else {
+                bardo.text_with(Text::ExcerptsSoundReadout, &[("level", &level)])
+            };
             let set = EditAction::SetExcerptMix(ExcerptMix {
                 muted: !excerpts.muted,
                 ..excerpts

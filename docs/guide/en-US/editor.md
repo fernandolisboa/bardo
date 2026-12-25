@@ -170,7 +170,7 @@ Every edit, including transitions, the mix, captions, framing and motion, can be
 <a id="mix"></a>
 ## The mix
 
-Click an audio track's header to pick the track: the inspector shows its **Level** (−30 to +12 dB), **Mute** and **Solo**. **M** and **S** on the header do the same. A track that will not play, muted or left out by another track's solo, dims its name. The sound of your [excerpts](#excerpts) has its level and its **M** on the video track (V1), and a solo on another track silences it too.
+Click an audio track's header to pick the track: the inspector shows its **Level** (−30 to +12 dB), **Mute** and **Solo**. **M** and **S** on the header do the same. A track that will not play, muted or left out by another track's solo, dims its name. The sound of your [excerpts](#excerpts) has its level and its **M** on the video track (V1), and a solo on another track silences it too; V1 then says **Excerpts silent**.
 
 Select an audio piece to set its **Fades**: a fade in at its start and a fade out at its end, drawn as ramps over the piece.
 

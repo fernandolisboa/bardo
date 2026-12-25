@@ -62,6 +62,8 @@ pub(super) struct ExcerptsForm {
     making: Option<Task<()>>,
     /// Whether each file has a sound is being looked at, once.
     looking: Option<Task<()>>,
+    /// That look is over: a file still unknown could not be read.
+    looked: bool,
 }
 
 impl ExcerptsForm {
@@ -79,6 +81,7 @@ impl ExcerptsForm {
             pictures: HashMap::new(),
             making: None,
             looking: None,
+            looked: false,
         }
     }
 
@@ -223,7 +226,10 @@ impl EditorScreen {
         let look = self.bardo.read(cx).look_at_footage();
         self.excerpts_form.looking = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().spawn(async move { look() }).await;
-            let _ = this.update(cx, |this, cx| this.reload(cx));
+            let _ = this.update(cx, |this, cx| {
+                this.excerpts_form.looked = true;
+                this.reload(cx);
+            });
         }));
     }
 
@@ -859,10 +865,17 @@ impl EditorScreen {
         let sound = timeline.excerpt_sound(id)?;
         let says = |text: Text, ink| small(tr(bardo, text), ink);
         let heard = match excerpts.has_sound(excerpts.get(id)?.asset) {
-            None => return Some(says(Text::ExcerptSoundUnknown, TEXT_2).into_any_element()),
+            None => {
+                let unknown = match self.excerpts_form.looked {
+                    true => Text::ExcerptSoundUnread,
+                    false => Text::ExcerptSoundUnknown,
+                };
+                return Some(says(unknown, TEXT_2).into_any_element());
+            }
             Some(false) => return Some(says(Text::ExcerptSoundNone, TEXT_2).into_any_element()),
             Some(true) => timeline.mix().hears_excerpts(),
         };
+        let ducks = timeline.mix().ducking.on;
         let set = |sound| EditAction::SetExcerptSound { excerpt: id, sound };
         let gain = |by: i16| {
             let gain = nudged(sound.gain, by)?;
@@ -892,7 +905,9 @@ impl EditorScreen {
                     )
                 }))
                 .children((sound.on && !heard).then(|| says(Text::ExcerptSoundNotHeard, WARNING)))
-                .children((sound.on && heard).then(|| says(Text::ExcerptSoundHint, TEXT_3)))
+                .children(
+                    (sound.on && heard && ducks).then(|| says(Text::ExcerptSoundHint, TEXT_3)),
+                )
                 .into_any_element(),
         )
     }
@@ -902,6 +917,7 @@ impl EditorScreen {
     fn excerpts_mix(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let mix = self.excerpts_playing()?;
+        let heard = (self.editor.as_ref()?.view().timeline.as_ref()?.mix()).hears_excerpts();
         let gain = |by: i16| {
             let gain = nudged(mix.gain, by)?;
             Some(EditAction::SetExcerptMix(ExcerptMix { gain, ..mix }))
@@ -931,6 +947,7 @@ impl EditorScreen {
                     }),
                     cx,
                 ))
+                .children((!heard).then(|| small(tr(bardo, Text::ExcerptSoundNotHeard), WARNING)))
                 .into_any_element(),
         )
     }
