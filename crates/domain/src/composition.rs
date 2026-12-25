@@ -21,7 +21,8 @@ use crate::{DossierEntryId, PoseKey, PoseSheetId, ReferencePictureId};
 
 pub use character::{
     LEAST_POSE, LEVELS_PER_SECOND, MOUTH_STEPS_PER_SECOND, MouthStep, PoseAt, PosedCharacter,
-    ShownPose, SpokenWord, Stand, mouth_steps, nearest_mouth, poses_on_screen, syllables,
+    ShownPose, SpokenWord, Stand, mouth_is_apart, mouth_steps, nearest_mouth, poses_left_out,
+    poses_on_screen, syllables,
 };
 pub use cues::{
     COUNT, Cue, ENTRANCE, ElementMotion, Entrance, MAX_CUE_WORD, SETTLE, SceneWord, SceneWords,

@@ -106,6 +106,9 @@ pub enum Gate {
         longest: Duration,
         limit: Duration,
     },
+    /// The mouth of a character does not follow the voice in this many clips
+    /// of the cut (#826): the clip or the narration was moved apart.
+    MouthsApart(usize),
     /// The depth of this many stills could not be read (#480): they moved
     /// without it. Known once rendered.
     DepthLeftOut(usize),
@@ -148,6 +151,7 @@ impl Gate {
                 | Gate::Silent
                 | Gate::ValuesFlagged(_)
                 | Gate::StillStretches { .. }
+                | Gate::MouthsApart(_)
                 | Gate::DepthLeftOut(_)
         )
     }
@@ -178,6 +182,9 @@ enum StoredWarning {
         count: usize,
         longest_ms: u64,
         limit_ms: u64,
+    },
+    MouthsApart {
+        clips: usize,
     },
     DepthLeftOut {
         stills: usize,
@@ -212,6 +219,7 @@ pub fn warnings_json(gates: &[Gate]) -> String {
                     longest_ms: longest.as_millis() as u64,
                     limit_ms: limit.as_millis() as u64,
                 },
+                Gate::MouthsApart(clips) => StoredWarning::MouthsApart { clips },
                 Gate::DepthLeftOut(stills) => StoredWarning::DepthLeftOut { stills },
             })
         })
@@ -246,6 +254,7 @@ pub fn warnings_from_json(json: &str) -> Vec<Gate> {
                     longest: Duration::from_millis(longest_ms),
                     limit: Duration::from_millis(limit_ms),
                 },
+                StoredWarning::MouthsApart { clips } => Gate::MouthsApart(clips),
                 StoredWarning::DepthLeftOut { stills } => Gate::DepthLeftOut(stills),
             })
         })
@@ -736,6 +745,7 @@ mod tests {
                 longest: Duration::from_millis(14_200),
                 limit: Duration::from_secs(10),
             },
+            Gate::MouthsApart(2),
             Gate::DepthLeftOut(4),
         ];
         let mut gates = warnings.to_vec();

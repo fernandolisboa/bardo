@@ -138,8 +138,7 @@ route = "journey"
 ticket = 535
 evidence = ["screen", "file"]
 
-# The design drawn into clips (#825) has no form until #826: its checks run
-# on a seeded video whose composition names the sheet.
+# The design drawn into clips (#825).
 
 [[line]]
 id = "Q825"
@@ -191,6 +190,76 @@ evidence = ["screen", "state"]
 id = "Q825.06"
 text = "A project whose scene shows a global character over a global place is exported and opened on a clean profile: the scene composes there with the same picture."
 place = "Projects, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
+id = "Q826"
+title = "A posed character by hand"
+issues = [826]
+built = true
+
+[[check]]
+id = "Q826.01"
+text = "In a project with no character, the form's Character says to create one and opens World. With a character and no sheet, the button names the character and World opens on it with its pose sheet in view. With the first pose kept, back on Scenes the character is offered and the preview shows it."
+place = "Scenes, World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.02"
+text = "A scene that has a drawing and a clip is turned to Character, saved and played, then turned back to Drawn: the drawing and the clip are there, and nothing appears in Costs. Turned to Character again, the clip plays without being composed again."
+place = "Scenes, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.03"
+text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save and the reason stands beside Save, and one with no time left says so. Play shows each pose on its word."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.04"
+text = "Side, Face the other way, Mouth follows the voice, a place behind, a title and three lines each change the preview, in 16:9 and in 9:16. In 9:16 the character stands in the middle and no text covers its face."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.05"
+text = "With the video's style changed, the scene keeps its clip and the form says Drawn in another style, with the way to draw a sheet in the new one. With that sheet drawn, one click turns to it, and a pose it lacks is marked and shows the first one."
+place = "Scenes, World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.06"
+text = "In an ad and in a loose video, Character is offered with the characters of the global library, and the ad's scene has the line about claims. The button to World opens the Global library's World from the loose video."
+place = "Scenes, Global library"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.07"
+text = "The clip of a speaking character is moved to another place of the cut: the inspector and the render review say that the mouth does not follow the voice, and the video still renders. Undone, both lines go."
+place = "Edit, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q826.08"
+text = "A new first pose of a character shown in two scenes says that keeping it composes two scenes again; kept, both are composed for free. With one of the videos exported, its scene is not counted."
+place = "World, Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]

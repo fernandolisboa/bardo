@@ -166,9 +166,13 @@ pub fn inspector_section(
         anchor,
     } = section;
     let lined = label.is_some() || value.is_some() || !beside.is_empty() || !actions.is_empty();
+    // A value gives way with an ellipsis; without one the actions go under a
+    // name too long for a narrow inspector.
+    let wraps = value.is_none();
     let line = lined.then(|| {
         h_flex()
             .min_w_0()
+            .when(wraps, |line| line.flex_wrap())
             .gap_2()
             .items_center()
             .children(label.map(|label| {

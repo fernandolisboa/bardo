@@ -73,7 +73,7 @@ A found scene has no [chat](#chat) and no clip on the [Clips](clips.md) stage. A
 <a id="composed"></a>
 ## Composed scenes
 
-A **composed scene** is one Bardo draws itself, on your computer, from what its form holds: a title, a key number, a comparison of bars, a ranked list, a timeline or a quotation, in the channel's graphics. Composing costs nothing, needs no key, and what you type never goes to a model. The scene plan can [propose some](#composed-proposed) as well. Such a scene is never drawn by the image model, never [animated](clips.md#animate) ("Made by Bardo, never animated"), has no [chat](#chat), and the [estimate](projects.md#mode) counts it as free.
+A **composed scene** is one Bardo draws itself, on your computer, from what its form holds: a title, a key number, a comparison of bars, a ranked list, a timeline, a quotation or [a character of your World](#composed-character), in the channel's graphics. Composing costs nothing, needs no key, and what you type never goes to a model. The scene plan can [propose some](#composed-proposed) as well. Such a scene is never drawn by the image model, never [animated](clips.md#animate) ("Made by Bardo, never animated"), has no [chat](#chat), and the [estimate](projects.md#mode) counts it as free.
 
 **What it shows** offers **Composed** next to **Drawn** and **Found media** ([show me](bardo:show/videos/scenes#scene-composed)); in an ad, **Composed** is among the scene's [kinds](#ad), and the scene reads "The claims check does not read this scene": a number on screen in an ad can be a claim, so check it yourself. Turning a scene composed and back is free and keeps everything: the drawing it had and the composition it had both come back.
 
@@ -87,6 +87,7 @@ The form starts with **Design**. Each design asks for its own fields, and switch
 | **Ranked list** | One to seven lines, numbered or not, counting down to 1 if you want |
 | **Timeline** | Two to eight events, each a date and what happened |
 | **Quotation** | The quotation, who said it and who they were |
+| **Character** | Who it is, its poses and, if you want, a title and up to three lines ([more](#composed-character)) |
 
 A footnote (a date, a source, an estimate) fits under every design. A field that cannot be kept says why under it (too long, a character the graphics cannot draw, more than one line, a number with a thousands separator), and **Save** keeps nothing until every field reads well: the form never saves what the scene could not compose.
 
@@ -97,6 +98,21 @@ A footnote (a date, a source, an estimate) fits under every design. A field that
 The preview shows the scene's last frame, with every element in place, as the form changes; **Play** opens the scene's clip once Bardo has made it. Bardo makes that clip by itself, for free, whenever the scene changes; the stage counts the scenes **To compose**, and **Compose now** makes those that wait or were stopped ([show me](bardo:show/videos/scenes#compose-now)).
 
 A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
+
+<a id="composed-character"></a>
+## A character in a composed scene
+
+The **Character** design shows a character of your [World](world.md#poses) standing in the scene: its poses change on the words you pick, and its mouth follows the narration. It needs a character whose [pose sheet](world.md#poses) has its first pose in use; more poses, and mouths, can come later. With none ready, the form says so and a button opens the World where one is drawn. Showing it is free: only drawing the sheet is paid, once.
+
+- **Who** lists the characters with a pose in use, from the project and the [Global library](global-library.md), those in [Who appears](#who-appears) first. **Its pose sheet** shows when a character has more than one, each with its look. **Drawn in another style** means that the sheet is not in this video's style: use the one that is, or draw it in the World. Changing the video's style never changes a scene by itself.
+- **Poses**: the first shows from the start, and **Add a pose** puts up to five more, each on a word. A pose stays on screen for half a second at least, so one with no time left is not shown, and the form says so. A pose that the sheet does not have shows the first one in its place.
+- **How it stands**: on the left or on the right of the text. In a vertical video, or with no text, it stands in the middle. **Face the other way** mirrors the drawing. **Mouth follows the voice** opens and closes the mouth with the narration; turn it off when somebody else is speaking. A pose marked **No mouth** keeps it closed.
+- **Behind it**: the channel's graphics, or the kept picture of a place of your World. When the place gets a newer picture, the scene keeps the one it has until you change it.
+- **Title and lines**: a title and up to three lines beside it, all optional, each on a word of its own.
+
+Keeping a new pose or mouth in the World composes the scenes that show it again, for free; the World says how many before you keep it. A video that was published or exported keeps the pictures it went out with. When a picture is gone or its file cannot be read, the scene keeps the clip it has and says what is missing; if it needs a new clip, the video cannot be rendered until the picture is back, you pick another, or the scene shows something else.
+
+The mouth is drawn for the words the scene has. If you move the clip or the narration apart from each other in the [editor](editor.md), the inspector and the [render review](render.md#gates) say **The mouth does not follow the voice here**.
 
 <a id="composed-proposed"></a>
 ## Composed scenes the plan proposes
@@ -161,7 +177,7 @@ The scenes of an [ad](brief.md) are planned from the **Ad scene plan** template 
 | **Drawn** | A picture from the scene's prompt, like the scenes of any video | The image model |
 | **Product in use** | The product being used, from the scene's prompt and the product's photo, [checked by you](#product-check) | The image model |
 | **Product shot** | One of the product's own images, as it is | Bardo, for free |
-| **Composed** | A title, a number, bars, a list, a timeline or a quotation you type ([Composed scenes](#composed)) | Bardo, for free |
+| **Composed** | A title, a number, bars, a list, a timeline or a quotation you type, or a character of your World ([Composed scenes](#composed)) | Bardo, for free |
 | **End card** | The ad's [last picture](#end-card), from the call to action to after the last word | Bardo, for free, from a product image, its logo and your lines; a card of text when the product has no image |
 
 Which kinds a plan may use follows the product's [images](products.md#pictures): a product shot needs an image, and the product in use needs a **Photo**, since a **Screen** is only ever shown as it is. A product with no image gets drawn scenes and an [end card](#end-card) of text. Claude is told which kinds it may use and, by number, which images the product has; a kind the product does not allow comes back as a drawn scene, and a product shot that names an image the product does not have shows its first one. When the product has an image, the plan is asked to have the product on screen by the time the narration names it, with at least one product shot.

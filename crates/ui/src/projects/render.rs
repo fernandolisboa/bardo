@@ -519,10 +519,28 @@ impl ProjectsScreen {
             );
         }
         // Composed scenes wait for their clip (#472).
-        if review.scenes_to_compose {
+        if review.scenes_can_compose {
             notices.push(
                 kit::notice(Tone::Danger, tr(bardo, Text::RenderScenesToCompose), cx)
                     .into_any_element(),
+            );
+        }
+        // Some of them for a picture that is gone (#826).
+        if !review.scenes_missing_pictures.is_empty() {
+            let scenes: Vec<String> = (review.scenes_missing_pictures.iter())
+                .map(|index| (index + 1).to_string())
+                .collect();
+            let says = match scenes.len() {
+                1 => Text::RenderScenesMissingOne,
+                _ => Text::RenderScenesMissing,
+            };
+            notices.push(
+                kit::notice(
+                    Tone::Danger,
+                    bardo.text_with(says, &[("scenes", &scenes.join(", "))]),
+                    cx,
+                )
+                .into_any_element(),
             );
         }
         // Custom scenes wait for their page or their clip (#741).

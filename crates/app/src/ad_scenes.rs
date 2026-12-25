@@ -1089,7 +1089,7 @@ pub(crate) mod ad_tests {
 
     /// The hook drawn, a product shot of the second image, the product
     /// in use and the end card over the first image.
-    fn usual() -> String {
+    pub(crate) fn usual() -> String {
         answer([
             ("drawn", -1),
             ("product_shot", 1),

@@ -41,7 +41,7 @@ The bin on the left lists the project's **Scenes** (click one to jump to its cli
 
 - **Split (S)** cuts the selected item at the playhead, or the clip under the playhead when nothing is selected.
 - **Trim** an item by dragging either end, or press **[** or **]** to move its start or end to the playhead.
-- **Reorder** a clip by dragging it between two others, or with **Alt+←** and **Alt+→**. On the audio tracks, the same keys move the selected piece one frame.
+- **Reorder** a clip by dragging it between two others, or with **Alt+←** and **Alt+→**. On the audio tracks, the same keys move the selected piece one frame. Moving the clip of a [character of your World](scenes.md#composed-character) away from its narration leaves its mouth out of step: the inspector says **The mouth does not follow the voice here** until they line up again.
 - **Delete** (or **Remove from the cut** in the inspector) takes the selection out.
 
 The video track closes its gaps: trimming or removing a clip moves the clips after it. Audio pieces move freely and stop at their neighbours, and removing one leaves silence.

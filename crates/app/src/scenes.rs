@@ -397,6 +397,11 @@ pub struct ScenesView {
     /// What its composed scenes' forms read (#473): each scene's words,
     /// the value check's flags and the entries a value may name.
     pub composed: crate::ComposedScenesView,
+    /// What the form of a character's scene offers (#826).
+    pub characters: crate::CharacterChoices,
+    /// The character scenes with a picture missing, and what: each keeps
+    /// the clip it has.
+    pub missing_pictures: Vec<(usize, bardo_domain::MissingPicture)>,
     /// Its custom scenes (#741): where each stands and what writing them
     /// costs.
     pub custom: crate::CustomScenesView,
@@ -3463,6 +3468,17 @@ impl Bardo {
         let found = self.found_media_of(&project)?;
         let real_facts = !project.is_ad() && self.real_facts(project.id)?;
         let composed = self.composed_scenes_view(&project, plan.as_ref())?;
+        let characters = (self.character_choices(&project, plan.as_ref(), style)).map_err(
+            |error| match error {
+                crate::WorldError::Repository(error) => SceneError::Repository(error),
+                _ => SceneError::ProjectNotFound,
+            },
+        )?;
+        let mut missing_pictures = Vec::new();
+        for (index, scene) in plan.iter().flat_map(|plan| plan.scenes()).enumerate() {
+            let missing = self.missing_picture(project.id, scene)?;
+            missing_pictures.extend(missing.map(|missing| (index, missing)));
+        }
         let sheet_estimate = match &plan {
             Some(_) => Some(self.estimate(&[images_call(picture, 1)])?),
             None => None,
@@ -3513,6 +3529,8 @@ impl Bardo {
             found,
             real_facts,
             composed,
+            characters,
+            missing_pictures,
             custom,
             sheet_estimate,
         })

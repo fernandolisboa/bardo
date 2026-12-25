@@ -6,8 +6,9 @@
 //! [`Composition::from_value`], the way every other way in is.
 
 use bardo_domain::{
-    Body, Composition, CompositionError, Cue, Decimal, Design, DossierEntryId, PosedCharacter,
-    TextRefusal, composition_limits as limits, composition_text,
+    Body, Composition, CompositionError, Cue, Decimal, Design, DossierEntryId, PoseKey,
+    PoseSheetId, ReferencePictureId, ShownPose, Stand, TextRefusal, composition_limits as limits,
+    composition_text,
 };
 use serde_json::{Map, Value};
 
@@ -23,6 +24,47 @@ pub struct DraftItem {
     pub when: String,
     pub entry: Option<DossierEntryId>,
     pub cue: Option<Cue>,
+}
+
+/// What the form holds of a posed character beside its lines (#826). It
+/// stays while another design shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CharacterDraft {
+    /// `None` until a character is picked.
+    pub sheet: Option<PoseSheetId>,
+    /// The first shows from the scene's start. Each of the others needs a
+    /// word; one just added has none yet.
+    pub poses: Vec<ShownPose>,
+    /// Its mouth follows the voice.
+    pub speaks: bool,
+    pub stand: Stand,
+    pub flip: bool,
+    pub backdrop: Option<ReferencePictureId>,
+}
+
+impl Default for CharacterDraft {
+    fn default() -> Self {
+        Self {
+            sheet: None,
+            poses: vec![ShownPose {
+                pose: PoseKey::Rest,
+                cue: None,
+            }],
+            speaks: true,
+            stand: Stand::default(),
+            flip: false,
+            backdrop: None,
+        }
+    }
+}
+
+impl CharacterDraft {
+    /// The poses that wait for their word, by their place in the list.
+    fn wordless(&self) -> Vec<usize> {
+        (1..self.poses.len())
+            .filter(|index| self.poses[*index].cue.is_none())
+            .collect()
+    }
 }
 
 /// A text field of the form, for its input and its error.
@@ -57,6 +99,9 @@ pub enum CueSlot {
     /// A quote's attribution.
     By,
     Item(usize),
+    /// A character's pose, by its place in the list: a track of its own,
+    /// which the texts' cues neither hold back nor wait for.
+    Pose(usize),
 }
 
 /// Where a value's dossier entry is kept on the form.
@@ -92,12 +137,16 @@ pub enum FormProblem {
     CuesGoBack,
     /// Larger than a composition may be.
     TooLarge,
+    /// No character was picked.
+    NoCharacter,
 }
 
 /// What keeps the form from saving.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DraftErrors {
     pub fields: Vec<(DraftField, FieldProblem)>,
+    /// The poses with no word to come in on, by their place in the list.
+    pub poses: Vec<usize>,
     pub form: Option<FormProblem>,
 }
 
@@ -110,7 +159,7 @@ impl DraftErrors {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.fields.is_empty() && self.form.is_none()
+        self.fields.is_empty() && self.poses.is_empty() && self.form.is_none()
     }
 }
 
@@ -148,10 +197,9 @@ pub struct ComposedDraft {
     /// The decimal mark the video's language writes, as numbers are
     /// typed: the other mark is a thousands separator, refused.
     pub decimal: char,
-    /// A posed character as it was saved (#825): its poses, its side and
-    /// its place, which this form does not show yet and never loses. Its
-    /// lines are `items`.
-    pub character: Option<PosedCharacter>,
+    /// A posed character: who, its poses, its side and its place. Its lines
+    /// are `items`.
+    pub character: CharacterDraft,
 }
 
 impl ComposedDraft {
@@ -180,7 +228,7 @@ impl ComposedDraft {
             role: String::new(),
             by_cue: None,
             decimal: '.',
-            character: None,
+            character: CharacterDraft::default(),
         }
         .with_design(design)
     }
@@ -287,7 +335,14 @@ impl ComposedDraft {
                         ..DraftItem::default()
                     })
                     .collect();
-                draft.character = Some(character.clone());
+                draft.character = CharacterDraft {
+                    sheet: Some(character.sheet),
+                    poses: character.poses.clone(),
+                    speaks: character.speaks,
+                    stand: character.stand,
+                    flip: character.flip,
+                    backdrop: character.backdrop,
+                };
             }
         }
         draft
@@ -297,6 +352,11 @@ impl ComposedDraft {
     /// are filled up to the fewest the design needs.
     pub fn with_design(mut self, design: Design) -> Self {
         self.design = design;
+        // No line is needed beside a character: those another design asked
+        // for and nobody wrote go.
+        if design == Design::Character {
+            self.items.retain(|item| *item != DraftItem::default());
+        }
         if let Some((min, _)) = item_limits(design) {
             while self.items.len() < min {
                 self.items.push(DraftItem::default());
@@ -332,6 +392,36 @@ impl ComposedDraft {
     pub fn remove_item(&mut self, index: usize) {
         if self.can_remove_item() && index < self.items.len() {
             self.items.remove(index);
+        }
+    }
+
+    /// Whether the character takes another pose.
+    pub fn can_add_pose(&self) -> bool {
+        self.character.poses.len() < limits::POSES.1
+    }
+
+    /// Adds `pose` after the others, and says where it is: it waits for its
+    /// word.
+    pub fn add_pose(&mut self, pose: PoseKey) -> Option<CueSlot> {
+        self.can_add_pose().then(|| {
+            self.character.poses.push(ShownPose { pose, cue: None });
+            CueSlot::Pose(self.character.poses.len() - 1)
+        })
+    }
+
+    /// Leaves a pose out. When it was the first, the next one takes its
+    /// place and loses its cue; the last one stays.
+    pub fn remove_pose(&mut self, index: usize) {
+        let poses = &mut self.character.poses;
+        if poses.len() > 1 && index < poses.len() {
+            poses.remove(index);
+            poses[0].cue = None;
+        }
+    }
+
+    pub fn set_pose(&mut self, index: usize, pose: PoseKey) {
+        if let Some(shown) = self.character.poses.get_mut(index) {
+            shown.pose = pose;
         }
     }
 
@@ -463,8 +553,12 @@ impl ComposedDraft {
                 }
             }
             Design::KeyNumber => slots.push(CueSlot::Main),
-            Design::Comparison | Design::RankedList | Design::Timeline | Design::Character => {
+            Design::Comparison | Design::RankedList | Design::Timeline => {
                 slots.extend((0..self.items.len()).map(CueSlot::Item));
+            }
+            Design::Character => {
+                slots.extend((0..self.items.len()).map(CueSlot::Item));
+                slots.extend((1..self.character.poses.len()).map(CueSlot::Pose));
             }
             Design::Quote => slots.extend([CueSlot::Main, CueSlot::By]),
         }
@@ -478,6 +572,10 @@ impl ComposedDraft {
             CueSlot::Main => self.cue.as_ref(),
             CueSlot::By => self.by_cue.as_ref(),
             CueSlot::Item(index) => self.items.get(index).and_then(|item| item.cue.as_ref()),
+            CueSlot::Pose(index) => {
+                let pose = self.character.poses.get(index);
+                pose.and_then(|pose| pose.cue.as_ref())
+            }
         }
     }
 
@@ -492,14 +590,22 @@ impl ComposedDraft {
                     item.cue = cue;
                 }
             }
+            CueSlot::Pose(index) => {
+                if let Some(pose) = self.character.poses.get_mut(index) {
+                    pose.cue = cue;
+                }
+            }
         }
     }
 
     /// The words `slot`'s cue may be on, as indices of the scene's words
     /// (`0..words`): at or after the cue of each element before it, at or
-    /// before the cue of each element after it, so cues never go back.
+    /// before the cue of each element after it, so cues never go back. A
+    /// character's poses go by each other alone.
     pub fn cue_range(&self, slot: CueSlot, words: usize) -> std::ops::Range<usize> {
-        let slots = self.cue_slots();
+        let is_pose = |slot: &CueSlot| matches!(slot, CueSlot::Pose(_));
+        let mut slots = self.cue_slots();
+        slots.retain(|other| is_pose(other) == is_pose(&slot));
         let Some(at) = slots.iter().position(|other| *other == slot) else {
             return 0..0;
         };
@@ -566,6 +672,24 @@ impl ComposedDraft {
         self.check()
     }
 
+    /// The composition to draw the preview from: a pose that still waits
+    /// for its word is left out of it.
+    pub fn preview_composition(&self) -> Option<Composition> {
+        let mut draft = self.clone();
+        draft.character.poses = (self.preview_poses().into_iter())
+            .map(|index| self.character.poses[index].clone())
+            .collect();
+        draft.check().ok()
+    }
+
+    /// The places in the form's list of the poses the preview draws.
+    pub fn preview_poses(&self) -> Vec<usize> {
+        let wordless = self.character.wordless();
+        (0..self.character.poses.len())
+            .filter(|index| !wordless.contains(index))
+            .collect()
+    }
+
     fn check(&self) -> Result<Composition, DraftErrors> {
         let mut errors = DraftErrors::default();
         for (field, max, required) in self.fields() {
@@ -588,11 +712,16 @@ impl ComposedDraft {
                 errors.fields.push((field, problem));
             }
         }
-        if !errors.fields.is_empty() {
+        if self.design == Design::Character {
+            errors.poses = self.character.wordless();
+            if self.character.sheet.is_none() {
+                errors.form = Some(FormProblem::NoCharacter);
+            }
+        }
+        if !errors.is_empty() {
             return Err(errors);
         }
         Composition::from_value(&self.to_value()).map_err(|error| DraftErrors {
-            fields: Vec::new(),
             form: Some(match error {
                 CompositionError::Count { min, max, .. } => FormProblem::Items { min, max },
                 CompositionError::CuesGoBack(_) => FormProblem::CuesGoBack,
@@ -600,6 +729,7 @@ impl ComposedDraft {
                 // left is the whole composition's size.
                 _ => FormProblem::TooLarge,
             }),
+            ..DraftErrors::default()
         })
     }
 
@@ -688,20 +818,31 @@ impl ComposedDraft {
                 cue(&mut map, "by_cue", self.by_cue.as_ref());
             }
             Design::Character => {
-                // Everything but its texts, as it was saved.
-                if let Some(character) = &self.character {
-                    let saved = Composition {
-                        title: None,
-                        title_cue: None,
-                        footnote: None,
-                        body: Body::Character(PosedCharacter {
-                            lines: Vec::new(),
-                            ..character.clone()
-                        }),
-                    };
-                    if let Ok(Value::Object(saved)) = serde_json::from_str(&saved.to_json()) {
-                        map.extend(saved);
-                    }
+                let CharacterDraft {
+                    sheet,
+                    poses,
+                    speaks,
+                    stand,
+                    flip,
+                    backdrop,
+                } = &self.character;
+                if let Some(sheet) = sheet {
+                    map.insert("sheet".into(), Value::from(sheet.to_string()));
+                }
+                let poses = poses.iter().map(|shown| {
+                    let mut pose = Map::new();
+                    pose.insert("pose".into(), Value::from(shown.pose.code()));
+                    cue(&mut pose, "cue", shown.cue.as_ref());
+                    Value::Object(pose)
+                });
+                map.insert("poses".into(), Value::Array(poses.collect()));
+                flag(&mut map, "speaks", *speaks, true);
+                if *stand != Stand::default() {
+                    map.insert("stand".into(), Value::from(stand.code()));
+                }
+                flag(&mut map, "flip", *flip, false);
+                if let Some(backdrop) = backdrop {
+                    map.insert("backdrop".into(), Value::from(backdrop.to_string()));
                 }
                 let lines = self.items.iter().map(|item| {
                     let mut line = Map::new();

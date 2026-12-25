@@ -18,6 +18,7 @@ mod caption_translations;
 mod captures;
 mod channels;
 mod chapters;
+mod character_scenes;
 mod checker;
 mod claims_check;
 mod claude_plan;
@@ -235,6 +236,9 @@ pub use caption_translations::{CaptionsPlan, HighlightCaptions};
 pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCapture, take_source};
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
+pub use character_scenes::{
+    BackdropChoice, CharacterChoice, CharacterChoices, PoseChoice, SheetChoice,
+};
 pub use checker::CheckerError;
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
 pub use claude_plan::{
@@ -249,8 +253,8 @@ pub use command_palette::{
     StageOffered,
 };
 pub use composed_form::{
-    ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot, FieldProblem,
-    FormProblem,
+    CharacterDraft, ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot,
+    FieldProblem, FormProblem,
 };
 pub use composed_scenes::{ComposedPreview, ComposedScenesView, EntryChoice, PreviewFrame};
 pub use connections::{

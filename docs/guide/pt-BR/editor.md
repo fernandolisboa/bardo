@@ -41,7 +41,7 @@ O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe
 
 - **Dividir (S)** corta o item selecionado no cursor de reprodução, ou o clipe sob o cursor quando nada está selecionado.
 - **Aparar**: arraste qualquer ponta de um item, ou aperte **[** ou **]** para levar o início ou o fim até o cursor.
-- **Reordenar**: arraste um clipe para entre outros dois, ou use **Alt+←** e **Alt+→**. Nas faixas de áudio, as mesmas teclas movem o trecho selecionado um quadro.
+- **Reordenar**: arraste um clipe para entre outros dois, ou use **Alt+←** e **Alt+→**. Nas faixas de áudio, as mesmas teclas movem o trecho selecionado um quadro. Mover o clipe de um [personagem do seu Mundo](scenes.md#composed-character) para longe da narração dele deixa a boca fora de sincronia: o inspetor avisa **A boca não acompanha a voz aqui** até os dois se alinharem de novo.
 - **Delete** (ou **Remover do corte**, no inspetor) tira a seleção do corte.
 
 A faixa de vídeo fecha os vãos: aparar ou remover um clipe move os clipes seguintes. Os trechos de áudio se movem livremente e param nos vizinhos, e remover um deixa silêncio.

@@ -73,7 +73,7 @@ Uma cena encontrada não tem [chat](#chat) nem clipe na etapa [Clipes](clips.md)
 <a id="composed"></a>
 ## Cenas compostas
 
-Uma **cena composta** é uma cena que o próprio Bardo desenha, no seu computador, a partir do que o formulário dela guarda: um título, um número em destaque, uma comparação em barras, uma lista em ordem, uma linha do tempo ou uma citação, no grafismo do canal. Compor não custa nada, não exige chave e o que você digita nunca vai para um modelo. O plano de cenas também pode [propor algumas](#composed-proposed). Essa cena nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Feita pelo Bardo, nunca animada"), não tem [chat](#chat), e a [estimativa](projects.md#mode) a conta como gratuita.
+Uma **cena composta** é uma cena que o próprio Bardo desenha, no seu computador, a partir do que o formulário dela guarda: um título, um número em destaque, uma comparação em barras, uma lista em ordem, uma linha do tempo, uma citação ou [um personagem do seu Mundo](#composed-character), no grafismo do canal. Compor não custa nada, não exige chave e o que você digita nunca vai para um modelo. O plano de cenas também pode [propor algumas](#composed-proposed). Essa cena nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Feita pelo Bardo, nunca animada"), não tem [chat](#chat), e a [estimativa](projects.md#mode) a conta como gratuita.
 
 **O que mostra** oferece **Composta** ao lado de **Desenhada** e **Mídia encontrada** ([mostrar](bardo:show/videos/scenes#scene-composed)); num anúncio, **Composta** fica entre os [tipos](#ad) da cena, e a cena avisa "A checagem de alegações não lê esta cena": um número na tela de um anúncio pode ser uma alegação, então confira você mesmo. Tornar uma cena composta e voltar atrás é grátis e não perde nada: o desenho que ela tinha e a composição que ela tinha voltam os dois.
 
@@ -87,6 +87,7 @@ O formulário começa pelo **Design**. Cada design pede os próprios campos, e t
 | **Lista em ordem** | De uma a sete linhas, numeradas ou não, contando até o 1 se quiser |
 | **Linha do tempo** | De dois a oito acontecimentos, cada um com uma data e o que aconteceu |
 | **Citação** | A citação, quem disse e quem era |
+| **Personagem** | Quem é, as poses e, se quiser, um título e até três linhas ([mais](#composed-character)) |
 
 Uma nota de rodapé (uma data, uma fonte, uma estimativa) cabe em todos os designs. Um campo que não pode ser guardado diz o motivo embaixo dele (longo demais, um caractere que o grafismo não desenha, mais de uma linha, um número com separador de milhar), e **Salvar** não guarda nada enquanto algum campo não estiver certo: o formulário nunca salva o que a cena não conseguiria compor.
 
@@ -97,6 +98,21 @@ Uma nota de rodapé (uma data, uma fonte, uma estimativa) cabe em todos os desig
 A prévia mostra o último quadro da cena, com todos os elementos no lugar, conforme o formulário muda; **Reproduzir** abre o clipe da cena depois que o Bardo o fez. O Bardo faz esse clipe sozinho, de graça, sempre que a cena muda; a etapa conta as cenas **A compor**, e **Compor agora** faz as que esperam ou foram interrompidas ([mostrar](bardo:show/videos/scenes#compose-now)).
 
 Uma [versão](#place) em outro idioma copia as cenas compostas com os textos como foram escritos, marcadas **Texto no idioma de origem** até você escrevê-los no idioma da versão e salvar o formulário; a narração da versão leva cada deixa para a palavra no mesmo lugar, marcada **Confira as deixas** até o formulário ser salvo. Uma composição feita por um Bardo mais novo toca como foi feita e não oferece nada para editar.
+
+<a id="composed-character"></a>
+## Um personagem em uma cena composta
+
+O design **Personagem** mostra um personagem do seu [Mundo](world.md#poses) de pé na cena: as poses mudam nas palavras que você escolhe, e a boca acompanha a narração. Ele precisa de um personagem com a primeira pose da [folha de poses](world.md#poses) em uso; outras poses e as bocas podem vir depois. Sem nenhum pronto, o formulário avisa e um botão abre o Mundo, onde se desenha uma. Mostrar é de graça: só desenhar a folha é pago, uma vez.
+
+- **Quem** lista os personagens com uma pose em uso, do projeto e da [Biblioteca global](global-library.md), primeiro os de [Quem aparece](#who-appears). **A folha de poses** aparece quando o personagem tem mais de uma, cada uma com o visual dela. **Desenhado em outro estilo** quer dizer que a folha não está no estilo deste vídeo: use a que está, ou desenhe-a no Mundo. Mudar o estilo do vídeo nunca muda uma cena sozinho.
+- **Poses**: a primeira aparece desde o início, e **Adicionar uma pose** coloca até mais cinco, cada uma em uma palavra. Uma pose fica na tela por pelo menos meio segundo, então uma sem tempo sobrando não aparece, e o formulário avisa. Uma pose que a folha não tem mostra a primeira no lugar.
+- **Como fica em cena**: à esquerda ou à direita do texto. Em um vídeo vertical, ou sem texto, fica no meio. **Virar para o outro lado** espelha o desenho. **A boca acompanha a voz** abre e fecha a boca com a narração; desligue quando quem fala é outra pessoa. Uma pose marcada **Sem boca** a mantém fechada.
+- **Atrás**: o grafismo do canal, ou a imagem mantida de um lugar do seu Mundo. Quando o lugar ganha uma imagem mais nova, a cena fica com a que tem até você trocar.
+- **Título e linhas**: um título e até três linhas ao lado, todos opcionais, cada um na própria palavra.
+
+Manter uma pose ou boca nova no Mundo compõe de novo, de graça, as cenas que a mostram; o Mundo diz quantas antes de você mantê-la. Um vídeo publicado ou exportado fica com as imagens com que saiu. Quando uma imagem não existe mais ou o arquivo dela não pode ser lido, a cena mantém o clipe que tem e diz o que falta; se ela precisa de um novo clipe, o vídeo não pode ser renderizado até a imagem voltar, você escolher outra ou a cena mostrar outra coisa.
+
+A boca é desenhada para as palavras que a cena tem. Se você afastar o clipe e a narração um do outro no [editor](editor.md), o inspetor e a [revisão do render](render.md#gates) dizem **A boca não acompanha a voz aqui**.
 
 <a id="composed-proposed"></a>
 ## Cenas compostas que o plano propõe
@@ -161,7 +177,7 @@ As cenas de um [anúncio](brief.md) são planejadas a partir do modelo **Plano d
 | **Desenhada** | Uma imagem feita a partir do prompt da cena, como as cenas de qualquer vídeo | O modelo de imagem |
 | **Produto em uso** | O produto sendo usado, a partir do prompt da cena e da foto do produto, [conferido por você](#product-check) | O modelo de imagem |
 | **Foto do produto** | Uma das imagens do próprio produto, como ela é | O Bardo, de graça |
-| **Composta** | Um título, um número, barras, uma lista, uma linha do tempo ou uma citação que você digita ([Cenas compostas](#composed)) | O Bardo, de graça |
+| **Composta** | Um título, um número, barras, uma lista, uma linha do tempo ou uma citação que você digita, ou um personagem do seu Mundo ([Cenas compostas](#composed)) | O Bardo, de graça |
 | **Cartão final** | A [última imagem](#end-card) do anúncio, da chamada para ação até depois da última palavra | O Bardo, de graça, a partir de uma imagem do produto, do logo e das suas linhas; um cartão de texto quando o produto não tem imagem |
 
 Os tipos que um plano pode usar dependem das [imagens](products.md#pictures) do produto: uma foto do produto exige uma imagem, e o produto em uso exige uma **Foto**, porque uma **Tela** só é mostrada como ela é. Um produto sem imagem recebe cenas desenhadas e um [cartão final](#end-card) de texto. O Claude é avisado de quais tipos pode usar e, por número, de quais imagens o produto tem; um tipo que o produto não permite volta como cena desenhada, e uma foto do produto que cita uma imagem que o produto não tem mostra a primeira. Quando o produto tem imagem, o plano é pedido de modo que o produto esteja na tela quando a narração citar o nome dele, com pelo menos uma foto do produto.

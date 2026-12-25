@@ -678,14 +678,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   section says what to look at in a picture, what was refused and what may
   have been charged. Without a Gemini key, or with your pictures drawn by
   another model, it says what is needed and what it costs. An item file
-  leaves the sheets out, and says so when it is saved. Composed scenes do not
-  show a sheet yet.
+  leaves the sheets out, and says so when it is saved.
 - The privacy policy says what drawing a pose sheet sends, so Bardo asks you
   to accept it again before using YouTube (#823).
-- **A composed scene can show a character that talks** (#825): the second
-  part of posed characters, still with no form to make one. Bardo draws the
-  character of a pose sheet standing in the scene, changing pose on the
-  words you pick, its mouth moving with the narration, over a place of the
+- **A composed scene can show a character that talks** (#825): Bardo
+  draws the character of a pose sheet standing in the scene, changing pose on
+  the words you pick, its mouth moving with the narration, over a place of the
   World or the channel's graphics, with a title and up to three lines beside
   it. It is made on your computer, for free, and laid out for each shape,
   the export for ads included.
@@ -701,6 +699,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - A global item of the World can have its picture drawn before any other
   global file exists: on a new installation Bardo refused, saying that the
   folder was not found (#825).
+- **Character joins the designs of a composed scene** (#826): pick who
+  stands in the scene, put each pose on a word, choose its side, whether its
+  mouth follows the voice and what is behind it, and write a title and up to
+  three lines if you want them. The preview follows as you change it, and it
+  is free, ads included. With no character ready, the form says how to draw
+  one and opens the World there; for one drawn in another style, it offers
+  the sheet in the video's style or the way to draw it.
+- **Bardo says when a character needs you** (#826): the World says how many
+  scenes keeping a new pose composes again, a scene says which of its
+  pictures is missing and whether that holds the render, and the editor and
+  the render review say when a mouth does not follow the voice because the
+  clip or the narration was moved.
 
 ## 0.9.0
 

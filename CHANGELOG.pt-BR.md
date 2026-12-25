@@ -703,14 +703,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dela vão custar, e a seção diz o que olhar em uma imagem, o que foi
   recusado e o que pode ter sido cobrado. Sem uma chave do Gemini, ou com
   suas imagens desenhadas por outro modelo, ela diz o que falta e quanto
-  custa. Um arquivo de item deixa as folhas de fora, e avisa ao ser salvo. As
-  cenas compostas ainda não mostram uma folha.
+  custa. Um arquivo de item deixa as folhas de fora, e avisa ao ser salvo.
 - A política de privacidade diz o que desenhar uma folha de poses envia,
   então o Bardo pede que você a aceite de novo antes de usar o YouTube
   (#823).
-- **Uma cena composta pode mostrar um personagem que fala** (#825): a
-  segunda parte dos personagens com poses, ainda sem formulário para criar
-  uma. O Bardo desenha o personagem de uma folha de poses de pé na cena,
+- **Uma cena composta pode mostrar um personagem que fala** (#825): o
+  Bardo desenha o personagem de uma folha de poses de pé na cena,
   trocando de pose nas palavras que você escolhe, com a boca acompanhando a
   narração, sobre um lugar do Mundo ou o grafismo do canal, com um título e
   até três linhas ao lado. É feito no seu computador, de graça, e arrumado
@@ -727,6 +725,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Um item global do Mundo pode ter a imagem desenhada antes de existir
   outro arquivo global: numa instalação nova o Bardo recusava, dizendo que a
   pasta não foi encontrada (#825).
+- **Personagem entra nos designs de uma cena composta** (#826): escolha quem
+  fica em cena, coloque cada pose em uma palavra, decida o lado, se a boca
+  acompanha a voz e o que fica atrás, e escreva um título e até três linhas,
+  se quiser. A prévia acompanha cada mudança, e tudo é de graça, inclusive em
+  anúncios. Sem nenhum personagem pronto, o formulário diz como desenhar um e
+  abre o Mundo ali; para um desenhado em outro estilo, oferece a folha no
+  estilo do vídeo ou o caminho para desenhá-la.
+- **O Bardo avisa quando um personagem precisa de você** (#826): o Mundo diz
+  quantas cenas são compostas de novo ao manter uma pose nova, uma cena diz
+  qual imagem falta e se isso impede o render, e o editor e a revisão do
+  render dizem quando a boca não acompanha a voz porque o clipe ou a narração
+  mudou de lugar.
 
 ## 0.9.0
 

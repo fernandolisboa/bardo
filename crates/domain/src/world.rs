@@ -575,6 +575,12 @@ pub trait WorldFiles: Send + Sync {
     /// Removes the file; one already gone is not an error.
     fn remove(&self, folder: &Path, name: &str) -> std::io::Result<()>;
 
+    /// Whether the file is there and opens, asked where its bytes are not
+    /// needed.
+    fn opens(&self, folder: &Path, name: &str) -> bool {
+        self.read(folder, name).is_ok()
+    }
+
     /// Whether the folder is there to read from.
     fn reachable(&self, folder: &Path) -> bool;
 

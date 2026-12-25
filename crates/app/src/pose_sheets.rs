@@ -455,7 +455,7 @@ impl PoseSheetHandler {
 }
 
 impl WorldBook {
-    fn pose_sheet(
+    pub(crate) fn pose_sheet(
         &self,
         character: WorldItemId,
         sheet: PoseSheetId,

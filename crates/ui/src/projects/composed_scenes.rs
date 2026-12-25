@@ -4,14 +4,16 @@
 //! as the form changes; and what the stage, Clips and the editor say of
 //! such a scene.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::kit::TextRoles as _;
 use bardo_app::bardo_domain::{Composition, Design, Scene, ScenePlanId, StoredComposition};
 use bardo_app::{
     ComposedDraft, ComposedScenesView, CueSlot, DraftErrors, DraftField, EntrySlot, FieldProblem,
-    FormProblem, PreviewFrame, Stage, Text, scene_states,
+    FormProblem, PreviewFrame, ScenesView, Stage, Text, scene_states,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
@@ -22,6 +24,7 @@ use gpui_kit::{
 };
 
 use super::ProjectsScreen;
+use super::character_form::CharacterPart;
 use crate::kit::{self, Tone};
 use crate::parts::{FieldHint, FormField, FormGroup, InspectorSection};
 use crate::shell::tr;
@@ -47,7 +50,12 @@ pub(super) struct ComposedForm {
     pub choosing: Option<EntrySlot>,
     /// *Save* was pressed with something wrong: every error shows.
     pub tried: bool,
+    /// *Save* was just refused: what it says scrolls into view, since the
+    /// errors that open above push it down.
+    show_refusal: Rc<Cell<bool>>,
     preview: Preview,
+    /// What only a posed character's part of the form keeps (#826).
+    pub character: CharacterPart,
 }
 
 /// The settled frame the form shows.
@@ -58,6 +66,9 @@ struct Preview {
     image: Option<Arc<RenderImage>>,
     drawing: bool,
     failed: bool,
+    /// The character's poses, by their place in the form, that the scene
+    /// has no time to show.
+    pub left_out: Vec<usize>,
 }
 
 impl ComposedForm {
@@ -81,7 +92,9 @@ impl ComposedForm {
             picking: None,
             choosing: None,
             tried: false,
+            show_refusal: Rc::default(),
             preview: Preview::default(),
+            character: CharacterPart::default(),
         }
     }
 
@@ -93,6 +106,12 @@ impl ComposedForm {
             Some(opened) => self.draft.to_composition().ok().as_ref() != Some(opened),
             None => true,
         }
+    }
+
+    /// The poses the preview had no time to show, by their place in the
+    /// form.
+    pub fn poses_left_out(&self) -> &[usize] {
+        &self.preview.left_out
     }
 
     /// Whether it is a new one, for a scene not composed yet.
@@ -182,6 +201,7 @@ fn form_problem_text(bardo: &bardo_app::Bardo, problem: &FormProblem) -> SharedS
         ),
         FormProblem::CuesGoBack => bardo.text(Text::ComposedProblemCues).into_owned(),
         FormProblem::TooLarge => bardo.text(Text::ComposedProblemTooLarge).into_owned(),
+        FormProblem::NoCharacter => bardo.text(Text::SceneCharacterNoCharacter).into_owned(),
     })
 }
 
@@ -242,6 +262,7 @@ impl ProjectsScreen {
             return;
         }
         self.sync_composed_inputs(window, cx);
+        self.draw_pose_stills(cx);
         self.draw_composed_preview(cx);
     }
 
@@ -319,10 +340,14 @@ impl ProjectsScreen {
 
     /// Closes the form, freeing its preview from the window's atlas.
     fn drop_composed_form(&mut self, cx: &mut Context<Self>) {
-        if let Some(image) = self
-            .composed_form
-            .take()
-            .and_then(|form| form.preview.image)
+        let Some(form) = self.composed_form.take() else {
+            return;
+        };
+        for image in form
+            .preview
+            .image
+            .into_iter()
+            .chain(form.character.images())
         {
             cx.drop_image(image, None);
         }
@@ -379,7 +404,7 @@ impl ProjectsScreen {
         let Some(form) = self.composed_form.as_mut() else {
             return;
         };
-        let Ok(composition) = form.draft.to_composition() else {
+        let Some(composition) = form.draft.preview_composition() else {
             return;
         };
         if form.preview.of.as_ref() == Some(&composition) {
@@ -400,6 +425,10 @@ impl ProjectsScreen {
                     return;
                 }
             };
+        let places = form.draft.preview_poses();
+        form.preview.left_out = (preview.poses_left_out().into_iter())
+            .filter_map(|index| places.get(index).copied())
+            .collect();
         form.preview.of = Some(composition.clone());
         form.preview.drawing = true;
         form.preview.failed = false;
@@ -445,6 +474,7 @@ impl ProjectsScreen {
             Ok(composition) => composition,
             Err(_) => {
                 form.tried = true;
+                form.show_refusal.set(true);
                 cx.notify();
                 return;
             }
@@ -484,7 +514,11 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn edit_composed_form(&mut self, cx: &mut Context<Self>, edit: impl FnOnce(&mut ComposedForm)) {
+    pub(super) fn edit_composed_form(
+        &mut self,
+        cx: &mut Context<Self>,
+        edit: impl FnOnce(&mut ComposedForm),
+    ) {
         if let Some(form) = self.composed_form.as_mut() {
             edit(form);
         }
@@ -530,15 +564,20 @@ impl ProjectsScreen {
         // The last frame drawn while the form reads as a composition (the
         // next one is on its way); none while it does not.
         let shown = form
-            .filter(|form| form.draft.to_composition().is_ok())
+            .filter(|form| form.draft.preview_composition().is_some())
             .and_then(|form| form.preview.image.clone());
         let preview_note = match form {
             Some(form) if form.preview.drawing && shown.is_none() => {
                 Some(Text::ComposedPreviewDrawing)
             }
             Some(form) if form.preview.failed => Some(Text::ComposedPreviewFailed),
-            Some(form) if form.draft.to_composition().is_err() && shown.is_none() => {
-                Some(Text::ComposedPreviewWaits)
+            Some(form) if form.draft.preview_composition().is_none() && shown.is_none() => {
+                Some(match form.draft.design {
+                    Design::Character if form.draft.character.sheet.is_none() => {
+                        Text::SceneCharacterPreviewWaits
+                    }
+                    _ => Text::ComposedPreviewWaits,
+                })
             }
             _ => None,
         };
@@ -559,12 +598,20 @@ impl ProjectsScreen {
             let clip = bardo
                 .composed_clip_path(view.project.id, scene)
                 .filter(|_| !waits);
-            let state = if waits {
-                Text::ComposedToCompose
-            } else {
-                Text::ComposedNeverAnimated
-            };
-            media = media.body(super::muted(cx, tr(bardo, state)));
+            let missing = (view.missing_pictures.iter())
+                .find(|(at, _)| *at == index)
+                .map(|(_, missing)| *missing);
+            media = media.body(match missing {
+                Some(missing) => super::character_form::missing_note(bardo, missing, waits, cx),
+                None if waits => super::muted(cx, tr(bardo, Text::ComposedToCompose)),
+                None if (scene.composition())
+                    .and_then(|stored| stored.composition())
+                    .is_some_and(|it| it.character().is_some()) =>
+                {
+                    super::muted(cx, tr(bardo, Text::SceneCharacterMade))
+                }
+                None => super::muted(cx, tr(bardo, Text::ComposedNeverAnimated)),
+            });
             if let Some(path) = clip {
                 media = media.action(
                     kit::button(
@@ -585,7 +632,9 @@ impl ProjectsScreen {
         let shows_value = form
             .and_then(|form| form.draft.to_composition().ok())
             .or_else(|| readable(scene).cloned())
-            .is_some_and(|composition| !composition.values().is_empty());
+            .is_some_and(|composition| !composition.values().is_empty())
+            // What a character says beside itself can be a claim too.
+            || form.is_some_and(|form| form.draft.design == Design::Character);
         if view.project.is_ad() && shows_value {
             notes.push(
                 kit::notice(Tone::Info, tr(bardo, Text::ComposedClaimsNote), cx)
@@ -632,8 +681,7 @@ impl ProjectsScreen {
         let locked = busy || view.is_animating();
         // A version's marks clear on *Save*, even of an unchanged form.
         let marked = composed && marks.any();
-        let body =
-            form.map(|form| self.render_composed_form(form, &view.composed, marked, locked, cx));
+        let body = form.map(|form| self.render_composed_form(form, view, marked, locked, cx));
         let heading = if form.is_some_and(ComposedForm::is_new) {
             Text::ComposedNew
         } else {
@@ -662,11 +710,12 @@ impl ProjectsScreen {
     fn render_composed_form(
         &self,
         form: &ComposedForm,
-        composed: &ComposedScenesView,
+        view: &ScenesView,
         marked: bool,
         locked: bool,
         cx: &Context<Self>,
     ) -> AnyElement {
+        let composed = &view.composed;
         let bardo = self.bardo.read(cx);
         let index = form.index;
         let draft = &form.draft;
@@ -681,11 +730,12 @@ impl ProjectsScreen {
                     .into_iter()
                     .filter(|(_, problem)| *problem != FieldProblem::Required)
                     .collect(),
+                poses: Vec::new(),
                 // Items over a design's most show at once: Save would
                 // refuse them.
-                form: all
-                    .form
-                    .filter(|problem| !matches!(problem, FormProblem::TooLarge)),
+                form: all.form.filter(|problem| {
+                    !matches!(problem, FormProblem::TooLarge | FormProblem::NoCharacter)
+                }),
             }
         };
         let words = composed.words.get(index).map(Vec::as_slice).unwrap_or(&[]);
@@ -708,7 +758,7 @@ impl ProjectsScreen {
         let designs = h_flex()
             .flex_wrap()
             .gap_1()
-            .children(Design::PLAIN.into_iter().map(|design| {
+            .children(Design::ALL.into_iter().map(|design| {
                 kit::button(
                     ("composed-design", index * 10 + design as usize),
                     tr(bardo, Text::ComposedDesignName(design)),
@@ -717,14 +767,30 @@ impl ProjectsScreen {
                 .selected(design == draft.design)
                 .disabled(locked)
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let first = (this.scenes.as_ref())
+                        .filter(|_| design == Design::Character)
+                        .map(|view| view.characters.clone());
                     this.edit_composed_form(cx, |form| {
                         form.draft = form.draft.clone().with_design(design);
+                        if let Some(first) = first {
+                            first.pick_first(&mut form.draft.character);
+                        }
                         form.picking = None;
                         form.choosing = None;
+                        form.character.posing = None;
                     });
+                    // The lines nobody wrote went, and the others moved.
+                    this.reset_composed_inputs();
                 }))
             }));
         let mut groups = vec![FormGroup::new(tr(bardo, Text::ComposedDesignLabel)).body(designs)];
+
+        let is_character = draft.design == Design::Character;
+        if is_character {
+            groups.extend(self.character_groups(form, view, words, &errors, locked, cx));
+        }
+        // With no character to show there is nothing to write beside one.
+        let writes = !is_character || draft.character.sheet.is_some();
 
         // The fields, the main ones first, then each item's, then the
         // footnote.
@@ -750,8 +816,11 @@ impl ProjectsScreen {
             .filter(|(at, _, _)| field_item(*at).is_none() && *at != DraftField::Footnote)
             .filter_map(|(at, _, _)| field(*at))
             .collect();
-        let mut main_group =
-            FormGroup::new(tr(bardo, Text::ComposedDesignName(draft.design))).fields(main);
+        let main_name = match is_character {
+            true => Text::SceneCharacterTexts,
+            false => Text::ComposedDesignName(draft.design),
+        };
+        let mut main_group = FormGroup::new(tr(bardo, main_name)).fields(main);
         // A key number's and a list's switches.
         let switch = |id: &'static str, text: Text, on: bool, set: fn(&mut ComposedDraft, bool)| {
             kit::checkbox((id, index), tr(bardo, text), on)
@@ -820,9 +889,14 @@ impl ProjectsScreen {
                 main_group.body(self.entry_row(form, EntrySlot::Main, composed, locked, cx));
         }
         main_group = main_group.body(v_flex().children(flagged(None)));
-        groups.push(main_group);
+        if writes {
+            groups.push(main_group);
+        }
 
-        let items = draft.shown_items().len();
+        let items = match writes {
+            true => draft.shown_items().len(),
+            false => 0,
+        };
         for item in 0..items {
             let item_fields: Vec<FormField> = fields
                 .iter()
@@ -871,13 +945,17 @@ impl ProjectsScreen {
             group = group.body(v_flex().children(flagged(Some(item))));
             groups.push(group);
         }
-        if draft.can_add_item() {
+        if writes && draft.can_add_item() {
+            let add = match is_character {
+                true => Text::SceneCharacterAddLine,
+                false => Text::ComposedAddItem,
+            };
             groups.push(
                 FormGroup::unnamed().body(
                     h_flex().child(
                         kit::button(
                             ("composed-add", index),
-                            tr(bardo, Text::ComposedAddItem),
+                            tr(bardo, add),
                             kit::Rank::Secondary,
                         )
                         .disabled(locked)
@@ -890,11 +968,13 @@ impl ProjectsScreen {
                 ),
             );
         }
-        groups.push(FormGroup::unnamed().fields(field(DraftField::Footnote)));
+        if writes {
+            groups.push(FormGroup::unnamed().fields(field(DraftField::Footnote)));
+        }
 
         // *Save* leads while the form holds changes; *Cancel* beside it.
         let changed = form.changed();
-        let can_save = changed || marked;
+        let can_save = writes && (changed || marked);
         let save = h_flex()
             .gap_2()
             .child(
@@ -920,9 +1000,13 @@ impl ProjectsScreen {
                     })),
                 )
             });
-        let blocked = errors.form.as_ref().map(|problem| {
-            kit::field_error(form_problem_text(bardo, problem), cx).into_any_element()
-        });
+        let blocked = (errors.form.as_ref())
+            .map(|problem| form_problem_text(bardo, problem))
+            // Its row says it too, and may be a screen above.
+            .or_else(|| {
+                (!errors.poses.is_empty()).then(|| tr(bardo, Text::SceneCharacterPosesNeedWord))
+            })
+            .map(|says| kit::field_error(says, cx).into_any_element());
         let columns = 1;
         v_flex()
             .min_w_0()
@@ -933,14 +1017,22 @@ impl ProjectsScreen {
                     .enumerate()
                     .map(|(n, group)| kit::form_group(group, n, columns, None, cx)),
             )
-            .child(kit::save_bar(Vec::new(), save, None, blocked))
+            .child(
+                div()
+                    .relative()
+                    .child(kit::save_bar(Vec::new(), save, None, blocked))
+                    .child(kit::reveal_once(
+                        Rc::clone(&form.show_refusal),
+                        Some(&self.inspector_scroll),
+                    )),
+            )
             .into_any_element()
     }
 
     /// When an element enters: its word, or with the scene, with picking
     /// a word; while picking, the scene's words, those its cue may be on
     /// offered.
-    fn cue_row(
+    pub(super) fn cue_row(
         &self,
         form: &ComposedForm,
         slot: CueSlot,
@@ -952,13 +1044,18 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let index = form.index;
         let id = cue_id(slot);
+        // A pose always has its word: it never comes in with the scene.
+        let is_pose = matches!(slot, CueSlot::Pose(_));
         let cue = form.draft.cue(slot);
         let holds = cue.is_none_or(|cue| composed.holds(index, cue));
         let word = cue
             .filter(|_| holds)
             .and_then(|cue| words.get(cue.at))
             .map_or_else(
-                || tr(bardo, Text::ComposedWithTheScene),
+                || match is_pose {
+                    true => tr(bardo, Text::SceneCharacterNoWord),
+                    false => tr(bardo, Text::ComposedWithTheScene),
+                },
                 |word| SharedString::from(format!("“{word}”")),
             );
         let picking = form.picking == Some(slot);
@@ -994,12 +1091,13 @@ impl ProjectsScreen {
                                     this.edit_composed_form(cx, |form| {
                                         form.picking = (!picking).then_some(slot);
                                         form.choosing = None;
+                                        form.character.posing = None;
                                     });
                                 },
                             )),
                         )
                     })
-                    .when(cue.is_some(), |line| {
+                    .when(cue.is_some() && !is_pose, |line| {
                         line.child(
                             kit::button(
                                 ("composed-clear-cue", index * 100 + id),
@@ -1021,44 +1119,44 @@ impl ProjectsScreen {
         if !holds {
             row = row.child(kit::field_error(tr(bardo, Text::ComposedPickAgain), cx));
         }
-        if words.is_empty() && cue.is_none() {
+        if words.is_empty() && cue.is_none() && !is_pose {
             row = row.child(kit::field_note(tr(bardo, Text::ComposedNoWords), cx));
         }
         if picking {
             let range = form.draft.cue_range(slot, words.len());
             let picked = cue.filter(|_| holds).map(|cue| cue.at);
-            row = row
-                .child(kit::field_note(tr(bardo, Text::ComposedPickPrompt), cx))
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_1()
-                        .children(words.iter().enumerate().map(|(at, word)| {
-                            kit::button(
-                                ("composed-word", (index * 100 + id) * 1000 + at),
-                                SharedString::from(word.clone()),
-                                kit::Rank::Quiet,
-                            )
-                            .selected(picked == Some(at))
-                            .disabled(
-                                locked
-                                    || !range.contains(&at)
-                                    || composed.cue_on(index, at).is_none(),
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    let cue = this
-                                        .scenes
-                                        .as_ref()
-                                        .and_then(|view| view.composed.cue_on(index, at));
-                                    this.edit_composed_form(cx, |form| {
-                                        form.draft.set_cue(slot, cue);
-                                        form.picking = None;
-                                    });
-                                },
-                            ))
-                        })),
-                );
+            let prompt = match is_pose {
+                true => Text::SceneCharacterPickPrompt,
+                false => Text::ComposedPickPrompt,
+            };
+            row = row.child(kit::field_note(tr(bardo, prompt), cx)).child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .children(words.iter().enumerate().map(|(at, word)| {
+                        kit::button(
+                            ("composed-word", (index * 100 + id) * 1000 + at),
+                            SharedString::from(word.clone()),
+                            kit::Rank::Quiet,
+                        )
+                        .selected(picked == Some(at))
+                        .disabled(
+                            locked || !range.contains(&at) || composed.cue_on(index, at).is_none(),
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                let cue = this
+                                    .scenes
+                                    .as_ref()
+                                    .and_then(|view| view.composed.cue_on(index, at));
+                                this.edit_composed_form(cx, |form| {
+                                    form.draft.set_cue(slot, cue);
+                                    form.picking = None;
+                                });
+                            },
+                        ))
+                    })),
+            );
         }
         row.into_any_element()
     }
@@ -1165,6 +1263,7 @@ fn entering(bardo: &bardo_app::Bardo, design: Design, slot: CueSlot) -> SharedSt
         CueSlot::Main => Some(Text::ComposedFieldValue),
         CueSlot::By => Some(Text::ComposedFieldBy),
         CueSlot::Item(_) => None,
+        CueSlot::Pose(_) => return tr(bardo, Text::SceneCharacterShowsOn),
     };
     SharedString::from(match name {
         Some(name) => format!("{} · {enters}", bardo.text(name)),
@@ -1179,6 +1278,7 @@ fn cue_id(slot: CueSlot) -> usize {
         CueSlot::Subtitle => 91,
         CueSlot::Main => 92,
         CueSlot::By => 93,
+        CueSlot::Pose(pose) => 80 + pose,
         CueSlot::Item(item) => item,
     }
 }

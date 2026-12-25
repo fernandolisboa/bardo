@@ -200,7 +200,7 @@ Google's page offers two things that could replace this step, and neither is use
 - **The fingerprint** of the clip gains, for this design only, the pictures shown (poses, mouths, backdrop) and, when a mouth moves, the narration's file and its word times in the scene. Fingerprints of the other designs do not change, so no clip made before goes stale.
 - **A frame is drawn again only when something moved.** The clip can no longer count on being still once its texts settled; steps of the mouth repeat the frame between them. This holds for every design: a frame whose list of things to draw is the one before's is not drawn twice. Ten scenes of five seconds took 22 s to draw and encode on the Windows CI machine, and 11 s on Linux with four cores.
 - **The pacing check** counts a change of pose as a change of picture, and a moving mouth as none.
-- **Out of step.** The editor can move the clip or the narration apart from each other. When the cut plays the clip's words at another time than the narration does, the inspector and the render review say *The mouth does not follow the voice here*. It locks nothing.
+- **Out of step.** The editor can move the clip or the narration apart from each other. When the cut plays the clip's words at another time than the narration does, the inspector and the render review say *The mouth does not follow the voice here*. It locks nothing. A clip whose scene waits for a missing picture is left out of the render review's count: it shows nothing. The scene and the inspector say *No video model animates it* for a character, since its mouth and poses do move.
 - **The synthetic-content disclosure** turns on for a cut that shows a character of a photorealistic sheet, beside the rule for a realistic performed clip (`needs_disclosure`), whatever the dossier. A sheet in a channel's notes or a learned look counts as photorealistic, as Bardo cannot tell (`photographic_look`). The user can turn it off, as today.
 - **In the export for ads** the scene is laid out again per shape, as other designs.
 
@@ -220,6 +220,19 @@ Google's page offers two things that could replace this step, and neither is use
 *Character* joins the designs of the composed scene's form. The form offers the characters of the video's project and of the global library that have a kept pose, first those in *Who appears*; then the sheet when there is more than one; the poses, each a small picture placed on a word of the narration; the side it stands on, *Face the other way*, *Mouth follows the voice*, the backdrop among the places' kept pictures, the title and the lines. With no character ready, it says how to draw one and opens the World there. The preview is a frame; *Play* plays the clip.
 
 In an ad it is offered by hand like the other designs, with the same line about claims.
+
+As built (#826; `crates/app/src/composed_form.rs`, `character_scenes.rs`, `crates/ui/src/projects/character_form.rs`):
+
+- **Turning to the design** picks the first character offered, in the video's look when it has a sheet there, so the preview shows at once. The lines another design needed and nobody wrote are dropped.
+- **Two tracks.** The poses' words go by each other alone and the texts' by theirs, so neither narrows what the other may be placed on. A pose just added asks for its word and does not save without one; the preview shows the others meanwhile.
+- **A pose with no time left** (under half a second) is said on its row, from the preview's own reading.
+- **Changing sheets** keeps Bardo's poses by key. The user's own are matched by name, as each sheet numbers its own; one with no match becomes the pose at rest.
+- **What left the World.** A character, sheet or backdrop the scene still shows is said to have left, and the scene keeps its pictures. An archived item is offered only in a video that shows it already.
+- **A backdrop its place replaced.** The look of a picture that left is not kept, so the form offers the last picture the place got (*This place has another picture now*).
+- **The way to the World** opens the character on the video's look with its pose sheet in view, in the project's World or in the Global library's. What the World's form holds unsaved of another item is saved first, or stays with what is wrong. The own notes of a loose video, a look the World does not list, are listed for that character.
+- **The count before keeping** (*Keeping it composes n scenes again, for free*) compares each scene's fingerprint with and without the new picture, so it counts exactly those that change; scenes of linked copies are in it, videos that went out are not. Nothing is said at zero.
+- **Out of step** is a word of the narration heard more than a twelfth of a second, a step of the mouth, from where the clip was drawn for it. A word cut by the clip's own edge does not count, nor does a scene whose poses have no mouth.
+- **The claims line** shows for this design in an ad whether or not a text holds a number: a character's words can be a claim.
 
 ## Proposed by the planner
 

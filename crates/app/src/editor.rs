@@ -269,6 +269,11 @@ pub struct ComposedInCut {
     /// A trim or an outgoing transition ends it before every element has
     /// settled: *An element is still moving at the cut*.
     pub moving_at_cut: bool,
+    /// It shows a character of the World (#826).
+    pub character: bool,
+    /// The clip or the narration was moved, so the character's mouth does
+    /// not follow the voice here (#826).
+    pub mouth_apart: bool,
 }
 
 /// Whether composed `scene` still has an element moving when its clip
@@ -2759,6 +2764,15 @@ impl Bardo {
                     .video()
                     .get(index + 1)
                     .is_some_and(|next| next.scene().is_some() && next.scene() == item.scene());
+                let mouth_apart = match scene {
+                    Some(scene) => self.mouth_is_apart(
+                        project.id,
+                        scene,
+                        narration.as_ref(),
+                        (timeline, item),
+                    )?,
+                    None => false,
+                };
                 let composed_scene = item
                     .scene()
                     .zip(scene)
@@ -2766,6 +2780,7 @@ impl Bardo {
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
                         custom: scene.is_custom_scene(),
+                        character: crate::shown_pictures::character_of(scene).is_some(),
                         // When the entrances of a written page end is not
                         // known.
                         moving_at_cut: !continues
@@ -2775,6 +2790,7 @@ impl Bardo {
                                 narration.as_ref(),
                                 item.start + leaves.saturating_sub(item.at),
                             ),
+                        mouth_apart,
                     });
                 clips.push(ClipView {
                     composed_scene,

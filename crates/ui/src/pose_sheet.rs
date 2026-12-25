@@ -162,7 +162,7 @@ impl Faces {
     }
 }
 
-fn as_image(frame: PoseFrame) -> Option<Arc<RenderImage>> {
+pub(crate) fn as_image(frame: PoseFrame) -> Option<Arc<RenderImage>> {
     // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
     let buffer = image::RgbaImage::from_raw(frame.width, frame.height, frame.bgra)?;
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
@@ -187,12 +187,19 @@ pub struct PoseSheetPanel {
     character: Option<WorldItemId>,
     /// The looks a sheet can be drawn in, as the World names them.
     looks: Vec<(Look, SharedString)>,
+    /// A look asked for from a scene that the World does not name: the own
+    /// notes of a loose video. Listed for that character alone.
+    asked: Option<(WorldItemId, Look)>,
     choices: Vec<LookChoice>,
     look: Entity<SelectState<SearchableVec<LookChoice>>>,
     /// The form above has changes the drawing would not see.
     unsaved: bool,
     screen: Option<Rc<PoseScreen>>,
     prices: Prices,
+    /// How many composed scenes keeping a waiting picture of the picked
+    /// pose composes again (#826), and keeping all those with no mark.
+    scenes_again: HashMap<PosePictureId, usize>,
+    all_again: usize,
     picked: PoseKey,
     /// What the user ticked or left out, against what is ticked at first.
     ticks: HashMap<PoseSlot, bool>,
@@ -209,6 +216,8 @@ pub struct PoseSheetPanel {
     /// What just opened, and what just came of a click, scroll into view.
     show_question: Rc<Cell<bool>>,
     show_answer: Rc<Cell<bool>>,
+    /// The section itself does, when another screen led to it.
+    show_section: Rc<Cell<bool>>,
     /// The strip's pictures and the ones that wait, each at the height it
     /// was made for; `None` for one that cannot be read.
     stills: HashMap<Still, Option<Arc<RenderImage>>>,
@@ -269,11 +278,14 @@ impl PoseSheetPanel {
             bardo,
             character: None,
             looks: Vec::new(),
+            asked: None,
             choices: Vec::new(),
             look,
             unsaved: false,
             screen: None,
             prices: Prices::default(),
+            scenes_again: HashMap::new(),
+            all_again: 0,
             picked: PoseKey::Rest,
             ticks: HashMap::new(),
             ask: None,
@@ -285,6 +297,7 @@ impl PoseSheetPanel {
             scroll,
             show_question: Rc::default(),
             show_answer: Rc::default(),
+            show_section: Rc::default(),
             stills: HashMap::new(),
             drawing_stills: Task::ready(()),
             faces: None,
@@ -321,6 +334,21 @@ impl PoseSheetPanel {
         if another {
             self.open_on_new_mouth();
         }
+        cx.notify();
+    }
+
+    /// Turns to the sheet in `look` and brings the section into view.
+    pub fn show_look(&mut self, look: Option<&Look>, window: &mut Window, cx: &mut Context<Self>) {
+        self.asked = self.character.zip(look.cloned());
+        self.list_looks(false, window, cx);
+        if let Some(look) = look.filter(|look| self.chosen_look(cx).as_ref() != Some(*look)) {
+            self.look
+                .update(cx, |select, cx| select.set_selected_value(look, window, cx));
+            self.start_over();
+            self.load(cx);
+            self.open_on_new_mouth();
+        }
+        self.show_section.set(true);
         cx.notify();
     }
 
@@ -400,10 +428,17 @@ impl PoseSheetPanel {
             .iter()
             .filter(|(look, _)| !drawn.iter().any(|(has, _)| has == look))
             .map(|(look, name)| (look.clone(), name.clone()));
+        let asked = (self.asked.as_ref())
+            .filter(|(character, _)| self.character == Some(*character))
+            .map(|(_, look)| look)
+            .filter(|look| !drawn.iter().any(|(has, _)| has == *look))
+            .filter(|look| !self.looks.iter().any(|(has, _)| has == *look))
+            .map(|look| (look.clone(), name(look)));
         let choices: Vec<LookChoice> = drawn
             .iter()
             .map(|look| (look.0.clone(), with_count(look)))
             .chain(rest)
+            .chain(asked)
             .map(|(value, title)| LookChoice { value, title })
             .collect();
         if choices == self.choices && !another {
@@ -442,8 +477,54 @@ impl PoseSheetPanel {
         }
         self.screen = screen.map(Rc::new);
         self.price(cx);
+        self.count_scenes(cx);
         self.make_stills(cx);
         self.make_faces(cx);
+    }
+
+    /// Counts the scenes that keeping what waits composes again.
+    fn count_scenes(&mut self, cx: &App) {
+        self.scenes_again.clear();
+        self.all_again = 0;
+        let (Some(screen), Some(character), Some(sheet)) =
+            (self.screen.clone(), self.character, self.sheet_id())
+        else {
+            return;
+        };
+        if screen.linked {
+            return;
+        }
+        let bardo = self.bardo.read(cx);
+        let count = |pictures: &[PosePictureId]| {
+            (bardo.scenes_a_pose_changes(character, sheet, pictures)).unwrap_or_default()
+        };
+        self.scenes_again = (screen.card(self.picked).into_iter())
+            .flat_map(|card| std::iter::once(&card.place).chain(card.mouths.iter().map(|m| &m.1)))
+            .filter_map(|place| place.waiting.as_ref())
+            .map(|view| (view.picture.id, count(&[view.picture.id])))
+            .collect();
+        let all = screen.plainly_kept();
+        if all.len() > 1 {
+            self.all_again = count(&all);
+        }
+    }
+
+    /// *Keeping it composes n scenes again, for free*; nothing with none.
+    fn scenes_line(&self, scenes: usize, all: bool, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let text = match (scenes, all) {
+            (0, _) => return None,
+            (1, false) => Text::PoseScenesAgainOne,
+            (1, true) => Text::PoseScenesAgainAllOne,
+            (_, false) => Text::PoseScenesAgain,
+            (_, true) => Text::PoseScenesAgainAll,
+        };
+        let said = bardo.text_with(text, &[("n", &scenes.to_string())]);
+        Some(Self::muted(SharedString::from(said), cx).into_any_element())
+    }
+
+    fn scenes_again(&self, picture: PosePictureId) -> usize {
+        self.scenes_again.get(&picture).copied().unwrap_or_default()
     }
 
     /// Works out what each button would cost now.
@@ -844,6 +925,7 @@ impl PoseSheetPanel {
             self.speaking = None;
             self.open_on_new_mouth();
             self.price(cx);
+            self.count_scenes(cx);
             self.make_stills(cx);
             self.make_faces(cx);
         }
@@ -1533,6 +1615,7 @@ impl PoseSheetPanel {
                         .children(Self::marks(view, bardo, cx)),
                 )
                 .children(actions)
+                .children(self.scenes_line(self.scenes_again(id), false, cx))
                 .into_any_element(),
         )
     }
@@ -1689,6 +1772,9 @@ impl PoseSheetPanel {
             .map(|view| self.render_missing(screen, slot, view, cx));
         let ask = self.render_ask(screen, card, slot.mouth, cx);
         let answer = self.render_answer(Some(Place::Picked(slot)), screen, cx);
+        let again = (place.waiting.as_ref())
+            .filter(|_| !unchanged && !screen.linked)
+            .and_then(|view| self.scenes_line(self.scenes_again(view.picture.id), false, cx));
         v_flex()
             .gap_1()
             .child(heading)
@@ -1696,6 +1782,7 @@ impl PoseSheetPanel {
             .when(!actions.is_empty(), |row| {
                 row.child(kit::buttons().children(actions))
             })
+            .children(again)
             .children(missing)
             .children(ask)
             .children(answer)
@@ -2254,14 +2341,18 @@ impl PoseSheetPanel {
         let bardo = self.bardo.read(cx);
         let label = bardo.text_with(Text::PoseKeepAll, &[("n", &pictures.len().to_string())]);
         Some(
-            kit::buttons()
+            v_flex()
+                .gap_1()
                 .child(
-                    kit::button("pose-keep-all", label, kit::Rank::Secondary)
-                        .disabled(self.ask.is_some())
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.keep(&pictures, Place::KeepAll, window, cx)
-                        })),
+                    kit::buttons().child(
+                        kit::button("pose-keep-all", label, kit::Rank::Secondary)
+                            .disabled(self.ask.is_some())
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.keep(&pictures, Place::KeepAll, window, cx)
+                            })),
+                    ),
                 )
+                .children(self.scenes_line(self.all_again, true, cx))
                 .into_any_element(),
         )
     }
@@ -2367,8 +2458,14 @@ impl Render for PoseSheetPanel {
                 )
             });
         kit::card(cx)
+            .relative()
             .p_4()
             .gap_4()
+            // Over the whole of it, so that it starts at the top of the pane.
+            .child(kit::reveal_once(
+                Rc::clone(&self.show_section),
+                Some(&self.scroll),
+            ))
             .child(
                 h_flex()
                     .gap_1()

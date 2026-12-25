@@ -12,7 +12,7 @@ use bardo_domain::{
     DossierEntryId, EntryState, FrameShape, Graphics, JobFailure, JobFailureKind, JobId, Mark,
     Narration, ProjectFiles, RepositoryError, Scene, ScenePlan, ScenePlanId, SceneWords,
     ThemeRepository, ValueFlagged, VideoProject, VideoProjectId, check_values, entrances,
-    holds_digit,
+    holds_digit, poses_left_out,
 };
 use bardo_media::MediaEngine;
 use bardo_media::composed::{
@@ -568,6 +568,15 @@ impl ComposedPreview {
         }
     }
 
+    /// The character's poses, by their place in the composition, that the
+    /// scene has no time to show (#826).
+    pub fn poses_left_out(&self) -> Vec<usize> {
+        self.composition
+            .character()
+            .map(|character| poses_left_out(character, &self.words, self.length))
+            .unwrap_or_default()
+    }
+
     /// Its frame once every element has settled, at most `side` pixels on
     /// its longest side.
     pub fn draw(&self, side: u32) -> Result<PreviewFrame, String> {
@@ -597,7 +606,12 @@ impl ComposedPreview {
         };
         let (width, height) = layout.size();
         let mut renderer = Renderer::of(&layout).map_err(|e| format!("{e:?}"))?;
-        let rgba = renderer.draw(&layout.frame(layout.settled_at()));
+        let last_pose = (self.track.iter())
+            .filter_map(|(_, track)| track.as_ref().ok()?.poses.last())
+            .map(|pose| pose.at)
+            .max()
+            .unwrap_or_default();
+        let rgba = renderer.draw(&layout.frame(layout.settled_at().max(last_pose)));
         Ok(shrunk(rgba, width, height, side))
     }
 }

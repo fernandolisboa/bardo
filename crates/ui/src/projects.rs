@@ -66,6 +66,7 @@ use crate::{guide, layout, variety};
 mod ad_review;
 mod brief;
 mod capture;
+mod character_form;
 mod claims;
 mod composed_scenes;
 mod credits;
@@ -233,6 +234,17 @@ impl EventEmitter<RunsMoved> for ProjectsScreen {}
 pub struct OpenProducts;
 
 impl EventEmitter<OpenProducts> for ProjectsScreen {}
+
+/// *Open … in the World*, on the form of a character's scene (#826): the
+/// item to show there, if any, with its pose sheet in `look`.
+pub struct OpenWorld {
+    pub item: Option<bardo_app::bardo_domain::WorldItem>,
+    pub look: Option<bardo_app::bardo_domain::Look>,
+    /// The video has no project: only the global library's World is there.
+    pub loose: bool,
+}
+
+impl EventEmitter<OpenWorld> for ProjectsScreen {}
 
 impl EventEmitter<crate::performance::OpenRetention> for ProjectsScreen {}
 
