@@ -8858,6 +8858,21 @@ body = "Runs the short, free test in every browser again: after an update, or af
 title = "Which one films"
 body = "Automatic films with the first that passes. Pick one to film with it alone, or use another browser built on Chromium."
 
+[tour.3d-scene-settings]
+name = "3D scenes tour"
+
+[tour.3d-scene-settings.blender]
+title = "Your Blender"
+body = "3D scenes are drawn by the Blender you installed. Automatic takes the newest one Bardo finds; you can also point to another."
+
+[tour.3d-scene-settings.test]
+title = "Test it"
+body = "A free test of a few minutes: Bardo starts Blender isolated, tries to get out of the isolation and draws a small map. The report can be copied, without your user name in it."
+
+[tour.3d-scene-settings.device]
+title = "What draws"
+body = "After the test, the cards that passed are here with their time. Automatic takes the first of them, and the processor only when no card passed."
+
 [loose_audience.error]
 not_found = "This audience is no longer there."
 not_saved = "Could not save the audience. Try again."
@@ -10243,3 +10258,65 @@ drew_wrong = "It drew the test page wrong."
 network = "It could not be kept off the network."
 too_long = "It took too long."
 left_out = "Opera is left out: it sometimes loses part of a moving drawing."
+
+[blender]
+tab = "3D scenes"
+title = "Blender"
+note = "3D scenes are drawn by the Blender installed on this computer, out of sight. It runs isolated: with no network, and out of reach of your files, your passwords and your screen. It must pass a free test first."
+looking = "Looking for Blender…"
+none = "3D scenes are drawn by Blender, and none was found on this computer. Install 4.5 LTS, or 5.2 LTS or newer, with its installer."
+none_note = "Once it is installed, come back to this window: Bardo finds it by itself."
+get = "Download Blender"
+choice = "Draw with"
+automatic = "Automatic"
+automatic_named = "Automatic: {name}"
+other = "Use another…"
+other_prompt = "Use this Blender"
+test = "Test"
+test_again = "Test again"
+stop = "Stop"
+starting = "Starting…"
+test_hint = "It takes a few minutes. Do not copy anything until it ends. If your antivirus says something in step 2, it is the test itself."
+copy_report = "Copy the report"
+report_copied = "Report copied"
+passed = "Passed"
+not_tested = "Not tested yet"
+failed = "Did not pass"
+changed = "Changed"
+unsupported = "Not supported"
+changed_note = "Blender, Windows, the graphics driver or Bardo's own test changed since it passed. Test again before drawing."
+gone = "Not found"
+gone_note = "The Blender you picked is no longer there. Pick Automatic, or use another."
+unsupported_note = "Bardo draws with Blender 4.5 LTS, and with 5.2 LTS or newer. Install one of them with its installer, or use another."
+device = "Card or processor"
+device_hint = "Automatic takes the first card that passed, then the processor. If the card you pick stops working, drawing stops and says so: the processor never takes its place, since it can take hours."
+processor = "Processor"
+device_time = "{time} for a test frame"
+device_gone = "What you picked did not pass the last test. Pick Automatic, or test again."
+only_processor = "No graphics card passed, so scenes would be drawn on the processor: that can take hours for a clip of a few seconds."
+no_card = "Blender found no graphics card it can draw on, so scenes would be drawn on the processor: that can take hours for a clip of a few seconds."
+cards_failed = "Did not draw the test map right: {names}. Update the driver of the graphics card and test again. If it goes on, copy the report."
+processor_failed = "Did not draw the test map right: {names}. Test again and, if it goes on, copy the report."
+
+[blender.now]
+version = "Step 1 of 3: starting Blender isolated"
+wall = "Step 2 of 3: trying to get out of the isolation"
+map = "Step 3 of 3: drawing a test map on each card and on the processor"
+
+[blender.failed_at]
+version = "Step 1 of 3, starting Blender, was not passed."
+wall = "Step 2 of 3, the isolation, was not passed."
+map = "Step 3 of 3, drawing the test map, was not passed."
+
+[blender.fault]
+unsupported = "Bardo draws with Blender 4.5 LTS, and with 5.2 LTS or newer. Install one of them with its installer."
+closed = "Install Blender with its installer. The isolation cannot read the folder of this one, as happens with one unpacked by hand or from the Microsoft Store, and Bardo changes no permission of a folder it did not make."
+did_not_start = "Blender did not start, or did not answer in time. Open it once by hand, then test again."
+station = "Another program closed the place where Blender runs isolated. This is not a fault of Blender's: close the other programs, or restart Windows, and test again."
+wall = "Windows did not let Bardo isolate Blender. Restart the computer and test again. If it goes on, copy the report."
+drawing = "Blender started and did not draw the test map right on any card or on the processor. Update the graphics driver and Blender, then test again."
+disk = "The disk is almost full. Free some space and test again."
+got_through = "Something got out of the isolation, so Bardo does not use this Blender. Update Windows and Blender, test again and, if it goes on, copy the report."
+half_way = "The test of the isolation ended half-way, and that counts as not passing. Test again and, if it goes on, copy the report."
+copied = "Something was copied during the test. Try again."
+nothing_copied = "The test counts whether your clipboard changes, and nothing was copied since you signed in. Copy any text and try again."
