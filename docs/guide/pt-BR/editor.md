@@ -170,7 +170,7 @@ Toda edição, inclusive de transições, mixagem, legendas, enquadramento e mov
 <a id="mix"></a>
 ## A mixagem
 
-Clique no cabeçalho de uma faixa de áudio para escolhê-la: o inspetor mostra o **Volume** (de −30 a +12 dB), **Mudo** e **Solo**. **M** e **S** no cabeçalho fazem o mesmo. Uma faixa que não vai tocar, muda ou deixada de fora pelo solo de outra, fica com o nome apagado. O som dos seus [trechos citados](#excerpts) tem o volume e o **M** dele na faixa de vídeo (V1), e o solo de outra faixa também o silencia; a V1 diz então **Trechos: silêncio**.
+Clique no cabeçalho de uma faixa de áudio para escolhê-la: o inspetor mostra o **Volume** (de −30 a +12 dB), **Mudo** e **Solo**. **M** e **S** no cabeçalho fazem o mesmo. Uma faixa que não vai tocar, muda ou deixada de fora pelo solo de outra, fica com o nome apagado. O som dos seus [trechos citados](#excerpts) tem o volume e o **M** dele na faixa de vídeo (V1), e o solo de outra faixa também o silencia; a V1 diz então **Trechos mudos**.
 
 Selecione um trecho de áudio para ajustar os **Fades**: entrada gradual no início e saída gradual no fim, desenhadas como rampas sobre o trecho.
 

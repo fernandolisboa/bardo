@@ -8636,7 +8636,7 @@ heard = "O som dele toca"
 all = "Som de todos os trechos"
 mute = "Silenciar o som de todos os trechos"
 readout = "Trechos {level}"
-silent = "Trechos: silêncio"
+silent = "Trechos mudos"
 
 [excerpts.map]
 pick = "Escolher um trecho citado…"
