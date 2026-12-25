@@ -649,6 +649,9 @@ pub enum CostPurpose {
     /// The image provider drawing a world character's reference picture
     /// from the World screen (#337), under the character's project.
     WorldPicture,
+    /// The image provider drawing a pose or a mouth of a world character's
+    /// pose sheet (#823), under the character's project.
+    PoseSheet,
     /// Claude answering the user's request about a scene in its scene chat
     /// (#368), with the scene's image attached.
     SceneChat,
@@ -777,7 +780,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 61] = [
+    pub const ALL: [CostPurpose; 62] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -812,6 +815,7 @@ impl CostPurpose {
         CostPurpose::ShotBackdrop,
         CostPurpose::ProductConcept,
         CostPurpose::WorldPicture,
+        CostPurpose::PoseSheet,
         CostPurpose::SceneChat,
         CostPurpose::ClipEdit,
         CostPurpose::ClipDraft,
@@ -878,6 +882,7 @@ impl CostPurpose {
             CostPurpose::ShotBackdrop => "shot_backdrop",
             CostPurpose::ProductConcept => "product_concept",
             CostPurpose::WorldPicture => "world_picture",
+            CostPurpose::PoseSheet => "pose_sheet",
             CostPurpose::SceneChat => "scene_chat",
             CostPurpose::MotionGuide => "motion_guide",
             CostPurpose::CustomScenes => "custom_scenes",

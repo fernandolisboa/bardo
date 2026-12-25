@@ -665,6 +665,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz o que escrever uma cena livre envia, então
   o Bardo pede que você a aceite de novo antes de usar o YouTube (#741).
 
+- **Um personagem do Mundo pode ter uma folha de poses** (#823): a primeira
+  parte dos personagens com poses, ainda sem nada na tela para começar uma.
+  O Nano Banana 3 desenha o personagem em repouso, depois em outras poses,
+  depois com a boca aberta, com fundo transparente. Cada uma das três etapas
+  mostra a estimativa e espera você manter as imagens da anterior. Cada
+  imagem é paga uma vez, mesmo que o Bardo feche no meio, e uma recusada ou
+  perdida pode ser pedida de novo. Uma cópia, uma cópia vinculada, um
+  arquivo de projeto e um backup levam a folha.
+- A política de privacidade diz o que desenhar uma folha de poses envia,
+  então o Bardo pede que você a aceite de novo antes de usar o YouTube
+  (#823).
+
 ## 0.9.0
 
 ### Clipes

@@ -47,6 +47,7 @@ mod network_account;
 mod package;
 mod persona;
 mod pool_thumbnails;
+mod pose_sheet;
 mod product;
 mod product_sheet;
 mod profile;

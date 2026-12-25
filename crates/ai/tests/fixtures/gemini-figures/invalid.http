@@ -1,0 +1,10 @@
+HTTP/2 400
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "error": {
+    "message": "Invalid value at 'response_format.aspect_ratio'.",
+    "code": "invalid_request"
+  }
+}

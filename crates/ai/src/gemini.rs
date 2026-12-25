@@ -14,13 +14,17 @@
 //! request on `generateContent`; each thinks at its own default level
 //! (Google bills thinking as text output). Nano Banana 2, the default until
 //! 2026-12-22, is deprecated by Google and reads as Nano Banana 3.
+//!
+//! A figure with nothing behind it (#823) goes through the Interactions
+//! API instead (`gemini_figures`), the only one that gives a see-through
+//! ground.
 
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef, ImageRequest,
-    Metered, ModelName, Provider, ProviderFailure, ProviderFailureKind, RetiredImageModel,
-    model_takes,
+    ApiKey, FigureRequest, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
+    ImageRequest, Metered, ModelName, Provider, ProviderFailure, ProviderFailureKind,
+    RetiredImageModel, draws_figure, model_takes,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -83,6 +87,9 @@ pub fn image_models() -> Vec<ImageModel> {
             id: model_ref(model),
             name: ModelName::new("Nano Banana", version, variant),
             max_references: MAX_REFERENCES,
+            // Only Nano Banana 3 answers with an alpha channel (Google's
+            // image generation page, read on 2026-12-24).
+            see_through: model == IMAGE_MODEL,
         })
         .collect()
 }
@@ -336,5 +343,20 @@ impl<T: Transport> ImageGenerator for GeminiImages<T> {
             return Err(failure(Provider::Gemini, &response));
         }
         parse_image(&response, &request.model)
+    }
+
+    fn draw_figure(
+        &self,
+        key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        draws_figure(&image_models(), request)?;
+        crate::gemini_figures::draw(
+            &self.transport,
+            &self.backoff,
+            &self.sleep,
+            &crate::gemini_figures::figure_request(key, request),
+            &request.model,
+        )
     }
 }

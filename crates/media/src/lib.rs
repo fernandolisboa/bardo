@@ -4,7 +4,8 @@
 //! bundled ffmpeg (ADR-0007); the control videos' frames drawn on the
 //! processor (`control`); product shots composed from a product's own
 //! image, on the processor too (`product_shot`); composed scenes drawn
-//! into clips (`composed`); custom scenes' pages filmed in a browser on
+//! into clips (`composed`); a pose sheet's pictures measured, and the
+//! mouth found in each edit (`pose`); custom scenes' pages filmed in a browser on
 //! the computer (`filmer`); motion guides drawn and encoded
 //! (`motion_guide`), the C++ engine among their renderers as a sidecar
 //! (`cpp_guide`).
@@ -22,6 +23,7 @@ pub mod motion_guide;
 pub mod mp3;
 mod pcm;
 mod playback;
+pub mod pose;
 mod product_shot;
 mod still_depth;
 pub mod voice;

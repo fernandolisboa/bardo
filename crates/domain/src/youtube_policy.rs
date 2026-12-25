@@ -135,7 +135,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// provider that writes scenes and to that of the AI checks (#741).
 /// Version 43: the policy says that reading footage of a video sends its
 /// sound to the transcription provider (#477).
-pub const PRIVACY_POLICY_VERSION: u32 = 43;
+/// Version 44: the policy says that drawing a character's pose sheet sends
+/// its description, the look, its portrait and its own poses to Google
+/// (#823).
+pub const PRIVACY_POLICY_VERSION: u32 = 44;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
