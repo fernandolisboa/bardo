@@ -38,6 +38,7 @@ impl EditorScreen {
     /// the playhead on the stretch that starts at `at`, or where it is.
     /// The row under the playhead comes into view.
     pub fn show_pacing(&mut self, at: Option<Duration>, cx: &mut Context<Self>) {
+        self.close_map(cx);
         if self.retention.on {
             self.toggle_retention(cx);
         }
@@ -58,7 +59,8 @@ impl EditorScreen {
 
     /// Whether the inspector shows the list now.
     fn lists_pacing(&self) -> bool {
-        !self.retention.on
+        self.map.is_none()
+            && !self.retention.on
             && !self.cuts.on
             && (self.editor.as_ref()).is_some_and(|editor| {
                 editor.selection().is_none() && editor.selected_lane().is_none()

@@ -96,15 +96,21 @@ pub(super) fn most_of(size: (u32, u32)) -> u64 {
     u64::from(size.0) * u64::from(size.1) * 3 + 1024 * 1024
 }
 
+type Png<'a> = image::codecs::png::PngDecoder<std::io::Cursor<&'a [u8]>>;
+
+/// What is not a pixel (a profile, a text) can unfold to gigabytes: past
+/// what a picture of `size` takes it is left out, or the file is refused.
+fn png(bytes: &[u8], size: (u32, u32)) -> image::ImageResult<Png<'_>> {
+    let mut limits = image::Limits::no_limits();
+    limits.max_alloc = Some(most_of(size) * 2);
+    Png::with_limits(std::io::Cursor::new(bytes), limits)
+}
+
 /// Decodes a frame, which must be a PNG of `size` in 8-bit RGB: its header
 /// is looked at before a pixel is.
 pub(super) fn picture(bytes: &[u8], size: (u32, u32)) -> Result<RgbImage, Refused> {
     let not = |error: image::ImageError| Refused::NotAPicture(error.to_string());
-    // What is not a pixel (a profile, a text) can unfold to gigabytes.
-    let mut limits = image::Limits::no_limits();
-    limits.max_alloc = Some(most_of(size) * 2);
-    let png = image::codecs::png::PngDecoder::with_limits(std::io::Cursor::new(bytes), limits)
-        .map_err(not)?;
+    let png = png(bytes, size).map_err(not)?;
     let (width, height) = png.dimensions();
     if (width, height) != size {
         return Err(Refused::OtherSize(width, height));
@@ -153,13 +159,15 @@ mod tests {
                 .unwrap();
             bytes
         };
-        assert!(picture(&with(100), (8, 4)).is_ok());
+        let held = |bytes: &[u8]| {
+            let mut png = super::png(bytes, (8, 4)).unwrap();
+            png.icc_profile().unwrap().map(|profile| profile.len())
+        };
+        assert_eq!(held(&with(100)), Some(100));
         let large = with(64 << 20);
         assert!(large.len() < 1 << 20);
-        assert!(matches!(
-            picture(&large, (8, 4)),
-            Err(Refused::NotAPicture(_))
-        ));
+        assert_eq!(held(&large), None);
+        assert!(picture(&large, (8, 4)).is_ok());
     }
 
     struct Yard {

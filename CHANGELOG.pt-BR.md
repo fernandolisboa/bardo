@@ -270,6 +270,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
   profundidade é lida neste computador, uma vez por imagem, sem custo;
   essas imagens levam cerca de 2 a 3 vezes mais para renderizar.
 
+### Editor
+
+- **Mapa da gravação** (#477): uma gravação longa lida como texto. **Abrir
+  o mapa**, embaixo de um arquivo de vídeo que você importou ou declarou,
+  lista os momentos dele, cada um com o tempo, uma imagem e o que é dito.
+  Busque por palavras, marque um trecho por momentos, por palavras ou por
+  dois pontos no player, e **Pôr no corte** o coloca na faixa de vídeo já
+  aparado, em uma edição que dá para desfazer. Ler as falas é pago, com o
+  preço antes; achar só os cortes de câmera é grátis e não envia nada. O
+  que foi lido fica guardado com o arquivo e vai no pacote do vídeo. A
+  gravação de onde saiu a narração pode ser trazida para a mídia, com o
+  próprio mapa. A política de privacidade diz o que é enviado, então o
+  Bardo pede que você a aceite de novo.
+
 ### Anúncios
 
 - **Recorte um produto da foto** (#300): **Recortar**, embaixo de uma foto
@@ -660,6 +674,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vídeo também faz as etapas novas.
 - A política de privacidade diz o que escrever uma cena livre envia, então
   o Bardo pede que você a aceite de novo antes de usar o YouTube (#741).
+
+- **Um personagem do Mundo pode ter uma folha de poses** (#823): a primeira
+  parte dos personagens com poses, ainda sem nada na tela para começar uma.
+  O Nano Banana 3 desenha o personagem em repouso, depois em outras poses,
+  depois com a boca aberta, com fundo transparente. Cada uma das três etapas
+  mostra a estimativa e espera você manter as imagens da anterior. Cada
+  imagem é paga uma vez, mesmo que o Bardo feche no meio, e uma recusada ou
+  perdida pode ser pedida de novo. Uma cópia, uma cópia vinculada, um
+  arquivo de projeto e um backup levam a folha.
+- A política de privacidade diz o que desenhar uma folha de poses envia,
+  então o Bardo pede que você a aceite de novo antes de usar o YouTube
+  (#823).
 
 ## 0.9.0
 

@@ -68,6 +68,16 @@ As teclas têm o nome que aparece impresso no teclado. O menu de ajuda, atrás d
 | F1 | Abre o guia sobre o editor; Voltar ao editor volta a ele |
 | Shift+F1 | Começa o tour do editor |
 
+<a id="footage"></a>
+## Mapa da gravação
+
+| Teclas | O que fazem |
+| --- | --- |
+| Space | Reproduz ou pausa a gravação |
+| I | O trecho começa aqui |
+| O | O trecho termina aqui |
+| Esc | Limpa o que está marcado; sem nada marcado, fecha o mapa |
+
 <a id="suggestions"></a>
 ## Sugestões de corte no editor
 

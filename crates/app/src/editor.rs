@@ -306,6 +306,17 @@ pub struct BinMedia {
     pub take: Option<u32>,
 }
 
+/// The recording a video's narration was taken from, which the bin offers
+/// to bring into the media (#477).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BinRecording {
+    /// The file's name as the user had it.
+    pub name: String,
+    /// Its copy in the project folder.
+    pub path: PathBuf,
+    pub duration: Duration,
+}
+
 /// One scene as the bin lists it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BinScene {
@@ -391,6 +402,8 @@ pub struct EditorView {
     pub scenes: Vec<BinScene>,
     /// The project's imported media, oldest first.
     pub media: Vec<BinMedia>,
+    /// The user's own recording, while it is not in the media too.
+    pub recording: Option<BinRecording>,
     pub narration: Option<NarrationTrack>,
     /// Proxies ready, of those the timeline plays.
     pub proxies_ready: usize,
@@ -455,10 +468,14 @@ impl EditorView {
 
     /// Whether proxies are still waiting or building.
     pub fn is_building(&self) -> bool {
+        self.waits_for_proxies() || self.job.as_ref().is_some_and(|job| job.state().is_active())
+    }
+
+    /// Whether a clip on the cut waits for its proxy.
+    pub fn waits_for_proxies(&self) -> bool {
         self.clips
             .iter()
             .any(|clip| clip.media == ClipMedia::Building)
-            || self.job.as_ref().is_some_and(|job| job.state().is_active())
     }
 
     /// Whether the depth of its stills is being read.
@@ -627,6 +644,12 @@ pub enum EditAction {
     Place {
         asset: MediaAssetId,
         track: Track,
+    },
+    /// Places the stretch of an imported file picked on its footage map, at
+    /// the cut nearest to the playhead (#477).
+    PlaceStretch {
+        asset: MediaAssetId,
+        stretch: SourceRange,
     },
     /// Splits the video clip under `at`, exactly there (a frame the caller
     /// picked, as an accepted cut suggestion's).
@@ -1092,6 +1115,15 @@ impl Editor {
         Some(if slot > from { slot - 1 } else { slot })
     }
 
+    fn bin_asset(&self, asset: MediaAssetId) -> Result<&MediaAsset, EditError> {
+        self.view
+            .media
+            .iter()
+            .map(|media| &media.asset)
+            .find(|held| held.id == asset)
+            .ok_or(EditError::NoSuchItem)
+    }
+
     /// The edit an action makes, and what is selected after it (`None`
     /// keeps the selection as it is).
     fn edit_for(&self, action: EditAction) -> Result<(Edit, Option<Option<ItemRef>>), EditorError> {
@@ -1218,15 +1250,15 @@ impl Editor {
                 )
             }
             EditAction::Place { asset, track } => {
-                let asset = &self
-                    .view
-                    .media
-                    .iter()
-                    .find(|media| media.asset.id == asset)
-                    .ok_or(EditError::NoSuchItem)?
-                    .asset;
+                let asset = self.bin_asset(asset)?;
                 let (at, _) = self.snapped(self.playhead, Duration::ZERO);
                 let (edit, placed) = timeline.place(asset, track, at)?;
+                (edit, Some(Some(placed)))
+            }
+            EditAction::PlaceStretch { asset, stretch } => {
+                let asset = self.bin_asset(asset)?;
+                let (at, _) = self.snapped(self.playhead, Duration::ZERO);
+                let (edit, placed) = timeline.place_stretch(asset, stretch, at)?;
                 (edit, Some(Some(placed)))
             }
             EditAction::CutPicture { at } => {
@@ -1515,7 +1547,12 @@ impl Editor {
 
     /// Whether the preview can play: something to play, no proxy building.
     pub fn can_play(&self) -> bool {
-        !self.view.is_empty() && !self.view.is_building()
+        // Long footage waiting in the media holds back only what plays it.
+        let waits = match self.trial {
+            Some(_) => self.view.is_building(),
+            None => self.view.waits_for_proxies(),
+        };
+        !self.view.is_empty() && !waits
     }
 
     /// Whether `tick` has work: a preview playing or a picture coming.
@@ -2542,6 +2579,23 @@ impl Bardo {
             &self.media_rights.media_rights(project.id)?,
         );
         assets.retain(|asset| !held_back.contains(&asset.file));
+        // Brought into the media, the recording is one of its files.
+        let recording = self
+            .captures
+            .capture(project.id)?
+            .filter(|capture| has(&capture.video_file))
+            .filter(|capture| {
+                !assets.iter().any(|asset| {
+                    asset.is_mapped()
+                        && asset.name == capture.file_name
+                        && asset.duration.abs_diff(capture.video.duration) < frame_time(1)
+                })
+            })
+            .map(|capture| BinRecording {
+                name: capture.file_name,
+                path: self.files.path(project.id, &capture.video_file),
+                duration: capture.video.duration,
+            });
         let music = tracks
             .in_use()
             .and_then(|track| assets.iter().find(|asset| asset.id == track.asset))
@@ -2957,6 +3011,7 @@ impl Bardo {
             clips,
             scenes,
             media,
+            recording,
             narration: narration_track,
             proxies_ready: ready,
             proxies_total: total,
@@ -6885,6 +6940,25 @@ mod tests {
             "images, the narration and both imports"
         );
         assert_eq!(view.media_file(&song.file).unwrap().asset.id, song.id);
+    }
+
+    #[test]
+    fn long_footage_in_the_media_does_not_hold_back_the_preview() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let mut editor = app.open_editor(project.id).unwrap();
+        settle(&app, &mut editor);
+
+        h.media.hold.store(true, Ordering::SeqCst);
+        let dir = tempfile::tempdir().unwrap();
+        import(&h, &app, project.id, &dir, "interview.mp4", 2400, true);
+        app.refresh_editor(&mut editor).unwrap();
+        assert!(editor.view().is_building());
+        assert!(editor.can_play());
+
+        h.media.hold.store(false, Ordering::SeqCst);
+        settle(&app, &mut editor);
     }
 
     #[test]

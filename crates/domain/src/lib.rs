@@ -86,6 +86,7 @@ mod follow_on;
 mod following;
 #[cfg(test)]
 mod following_tests;
+mod footage;
 mod format;
 mod found_frame;
 mod framing;
@@ -143,6 +144,7 @@ mod persona;
 mod persona_look;
 mod piece_voice;
 mod plan;
+mod pose_sheet;
 mod post_insights;
 mod posting;
 mod preflight;
@@ -420,6 +422,7 @@ pub use following::{
     FOLLOWING_FPS, FOLLOWING_SIDE, FaceFollower, FacePoint, FacesSeen, FollowedFace, FollowedShot,
     PieceFaces, SeenFace, ShotWindow, ShotWindows, WindowPoint, position_on,
 };
+pub use footage::{FootageFile, FootageMoment, FootageRepository, footage_moments, moment_at};
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{
@@ -461,9 +464,10 @@ pub use highlight_video::{
     VideoCredit,
 };
 pub use image::{
-    CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
-    ImageRequest, ImageShape, ReferenceImage, RetiredImageModel, current_image_model,
-    image_declares_transparency, image_dimensions, model_takes, picture_model_in_force, shape_of,
+    CurrentImageModel, FigureRequest, GeneratedImage, ImageFormat, ImageGenerator, ImageModel,
+    ImageModelRef, ImageRequest, ImageShape, ReferenceImage, RetiredImageModel,
+    current_image_model, draws_figure, image_declares_transparency, image_dimensions, model_takes,
+    picture_model_in_force, shape_of,
 };
 pub use job::{
     InconsistentJob, InvalidJobTransition, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -608,6 +612,11 @@ pub use piece_voice::{
 pub use plan::{
     Credits, PlanAccount, PlanConsentRequest, PlanGrant, PlanIdentity, PlanSession, PlanSignIn,
     SignInContext,
+};
+pub use pose_sheet::{
+    FigureMeasure, MAX_POSES, Mouth, MouthFound, MouthPatch, OwnPose, OwnPoseError, POSE_SIZE,
+    PoseDrawing, PoseKey, PosePicture, PosePictureId, PoseSheet, PoseSheetError, PoseSheetId,
+    PoseSheetRepository, PoseShift, PoseSlot, PoseState, figure_words,
 };
 pub use post_insights::{
     Insights, InsightsReader, MEDIA_PAGES, MediaItem, MediaLookup, MediaPage, PostNumbers,

@@ -526,17 +526,17 @@ fn select(conn: &Connection, tables: &[Table], project: ProjectId) -> rusqlite::
             )?;
         }
     }
-    // What is read of its sources' files (#706) belongs to the files; its
-    // parts come with the walk below.
+    // What is read of its sources' files (#706), and of the footage its
+    // videos hold (#477), belongs to the files; its parts come with the
+    // walk below.
     if by_name.contains_key("reading") {
         let columns = by_name["reading"].column_list();
+        let used = used_reading("main.");
         conn.execute(
             &format!(
                 "INSERT OR IGNORE INTO main.reading ({columns})
                  SELECT {columns} FROM src.reading r
-                 WHERE EXISTS (SELECT 1 FROM main.source_video s
-                               WHERE s.profile_id = r.profile_id
-                                 AND s.fingerprint = r.fingerprint)"
+                 WHERE {used}"
             ),
             [],
         )?;
@@ -595,6 +595,18 @@ fn select(conn: &Connection, tables: &[Table], project: ProjectId) -> rusqlite::
     Ok(())
 }
 
+/// The condition that reading `r` is of a file the records of `schema` use:
+/// a source video's, or footage's.
+fn used_reading(schema: &str) -> String {
+    let uses = |table: &str| {
+        format!(
+            "EXISTS (SELECT 1 FROM {schema}{table} u
+                     WHERE u.profile_id = r.profile_id AND u.fingerprint = r.fingerprint)"
+        )
+    };
+    format!("({} OR {})", uses("source_video"), uses("footage_file"))
+}
+
 /// Leaves the selected records fit to travel: no folder, star or link to
 /// another project, no post that was never made, no lease, and none of the
 /// YouTube data that expires.
@@ -611,6 +623,8 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE product_claim SET copied_from = NULL;
          UPDATE product_concept SET copied_from = NULL;
          UPDATE reference_picture SET copied_from = NULL;
+         UPDATE pose_sheet SET copied_from = NULL;
+         UPDATE pose_sheet_picture SET copied_from = NULL;
          UPDATE reference_video SET source = NULL;
          UPDATE source_video SET path = NULL;
          UPDATE template_share SET linked_from = NULL, follows_project = NULL;
@@ -1068,15 +1082,14 @@ fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan
     }
 
     // A file the profile has read already stays as it is read here, with
-    // the names its speakers have here (#706); a reading of no source of
-    // the package's has nothing to go with.
+    // the names its speakers have here (#706); a reading of no source or
+    // footage of the package's has nothing to go with.
     let read = live_names("SELECT fingerprint FROM reading WHERE profile_id = ?1")?;
     let carried: Vec<(String, String, bool)> = conn
-        .prepare(
-            "SELECT id, fingerprint, EXISTS (SELECT 1 FROM source_video s
-                                             WHERE s.fingerprint = r.fingerprint)
-             FROM reading r",
-        )
+        .prepare(&format!(
+            "SELECT id, fingerprint, {} FROM reading r",
+            used_reading("")
+        ))
         .and_then(|mut statement| {
             statement
                 .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
@@ -1423,7 +1436,11 @@ impl LocalPackages {
                 .prepare(
                     "SELECT r.file FROM reference_picture r
                      JOIN character c ON c.id = r.character_id
-                     WHERE c.owner_project_id IS NULL AND r.file IS NOT NULL",
+                     WHERE c.owner_project_id IS NULL AND r.file IS NOT NULL
+                     UNION
+                     SELECT p.file FROM pose_sheet_picture p
+                     JOIN character c ON c.id = p.character_id
+                     WHERE c.owner_project_id IS NULL AND p.file IS NOT NULL",
                 )
                 .and_then(|mut statement| {
                     statement

@@ -95,6 +95,22 @@ jobs:
           7z x -y -ounpacked blender.zip > /dev/null
           mkdir -p "/c/Program Files/Blender Foundation"
           cp -r "unpacked/blender-$BLENDER-windows-x64" "/c/Program Files/Blender Foundation/Blender ${BLENDER%.*}"
+      - name: Plug in a memory stick
+        # exFAT keeps no permissions: only the wall itself is between a script
+        # and what is on it.
+        shell: pwsh
+        run: |
+          @(
+            'create vdisk file=C:\stick.vhd maximum=128 type=expandable'
+            'select vdisk file=C:\stick.vhd'
+            'attach vdisk'
+            'create partition primary'
+            'format fs=exfat quick'
+            'assign letter=X'
+          ) | Set-Content -Encoding ascii stick.txt
+          diskpart /s stick.txt
+          Set-Content X:\holiday.txt 'theirs'
+          Get-ChildItem X:\
       - name: The wall, the test in Settings and the drawing (#734)
         run: |
           cargo test -p bardo-media --lib --locked -- blender:: --nocapture --test-threads=1

@@ -402,7 +402,7 @@ impl Bardo {
         stretch: SourceRange,
         provider: TranscriptionProvider,
     ) -> Result<(Duration, Vec<PlannedCall>), RepositoryError> {
-        let missing = self.read_so_far(source)?.missing_words(stretch);
+        let missing = self.read_so_far(&source.into())?.missing_words(stretch);
         Ok((
             missing.iter().map(SourceRange::length).sum(),
             hearing_calls(&missing, provider),

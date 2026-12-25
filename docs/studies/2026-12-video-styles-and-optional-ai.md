@@ -192,6 +192,17 @@ For a footage file in a video (imported, a capture, or a declared import): one j
 
 By itself it changes nothing in what may enter a video: it reads the user's own material and declared imports.
 
+As built (#477), what the slice settled:
+
+- **Which files.** A video file the user imported into the video and a declared import. A capture whose sound became the narration is listed in the media as the user's recording and becomes footage when they bring it in. Found media and generated clips have no map.
+- **One reading, by the file.** The map uses the reading that Highlights built (#706): kept by the file's fingerprint, in parts, each paid once. The same file in two videos, or as a source video, is read once. The reading stays while any of them uses the file, and a video's package carries it.
+- **A replaced file.** The file is fingerprinted each time its map opens, so another file in its place starts unread. Footage from before the map is looked at once, when Bardo starts.
+- **A moment** starts at a change of shot, and at a new passage of speech (a pause, a sentence's end or another speaker), so a talking head in one take is still a list. Sounds such as laughter show between the words.
+- **Paid or free.** Two buttons: speech and shots, with its price, or the shots alone, which send nothing. A file with no sound offers only the second.
+- **Marking.** By moments, by words, or by two points in the player with nothing read. The last is the way in for excerpts (section E).
+- **On the cut.** A stretch enters the video track at the join nearest to the playhead, as one edit. Over the picture is left to section E.
+- **Where.** In the editor, in place of the preview and the inspector, opened under each file in the media.
+
 ### E. Excerpts for commentary
 
 Specified on 2026-12-22 in `docs/spec/dossier.md`, section *Excerpts for commentary*, with ADR-0068; where they differ from what follows, they win.

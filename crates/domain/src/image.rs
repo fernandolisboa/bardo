@@ -66,6 +66,9 @@ pub struct ImageModel {
     pub name: ModelName,
     /// The most reference pictures one request may send it.
     pub max_references: usize,
+    /// Whether it draws a figure with nothing behind it
+    /// ([`ImageGenerator::draw_figure`]).
+    pub see_through: bool,
 }
 
 /// A picture model a provider stopped serving, and the one it offers in its
@@ -259,6 +262,42 @@ pub struct ImageRequest {
     pub references: Vec<ReferenceImage>,
 }
 
+/// A figure to draw with nothing behind it: a pose of a character's sheet
+/// (#823), always tall (3:4) and at 1K.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FigureRequest {
+    /// One of the generator's `models` that is `see_through`.
+    pub model: String,
+    /// Says nothing of what is behind the figure.
+    pub prompt: String,
+    /// What the figure is drawn from, in order.
+    pub references: Vec<ReferenceImage>,
+}
+
+/// Whether `models` has the model `request` names, it draws figures with
+/// nothing behind them and takes the request's references: the failure
+/// that says why not, before anything is sent, otherwise.
+pub fn draws_figure(models: &[ImageModel], request: &FigureRequest) -> Result<(), ProviderFailure> {
+    let not_allowed =
+        |detail: String| ProviderFailure::new(crate::ProviderFailureKind::NotAllowed, detail);
+    let Some(model) = models
+        .iter()
+        .find(|model| model.id.model() == request.model && model.see_through)
+    else {
+        return Err(not_allowed(format!(
+            "{} draws no picture with a see-through ground",
+            request.model
+        )));
+    };
+    match request.references.len() > model.max_references {
+        true => Err(not_allowed(format!(
+            "{} takes at most {} reference pictures",
+            request.model, model.max_references
+        ))),
+        false => Ok(()),
+    }
+}
+
 /// The width and height of a PNG, JPEG or WebP file, read from its header;
 /// `None` for anything else or a header cut short.
 pub fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
@@ -418,6 +457,24 @@ pub trait ImageGenerator: Send + Sync {
         key: &ApiKey,
         request: &ImageRequest,
     ) -> Result<GeneratedImage, ProviderFailure>;
+
+    /// Draws a figure with nothing behind it (#823), with a model that is
+    /// `see_through`; any other fails before anything is sent. A refusal
+    /// that started nothing is sent once more here, and nowhere else
+    /// (ADR-0072).
+    fn draw_figure(
+        &self,
+        _key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        Err(ProviderFailure::new(
+            crate::ProviderFailureKind::NotAllowed,
+            format!(
+                "{} draws no picture with a see-through ground",
+                request.model
+            ),
+        ))
+    }
 }
 
 impl<T: ImageGenerator + ?Sized> ImageGenerator for Arc<T> {
@@ -439,6 +496,14 @@ impl<T: ImageGenerator + ?Sized> ImageGenerator for Arc<T> {
         request: &ImageRequest,
     ) -> Result<GeneratedImage, ProviderFailure> {
         (**self).generate(key, request)
+    }
+
+    fn draw_figure(
+        &self,
+        key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        (**self).draw_figure(key, request)
     }
 }
 
@@ -469,6 +534,7 @@ mod tests {
             id: ImageModelRef::new(provider, id).unwrap(),
             name: ModelName::new("Nano Banana", id, ""),
             max_references: 14,
+            see_through: false,
         }
     }
 

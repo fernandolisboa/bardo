@@ -1,0 +1,64 @@
+# The footage map in the editor. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q477"
+title = "Footage map"
+built = true
+issues = [477]
+why = "Playing, marking and finding shots send nothing; only the speech of Q477.02 and Q477.03 needs a transcription key."
+
+[[check]]
+id = "Q477.01"
+text = "A 20 minute footage file imported into a video: **Open the map** under it takes the place of the preview and the inspector, the file plays with sound, and **I** and **O** mark a stretch with nothing read. **Add to the cut** puts it on the video track at the join nearest to the playhead with those two points, and **Ctrl+Z** takes it off. Costs does not move and Jobs has no reading."
+place = "Editor, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.02"
+text = "**Read speech and shots** on a file of five minutes with speech and cuts, with a real key: the price is above the button before the click, the job ends in Jobs, and Costs has that price. The moments start at the cuts and the passages, the words match what is heard at their times, and a search steps through the places where a word is said."
+place = "Editor, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.03"
+text = "The same file in a second video and as a source in Highlights is read already, and nothing is paid. Removed from one of them, it stays read in the others. The video exported as a package and imported on a clean profile opens its map read."
+place = "Editor, Highlights, Projects"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.04"
+text = "Bardo closed while the reading runs and opened again: it goes on by itself and no part is paid twice. **Only find the shots, free** on another file ends with moments and pictures and no charge, and a file with no sound offers only that."
+place = "Editor, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.05"
+text = "The footage's file in the video's folder replaced by another film while the map is closed: opened again, the map is unread. The file moved away: the map says so, and **Look again** finds it once it is back."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.06"
+text = "A declared import has a map and a stretch of it on the cut counts as third-party material as the whole file did. Found media and generated clips have no **Open the map**. A narration taken from a capture shows **Your recording**, and **Bring into the media** gives it a map."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q477.07"
+text = "The map unread, reading and read, with a stretch marked and with a search, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every control reads whole, the list scrolls to its end and the marking row stays in sight."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

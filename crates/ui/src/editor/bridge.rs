@@ -508,18 +508,21 @@ impl EditorScreen {
                 this.make_bridge(BudgetConsent::Ask, cx);
             }));
         let ask = self.bridge.ask.as_ref().map(|(_, estimate)| {
-            budget_question(
-                "bridge-budget",
-                bardo,
-                estimate,
+            super::on_app_ground(
+                budget_question(
+                    "bridge-budget",
+                    bardo,
+                    estimate,
+                    cx,
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.make_bridge(BudgetConsent::Confirmed, cx);
+                    }),
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.bridge.ask = None;
+                        cx.notify();
+                    }),
+                ),
                 cx,
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.make_bridge(BudgetConsent::Confirmed, cx);
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.bridge.ask = None;
-                    cx.notify();
-                }),
             )
         });
         v_flex()

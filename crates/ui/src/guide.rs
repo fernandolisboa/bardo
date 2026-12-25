@@ -423,6 +423,7 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_PACING: GuideRef = at("dossier-settings", "pacing");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
     pub const EDITOR_PACING: GuideRef = at("editor", "pacing");
+    pub const EDITOR_FOOTAGE: GuideRef = at("editor", "footage-map");
     pub const CHANNELS_FINISH: GuideRef = at("channels", "finish");
     pub const CHANNELS_GRAPHICS: GuideRef = at("channels", "graphics");
     pub const DOSSIER_FINISH: GuideRef = at("dossier", "finish");
@@ -431,7 +432,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 245] = [
+    pub const ALL: [GuideRef; 246] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -547,6 +548,7 @@ pub mod refs {
         DOSSIER_SETTINGS_PACING,
         EDITOR_REUSE,
         EDITOR_PACING,
+        EDITOR_FOOTAGE,
         CHANNELS_FINISH,
         CHANNELS_GRAPHICS,
         DOSSIER_FINISH,

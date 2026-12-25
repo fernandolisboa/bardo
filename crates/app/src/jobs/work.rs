@@ -53,6 +53,8 @@ pub(crate) enum Work {
     Backdrop(String),
     /// A concept image drawn for the product (#280).
     Concept(String),
+    /// The pose sheets of the world character (#823), one step at a time.
+    PoseSheet(String),
     /// The product being cut out of one of its photos (#300).
     Cutout(String),
     /// Claude's reply to a request in a scene's chat (#368): the project
@@ -110,6 +112,8 @@ pub(crate) enum Work {
 /// The fields the payloads of these jobs name what they work on with.
 #[derive(Deserialize)]
 struct WorksOn {
+    #[serde(default)]
+    character: Option<String>,
     #[serde(default)]
     project: Option<String>,
     #[serde(default)]
@@ -176,6 +180,7 @@ impl Work {
                 | JobKind::ShotBackdrop
                 | JobKind::ProductConcept
                 | JobKind::ProductCutout
+                | JobKind::PoseSheet
                 | JobKind::SceneChat
                 | JobKind::SceneGuide
                 | JobKind::StyleLearning
@@ -226,6 +231,7 @@ impl Work {
             JobKind::ShotBackdrop => Self::Backdrop(on.project?),
             JobKind::ProductConcept => Self::Concept(on.product?),
             JobKind::ProductCutout => Self::Cutout(on.photo?),
+            JobKind::PoseSheet => Self::PoseSheet(on.character?),
             JobKind::SceneChat => Self::SceneChat {
                 project: on.project?,
                 scene: on.scene?,

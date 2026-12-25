@@ -267,6 +267,10 @@ pub enum JobKind {
     /// World screen (#337); it waits for the user's review. A picture
     /// drawn is not drawn again on resume.
     WorldPicture,
+    /// Draws pictures of a world character's pose sheet (#823): its first
+    /// pose, poses or mouths. Each waits for the user's review, and one
+    /// drawn, refused or lost is not asked for again on resume.
+    PoseSheet,
     /// Writes a project package (#342): the project's records, the global
     /// items it uses and its media, in one `.bardo-project` file. Starts
     /// over on resume.
@@ -333,7 +337,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 70] = [
+    pub const ALL: [JobKind; 71] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -382,6 +386,7 @@ impl JobKind {
         JobKind::PackMedia,
         JobKind::UnpackMedia,
         JobKind::WorldPicture,
+        JobKind::PoseSheet,
         JobKind::ProjectExport,
         JobKind::ProjectImport,
         JobKind::SceneChat,
@@ -457,6 +462,7 @@ impl JobKind {
             JobKind::PackMedia => "pack_media",
             JobKind::UnpackMedia => "unpack_media",
             JobKind::WorldPicture => "world_picture",
+            JobKind::PoseSheet => "pose_sheet",
             JobKind::ProjectExport => "project_export",
             JobKind::ProjectImport => "project_import",
             JobKind::SceneChat => "scene_chat",

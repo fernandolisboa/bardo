@@ -36,8 +36,9 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
     DUCK_RANGE, DepthFit, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion,
-    MotionDefault, ShotWindow, ShotWindows, Timeline, Touches, Transition, TranslatedCaptions,
-    VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length, nearest_frame,
+    MotionDefault, ShotWindow, ShotWindows, SourceRange, Timeline, Touches, Transition,
+    TranslatedCaptions, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
+    nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -572,18 +573,7 @@ impl Timeline {
         }
         if track == Track::Video {
             let item = VideoItem::footage(asset).ok_or(EditError::TooShort)?;
-            // Before the clip whose middle is past `at`.
-            let index = self
-                .video
-                .iter()
-                .position(|clip| at < clip.at + clip.duration / 2)
-                .unwrap_or(self.video.len());
-            let edit = Edit::Insert {
-                track,
-                index,
-                item: Item::Video(item),
-            };
-            return Ok((edit, ItemRef { track, index }));
+            return Ok(self.insert_footage(item, at));
         }
         if asset.duration < min_length() {
             return Err(EditError::TooShort);
@@ -615,6 +605,45 @@ impl Timeline {
             }),
         };
         Ok((edit, ItemRef { track, index }))
+    }
+
+    /// The edit that places `stretch` of footage `asset` on the video track
+    /// at the cut nearest `at`, with its in and out points (#477), and
+    /// where the new item goes. What is past the file's end is left out.
+    pub fn place_stretch(
+        &self,
+        asset: &MediaAsset,
+        stretch: SourceRange,
+        at: Duration,
+    ) -> Result<(Edit, ItemRef), EditError> {
+        if !asset.fits(Track::Video) {
+            return Err(EditError::WrongTrack);
+        }
+        let mut item = VideoItem::footage(asset).ok_or(EditError::TooShort)?;
+        let start = nearest_frame(stretch.start);
+        let end = nearest_frame(stretch.end).min(nearest_frame(item.duration));
+        if end <= start {
+            return Err(EditError::TooShort);
+        }
+        item.start = frame_time(start);
+        item.duration = frame_time(end - start);
+        Ok(self.insert_footage(item, at))
+    }
+
+    /// The edit that puts `item` at the cut nearest `at`, and where it goes.
+    fn insert_footage(&self, item: VideoItem, at: Duration) -> (Edit, ItemRef) {
+        // Before the clip whose middle is past `at`.
+        let index = self
+            .video
+            .iter()
+            .position(|clip| at < clip.at + clip.duration / 2)
+            .unwrap_or(self.video.len());
+        let edit = Edit::Insert {
+            track: Track::Video,
+            index,
+            item: Item::Video(item),
+        };
+        (edit, ItemRef::video(index))
     }
 
     /// The cut with the generated track `asset` on the music track
@@ -2845,6 +2874,49 @@ mod tests {
                 Err(EditError::WrongTrack)
             );
         }
+    }
+
+    #[test]
+    fn a_stretch_of_footage_goes_in_with_its_in_and_out_points_and_undoes() {
+        let mut timeline = timeline();
+        let before = timeline.clone();
+        let footage = asset(MediaKind::Video, "media-2.mov", 5_000);
+        let stretch = |start: u64, end: u64| SourceRange {
+            start: ms(start),
+            end: ms(end),
+        };
+        let (edit, placed) = timeline
+            .place_stretch(&footage, stretch(1_000, 2_500), ms(0))
+            .unwrap();
+        let undo = timeline.apply(&edit).unwrap();
+        assert_eq!(placed, ItemRef::video(0));
+        let item = &timeline.video()[0];
+        assert_eq!((item.start, item.duration), (ms(1_000), ms(1_500)));
+        assert!(matches!(
+            &item.source,
+            VideoSource::Clip { length, .. } if *length == ms(5_000)
+        ));
+        timeline.apply(&undo).unwrap();
+        assert_eq!(timeline, before);
+
+        // Past the end of the file it stops there.
+        let (edit, _) = timeline
+            .place_stretch(&footage, stretch(4_000, 9_000), ms(0))
+            .unwrap();
+        timeline.apply(&edit).unwrap();
+        assert_eq!(timeline.video()[0].duration, ms(1_000));
+
+        // Nothing of it, or not footage.
+        for refused in [stretch(6_000, 9_000), stretch(1_000, 1_005)] {
+            assert_eq!(
+                timeline.place_stretch(&footage, refused, ms(0)),
+                Err(EditError::TooShort)
+            );
+        }
+        assert_eq!(
+            timeline.place_stretch(&music_bed(), stretch(0, 1_000), ms(0)),
+            Err(EditError::WrongTrack)
+        );
     }
 
     #[test]

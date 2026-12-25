@@ -43,6 +43,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 - **In the World**, as part of a character, beside its reference pictures: a project's or the global library's. It is not a persona's look. A persona's look is what performed takes read, may be a photo of the user and is one per persona; a posed character is drawn, belongs to the stories, and may or may not be the one who narrates.
 - **One sheet per character and look** (a catalog style, a channel's notes, a learned look), as reference pictures are. Files sit in the owner's `World` folder.
+- **Kept as it was asked for.** A picture *waits*, is *kept*, was *refused* or was *lost* (its answer never came, or held no figure), each with its job. A new one takes the place of what waits, was refused or was lost in the same place of the sheet, never of what is kept. Tables `pose_sheet`, `pose_sheet_own` and `pose_sheet_picture`, each naming its character, so a linked copy gets the kept pictures as it gets reference pictures.
 - **Provenance per picture**: provider, model, prompt, when, the job, whether it is a first pose, a pose or a mouth, and the picture it was drawn from.
 
 ### How it is drawn
@@ -60,10 +61,12 @@ The user may tick poses and mouths off before steps 2 and 3, and the estimate fo
 - **Why the first pose alone.** Every other picture copies its face. A tenth of the cost decides whether the rest is worth drawing.
 - **Kept before used.** Every picture waits for review; the user keeps it, discards it or draws it again. Step 2 needs a kept first pose, and a mouth needs its pose kept. A scene may use any kept pose at once, so a sheet of one pose already works, silently.
 - **The portrait as a reference** keeps the posed character and the same character in drawn scenes alike. The spike did not try it, so the capture run of the QA pass draws one first pose with it and one without. If the portrait spoils the framing or the ground, the step goes back to the description alone; the user sees the picture before anything is drawn from it either way.
+- **What a look says of the ground is left out.** Several styles, and most channels' notes, name a background. A pose's prompt takes the look's text, the description and the gesture without the words that name what is behind the figure, and the seven styles whose text is built around a ground or a page have a text of their own for a figure alone.
 - **The framing** is fixed and Bardo's: alone, from the knees up, facing the viewer, centered, the head near the top, nothing held that the description does not name, no ground, no shadow, no text, 3:4 at 1K (864 × 1,152). Poses then come back in the same place, within 3 pixels of 1,152 in the spike.
 - **Measured, not trusted.** Bardo compares each new pose with the first: where the head's top is, its width, and where the figure ends at the bottom. A small shift is corrected when the pose is shown; a pose past 2% of the picture's height or width is marked *Not the same size as the first pose* in the review. An edit whose changed region is not one patch in the head's part of the picture is marked *Look closely at the mouth*. Marks lock nothing.
-- **A refusal.** The provider's filter refused 3 harmless requests in 95, and took each on the next try. An HTTP 400 that names prohibited content and counts no tokens started nothing, so Bardo sends that request once more by itself, an exception to ADR-0030 for this job alone. Refused again, the picture reads *Refused* with the reason and *Try again*, and the job goes on with the others. An answer with no picture that did count tokens is recorded as spent and never sent again by itself.
+- **A refusal.** The provider's filter refused 3 harmless requests in 95, and took each on the next try. An HTTP 400 that names prohibited content and counts no tokens started nothing, so Bardo sends that request once more by itself, an exception to ADR-0030 for this job alone. Refused again, the picture reads *Refused* with the reason and *Try again*, and the job goes on with the others. An answer with no picture that did count tokens is recorded as spent and never sent again by itself; so is one whose picture will not read or is empty. Those read as lost.
 - **A lost answer** (ADR-0030) leaves the picture as *May have been drawn and charged*, with *Draw again* and its estimate, and the job goes on. When Bardo closed during a call, the job ends as any paid job cut short does. In both cases what was already drawn is kept, and starting the step again draws only the pictures that are not there, after saying so.
+- **The queue's own Retry** asks for what its job still lacks: it leaves out what another job of the sheet drew since, asks the budget again, and is refused once the pose it would draw from is no longer the one kept. A pose that a job at work draws from can be neither replaced nor removed until the job ends.
 - **A photorealistic look** is allowed, with a line before the first step: a real-looking face with a patched mouth was not tried and may look wrong.
 - **Run ahead never draws one.** Nor does a scene images job: a sheet is only drawn from its own buttons.
 
@@ -90,12 +93,14 @@ Nothing happens to a sheet: it belongs to its look. A composed scene names the s
 
 - Nano Banana 3 gives a see-through ground only on Google's Interactions API (`POST /v1beta/interactions`, `Api-Revision: 2026-05-20`), with `response_format` of type `image`, `background` `transparent`, `mime_type` `image/png`, the aspect ratio and size `1K`. Read again on 2026-12-24. Pictures drawn for anything else stay on `generateContent`.
 - **`store` is always `false`.** The API otherwise keeps each request for 55 days on a paid project, and Bardo needs nothing it keeps.
-- The prompt names no background: Google's page says that a mention of a plain or checkered one leaves fringes. Pixels with alpha under 16 count as empty when Bardo measures.
-- The estimate needs the tokens of a 1K picture (1,120 at the list price, against 1,680 at 2K), its thinking (0.6 to 2.9 thousand tokens in the spike) and the reference pictures.
+- The prompt names no background: Google's page says that a mention of a plain or checkered one leaves fringes. Pixels with alpha under 16 count as empty when Bardo measures. A picture that comes back with a ground all the same is kept for review as it is: the user sees it, and draws it again or not.
+- The first estimate, before Bardo has seen a picture of its own, counts 1,300 tokens in, 1,100 of thinking and 1,120 of picture. It needs the tokens of a 1K picture (1,120 at the list price, against 1,680 at 2K), its thinking (0.6 to 2.9 thousand tokens in the spike) and the reference pictures.
 
 ### The mouth patch
 
 The mouth is asked for as an edit: *this exact picture again, except for the mouth*. The edit redraws everything a little, so Bardo finds the region that changed most, keeps its rectangle and lays only that over the pose with an 8-pixel soft edge, as `spikes/pose-probe/src/mouth.rs` does. It found the mouth in 23 of 23 edits. The picture is kept whole, with the rectangle beside it, so a better way to find the mouth never needs a new payment.
+
+As built (`crates/media/src/pose.rs`): the largest difference of any color channel, weighed by alpha, blurred over a square of 25 pixels a side. The mouth is what stays above a quarter of the peak around it, with 10 pixels of room. *Look closely at the mouth* when the peak is under 6 of 255 (nothing changed, so there is no patch), when another place reached half the peak, or when the patch is wider or taller than the head, off its columns or under the figure's upper half (everything changed, or something else did). The numbers follow the picture's height.
 
 Google's page offers two things that could replace this step, and neither is used: an edit limited by a mask needs to know where the mouth is before it is drawn, which is what the difference finds out for free, and an object's segmentation adds nothing to a picture that is see-through already. The patch works with any model.
 
@@ -206,7 +211,7 @@ In an ad it is offered by hand like the other designs, with the same line about 
 | A move of a channel to another project (ADR-0047) | with its scene | the move is refused while a scene shows a character or a place of the project left behind, naming them, as it is for a narrator; making them global, or turning those scenes, lets it go on |
 | A backup | yes | as the World's pictures |
 | A duplicate of the character, or a linked copy | | copied with its kept pictures; a linked copy follows its original and cannot draw, so every table of the sheet names the character it belongs to |
-| An item file (`.bardo-item`) | | left out: about 10 MB of pictures; the export says so |
+| An item file (`.bardo-item`) | | left out: about 10 MB of pictures; the export says so (its text comes with the screen, #824) |
 
 The mouth needs nothing to travel: a version's own narration moves it, in its own language.
 

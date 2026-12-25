@@ -24,7 +24,7 @@ Grave só você. O Bardo importa uma captura só depois que você confirma que a
 
 Na etapa [Narração](bardo:go/videos/narration), **Importar captura** abre a escolha de arquivo. O Bardo lê o arquivo primeiro e mostra tamanho, quadros por segundo e duração, ou por que ele não pode ser uma captura. Depois escolha a voz, marque **Só eu apareço nesta gravação.** e confira a estimativa: a conferência do roteiro, a voz e o tempo das palavras são cobrados por hora de som pela ElevenLabs. **Importar esta captura** roda como uma tarefa; é preciso uma chave da ElevenLabs ([Suas chaves de API](api-keys.md#providers)).
 
-A captura substitui a narração atual quando termina. Gerar ou importar outra narração depois remove a captura.
+A captura substitui a narração atual quando termina. Gerar ou importar outra narração depois remove a captura. Para pôr a própria gravação no corte, abra o editor: **Sua gravação**, na mídia, a traz para o vídeo com um [mapa da gravação](editor.md#footage-map).
 
 <a id="voice"></a>
 ## A voz

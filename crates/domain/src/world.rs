@@ -515,8 +515,9 @@ pub struct WorldItemUse {
     pub archived: bool,
 }
 
-/// Characters, their reference pictures and what each video picked.
-pub trait WorldRepository: Send + Sync {
+/// Characters, their reference pictures and pose sheets, and what each
+/// video picked.
+pub trait WorldRepository: crate::PoseSheetRepository {
     /// The characters `project` owns, or the global library's for `None`,
     /// archived ones too, by name.
     fn characters(

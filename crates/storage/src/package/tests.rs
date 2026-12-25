@@ -117,6 +117,31 @@ fn character(db: &Database, owner: ProfileId, name: &str, project: Option<Projec
             &format!("portrait-{id}.png"),
         ],
     );
+    // Its pose sheet, with a mouth drawn from the pose (#823).
+    sql(
+        db,
+        "INSERT INTO pose_sheet (id, character_id, number, look, created_at)
+         VALUES (?1, ?2, 1, 'cinematic', 0)",
+        &[&Uuid::new_v4().to_string(), &id],
+    );
+    for (number, mouth, from) in [(1, None, None), (2, Some("wide"), Some(1))] {
+        sql(
+            db,
+            "INSERT INTO pose_sheet_picture (id, character_id, sheet, number, pose, mouth,
+                 state, at, file, provider, model, prompt, drawn_from, width, height, head_top,
+                 head_middle, head_width, bottom)
+             VALUES (?1, ?2, 1, ?3, 'rest', ?4, 'kept', 0, ?5, 'gemini', 'm', 'p', ?6, 864,
+                 1152, 60, 430, 240, 1150)",
+            &[
+                &Uuid::new_v4().to_string(),
+                &id,
+                &number,
+                &mouth,
+                &format!("pose-{number}-{id}.png"),
+                &from,
+            ],
+        );
+    }
     id
 }
 
@@ -289,6 +314,18 @@ impl Source {
             b"max",
         )
         .unwrap();
+        for (folder, character) in [
+            (&world, &self.own_character),
+            (&global, &self.global_character),
+        ] {
+            for number in [1, 2] {
+                fs::write(
+                    folder.join(format!("pose-{number}-{character}.png")),
+                    b"pose",
+                )
+                .unwrap();
+            }
+        }
         fs::write(global.join("portrait-someone-else.png"), b"no").unwrap();
         (video, world, global)
     }
@@ -349,7 +386,7 @@ fn a_package_holds_the_project_and_the_global_items_it_uses_and_nothing_else() {
     assert_eq!(manifest.contents.videos, 1);
     assert_eq!(manifest.contents.narrators, 1);
     assert_eq!(manifest.contents.world_items, 2);
-    assert_eq!(manifest.contents.media_files, 4);
+    assert_eq!(manifest.contents.media_files, 8);
 
     let names = entries(&package);
     assert_eq!(names[0], PACKAGE_MANIFEST);
@@ -385,6 +422,8 @@ fn a_package_holds_the_project_and_the_global_items_it_uses_and_nothing_else() {
         .unwrap();
     assert_eq!(personas, vec![source.global_persona.clone()]);
     assert_eq!(one(&records, "SELECT COUNT(*) FROM reference_picture"), 2);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM pose_sheet"), 2);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM pose_sheet_picture"), 4);
     // No connection, no cost, no post never made, no job but the done one,
     // and none of the YouTube numbers that expire.
     assert_eq!(one(&records, "SELECT COUNT(*) FROM network_connection"), 0);
@@ -483,9 +522,26 @@ fn a_package_comes_into_a_clean_profile_with_new_ids_and_its_media() {
     assert!(videos.join(format!("peaks-capture-{video}.json")).is_file());
     assert_eq!(
         fs::read_dir(folder.join(WORLD_DIR)).unwrap().count(),
-        2,
-        "the project's and the carried global character's pictures"
+        6,
+        "the project's and the carried global character's pictures and poses"
     );
+    // Every pose names a file that arrived, under the character it is of.
+    let poses: Vec<String> = db
+        .conn()
+        .prepare(
+            "SELECT p.file FROM pose_sheet_picture p
+             JOIN pose_sheet s ON s.character_id = p.character_id AND s.number = p.sheet
+             JOIN character c ON c.id = s.character_id",
+        )
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(poses.len(), 4);
+    for file in poses {
+        assert!(folder.join(WORLD_DIR).join(&file).is_file(), "{file}");
+    }
     let manifest =
         ProjectManifest::parse(&fs::read_to_string(folder.join(PROJECT_MANIFEST)).unwrap())
             .unwrap();
@@ -678,7 +734,7 @@ fn a_deleted_projects_folder_opens_again_as_a_new_project() {
             .join(format!("peaks-capture-{new_video}.json"))
             .is_file()
     );
-    assert_eq!(fs::read_dir(&world).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(&world).unwrap().count(), 3);
 }
 
 #[test]
@@ -1381,6 +1437,71 @@ fn a_reading_travels_with_the_project_whose_source_it_is_of() {
         )
         .unwrap();
     assert_eq!(said, (r#"[["Hi",0,400,1]]"#.to_owned(), "Ana".to_owned()));
+}
+
+#[test]
+fn a_reading_travels_with_the_video_whose_footage_it_is_of() {
+    let source = source();
+    let owner = source.owner.to_string();
+    for (id, of, file) in [
+        (
+            "11111111-1111-4111-8111-111111111111",
+            source.seeded.video,
+            "mine",
+        ),
+        (
+            "22222222-2222-4222-8222-222222222222",
+            source.other.video,
+            "theirs",
+        ),
+    ] {
+        sql(
+            &source.db,
+            "INSERT INTO media_asset (id, project_id, profile_id, kind, file, name,
+                 duration_ns, width, height, imported_at, source)
+             VALUES (?1, ?2, ?3, 'video', ?4, 'talk.mp4', 60000000000, 1920, 1080, 5,
+                 'imported')",
+            &[&id, &of.to_string(), &owner, &format!("{file}.mp4")],
+        );
+        sql(
+            &source.db,
+            "INSERT INTO footage_file (asset_id, profile_id, fingerprint, silent)
+             VALUES (?1, ?2, ?3, 0)",
+            &[&id, &owner, &file],
+        );
+    }
+    read_file(
+        &source.db,
+        &owner,
+        "33333333-3333-4333-8333-333333333333",
+        "mine",
+        r#"[["Hi",0,400,1]]"#,
+    );
+    read_file(
+        &source.db,
+        &owner,
+        "44444444-4444-4444-8444-444444444444",
+        "theirs",
+        "[]",
+    );
+
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM reading"), 1);
+    let said: String = db
+        .conn()
+        .query_row(
+            "SELECT p.words FROM footage_file f
+             JOIN media_asset a ON a.id = f.asset_id AND a.profile_id = f.profile_id
+             JOIN reading r ON r.fingerprint = f.fingerprint AND r.profile_id = f.profile_id
+             JOIN reading_part p ON p.reading_id = r.id
+             JOIN reading_shots h ON h.reading_id = r.id",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(said, r#"[["Hi",0,400,1]]"#);
 }
 
 #[test]
