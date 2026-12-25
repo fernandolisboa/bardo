@@ -408,6 +408,7 @@ impl CatalogPlace {
                 | SettingsTab::MediaBanks
                 | SettingsTab::MotionGuides
                 | SettingsTab::CustomScenes
+                | SettingsTab::ThreeD
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -517,6 +518,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
         SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
         SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
+        SettingsTab::ThreeD => Text::SettingsThreeDTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -525,7 +527,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 301] = [
+    pub const ALL: [Control; 304] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -579,6 +581,9 @@ impl Control {
         Control::SettingsBrowserFound,
         Control::SettingsBrowserTest,
         Control::SettingsBrowserChoice,
+        Control::SettingsBlender,
+        Control::SettingsBlenderTest,
+        Control::SettingsBlenderDevice,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -887,6 +892,9 @@ impl Control {
             Control::SettingsBrowserFound => "settings-browser-found",
             Control::SettingsBrowserTest => "settings-browser-test",
             Control::SettingsBrowserChoice => "settings-browser-choice",
+            Control::SettingsBlender => "settings-blender",
+            Control::SettingsBlenderTest => "settings-blender-test",
+            Control::SettingsBlenderDevice => "settings-blender-device",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -1332,6 +1340,7 @@ mod tests {
             ("settings/media-banks", Nothing),
             ("settings/motion-guides", Nothing),
             ("settings/custom-scenes", Nothing),
+            ("settings/3d-scenes", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),

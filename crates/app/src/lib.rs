@@ -12,6 +12,7 @@ mod appearance;
 mod attribution;
 pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
+mod blender_room;
 mod bridges;
 mod caption_translations;
 mod captures;
@@ -215,7 +216,12 @@ pub use backup::{
 };
 pub use bardo_domain;
 /// How each caption style looks, for the editor's style swatches.
+pub use bardo_media::blender::Device as DrawingDevice;
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
+pub use blender_room::{
+    BLENDER_URL, BlenderDevice, BlenderRoom, BlenderRunner, BlenderStanding, blender_fault,
+    three_d_offered,
+};
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
 };
@@ -993,6 +999,8 @@ pub struct Providers {
     pub cutter: Arc<dyn bardo_domain::ProductCutter>,
     /// Films custom scenes with the browser the computer has (#741).
     pub filming: FilmRoom,
+    /// The user's Blender, which draws 3D scenes (#734).
+    pub blender: BlenderRoom,
     /// Says who made the video at a pasted link (#705): the networks'
     /// oEmbed answers.
     pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
@@ -1111,6 +1119,7 @@ impl Providers {
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
             cutter: Arc::new(bardo_vision::OnnxCutter::new()),
             filming: FilmRoom::live(),
+            blender: BlenderRoom::live(),
             credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
@@ -1191,6 +1200,8 @@ pub struct Bardo {
     cutter: Arc<dyn bardo_domain::ProductCutter>,
     /// What custom scenes are read from and filmed with (#741).
     custom: crate::custom_scenes::CustomStage,
+    /// The user's Blender (#734).
+    blender: BlenderRoom,
     /// The jobs looked at for what they left to film.
     filming_watch: crate::custom_scenes::FilmingWatch,
     models: Arc<dyn InstallerStore>,
@@ -2160,6 +2171,7 @@ impl Bardo {
             media: Arc::clone(&providers.media),
             room: providers.filming.clone(),
         };
+        let blender = providers.blender.clone();
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2295,6 +2307,7 @@ impl Bardo {
         let filming_watch = crate::custom_scenes::FilmingWatch::opened_on(&jobs.jobs());
         Ok(Self {
             custom,
+            blender,
             filming_watch,
             profiles,
             channels,
@@ -5586,6 +5599,7 @@ pub(crate) mod testing {
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
             filming: crate::custom_scenes::testing::room(&Arc::default()),
+            blender: crate::BlenderRoom::none(),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],

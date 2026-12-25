@@ -3,6 +3,7 @@
 //! lock held while Bardo uses the folder and the name of its container.
 
 use std::fs::File;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -69,7 +70,7 @@ impl Room {
                     }
                 }
                 // One a killed Bardo of the same process id left.
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error),
             }
         };
@@ -218,12 +219,22 @@ impl Left {
     fn holds(&mut self, folder: &Path) -> bool {
         let mut waiting = vec![folder.to_owned()];
         while let Some(folder) = waiting.pop() {
-            for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-                let Ok(held) = entry.metadata() else {
+            let entries = match std::fs::read_dir(folder) {
+                Ok(entries) => entries,
+                // A folder a run closed to the user holds nobody knows what.
+                Err(error) if error.kind() == ErrorKind::PermissionDenied => return false,
+                Err(_) => continue,
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                // Asked of the file itself: a folder on Windows still lists
+                // the old size of a file that is being written.
+                let Ok(held) = std::fs::symlink_metadata(&path).or_else(|_| entry.metadata())
+                else {
                     continue;
                 };
                 if held.is_dir() {
-                    waiting.push(entry.path());
+                    waiting.push(path);
                 }
                 let (Some(bytes), Some(files)) = (
                     self.bytes.checked_sub(held.len()),
@@ -334,6 +345,23 @@ mod tests {
     }
 
     #[test]
+    fn a_file_still_being_written_counts() {
+        use std::io::Write as _;
+        let home = tempfile::tempdir().unwrap();
+        let mut open = File::create(home.path().join("open")).unwrap();
+        open.write_all(&[0; 90]).unwrap();
+        open.flush().unwrap();
+        assert!(
+            !Left {
+                bytes: 80,
+                files: 9
+            }
+            .holds(home.path())
+        );
+        drop(open);
+    }
+
+    #[test]
     fn what_a_run_wrote_is_counted_without_following_links() {
         let home = tempfile::tempdir().unwrap();
         std::fs::create_dir(home.path().join("deep")).unwrap();
@@ -361,7 +389,24 @@ mod tests {
             .output()
             .unwrap();
         assert!(done.status.success(), "{done:?}");
+        assert!(room.full().is_some());
+        let shut = room.path().join("out").join("shut");
         drop(room);
-        assert_eq!(std::fs::read_dir(rooms.path()).unwrap().count(), 0);
+        let icacls = |more: &[&str]| {
+            std::process::Command::new("icacls")
+                .arg(&shut)
+                .args(more)
+                .output()
+        };
+        assert_eq!(
+            std::fs::read_dir(rooms.path()).unwrap().count(),
+            0,
+            "{:?}\n{:?}\n{:?}\n{:?}\n{:?}",
+            icacls(&[]),
+            std::fs::read_dir(&shut).map(|all| all.count()),
+            icacls(&["/reset", "/L"]),
+            icacls(&["/reset"]),
+            icacls(&["/reset", "/T", "/C"]),
+        );
     }
 }

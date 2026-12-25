@@ -198,6 +198,8 @@ pub mod refs {
     pub const GUIDE_DEFAULT: GuideRef = at("motion-guide-settings", "default");
     pub const CUSTOM_BROWSERS: GuideRef = at("custom-scene-settings", "browsers");
     pub const CUSTOM_BROWSER_CHOICE: GuideRef = at("custom-scene-settings", "choice");
+    pub const THREE_D_BLENDER: GuideRef = at("3d-scene-settings", "blender");
+    pub const THREE_D_DEVICE: GuideRef = at("3d-scene-settings", "device");
     pub const SCENE_WRITING: GuideRef = at("ai-providers", "scene-writing");
     pub const HIGHLIGHT_VIDEO_CREDIT: GuideRef = at("highlight", "credit");
     pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
@@ -429,7 +431,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 243] = [
+    pub const ALL: [GuideRef; 245] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -490,6 +492,8 @@ pub mod refs {
         GUIDE_DEFAULT,
         CUSTOM_BROWSERS,
         CUSTOM_BROWSER_CHOICE,
+        THREE_D_BLENDER,
+        THREE_D_DEVICE,
         SCENE_WRITING,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,

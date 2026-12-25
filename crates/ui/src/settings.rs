@@ -58,6 +58,8 @@ use crate::{guide, layout};
 mod custom_scenes;
 #[path = "settings_motion_guides.rs"]
 mod motion_guides;
+#[path = "settings_three_d.rs"]
+mod three_d;
 
 /// One choice of when a start syncs metrics.
 #[derive(Clone)]
@@ -244,6 +246,10 @@ pub struct SettingsScreen {
     scene_writing_said: Option<AiChoiceError>,
     /// Why another browser could not be picked (#742).
     browser_said: Option<Text>,
+    /// Why another Blender could not be picked (#734).
+    blender_said: Option<Text>,
+    /// *Copy the report* was used since the last test (#734).
+    blender_report_copied: bool,
     /// Why who researches was not changed (#570).
     research_said: Option<AiChoiceError>,
     /// Why who transcribes was not changed (#574).
@@ -497,6 +503,8 @@ impl SettingsScreen {
             checker_said: None,
             scene_writing_said: None,
             browser_said: None,
+            blender_said: None,
+            blender_report_copied: false,
             research_said: None,
             transcription_said: None,
             narration_said: None,
@@ -600,6 +608,11 @@ impl SettingsScreen {
                 bardo.find_claude_code();
                 bardo.find_antigravity();
             });
+        }
+        if tab == SettingsTab::ThreeD {
+            // Blender or a driver may have been installed since.
+            self.blender_report_copied = false;
+            self.look_for_blender(cx);
         }
         self.tab = tab;
         self.setup = None;
@@ -3434,6 +3447,7 @@ impl SettingsScreen {
             SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
             SettingsTab::MotionGuides => self.render_motion_guides(cx),
             SettingsTab::CustomScenes => self.render_custom_scenes(cx),
+            SettingsTab::ThreeD => self.render_three_d(cx),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
@@ -5103,12 +5117,10 @@ impl Render for SettingsScreen {
             (tab, _) => self.render_tab(tab, window, cx),
         };
         let bardo = self.bardo.read(cx);
-        // Twelve tabs on one row: the ones with no room wait in its
+        // Many tabs on one row: the ones with no room wait in its
         // menu, the one on screen never among them (#399).
-        let labels = SettingsTab::ALL
-            .iter()
-            .map(|tab| tr(bardo, tab.label()))
-            .collect();
+        let tabs: Vec<SettingsTab> = SettingsTab::offered().collect();
+        let labels = tabs.iter().map(|tab| tr(bardo, tab.label())).collect();
         let this = cx.entity().downgrade();
         let mut header = Header::place(bardo, Destination::Settings, cx);
         // What the mark beside a tab's first title said (#551): a
@@ -5139,12 +5151,9 @@ impl Render for SettingsScreen {
         }
         header.tabs = Some(PlaceTabs {
             items: labels,
-            selected: SettingsTab::ALL
-                .iter()
-                .position(|tab| *tab == self.tab)
-                .unwrap_or(0),
+            selected: tabs.iter().position(|tab| *tab == self.tab).unwrap_or(0),
             on_pick: Rc::new(move |index, _, cx| {
-                if let Some(tab) = SettingsTab::ALL.get(index) {
+                if let Some(tab) = tabs.get(index) {
                     let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
                 }
             }),

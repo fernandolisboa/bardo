@@ -183,6 +183,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("media-banks"),
     page!("motion-guide-settings"),
     page!("custom-scene-settings"),
+    page!("3d-scene-settings"),
     page!("project-keys"),
     page!("backup"),
     page!("data-and-keys"),
@@ -253,7 +254,7 @@ impl GuidePlace {
             .filter(|place| *place != Destination::Guide)
             .map(GuidePlace::Screen);
         let stages = Stage::ALL.into_iter().map(GuidePlace::Stage);
-        let tabs = SettingsTab::ALL.into_iter().map(GuidePlace::Settings);
+        let tabs = SettingsTab::offered().map(GuidePlace::Settings);
         let library = LibraryTab::ALL.into_iter().map(GuidePlace::Library);
         screens.chain(stages).chain(tabs).chain(library).collect()
     }
@@ -705,6 +706,11 @@ impl Guide {
                 GuidePage::parse(text).unwrap_or_else(|error| {
                     panic!("docs/guide/{language}/{}.md is invalid: {error}", source.id)
                 })
+            })
+            // A tab this copy of Bardo does not show has no page either.
+            .filter(|page| match page.place {
+                Some(GuidePlace::Settings(tab)) => SettingsTab::offered().any(|on| on == tab),
+                _ => true,
             })
             .collect::<Vec<_>>();
         Self::from_parsed(language, pages)

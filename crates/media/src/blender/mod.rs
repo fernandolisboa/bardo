@@ -26,7 +26,7 @@ use std::time::Duration;
 pub use drawing::{Drawn, Still};
 pub use finding::{BlenderProgram, Version, found};
 pub use results::Refused;
-pub use trial::{DeviceTrial, Fault, Passed, Trial, TrialStep};
+pub use trial::{DeviceTrial, Fault, Passed, Timed, Trial, TrialStep};
 
 use crate::ffmpeg::{MediaError, Monitor};
 
