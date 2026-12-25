@@ -655,6 +655,10 @@ fn heard_plan(film: &Path, clips: &[(f64, f64)]) -> RenderPlan {
 fn an_excerpts_sound_is_heard_with_its_picture() {
     let ffmpeg = ffmpeg();
     let film = flashing_film(&ffmpeg, "flashing-film");
+    let proxy = scratch("flashing-film-proxy").join("proxy.mkv");
+    ffmpeg
+        .build_proxy(&film, &proxy, ProxySettings::DEFAULT, &())
+        .unwrap();
     // Each with where it flashes on the timeline.
     type Case<'a> = (&'a str, &'a [(f64, f64)], &'a [f64]);
     let cases: [Case; 4] = [
@@ -677,6 +681,17 @@ fn an_excerpts_sound_is_heard_with_its_picture() {
                 (flash - beep).abs() < 0.045,
                 "{name}: {flashes:?} {beeps:?}"
             );
+        }
+        // The preview shows the proxy's picture with the file's own sound.
+        let mut preview = plan.clone();
+        for clip in &mut preview.video {
+            clip.source = ClipSource::Piece(proxy.clone());
+        }
+        render_audio(&ffmpeg, &preview, &file);
+        let (shown, _) = flashes_and_beeps(&ffmpeg, &file);
+        assert_eq!(shown.len(), expected.len(), "{name}: {shown:?}");
+        for (flash, beep) in shown.iter().zip(&beeps) {
+            assert!((flash - beep).abs() < 0.045, "{name}: {shown:?} {beeps:?}");
         }
         // The preview plays the same mix, from wherever the playhead is.
         let from = expected[0] - 0.6;

@@ -155,7 +155,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Mixagem**: o volume de cada trilha de áudio, com mudo e solo.
 
-**Ducking**: abaixar a música enquanto o narrador fala, na medida que você escolher.
+**Ducking**: abaixar a música enquanto o narrador fala, ou enquanto um trecho citado toca o próprio som, na medida que você escolher.
 
 **Legenda**: uma linha de texto na tela tirada da narração, no tempo das palavras, com um estilo por canal ou por projeto.
 

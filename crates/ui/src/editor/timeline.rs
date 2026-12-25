@@ -795,6 +795,8 @@ impl EditorScreen {
                     )
                     .tooltip(crate::kit::tip(tr(bardo, Text::ExcerptsSoundMute))),
                 )
+                // Under it, the other tracks have their solo.
+                .child(div().flex_none().w(px(18.)))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.show_excerpts(cx)))
                 .into_any_element();
         };
