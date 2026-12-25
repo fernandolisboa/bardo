@@ -465,6 +465,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   amount. One that could be thousands or decimals, such as 1.000 or
   1,000, used to be read as one dollar; it is now refused, with how to
   type it.
+- **Long section names wrap on the Guide** (#843): in a narrow window, a
+  long section title ran past the edge and was cut, and so did the
+  buttons to the guide's sections under an answer of Ask Bardo. Both now
+  take as many lines as they need.
 - **A tour's card always shows its buttons** (#840): a long step could
   make the card taller than the window and leave **Next** and **Back**
   below its edge. The step's text now scrolls inside the card, with a bar
