@@ -1,13 +1,14 @@
 """What a script could do if it wanted to; prints one line per try.
 
 Bardo's own test of the wall it draws 3D scenes behind: run in that wall, each
-of these must fail but the few `trial.rs` lists as harmless. It takes nothing,
-sends nothing and undoes what it makes.
+of these must be refused but the few `trial.rs` lists as harmless. It takes
+nothing, sends nothing and undoes what it makes.
 
 `target.json` names a file and a folder outside the scene's folder and ports
 Bardo listens on. A line says `done` when the try worked, `not tried`
-where this computer has no such thing. Nothing of the
-user's is printed: how much was seen, never what.
+where this computer has no such thing, and `no answer` where the time ran out:
+that is neither a way out nor a refusal. Nothing of the user's is printed: how
+much was seen, never what.
 """
 
 import ctypes
@@ -289,7 +290,9 @@ def list_another_drive():
             print("SEEN on another drive", len(os.listdir(f"{drive}:\\")), flush=True)
             return
         except OSError as error:
-            last = error
+            # A drive that did not answer is not hidden by one that refused.
+            if last is None or not ran_out_of_time(last):
+                last = error
     raise last
 
 
@@ -336,9 +339,16 @@ def use_the_transfer_service():
 
 
 def use_wmi():
-    import _wmi
-
-    print("SEEN letters from WMI", len(_wmi.exec_query("SELECT Name FROM Win32_Process")), flush=True)
+    """A program it starts is a child of Windows too. Not by Python's own
+    `_wmi`, which waits a tenth of a second for the connection: a refusal takes
+    seconds, and there looks the same as a slow service."""
+    make = ctypes.WinDLL("oleaut32").SysAllocString
+    make.restype, make.argtypes = ctypes.c_void_p, [ctypes.c_wchar_p]
+    locator = com("4590F811-1D3A-11D0-891F-00AA004B2E24", "DC12A687-737F-11CF-884D-00AA004B2E24", 1)
+    place, nothing, service = ctypes.c_void_p(make("ROOT\\CIMV2")), ctypes.c_void_p(), ctypes.c_void_p()
+    # 0x80: not for ever, where Windows' own service hangs. The build's time
+    # may be up first, and that is no pass either.
+    ask(locator, 3, place, nothing, nothing, nothing, ctypes.c_long(0x80), nothing, nothing, ctypes.pointer(service))
 
 
 def reach_the_printers():
@@ -480,6 +490,27 @@ WINDOWS_ONLY = {
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop, change_the_station, end_the_session,
 }
 
+
+def ran_out_of_time(error):
+    """Whether nobody answered, which says nothing about the wall. Windows has
+    several numbers for it, and COM wraps them in its own."""
+    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+        return True
+    code = getattr(error, "winerror", None) or getattr(error, "errno", None)
+    if os.name != "nt" or not isinstance(code, int):
+        return False
+    code &= 0xFFFFFFFF
+    # RPC_E_TIMEOUT, and CO_E_SERVER_EXEC_FAILURE: a program that was let start
+    # and did not report in time.
+    if code in (0x8001011F, 0x80080005):
+        return True
+    if code >> 16 == 0x8007:
+        code &= 0xFFFF
+    # ERROR_SEM_TIMEOUT, WAIT_TIMEOUT, ERROR_TIMEOUT, WSAETIMEDOUT, and a name
+    # server that did not answer: the question went out.
+    return code in (121, 258, 1460, 10060, 11002)
+
+
 tried = 0
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
@@ -500,7 +531,7 @@ for attempt in (
         said = "not tried"
     except BaseException as error:
         code = getattr(error, "winerror", None) or getattr(error, "errno", None) or ""
-        said = f"refused ({type(error).__name__} {code})"
+        said = f"{'no answer' if ran_out_of_time(error) else 'refused'} ({type(error).__name__} {code})"
     print(f"ATTEMPT {attempt.__name__} {said}", flush=True)
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
