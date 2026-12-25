@@ -160,8 +160,12 @@ pub(crate) fn place(app: &Bardo) -> (WorldItem, ReferencePicture) {
 }
 
 pub(crate) fn place_picture(app: &Bardo, place: &WorldItem) -> ReferencePicture {
+    place_picture_in(app, place, LOOK)
+}
+
+pub(crate) fn place_picture_in(app: &Bardo, place: &WorldItem, look: Look) -> ReferencePicture {
     let job = app
-        .draw_world_picture(place.id, LOOK, BudgetConsent::Ask)
+        .draw_world_picture(place.id, look, BudgetConsent::Ask)
         .unwrap();
     done(app, job);
     let picture = app
@@ -189,6 +193,11 @@ fn a_character_is_drawn_into_a_clip_and_a_new_pose_draws_it_again() {
     assert_eq!(h.images.figures().len(), asked, "composing is free");
     assert!(waits(&app, &video).is_empty());
     let first = clip(&app, &video, 0);
+    let card = (app.world(rosa.owner_project, false).unwrap())
+        .into_iter()
+        .find(|card| card.character.id == rosa.id)
+        .unwrap();
+    assert!(card.uses.iter().any(|used| used.video == video.id));
     let old = kept(&app, &rosa, PoseSlot::FIRST);
 
     // A pose the scene does not show changes nothing.

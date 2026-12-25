@@ -187,6 +187,9 @@ pub struct PoseSheetPanel {
     character: Option<WorldItemId>,
     /// The looks a sheet can be drawn in, as the World names them.
     looks: Vec<(Look, SharedString)>,
+    /// A look asked for from a scene that the World does not name: the own
+    /// notes of a loose video. Listed for that character alone.
+    asked: Option<(WorldItemId, Look)>,
     choices: Vec<LookChoice>,
     look: Entity<SelectState<SearchableVec<LookChoice>>>,
     /// The form above has changes the drawing would not see.
@@ -275,6 +278,7 @@ impl PoseSheetPanel {
             bardo,
             character: None,
             looks: Vec::new(),
+            asked: None,
             choices: Vec::new(),
             look,
             unsaved: false,
@@ -333,11 +337,11 @@ impl PoseSheetPanel {
         cx.notify();
     }
 
-    /// Turns to the sheet in `look`, when it is one of those listed, and
-    /// brings the section into view.
+    /// Turns to the sheet in `look` and brings the section into view.
     pub fn show_look(&mut self, look: Option<&Look>, window: &mut Window, cx: &mut Context<Self>) {
-        let listed = look.filter(|look| self.choices.iter().any(|it| it.value == **look));
-        if let Some(look) = listed.filter(|look| self.chosen_look(cx).as_ref() != Some(*look)) {
+        self.asked = self.character.zip(look.cloned());
+        self.list_looks(false, window, cx);
+        if let Some(look) = look.filter(|look| self.chosen_look(cx).as_ref() != Some(*look)) {
             self.look
                 .update(cx, |select, cx| select.set_selected_value(look, window, cx));
             self.start_over();
@@ -424,10 +428,17 @@ impl PoseSheetPanel {
             .iter()
             .filter(|(look, _)| !drawn.iter().any(|(has, _)| has == look))
             .map(|(look, name)| (look.clone(), name.clone()));
+        let asked = (self.asked.as_ref())
+            .filter(|(character, _)| self.character == Some(*character))
+            .map(|(_, look)| look)
+            .filter(|look| !drawn.iter().any(|(has, _)| has == *look))
+            .filter(|look| !self.looks.iter().any(|(has, _)| has == *look))
+            .map(|look| (look.clone(), name(look)));
         let choices: Vec<LookChoice> = drawn
             .iter()
             .map(|look| (look.0.clone(), with_count(look)))
             .chain(rest)
+            .chain(asked)
             .map(|(value, title)| LookChoice { value, title })
             .collect();
         if choices == self.choices && !another {

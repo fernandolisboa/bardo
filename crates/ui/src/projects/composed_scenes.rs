@@ -761,6 +761,8 @@ impl ProjectsScreen {
                         form.choosing = None;
                         form.character.posing = None;
                     });
+                    // The lines nobody wrote went, and the others moved.
+                    this.reset_composed_inputs();
                 }))
             }));
         let mut groups = vec![FormGroup::new(tr(bardo, Text::ComposedDesignLabel)).body(designs)];

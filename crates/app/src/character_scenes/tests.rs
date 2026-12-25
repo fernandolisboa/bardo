@@ -1,10 +1,11 @@
-use bardo_domain::{Design, PoseSheetId, ShownPose, VisualStyle};
+use bardo_domain::{Design, PoseSheetId, ShownPose, StyleChoice, VisualStyle};
 
 use super::*;
 use crate::composed_scenes::tests::settle;
 use crate::scenes::tests::Harness;
 use crate::shown_pictures::tests::{
-    LOOK, Setup, clip, draw, place, place_picture, plan, posed, scene_of, setup, sheet, show, waits,
+    LOOK, Setup, clip, draw, place, place_picture, place_picture_in, plan, posed, scene_of, setup,
+    sheet, show, waits,
 };
 use crate::world::tests::{character, owner};
 use crate::{ComposedDraft, FormProblem};
@@ -115,7 +116,7 @@ fn a_sheet_in_another_style_is_marked_and_changed_by_its_poses() {
     let before = clip(&app, &video, 0);
     app.set_project_style(
         video.id,
-        Some(bardo_domain::StyleChoice::Catalog(VisualStyle::FlatVector)),
+        Some(StyleChoice::Catalog(VisualStyle::FlatVector)),
     )
     .unwrap();
     settle(&app);
@@ -239,10 +240,18 @@ fn a_places_pictures_stand_behind_and_a_newer_one_is_offered() {
         scene_of(&sheet(&app, &rosa), Some(&picture)),
     );
     assert!(choices(&app, &video).replaced.is_empty());
+    // One in another style stands beside it, and is no newer one of it,
+    // even when the video turns to that style.
+    let other = VisualStyle::FlatVector;
+    let beside = place_picture_in(&app, &harbor, Look::Style(other));
+    app.set_project_style(video.id, Some(StyleChoice::Catalog(other)))
+        .unwrap();
+    let both = choices(&app, &video);
+    assert!(both.replaced.is_empty());
+    assert_eq!(both.backdrops[0].id, beside.id, "the video's style first");
     let newer = place_picture(&app, &harbor);
     let after = choices(&app, &video);
     assert_eq!(after.replaced, vec![(picture.id, Some(newer.id))]);
-    assert_eq!(after.backdrops[0].id, newer.id);
 }
 
 /// The acceptance of #826: the scene's drawing and its clip are there when

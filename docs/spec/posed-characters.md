@@ -228,7 +228,8 @@ As built (#826; `crates/app/src/composed_form.rs`, `character_scenes.rs`, `crate
 - **A pose with no time left** (under half a second) is said on its row, from the preview's own reading.
 - **Changing sheets** keeps Bardo's poses by key. The user's own are matched by name, as each sheet numbers its own; one with no match becomes the pose at rest.
 - **What left the World.** A character, sheet or backdrop the scene still shows is said to have left, and the scene keeps its pictures. An archived item is offered only in a video that shows it already.
-- **The way to the World** opens the character on the video's look with its pose sheet in view, in the project's World or in the Global library's.
+- **A backdrop its place replaced.** The look of a picture that left is not kept, so the form offers the last picture the place got (*This place has another picture now*).
+- **The way to the World** opens the character on the video's look with its pose sheet in view, in the project's World or in the Global library's. What the World's form holds unsaved of another item is saved first, or stays with what is wrong. The own notes of a loose video, a look the World does not list, are listed for that character.
 - **The count before keeping** (*Keeping it composes n scenes again, for free*) compares each scene's fingerprint with and without the new picture, so it counts exactly those that change; scenes of linked copies are in it, videos that went out are not. Nothing is said at zero.
 - **Out of step** is a word of the narration heard more than a twelfth of a second, a step of the mouth, from where the clip was drawn for it. A word cut by the clip's own edge does not count, nor does a scene whose poses have no mouth.
 - **The claims line** shows for this design in an ad whether or not a text holds a number: a character's words can be a claim.

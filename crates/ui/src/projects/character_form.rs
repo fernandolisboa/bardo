@@ -11,11 +11,11 @@ use bardo_app::bardo_domain::{
     Look, MissingPicture, PoseKey, PosePictureId, PoseSheetId, ReferencePictureId, Stand, WorldItem,
 };
 use bardo_app::{CharacterChoice, CueSlot, DraftErrors, PoseChoice, ScenesView, SheetChoice, Text};
-use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, Selectable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, ElementId, ObjectFit, RenderImage, SharedString, Task,
-    div, img,
+    Window, div, img,
 };
 
 use super::composed_scenes::ComposedForm;
@@ -514,14 +514,14 @@ impl ProjectsScreen {
         };
         let tiles = sheet.poses.iter().enumerate().map(|(n, pose)| {
             let key = pose.key;
-            tile(
-                ("scene-pose-picture", n),
-                ("scene-pose-pick", n),
-                bardo.pose_choice_name(pose).into(),
-                pose_frame(form, Some(pose), cx),
-                chosen == Some(key),
+            Tile {
+                id: ("scene-pose-pick", n).into(),
+                name: bardo.pose_choice_name(pose).into(),
+                picture: pose_frame(form, Some(pose), cx),
+                width: POSE * 0.75,
+                chosen: chosen == Some(key),
                 locked,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                on_pick: Box::new(cx.listener(move |this, _: &(), _, cx| {
                     this.edit_composed_form(cx, |form| match posing {
                         Posing::Another(n) => {
                             form.draft.set_pose(n, key);
@@ -533,8 +533,8 @@ impl ProjectsScreen {
                             form.character.posing = None;
                         }
                     });
-                }),
-            )
+                })),
+            }
         });
         h_flex()
             .flex_wrap()
@@ -686,6 +686,7 @@ impl ProjectsScreen {
             let picture = frame(PLACE * 16. / 9., PLACE, cx).child(
                 img(place.path.clone())
                     .size_full()
+                    .rounded(crate::appearance::look(cx).tokens.radius)
                     .object_fit(ObjectFit::Cover),
             );
             // Its look tells two pictures of one place apart.
@@ -697,15 +698,20 @@ impl ProjectsScreen {
                     sheet_name(bardo, &place.look, &place.channel)
                 )),
             };
-            tile(
-                ("scene-behind-picture", n),
-                ("scene-behind", n),
+            let id = place.id;
+            Tile {
+                id: ("scene-behind", n).into(),
                 name,
                 picture,
-                chosen == Some(place.id),
+                width: PLACE * 16. / 9.,
+                chosen: chosen == Some(id),
                 locked,
-                pick(Some(place.id)),
-            )
+                on_pick: Box::new(cx.listener(move |this, _: &(), _, cx| {
+                    this.edit_composed_form(cx, |form| {
+                        form.draft.character.backdrop = Some(id);
+                    });
+                })),
+            }
         });
         group = group.body(h_flex().flex_wrap().items_start().gap_2().children(tiles));
         if !all {
@@ -756,32 +762,53 @@ fn pose_frame(form: &ComposedForm, pose: Option<&PoseChoice>, cx: &App) -> gpui_
         .children(image.map(|image| img(image).size_full().object_fit(ObjectFit::Contain)))
 }
 
-/// A picture to pick, over the button with its name: the keyboard's way to
-/// it, and what a screen reader says.
-fn tile(
-    picture_id: impl Into<ElementId>,
-    id: impl Into<ElementId>,
+/// A picture to pick with its name under it, as the pose sheet's own are:
+/// one click, one stop of the keyboard and one name for a screen reader.
+#[derive(IntoElement)]
+struct Tile {
+    id: ElementId,
     name: SharedString,
     picture: gpui_kit::Div,
+    width: f32,
     chosen: bool,
     locked: bool,
-    on_pick: impl Fn(&ClickEvent, &mut gpui_kit::Window, &mut App) + 'static,
-) -> AnyElement {
-    let on_pick = std::rc::Rc::new(on_pick);
-    let by_picture = std::rc::Rc::clone(&on_pick);
-    v_flex()
-        .items_center()
-        .gap_1()
-        .child(picture.id(picture_id).when(!locked, |picture| {
-            picture
-                .cursor_pointer()
-                .on_click(move |event, window, cx| by_picture(event, window, cx))
-        }))
-        .child(
-            kit::button(id, name, kit::Rank::Quiet)
-                .selected(chosen)
-                .disabled(locked)
-                .on_click(move |event, window, cx| on_pick(event, window, cx)),
+    on_pick: Box<OnPick>,
+}
+
+type OnPick = dyn Fn(&(), &mut Window, &mut App);
+
+impl RenderOnce for Tile {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = crate::appearance::look(cx);
+        let t = look.tokens;
+        let edge = match self.chosen {
+            true => t.accent,
+            false => t.border,
+        };
+        let content = v_flex()
+            .w(kit::scaled(self.width))
+            .gap_1()
+            .child(self.picture.border_2().border_color(edge))
+            .child(
+                div()
+                    .text_caption()
+                    .when(self.chosen, |name| name.font_semibold())
+                    .child(self.name.clone()),
+            );
+        if self.locked {
+            return content.opacity(0.6).into_any_element();
+        }
+        let on_pick = self.on_pick;
+        kit::choice(
+            self.id,
+            self.name,
+            self.chosen,
+            content,
+            move |window, cx| on_pick(&(), window, cx),
+            window,
+            cx,
         )
+        .rounded(t.radius)
         .into_any_element()
+    }
 }

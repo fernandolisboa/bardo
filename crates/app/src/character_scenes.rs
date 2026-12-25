@@ -5,6 +5,7 @@
 //! drawn from, in [`crate::shown_pictures`].
 
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use bardo_domain::{
     Look, Mouth, PoseKey, PosePictureId, PoseSheet, PoseSheetId, PoseSlot, PosedCharacter,
@@ -112,6 +113,8 @@ pub struct BackdropChoice {
     pub channel: String,
     pub in_look: bool,
     pub path: PathBuf,
+    /// When it was drawn or brought in.
+    pub at: SystemTime,
 }
 
 /// Everything the form of a character's scene offers in a video.
@@ -128,7 +131,7 @@ pub struct CharacterChoices {
     /// *Who appears* with no sheet ready, else the first there is.
     pub to_draw: Option<WorldItem>,
     /// The backdrops scenes name that are no longer in use, each with the
-    /// picture its place has now.
+    /// last picture its place got.
     pub replaced: Vec<(ReferencePictureId, Option<ReferencePictureId>)>,
 }
 
@@ -248,6 +251,7 @@ impl Bardo {
                             channel: channel_of(&picture.look),
                             path: self.world_book.files.path(&folder, &picture.file),
                             look: picture.look,
+                            at: picture.provenance.generated_at,
                         });
                     }
                 }
@@ -274,7 +278,10 @@ impl Bardo {
                 .and_then(|shown| shown.picture.item);
             let now = place.and_then(|place| {
                 (choices.backdrops.iter())
-                    .find(|backdrop| backdrop.place == place)
+                    .filter(|backdrop| backdrop.place == place)
+                    // Which look the one that is gone was in is not kept:
+                    // the last one drawn is what most likely replaced it.
+                    .max_by_key(|backdrop| backdrop.at)
                     .map(|backdrop| backdrop.id)
             });
             choices.replaced.push((named, now));

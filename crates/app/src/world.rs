@@ -1178,13 +1178,27 @@ impl Bardo {
                     .collect();
                 pictures.sort_by_key(|view| !view.picture.kept);
                 Ok(WorldItemCard {
-                    uses: self.world_book.world.character_uses(character.id)?,
+                    uses: self.world_item_uses(character.id)?,
                     drawing: drawing.contains(&character.id.to_string()),
                     character,
                     pictures,
                 })
             })
             .collect()
+    }
+
+    /// The videos an item is used in: those that picked it or have it in
+    /// their plan, and those with a composed scene that shows one of its
+    /// pictures (#826).
+    fn world_item_uses(&self, id: WorldItemId) -> Result<Vec<WorldItemUse>, RepositoryError> {
+        let mut uses = self.world_book.world.character_uses(id)?;
+        for used in self.world_book.shown.videos_showing(ShownPart::Item(id))? {
+            if !uses.iter().any(|known| known.video == used.video) {
+                uses.push(used);
+            }
+        }
+        uses.sort_by_key(|used| used.title.to_lowercase());
+        Ok(uses)
     }
 
     /// The character, when it is the profile's.

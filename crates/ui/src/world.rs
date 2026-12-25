@@ -820,7 +820,13 @@ impl WorldScreen {
     ) {
         self.reload_list(cx);
         // What the form holds of the same character stays as it was typed.
+        // What it holds of another is saved first, since nobody sees it
+        // go; when it cannot be, it stays, with what is wrong.
         if self.editing != Some(id) {
+            let blank = self.editing.is_none() && self.draft(cx) == WorldItemDraft::default();
+            if !blank && self.dirty(cx) && !self.save(false, window, cx) {
+                return;
+            }
             self.edit(id, window, cx);
         }
         self.poses
