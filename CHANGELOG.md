@@ -465,6 +465,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   amount. One that could be thousands or decimals, such as 1.000 or
   1,000, used to be read as one dollar; it is now refused, with how to
   type it.
+- **Long titles wrap on every screen** (#845): in a narrow window, a title
+  that holds a long name, such as the one over **Delete…** for a video,
+  ran past the edge and was cut, and so did the label over a field. They
+  now take as many lines as they need, and what stands beside a title
+  stays in sight.
 - **Long section names wrap on the Guide** (#843): in a narrow window, a
   long section title ran past the edge and was cut, and so did the
   buttons to the guide's sections under an answer of Ask Bardo. Both now

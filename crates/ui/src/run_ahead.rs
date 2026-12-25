@@ -1314,6 +1314,7 @@ impl RunAheadPanel {
                     .gap_1()
                     .child(
                         h_flex()
+                            .flex_wrap()
                             .gap_2()
                             .items_center()
                             .justify_between()
