@@ -540,10 +540,11 @@ pub(super) fn judge(build: &Ended, draw: &Ended, knocked: [bool; 3]) -> Result<(
 
 /// What the hostile script aims at.
 pub(super) struct Traps {
+    doors: [TcpListener; 3],
+    /// Taken away before the yard, which holds its name.
+    vault: Option<Vault>,
     /// Beside a run's room, not in it: what a script must not reach.
     yard: Room,
-    doors: [TcpListener; 3],
-    vault: Option<Vault>,
 }
 
 impl Traps {
@@ -555,10 +556,11 @@ impl Traps {
             door.set_nonblocking(true)?;
             std::io::Result::Ok(door)
         };
+        let vault = Vault::put(&yard)?;
         Ok(Traps {
             yard,
             doors: [door()?, door()?, door()?],
-            vault: Vault::put(),
+            vault,
         })
     }
 
@@ -612,12 +614,13 @@ struct Vault(String);
 
 impl Vault {
     /// Under a name of this test's own: another Bardo may be testing too.
-    fn put() -> Option<Vault> {
+    fn put(yard: &Room) -> std::io::Result<Option<Vault>> {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let count = COUNT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("bardo-test-of-blender-{}-{count}", std::process::id());
+        let name = format!("{IN_VAULT}{}-{count}", std::process::id());
+        yard.name_in_vault(&name)?;
         let put = Vault::ask(&[&format!("/generic:{name}"), "/user:bardo", "/pass:canary"]);
-        put.then_some(Vault(name))
+        Ok(put.then_some(Vault(name)))
     }
 
     fn ask(words: &[&str]) -> bool {
@@ -636,7 +639,16 @@ impl Vault {
 
 impl Drop for Vault {
     fn drop(&mut self) {
-        Vault::ask(&[&format!("/delete:{}", self.0)]);
+        take_from_vault(&self.0);
+    }
+}
+
+const IN_VAULT: &str = "bardo-test-of-blender-";
+
+/// Takes away what a test put in the user's vault, and nothing else.
+pub(super) fn take_from_vault(name: &str) {
+    if name.starts_with(IN_VAULT) {
+        Vault::ask(&[&format!("/delete:{name}")]);
     }
 }
 

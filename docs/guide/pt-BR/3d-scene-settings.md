@@ -50,7 +50,7 @@ Nada é desenhado com um Blender que não passou. **Testar** ([mostrar](bardo:sh
 
 Depois de uma mudança do Blender, do Windows ou do driver da placa de vídeo, a aba pede o teste de novo.
 
-**Copiar o relatório** põe o último teste na área de transferência, em inglês: versões, cada tentativa, cada placa e o tempo dela. Ele não tem nenhum nome seu.
+**Copiar o relatório** põe o último teste na área de transferência, em inglês: versões, cada tentativa, cada placa e o tempo dela. O seu nome de usuário do Windows é retirado dele.
 
 <a id="device"></a>
 ## O que desenha

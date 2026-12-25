@@ -8725,7 +8725,7 @@ body = "3D scenes are drawn by the Blender you installed. Automatic takes the ne
 
 [tour.3d-scene-settings.test]
 title = "Test it"
-body = "A free test of a few minutes: Bardo starts Blender isolated, tries to get out of the isolation and draws a small map. The report can be copied, without your name in it."
+body = "A free test of a few minutes: Bardo starts Blender isolated, tries to get out of the isolation and draws a small map. The report can be copied, without your user name in it."
 
 [tour.3d-scene-settings.device]
 title = "What draws"
@@ -10142,6 +10142,8 @@ failed = "Did not pass"
 changed = "Test again"
 unsupported = "Not supported"
 changed_note = "Blender, Windows or the graphics driver changed since the test. Test again before drawing."
+gone = "Not found"
+gone_note = "The Blender you picked is no longer there. Pick Automatic, or use another."
 unsupported_note = "Bardo draws with Blender 4.5 LTS, and with 5.2 LTS or newer. Install one of them with its installer, or use another."
 device = "Card or processor"
 device_hint = "Automatic takes the first card that passed, then the processor. If the card you pick stops working, drawing stops and says so: the processor never takes its place, since it can take hours."

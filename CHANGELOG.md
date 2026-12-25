@@ -488,7 +488,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   runs it isolated from your files, your passwords, your screen and the
   network, tries to get out of that isolation, and draws a small map on
   each graphics card. It says which step failed, and its report can be
-  copied without your name in it. The tab is not in the installed Bardo
+  copied without your user name in it. The tab is not in the installed Bardo
   yet: it comes with the first scenes it can draw.
 
 ### AI models of each video

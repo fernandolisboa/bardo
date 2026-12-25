@@ -50,7 +50,7 @@ Nothing is drawn with a Blender that did not pass. **Test** ([show me](bardo:sho
 
 After a change of Blender, Windows or the graphics driver, the tab asks for the test again.
 
-**Copy the report** puts the last test on the clipboard, in English: versions, each try, each card and its time. It has no name of yours in it.
+**Copy the report** puts the last test on the clipboard, in English: versions, each try, each card and its time. Your Windows user name is taken out of it.
 
 <a id="device"></a>
 ## What draws

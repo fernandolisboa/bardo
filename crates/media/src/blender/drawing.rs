@@ -516,6 +516,13 @@ impl<'a> Kept<'a> {
         if std::fs::read_to_string(folder.join(KEY)).ok() != Some(kept.key()) {
             kept.start_over()?;
         }
+        // A computer that lost its power can leave a frame half written: it
+        // is taken away, and the drawing goes on from the one before.
+        for frame in 1..=kept.last() {
+            if kept.frame(frame).is_err() {
+                break;
+            }
+        }
         Ok(kept)
     }
 

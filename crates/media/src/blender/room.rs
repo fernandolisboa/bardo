@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use cap_fs_ext::DirExt as _;
 use cap_std::fs::Dir;
 
-use super::{results, wall};
+use super::{results, trial, wall};
 
 /// How long the system may hold a run's files after it ended.
 const RELEASE: Duration = Duration::from_secs(10);
@@ -20,6 +20,8 @@ const PREFIX: &str = "run-";
 const LOCK: &str = "in-use";
 /// The container's name, then the Python that can remove it.
 const CONTAINER: &str = "container.txt";
+/// The name of what a test put in the user's Credential Manager.
+const VAULT: &str = "vault.txt";
 /// The run's own part, the only one it may read.
 const ROOM: &str = "room";
 /// What Bardo copied out of the run.
@@ -117,6 +119,12 @@ impl Room {
     /// The room as it was opened before the run.
     pub fn held(&self) -> &Dir {
         self.room.as_ref().expect("open until the room is dropped")
+    }
+
+    /// Writes down what a test is about to put in the user's vault, so that
+    /// it is taken away whatever happens to this Bardo.
+    pub fn name_in_vault(&self, name: &str) -> std::io::Result<()> {
+        std::fs::write(self.folder.join(VAULT), name)
     }
 
     /// Writes down the container a run is about to be given, so that it can
@@ -350,6 +358,9 @@ pub(super) fn sweep(rooms: &Path) {
                 None
             }
         };
+        if let Ok(name) = std::fs::read_to_string(folder.join(VAULT)) {
+            trial::take_from_vault(&name);
+        }
         if let Ok(text) = std::fs::read_to_string(folder.join(CONTAINER))
             && let Some((container, python)) = text.split_once('\n')
             && wall::remove(Path::new(python), container)

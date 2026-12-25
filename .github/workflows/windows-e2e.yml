@@ -74,14 +74,21 @@ jobs:
             target/package/bardo-e2e.exe
             target/package/showcase/bardo.exe
           if-no-files-found: error
-      # What main holds, to try before a release: extracted and opened from
-      # its folder it keeps data of its own (`Bardo Dev`), apart from an
-      # installed Bardo's.
+      # What main holds, to try before a release. Bardo knows an installed
+      # copy by the notices beside it (`Installation::of`): with them in a
+      # folder of their own this one keeps its own data (`Bardo Dev`), apart
+      # from an installed Bardo's.
+      - name: Lay out the copy to try
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse target/package/Bardo target/package/to-try
+          New-Item -ItemType Directory target/package/to-try/notices | Out-Null
+          Move-Item target/package/to-try/THIRD-PARTY-NOTICES.html target/package/to-try/notices/
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
           name: bardo-to-try
-          path: target/package/Bardo/
+          path: target/package/to-try/
           retention-days: 30
           if-no-files-found: error
 

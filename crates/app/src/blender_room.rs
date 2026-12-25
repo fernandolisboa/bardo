@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 /// Whether the installed Bardo offers 3D scenes. Off until something can be
 /// drawn (#735): turning it on is that slice's, with the line about the tab
 /// on the guide's Settings page.
-const THREE_D_IN_RELEASES: bool = false;
+pub(crate) const THREE_D_IN_RELEASES: bool = false;
 
 /// Whether this copy of Bardo offers 3D scenes: Settings › 3D scenes with
 /// its guide page, its tour and its place in the catalog. A copy that was
@@ -46,6 +46,9 @@ pub trait BlenderRunner: Send + Sync {
     /// The Blenders where its installer puts them, the one to take first.
     fn found(&self) -> Vec<BlenderProgram>;
 
+    /// The one at a path the user picked; `None` when nothing is there.
+    fn at(&self, path: &Path) -> Option<BlenderProgram>;
+
     fn test(
         &self,
         blender: &BlenderProgram,
@@ -63,6 +66,10 @@ pub trait BlenderRunner: Send + Sync {
 impl BlenderRunner for Blenders {
     fn found(&self) -> Vec<BlenderProgram> {
         bardo_media::blender::found()
+    }
+
+    fn at(&self, path: &Path) -> Option<BlenderProgram> {
+        path.is_file().then(|| BlenderProgram::at(path))
     }
 
     fn test(
@@ -126,6 +133,8 @@ pub enum BlenderStanding {
     Looking,
     /// None is found, and none was picked.
     None,
+    /// The one that was picked is not there any more.
+    Gone,
     /// The one there is not one Bardo draws with.
     Unsupported,
     NotTested,
@@ -153,6 +162,9 @@ pub struct BlenderDevice {
 struct Seen {
     /// The Blenders found; `None` before the first look.
     found: Option<Vec<BlenderProgram>>,
+    /// The one that was picked, as the last look saw it: `None` in it when
+    /// it is not there.
+    picked: Option<(PathBuf, Option<BlenderProgram>)>,
     looking: bool,
     /// What tests would be made with now, by Blender.
     fingerprints: BTreeMap<PathBuf, String>,
@@ -216,6 +228,9 @@ impl BlenderRoom {
             fn found(&self) -> Vec<BlenderProgram> {
                 Vec::new()
             }
+            fn at(&self, _: &Path) -> Option<BlenderProgram> {
+                None
+            }
             fn test(
                 &self,
                 _: &BlenderProgram,
@@ -258,7 +273,7 @@ impl BlenderRoom {
     /// Picks the Blender that draws, or *Automatic*: the newest found. The
     /// next look sees what is known of it.
     pub fn choose(&self, program: Option<PathBuf>) {
-        let program = program.map(|path| BlenderProgram::at(&path).path);
+        let program = program.map(|path| BlenderProgram::program_of(&path));
         self.learn(|kept| kept.chosen = program);
     }
 
@@ -267,12 +282,21 @@ impl BlenderRoom {
         locked(&self.seen).found.clone().unwrap_or_default()
     }
 
-    /// The Blender in force: the one picked, or the first found.
+    /// The Blender in force: the one picked, or the first found, as the last
+    /// look saw them. The disk is not read: a screen asks at each drawing.
     pub fn program(&self) -> Option<BlenderProgram> {
-        match self.chosen() {
-            Some(chosen) => Some(BlenderProgram::at(&chosen)),
-            None => self.found().into_iter().next(),
-        }
+        let Some(chosen) = self.chosen() else {
+            return self.found().into_iter().next();
+        };
+        let seen = locked(&self.seen);
+        Some(match &seen.picked {
+            Some((path, Some(program))) if *path == chosen => program.clone(),
+            _ => BlenderProgram {
+                name: "Blender".to_owned(),
+                path: chosen,
+                version: None,
+            },
+        })
     }
 
     /// Takes the look for the caller, who runs [`Self::look`] next on a
@@ -284,18 +308,32 @@ impl BlenderRoom {
     /// Looks for Blender, and for what changed since the one in force
     /// passed. Reads the disk and asks the drivers: for a background thread.
     pub fn look(&self) {
-        let found = self.runner.found();
-        locked(&self.seen).found = Some(found);
-        // Only where there is a test to hold it against.
-        let program = self
-            .program()
-            .filter(|program| locked(&self.kept).passed.contains_key(&program.path));
-        let now = program.map(|program| (self.runner.fingerprint(&program), program.path));
-        let mut seen = locked(&self.seen);
-        if let Some((fingerprint, path)) = now {
-            seen.fingerprints.insert(path, fingerprint);
+        loop {
+            let found = self.runner.found();
+            let chosen = self.chosen();
+            let picked = chosen
+                .clone()
+                .map(|path| (path.clone(), self.runner.at(&path)));
+            {
+                let mut seen = locked(&self.seen);
+                (seen.found, seen.picked) = (Some(found), picked);
+            }
+            // Only where there is a test to hold it against.
+            let program = self
+                .program()
+                .filter(|program| locked(&self.kept).passed.contains_key(&program.path));
+            let now = program.map(|program| (self.runner.fingerprint(&program), program.path));
+            let mut seen = locked(&self.seen);
+            if let Some((fingerprint, path)) = now {
+                seen.fingerprints.insert(path, fingerprint);
+            }
+            // Another may have been picked meanwhile, whose own look was
+            // refused because of this one.
+            if self.chosen() == chosen {
+                seen.looking = false;
+                return;
+            }
         }
-        seen.looking = false;
     }
 
     /// How the Blender in force stands, for whoever offers what needs one.
@@ -311,6 +349,13 @@ impl BlenderRoom {
                 None => BlenderStanding::Looking,
             };
         };
+        if let Some(chosen) = self.chosen() {
+            match &seen.picked {
+                Some((path, Some(_))) if *path == chosen => {}
+                Some((path, None)) if *path == chosen => return BlenderStanding::Gone,
+                _ => return BlenderStanding::Looking,
+            }
+        }
         if let Some((step, fault, _)) = seen.failed.get(&program.path) {
             return BlenderStanding::Failed(*step, fault.clone());
         }
@@ -547,9 +592,16 @@ mod tests {
         trial: Mutex<Option<Trial>>,
         seen: Mutex<Vec<BlenderStanding>>,
         room: Mutex<Option<BlenderRoom>>,
+        gone: Mutex<bool>,
+        /// Done once, while a look is at work.
+        meanwhile: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     }
 
     impl BlenderRunner for Fake {
+        fn at(&self, path: &Path) -> Option<BlenderProgram> {
+            (!*locked(&self.gone)).then(|| BlenderProgram::at(path))
+        }
+
         fn found(&self) -> Vec<BlenderProgram> {
             locked(&self.found).clone()
         }
@@ -571,6 +623,10 @@ mod tests {
         }
 
         fn fingerprint(&self, _: &BlenderProgram) -> String {
+            let meanwhile = locked(&self.meanwhile).take();
+            if let Some(meanwhile) = meanwhile {
+                meanwhile();
+            }
             locked(&self.fingerprint).clone()
         }
 
@@ -620,6 +676,8 @@ mod tests {
             trial: Mutex::new(Some(passed())),
             seen: Mutex::default(),
             room: Mutex::default(),
+            gone: Mutex::default(),
+            meanwhile: Mutex::default(),
         });
         (BlenderRoom::new(Arc::clone(&fake) as _, file), fake)
     }
@@ -703,8 +761,44 @@ mod tests {
         assert_eq!(again.standing(), BlenderStanding::Passed);
         // Another one is not known by it.
         again.choose(Some(blender("old").path));
+        assert_eq!(again.standing(), BlenderStanding::Looking);
+        look(&again);
         assert_eq!(again.standing(), BlenderStanding::NotTested);
         assert_eq!(again.report(), None);
+    }
+
+    #[test]
+    fn one_picked_while_bardo_looks_is_looked_at_too() {
+        let (room, fake) = room(None);
+        look(&room);
+        test(&room);
+        room.choose(Some(blender("old").path));
+        look(&room);
+        test(&room);
+        room.choose(None);
+        let other = room.clone();
+        locked(&room.seen).fingerprints.clear();
+        *locked(&fake.meanwhile) = Some(Box::new(move || {
+            other.choose(Some(blender("old").path));
+            assert!(!other.begin_look(), "one is at work");
+        }));
+        look(&room);
+        assert_eq!(room.program(), Some(blender("old")));
+        assert_eq!(room.standing(), BlenderStanding::Passed);
+        assert!(room.begin_look(), "it ended");
+    }
+
+    #[test]
+    fn one_that_was_removed_is_told_as_gone() {
+        let (room, fake) = room(None);
+        room.choose(Some(blender("mine").path));
+        look(&room);
+        test(&room);
+        *locked(&fake.gone) = true;
+        look(&room);
+        assert_eq!(room.standing(), BlenderStanding::Gone);
+        room.choose(None);
+        assert_eq!(room.standing(), BlenderStanding::NotTested);
     }
 
     #[test]

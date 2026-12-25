@@ -51,15 +51,20 @@ impl BlenderProgram {
     /// The Blender at `path`: its program, or the launcher beside it that
     /// Windows opens it with.
     pub fn at(path: &Path) -> BlenderProgram {
-        let path = match path.file_stem().and_then(|name| name.to_str()) {
-            Some("blender-launcher") => path.with_file_name(EXECUTABLE),
-            _ => path.to_owned(),
-        };
+        let path = Self::program_of(path);
         let version = path.parent().and_then(own_version);
         BlenderProgram {
             name: version.map_or_else(|| "Blender".to_owned(), |v| format!("Blender {v}")),
             path,
             version,
+        }
+    }
+
+    /// The program itself, by its name alone: the disk is not read.
+    pub fn program_of(path: &Path) -> PathBuf {
+        match path.file_stem().and_then(|name| name.to_str()) {
+            Some("blender-launcher") => path.with_file_name(EXECUTABLE),
+            _ => path.to_owned(),
         }
     }
 

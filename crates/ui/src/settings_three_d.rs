@@ -111,9 +111,10 @@ impl SettingsScreen {
                     model: blender.path.clone(),
                 })
                 .collect(),
-            value: chosen,
+            value: chosen.clone(),
             gone: SharedString::from(name.clone()),
-            follow: (!found.is_empty()).then(|| tr(bardo, Text::BlenderAutomatic)),
+            follow: (!found.is_empty() || chosen.is_some())
+                .then(|| tr(bardo, Text::BlenderAutomatic)),
             followed: None,
             closed: Some(SharedString::from(
                 bardo.text_with(Text::BlenderAutomaticNamed, &[("name", &name)]),
@@ -127,6 +128,7 @@ impl SettingsScreen {
             BlenderStanding::Passed => Some((Tone::Success, Text::BlenderPassed)),
             BlenderStanding::NotTested => Some((Tone::Neutral, Text::BlenderNotTested)),
             BlenderStanding::Changed => Some((Tone::Warning, Text::BlenderChanged)),
+            BlenderStanding::Gone => Some((Tone::Warning, Text::BlenderGone)),
             BlenderStanding::Unsupported => Some((Tone::Warning, Text::BlenderUnsupported)),
             BlenderStanding::Failed(..) => Some((Tone::Warning, Text::BlenderFailed)),
             BlenderStanding::Looking | BlenderStanding::None | BlenderStanding::Testing(_) => None,
@@ -171,6 +173,7 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let said = match standing {
             BlenderStanding::Changed => tr(bardo, Text::BlenderChangedNote),
+            BlenderStanding::Gone => tr(bardo, Text::BlenderGoneNote),
             BlenderStanding::Unsupported => tr(bardo, Text::BlenderUnsupportedNote),
             BlenderStanding::Failed(step, fault) => SharedString::from(format!(
                 "{} {}",
@@ -214,7 +217,7 @@ impl SettingsScreen {
             let test = kit::button("blender-test", tr(bardo, label), kit::Rank::Secondary)
                 .disabled(matches!(
                     standing,
-                    BlenderStanding::Unsupported | BlenderStanding::Looking
+                    BlenderStanding::Gone | BlenderStanding::Unsupported | BlenderStanding::Looking
                 ))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.test_blender(cx)));
             row.child(test)

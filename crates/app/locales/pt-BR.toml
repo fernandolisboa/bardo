@@ -8724,7 +8724,7 @@ body = "As cenas 3D são desenhadas pelo Blender que você instalou. Automático
 
 [tour.3d-scene-settings.test]
 title = "Teste-o"
-body = "Um teste gratuito de alguns minutos: o Bardo inicia o Blender isolado, tenta sair do isolamento e desenha um mapa pequeno. Dá para copiar o relatório, sem o seu nome nele."
+body = "Um teste gratuito de alguns minutos: o Bardo inicia o Blender isolado, tenta sair do isolamento e desenha um mapa pequeno. Dá para copiar o relatório, sem o seu nome de usuário nele."
 
 [tour.3d-scene-settings.device]
 title = "O que desenha"
@@ -10141,6 +10141,8 @@ failed = "Não passou"
 changed = "Testar de novo"
 unsupported = "Não atendido"
 changed_note = "O Blender, o Windows ou o driver da placa de vídeo mudou desde o teste. Teste de novo antes de desenhar."
+gone = "Não encontrado"
+gone_note = "O Blender que você escolheu não está mais lá. Escolha Automático ou use outro."
 unsupported_note = "O Bardo desenha com o Blender 4.5 LTS e com o 5.2 LTS ou mais novo. Instale um deles com o instalador, ou use outro."
 device = "Placa ou processador"
 device_hint = "Automático usa a primeira placa que passou e, sem nenhuma, o processador. Se a placa escolhida deixar de funcionar, o desenho para e avisa: o processador nunca toma o lugar dela, porque pode levar horas."

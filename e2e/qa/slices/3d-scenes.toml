@@ -16,7 +16,7 @@ built = true
 
 [[check]]
 id = "Q734.01"
-text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard names no user, computer or folder of theirs. In the three styles, at 1280×800 and at 640×600."
+text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard does not hold the user's name. In the three styles, at 1280×800 and at 640×600."
 place = "Settings"
 route = "journey"
 ticket = 535

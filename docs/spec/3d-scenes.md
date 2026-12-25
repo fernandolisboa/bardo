@@ -311,14 +311,18 @@ What the first slice settled, or does otherwise than the sections above:
 
 - **Still no crate.** Looked for again: none gives the least privileged container, a job the process is born in, a window station apart and the ban on child processes together. `wall.py` stays, in `crates/media/src/blender/`, run by the Python that comes with Blender, with nothing of a script's on its command line. The spike keeps its own copy.
 - **Media offers no job kind yet.** `Blenders` tests, builds and draws under a `Monitor`, which is what a job hands to the code it runs: progress by frame, cancel, and the frames kept in the folder it is given. The queue's kind comes with the first scene that has a clip (#735).
-- **The tab is behind a constant.** `THREE_D_IN_RELEASES` (`crates/app/src/blender_room.rs`) is off: an installed Bardo shows no tab, no guide page, no tour and no palette entry. A Bardo opened from its folder, as a build of main is, shows them. #735 turns the constant on, and adds the tab to the lists of tabs of the other guide pages and of the site.
+- **The tab is behind a constant.** `THREE_D_IN_RELEASES` (`crates/app/src/blender_room.rs`) is off: an installed Bardo shows no tab, no guide page, no tour and no palette entry, and the guide's site has no page of it. A Bardo opened from its folder, as a build of main is, shows them. #735 turns the constant on, and adds the tab to the lists of tabs of the other guide pages and of the site.
 - **The guide has a page for the tab**, since every tab has one. *Only Settings mentions 3D* is about the screens where work is done.
 - **Nothing starts the test but *Test*.** On the first use, or after a change of Blender, Windows or the driver, what would draw says that the test is needed (`BlenderRoom::draws_with`), and the tab asks for it.
 - **On screen the wall is called *isolated*** (*isolado*). The words of the wall are in the report, in English.
 - **What a run writes** is counted from the files themselves, not from their folder's list, which on Windows still shows the old size of a file being written. A folder the run closed to the user counts as too much. The run also ends when the disk has less than 1 GB free, or when it holds over 20,000 files; a full disk is told apart from a scene that wrote too much.
 - **A station another program made** may let a container change it or end the session's programs in it. The report notes it and the test does not fail: the user's desktop is out of reach all the same, and Bardo cannot take back a right it did not give.
-- **The report** names versions, each try with the kind of refusal, each device with its time and what reaches it, and the drivers. The user's name, the computer's and their folders are taken out of it.
-- **An artifact of main**, `bardo-to-try` of the *Windows end to end* workflow, is the whole program in a folder, to run this test before a release.
+- **The report** names versions, each try with the kind of refusal, each device with its time and what reaches it, and the drivers. The user's name, and that of the folder Windows gives them, are taken out of it.
+- **An artifact of main**, `bardo-to-try` of the *Windows end to end* workflow, is the whole program in a folder, to run this test before a release. Its notices are in a folder of their own, since Bardo takes a copy with them beside it for an installed one.
+- **A build that fails is the scene's fault**, with no test map after it: the build uses no card, and the test in Settings built the same map with this Blender. The map decides for frames alone.
+- **Clocks count the time Bardo was awake.** A computer that slept in the middle of a frame does not end it.
+- **What the test of another drive says.** The hostile script also lists other drives, writes to the user's registry and opens the program that holds the wall. CI has a drive in exFAT, which keeps no permissions.
+- **An update asks for the test again** when it changed the wall, the runner or the hostile script: they are in what the test was made with.
 
 ## Slices
 

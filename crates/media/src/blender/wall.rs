@@ -25,6 +25,9 @@ const GOODBYE: Duration = Duration::from_secs(10);
 /// A run whose folder cannot be measured in this time is ended: a script can
 /// hold a folder so that whoever looks into it waits for the script.
 const UNMEASURED: Duration = Duration::from_secs(30);
+/// A look at a run comes every moment. More than this between two is the
+/// computer asleep, or Bardo at work on a frame.
+const LONGEST_STEP: Duration = Duration::from_secs(1);
 
 /// One run of Blender.
 pub(super) struct Order<'a> {
@@ -113,13 +116,19 @@ pub(super) fn run<E>(
     let (measured, measures) = channel();
     let (over, until_over) = channel::<()>();
     std::thread::spawn(move || measure(&gauge, &measured, &until_over));
-    let (mut began, mut looked) = (Instant::now(), Instant::now());
+    // Both in time that passed here: a computer that slept did nothing in it,
+    // and the run is not to blame.
+    let (mut running, mut unmeasured) = (Duration::ZERO, Duration::ZERO);
+    let mut at = Instant::now();
     let mut open = true;
     let cut = loop {
+        let passed = at.elapsed().min(LONGEST_STEP);
+        at = Instant::now();
+        (running, unmeasured) = (running + passed, unmeasured + passed);
         match next(&lines, &mut open) {
             Some(line) => match follow(&line) {
                 Ok(None) => {}
-                Ok(Some(more)) => (allowed, began) = (more, Instant::now()),
+                Ok(Some(more)) => (allowed, running) = (more, Duration::ZERO),
                 Err(why) => break Some(Cut::By(why)),
             },
             None if keeper.has_ended() && !open => break None,
@@ -128,12 +137,12 @@ pub(super) fn run<E>(
         if stop() {
             break Some(Cut::Stopped);
         }
-        if began.elapsed() > allowed {
+        if running > allowed {
             break Some(Cut::TimeUp);
         }
         match measures.try_recv() {
-            Ok(None) => looked = Instant::now(),
-            Err(TryRecvError::Empty) if looked.elapsed() < UNMEASURED => {}
+            Ok(None) => unmeasured = Duration::ZERO,
+            Err(TryRecvError::Empty) if unmeasured < UNMEASURED => {}
             Ok(Some(_)) | Err(_) => break Some(Cut::Full),
         }
     };
@@ -365,9 +374,20 @@ impl Keeper {
 }
 
 /// Removes a container by the name a run was given, with the Python of the
-/// Blender it ran.
+/// Blender it ran, or of another when that one is gone.
 #[cfg(windows)]
 pub(super) fn remove(program: &Path, container: &str) -> bool {
+    if program.is_file() {
+        return removed_with(program, container);
+    }
+    super::found()
+        .iter()
+        .filter_map(BlenderProgram::python)
+        .any(|other| removed_with(&other, container))
+}
+
+#[cfg(windows)]
+fn removed_with(program: &Path, container: &str) -> bool {
     python(program)
         .args(["remove", container])
         .stdin(Stdio::null())
