@@ -561,6 +561,7 @@ impl EditorScreen {
     pub(crate) fn edit(&mut self, action: EditAction, cx: &mut Context<Self>) {
         // A scene picked to cover a clip belongs to the cut it was picked on.
         self.cover_scene = None;
+        self.excerpts_edited();
         let back = (self.map.as_mut().zip(self.editor.as_ref()))
             .and_then(|(map, editor)| map.cut_edited(&action, editor.playhead()));
         let Self { bardo, editor, .. } = self;
@@ -849,6 +850,50 @@ fn on_app_ground(piece: impl IntoElement, cx: &App) -> AnyElement {
         .text_color(theme.foreground)
         .child(piece)
         .into_any_element()
+}
+
+/// How much of the cut is someone else's material (#444), on one line: past
+/// the user's threshold too, what the networks' policies say of it waits
+/// behind the mark, since the lines here take their room from the preview.
+fn reuse_line(bardo: &Bardo, reuse: &bardo_app::ReuseNotice, cx: &App) -> gpui_kit::Div {
+    let values = [
+        ("percent", reuse.percent().to_string()),
+        ("threshold", reuse.threshold.percent().to_string()),
+    ];
+    let values: Vec<(&str, &str)> = (values.iter())
+        .map(|(name, value)| (*name, value.as_str()))
+        .collect();
+    let (line, more, mark, ink) = match reuse.over() {
+        true => (
+            Text::ReuseShareOver,
+            Text::ReuseNoticeOver,
+            (IconName::TriangleAlert, WARNING),
+            WARNING,
+        ),
+        false => (
+            Text::ReuseShareLine,
+            Text::ReuseShareHint,
+            (IconName::Info, TEXT_2),
+            TEXT_2,
+        ),
+    };
+    h_flex()
+        .px_3()
+        .py_1p5()
+        .gap_2()
+        .bg(color(RAISED))
+        .border_b_1()
+        .border_color(color(HAIRLINE))
+        .child(icon(mark.0, mark.1))
+        .child(label(SharedString::from(bardo.text_with(line, &values)), ink).min_w_0())
+        .child(guide::info_inked(
+            bardo,
+            "reuse-share-info",
+            (color(TEXT_2), color(RAISED_HOVER)),
+            SharedString::from(bardo.text_with(more, &values)),
+            guide::refs::EDITOR_REUSE,
+            cx,
+        ))
 }
 
 /// A flat toolbar button in the editor's look: 32 px targets.
@@ -3212,15 +3257,7 @@ impl EditorScreen {
             .error
             .or_else(|| self.editor.as_ref().and_then(Editor::error));
         let cut_reset = self.editor.as_ref().is_some_and(Editor::cut_reset);
-        let reuse = crate::projects::found_scenes::reuse_notice(bardo, view.reuse.as_ref(), cx)
-            .map(|notice| {
-                div()
-                    .px_3()
-                    .py_1p5()
-                    .border_b_1()
-                    .border_color(color(HAIRLINE))
-                    .child(on_app_ground(notice, cx))
-            });
+        let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);
         if problems.is_empty()

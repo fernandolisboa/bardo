@@ -733,9 +733,11 @@ impl EditorScreen {
             return;
         };
         let from = self.editor.as_ref().map(Editor::playhead);
-        let placed = self.with_excerpts(cx, |bardo, editor| {
-            bardo.place_excerpt(editor, asset, stretch, placing)
-        });
+        let placed = self.placing(
+            cx,
+            |bardo, editor| bardo.place_excerpt(editor, asset, stretch, placing),
+            |placed| placed.iter().copied().collect(),
+        );
         match placed {
             Some(Some(id)) => {
                 self.after_adding(from, cx);
@@ -911,7 +913,8 @@ impl EditorScreen {
         let said = !map.map.transcript.text.words.is_empty();
         // The form of an excerpt just placed takes the moments' place.
         let form = (map.describing).and_then(|id| self.placed_form(id, cx));
-        let search = (said && form.is_none()).then(|| self.map_search(map, cx));
+        let describes = form.is_some();
+        let search = (said && !describes).then(|| self.map_search(map, cx));
         let items = list(
             map.list.clone(),
             cx.processor(move |this, ix: usize, _, cx| match ix {
@@ -933,11 +936,12 @@ impl EditorScreen {
                     .into_any_element(),
             });
         let body = if narrow {
+            // There is no room for the footage over the form.
+            let footage = (!describes).then(|| v_flex().flex_none().child(player).children(marked));
             v_flex()
                 .flex_1()
                 .min_h_0()
-                .child(player)
-                .children(marked)
+                .children(footage)
                 .child(moments)
                 .into_any_element()
         } else {
@@ -1156,8 +1160,9 @@ impl EditorScreen {
         let marked = (stretch.filter(|_| excerpts))
             .map(|stretch| bardo.marked_excerpt(stretch, map.asset.duration));
         let place = |id: &'static str, text: Text, hint: Text, placing: Placing| {
-            let first = placing == Placing::OverVoice && !map.added;
-            add_button(id, tr(bardo, text), cut, first)
+            // Once it is on the cut, the same mark does not go twice.
+            let cut = cut && !map.added;
+            add_button(id, tr(bardo, text), cut, placing == Placing::OverVoice)
                 .tooltip(crate::kit::tip(tr(bardo, hint)))
                 .when(cut, |button| {
                     button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -1240,18 +1245,38 @@ impl EditorScreen {
         let form = self.excerpt_form(id, cx)?;
         let back = add_button("map-described", tr(bardo, Text::ExcerptDone), true, true)
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
+        let head = h_flex()
+            .flex_none()
+            .px_3()
+            .py_1p5()
+            .gap_3()
+            .items_start()
+            .border_b_1()
+            .border_color(color(HAIRLINE))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_0p5()
+                    .child(small(tr(bardo, Text::ExcerptAdded), TEXT_2))
+                    .child(small(tr(bardo, Text::ExcerptSilent), TEXT_2))
+                    .children(self.covered_line()),
+            )
+            .child(back.flex_none());
         Some(
             v_flex()
-                .id("map-excerpt")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
-                .p_3()
-                .gap_3()
-                .child(small(tr(bardo, Text::ExcerptAdded), TEXT_2))
-                .child(small(tr(bardo, Text::ExcerptSilent), TEXT_2))
-                .child(form)
-                .child(h_flex().child(back))
+                .child(head)
+                .child(
+                    div()
+                        .id("map-excerpt")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .p_3()
+                        .child(form),
+                )
                 .into_any_element(),
         )
     }

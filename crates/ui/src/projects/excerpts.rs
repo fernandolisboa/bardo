@@ -2,7 +2,7 @@
 //! says of them, beside the reuse share, and *Save the record…*. A warning
 //! leads to its excerpt in the editor; none of them blocks.
 
-use bardo_app::bardo_domain::VideoProjectId;
+use bardo_app::bardo_domain::{CommentaryExcerptId, VideoProjectId};
 use bardo_app::{Bardo, ExcerptsNotice, ExportView, KeptRecord, Text};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
@@ -29,7 +29,8 @@ pub(super) struct RecordSaving {
 
 impl ProjectsScreen {
     /// What a cut or a rendered file shows of other works, under `heading`:
-    /// the measures on one line and each warning as a link.
+    /// the measures on one line, then the warnings of each excerpt, as a link
+    /// to it.
     pub(super) fn excerpts_notice(
         &self,
         id: &'static str,
@@ -40,46 +41,42 @@ impl ProjectsScreen {
     ) -> Option<AnyElement> {
         let notice = notice?;
         let bardo = self.bardo.read(cx);
-        let warnings = notice.warnings.iter().enumerate().map(|(index, warning)| {
-            let excerpt = warning.excerpt();
-            let says = bardo.excerpt_warning_text(warning);
-            let row = excerpt.and_then(|id| {
-                let number = notice.rows.iter().position(|row| row.id == id)?;
-                Some((number + 1, &notice.rows[number].work))
-            });
-            let (name, says) = match row {
-                Some((number, work)) => (
-                    bardo.text_with(Text::ExcerptNumber, &[("n", &number.to_string())]),
-                    bardo.text_with(
-                        Text::ExcerptWarningOf,
-                        &[("work", work), ("warning", &says)],
-                    ),
-                ),
-                None => (bardo.text(Text::ExcerptsTitle).into_owned(), says),
-            };
-            h_flex()
-                .gap_2()
-                .items_start()
-                .child(
-                    kit::link(SharedString::from(format!("{id}-warning-{index}")), name)
-                        .flex_none()
-                        .tooltip(tr(bardo, Text::ExcerptsOpen))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pause_control();
-                            cx.emit(OpenEditor {
-                                project,
-                                at: EditorAt::Excerpts(excerpt),
-                            });
-                        })),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_caption()
-                        .child(SharedString::from(says)),
-                )
-        });
+        let open = |key: String, name: String, excerpt: Option<CommentaryExcerptId>| {
+            kit::link(SharedString::from(key), name)
+                .flex_none()
+                .tooltip(tr(bardo, Text::ExcerptsOpen))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.pause_control();
+                    cx.emit(OpenEditor {
+                        project,
+                        at: EditorAt::Excerpts(excerpt),
+                    });
+                }))
+        };
+        let review = bardo.excerpt_review(notice);
+        let more = (review.more).map(|says| h_flex().child(open(format!("{id}-more"), says, None)));
+        let warnings = (review.lines.into_iter().enumerate())
+            .map(|(index, (of, says))| {
+                let name = match of {
+                    Some((number, _)) => {
+                        bardo.text_with(Text::ExcerptNumber, &[("n", &number.to_string())])
+                    }
+                    None => bardo.text(Text::ExcerptsTitle).into_owned(),
+                };
+                let key = format!("{id}-warning-{index}");
+                h_flex()
+                    .gap_2()
+                    .items_start()
+                    .child(open(key, name, of.map(|(_, excerpt)| excerpt)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_caption()
+                            .child(SharedString::from(says)),
+                    )
+            })
+            .collect::<Vec<_>>();
         Some(
             v_flex()
                 .gap_1()
@@ -111,6 +108,7 @@ impl ProjectsScreen {
                         .map(|count| h_flex().child(kit::chip(Tone::Warning, count, cx))),
                 )
                 .children(warnings)
+                .children(more)
                 .into_any_element(),
         )
     }
@@ -172,6 +170,11 @@ impl ProjectsScreen {
                 .flex_wrap()
                 .gap_x_3()
                 .gap_y_1()
+                .child(
+                    div()
+                        .text_caption()
+                        .child(tr(bardo, Text::ExcerptsRecordWhich)),
+                )
                 .children(records.iter().enumerate().map(|(index, record)| {
                     let chosen = (*record).clone();
                     kit::link(

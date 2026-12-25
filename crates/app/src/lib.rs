@@ -293,7 +293,8 @@ pub use editor::{
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use excerpts::{
-    EditorExcerpts, ExcerptRow, ExcerptsNotice, KeptRecord, MarkedExcerpt, OffExcerpt, RecordError,
+    CoveredExcerpts, EditorExcerpts, ExcerptReview, ExcerptRow, ExcerptsNotice, KeptRecord,
+    MarkedExcerpt, OffExcerpt, RecordError,
 };
 pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,

@@ -79,6 +79,9 @@ pub struct ExcerptsNotice {
 }
 
 impl ExcerptsNotice {
+    /// How many excerpts a review names.
+    pub const REVIEWED: usize = 4;
+
     /// The warnings of excerpt `id`.
     pub fn warnings_of(&self, id: CommentaryExcerptId) -> impl Iterator<Item = &ExcerptWarning> {
         self.warnings
@@ -104,6 +107,23 @@ impl ExcerptsNotice {
     pub fn row(&self, id: CommentaryExcerptId) -> Option<&ExcerptRow> {
         self.rows.iter().find(|row| row.id == id)
     }
+}
+
+/// The warnings of a review, one line each, with the excerpt a line is of
+/// and its number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExcerptReview {
+    pub lines: Vec<(Option<(usize, CommentaryExcerptId)>, String)>,
+    /// How many more excerpts have warnings, said.
+    pub more: Option<String>,
+}
+
+/// How many other excerpts one that went on the cut covered.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CoveredExcerpts {
+    /// Those the cut does not show any more.
+    pub whole: usize,
+    pub part: usize,
 }
 
 /// An excerpt that is not on the cut.
@@ -142,6 +162,33 @@ pub struct EditorExcerpts {
 }
 
 impl EditorExcerpts {
+    /// What became of the excerpts there were `before` this, apart from
+    /// `placed`, which went on the cut in between: how many are off it or
+    /// show for less.
+    pub fn covered_since(
+        &self,
+        before: &EditorExcerpts,
+        placed: &[CommentaryExcerptId],
+    ) -> CoveredExcerpts {
+        let length = |excerpts: &EditorExcerpts, id| {
+            let row = excerpts.on_cut.as_ref().and_then(|notice| notice.row(id));
+            row.map(|row| row.length)
+        };
+        let mut covered = CoveredExcerpts::default();
+        for row in before.on_cut.iter().flat_map(|notice| &notice.rows) {
+            match length(self, row.id) {
+                None => covered.whole += 1,
+                Some(now) if now < row.length => covered.part += 1,
+                Some(_) => {}
+            }
+        }
+        // One put back may cover another put back before it.
+        covered.whole += (placed.iter())
+            .filter(|id| length(self, **id).is_none())
+            .count();
+        covered
+    }
+
     pub fn get(&self, id: CommentaryExcerptId) -> Option<&CommentaryExcerpt> {
         self.all.iter().find(|excerpt| excerpt.id == id)
     }
@@ -656,6 +703,7 @@ impl Bardo {
                 ),
                 ("time", &self.excerpt_length(measures.time)),
                 ("share", &self.shown_percent(measures.share)),
+                ("spoken", &self.excerpt_length(measures.commentary)),
                 ("commentary", &self.shown_percent(measures.commentary_share)),
             ],
         )
@@ -723,9 +771,67 @@ impl Bardo {
         }
     }
 
-    /// Where an excerpt plays on the video, one time per clip.
+    /// The warnings as a review lists them: those of the whole video, then
+    /// one line for each excerpt that has any, as many as
+    /// [`ExcerptsNotice::REVIEWED`], and how many more excerpts do.
+    pub fn excerpt_review(&self, notice: &ExcerptsNotice) -> ExcerptReview {
+        let said = |warnings: Vec<&ExcerptWarning>| {
+            (warnings.into_iter())
+                .map(|warning| self.excerpt_warning_text(warning))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let video: Vec<_> = notice.of_the_video().collect();
+        let mut lines = Vec::new();
+        if !video.is_empty() {
+            lines.push((None, said(video)));
+        }
+        let warned: Vec<_> = (notice.rows.iter().enumerate())
+            .map(|(index, row)| (index, row, notice.warnings_of(row.id).collect::<Vec<_>>()))
+            .filter(|(_, _, warnings)| !warnings.is_empty())
+            .collect();
+        let more = warned.len().saturating_sub(ExcerptsNotice::REVIEWED);
+        lines.extend((warned.into_iter().take(ExcerptsNotice::REVIEWED)).map(
+            |(index, row, warnings)| {
+                let says = self.text_with(
+                    Text::ExcerptWarningOf,
+                    &[("work", &row.work), ("warning", &said(warnings))],
+                );
+                (Some((index + 1, row.id)), says)
+            },
+        ));
+        ExcerptReview {
+            lines,
+            more: (more > 0)
+                .then(|| self.counted(more, Text::ExcerptsMoreOne, Text::ExcerptsMoreMany)),
+        }
+    }
+
+    /// What an excerpt put on the cut covered of the others; `None` for
+    /// nothing.
+    pub fn covered_text(&self, covered: CoveredExcerpts) -> Option<String> {
+        let whole = (covered.whole > 0).then(|| {
+            self.counted(
+                covered.whole,
+                Text::ExcerptsCoveredOne,
+                Text::ExcerptsCoveredMany,
+            )
+        });
+        let part = (covered.part > 0).then(|| {
+            self.counted(
+                covered.part,
+                Text::ExcerptsPartCoveredOne,
+                Text::ExcerptsPartCoveredMany,
+            )
+        });
+        let said: Vec<String> = whole.into_iter().chain(part).collect();
+        (!said.is_empty()).then(|| said.join(" "))
+    }
+
+    /// Where an excerpt plays on the video, one time for clips that play on
+    /// from each other.
     pub fn excerpt_times(&self, clips: &[ShownClip]) -> String {
-        clips
+        ShownClip::joined(clips)
             .iter()
             .map(|clip| self.clock(clip.at.as_secs()))
             .collect::<Vec<_>>()

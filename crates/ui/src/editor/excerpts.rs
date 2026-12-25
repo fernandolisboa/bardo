@@ -9,14 +9,14 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CommentaryExcerpt, CommentaryExcerptId, ItemRef, MediaAssetId, PURPOSE_WORDS_MAX, Purpose,
-    PurposeKind, SpokenSentence, TiedSentence,
+    CommentaryExcerpt, CommentaryExcerptId, ExcerptWarning, ItemRef, MediaAssetId,
+    PURPOSE_WORDS_MAX, Purpose, PurposeKind, SpokenSentence, TiedSentence,
 };
 use bardo_app::{
     Bardo, Control, EditorError, EditorExcerpts, ExcerptRow, ExcerptsNotice, OffExcerpt, Side,
     Text, TourAnchor,
 };
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::component::{IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -46,10 +46,13 @@ pub(super) struct ExcerptsForm {
     all_sentences: bool,
     /// *Remove* asks about this one.
     asking_remove: Option<CommentaryExcerptId>,
+    /// What the last one that went on the cut did to the others, until the
+    /// cut is edited again.
+    covered: Option<(Vec<CommentaryExcerptId>, String)>,
     /// The works of those *Put all back* left off the cut.
     stayed: Vec<String>,
     /// The purpose in the user's words, and what it was loaded from.
-    words: Entity<InputState>,
+    words: Entity<TextareaState>,
     loaded: Option<(CommentaryExcerptId, String)>,
     /// The words typed are too long to keep.
     too_long: bool,
@@ -65,8 +68,9 @@ impl ExcerptsForm {
             describing: None,
             all_sentences: false,
             asking_remove: None,
+            covered: None,
             stayed: Vec::new(),
-            words: cx.new(|cx| InputState::new(window, cx)),
+            words: cx.new(|cx| TextareaState::new(window, cx).auto_grow(1, 5)),
             loaded: None,
             too_long: false,
             pictures: HashMap::new(),
@@ -83,7 +87,7 @@ impl ExcerptsForm {
             &self.words,
             window,
             |this, _, event: &InputEvent, _, cx| match event {
-                InputEvent::Blur | InputEvent::PressEnter { .. } => this.keep_words(cx),
+                InputEvent::Blur => this.keep_words(cx),
                 InputEvent::Change => cx.notify(),
                 _ => {}
             },
@@ -239,8 +243,42 @@ impl EditorScreen {
         });
     }
 
+    /// Puts `placed` on the cut as `act` does, and says which others that
+    /// covered: nothing stops it, and one *Undo* brings them back.
+    pub(super) fn placing<T>(
+        &mut self,
+        cx: &mut Context<Self>,
+        act: impl FnOnce(&Bardo, &mut Editor) -> Result<T, EditorError>,
+        placed: impl FnOnce(&T) -> Vec<CommentaryExcerptId>,
+    ) -> Option<T> {
+        self.excerpts_form.covered = None;
+        self.excerpts_form.stayed.clear();
+        let before = self.excerpts().cloned();
+        let done = self.with_excerpts(cx, act)?;
+        let placed = placed(&done);
+        let covered = (before.as_ref().zip(self.excerpts()))
+            .map(|(before, after)| after.covered_since(before, &placed));
+        self.excerpts_form.covered = covered
+            .and_then(|covered| self.bardo.read(cx).covered_text(covered))
+            .map(|says| (placed, says));
+        Some(done)
+    }
+
+    /// What the last one that went on the cut covered.
+    pub(super) fn covered_line(&self) -> Option<gpui_kit::Div> {
+        (self.excerpts_form.covered.as_ref()).map(|(_, says)| small(says.clone(), WARNING))
+    }
+
+    /// The cut was edited: what was said of the last one that went on it is
+    /// over.
+    pub(super) fn excerpts_edited(&mut self) {
+        self.excerpts_form.covered = None;
+        self.excerpts_form.stayed.clear();
+    }
+
     fn take_off(&mut self, id: CommentaryExcerptId, cx: &mut Context<Self>) {
         self.keep_words(cx);
+        self.excerpts_edited();
         if (self.with_excerpts(cx, |bardo, editor| bardo.take_excerpt_off(editor, id))).is_some() {
             self.show_excerpts(cx);
         }
@@ -248,9 +286,15 @@ impl EditorScreen {
 
     fn put_back(&mut self, ids: &[CommentaryExcerptId], cx: &mut Context<Self>) {
         self.keep_words(cx);
-        let Some(staying) =
-            self.with_excerpts(cx, |bardo, editor| bardo.put_excerpts_back(editor, ids))
-        else {
+        let Some(staying) = self.placing(
+            cx,
+            |bardo, editor| bardo.put_excerpts_back(editor, ids),
+            |staying| {
+                (ids.iter().copied())
+                    .filter(|id| !staying.contains(id))
+                    .collect()
+            },
+        ) else {
             return;
         };
         let works = (self.excerpts().into_iter())
@@ -260,11 +304,11 @@ impl EditorScreen {
             .collect();
         self.excerpts_form.stayed = works;
         self.excerpts_form.describing = None;
-        // One put back is shown where it went.
-        if let [id] = ids
-            && staying.is_empty()
-        {
-            self.go_to_excerpt(*id, cx);
+        // One put back is shown where it went; of several, the list says
+        // which did and which did not.
+        match ids {
+            [id] if staying.is_empty() => self.go_to_excerpt(*id, cx),
+            _ => self.show_excerpts(cx),
         }
     }
 
@@ -470,15 +514,6 @@ impl EditorScreen {
                 .gap_2()
                 .child(label(tr(bardo, Text::ExcerptsOffTitle), TEXT_2))
                 .children(all)
-                .children((!self.excerpts_form.stayed.is_empty()).then(|| {
-                    small(
-                        bardo.text_with(
-                            Text::ExcerptStayed,
-                            &[("works", &self.excerpts_form.stayed.join("; "))],
-                        ),
-                        TEXT_2,
-                    )
-                }))
                 .children((excerpts.off_cut.iter()).map(|off| self.off_excerpt(off, cx)))
         });
         Some(
@@ -498,6 +533,16 @@ impl EditorScreen {
                             cx,
                         )),
                 )
+                .children((!self.excerpts_form.stayed.is_empty()).then(|| {
+                    small(
+                        bardo.text_with(
+                            Text::ExcerptStayed,
+                            &[("works", &self.excerpts_form.stayed.join("; "))],
+                        ),
+                        WARNING,
+                    )
+                }))
+                .children(self.covered_line())
                 .children(of_the_video)
                 .children(on_cut)
                 .children(off)
@@ -742,7 +787,16 @@ impl EditorScreen {
                         .child(small(row.work.clone(), TEXT_2))
                         .child(small(says, TEXT_2))
                         .children(
+                            (self.excerpts_form.covered.as_ref())
+                                .filter(|(placed, _)| placed.contains(&id))
+                                .and_then(|_| self.covered_line()),
+                        )
+                        .children(
+                            // The form says which sentence changed.
                             (notice.warnings_of(id))
+                                .filter(|warning| {
+                                    !matches!(warning, ExcerptWarning::SentenceChanged { .. })
+                                })
                                 .map(|warning| small(bardo.excerpt_warning_text(warning), WARNING)),
                         ),
                 )
@@ -894,7 +948,7 @@ impl EditorScreen {
             // The field keeps the focus a click gives it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
-                Input::new(&self.excerpts_form.words)
+                Textarea::new(&self.excerpts_form.words)
                     .aria_label(words_label.clone())
                     .small()
                     .bg(color(APP))

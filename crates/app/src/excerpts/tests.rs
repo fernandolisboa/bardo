@@ -250,6 +250,73 @@ fn what_is_said_of_an_excerpt_quiets_its_warnings_and_undo_keeps_it() {
 }
 
 #[test]
+fn an_excerpt_over_another_says_what_it_covered() {
+    let h = Harness::new();
+    *h.speech.length.lock().unwrap() = secs(20);
+    let s = unrendered_in(h, &[]);
+    let film = declared(&s, "film", &commentary());
+    let mut editor = opened(&s);
+    let mut place = |at: u64, from: u64, length: u64| {
+        editor.seek(secs(at));
+        let before = excerpts(&editor).clone();
+        let id = s
+            .app
+            .place_excerpt(
+                &mut editor,
+                film.id,
+                stretch(from, from + length),
+                Placing::OverVoice,
+            )
+            .unwrap()
+            .unwrap();
+        excerpts(&editor).covered_since(&before, &[id])
+    };
+    assert_eq!(place(2, 10, 2), CoveredExcerpts::default());
+    assert_eq!(place(6, 30, 4), CoveredExcerpts::default());
+    let covered = place(1, 60, 6);
+    assert_eq!(covered, CoveredExcerpts { whole: 1, part: 1 });
+    let said = s.app.covered_text(covered).unwrap();
+    assert!(said.contains(&*s.app.text(Text::ExcerptsCoveredOne)));
+    assert!(said.contains(&*s.app.text(Text::ExcerptsPartCoveredOne)));
+    assert_eq!(s.app.covered_text(CoveredExcerpts::default()), None);
+}
+
+#[test]
+fn a_review_gives_each_excerpt_one_line_and_names_only_the_first() {
+    let h = Harness::new();
+    *h.speech.length.lock().unwrap() = secs(20);
+    let s = unrendered_in(h, &[]);
+    let film = declared(&s, "film", &commentary());
+    let mut editor = opened(&s);
+    for from in 0..6 {
+        editor.seek(secs(from * 3));
+        s.app
+            .place_excerpt(
+                &mut editor,
+                film.id,
+                stretch(from * 100, from * 100 + 1),
+                Placing::OverVoice,
+            )
+            .unwrap()
+            .unwrap();
+    }
+    let notice = on_cut(&editor);
+    assert!(notice.warnings.len() >= 12);
+    let review = s.app.excerpt_review(notice);
+    let numbers: Vec<usize> = (review.lines.iter())
+        .filter_map(|(of, _)| of.map(|(number, _)| number))
+        .collect();
+    assert_eq!(numbers, [1, 2, 3, 4]);
+    let first = &review.lines.iter().find(|(of, _)| of.is_some()).unwrap().1;
+    assert!(first.contains(&*s.app.text(Text::ExcerptNoSentence)));
+    assert!(first.contains(&*s.app.text(Text::ExcerptNoPurpose)));
+    assert_eq!(
+        review.more,
+        Some(s.app.text_with(Text::ExcerptsMoreMany, &[("n", "2")]))
+    );
+}
+
+#[test]
 fn an_excerpt_with_no_sentence_has_no_place_to_go_back_to() {
     let s = unrendered_with(&[]);
     let (_, mut editor, id) = placed(&s);

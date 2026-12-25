@@ -8412,12 +8412,19 @@ not_reviewed = "A picture on a side of this cut is found media the media review 
 person = "A picture on a side of this cut is found media in which the media review flagged an identifiable person or a minor: it never goes to a video model."
 
 [reuse]
+share_over = "Someone else's material: {percent}% of the picture, above your {threshold}%"
 share = "Someone else's material: {percent}% of the picture"
 hint = "The share of the cut's picture time that shows found media, clips made from it, and declared imports that are not your own. The narration, the editing and what changes from one video to the next are what make a video the channel's own."
 over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
 
 [excerpts]
-line = "Excerpts: {n}, from {works} · {time}, {share} of the video · commentary {commentary}"
+part_covered_many = "Parts of {n} other excerpts were covered."
+part_covered_one = "Part of another excerpt was covered."
+covered_many = "{n} other excerpts were covered and are now off the cut."
+covered_one = "Another excerpt was covered and is now off the cut."
+more_many = "{n} more excerpts have warnings"
+more_one = "1 more excerpt has warnings"
+line = "Excerpts: {n}, from {works} · {time}, {share} of the video · commentary {spoken}, {commentary} of it"
 line_off = "Excerpts: none on the cut, {n} off it"
 line_none = "Excerpts: none yet. Pick one on the map of the footage you comment on."
 works_one = "{n} work"
@@ -8443,7 +8450,7 @@ back_at = "Goes back at {at}, where \"{sentence}\" starts"
 no_place = "The cut plays none of its sentences, so it has no place to go back to. Tick one to put it back."
 stayed = "Still off the cut, which plays none of their sentences: {works}."
 remove = "Remove"
-remove_ask = "Remove this excerpt, with its sentences and its purpose? This has no undo."
+remove_ask = "Remove this excerpt and what you said of it? This has no undo."
 describe = "Sentences and purpose"
 sentences = "Sentences that comment on it"
 sentences_near = "Heard over it, or right before and after"
@@ -8497,6 +8504,7 @@ no_limit = "No limit"
 not_saved = "Could not save the limits of the excerpts."
 
 [excerpts.record]
+which = "Which file?"
 save = "Save the record…"
 save_hint = "A text file for you that lists every excerpt a rendered file shows: its times, its work, your declaration, its purpose and its sentences. Each export writes it too. It is sent nowhere."
 saved = "Record saved."

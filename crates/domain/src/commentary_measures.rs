@@ -208,6 +208,25 @@ impl ShownClip {
         self.at + self.duration
     }
 
+    /// `clips` with those that play on from each other as one, as a split
+    /// leaves them.
+    pub fn joined(clips: &[ShownClip]) -> Vec<ShownClip> {
+        let mut joined: Vec<ShownClip> = Vec::new();
+        for clip in clips {
+            match joined.last_mut() {
+                Some(last)
+                    if last.heard == clip.heard
+                        && nearest_frame(last.end()) == nearest_frame(clip.at)
+                        && nearest_frame(last.from + last.duration) == nearest_frame(clip.from) =>
+                {
+                    last.duration = clip.end().saturating_sub(last.at);
+                }
+                _ => joined.push(clip.clone()),
+            }
+        }
+        joined
+    }
+
     /// Where in a file `length` long it ends: one held past the end shows
     /// the file's last moment.
     pub fn until(&self, length: Duration) -> Duration {

@@ -81,7 +81,7 @@ A bridge whose cut touches found media (a [found scene](scenes.md#found), found 
 <a id="reuse"></a>
 ## Someone else's material
 
-When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), a notice says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
+When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), the line turns into a warning, whose info mark (in the reviews, a notice) says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
 
 <a id="footage-map"></a>
 ## Footage map
@@ -117,13 +117,13 @@ A video that criticizes a film or takes an advertisement apart has to show it. F
 - **Over the voice** covers the pictures for its length. The voice and everything after stay where they are.
 - **In a pause** stops the voice for it, at the end of the sentence nearest to the playhead. Everything after moves later by its length; music that is already playing goes on.
 
-The whole file never goes on the cut in one click, and an excerpt plays without its own sound.
+One placed over the voice may cover another excerpt: Bardo says how many, and **Ctrl+Z** brings them back. The whole file never goes on the cut in one click, and an excerpt plays without its own sound.
 
 **Say what it is for.** A form opens as you place it, and is in the inspector whenever one of its clips is selected. Tick the **sentences that comment on it**: those heard over it, and right before and after, come first, and Bardo ticks none. Then pick a **purpose** and, if you like, say it in your own words. You can leave both for later. They are not part of the cut, so changing them asks for no new render. In a new narration a tick stays with its words; when the words are gone, the form shows them and asks for another sentence.
 
 **On the cut** it is a clip like the others: split it, trim it, move it. While no voice plays under one, trimming or deleting it moves everything after it on every track, so its pause stays as long as it is. **Take off the cut** takes off all its clips in one step: the picture beside them fills the time, or the pause closes. An excerpt outlives the cut: after a new narration or a new scene plan, it waits in the list as **Not on the cut**, and **Put back on the cut** puts it where the first of its sentences starts. **Remove** forgets it.
 
-**The line above the timeline** says how many excerpts the cut shows, from how many works, their time, their share of the video and the **commentary**: the time your narration speaks over them or within 10 seconds of them. **Show them** lists each with its picture, times, share of its file, purpose, sentences and warnings. The [render](render.md), [upload](uploading.md) and [export](exporting.md) reviews say the same.
+**The line above the timeline** says how many excerpts the cut shows, from how many works, their time, their share of the video and the **commentary**: the time your narration speaks over them or within 10 seconds of them. **Show them** lists each with its picture, times, share of its file, purpose, sentences and warnings. The [render](render.md), [upload](uploading.md) and [export](exporting.md) reviews say the same, naming the first four excerpts that have warnings.
 
 **The warnings** say what is so: no sentence comments on one, its sentence changed, its purpose is not said, it is longer than 15 seconds, more than 10% of its file is shown, or commentary is shorter than the excerpts together. The numbers are Bardo's own rule of thumb, no network's and no law's, and are yours to change or turn off in [Settings › Dossier](dossier-settings.md#excerpts). They block nothing.
 

@@ -7,7 +7,8 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     BasisKind, CommentaryExcerpt, MediaRights, Network, Purpose, RenderId, RepositoryError,
-    ShownExcerpts, ShownPercent, VideoProject, VideoProjectId, local_time, video_file_name,
+    ShownClip, ShownExcerpts, ShownPercent, VideoProject, VideoProjectId, local_time,
+    video_file_name,
 };
 
 use super::Bardo;
@@ -149,7 +150,7 @@ impl Content {
                             one_line(&declaration.notice),
                         )
                     }),
-                    clips: (reading.shown.clips.iter())
+                    clips: (ShownClip::joined(&reading.shown.clips).iter())
                         .map(|clip| {
                             (
                                 (clip.at, clip.end()),
@@ -226,7 +227,7 @@ impl Content {
         let said = serde_json::json!({
             "title": self.title,
             "file": self.file,
-            "length": whole_seconds(self.length),
+            "length": self.length.as_secs(),
             "works": self.works,
             "share": self.share.value(),
             "commentary": whole_seconds(self.commentary),
@@ -287,7 +288,7 @@ impl Bardo {
                 &[
                     ("file", &content.file),
                     ("network", &self.text(Text::NetworkName(content.network))),
-                    ("length", &clock(content.length)),
+                    ("length", &self.clock(content.length.as_secs())),
                 ],
             ),
             self.text_with(

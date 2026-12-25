@@ -574,7 +574,7 @@ They never block, ask for no tick and stop nothing: not the render, the upload, 
 
 ### Where it shows
 
-- **Edit**, under the reuse share: one line, *Excerpts: 3, from 2 works · 24 s, 9% of the video · commentary 21%*, with the number of warnings. It opens the list: each excerpt with its picture, work, times, share, purpose, sentences and warnings, on the cut first, then those that are not, with *Put back on the cut*.
+- **Edit**, under the reuse share: one line, *Excerpts: 3, from 2 works · 24 s, 9% of the video · commentary 56 s, 21% of it*, with the number of warnings. It opens the list: each excerpt with its picture, work, times, share, purpose, sentences and warnings, on the cut first, then those that are not, with *Put back on the cut*.
 - **The render review, the upload review and the export review**, beside the reuse share: the same line and the warnings, of the cut in the first and of the rendered file in the other two. The reuse share goes on counting excerpts as it counts every declared import; its notice and threshold do not change.
 - A video with no footage of this basis shows none of it.
 
@@ -662,6 +662,10 @@ What #479 settled beyond the text above:
 - **The share of a file** is warned of once, at its first excerpt. One removed since a render has no warning of its purpose, which nobody knows any more. In the record, *with the others* is said only when several excerpts share the file.
 - **The work and the credit line**: the line follows the work while the user has typed no other.
 - **A record** is per network, in its *Credits*: of the posted file and of the last one rendered, when they differ. A line of the reviews groups the networks whose files show the same.
+- **One over another.** An excerpt that goes on the cut may cover others. Nothing stops it: the form, or the list, says how many went off the cut and how many show for less, and one *Undo* brings them back.
+- **The line** gives the commentary's time beside its share of the video, *commentary 23 s, 39% of it*, since its limit is of the excerpts' time.
+- **A review** has one line per excerpt with all its warnings, four excerpts at most, then how many more have any, which opens the list at Edit.
+- **The reuse share at Edit** is one line past its threshold too, with the policies behind its info mark, so the two lines leave room for the preview at 640 × 600. In a narrow window the form after placing takes the footage's place as well.
 - **No limit** comes after the loosest value: past the most for the length and the share, below the least for the commentary.
 
 ## Originality and disclosure

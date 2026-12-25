@@ -8411,12 +8411,19 @@ not_reviewed = "Uma imagem de um lado deste corte é mídia encontrada que a rev
 person = "Uma imagem de um lado deste corte é mídia encontrada em que a revisão de mídia apontou uma pessoa identificável ou um menor de idade: ela nunca vai para um modelo de vídeo."
 
 [reuse]
+share_over = "Material de terceiros: {percent}% da imagem, acima dos seus {threshold}%"
 share = "Material de terceiros: {percent}% da imagem"
 hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro são o que faz o vídeo ser do canal."
 over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos são o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
 
 [excerpts]
-line = "Trechos citados: {n}, de {works} · {time}, {share} do vídeo · comentário {commentary}"
+part_covered_many = "Partes de outros {n} trechos citados foram cobertas."
+part_covered_one = "Parte de outro trecho citado foi coberta."
+covered_many = "Outros {n} trechos citados foram cobertos e agora estão fora do corte."
+covered_one = "Outro trecho citado foi coberto e agora está fora do corte."
+more_many = "Mais {n} trechos citados têm avisos"
+more_one = "Mais 1 trecho citado tem avisos"
+line = "Trechos citados: {n}, de {works} · {time}, {share} do vídeo · comentário {spoken}, {commentary} dele"
 line_off = "Trechos citados: nenhum no corte, {n} fora dele"
 line_none = "Trechos citados: nenhum ainda. Escolha um no mapa da filmagem que você comenta."
 works_one = "{n} obra"
@@ -8496,6 +8503,7 @@ no_limit = "Sem limite"
 not_saved = "Não foi possível salvar os limites dos trechos citados."
 
 [excerpts.record]
+which = "De qual arquivo?"
 save = "Salvar o registro…"
 save_hint = "Um arquivo de texto para você que lista cada trecho citado que um arquivo renderizado mostra: os tempos, a obra, a sua declaração, a finalidade e as frases. Cada exportação também o grava. Ele não é enviado a lugar nenhum."
 saved = "Registro salvo."
@@ -8534,7 +8542,7 @@ another = "Outra"
 [excerpts.settings.label]
 length = "Avisar quando um for mais longo que"
 share = "Avisar quando for mostrado de um arquivo mais de"
-commentary = "Avisar quando o comentário for menos que esta parte do tempo deles"
+commentary = "Avisar quando o comentário for menos que esta parte do tempo dos trechos"
 
 [excerpts.settings.less]
 length = "Diminuir a duração máxima"

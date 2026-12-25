@@ -5721,6 +5721,8 @@ pub enum Text {
     SceneCardFound,
     /// The reuse share (#444). Placeholder: `{percent}`.
     ReuseShareLine,
+    /// Placeholders: `{percent}`, `{threshold}`.
+    ReuseShareOver,
     ReuseShareHint,
     /// Placeholders: `{percent}`, `{threshold}`.
     ReuseNoticeOver,
@@ -5738,8 +5740,18 @@ pub enum Text {
     DeclaredFootageOnly,
     /// Placeholder: `{scenes}`.
     DeclaredShownByScenes,
-    /// Placeholders: `{n}`, `{works}`, `{time}`, `{share}`, `{commentary}`.
+    /// Placeholders: `{n}`, `{works}`, `{time}`, `{share}`, `{spoken}`,
+    /// `{commentary}`.
     ExcerptsLine,
+    /// Placeholder: `{n}`.
+    ExcerptsPartCoveredMany,
+    ExcerptsPartCoveredOne,
+    /// Placeholder: `{n}`.
+    ExcerptsCoveredMany,
+    ExcerptsCoveredOne,
+    /// Placeholder: `{n}`.
+    ExcerptsMoreMany,
+    ExcerptsMoreOne,
     /// Placeholder: `{n}`.
     ExcerptsLineOff,
     ExcerptsLineNone,
@@ -5836,6 +5848,7 @@ pub enum Text {
     SettingsExcerptsNotSaved,
     ExcerptsRecordSave,
     ExcerptsRecordSaveHint,
+    ExcerptsRecordWhich,
     ExcerptsRecordSaved,
     ExcerptsRecordNotSaved,
     ExcerptsRecordGone,
@@ -13877,6 +13890,7 @@ impl Text {
             Text::SceneClipFound => "scenes.found.no_clip",
             Text::SceneCardFound => "scenes.found.card",
             Text::ReuseShareLine => "reuse.share",
+            Text::ReuseShareOver => "reuse.share_over",
             Text::ReuseShareHint => "reuse.hint",
             Text::ReuseNoticeOver => "reuse.over",
             Text::DeclaredDetailWork => "dossier.media.detail_work",
@@ -13890,6 +13904,12 @@ impl Text {
             Text::DeclaredFootageOnly => "dossier.media.error.footage_only",
             Text::DeclaredShownByScenes => "dossier.media.error.shown_by_scenes",
             Text::ExcerptsLine => "excerpts.line",
+            Text::ExcerptsPartCoveredMany => "excerpts.part_covered_many",
+            Text::ExcerptsPartCoveredOne => "excerpts.part_covered_one",
+            Text::ExcerptsCoveredMany => "excerpts.covered_many",
+            Text::ExcerptsCoveredOne => "excerpts.covered_one",
+            Text::ExcerptsMoreMany => "excerpts.more_many",
+            Text::ExcerptsMoreOne => "excerpts.more_one",
             Text::ExcerptsLineOff => "excerpts.line_off",
             Text::ExcerptsLineNone => "excerpts.line_none",
             Text::ExcerptsWorksOne => "excerpts.works_one",
@@ -13963,6 +13983,7 @@ impl Text {
             Text::SettingsExcerptsNotSaved => "excerpts.settings.not_saved",
             Text::ExcerptsRecordSave => "excerpts.record.save",
             Text::ExcerptsRecordSaveHint => "excerpts.record.save_hint",
+            Text::ExcerptsRecordWhich => "excerpts.record.which",
             Text::ExcerptsRecordSaved => "excerpts.record.saved",
             Text::ExcerptsRecordNotSaved => "excerpts.record.not_saved",
             Text::ExcerptsRecordGone => "excerpts.record.gone",
@@ -19377,6 +19398,7 @@ mod tests {
         texts.push(Text::SceneClipFound);
         texts.push(Text::SceneCardFound);
         texts.push(Text::ReuseShareLine);
+        texts.push(Text::ReuseShareOver);
         texts.push(Text::ReuseShareHint);
         texts.push(Text::ReuseNoticeOver);
         texts.extend([
@@ -21369,6 +21391,12 @@ mod tests {
             Text::DeclaredFootageOnly,
             Text::DeclaredShownByScenes,
             Text::ExcerptsLine,
+            Text::ExcerptsPartCoveredMany,
+            Text::ExcerptsPartCoveredOne,
+            Text::ExcerptsCoveredMany,
+            Text::ExcerptsCoveredOne,
+            Text::ExcerptsMoreMany,
+            Text::ExcerptsMoreOne,
             Text::ExcerptsLineOff,
             Text::ExcerptsLineNone,
             Text::ExcerptsWorksOne,
@@ -21442,6 +21470,7 @@ mod tests {
             Text::SettingsExcerptsNotSaved,
             Text::ExcerptsRecordSave,
             Text::ExcerptsRecordSaveHint,
+            Text::ExcerptsRecordWhich,
             Text::ExcerptsRecordSaved,
             Text::ExcerptsRecordNotSaved,
             Text::ExcerptsRecordGone,
