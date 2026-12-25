@@ -113,7 +113,7 @@ weight = "Line weight"
 sample = "Sample scene, free and drawn on this computer"
 sample_failed = "The sample could not be drawn."
 propose = "Propose composed scenes"
-propose_hint = "The scene planner may suggest composed scenes where the narration states a number, a date, a list or a quotation, or where a character in Who appears, with a pose sheet in the video's style, can speak to the viewer. You can turn any of them back to Drawn. With this on, the scene plan costs a little more."
+propose_hint = "The scene planner may suggest composed scenes where the narration states a number, a date, a list or a quotation, or where a character in Who appears, with two poses or more in the video's style, can speak to the viewer. You can turn any of them back to Drawn. With this on, the scene plan costs a little more."
 recomposes_one = "Saving composes 1 scene again, for free, in the videos that follow this channel."
 recomposes_many = "Saving composes {n} scenes again, for free, in the videos that follow this channel."
 recomposes_none = "No scene is composed again: no video in progress that follows this channel has a composed scene."
@@ -4215,7 +4215,7 @@ body = "Draw again makes a new image from the prompt, in the video's visual styl
 
 [tour.scenes.composed]
 title = "A composed or custom scene"
-body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline, a quote or a character of your World that talks. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier, or a character in Who appears that has its pose sheet in the video's style. Turning a scene back keeps its drawing and its prompt. Custom is for what no form draws: say what the scene must show, see what it costs, and a model writes a drawing that moves, which a browser on this computer films. Frames of it are checked and corrected at most twice, a change waits beside the version in use, and only that check and your own eyes say whether what it shows is true."
+body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline, a quote or a character of your World that talks. Free, and no video model animates it. Pick the narration word each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags one no entry backs. With Propose composed scenes on, the plan suggests some: numbers and quotations only from the narration or the dossier, and characters from Who appears with two poses in the video's style. Turning a scene back keeps its drawing and its prompt. Custom is for what no form draws: say what it must show, see what it costs, and a model writes a drawing that moves, which a browser on this computer films. Frames of it are checked and corrected at most twice, a change waits beside the version in use, and only that check and your eyes say whether it shows the truth."
 
 [tour.scenes.place]
 title = "Place the scenes"

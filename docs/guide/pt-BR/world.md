@@ -63,7 +63,7 @@ Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estima
 <a id="poses"></a>
 ## Folha de poses
 
-Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. O design **Personagem** [a mostra](scenes.md#composed-character), trocando de pose nas palavras que você escolhe, de graça, e o plano de cenas [pode propô-la](scenes.md#composed-proposed) quando há duas poses em uso. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
+Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. O design **Personagem** [a mostra](scenes.md#composed-character), trocando de pose nas palavras que você escolhe, de graça, e o plano de cenas [pode propô-la](scenes.md#composed-proposed) quando há duas poses em uso e o personagem está em **Quem aparece**. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
 
 Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cada imagem espera por você: **Manter** a coloca em uso, **Descartar** a joga fora.
 
