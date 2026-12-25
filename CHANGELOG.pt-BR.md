@@ -479,6 +479,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   5.00. Nos dois idiomas, vírgula e ponto são lidos como o mesmo valor.
   Um valor que pode ser milhares ou decimais, como 1.000 ou 1,000, era
   lido como um dólar; agora ele é recusado, com o jeito de digitar.
+- **O cartão do tour sempre mostra os botões** (#840): um passo longo
+  podia deixar o cartão mais alto que a janela, com **Próximo** e
+  **Voltar** abaixo da borda. O texto do passo agora rola dentro do
+  cartão, com uma barra ao lado, pela roda do mouse ou por ↑ e ↓, e os
+  botões ficam sempre à vista. A lista de atalhos do teclado rola do
+  mesmo jeito.
 
 ### Cenas compostas
 

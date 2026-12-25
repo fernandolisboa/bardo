@@ -38,6 +38,7 @@ Keys are named as they are printed on the keyboard. The help menu, behind the **
 | --- | --- |
 | → or Enter | Next step |
 | ← | Previous step |
+| ↑ ↓ | Scrolls the card's text when it does not all fit, here and in the list of keyboard shortcuts |
 | Esc | Closes the tour; Resume tour in the help menu brings you back. Closes a *show me* card too |
 | Tab, Shift+Tab | Moves between the card's buttons |
 

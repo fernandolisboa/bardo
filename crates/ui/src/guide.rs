@@ -17,6 +17,7 @@ use bardo_app::{
     SHORTCUTS, ScreenTour, SetupTarget, Side, Spot, Text, TourAnchor, TourPlace, TourStepView,
 };
 use gpui_kit::component::popover::Popover;
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -882,10 +883,15 @@ pub struct Guide {
     restore: Option<FocusHandle>,
     /// What was shown last frame, so focus moves only when it changes.
     shown: Option<Layer>,
+    /// The words of the answer's step shown last frame.
+    answer: Option<String>,
     /// The help menu, with its highlighted row, while open.
     menu: Option<usize>,
     /// The scroll of the menu's sentences, which follows the highlight.
     said_scroll: gpui_kit::ScrollHandle,
+    /// The scroll of the text of the card on screen (a tour's step, a
+    /// pointer or the shortcuts), where it has no room for all of it.
+    text_scroll: gpui_kit::ScrollHandle,
     /// The tour the screen under the menu offers.
     screen_tour: Option<ScreenTour>,
     /// The tour the project stage under the menu offers.
@@ -915,8 +921,10 @@ impl Guide {
             focus: cx.focus_handle(),
             restore: None,
             shown: None,
+            answer: None,
             menu: None,
             said_scroll: gpui_kit::ScrollHandle::new(),
+            text_scroll: gpui_kit::ScrollHandle::new(),
             screen_tour: None,
             stage_tour: None,
             panel_tour: None,
@@ -1201,6 +1209,8 @@ impl Guide {
             (Layer::Pointer(_), "escape") => cx.emit(GuideEvent::PointerDone),
             (Layer::Offer, "escape") => cx.emit(GuideEvent::Decline { never: false }),
             (Layer::Shortcuts, "escape") => self.shortcuts = false,
+            (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "up") => self.scroll_text(-1.),
+            (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "down") => self.scroll_text(1.),
             (_, "enter" | "space") => self.act(buttons[focused].2, cx),
             (_, "tab") => {
                 let count = buttons.len();
@@ -1214,6 +1224,16 @@ impl Guide {
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// Moves the card's text by half of what shows of it, down for `1.` and
+    /// up for `-1.`, so the line being read stays on screen.
+    fn scroll_text(&self, way: f32) {
+        let scroll = &self.text_scroll;
+        let mut offset = scroll.offset();
+        let step = scroll.bounds().size.height / 2.;
+        offset.y = (offset.y - step * way).clamp(-scroll.max_offset().y, kit::fixed(0.));
+        scroll.set_offset(offset);
     }
 
     fn button_row(&self, layer: Layer, cx: &mut Context<Self>) -> AnyElement {
@@ -1250,6 +1270,7 @@ impl Guide {
             // The keyboard's button wears the focus ring; the others keep
             // the same room so nothing moves when Tab does.
             let framed = div()
+                .debug_selector(|| format!("guide-button-{ix}"))
                 .p(kit::scaled(1.))
                 .rounded(t.radius + kit::fixed(3.))
                 .border_2()
@@ -1290,15 +1311,74 @@ impl Guide {
     }
 
     /// A card's frame: the surface, an outline that holds on the scrim,
-    /// and the keyboard.
+    /// and the keyboard. It is never taller than the room the spotlight
+    /// leaves it: what may be long inside it scrolls, and its buttons stay
+    /// in the window.
     fn frame(&self, width: f32, cx: &mut Context<Self>) -> gpui_kit::Stateful<gpui_kit::Div> {
         kit::overlay(cx)
             .id("guide-card")
+            .debug_selector(|| "guide-card".to_owned())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .w(kit::scaled(width))
+            .max_h_full()
             .p_4()
             .gap_2()
+    }
+
+    /// A card's text, which scrolls when the card has no room for all of
+    /// it, by the wheel or by ↑ and ↓ ([`Self::scroll_text`]), with a bar
+    /// that says so.
+    fn scrolled(&self, body: impl IntoElement) -> gpui_kit::Div {
+        // Out to the card's edge, so the bar stands in its padding
+        // and never over the text.
+        v_flex()
+            .relative()
+            .min_h_0()
+            .mr_neg_4()
+            .child(
+                div()
+                    .id("guide-card-text")
+                    .debug_selector(|| "guide-card-text".to_owned())
+                    .min_h_0()
+                    .pr_4()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.text_scroll)
+                    .child(body),
+            )
+            .child(
+                div().absolute().inset_0().child(
+                    Scrollbar::vertical(&self.text_scroll)
+                        .mode(ScrollbarMode::Always)
+                        // The thumb alone: a filled track would
+                        // touch the end of the longest lines.
+                        .styles(|styles| {
+                            let clear = gpui_kit::transparent_black();
+                            styles
+                                .track(|track| track.bg(clear).border_color(clear))
+                                .track_hover(|track| track.bg(clear).border_color(clear))
+                                .track_active(|track| track.bg(clear).border_color(clear))
+                        }),
+                ),
+            )
+    }
+
+    /// The card of a tour's step or a pointer: `body` scrolls between the
+    /// title and the buttons when the window has no room for all of it.
+    fn explained(
+        &self,
+        header: impl IntoElement,
+        title: impl IntoElement,
+        body: impl IntoElement,
+        buttons: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.frame(CARD_WIDTH, cx)
+            .child(div().flex_none().child(header))
+            .child(div().flex_none().child(title))
+            .child(self.scrolled(body))
+            .child(div().flex_none().pt_1().child(buttons))
+            .into_any_element()
     }
 
     fn tour_card(&self, step: TourStepView, cx: &mut Context<Self>) -> AnyElement {
@@ -1326,12 +1406,7 @@ impl Guide {
             .text_color(t.text2)
             .child(tr(bardo, step.body));
         let buttons = self.button_row(Layer::Tour(step), cx);
-        self.frame(CARD_WIDTH, cx)
-            .child(header)
-            .child(title)
-            .child(body)
-            .child(div().pt_1().child(buttons))
-            .into_any_element()
+        self.explained(header, title, body, buttons, cx)
     }
 
     /// A pointer's card: where it is, what the control is and does, or
@@ -1375,12 +1450,7 @@ impl Guide {
                 .into_any_element(),
         };
         let buttons = self.button_row(Layer::Pointer(pointer), cx);
-        self.frame(CARD_WIDTH, cx)
-            .child(header)
-            .child(title)
-            .child(body)
-            .child(div().pt_1().child(buttons))
-            .into_any_element()
+        self.explained(header, title, body, buttons, cx)
     }
 
     fn offer_card(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -1458,14 +1528,10 @@ impl Guide {
             .gap_3()
             .child(title)
             .child(
-                v_flex()
-                    .id("guide-shortcuts")
-                    .max_h(kit::scaled(480.))
-                    .overflow_y_scroll()
-                    .gap_3()
-                    .children(groups),
+                self.scrolled(v_flex().gap_3().children(groups))
+                    .max_h(kit::scaled(480.)),
             )
-            .child(h_flex().justify_end().child(buttons))
+            .child(h_flex().flex_none().justify_end().child(buttons))
             .into_any_element()
     }
 
@@ -1753,6 +1819,13 @@ impl Render for Guide {
                 *self.motion.borrow_mut() = Motion::default();
             }
         }
+        // Another step's text starts at its first line; two steps of an
+        // answer may differ in their words alone.
+        let answer = self.bardo.read(cx).pointer_step().map(str::to_owned);
+        if layer != self.shown || answer != self.answer {
+            self.text_scroll.set_offset(gpui_kit::Point::default());
+        }
+        self.answer = answer;
         self.shown = layer;
         let root = div().absolute().inset_0();
         match layer {
@@ -1809,5 +1882,249 @@ mod said_tests {
         assert_eq!(said_child(&lines, 0), 0);
         assert_eq!(said_child(&lines, 1), 2);
         assert_eq!(said_child(&lines, 2), 3);
+    }
+}
+
+/// The cards over a window of the smallest size, drawn headless.
+#[cfg(test)]
+mod card_tests {
+    use bardo_app::bardo_domain::{UiLanguage, UiStyle, UiTheme, UiThemePreference};
+    use bardo_app::{Providers, Repositories, Tour};
+    use bardo_storage::{
+        DataPaths, Database, MemoryAgentTask, MemoryExportFiles, MemorySecretStore,
+        MemoryVoiceSamples,
+    };
+    use gpui_kit::{Bounds, Pixels, TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::appearance::{self, Choices};
+
+    /// The Guide alone, over a window with nothing else in it.
+    struct Over(Entity<Guide>);
+
+    impl Render for Over {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().relative().child(self.0.clone())
+        }
+    }
+
+    /// Bardo with nothing saved and nothing of this computer's read.
+    fn bardo() -> Bardo {
+        let nowhere = std::env::temp_dir().join(format!("bardo-cards-{}", std::process::id()));
+        let repositories = Repositories::local(
+            Database::open_in_memory().unwrap(),
+            Box::new(MemorySecretStore::default()),
+            Box::new(MemorySecretStore::default()),
+            Box::new(MemorySecretStore::default()),
+            Box::new(MemoryExportFiles::default()),
+            Box::new(MemoryVoiceSamples::default()),
+            DataPaths {
+                database: nowhere.join("bardo.db"),
+                projects: nowhere.join("projects"),
+                local: nowhere,
+            },
+        );
+        let repositories = Repositories {
+            agent_task: std::sync::Arc::new(MemoryAgentTask::default()),
+            ..repositories
+        };
+        Bardo::start(repositories, Providers::live(), Some("en-US")).unwrap()
+    }
+
+    fn choices(theme: UiTheme) -> Choices {
+        Choices::themed(UiThemePreference::fixed(theme))
+    }
+
+    fn open(cx: &mut TestAppContext) -> (Entity<Guide>, Entity<Bardo>, &mut VisualTestContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            appearance::init(UiStyle::Bancada, choices(UiTheme::Paper), cx);
+        });
+        let bardo = cx.new(|_| bardo());
+        let shown = bardo.clone();
+        let (over, cx) = cx.add_window_view(|window, cx| {
+            let missed = cx.new(|cx| MissedPosts::new(shown.clone(), window, cx));
+            Over(cx.new(|cx| Guide::new(shown, missed, cx)))
+        });
+        cx.simulate_resize(gpui_kit::size(
+            kit::fixed(crate::MIN_WIDTH),
+            kit::fixed(crate::MIN_HEIGHT),
+        ));
+        let guide = cx.read(|cx| over.read(cx).0.clone());
+        (guide, bardo, cx)
+    }
+
+    fn draw(cx: &mut VisualTestContext) {
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+    }
+
+    fn within(inner: Bounds<Pixels>, outer: Bounds<Pixels>) -> bool {
+        inner.left() >= outer.left()
+            && inner.right() <= outer.right()
+            && inner.top() >= outer.top()
+            && inner.bottom() <= outer.bottom()
+    }
+
+    /// The card is in the window under the title bar, and its `buttons`
+    /// are in the card.
+    fn check(buttons: usize, what: &str, cx: &mut VisualTestContext) {
+        let window = cx.update(|window, _| window.viewport_size());
+        let top = crate::title_bar::height();
+        let room = Bounds {
+            origin: gpui_kit::point(kit::fixed(0.), top),
+            size: gpui_kit::size(window.width, window.height - top),
+        };
+        let card = cx.debug_bounds("guide-card").unwrap();
+        assert!(within(card, room), "{what}: the card at {card:?}");
+        // The test's window takes the names as literals.
+        let named = [
+            "guide-button-0",
+            "guide-button-1",
+            "guide-button-2",
+            "guide-button-3",
+        ];
+        for (ix, name) in named.into_iter().take(buttons).enumerate() {
+            let button = cx.debug_bounds(name).unwrap();
+            assert!(
+                within(button, card),
+                "{what}: button {ix} at {button:?} of {card:?}"
+            );
+        }
+    }
+
+    /// [`check`] for a step, whose text also keeps room to be read.
+    fn check_step(step: TourStepView, what: &str, cx: &mut VisualTestContext) {
+        let what = format!("{:?} step {}, {what}", step.tour, step.number);
+        check(Guide::buttons(Layer::Tour(step)).0.len(), &what, cx);
+        let card = cx.debug_bounds("guide-card").unwrap();
+        let text = cx.debug_bounds("guide-card-text").unwrap();
+        assert!(within(text, card), "{what}: the text at {text:?}");
+        assert!(text.size.height > kit::scaled_px(16.), "{what}: {text:?}");
+    }
+
+    /// Issue #840: in the smallest window every step of every tour shows
+    /// its buttons, in both languages and in every interface style.
+    #[gpui_kit::test]
+    fn every_steps_buttons_stay_in_the_smallest_window(cx: &mut TestAppContext) {
+        let (guide, bardo, cx) = open(cx);
+        let mut scrolled = 0;
+        for style in UiStyle::ALL {
+            for language in UiLanguage::ALL {
+                cx.update(|_, cx| appearance::restyle(*style, cx));
+                bardo.update(cx, |bardo, _| bardo.set_ui_language(language).unwrap());
+                for tour in Tour::ALL {
+                    let missed = tour.over_missed_posts();
+                    bardo.update(cx, |bardo, _| {
+                        bardo
+                            .start_tour(tour.id, Destination::Overview, missed)
+                            .unwrap();
+                    });
+                    while let Some(step) = bardo.read_with(cx, |bardo, _| bardo.tour_step(missed)) {
+                        draw(cx);
+                        check_step(step, &format!("{style:?}, {language:?}"), cx);
+                        let more = guide.read_with(cx, |guide, _| guide.text_scroll.max_offset().y);
+                        scrolled += usize::from(more > kit::fixed(0.));
+                        bardo.update(cx, |bardo, _| bardo.tour_next());
+                    }
+                }
+            }
+        }
+        assert!(scrolled > 0, "no step was long enough to try the scroll");
+    }
+
+    /// The other cards of the same frame keep to the window too, in every
+    /// style and theme.
+    #[gpui_kit::test]
+    fn the_offer_and_the_shortcuts_stay_in_the_smallest_window(cx: &mut TestAppContext) {
+        let (guide, bardo, cx) = open(cx);
+        bardo.update(cx, |bardo, _| {
+            bardo.set_ui_language(UiLanguage::PtBr).unwrap();
+            assert!(bardo.tour_offer());
+        });
+        for shortcuts in [false, true] {
+            guide.update(cx, |guide, _| guide.shortcuts = shortcuts);
+            for style in UiStyle::ALL {
+                for theme in UiTheme::ALL {
+                    cx.update(|_, cx| {
+                        appearance::restyle(*style, cx);
+                        appearance::show(theme, cx);
+                    });
+                    draw(cx);
+                    let buttons = if shortcuts { 1 } else { 3 };
+                    let what = format!("shortcuts {shortcuts}, {style:?}, {theme:?}");
+                    check(buttons, &what, cx);
+                }
+            }
+        }
+    }
+
+    /// The arrows read a long step to its end, and the next step starts at
+    /// its first line.
+    #[gpui_kit::test]
+    fn the_arrows_scroll_a_long_step(cx: &mut TestAppContext) {
+        let (guide, bardo, cx) = open(cx);
+        bardo.update(cx, |bardo, cx| {
+            bardo
+                .start_tour(TourId::Welcome, Destination::Overview, false)
+                .unwrap();
+            cx.notify();
+        });
+        let scroll = guide.read_with(cx, |guide, _| guide.text_scroll.clone());
+        draw(cx);
+        assert_eq!(scroll.max_offset().y, kit::fixed(0.), "it fits whole");
+        // Lower than any window of Bardo's, so a step of any length scrolls.
+        cx.simulate_resize(gpui_kit::size(kit::fixed(640.), kit::fixed(260.)));
+        draw(cx);
+        // The card takes the keyboard on the next frame, which a headless
+        // window never asks for.
+        let focus = guide.read_with(cx, |guide, _| guide.focus.clone());
+        cx.update(|window, cx| window.focus(&focus, cx));
+        draw(cx);
+        let end = -scroll.max_offset().y;
+        assert!(end < kit::fixed(0.));
+        for _ in 0..40 {
+            cx.simulate_keystrokes("down");
+        }
+        assert_eq!(scroll.offset().y, end);
+        cx.simulate_keystrokes("up");
+        assert!(scroll.offset().y > end);
+        bardo.update(cx, |bardo, cx| {
+            bardo.tour_next();
+            cx.notify();
+        });
+        draw(cx);
+        assert_eq!(scroll.offset().y, kit::fixed(0.));
+    }
+
+    /// The shortcuts are longer than their card: ↓ reads them to the last
+    /// row, and the card opens again at the first.
+    #[gpui_kit::test]
+    fn the_arrows_scroll_the_shortcuts(cx: &mut TestAppContext) {
+        let (guide, _, cx) = open(cx);
+        let show = |on: bool, cx: &mut VisualTestContext| {
+            guide.update(cx, |guide, cx| {
+                guide.shortcuts = on;
+                cx.notify();
+            });
+            draw(cx);
+        };
+        show(true, cx);
+        let (focus, scroll) = guide.read_with(cx, |guide, _| {
+            (guide.focus.clone(), guide.text_scroll.clone())
+        });
+        cx.update(|window, cx| window.focus(&focus, cx));
+        draw(cx);
+        let end = -scroll.max_offset().y;
+        assert!(end < kit::fixed(0.));
+        for _ in 0..40 {
+            cx.simulate_keystrokes("down");
+        }
+        assert_eq!(scroll.offset().y, end);
+        show(false, cx);
+        show(true, cx);
+        assert_eq!(scroll.offset().y, kit::fixed(0.));
     }
 }

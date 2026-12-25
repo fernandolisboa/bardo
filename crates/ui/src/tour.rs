@@ -16,10 +16,10 @@ use std::time::{Duration, Instant};
 use bardo_app::{Side, Spot, TourAnchor};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AlignItems, AnyElement, App, BorderStyle, Bounds, DispatchPhase, Display, Element, ElementId,
-    Global, GlobalElementId, HitboxBehavior, Hsla, InspectorElementId, LayoutId, MouseDownEvent,
-    Pixels, Point, ScrollHandle, Size, Style, Window, WindowId, canvas, fill, outline, point, px,
-    relative, size,
+    AlignItems, AnyElement, App, BorderStyle, Bounds, DispatchPhase, Display, Edges, Element,
+    ElementId, Global, GlobalElementId, HitboxBehavior, Hsla, InspectorElementId, LayoutId,
+    MouseDownEvent, Pixels, Point, ScrollHandle, Size, Style, Window, WindowId, canvas, fill,
+    outline, point, px, relative, size,
 };
 
 /// Space between the lit component and the ring.
@@ -375,6 +375,16 @@ impl Element for Spotlight {
         };
         style.size.width = relative(1.).into();
         style.size.height = relative(1.).into();
+        // The room `place` keeps the card in: a card with `max_h_full` is
+        // never taller than it, whatever its text.
+        let margin = crate::kit::scaled_px(MARGIN);
+        style.padding = Edges {
+            top: self.spare_top + margin,
+            right: margin,
+            bottom: margin,
+            left: margin,
+        }
+        .map(|edge| (*edge).into());
         (window.request_layout(style, [card], cx), card)
     }
 

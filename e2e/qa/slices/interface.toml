@@ -134,3 +134,17 @@ place = "Script, Narration, Scenes, Themes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q840"
+title = "A tour's card in a small window"
+issues = [840]
+built = true
+
+[[check]]
+id = "Q840.01"
+text = "On Scenes with a scene picked, the stage's tour at its steps **A scene** and **A composed or custom scene** (**Uma cena** and **Uma cena composta ou livre** in Portuguese): in each interface style, in Paper and in Black gold, at 1260 x 780 and at 640 x 600, the card is whole inside the window with its buttons in sight. Where the text does not fit, a bar stands beside it, the wheel and ↑ ↓ read it to its last line, and the next step starts at its first line. The card **Keyboard shortcuts** (**Atalhos de teclado**), from the help menu, scrolls the same way."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
