@@ -105,7 +105,7 @@ Os backups levam a ficha com o resto do banco de dados. Um [arquivo de configura
 **Preencher a ficha** oferece três caminhos, e você pode usar mais de um:
 
 1. **Pesquisar na web**: o Claude lê primeiro a página do produto, a partir do **Link** do briefing, e depois busca o que é público sobre o produto e o mercado dele. Uma pesquisa faz no máximo 8 buscas e lê no máximo 5 páginas da web, e é instruída a não abrir PDFs nem outros arquivos. Uma segunda chamada transforma as anotações na ficha. Sem link, a pesquisa busca pelo nome do produto.
-2. **Escrever a partir do meu briefing**: uma chamada, sem web. O Claude organiza o que o briefing e as imagens já dizem.
+2. **Escrever com meu briefing**: uma chamada, sem web. O Claude organiza o que o briefing e as imagens já dizem.
 3. **Preencher à mão**: sem chamada e sem custo. A ficha começa com os fatos do briefing.
 
 Os dois primeiros precisam da sua chave do Claude ([Suas chaves de API](api-keys.md)) e são pagos. Antes de uma pesquisa começar, uma linha embaixo do botão mostra o máximo que ela pode custar, com todas as buscas e páginas da web no limite; depois que pesquisas já rodaram, mostra antes quanto uma costuma custar. Uma pesquisa é cobrada pelos tokens e pelas buscas, e os dois aparecem em [Custos](costs.md#rates). Uma execução que levaria o Claude além do orçamento pergunta antes.

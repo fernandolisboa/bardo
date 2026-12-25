@@ -2262,3 +2262,196 @@ impl Render for ProductsScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod narrow_tests {
+    use std::sync::Arc;
+    use std::time::SystemTime;
+
+    use bardo_app::bardo_domain::{
+        AdAngle, AdAngleIdea, AdFramework, AdRanking, AdRepository, Claim, ClaimId, ClaimKind,
+        ClaimSource, Confidence, Country, LooseAudienceDraft, ProductRepository, ProductSheet,
+        Reason, Score, SheetText, UiLanguage, UiStyle, UiTheme, UiThemePreference,
+    };
+    use gpui_kit::{Bounds, Pixels, TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::appearance::{self, Choices};
+    use crate::headless;
+
+    /// A text, the card that holds it, and whether it is too long for one
+    /// line there.
+    type Held = (&'static str, &'static str, bool);
+
+    /// What the screen has of the smallest window, beside the navigation.
+    const ROOM: f32 = crate::MIN_WIDTH - 48.;
+
+    /// A product with a claim from a page with a long title, confirmed and
+    /// edited, and one that waits; and an audience with a long name and
+    /// two angles: one ranked that uses a sensitive claim, and one not
+    /// ranked that uses a claim the sheet lost.
+    fn seed(bardo: &Bardo, products: &dyn ProductRepository, ads: &dyn AdRepository) {
+        let now = SystemTime::now();
+        let product = bardo
+            .create_product(ProductDraft {
+                name: "Orbit Desk Lamp".into(),
+                description: "A desk lamp shaped like a planet.".into(),
+                audience: "People who work at night".into(),
+                ..ProductDraft::default()
+            })
+            .unwrap();
+        let page = || ClaimSource::Web {
+            url: "https://example.com/review".into(),
+            title: "Orbit Desk Lamp long-term review: one year of late nights".into(),
+        };
+        let mut read = Claim::found(
+            "Cuts eye strain by 40%",
+            ClaimKind::Benefit,
+            page(),
+            true,
+            now,
+        )
+        .unwrap();
+        read.confirm(now).unwrap();
+        read.edit("Cuts eye strain by 40% in two weeks", now)
+            .unwrap();
+        let waits = Claim::found("Best seller", ClaimKind::Proof, page(), false, now).unwrap();
+        let sensitive = read.id;
+        let sheet = ProductSheet::restore(
+            product.id,
+            SheetText::default(),
+            vec![read, waits],
+            Vec::new(),
+            false,
+            None,
+            now,
+        );
+        products.save_sheet(&sheet).unwrap();
+        let audience = bardo
+            .create_audience(
+                product.id,
+                &LooseAudienceDraft {
+                    name: "Everyone who works from home at night and films their desk".into(),
+                    who: "They work from home.".into(),
+                    language: Default::default(),
+                    country: Country::UnitedStates,
+                    narrator: None,
+                },
+            )
+            .unwrap();
+        let angle = |title: &str, claim: ClaimId, position: u32| {
+            AdAngle::suggested(
+                product.owner,
+                product.id,
+                audience.id.into(),
+                AdAngleIdea::new(
+                    title,
+                    "Why it matters.",
+                    AdFramework::ALL[0],
+                    "Students",
+                    "Watch this lamp.",
+                    &[claim],
+                )
+                .unwrap(),
+                now,
+                position,
+                None,
+            )
+        };
+        let reason = Reason {
+            score: Score::new(88),
+            confidence: Confidence::new(0.81),
+        };
+        let mut ranked = angle("Your desk as a set", sensitive, 0);
+        ranked
+            .rank(AdRanking {
+                audience_fit: reason,
+                hook: reason,
+                clarity: reason,
+                model: "jev-1".into(),
+                ranked_at: now,
+            })
+            .unwrap();
+        ads.save_angles(&[ranked, angle("One turn dims it", ClaimId::new(), 1)])
+            .unwrap();
+    }
+
+    fn at(name: &'static str, cx: &mut VisualTestContext) -> Bounds<Pixels> {
+        cx.debug_bounds(name)
+            .unwrap_or_else(|| panic!("{name} is not on screen"))
+    }
+
+    /// Issue #847: in the smallest window what the Sheet and the Ad
+    /// angles tabs say stays inside its card, in every interface style and
+    /// both languages.
+    #[gpui_kit::test]
+    fn a_narrow_tab_keeps_its_texts_inside_their_cards(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let repositories = headless::repositories();
+        let products = Arc::clone(&repositories.products);
+        let ads = Arc::clone(&repositories.ads);
+        let bardo = headless::over(repositories);
+        seed(&bardo, &*products, &*ads);
+        let bardo = cx.new(|_| bardo);
+        let shown = bardo.clone();
+        let (screen, cx) = cx.add_window_view(|window, cx| {
+            ProductsScreen::new(shown, LibraryScope::Global, window, cx)
+        });
+        cx.simulate_resize(gpui_kit::size(
+            kit::fixed(ROOM),
+            kit::fixed(crate::MIN_HEIGHT),
+        ));
+        let tabs: [(Tab, &[Held]); 2] = [
+            (
+                Tab::Sheet,
+                &[
+                    ("sheet-from-brief", "sheet-fill", false),
+                    ("claim-source-0", "claim-0", true),
+                    ("claim-edit-0", "claim-0", false),
+                    ("claim-source-1", "claim-1", true),
+                    ("claim-edit-1", "claim-1", false),
+                ],
+            ),
+            (
+                Tab::Angles,
+                &[
+                    ("ad-angles-audience-0", "ad-angles-propose", true),
+                    ("ad-angle-tags-0", "ad-angle-0", true),
+                    ("ad-angle-gone-1", "ad-angle-1", true),
+                    ("ad-angle-unranked-1", "ad-angle-1", true),
+                ],
+            ),
+        ];
+        for &style in UiStyle::ALL {
+            for language in UiLanguage::ALL {
+                cx.update(|_, cx| appearance::restyle(style, cx));
+                bardo.update(cx, |bardo, _| bardo.set_ui_language(language).unwrap());
+                for (tab, texts) in &tabs {
+                    screen.update_in(cx, |screen, window, cx| {
+                        let product = screen.products[0].id;
+                        screen.edit(product, window, cx);
+                        screen.tab = *tab;
+                    });
+                    cx.update(|window, cx| {
+                        window.refresh();
+                        window.draw(cx).clear(cx);
+                    });
+                    for &(text, card, long) in *texts {
+                        let (text_at, card_at) = (at(text, cx), at(card, cx));
+                        let what = format!("{style:?}, {language:?}: {text} at {text_at:?}");
+                        assert!(
+                            text_at.left() >= card_at.left() && text_at.right() <= card_at.right(),
+                            "{what}, its card at {card_at:?}"
+                        );
+                        let line = kit::scaled_px(24.);
+                        assert!(!long || text_at.size.height > line, "{what} is one line");
+                    }
+                }
+            }
+        }
+    }
+}

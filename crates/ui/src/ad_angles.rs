@@ -555,7 +555,11 @@ impl AnglesSection {
                 window,
                 cx,
             );
-            chips.push(kit::in_group(choice, ix, count).into_any_element());
+            chips.push(
+                kit::in_group(choice, ix, count)
+                    .max_w_full()
+                    .into_any_element(),
+            );
         }
         let mut audience_chips: Vec<AnyElement> = Vec::with_capacity(view.audiences.len());
         for (ix, audience) in view.audiences.iter().enumerate() {
@@ -569,8 +573,12 @@ impl AnglesSection {
                 window,
                 cx,
             );
-            audience_chips
-                .push(kit::in_group(choice, view.channels.len() + ix, count).into_any_element());
+            audience_chips.push(
+                kit::in_group(choice, view.channels.len() + ix, count)
+                    .debug_selector(|| format!("ad-angles-audience-{ix}"))
+                    .max_w_full()
+                    .into_any_element(),
+            );
         }
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -773,6 +781,7 @@ impl AnglesSection {
                 .into_any_element();
         }
         kit::card(cx)
+            .debug_selector(|| "ad-angles-propose".to_owned())
             .p_4()
             .gap_3()
             .child(kit::section_heading(tr(bardo, Text::AdAnglesProposeTitle)))
@@ -892,9 +901,13 @@ impl AnglesSection {
             .as_ref()
             .filter(|editing| editing.id == angle.id);
 
+        // Beside the title, or under it where they do not fit; in a card
+        // narrower than all of them, on as many lines as they take.
         let tags = h_flex()
+            .debug_selector(|| format!("ad-angle-tags-{ix}"))
             .gap_1()
-            .flex_none()
+            .min_w_0()
+            .max_w_full()
             .flex_wrap()
             .when(approved, |tags| {
                 // An audience's angle whose loose ad is gone says so.
@@ -1005,8 +1018,10 @@ impl AnglesSection {
                         ))
                     })
                     .into_any_element(),
-                // The sheet no longer confirms it.
-                None => kit::chip(Tone::Warning, tr(bardo, Text::AdAngleClaimGone), cx)
+                // The sheet no longer confirms it. A sentence, so a line
+                // that wraps and not a chip.
+                None => kit::notice(Tone::Warning, tr(bardo, Text::AdAngleClaimGone), cx)
+                    .debug_selector(|| format!("ad-angle-gone-{ix}"))
                     .into_any_element(),
             }
         }));
@@ -1065,12 +1080,8 @@ impl AnglesSection {
             ),
             // An approved angle is ranked no more.
             None => (!approved).then(|| {
-                h_flex()
-                    .child(kit::chip(
-                        Tone::Warning,
-                        tr(bardo, Text::AdAngleNotRanked),
-                        cx,
-                    ))
+                kit::notice(Tone::Warning, tr(bardo, Text::AdAngleNotRanked), cx)
+                    .debug_selector(|| format!("ad-angle-unranked-{ix}"))
                     .into_any_element()
             }),
         };
@@ -1206,6 +1217,7 @@ impl AnglesSection {
         };
         kit::card(cx)
             .id(("ad-angle", ix))
+            .debug_selector(|| format!("ad-angle-{ix}"))
             .p_3()
             .gap_3()
             .child(said)

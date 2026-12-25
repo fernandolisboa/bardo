@@ -495,6 +495,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cartão, com uma barra ao lado, pela roda do mouse ou por ↑ e ↓, e os
   botões ficam sempre à vista. A lista de atalhos do teclado rola do
   mesmo jeito.
+- **Produtos não corta mais textos numa janela estreita** (#847): na
+  Ficha, a origem de uma afirmação e os botões dela, e em Ângulos, as
+  marcas de um ângulo e um público de nome longo, passavam do cartão.
+  Agora eles vão para a linha de baixo, e os avisos de um ângulo ainda
+  sem ranqueamento ou de uma afirmação que a ficha perdeu aparecem
+  inteiros. O botão que escreve a ficha agora se chama **Escrever com meu
+  briefing**.
 
 ### Cenas compostas
 

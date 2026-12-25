@@ -504,7 +504,8 @@ pub fn target_choice(
             None if held => content,
             None => content.hover(|content| content.bg(t.hover)),
         })
-        .child(name.clone());
+        // One longer than what holds the choices takes the lines it needs.
+        .child(div().min_w_0().py(fixed(2.)).child(name.clone()));
     // Its name shows whole: no tooltip to say it again.
     choice_named(
         id,
@@ -520,6 +521,7 @@ pub fn target_choice(
         window,
         cx,
     )
+    .max_w_full()
     .rounded(t.radius)
 }
 

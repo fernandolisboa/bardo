@@ -479,6 +479,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   below its edge. The step's text now scrolls inside the card, with a bar
   beside it, by the wheel or by ↑ and ↓, and the buttons stay in sight.
   The list of keyboard shortcuts scrolls the same way.
+- **Products no longer cuts texts in a narrow window** (#847): on the
+  Sheet, where a claim comes from and its buttons, and on Ad angles, an
+  angle's marks and an audience with a long name, ran past their card.
+  They now go to the next line, and the notes on an angle not ranked yet
+  or on a claim the sheet lost show whole.
 
 ### Composed scenes
 
