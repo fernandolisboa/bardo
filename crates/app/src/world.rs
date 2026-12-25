@@ -180,6 +180,14 @@ impl WorldBook {
         Some(self.look_of(&found, style))
     }
 
+    /// The look `video` is drawn in now; `None` for one that is gone.
+    pub(crate) fn look_now(&self, video: VideoProjectId) -> Result<Option<Look>, RepositoryError> {
+        let Some(found) = self.themes.project(video)? else {
+            return Ok(None);
+        };
+        Ok(Some(self.look_of(&found, &self.style_of(&found)?)))
+    }
+
     /// How `video`'s pictures are drawn now: its learned look, else its
     /// own style, else its channel's (see [`crate::styles::look_of_video`]).
     fn style_of(&self, video: &VideoProject) -> Result<VideoLook, RepositoryError> {

@@ -242,6 +242,15 @@ As built (#826; `crates/app/src/composed_form.rs`, `character_scenes.rs`, `crate
 - **What Bardo decides.** The sheet from the number; `stand` stays `left`; the backdrop is the kept picture, in the video's look, of the World place the scene happens in, when it has one. A pose the sheet lacks, or a number that is not in the narration or an entry, makes a drawn scene, as for every design. A first pose's `cue_words` are ignored, since it shows from the start. A later pose whose words are not found is left out.
 - **Size**: inside the 350 tokens a composed scene is given today (six poses and three lines are about 300); the characters' lines count as input.
 
+As built (#827; `crates/app/src/composed_plan/characters.rs`, `crates/domain/src/composition/planned.rs`):
+
+- **Ready** means that the sheet in the video's look has two poses in use, the first among them, whose files can be read: a scene is never proposed that would wait for a picture at once. At most three characters, as *Who appears* holds.
+- **The request.** The rules of composed scenes stay as they were, byte for byte, and the entries after them; the character's rules and the `<characters>` list come last, before the custom scenes' rules. A pose of Bardo's is told by what it shows, in a few words, not by the text it is drawn from, which says *mouth closed*; the user's own by its name and gesture, as data. Each is marked *speaks* or *silent*. The rules hold the character to its own notes in the fixed cast: one that never speaks is not shown this way.
+- **The schema** gains the design only when a character is listed, its poses an enum of the listed keys, so most answers cannot name a pose no sheet has. A character's own list is still held by the reader, as the enum joins them.
+- **The answer** is read against the sheet and its poses as they are by then: the job keeps each character's id and sheet, in the request's order. An answer that writes what Bardo or the user decides (`sheet`, `speaks`, `stand`, `flip`, `backdrop`) is refused. A pose the sheet lacks refuses the scene even when its words are not said.
+- **The backdrop** is only that of a place picked in *Who appears*, since only those of a plan's places are the World's.
+- **Privacy.** The poses' texts go to the provider that plans, which policy version 45 says.
+
 ## In a version, a package and a backup
 
 | With | The composition | The sheet |
@@ -257,7 +266,7 @@ The mouth needs nothing to travel: a version's own narration moves it, in its ow
 
 ## Privacy
 
-Drawing a sheet sends the picture model the character's appearance, the look's text, the poses' descriptions, its portrait and its own pictures as references, and nothing of any video. Showing it sends nothing. The first slice adds this to the privacy policy, with Google keeping no copy of the request (`store: false`).
+Drawing a sheet sends the picture model the character's appearance, the look's text, the poses' descriptions, its portrait and its own pictures as references, and nothing of any video. Showing it sends nothing. The first slice adds this to the privacy policy, with Google keeping no copy of the request (`store: false`). Planning scenes with a character ready sends its name and what each pose shows to the provider that writes the plan (#827).
 
 ## Testing
 

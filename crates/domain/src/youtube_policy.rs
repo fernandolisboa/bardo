@@ -138,7 +138,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 44: the policy says that drawing a character's pose sheet sends
 /// its description, the look, its portrait and its own poses to Google
 /// (#823).
-pub const PRIVACY_POLICY_VERSION: u32 = 44;
+/// Version 45: the policy says that planning a video's scenes sends the
+/// text model the poses of the characters who appear (#827).
+pub const PRIVACY_POLICY_VERSION: u32 = 45;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

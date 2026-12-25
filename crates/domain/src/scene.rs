@@ -22,9 +22,9 @@ use crate::{
     ContentLanguage, CustomScene, CustomState, DepthFit, DrawnReference, FoundShot, Generation,
     GenerationId, Graphics, JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId,
     PageWants, ProductImage, ProductImageId, ProductLayout, ProductPictures, ProfileId,
-    RepositoryError, SceneKind, SceneKindError, SceneSubject, SceneWords, ShotBackdropDrawing,
-    ShotLook, StoredComposition, StoredCustomScene, StretchLimit, StyleChoice, VideoLook,
-    VideoProjectId, VisualStyle, WorldItemId, spoken_words,
+    ReferencePictureId, RepositoryError, SceneKind, SceneKindError, SceneSubject, SceneWords,
+    ShotBackdropDrawing, ShotLook, StoredComposition, StoredCustomScene, StretchLimit, StyleChoice,
+    VideoLook, VideoProjectId, VisualStyle, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -2575,6 +2575,12 @@ pub struct PlannedCompositions {
     /// The confirmed dossier entries the request listed, numbered from 1;
     /// `None` for one that is gone or no longer confirmed.
     pub entries: Vec<Option<crate::PlannedEntry>>,
+    /// The posed characters the request listed (#827), numbered from 1;
+    /// `None` for one whose sheet is gone.
+    pub characters: Vec<Option<crate::PlannedCharacter>>,
+    /// The picture, in the video's look, of each of the world's places the
+    /// video picked: what stands behind a character of a scene there.
+    pub backdrops: Vec<(WorldItemId, ReferencePictureId)>,
 }
 
 /// The planner's answer has no usable scene.
@@ -2935,11 +2941,18 @@ impl ScenePlan {
                 let proposal = start.composed.as_ref().zip(composed.as_ref());
                 if let Some(composition) = proposal.and_then(|(answer, with)| {
                     let words = SceneWords::of(text, &narration.words, scene.start, scene.end);
+                    let place = start.place.and_then(|place| somewhere[place].1.item);
                     let source = crate::PlannedSource {
                         narration: &scene.text,
                         words: &words,
                         language: with.language,
                         entries: &with.entries,
+                        characters: &with.characters,
+                        backdrop: with
+                            .backdrops
+                            .iter()
+                            .find(|(item, _)| Some(*item) == place)
+                            .map(|(_, picture)| *picture),
                     };
                     crate::planned_composition(answer, source).ok()
                 }) {
@@ -7577,6 +7590,8 @@ mod tests {
                 composed: Some(PlannedCompositions {
                     language: ContentLanguage::English,
                     entries: Vec::new(),
+                    characters: Vec::new(),
+                    backdrops: Vec::new(),
                 }),
                 ..PlanDraft::default()
             },
@@ -7646,6 +7661,8 @@ mod tests {
                 composed: Some(PlannedCompositions {
                     language: ContentLanguage::English,
                     entries: Vec::new(),
+                    characters: Vec::new(),
+                    backdrops: Vec::new(),
                 }),
                 ..PlanDraft::default()
             },
