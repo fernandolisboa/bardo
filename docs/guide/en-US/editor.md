@@ -127,13 +127,15 @@ The whole file never goes on the cut in one click, and an excerpt plays without 
 
 **The warnings** say what is so: no sentence comments on one, its sentence changed, its purpose is not said, it is longer than 15 seconds, more than 10% of its file is shown, or commentary is shorter than the excerpts together. The numbers are Bardo's own rule of thumb, no network's and no law's, and are yours to change or turn off in [Settings › Dossier](dossier-settings.md#excerpts). They block nothing.
 
-<a id="excerpts-record"></a>
-**The record.** Each network's [export](exporting.md) folder gets an `excerpts.txt`: every excerpt its file shows, with the times in the video and in the file, the work, the credit, your declaration, the purpose and the sentences. **Save the record…**, in the network's [Credits](uploading.md#credits), writes the same file for a video you upload. It is for you, and it is sent nowhere.
-
 **What YouTube says** (read on December 25, 2026):
 
 - On [fair use](https://support.google.com/youtube/answer/9783148): courts decide it case by case, and YouTube cannot. Crediting the owner, or writing that no infringement is intended, does not make a use fair by itself. Small portions are likelier to be fair than large ones, though not when they are the heart of the work.
 - On [reused content](https://support.google.com/youtube/answer/1311392): this policy is separate from copyright and applies even with permission. It accepts clips used for a critical review, and wants viewers to see a meaningful difference from the original.
+
+<a id="excerpts-record"></a>
+## The record of the excerpts
+
+Each network's [export](exporting.md) folder gets an `excerpts.txt`: every excerpt its file shows, with the times in the video and in the file, the work, the credit, your declaration, the purpose and the sentences. **Save the record…**, in the network's [Credits](uploading.md#credits), writes the same file for a video you upload. It is for you, and it is sent nowhere.
 
 <a id="pacing"></a>
 ## Pacing check

@@ -127,13 +127,15 @@ O arquivo inteiro nunca entra no corte em um clique só, e um trecho citado pass
 
 **Os avisos** dizem o que acontece: nenhuma frase o comenta, a frase dele mudou, a finalidade não foi informada, ele passa de 15 segundos, mais de 10% do arquivo é mostrado, ou o comentário é mais curto que os trechos juntos. Os números são a regra prática do Bardo, de nenhuma rede e de nenhuma lei, e você pode mudá-los ou desligá-los em [Configurações › Dossiê](dossier-settings.md#excerpts). Eles não bloqueiam nada.
 
-<a id="excerpts-record"></a>
-**O registro.** A pasta de cada rede na [exportação](exporting.md) recebe um `excerpts.txt`: cada trecho citado que o arquivo mostra, com os tempos no vídeo e no arquivo, a obra, o crédito, a sua declaração, a finalidade e as frases. **Salvar o registro…**, nos [Créditos](uploading.md#credits) da rede, grava o mesmo arquivo para um vídeo que você envia. Ele é para você, e não é enviado a lugar nenhum.
-
 **O que o YouTube diz** (lido em 25 de dezembro de 2026):
 
 - Sobre [uso aceitável](https://support.google.com/youtube/answer/9783148?hl=pt-BR): os tribunais decidem caso a caso, e o YouTube não pode decidir. Dar crédito ao dono, ou escrever que não há intenção de violar direitos, não torna um uso aceitável por si só. Trechos pequenos têm mais chance que os grandes, mas não quando são o coração da obra.
 - Sobre [conteúdo reutilizado](https://support.google.com/youtube/answer/1311392?hl=pt-BR): essa política é separada dos direitos autorais e vale mesmo com permissão. Ela aceita clipes usados em uma análise crítica, e quer que o público veja uma diferença significativa em relação ao original.
+
+<a id="excerpts-record"></a>
+## O registro dos trechos citados
+
+A pasta de cada rede na [exportação](exporting.md) recebe um `excerpts.txt`: cada trecho citado que o arquivo mostra, com os tempos no vídeo e no arquivo, a obra, o crédito, a sua declaração, a finalidade e as frases. **Salvar o registro…**, nos [Créditos](uploading.md#credits) da rede, grava o mesmo arquivo para um vídeo que você envia. Ele é para você, e não é enviado a lugar nenhum.
 
 <a id="pacing"></a>
 ## Checagem de ritmo

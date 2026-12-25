@@ -68,6 +68,8 @@ The tab lists what this computer still needs: the keys (the app's, and each proj
 <a id="moving"></a>
 ## Moving to another computer
 
+To move your data to a new PC:
+
 1. On the old computer, back up with **Include media** ticked, and copy the file to the new one.
 2. [Install Bardo](install.md) on the new computer, open it, and restore the file from **Settings › Backup**.
 3. After the restart, follow the list: save your keys and app credentials again and reconnect each account. A [settings file](#settings-file) made on the old computer brings the keys and app credentials in one go.
