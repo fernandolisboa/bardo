@@ -183,6 +183,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("media-banks"),
     page!("motion-guide-settings"),
     page!("custom-scene-settings"),
+    page!("3d-scene-settings"),
     page!("project-keys"),
     page!("backup"),
     page!("data-and-keys"),
@@ -253,7 +254,7 @@ impl GuidePlace {
             .filter(|place| *place != Destination::Guide)
             .map(GuidePlace::Screen);
         let stages = Stage::ALL.into_iter().map(GuidePlace::Stage);
-        let tabs = SettingsTab::ALL.into_iter().map(GuidePlace::Settings);
+        let tabs = SettingsTab::offered().map(GuidePlace::Settings);
         let library = LibraryTab::ALL.into_iter().map(GuidePlace::Library);
         screens.chain(stages).chain(tabs).chain(library).collect()
     }
@@ -695,6 +696,16 @@ impl Guide {
     /// The embedded pages. They ship inside the binary and are checked by
     /// tests, so a page that does not parse is a build defect.
     pub fn load(language: UiLanguage) -> Self {
+        // A tab this copy of Bardo does not show has no page either.
+        Self::load_with(language, crate::three_d_offered())
+    }
+
+    /// The pages of an installed Bardo, for the site.
+    pub(crate) fn load_released(language: UiLanguage) -> Self {
+        Self::load_with(language, crate::blender_room::THREE_D_IN_RELEASES)
+    }
+
+    fn load_with(language: UiLanguage, three_d: bool) -> Self {
         let pages = GUIDE_PAGES
             .iter()
             .map(|source| {
@@ -706,6 +717,7 @@ impl Guide {
                     panic!("docs/guide/{language}/{}.md is invalid: {error}", source.id)
                 })
             })
+            .filter(|page| three_d || page.place != Some(GuidePlace::Settings(SettingsTab::ThreeD)))
             .collect::<Vec<_>>();
         Self::from_parsed(language, pages)
     }

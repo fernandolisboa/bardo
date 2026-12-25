@@ -189,6 +189,12 @@ pub enum Control {
     SettingsBrowserTest,
     /// Settings › Custom scenes: which browser films (#742).
     SettingsBrowserChoice,
+    /// Settings › 3D scenes: the Blender in force, and which one (#734).
+    SettingsBlender,
+    /// Settings › 3D scenes: *Test*, and *Copy the report* (#734).
+    SettingsBlenderTest,
+    /// Settings › 3D scenes: the card or the processor that draws (#734).
+    SettingsBlenderDevice,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -2392,6 +2398,32 @@ pub const CUSTOM_SCENE_SETTINGS: Tour = {
     }
 };
 
+/// Settings › 3D scenes: Blender, its test and what draws (#734).
+pub const THREE_D_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::ThreeD);
+    const PAGE: &str = "3d-scene-settings";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::ThreeDSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("blender", control(Control::SettingsBlender))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "blender"),
+            TourStep::at("test", control(Control::SettingsBlenderTest))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "test"),
+            TourStep::at("device", control(Control::SettingsBlenderDevice))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "device"),
+        ],
+    }
+};
+
 pub const PROJECT_KEYS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Project);
     const PAGE: &str = "project-keys";
@@ -2419,7 +2451,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 47] = [
+    pub const ALL: [&'static Tour; 48] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2467,6 +2499,7 @@ impl Tour {
         &MEDIA_BANKS,
         &MOTION_GUIDE_SETTINGS,
         &CUSTOM_SCENE_SETTINGS,
+        &THREE_D_SETTINGS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2518,6 +2551,7 @@ impl Tour {
             TourId::MediaBanks => &MEDIA_BANKS,
             TourId::MotionGuideSettings => &MOTION_GUIDE_SETTINGS,
             TourId::CustomSceneSettings => &CUSTOM_SCENE_SETTINGS,
+            TourId::ThreeDSettings => &THREE_D_SETTINGS,
         }
     }
 
@@ -3636,6 +3670,7 @@ mod tests {
             (SettingsTab::MediaBanks, TourId::MediaBanks),
             (SettingsTab::MotionGuides, TourId::MotionGuideSettings),
             (SettingsTab::CustomScenes, TourId::CustomSceneSettings),
+            (SettingsTab::ThreeD, TourId::ThreeDSettings),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));

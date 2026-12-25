@@ -8866,6 +8866,21 @@ body = "Refaz o teste curto e gratuito em todos os navegadores: depois de uma at
 title = "Qual deles filma"
 body = "Automático filma com o primeiro que passar. Escolha um para filmar só com ele, ou use outro navegador feito com o Chromium."
 
+[tour.3d-scene-settings]
+name = "Tour das cenas 3D"
+
+[tour.3d-scene-settings.blender]
+title = "O seu Blender"
+body = "As cenas 3D são desenhadas pelo Blender que você instalou. Automático usa o mais novo que o Bardo encontrar; você também pode apontar outro."
+
+[tour.3d-scene-settings.test]
+title = "Faça o teste"
+body = "Um teste gratuito de alguns minutos: o Bardo inicia o Blender isolado, tenta sair do isolamento e desenha um mapa pequeno. Dá para copiar o relatório, sem o seu nome de usuário nele."
+
+[tour.3d-scene-settings.device]
+title = "O que desenha"
+body = "Depois do teste, as placas que passaram aparecem aqui com o tempo delas. Automático usa a primeira, e o processador só quando nenhuma placa passou."
+
 [loose_audience.error]
 not_found = "Este público não existe mais."
 not_saved = "Não foi possível salvar o público. Tente de novo."
@@ -10251,3 +10266,65 @@ drew_wrong = "Desenhou a página de teste errado."
 network = "Não foi possível mantê-lo fora da rede."
 too_long = "Demorou demais."
 left_out = "O Opera fica de fora: às vezes ele perde parte de um desenho em movimento."
+
+[blender]
+tab = "Cenas 3D"
+title = "Blender"
+note = "As cenas 3D são desenhadas pelo Blender instalado neste computador, sem aparecer. Ele roda isolado: sem rede e sem alcançar os seus arquivos, as suas senhas nem a sua tela. Antes ele precisa passar em um teste gratuito."
+looking = "Procurando o Blender…"
+none = "As cenas 3D são desenhadas pelo Blender, e nenhum foi encontrado neste computador. Instale o 4.5 LTS, o 5.2 LTS ou um mais novo com o instalador dele."
+none_note = "Depois de instalar, volte a esta janela: o Bardo o encontra sozinho."
+get = "Baixar o Blender"
+choice = "Desenhar com"
+automatic = "Automático"
+automatic_named = "Automático: {name}"
+other = "Usar outro…"
+other_prompt = "Usar este Blender"
+test = "Testar"
+test_again = "Testar de novo"
+stop = "Parar"
+starting = "Começando…"
+test_hint = "Leva alguns minutos. Não copie nada até terminar. Se o seu antivírus avisar algo na etapa 2, é o próprio teste."
+copy_report = "Copiar o relatório"
+report_copied = "Relatório copiado"
+passed = "Passou"
+not_tested = "Ainda não testado"
+failed = "Não passou"
+changed = "Mudou"
+unsupported = "Não atendido"
+changed_note = "O Blender, o Windows, o driver da placa de vídeo ou o próprio teste do Bardo mudou desde que ele passou. Teste de novo antes de desenhar."
+gone = "Não encontrado"
+gone_note = "O Blender que você escolheu não está mais lá. Escolha Automático ou use outro."
+unsupported_note = "O Bardo desenha com o Blender 4.5 LTS e com o 5.2 LTS ou mais novo. Instale um deles com o instalador, ou use outro."
+device = "Placa ou processador"
+device_hint = "Automático usa a primeira placa que passou e, sem nenhuma, o processador. Se a placa escolhida deixar de funcionar, o desenho para e avisa: o processador nunca toma o lugar dela, porque pode levar horas."
+processor = "Processador"
+device_time = "{time} por quadro de teste"
+device_gone = "O que você escolheu não passou no último teste. Escolha Automático ou teste de novo."
+only_processor = "Nenhuma placa de vídeo passou, então as cenas seriam desenhadas no processador: um clipe de poucos segundos pode levar horas."
+no_card = "O Blender não encontrou nenhuma placa de vídeo em que consiga desenhar, então as cenas seriam desenhadas no processador: um clipe de poucos segundos pode levar horas."
+cards_failed = "Não desenhou o mapa de teste direito: {names}. Atualize o driver da placa de vídeo e teste de novo. Se continuar, copie o relatório."
+processor_failed = "Não desenhou o mapa de teste direito: {names}. Teste de novo e, se continuar, copie o relatório."
+
+[blender.now]
+version = "Etapa 1 de 3: iniciando o Blender isolado"
+wall = "Etapa 2 de 3: tentando sair do isolamento"
+map = "Etapa 3 de 3: desenhando um mapa de teste em cada placa e no processador"
+
+[blender.failed_at]
+version = "A etapa 1 de 3, iniciar o Blender, não passou."
+wall = "A etapa 2 de 3, o isolamento, não passou."
+map = "A etapa 3 de 3, desenhar o mapa de teste, não passou."
+
+[blender.fault]
+unsupported = "O Bardo desenha com o Blender 4.5 LTS e com o 5.2 LTS ou mais novo. Instale um deles com o instalador."
+closed = "Instale o Blender com o instalador dele. O isolamento não consegue ler a pasta deste, como acontece com um descompactado à mão ou vindo da Microsoft Store, e o Bardo não muda permissões de uma pasta que não criou."
+did_not_start = "O Blender não iniciou ou não respondeu a tempo. Abra-o uma vez à mão e teste de novo."
+station = "Outro programa fechou o lugar onde o Blender roda isolado. Isto não é defeito do Blender: feche os outros programas, ou reinicie o Windows, e teste de novo."
+wall = "O Windows não deixou o Bardo isolar o Blender. Reinicie o computador e teste de novo. Se continuar, copie o relatório."
+drawing = "O Blender iniciou e não desenhou o mapa de teste direito em nenhuma placa nem no processador. Atualize o driver da placa de vídeo e o Blender, e teste de novo."
+disk = "O disco está quase cheio. Libere espaço e teste de novo."
+got_through = "Algo saiu do isolamento, então o Bardo não usa este Blender. Atualize o Windows e o Blender, teste de novo e, se continuar, copie o relatório."
+half_way = "O teste do isolamento parou no meio, e isso conta como não passar. Teste de novo e, se continuar, copie o relatório."
+copied = "Algo foi copiado durante o teste. Tente de novo."
+nothing_copied = "O teste confere se a sua área de transferência muda, e nada foi copiado desde que você entrou no Windows. Copie um texto qualquer e tente de novo."
