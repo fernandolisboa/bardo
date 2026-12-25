@@ -36,7 +36,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, ClipboardItem, Div, ElementId, Entity, EventEmitter,
     FocusHandle, Focusable as _, KeyBinding, KeyDownEvent, Pixels, Point, ScrollHandle,
-    SharedString, Subscription, Task, Window, actions, canvas, div, point, px, rems,
+    SharedString, StyleRefinement, Subscription, Task, Window, actions, canvas, div, point, px,
+    rems,
 };
 
 use crate::appearance::look;
@@ -1324,13 +1325,24 @@ impl GuideScreen {
     /// One block of Markdown, following its links here.
     fn markdown(&self, id: String, markdown: &str, cx: &mut Context<Self>) -> TextView {
         let this = cx.entity().downgrade();
+        // Five columns fit in the narrowest window, where the component's
+        // own width for a cell cuts the last one.
+        let cell = StyleRefinement::default();
+        let cell = match layout::room(cx).class() {
+            bardo_app::WindowClass::Narrow => cell.min_w(rems(3.)).px_1(),
+            _ => cell,
+        };
         // The guide's own pictures (the finishes' test cards) go inline.
         TextView::markdown(
             ElementId::Name(id.into()),
             bardo_app::with_pictures(markdown).into_owned(),
         )
         .selectable(true)
-        .style(TextViewStyle::default().paragraph_gap(rems(0.75)))
+        .style(
+            TextViewStyle::default()
+                .paragraph_gap(rems(0.75))
+                .table_cell(cell),
+        )
         .on_link_click(move |url, _, _, cx| {
             let url = url.to_string();
             let _ = this.update(cx, |this, cx| this.follow(&url, cx));

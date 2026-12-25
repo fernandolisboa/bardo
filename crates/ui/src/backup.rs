@@ -583,7 +583,7 @@ impl BackupPanel {
                     .py_1()
                     .border_b_1()
                     .border_color(t.frame)
-                    .child(div().text_body().child(bardo.text_with(
+                    .child(div().min_w_0().text_body().child(bardo.text_with(
                         Text::BackupAutomaticRow,
                         &[
                             ("when", &bardo.backup_time_text(saved.created_at)),

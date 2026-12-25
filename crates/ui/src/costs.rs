@@ -923,6 +923,8 @@ impl CostsScreen {
         let row = spend.clone();
         let actions = (!editing && spend.budget.is_some()).then(|| {
             h_flex()
+                .flex_wrap()
+                .justify_end()
                 .gap_1()
                 .child(
                     kit::icon_button(
@@ -988,7 +990,9 @@ impl CostsScreen {
                                 .budget
                                 .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
                         )),
-                    h_flex().children(actions),
+                    h_flex()
+                        .min_w_0()
+                        .children(actions.map(|actions| actions.min_w_0())),
                 ),
             )
             .children(by_projects.map(|note| div().px_4().child(note)))
@@ -1439,8 +1443,7 @@ impl CostsScreen {
             v_flex()
                 .gap_1()
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             div()
                                 .w(kit::scaled(120.))
@@ -1480,9 +1483,7 @@ impl CostsScreen {
         } else {
             let edit_row = row.clone();
             let reset_key = key.clone();
-            h_flex()
-                .gap_2()
-                .items_center()
+            kit::buttons()
                 .child(
                     div()
                         .text_body()
@@ -1526,10 +1527,13 @@ impl CostsScreen {
                 .into_any_element()
         };
 
+        // The price under the name where the two do not fit side by side.
         h_flex()
+            .flex_wrap()
             .px_3()
             .py_2()
-            .gap_3()
+            .gap_x_3()
+            .gap_y_1()
             .items_center()
             .when(ix > 0, |row| row.border_t_1().border_color(theme.border))
             .child(
@@ -1559,7 +1563,7 @@ impl CostsScreen {
                             ))),
                     ),
             )
-            .child(div().flex_1().min_w_0().child(price))
+            .child(div().flex_none().flex_grow(1.).max_w_full().child(price))
             .into_any_element()
     }
 
@@ -1641,10 +1645,12 @@ impl CostsScreen {
     }
 }
 
-/// The usage column at its narrowest, and the actions column (two icon
-/// buttons), in px at 100% interface size.
+/// The usage column at its narrowest, and the actions column with its two
+/// icon buttons side by side, and one under the other where the window
+/// does not hold that, in px at 100% interface size.
 const USAGE_AT_LEAST: f32 = 100.;
 const ACTIONS_WIDTH: f32 = 84.;
+const ACTIONS_AT_LEAST: f32 = 40.;
 
 /// The columns of the budgets tables (#636): the provider's and the two
 /// amounts' as wide as their widest cell, measured, so a name never wraps
@@ -1691,7 +1697,7 @@ impl Columns {
         let rem = window.rem_size();
         // The line's side padding (px_4) and its four gaps (gap_3).
         let spacing = gpui_kit::rems(2. * 1. + 4. * 0.75).to_pixels(rem);
-        let rest = kit::scaled(USAGE_AT_LEAST + ACTIONS_WIDTH).to_pixels(rem) + spacing;
+        let rest = kit::scaled(USAGE_AT_LEAST + ACTIONS_AT_LEAST).to_pixels(rem) + spacing;
         Columns {
             provider,
             amount,
@@ -1733,7 +1739,7 @@ impl Columns {
             .child(
                 div()
                     .w(kit::scaled(ACTIONS_WIDTH))
-                    .flex_none()
+                    .min_w(kit::scaled(ACTIONS_AT_LEAST))
                     .flex()
                     .justify_end()
                     .child(actions),

@@ -461,7 +461,7 @@ impl SharingPanel {
                     .child(kit::notice(Tone::Warning, text, cx))
                     .child(
                         h_flex().child(
-                            kit::button(
+                            kit::long_button(
                                 ElementId::Name(format!("{id}-lost-ok").into()),
                                 tr(bardo, Text::SharingLostOk),
                                 kit::Rank::Secondary,
@@ -516,7 +516,7 @@ impl SharingPanel {
                 .when(!self.in_menu, |following| {
                     following.child(
                         h_flex().child(
-                            kit::button(
+                            kit::long_button(
                                 ElementId::Name(format!("{id}-unlink").into()),
                                 tr(bardo, Text::SharingUnlink),
                                 kit::Rank::Secondary,
@@ -559,7 +559,7 @@ impl SharingPanel {
         let chosen = *to;
         let picks = projects.iter().enumerate().map(|(ix, (project, label))| {
             let project = *project;
-            let button = kit::button(
+            let button = kit::long_button(
                 ElementId::Name(format!("{id}-export-{ix}").into()),
                 SharedString::from(label.clone()),
                 kit::Rank::Secondary,
@@ -622,10 +622,9 @@ impl SharingPanel {
                         .child(tr(bardo, error))
                 }))
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
-                            kit::button(
+                            kit::long_button(
                                 ElementId::Name(format!("{id}-export-confirm").into()),
                                 confirm_label,
                                 kit::lead_if(!chosen.is_none(), kit::Lead::Decision),
@@ -691,10 +690,9 @@ impl SharingPanel {
                         .child(tr(bardo, error))
                 }))
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child({
-                            let button = kit::button(
+                            let button = kit::long_button(
                                 ElementId::Name(format!("{id}-global-confirm").into()),
                                 tr(bardo, Text::SharingMakeGlobal),
                                 kit::Rank::Secondary,
@@ -719,7 +717,7 @@ impl SharingPanel {
 }
 
 fn cancel_button(id: &'static str, label: SharedString, cx: &mut Context<SharingPanel>) -> Button {
-    kit::button(
+    kit::long_button(
         ElementId::Name(format!("{id}-form-cancel").into()),
         label,
         kit::Rank::Quiet,
@@ -814,7 +812,7 @@ impl Render for SharingPanel {
                         .flex_wrap()
                         .when(own, |row| {
                             row.child(
-                                kit::button(
+                                kit::long_button(
                                     ElementId::Name(format!("{id}-export").into()),
                                     tr(bardo, Text::SharingExport),
                                     kit::Rank::Secondary,
@@ -826,7 +824,7 @@ impl Render for SharingPanel {
                                 )),
                             )
                             .child(
-                                kit::button_with_icon(
+                                kit::long_button_with_icon(
                                     ElementId::Name(format!("{id}-global").into()),
                                     IconName::Globe,
                                     tr(bardo, Text::SharingMakeGlobal),
@@ -840,7 +838,7 @@ impl Render for SharingPanel {
                             )
                         })
                         .child(
-                            kit::button(
+                            kit::long_button(
                                 ElementId::Name(format!("{id}-save-file").into()),
                                 tr(bardo, Text::SharingSaveFile),
                                 kit::Rank::Secondary,
@@ -1147,7 +1145,7 @@ impl ImportPanel {
             let clash = self.clash.as_ref().filter(|clash| clash.row == ix);
             let button = |copy: CopyKind, label: Text| {
                 let primary = clash.is_some_and(|clash| clash.copy == copy);
-                let button = kit::button(
+                let button = kit::long_button(
                     ElementId::Name(format!("{id}-import-{ix}-{}", copy_code(copy)).into()),
                     tr(bardo, label),
                     kit::Rank::Secondary,
@@ -1240,7 +1238,7 @@ impl Render for ImportPanel {
         let danger = look(cx).tokens.danger;
         let id = self.id;
         let pending = self.pending.as_ref().map(|(_, users)| {
-            let open = kit::button(
+            let open = kit::long_button(
                 ElementId::Name(format!("{id}-open-confirmed").into()),
                 tr(bardo, Text::SharingOpenFile),
                 kit::Rank::Secondary,
@@ -1318,7 +1316,7 @@ impl Render for ImportPanel {
                         .flex_wrap()
                         .when(self.project_scope, |row| {
                             row.child(
-                                kit::button_with_icon(
+                                kit::long_button_with_icon(
                                     ElementId::Name(format!("{id}-import").into()),
                                     IconName::Plus,
                                     tr(
@@ -1337,7 +1335,7 @@ impl Render for ImportPanel {
                             )
                         })
                         .child(
-                            kit::button(
+                            kit::long_button(
                                 ElementId::Name(format!("{id}-open-file").into()),
                                 tr(bardo, Text::SharingOpenFile),
                                 kit::Rank::Secondary,

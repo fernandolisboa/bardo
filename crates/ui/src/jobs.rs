@@ -301,6 +301,7 @@ impl JobsPanel {
                     .items_center()
                     .child(
                         div()
+                            .min_w_0()
                             .text_body()
                             .font_semibold()
                             .child(tr(bardo, bardo.job_name(job))),
@@ -886,7 +887,12 @@ impl Render for JobsPanel {
                     .gap_2()
                     .flex_wrap()
                     .justify_between()
-                    .child(div().font_semibold().child(tr(bardo, Text::JobsTitle)))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .font_semibold()
+                            .child(tr(bardo, Text::JobsTitle)),
+                    )
                     .children(guide::panel_tour(bardo, has_jobs, cx)),
             )
             .child(

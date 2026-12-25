@@ -1169,6 +1169,7 @@ impl DossierPanel {
                 .items_baseline()
                 .child(
                     div()
+                        .min_w_0()
                         .text_body()
                         .font_semibold()
                         .child(SharedString::from(title.to_owned())),
@@ -1183,6 +1184,7 @@ impl DossierPanel {
                 })
                 .child(
                     div()
+                        .min_w_0()
                         .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, note)),
@@ -1976,8 +1978,7 @@ impl DossierPanel {
                 ),
             ))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "dossier-form-save",
@@ -2165,7 +2166,12 @@ impl DossierPanel {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(div().text_body().child(tr(bardo, Text::DossierDeleteAsk)))
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_body()
+                        .child(tr(bardo, Text::DossierDeleteAsk)),
+                )
                 .child(
                     kit::button(
                         ("dossier-delete-yes", ix),
@@ -2853,8 +2859,7 @@ impl DossierPanel {
                     .gap_2()
                     .child(div().text_body().child(SharedString::from(ask)))
                     .child(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .child(
                                 kit::button(
                                     "dossier-confirm-all-yes",

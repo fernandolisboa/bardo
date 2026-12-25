@@ -262,6 +262,48 @@ pub fn button_with_icon(
         .child(button_label(label))
 }
 
+/// [`button`] for a label a narrow card may not hold on one line (*Accept
+/// the privacy policy* at 640 px): it goes no wider than what holds it,
+/// and its label takes the lines it needs, whole.
+pub fn long_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> Button {
+    let label = label.into();
+    wrapping(stock_button(id, rank))
+        .accessibility_label(label.clone())
+        .child(wrapping_label(label))
+}
+
+/// [`long_button`] with an icon before its label.
+pub fn long_button_with_icon(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    label: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> Button {
+    let label = label.into();
+    wrapping(stock_button(id, rank))
+        .icon(icon.into())
+        .accessibility_label(label.clone())
+        .child(wrapping_label(label))
+}
+
+fn wrapping(button: Button) -> Button {
+    button.h_auto().min_h(tokens().control).max_w_full()
+}
+
+fn wrapping_label(label: SharedString) -> Div {
+    div()
+        .min_w_0()
+        .py(fixed(4.))
+        .whitespace_normal()
+        .text_center()
+        .text_body()
+        .child(label)
+}
+
 /// A stock button whose content the caller draws (a swatch beside a
 /// name, a caret), at the style's sizes. `name` says what it does, to
 /// screen readers; text inside takes a role like any other.
@@ -879,8 +921,16 @@ pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button 
     Button::new(id)
         .link()
         .xsmall()
+        // A long one wraps in a narrow card.
+        .max_w_full()
         .accessibility_label(label.clone())
-        .child(div().text_caption().child(label))
+        .child(
+            div()
+                .min_w_0()
+                .whitespace_normal()
+                .text_caption()
+                .child(label),
+        )
 }
 
 /// A "Details" button whose popover lists provenance: model, tokens,
@@ -1517,11 +1567,10 @@ mod tests {
         });
     }
 
-    /// Issue #397: a screen asks for a lead, never for the primary rank,
-    /// so no screen can show two primary buttons.
-    #[test]
-    fn no_screen_names_the_primary_rank() {
-        fn visit(dir: &std::path::Path, found: &mut Vec<String>) {
+    /// The sources of the screens, by path: every file of the crate but
+    /// the kit's, and the editor's, which is not a screen of the styles.
+    fn screens() -> Vec<(String, String)> {
+        fn visit(dir: &std::path::Path, found: &mut Vec<(String, String)>) {
             for entry in std::fs::read_dir(dir).unwrap() {
                 let path = entry.unwrap().path();
                 if path.is_dir() {
@@ -1529,17 +1578,8 @@ mod tests {
                     continue;
                 }
                 let name = path.to_string_lossy().replace('\\', "/");
-                // The kit grants the rank; the editor is not a screen of
-                // the styles.
-                if name.contains("/src/kit") || name.contains("/src/editor") {
-                    continue;
-                }
-                let source = std::fs::read_to_string(&path).unwrap();
-                for (number, line) in source.lines().enumerate() {
-                    let button = line.trim_start().starts_with(".primary()");
-                    if line.contains("Rank::Primary") || button {
-                        found.push(format!("{name}:{}", number + 1));
-                    }
+                if !name.contains("/src/kit") && !name.contains("/src/editor") {
+                    found.push((name, std::fs::read_to_string(&path).unwrap()));
                 }
             }
         }
@@ -1548,6 +1588,147 @@ mod tests {
             &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
             &mut found,
         );
+        found
+    }
+
+    /// One call of a builder's chain: its line, and its text on one line.
+    type Call = (usize, String);
+
+    /// The chain the call at `at` belongs to, as rustfmt lays it out: every
+    /// call at that line's indentation, up to a line further out.
+    fn chain(lines: &[&str], at: usize) -> Vec<Call> {
+        let indent = |line: &str| line.len() - line.trim_start().len();
+        let depth = indent(lines[at]);
+        let outside = |line: &&str| !line.trim().is_empty() && indent(line) < depth;
+        let start = lines[..at].iter().rposition(&outside);
+        let mut calls: Vec<Call> = Vec::new();
+        for (number, line) in lines.iter().enumerate().skip(start.map_or(0, |at| at + 1)) {
+            if outside(line) {
+                break;
+            }
+            let own = indent(line) == depth && line.trim().starts_with('.');
+            if own {
+                calls.push((number + 1, line.trim().to_owned()));
+            } else if let Some((_, call)) = calls.last_mut() {
+                call.push_str(line.trim());
+            }
+        }
+        calls
+    }
+
+    /// The lines of `source` where a row that wraps holds a text that
+    /// cannot shrink: a bare text, or a `div()` with nothing but type on
+    /// it.
+    fn stiff_texts(source: &str) -> Vec<usize> {
+        let stiff = |call: &str| {
+            let mut inner = call.strip_prefix(".child(").unwrap_or_default();
+            if let Some(mut styled) = inner.strip_prefix("div()") {
+                while styled.starts_with(".text_") || styled.starts_with(".font_") {
+                    styled = styled.split_once(')').map_or("", |(_, rest)| rest);
+                }
+                inner = styled.strip_prefix(".child(").unwrap_or_default();
+            }
+            [
+                "tr(",
+                "text)",
+                "text.",
+                "SharedString",
+                "bardo.text",
+                "format!",
+            ]
+            .iter()
+            .any(|text| inner.starts_with(text))
+        };
+        let lines: Vec<&str> = source.lines().collect();
+        let mut found: Vec<usize> = (0..lines.len())
+            .filter(|at| lines[*at].trim() == ".flex_wrap()")
+            .flat_map(|at| chain(&lines, at))
+            .filter(|(_, call)| stiff(call))
+            .map(|(line, _)| line)
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
+
+    /// The lines of `source` where a row that does not wrap holds two of
+    /// the kit's buttons or more.
+    fn stiff_buttons(source: &str) -> Vec<usize> {
+        let lines: Vec<&str> = source.lines().collect();
+        (1..lines.len())
+            .filter(|at| lines[at - 1].trim().ends_with("h_flex()"))
+            .filter(|at| {
+                let calls = chain(&lines, *at);
+                let wraps = calls.iter().any(|(_, call)| call == ".flex_wrap()");
+                let buttons = calls.iter().filter(|(_, call)| {
+                    let child = call.starts_with(".child(") || call.starts_with(".when");
+                    child && (call.contains("kit::button") || call.contains("kit::long_button"))
+                });
+                !wraps && buttons.count() > 1
+            })
+            .collect()
+    }
+
+    /// Issue #849: in a narrow window, a text on a row that wraps runs past
+    /// the edge unless it may be narrower than its one line, and so do
+    /// buttons on a row that does not wrap.
+    #[test]
+    fn no_row_is_stiff_in_a_narrow_window() {
+        let row = |child: &str| format!("h_flex()\n    .flex_wrap()\n    {child}\n");
+        for stiff in [
+            ".child(tr(bardo, Text::Name))",
+            ".child(div().text_body().child(tr(bardo, Text::Name)))",
+            ".child(\n        div()\n            .text_caption()\n            .child(text),\n    )",
+        ] {
+            assert_eq!(stiff_texts(&row(stiff)), [3], "{stiff}");
+        }
+        let shrinks = ".child(div().min_w_0().child(tr(bardo, Text::Name)))";
+        assert!(stiff_texts(&row(shrinks)).is_empty());
+
+        let buttons = |wrap: &str| {
+            format!(
+                "h_flex()\n    .gap_2(){wrap}\n    .child(kit::button(\"a\", a))\n    .child(\n        \
+                 kit::button(\"b\", b)\n            .on_click(b),\n    )\n"
+            )
+        };
+        assert_eq!(stiff_buttons(&buttons("")), [1]);
+        assert!(stiff_buttons(&buttons("\n    .flex_wrap()")).is_empty());
+
+        let everywhere = |stiff: fn(&str) -> Vec<usize>| -> Vec<String> {
+            screens()
+                .iter()
+                .flat_map(|(name, source)| {
+                    stiff(source)
+                        .into_iter()
+                        .map(move |line| format!("{name}:{line}"))
+                })
+                .collect()
+        };
+        let texts = everywhere(stiff_texts);
+        assert!(
+            texts.is_empty(),
+            "give these texts `.min_w_0()`, or a narrow window cuts them: {texts:#?}"
+        );
+        let buttons = everywhere(stiff_buttons);
+        assert!(
+            buttons.is_empty(),
+            "put these buttons in `kit::buttons()`, or a narrow window cuts them: {buttons:#?}"
+        );
+    }
+
+    /// Issue #397: a screen asks for a lead, never for the primary rank,
+    /// so no screen can show two primary buttons.
+    #[test]
+    fn no_screen_names_the_primary_rank() {
+        let mut found = Vec::new();
+        for (name, source) in screens() {
+            for (number, line) in source.lines().enumerate() {
+                let button = line.trim_start().starts_with(".primary()");
+                if line.contains("Rank::Primary") || button {
+                    found.push(format!("{name}:{}", number + 1));
+                }
+            }
+        }
         assert!(found.is_empty(), "the primary rank is named in {found:?}");
     }
 

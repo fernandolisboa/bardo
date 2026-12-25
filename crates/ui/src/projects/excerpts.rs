@@ -172,6 +172,7 @@ impl ProjectsScreen {
                 .gap_y_1()
                 .child(
                     div()
+                        .min_w_0()
                         .text_caption()
                         .child(tr(bardo, Text::ExcerptsRecordWhich)),
                 )

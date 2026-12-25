@@ -240,6 +240,7 @@ impl WhoAppearsPanel {
                     .flex_wrap()
                     .child(
                         div()
+                            .min_w_0()
                             .font_semibold()
                             .child(SharedString::from(picked.character.name().to_owned())),
                     )

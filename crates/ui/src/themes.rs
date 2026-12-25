@@ -573,8 +573,7 @@ impl ThemesScreen {
             ))
             .children(error)
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "own-idea-save",
@@ -684,8 +683,7 @@ impl ThemesScreen {
                 kit::select(select).into_any_element(),
             ))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "in-line-start",
@@ -1142,13 +1140,10 @@ impl ThemesScreen {
                     )),
                 )
                 .into_any_element(),
-            None => h_flex()
-                .child(kit::chip(
-                    Tone::Warning,
-                    tr(bardo, Text::ThemeNotRanked),
-                    cx,
-                ))
-                .into_any_element(),
+            // A sentence, so a line that wraps and not a chip.
+            None => {
+                kit::notice(Tone::Warning, tr(bardo, Text::ThemeNotRanked), cx).into_any_element()
+            }
         };
 
         let body: AnyElement = match editing {
@@ -1311,8 +1306,7 @@ impl ThemesScreen {
                 .children(errors(&[ThemeFieldError::AngleTooLong])),
             )
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "save-theme",

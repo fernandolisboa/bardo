@@ -1007,10 +1007,12 @@ impl SheetSection {
                     .gap(kit::scaled(2.))
                     .child(
                         h_flex()
+                            .flex_wrap()
                             .justify_between()
                             .items_center()
                             .child(
                                 div()
+                                    .min_w_0()
                                     .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(tr(bardo, *label)),
@@ -1183,8 +1185,7 @@ impl SheetSection {
                 .child(kit::input(&edit.text))
                 .child(h_flex().flex_wrap().child(kinds))
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 ("save-claim", ix),

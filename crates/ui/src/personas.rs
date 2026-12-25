@@ -1107,11 +1107,13 @@ impl PersonasScreen {
                                 .items_baseline()
                                 .child(
                                     div()
+                                        .min_w_0()
                                         .font_semibold()
                                         .child(SharedString::from(voice.name().to_owned())),
                                 )
                                 .child(
                                     div()
+                                        .min_w_0()
                                         .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(format!(

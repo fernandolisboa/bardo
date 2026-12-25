@@ -441,6 +441,7 @@ impl ProjectsScreen {
         });
 
         // Where the text sits: a 3 × 2 grid laid out like the frame.
+        let narrow = crate::layout::room(cx).class() == bardo_app::WindowClass::Narrow;
         let placements = v_flex().gap_1().children(
             [
                 TextPlacement::ALL[..3].to_vec(),
@@ -450,7 +451,7 @@ impl ProjectsScreen {
             .map(|row| {
                 h_flex().gap_1().children(row.into_iter().map(|placement| {
                     let picked = thumbnail.design.placement == placement;
-                    let button = kit::button(
+                    let button = kit::long_button(
                         ("thumbnail-placement", placement as usize),
                         tr(bardo, Text::TextPlacementName(placement)),
                         kit::Rank::Secondary,
@@ -466,7 +467,9 @@ impl ProjectsScreen {
                         },
                     ));
                     // What is chosen is told as chosen, not as an action.
-                    button.ghost().selected(picked)
+                    // The grid keeps its columns: a narrow one wraps the names.
+                    let button = button.ghost().selected(picked).flex_shrink(1.).min_w_0();
+                    if narrow { button.px_1() } else { button }
                 }))
             }),
         );
@@ -475,7 +478,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .children(ThumbnailLook::ALL.into_iter().map(|look| {
                 let picked = thumbnail.design.look == look;
-                let button = kit::button(
+                let button = kit::long_button(
                     ("thumbnail-look", look as usize),
                     tr(bardo, Text::ThumbnailLookName(look)),
                     kit::Rank::Secondary,
@@ -542,8 +545,7 @@ impl ProjectsScreen {
         });
         let dirty = self.thumbnail_dirty(cx);
         let edits = dirty.then(|| {
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         "apply-thumbnail",

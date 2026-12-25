@@ -1284,44 +1284,49 @@ impl ProjectsScreen {
             } else {
                 (tone, state)
             };
-            let row = kit::well(cx)
-                .id(("capture-take", index))
-                .p_2()
-                .gap_1()
-                .flex()
-                .flex_col()
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .items_center()
-                        .child(div().text_body().font_semibold().child(SharedString::from(
-                            bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]),
-                        )))
-                        .child(
+            let row =
+                kit::well(cx)
+                    .id(("capture-take", index))
+                    .p_2()
+                    .gap_1()
+                    .flex()
+                    .flex_col()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .items_center()
+                            .child(div().min_w_0().text_body().font_semibold().child(
+                                SharedString::from(bardo.text_with(
+                                    Text::CaptureTake,
+                                    &[("n", &(index + 1).to_string())],
+                                )),
+                            ))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_caption()
+                                    .text_color(theme.muted_foreground)
+                                    .child(SharedString::from(bardo.text_with(
+                                        Text::CaptureTakeSpan,
+                                        &[
+                                            ("start", &clock(take.start)),
+                                            ("end", &clock(take.end)),
+                                            ("length", &bardo.seconds(take.length())),
+                                        ],
+                                    ))),
+                            )
+                            .child(kit::chip(tone, tr(bardo, pill), cx)),
+                    )
+                    .child(div().text_body().child(SharedString::from(said)))
+                    .when(take.flag().is_some(), |row| {
+                        row.child(
                             div()
                                 .text_caption()
                                 .text_color(theme.muted_foreground)
-                                .child(SharedString::from(bardo.text_with(
-                                    Text::CaptureTakeSpan,
-                                    &[
-                                        ("start", &clock(take.start)),
-                                        ("end", &clock(take.end)),
-                                        ("length", &bardo.seconds(take.length())),
-                                    ],
-                                ))),
+                                .child(tr(bardo, state)),
                         )
-                        .child(kit::chip(tone, tr(bardo, pill), cx)),
-                )
-                .child(div().text_body().child(SharedString::from(said)))
-                .when(take.flag().is_some(), |row| {
-                    row.child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(tr(bardo, state)),
-                    )
-                });
+                    });
             let row = match rendered.get_mut(index).and_then(Option::take) {
                 Some((mode, lines)) => {
                     let anchored = |anchor, element: AnyElement| {
@@ -1372,8 +1377,7 @@ impl ProjectsScreen {
                         && !self.take_busy(index + 1)
                         && capture.takes.boundary_target(&source, index, to).is_ok()
                 };
-                let cut = h_flex()
-                    .gap_2()
+                let cut = kit::buttons()
                     .justify_center()
                     .child(
                         kit::button(
@@ -1451,6 +1455,7 @@ impl ProjectsScreen {
             .items_center()
             .child(
                 div()
+                    .min_w_0()
                     .text_caption()
                     .text_color(muted)
                     .child(tr(bardo, Text::CaptureModeLabel)),
@@ -1540,7 +1545,12 @@ impl ProjectsScreen {
                 .items_center()
                 .flex_wrap()
                 .when(running, |line| line.child(Spinner::new().xsmall()))
-                .child(div().text_caption().child(SharedString::from(text)))
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_caption()
+                        .child(SharedString::from(text)),
+                )
                 .when_some(button, |line, label| {
                     line.child(
                         kit::button(
@@ -1590,7 +1600,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
-        let small = |text: SharedString| div().text_caption().child(text);
+        let small = |text: SharedString| div().min_w_0().text_caption().child(text);
         let mut section = v_flex().gap_1().pt_1().child(
             h_flex().gap_1().items_center().child(
                 div()
@@ -1791,7 +1801,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
-        let small = |text: SharedString| div().text_caption().child(text);
+        let small = |text: SharedString| div().min_w_0().text_caption().child(text);
         let busy = view.is_busy();
         let blocked = view.block.is_some();
         // The provider the take model runs on, as the texts name it.
@@ -1899,8 +1909,7 @@ impl ProjectsScreen {
             section = section
                 .child(kit::text_area(&self.take_prompt_editor))
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 ("save-take-prompt", index),
@@ -2514,7 +2523,7 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: SharedString| div().text_caption().child(text);
+        let small = |text: SharedString| div().min_w_0().text_caption().child(text);
         let mut pills = h_flex().gap_1().flex_wrap().items_center();
         for result in &preflight.results {
             let tone = match result.outcome {
@@ -2647,6 +2656,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
+                            .min_w_0()
                             .text_caption()
                             .text_color(muted)
                             .child(tr(bardo, Text::TakeCapLabel)),
@@ -2726,7 +2736,7 @@ impl ProjectsScreen {
     fn render_take_test(&self, performed: &PerformedView, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: SharedString| div().text_caption().child(text);
+        let small = |text: SharedString| div().min_w_0().text_caption().child(text);
         let mut card = kit::card(cx).p_3().gap_1().child(
             h_flex()
                 .gap_1()
@@ -3066,6 +3076,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
+                        .min_w_0()
                         .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, Text::SetLabel)),

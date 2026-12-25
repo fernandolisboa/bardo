@@ -560,13 +560,16 @@ impl TemplatesScreen {
             .variables()
             .iter()
             .map(|variable| {
+                // The name over its words where the column does not hold
+                // them side by side.
                 h_flex()
-                    .gap_2()
-                    .items_baseline()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .items_start()
                     .child(
                         div()
-                            .w(kit::scaled(150.))
-                            .flex_none()
+                            .min_w(kit::scaled(150.))
+                            .max_w_full()
                             .text_caption()
                             .font_semibold()
                             .text_color(look(cx).tokens.accent_text)
@@ -574,6 +577,8 @@ impl TemplatesScreen {
                     )
                     .child(
                         div()
+                            .flex_1()
+                            .min_w(kit::scaled(180.))
                             .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::TemplateVariableHint(*variable))),

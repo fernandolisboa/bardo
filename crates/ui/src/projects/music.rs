@@ -552,6 +552,7 @@ impl ProjectsScreen {
                             .items_center()
                             .child(
                                 div()
+                                    .min_w_0()
                                     .text_caption()
                                     .child(tr(bardo, Text::MusicTrackProviderLabel)),
                             )

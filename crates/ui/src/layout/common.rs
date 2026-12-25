@@ -1796,18 +1796,17 @@ pub(super) fn said_in_words(value: &str) -> bool {
 }
 
 /// A figure's value, and what goes beside it ("of 2 in alert"). A
-/// number in the figures' face at the display size, a step down where
-/// its card does not hold it whole with what is beside it on one line
-/// (Palco's figures are the largest); where neither size does, what is
-/// beside it goes under it, and the number alone takes the largest size
-/// its card holds, on two lines between a value and its unit where one
-/// line of the smallest does not hold both (#661). Never past its card. Words in the text face at the
-/// size of a card's title, wrapping where they must.
+/// number in the figures' face at the largest size its card holds whole
+/// (Palco's figures are the largest), on two lines between a value and
+/// its unit where one line of the smallest does not hold both (#661).
+/// What is beside it goes under it, wrapping, where one line does not hold
+/// both (#849). Never past its card. Words in the text face at the size of
+/// a card's title, wrapping where they must.
 fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> AnyElement {
     let beside_part = || {
         beside
             .clone()
-            .map(|beside| div().font_semibold().child(beside))
+            .map(|beside| div().min_w_0().text_body().font_semibold().child(beside))
     };
     if said_in_words(&value) {
         return h_flex()
@@ -1849,25 +1848,38 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
     if beside.is_none() {
         return number_alone();
     }
-    let row = |role: TextRole| {
-        h_flex()
-            .gap_2()
-            .items_baseline()
-            .whitespace_nowrap()
-            .child(number(role))
-            .children(beside_part())
-            .into_any_element()
-    };
-    kit::first_fitting(vec![
-        row(TextRole::Display),
-        row(TextRole::Title),
-        v_flex()
-            .min_w_0()
-            .child(number_alone())
-            .children(beside_part())
-            .into_any_element(),
-    ])
-    .into_any_element()
+    // What is beside the number goes under it where the card does not hold
+    // both on one line, on as many lines as it needs. A row aligns its
+    // boxes' bottoms, and the larger the text the higher its baseline is
+    // over that: the words rise by the difference.
+    let rise = under_baseline(TextRole::Display, mono.clone(), cx)
+        - under_baseline(TextRole::Body, cx.theme().font_family.clone(), cx);
+    h_flex()
+        .flex_wrap()
+        .gap_x_2()
+        .items_baseline()
+        .child(number_alone())
+        .children(beside_part().map(|beside| beside.relative().bottom(rise)))
+        .into_any_element()
+}
+
+/// How far a line of `role` in `family`, semibold, goes on under its
+/// baseline, at the line height texts have.
+fn under_baseline(role: TextRole, family: SharedString, cx: &App) -> Rems {
+    // Everything here is in proportion, so any size of a rem does.
+    let rem = kit::fixed(16.);
+    let size = look(cx).tokens.text(role).to_pixels(rem);
+    let line = size * 1.618;
+    let system = cx.text_system();
+    let font = system.resolve_font(&gpui_kit::Font {
+        weight: gpui_kit::FontWeight::SEMIBOLD,
+        ..gpui_kit::font(family)
+    });
+    // A line's room over and under its letters is the same. A font gives
+    // its descent as a negative number on some systems.
+    let descent = system.descent(font, size).abs();
+    let room = (line - system.ascent(font, size) - descent) / 2.;
+    Rems((room + descent) / rem)
 }
 
 /// Records, for the look job's walk, a figure whose value its card did

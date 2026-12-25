@@ -1148,7 +1148,7 @@ impl NetworkAccountsPanel {
                 .child(kit::notice(notice.tone, notice.text.clone(), cx))
                 .when(notice.settings, |row| {
                     row.child(
-                        kit::button_with_icon(
+                        kit::long_button_with_icon(
                             ("open-network-settings", ix),
                             IconName::Settings2,
                             tr(bardo, Text::OpenNetworkSettings),
@@ -1237,7 +1237,7 @@ impl NetworkAccountsPanel {
                         )),
                     )
                     .children(token_tool(network).map(|url| {
-                        kit::button_with_icon(
+                        kit::long_button_with_icon(
                             ("open-token-tool", ix),
                             IconName::ExternalLink,
                             tr(bardo, Text::ConnectionOpenTokenTool(network)),
@@ -1416,8 +1416,7 @@ impl NetworkAccountsPanel {
                             &[("network", &bardo.text(Text::NetworkName(network)))],
                         ))))
                         .child(
-                            h_flex()
-                                .gap_2()
+                            kit::buttons()
                                 .child(
                                     kit::button(
                                         ("confirm-remove-account", network as usize),
@@ -1472,6 +1471,7 @@ impl NetworkAccountsPanel {
                                     .gap_x_2()
                                     .child(item(
                                         div()
+                                            .min_w_0()
                                             .font_semibold()
                                             .child(tr(bardo, Text::NetworkName(network)))
                                             .into_any_element(),
@@ -1729,8 +1729,7 @@ impl NetworkAccountsPanel {
                     .body(kit::field_note(preview, cx)),
             ],
         };
-        let buttons = h_flex()
-            .gap_2()
+        let buttons = kit::buttons()
             .child(
                 kit::button(
                     "save-account",

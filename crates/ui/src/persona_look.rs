@@ -878,28 +878,32 @@ impl LookSection {
                     guide::refs::PERSONAS_LOOK_ASSET,
                 ));
             let body: AnyElement = match held {
-                Some(asset) => h_flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_body().child(SharedString::from(bardo.text_with(
-                        Text::LookAssetHeld,
-                        &[
-                            ("kind", &bardo.text(Text::LookAssetKindName(asset.kind))),
-                            ("id", &asset.id),
-                        ],
-                    ))))
-                    .child(
-                        kit::button(
-                            ("remove-look-asset", provider as usize),
-                            tr(bardo, Text::LookAssetRemove),
-                            kit::Rank::Quiet,
+                Some(asset) => {
+                    h_flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_2()
+                        .child(div().min_w_0().text_body().child(SharedString::from(
+                            bardo.text_with(
+                                Text::LookAssetHeld,
+                                &[
+                                    ("kind", &bardo.text(Text::LookAssetKindName(asset.kind))),
+                                    ("id", &asset.id),
+                                ],
+                            ),
+                        )))
+                        .child(
+                            kit::button(
+                                ("remove-look-asset", provider as usize),
+                                tr(bardo, Text::LookAssetRemove),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.remove_asset(provider, cx),
+                            )),
                         )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| this.remove_asset(provider, cx),
-                        )),
-                    )
-                    .into_any_element(),
+                        .into_any_element()
+                }
                 None => {
                     let kind_picker = h_flex()
                         .flex_wrap()
@@ -907,6 +911,7 @@ impl LookSection {
                         .gap_1()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_caption()
                                 .text_color(muted)
                                 .child(tr(bardo, Text::LookAssetKindLabel)),

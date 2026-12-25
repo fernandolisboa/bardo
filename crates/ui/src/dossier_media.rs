@@ -702,7 +702,7 @@ impl DossierMediaPanel {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(div().text_body().child(bardo.text_with(
+                .child(div().min_w_0().text_body().child(bardo.text_with(
                     match item.excerpts {
                         0 => Text::DeclaredRemoveAsk,
                         1 => Text::DeclaredRemoveAskExcerptsOne,
@@ -837,6 +837,7 @@ impl DossierMediaPanel {
                     )
                     .child(
                         div()
+                            .min_w_0()
                             .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::DeclaredBasisName(BasisKind::MyOwn))),

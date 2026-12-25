@@ -154,6 +154,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .child(
                 div()
+                    .min_w_0()
                     .font_semibold()
                     .child(tr(bardo, Text::ScriptDossierTitle)),
             )
@@ -279,6 +280,7 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::ScriptDossierTitle)),

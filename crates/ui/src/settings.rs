@@ -3744,7 +3744,11 @@ impl SettingsScreen {
                     .gap_1()
                     .text_caption()
                     .text_color(tokens.text2)
-                    .child(tr(bardo, Text::ModeChoiceDescription(preference.mode)))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .child(tr(bardo, Text::ModeChoiceDescription(preference.mode))),
+                    )
                     .when(preference.mode == ModeChoice::System, |line| {
                         line.child(tr(bardo, Text::ModeOfSystem(system)))
                     })
@@ -3940,10 +3944,18 @@ impl SettingsScreen {
                     .gap_1()
                     .text_caption()
                     .text_color(tokens.text2)
-                    .child(tr(bardo, Text::ScenesViewDescription(scenes_view)))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .child(tr(bardo, Text::ScenesViewDescription(scenes_view))),
+                    )
                     // The style's own view says which one that is now.
                     .when(scenes_view == ScenesView::Style, |line| {
-                        line.child(tr(bardo, Text::ScenesViewOfStyle(bardo.scenes_form())))
+                        line.child(
+                            div()
+                                .min_w_0()
+                                .child(tr(bardo, Text::ScenesViewOfStyle(bardo.scenes_form()))),
+                        )
                     })
                     .into_any_element(),
             ),
@@ -4964,8 +4976,13 @@ impl SettingsScreen {
                     h_flex()
                         .flex_wrap()
                         .gap_x_2()
-                        .child(div().text_body().child(tr(bardo, Text::LicenceName(code))))
-                        .child(kit::field_note(tr(bardo, offered), cx)),
+                        .child(
+                            div()
+                                .min_w_0()
+                                .text_body()
+                                .child(tr(bardo, Text::LicenceName(code))),
+                        )
+                        .child(kit::field_note(tr(bardo, offered), cx).min_w_0()),
                 )
                 .child(kit::field_note(tr(bardo, credit), cx))
                 .children(code.conditions().into_iter().map(|condition| {

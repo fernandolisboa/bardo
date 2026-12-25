@@ -410,8 +410,7 @@ impl AnglesSection {
                 cx,
             ))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(
@@ -521,8 +520,7 @@ impl AnglesSection {
                 ))
                 .children(failed)
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .justify_end()
                         .child(
                             kit::button(
@@ -574,8 +572,7 @@ impl AnglesSection {
                 None,
             ))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(

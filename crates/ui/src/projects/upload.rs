@@ -1318,8 +1318,7 @@ impl ProjectsScreen {
         }
         let ready = review.replaces.is_none() || choices.replace;
         card = card.child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .justify_end()
                 .child(
                     kit::button("upload-back", tr(bardo, Text::UploadBack), kit::Rank::Quiet)

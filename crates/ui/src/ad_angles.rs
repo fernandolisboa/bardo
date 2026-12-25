@@ -1355,8 +1355,7 @@ impl AnglesSection {
                     .child(tr(bardo, Text::AdAngleEditHint)),
             )
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "save-ad-angle",
