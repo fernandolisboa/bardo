@@ -975,8 +975,7 @@ impl ProjectsScreen {
         // *Save* leads while the form holds changes; *Cancel* beside it.
         let changed = form.changed();
         let can_save = writes && (changed || marked);
-        let save = h_flex()
-            .gap_2()
+        let save = kit::buttons()
             .child(
                 kit::button(
                     ("composed-save", index),
@@ -1233,7 +1232,7 @@ impl ProjectsScreen {
             }));
             let choices = composed.entries.iter().enumerate().map(|(n, choice)| {
                 let chosen = choice.id;
-                kit::button(
+                kit::long_button(
                     ("composed-entry", (index * 100 + id) * 1000 + n),
                     SharedString::from(entry_name(choice)),
                     kit::Rank::Quiet,

@@ -3124,8 +3124,7 @@ impl ProjectsScreen {
                     .gap_1()
                     .child(muted(cx, tr(bardo, Text::ShotBackdropToReview)))
                     .child(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .items_end()
                             .child(thumb(
                                 ("shot-backdrop-review", index * 100 + n),
@@ -3437,6 +3436,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
+                            .min_w_0()
                             .text_body()
                             .font_semibold()
                             .child(SharedString::from(cast.name.clone())),
@@ -3849,8 +3849,7 @@ impl ProjectsScreen {
                     .child(tr(bardo, hint))
             }))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             ("save-scene-prompt", index),
@@ -4399,6 +4398,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
+                            .min_w_0()
                             .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::ScenePendingClipTitle)),
@@ -4521,10 +4521,13 @@ impl ProjectsScreen {
         let theme = cx.theme();
 
         let motion_label = h_flex()
-            .gap_2()
+            .flex_wrap()
+            .gap_x_2()
+            .gap_y_1()
             .items_center()
             .child(
                 div()
+                    .min_w_0()
                     .text_caption()
                     .font_semibold()
                     .child(tr(bardo, Text::SceneMotionPrompt)),
@@ -4665,6 +4668,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
+                        .min_w_0()
                         .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::SceneClipSlowedNext)),
@@ -4860,8 +4864,7 @@ impl ProjectsScreen {
         };
 
         let actions = open.is_none().then(|| {
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         ("edit-motion-prompt", index),

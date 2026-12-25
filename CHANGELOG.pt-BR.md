@@ -502,6 +502,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   sem ranqueamento ou de uma afirmação que a ficha perdeu aparecem
   inteiros. O botão que escreve a ficha agora se chama **Escrever com meu
   briefing**.
+- **Nada mais passa da borda numa janela estreita** (#849): botões
+  longos (como os que aceitam a política de privacidade, permitem um
+  estilo ou exportam um modelo de prompt), preços num menu, uma linha de
+  Custos e avisos em Estilos, Clipes, Renderização, Desempenho e
+  **Configurações › Aparência** ficavam cortados. Um botão longo agora
+  usa uma segunda linha, e o resto quebra a linha. Um tema ainda sem
+  ranqueamento diz por inteiro o que fazer.
 
 ### Cenas compostas
 

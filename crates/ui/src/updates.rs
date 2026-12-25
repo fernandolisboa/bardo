@@ -129,8 +129,7 @@ pub fn banner(
                 ),
         )
         .child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         "update-banner-see",

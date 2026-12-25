@@ -194,7 +194,7 @@ impl ProjectsScreen {
         let item = item.cloned();
         let look = view.characters.look.clone();
         let loose = view.project.is_loose();
-        kit::button(id, label, rank)
+        kit::long_button(id, label, rank)
             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                 cx.emit(OpenWorld {
                     item: item.clone(),

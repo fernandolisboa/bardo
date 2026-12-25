@@ -524,6 +524,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .child(
                 div()
+                    .min_w_0()
                     .font_semibold()
                     .child(tr(bardo, Text::NarrationCheckTitle)),
             )

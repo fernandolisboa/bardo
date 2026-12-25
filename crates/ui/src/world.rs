@@ -1520,8 +1520,7 @@ impl WorldScreen {
                     .child(tr(bardo, Text::CharacterDeleteHint)),
             )
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .pt_1()
                     .child(
                         kit::button(
@@ -1585,8 +1584,7 @@ impl WorldScreen {
                     .child(tr(bardo, Text::CharacterDropsKeepsPoses))
             }))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .pt_1()
                     .child(
                         kit::button(

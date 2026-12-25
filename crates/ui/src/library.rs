@@ -10,7 +10,7 @@ use bardo_app::bardo_domain::{LibraryItem, ProjectId};
 use bardo_app::{Bardo, LibraryUse, MainSave, SaveBlock, Text};
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::{IconName, StyledExt as _, h_flex};
+use gpui_kit::component::{IconName, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
@@ -114,8 +114,7 @@ pub fn confirm_uses<T: 'static>(
         .child(div().font_semibold().child(title))
         .children(lines.into_iter().map(|line| div().text_body().child(line)))
         .child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .pt_1()
                 .child(
                     kit::button(
@@ -209,8 +208,7 @@ pub fn render_bring<T: 'static>(
             }),
         ))
         .child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .pt_1()
                 .child(
                     kit::button(

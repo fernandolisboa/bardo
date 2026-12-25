@@ -1420,6 +1420,7 @@ impl ProductsScreen {
                     .items_center()
                     .child(
                         div()
+                            .min_w_0()
                             .text_body()
                             .font_semibold()
                             .child(SharedString::from(count)),
@@ -1670,8 +1671,7 @@ impl ProductsScreen {
                     .child(tr(bardo, Text::ProductDeleteHint)),
             )
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .pt_1()
                     .child(
                         kit::button(

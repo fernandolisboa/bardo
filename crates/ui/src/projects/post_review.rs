@@ -336,6 +336,7 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_caption()
                                 .font_semibold()
                                 .child(tr(bardo, heading)),

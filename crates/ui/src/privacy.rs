@@ -136,6 +136,7 @@ pub fn links(bardo: &Bardo, id: &'static str, cx: &App) -> AnyElement {
         .gap_y_1()
         .child(
             div()
+                .min_w_0()
                 .text_caption()
                 .text_color(t.text2)
                 .child(tr(bardo, Text::PrivacyUsesYouTube)),
@@ -187,7 +188,7 @@ pub fn consent(bardo: &Entity<Bardo>, id: &'static str, cx: &App) -> AnyElement 
                 .flex_wrap()
                 .gap_2()
                 .child(
-                    kit::button(
+                    kit::long_button(
                         ElementId::Name(format!("{id}-privacy-read").into()),
                         tr(read, Text::PrivacyRead),
                         kit::Rank::Secondary,
@@ -195,7 +196,7 @@ pub fn consent(bardo: &Entity<Bardo>, id: &'static str, cx: &App) -> AnyElement 
                     .on_click(|_, window, cx| read_policy(window, cx)),
                 )
                 .child(
-                    kit::button(
+                    kit::long_button(
                         ElementId::Name(format!("{id}-privacy-accept").into()),
                         tr(read, Text::PrivacyAccept),
                         kit::Lead::Decision,
@@ -342,7 +343,7 @@ impl Render for PrivacyPanel {
                         .gap_2()
                         .when(!accepted, |row| {
                             row.child(
-                                kit::button(
+                                kit::long_button(
                                     "privacy-accept",
                                     tr(bardo, Text::PrivacyAccept),
                                     kit::Lead::Dialog,
@@ -351,7 +352,7 @@ impl Render for PrivacyPanel {
                             )
                         })
                         .child(
-                            kit::button(
+                            kit::long_button(
                                 "privacy-read",
                                 tr(bardo, Text::PrivacyRead),
                                 kit::Rank::Secondary,
@@ -359,7 +360,7 @@ impl Render for PrivacyPanel {
                             .on_click(|_, window, cx| read_policy(window, cx)),
                         )
                         .child(
-                            kit::button(
+                            kit::long_button(
                                 "privacy-online",
                                 tr(bardo, Text::PrivacyOnline),
                                 kit::Rank::Secondary,
@@ -375,6 +376,7 @@ impl Render for PrivacyPanel {
                         .gap_y_1()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_caption()
                                 .text_color(t.text2)
                                 .child(tr(bardo, Text::PrivacyUsesYouTube)),

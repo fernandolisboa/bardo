@@ -411,8 +411,7 @@ impl ProjectsScreen {
                     ))
                     .children(error)
                     .child(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .justify_end()
                             .child(
                                 kit::button(
@@ -499,8 +498,7 @@ impl ProjectsScreen {
                     .children(differences)
                     .children(error)
                     .child(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .justify_end()
                             .child(
                                 kit::button(

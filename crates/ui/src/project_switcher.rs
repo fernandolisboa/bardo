@@ -1517,8 +1517,7 @@ impl ProjectSwitcher {
             ))
             .child(folder_field)
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(
@@ -1691,8 +1690,7 @@ impl ProjectSwitcher {
             ))
             .children(templates_field)
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(

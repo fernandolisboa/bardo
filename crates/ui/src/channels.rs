@@ -995,8 +995,7 @@ impl ChannelsScreen {
                 body = body.child(kit::notice(Tone::Danger, tr(bardo, error), cx));
             }
             body.child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "move-channel-cancel",

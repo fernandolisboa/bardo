@@ -148,3 +148,17 @@ place = "Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q849"
+title = "Nothing past the edge in a small window"
+issues = [849]
+built = true
+
+[[check]]
+id = "Q849.01"
+text = "At 640 x 600, in each interface style and both languages, in Paper and in Black gold: on Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings › Appearance and Settings › Dossier, and in a video's Clips, Scenes and Render, no text or button runs past its card or the window. A long button takes a second line with its words whole, and buttons side by side go one under the other."
+place = "Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings, Clips, Scenes, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

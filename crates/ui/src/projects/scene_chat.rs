@@ -796,7 +796,13 @@ impl ProjectsScreen {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(div().text_body().font_semibold().child(tr(bardo, title)))
+            .child(
+                div()
+                    .min_w_0()
+                    .text_body()
+                    .font_semibold()
+                    .child(tr(bardo, title)),
+            )
             .child(guide::info(
                 bardo,
                 ("scene-chat-info", index),
@@ -1125,6 +1131,7 @@ impl ProjectsScreen {
                                         .flex_wrap()
                                         .child(
                                             div()
+                                                .min_w_0()
                                                 .text_body()
                                                 .font_semibold()
                                                 .child(tr(bardo, name)),

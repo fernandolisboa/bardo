@@ -331,7 +331,7 @@ pub fn save_bar(
                 .gap_3()
                 .items_center()
                 .flex_wrap()
-                .child(div().flex_none().child(save))
+                .child(div().min_w_0().child(save))
                 .children(
                     notice.map(|notice| div().flex_1().min_w(scaled(NOTICE_BESIDE)).child(notice)),
                 ),

@@ -1042,7 +1042,7 @@ impl StylesScreen {
             .text_with(Text::StyleNameAllow, &[("name", name)]);
         let name = name.clone();
         Some(
-            kit::button(
+            kit::long_button(
                 SharedString::from(format!("style-allow-{place}-{}", section.code())),
                 label,
                 kit::Rank::Secondary,
@@ -1105,12 +1105,14 @@ impl StylesScreen {
                         .items_center()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::PendingTextTitle)),
                         )
                         .child(
                             div()
+                                .min_w_0()
                                 .text_caption()
                                 .text_color(theme.muted_foreground)
                                 .child(SharedString::from(bardo.text_with(
@@ -1134,8 +1136,7 @@ impl StylesScreen {
                     )
                 })
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 SharedString::from(format!("pending-accept-{code}")),
@@ -1234,10 +1235,12 @@ impl StylesScreen {
                         .flex_wrap()
                         .gap_2()
                         .items_center()
-                        .child(div().text_body().child(SharedString::from(bardo.text_with(
-                            Text::StyleNameAllowedIn,
-                            &[("name", &name), ("section", &section_name)],
-                        ))))
+                        .child(div().min_w_0().text_body().child(SharedString::from(
+                            bardo.text_with(
+                                Text::StyleNameAllowedIn,
+                                &[("name", &name), ("section", &section_name)],
+                            ),
+                        )))
                         .child(
                             kit::button(
                                 SharedString::from(format!(
@@ -1373,8 +1376,7 @@ impl StylesScreen {
                 ],
             ))))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .pt_1()
                     .child(
                         kit::button(
@@ -1468,8 +1470,7 @@ impl StylesScreen {
                 })
             }))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .pt_1()
                     .child(
                         kit::button(

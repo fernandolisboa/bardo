@@ -542,8 +542,7 @@ impl ProjectsScreen {
         });
         let dirty = self.thumbnail_dirty(cx);
         let edits = dirty.then(|| {
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         "apply-thumbnail",

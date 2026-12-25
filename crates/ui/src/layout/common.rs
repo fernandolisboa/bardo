@@ -1796,18 +1796,17 @@ pub(super) fn said_in_words(value: &str) -> bool {
 }
 
 /// A figure's value, and what goes beside it ("of 2 in alert"). A
-/// number in the figures' face at the display size, a step down where
-/// its card does not hold it whole with what is beside it on one line
-/// (Palco's figures are the largest); where neither size does, what is
-/// beside it goes under it, and the number alone takes the largest size
-/// its card holds, on two lines between a value and its unit where one
-/// line of the smallest does not hold both (#661). Never past its card. Words in the text face at the
-/// size of a card's title, wrapping where they must.
+/// number in the figures' face at the largest size its card holds whole
+/// (Palco's figures are the largest), on two lines between a value and
+/// its unit where one line of the smallest does not hold both (#661).
+/// What is beside it goes under it, wrapping, where one line does not hold
+/// both (#849). Never past its card. Words in the text face at the size of
+/// a card's title, wrapping where they must.
 fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> AnyElement {
     let beside_part = || {
         beside
             .clone()
-            .map(|beside| div().font_semibold().child(beside))
+            .map(|beside| div().min_w_0().font_semibold().child(beside))
     };
     if said_in_words(&value) {
         return h_flex()
@@ -1849,25 +1848,15 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
     if beside.is_none() {
         return number_alone();
     }
-    let row = |role: TextRole| {
-        h_flex()
-            .gap_2()
-            .items_baseline()
-            .whitespace_nowrap()
-            .child(number(role))
-            .children(beside_part())
-            .into_any_element()
-    };
-    kit::first_fitting(vec![
-        row(TextRole::Display),
-        row(TextRole::Title),
-        v_flex()
-            .min_w_0()
-            .child(number_alone())
-            .children(beside_part())
-            .into_any_element(),
-    ])
-    .into_any_element()
+    // What is beside the number goes under it where the card does not hold
+    // both on one line, on as many lines as it needs.
+    h_flex()
+        .flex_wrap()
+        .gap_x_2()
+        .items_baseline()
+        .child(number_alone())
+        .children(beside_part())
+        .into_any_element()
 }
 
 /// Records, for the look job's walk, a figure whose value its card did

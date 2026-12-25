@@ -1403,6 +1403,7 @@ impl ProjectsScreen {
                         .items_baseline()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_body()
                                 .child(SharedString::from(number.number.clone())),
                         )
@@ -1644,7 +1645,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_body().child(tr(bardo, runs)))
+                    .child(div().min_w_0().text_body().child(tr(bardo, runs)))
                     .child(kit::field_note(done, cx))
                     .child(
                         kit::button(id, tr(bardo, Text::CustomJobCancel), kit::Rank::Quiet)

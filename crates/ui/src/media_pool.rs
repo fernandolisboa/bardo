@@ -981,6 +981,7 @@ impl MediaPoolPanel {
                 .child(kit::input(&self.look_input))
                 .child(
                     h_flex()
+                        .flex_wrap()
                         .gap_1()
                         .child(
                             kit::button(

@@ -1151,14 +1151,26 @@ impl EditorScreen {
                         h_flex()
                             .gap_1()
                             .child(icon(state_icon, tint).size_3())
-                            .child(label(tr(bardo, text), tint).text_size(px(11.)))
+                            .child(
+                                label(tr(bardo, text), tint)
+                                    .text_size(px(11.))
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .text_ellipsis(),
+                            )
                     }))
                     // A performed clip off its narration says so.
                     .children(off_sync.map(|(text, tint)| {
                         h_flex()
                             .gap_1()
                             .child(icon(IconName::TriangleAlert, tint).size_3())
-                            .child(label(text, tint).text_size(px(11.)))
+                            .child(
+                                label(text, tint)
+                                    .text_size(px(11.))
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .text_ellipsis(),
+                            )
                     })),
             )
             .on_mouse_down(

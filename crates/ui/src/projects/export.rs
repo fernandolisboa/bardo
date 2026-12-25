@@ -896,8 +896,7 @@ impl ProjectsScreen {
             }))
             .children(self.metadata_estimate(&view.estimate, cx))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(
@@ -1237,8 +1236,7 @@ impl ProjectsScreen {
             }));
             if dirty {
                 body.push(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 "save-metadata",
@@ -1457,11 +1455,16 @@ impl ProjectsScreen {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(div().font_semibold().child(SharedString::from(format!(
-                "{} · {}",
-                bardo.text(Text::NetworkName(network)),
-                target_handle(bardo, target)
-            ))))
+            .child(
+                div()
+                    .min_w_0()
+                    .font_semibold()
+                    .child(SharedString::from(format!(
+                        "{} · {}",
+                        bardo.text(Text::NetworkName(network)),
+                        target_handle(bardo, target)
+                    ))),
+            )
             .child(state_chip(bardo, target, cx))
             .when(
                 target.metadata.as_ref().is_some_and(|m| m.is_edited()),
@@ -1496,8 +1499,7 @@ impl ProjectsScreen {
                 &[("network", &bardo.text(Text::NetworkName(network)))],
             ))))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(
@@ -1603,8 +1605,7 @@ impl ProjectsScreen {
         }
         if posted.is_none() || self.post_editing {
             let editing = self.post_editing;
-            let field = h_flex()
-                .gap_2()
+            let field = kit::buttons()
                 .items_center()
                 .child(div().flex_1().min_w_0().child(kit::input(&self.post_link)))
                 .child(
@@ -1697,8 +1698,7 @@ impl ProjectsScreen {
                         &[("network", &bardo.text(Text::NetworkName(network)))],
                     ))))
                     .child(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .justify_end()
                             .child(
                                 kit::button(
@@ -1730,6 +1730,7 @@ impl ProjectsScreen {
         } else if !uploading {
             section = section.child(
                 h_flex()
+                    .flex_wrap()
                     .gap_1()
                     .child(
                         kit::button(

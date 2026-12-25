@@ -374,9 +374,18 @@ impl ProjectsScreen {
             ));
         }
         if self.render_checking.is_some() {
-            row = row
-                .child(Spinner::new().small())
-                .child(div().text_body().child(tr(bardo, Text::RenderChecking)));
+            row = row.child(
+                h_flex()
+                    .min_w_0()
+                    .gap_2()
+                    .child(div().flex_none().child(Spinner::new().small()))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_body()
+                            .child(tr(bardo, Text::RenderChecking)),
+                    ),
+            );
         }
         row = row.child(div().flex_1());
         if let Some(job) = job.filter(|_| running) {
@@ -690,8 +699,7 @@ impl ProjectsScreen {
                 ))
             })
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .justify_end()
                     .child(
                         kit::button(
@@ -842,11 +850,16 @@ impl ProjectsScreen {
             .gap_x_2()
             .gap_y_1()
             .items_center()
-            .child(div().font_semibold().child(SharedString::from(format!(
-                "{} · {}",
-                bardo.text(Text::NetworkName(target.network)),
-                handle_or_file(bardo, target)
-            ))))
+            .child(
+                div()
+                    .min_w_0()
+                    .font_semibold()
+                    .child(SharedString::from(format!(
+                        "{} · {}",
+                        bardo.text(Text::NetworkName(target.network)),
+                        handle_or_file(bardo, target)
+                    ))),
+            )
             .child(state_chip(bardo, state, cx))
             .children(unseen)
             .into_any_element();
@@ -989,6 +1002,7 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .child(
                         div()
+                            .min_w_0()
                             .text_body()
                             .text_color(t.text2)
                             .child(SharedString::from(bardo.render_file_line(render))),

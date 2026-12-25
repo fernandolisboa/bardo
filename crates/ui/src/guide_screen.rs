@@ -36,7 +36,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, ClipboardItem, Div, ElementId, Entity, EventEmitter,
     FocusHandle, Focusable as _, KeyBinding, KeyDownEvent, Pixels, Point, ScrollHandle,
-    SharedString, Subscription, Task, Window, actions, canvas, div, point, px, rems,
+    SharedString, StyleRefinement, Subscription, Task, Window, actions, canvas, div, point, px,
+    rems,
 };
 
 use crate::appearance::look;
@@ -1330,7 +1331,13 @@ impl GuideScreen {
             bardo_app::with_pictures(markdown).into_owned(),
         )
         .selectable(true)
-        .style(TextViewStyle::default().paragraph_gap(rems(0.75)))
+        .style(
+            TextViewStyle::default()
+                .paragraph_gap(rems(0.75))
+                // Five columns fit in the narrowest window, where the
+                // component's own width for a cell cuts the last one.
+                .table_cell(StyleRefinement::default().min_w(rems(3.))),
+        )
         .on_link_click(move |url, _, _, cx| {
             let url = url.to_string();
             let _ = this.update(cx, |this, cx| this.follow(&url, cx));

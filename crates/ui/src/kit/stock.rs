@@ -143,7 +143,21 @@ impl<E: IntoElement> Tipped for E {}
 /// disabled are set on it as on any item.
 pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
     let label = label.into();
-    PopupMenuItem::element(move |_, _| div().text_body().child(label.clone()))
+    PopupMenuItem::element(move |_, _| menu_label(&label))
+}
+
+/// The widest a menu's row goes, in px at 100% interface size: what the
+/// widest menu (600 px) leaves beside its padding and the check.
+const MENU_ROW: f32 = 544.;
+
+/// A menu row's text: one longer than the widest menu holds wraps rather
+/// than run past its edge.
+fn menu_label(label: &SharedString) -> gpui_kit::Div {
+    div()
+        .max_w(super::scaled_px(MENU_ROW))
+        .whitespace_normal()
+        .text_body()
+        .child(label.clone())
 }
 
 /// [`menu_item`] for a row that cannot run now: disabled, with `reason`
@@ -155,8 +169,8 @@ pub fn menu_item_held(
     let (label, reason) = (label.into(), reason.into());
     PopupMenuItem::element(move |_, _| {
         gpui_kit::component::v_flex()
-            .child(div().text_body().child(label.clone()))
-            .child(div().text_caption().child(reason.clone()))
+            .child(menu_label(&label))
+            .child(menu_label(&reason).text_caption())
     })
     .disabled(true)
 }

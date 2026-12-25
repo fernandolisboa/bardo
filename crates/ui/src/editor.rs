@@ -1863,10 +1863,14 @@ impl EditorScreen {
                 .absolute()
                 .inset_0()
                 .gap_2()
+                .px(px(8.))
                 .items_center()
                 .justify_center()
+                .text_center()
                 .bg(color(APP).opacity(0.85))
         };
+        // A line that a narrow preview does not hold wraps.
+        let line = |text: SharedString, ink| label(text, ink).max_w_full().whitespace_normal();
         if view.is_empty() {
             return Some(
                 centered()
@@ -1885,19 +1889,20 @@ impl EditorScreen {
             };
             return Some(
                 centered()
-                    .child(label(
-                        bardo.text_with(
+                    .child(line(
+                        SharedString::from(bardo.text_with(
                             Text::EditorBuildingProxies,
                             &[
                                 ("ready", &view.proxies_ready.to_string()),
                                 ("total", &view.proxies_total.to_string()),
                             ],
-                        ),
+                        )),
                         TEXT,
                     ))
                     .child(
                         div()
                             .w(px(220.))
+                            .max_w_full()
                             .h(px(4.))
                             .rounded_full()
                             .bg(color(RAISED_HOVER))
@@ -1906,10 +1911,10 @@ impl EditorScreen {
                                     .h_full()
                                     .rounded_full()
                                     .bg(color(ACCENT))
-                                    .w(px(220. * fraction)),
+                                    .w(gpui_kit::relative(fraction)),
                             ),
                     )
-                    .child(label(tr(bardo, Text::EditorKeepEditing), TEXT_3))
+                    .child(line(tr(bardo, Text::EditorKeepEditing), TEXT_3))
                     .into_any_element(),
             );
         }
@@ -1922,7 +1927,7 @@ impl EditorScreen {
         Some(
             centered()
                 .child(icon(IconName::TriangleAlert, ERROR))
-                .child(label(tr(bardo, Text::EditorMediaOffline), TEXT))
+                .child(line(tr(bardo, Text::EditorMediaOffline), TEXT))
                 .children(clip.file.clone().map(|file| label(file, TEXT_3)))
                 .into_any_element(),
         )

@@ -3101,7 +3101,8 @@ impl ProjectsScreen {
                         )
                         .child(
                             h_flex()
-                                .flex_none()
+                                .flex_wrap()
+                                .min_w_0()
                                 .gap_2()
                                 .child(
                                     kit::button(
@@ -3812,8 +3813,7 @@ impl ProjectsScreen {
             .children(self.render_pending_dossier_check(cx))
             .children(self.render_pending_script_review(cx))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .items_center()
                     .child(
                         kit::button(
@@ -4517,8 +4517,7 @@ impl ProjectsScreen {
             })
             .children(self.checked_estimate(estimate, true, cx))
             .child(
-                h_flex()
-                    .gap_2()
+                kit::buttons()
                     .child(
                         kit::button(
                             "use-recording",

@@ -484,6 +484,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   angle's marks and an audience with a long name, ran past their card.
   They now go to the next line, and the notes on an angle not ranked yet
   or on a claim the sheet lost show whole.
+- **Nothing runs past the edge in a narrow window** (#849): long buttons
+  (such as the ones that accept the privacy policy, allow a style or
+  export a prompt template), prices in a menu, a row of Costs and notes on
+  Styles, Clips, Render, Performance and **Settings › Appearance** were
+  cut. A long button now takes a second line, and the rest wraps. A theme
+  with no rank yet says what to do in full.
 
 ### Composed scenes
 

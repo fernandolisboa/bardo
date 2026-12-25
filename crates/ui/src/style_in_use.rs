@@ -1033,6 +1033,7 @@ impl StyleUsePanel {
                         .text_body()
                         .child(
                             div()
+                                .min_w_0()
                                 .text_color(muted)
                                 .child(tr(bardo, setting_label(row.setting))),
                         )
