@@ -1471,6 +1471,7 @@ impl NetworkAccountsPanel {
                                     .gap_x_2()
                                     .child(item(
                                         div()
+                                            .min_w_0()
                                             .font_semibold()
                                             .child(tr(bardo, Text::NetworkName(network)))
                                             .into_any_element(),
