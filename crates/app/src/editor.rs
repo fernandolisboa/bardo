@@ -4098,6 +4098,11 @@ pub(crate) mod testing {
             Ok(())
         }
 
+        fn speech_levels(&self, path: &Path, per_second: u32) -> Result<Vec<f32>, MediaError> {
+            self.check(path)?;
+            Ok(vec![0.8; per_second as usize * 120])
+        }
+
         fn waveform(&self, path: &Path, peaks_per_second: u32) -> Result<Waveform, MediaError> {
             self.check(path)?;
             Ok(Waveform {

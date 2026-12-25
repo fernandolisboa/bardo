@@ -13,7 +13,7 @@ use std::time::Duration;
 use bardo_domain::{
     ElementMotion, Entrance, Gate, Narration, RepositoryError, ScenePlan, StillLimit, StillLimits,
     StillStretch, StyleSection, Timeline, UserProfile, VideoFormat, VideoMeasures, VideoProject,
-    VideoProjectId, entrances, style_still_limit,
+    VideoProjectId, entrances, poses_on_screen, style_still_limit,
 };
 
 use crate::composed_scenes::scene_words;
@@ -126,7 +126,18 @@ impl Bardo {
                 .then(|| scene.composition()?.composition())
                 .flatten()?;
             let words = scene_words(narration, scene);
-            Some(entrances(&composition.elements(), &words, scene.duration()))
+            let mut entrances = entrances(&composition.elements(), &words, scene.duration());
+            // A pose that takes another's place changes the picture; the
+            // mouth that moves does not (#825).
+            if let Some(character) = composition.character() {
+                let poses = poses_on_screen(character, &words, scene.duration());
+                let motion = ElementMotion::Entrance;
+                entrances.extend(poses.iter().skip(1).map(|pose| Entrance::At {
+                    time: pose.at,
+                    motion,
+                }));
+            }
+            Some(entrances)
         });
         Ok((!stretches.is_empty()).then_some(PacingNotice {
             limit,

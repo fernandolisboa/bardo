@@ -708,7 +708,7 @@ impl ProjectsScreen {
         let designs = h_flex()
             .flex_wrap()
             .gap_1()
-            .children(Design::ALL.into_iter().map(|design| {
+            .children(Design::PLAIN.into_iter().map(|design| {
                 kit::button(
                     ("composed-design", index * 10 + design as usize),
                     tr(bardo, Text::ComposedDesignName(design)),
@@ -797,7 +797,7 @@ impl ProjectsScreen {
                     |d, on| d.descending = on,
                 ),
             ],
-            Design::Title | Design::Timeline | Design::Quote => Vec::new(),
+            Design::Title | Design::Timeline | Design::Quote | Design::Character => Vec::new(),
         };
         if !switches.is_empty() {
             main_group = main_group.body(v_flex().gap_1().children(switches));

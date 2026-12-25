@@ -108,6 +108,7 @@ impl RenderRow {
                 .and_then(bardo_domain::Graphics::from_json),
             job: self.job.as_deref().map(uuid).transpose()?.map(JobId::from),
             warnings: warnings_from_json(&self.warnings),
+            shows: Vec::new(),
             rendered_at: from_unix_millis(self.rendered_at),
         })
     }
@@ -166,6 +167,9 @@ impl RenderRepository for Database {
             .into_iter()
             .map(RenderRow::into_render)
             .collect::<Result<Vec<_>, _>>()?;
+        for render in &mut renders {
+            render.shows = crate::shown_picture::render_links(&conn, render.id)?;
+        }
         renders.sort_by_key(|render| render.network);
         Ok(renders)
     }
@@ -180,6 +184,14 @@ impl RenderRepository for Database {
             .filter(|loudness| loudness.integrated.is_finite() && loudness.true_peak.is_finite());
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
+        // The row below takes another id: what the file it replaces showed
+        // goes first.
+        tx.execute(
+            "DELETE FROM render_shows WHERE render_id IN
+                 (SELECT id FROM render WHERE project_id = ?1 AND account_id = ?2)",
+            params![render.project.to_string(), render.account.to_string()],
+        )
+        .map_err(boxed)?;
         tx.execute(
             "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect,
                                  resolution, codec, bitrate_kbps, max_duration_secs,
@@ -275,6 +287,7 @@ impl RenderRepository for Database {
             ],
         )
         .map_err(boxed)?;
+        crate::shown_picture::link_render(&tx, render.id, &render.shows).map_err(boxed)?;
         // What earlier files were cut from goes once nothing points to them.
         tx.execute(
             "DELETE FROM rendered_cut
@@ -535,6 +548,7 @@ mod tests {
             graphics: Some(bardo_domain::STARTING_GRAPHICS[2].graphics),
             job: Some(bardo_domain::JobId::new()),
             warnings: vec![bardo_domain::Gate::Silent],
+            shows: Vec::new(),
             rendered_at: time(at),
         }
     }

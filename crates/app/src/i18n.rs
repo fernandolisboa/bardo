@@ -14250,10 +14250,11 @@ impl Text {
                 Design::RankedList => "scenes.composed.design.ranked_list",
                 Design::Timeline => "scenes.composed.design.timeline",
                 Design::Quote => "scenes.composed.design.quote",
+                Design::Character => "scenes.composed.design.character",
             },
             Text::ComposedItemName(design) => match design {
                 Design::Comparison => "scenes.composed.item.comparison",
-                Design::RankedList => "scenes.composed.item.ranked_list",
+                Design::RankedList | Design::Character => "scenes.composed.item.ranked_list",
                 Design::Timeline => "scenes.composed.item.timeline",
                 Design::Title | Design::KeyNumber | Design::Quote => "scenes.composed.item.other",
             },

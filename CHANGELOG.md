@@ -661,6 +661,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the sheet.
 - The privacy policy says what drawing a pose sheet sends, so Bardo asks you
   to accept it again before using YouTube (#823).
+- **A composed scene can show a character that talks** (#825): the second
+  part of posed characters, still with no form to make one. Bardo draws the
+  character of a pose sheet standing in the scene, changing pose on the
+  words you pick, its mouth moving with the narration, over a place of the
+  World or the channel's graphics, with a title and up to three lines beside
+  it. It is made on your computer, for free, and laid out for each shape,
+  the export for ads included.
+- **A new pose reaches the videos that show it, and only those not out yet**
+  (#825): keeping one composes their scenes again, for free. A video that
+  was published or exported keeps the pictures it went out with until
+  **Follow the channel's again**.
+- **What a scene shows cannot be removed by accident** (#825): removing a
+  pose, a sheet, a character or a place that a composed scene uses is
+  refused, naming the videos. Archived videos do not hold it, and keep their
+  pictures. A project file carries every picture its scenes show, global
+  ones included.
+- A global item of the World can have its picture drawn before any other
+  global file exists: on a new installation Bardo refused, saying that the
+  folder was not found (#825).
 
 ## 0.9.0
 

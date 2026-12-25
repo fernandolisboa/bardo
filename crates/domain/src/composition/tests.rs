@@ -36,9 +36,9 @@ fn ms(millis: u64) -> Duration {
     Duration::from_millis(millis)
 }
 
-#[test]
-fn every_design_reads_and_writes_back_the_same() {
-    let compositions = [
+/// One composition of each of the first six designs.
+fn six() -> [serde_json::Value; 6] {
+    [
         json!({ "format": 1, "design": "title", "title": "Chapter two",
                 "subtitle": "The long way home", "subtitle_cue": { "at": 2, "word": "home" } }),
         json!({ "format": 1, "design": "key_number", "value": "1977", "grouping": false,
@@ -53,8 +53,13 @@ fn every_design_reads_and_writes_back_the_same() {
                           { "when": "Late Cretaceous", "text": "Before people" }] }),
         json!({ "format": 1, "design": "quote", "text": "Look again at that dot.",
                 "by": "A writer", "role": "Astronomer", "by_cue": { "at": 4, "word": "said" } }),
-    ];
-    for (value, design) in compositions.into_iter().zip(Design::ALL) {
+    ]
+}
+
+#[test]
+fn every_design_reads_and_writes_back_the_same() {
+    let compositions = six();
+    for (value, design) in compositions.into_iter().zip(Design::PLAIN) {
         let composition = read(value.clone()).unwrap();
         assert_eq!(composition.design(), design);
         assert_eq!(Design::from_code(design.code()), Some(design));
@@ -70,8 +75,8 @@ fn every_design_reads_and_writes_back_the_same() {
 
 #[test]
 fn the_format_rule_keeps_a_newer_composition_as_stored() {
-    let newer = r#"{"format":2,"design":"map","whatever":[1,2]}"#;
-    assert_eq!(Composition::read(newer), Err(CompositionError::Newer(2)));
+    let newer = r#"{"format":3,"design":"map","whatever":[1,2]}"#;
+    assert_eq!(Composition::read(newer), Err(CompositionError::Newer(3)));
     let stored = StoredComposition::read(newer.to_owned());
     assert!(stored.is_newer());
     assert_eq!(stored.text(), newer, "never rewritten");
@@ -700,6 +705,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
         ContentLanguage::English,
         &timing,
         ms(5_000),
+        None,
     );
     assert_eq!(
         base,
@@ -709,7 +715,8 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             AspectRatio::Vertical,
             ContentLanguage::English,
             &timing,
-            ms(5_000)
+            ms(5_000),
+            None,
         )
     );
     let moved = [
@@ -720,6 +727,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::English,
             &timing,
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -728,6 +736,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::English,
             &timing,
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -736,6 +745,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::English,
             &timing,
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -744,6 +754,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::Portuguese,
             &timing,
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -755,6 +766,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
                 motion: ElementMotion::Count,
             }],
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -763,6 +775,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::English,
             &[Entrance::Settled],
             ms(5_000),
+            None,
         ),
         composed_fingerprint(
             &text,
@@ -771,6 +784,7 @@ fn the_fingerprint_moves_with_each_input_and_nothing_else() {
             ContentLanguage::English,
             &timing,
             ms(5_001),
+            None,
         ),
     ];
     for (index, other) in moved.iter().enumerate() {
@@ -1042,5 +1056,401 @@ fn a_cue_with_nothing_to_enter_a_number_with_leading_zeros_or_an_odd_id_is_refus
     }
     assert!(
         read(json!({ "format": 1, "design": "key_number", "value": "1", "entry": id })).is_ok()
+    );
+}
+
+/// The spec's example (docs/spec/posed-characters.md § *In the
+/// composition*).
+fn character() -> serde_json::Value {
+    json!({
+        "format": 2,
+        "design": "character",
+        "sheet": "5a1c0c0e-7b2f-4a55-9a5e-0f6d2f0a7c11",
+        "poses": [
+            { "pose": "rest" },
+            { "pose": "explain", "cue": { "at": 5, "word": "three" } },
+            { "pose": "point", "cue": { "at": 14, "word": "first" } }
+        ],
+        "title": "Why the signal fades",
+        "lines": [
+            { "text": "Distance", "cue": { "at": 14, "word": "first" } },
+            { "text": "24.9 billion km", "entry": "0b8f6a52-3c1e-4d7a-9f20-5e6b1c2d3a41",
+              "cue": { "at": 19, "word": "second" } }
+        ]
+    })
+}
+
+fn posed(value: serde_json::Value) -> PosedCharacter {
+    read(value).unwrap().character().unwrap().clone()
+}
+
+#[test]
+fn a_posed_character_reads_and_writes_back_the_same() {
+    let whole = with(
+        with(
+            with(
+                with(character(), "stand", json!("right")),
+                "flip",
+                json!(true),
+            ),
+            "speaks",
+            json!(false),
+        ),
+        "backdrop",
+        json!("7d0c2a4e-1111-4222-8333-444455556666"),
+    );
+    for value in [character(), whole.clone()] {
+        let composition = read(value.clone()).unwrap();
+        assert_eq!(composition.design(), Design::Character);
+        let written = composition.to_json();
+        assert_eq!(Composition::read(&written).unwrap(), composition);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&written).unwrap(),
+            value
+        );
+    }
+    let plain = posed(character());
+    assert_eq!(
+        (plain.speaks, plain.stand, plain.flip, plain.backdrop),
+        (true, Stand::Left, false, None),
+        "what is left out"
+    );
+    // Every default written out is dropped again.
+    let spelled = with(
+        with(
+            with(character(), "stand", json!("left")),
+            "speaks",
+            json!(true),
+        ),
+        "flip",
+        json!(false),
+    );
+    assert_eq!(
+        read(spelled).unwrap().to_json(),
+        read(character()).unwrap().to_json()
+    );
+}
+
+#[test]
+fn format_2_is_the_characters_alone() {
+    assert_eq!(
+        read(with(character(), "format", json!(1))),
+        Err(CompositionError::ReservedDesign("character".into()))
+    );
+    assert_eq!(
+        read(with(comparison(), "format", json!(2))),
+        Err(CompositionError::ReservedDesign("comparison".into()))
+    );
+    assert_eq!(
+        read(with(character(), "design", json!("free"))),
+        Err(CompositionError::ReservedDesign("free".into()))
+    );
+    for design in Design::PLAIN {
+        assert_eq!(design.format(), 1, "an older Bardo goes on reading it");
+    }
+    assert!(
+        read(comparison())
+            .unwrap()
+            .to_json()
+            .contains("\"format\":1")
+    );
+}
+
+#[test]
+fn a_broken_character_is_refused_whole() {
+    let cue = |at: usize| json!({ "at": at, "word": "x" });
+    let mut without = character();
+    without.as_object_mut().unwrap().remove("sheet");
+    let refused = [
+        (without, CompositionError::Missing("sheet".into())),
+        (
+            with(character(), "sheet", json!("Voyager")),
+            CompositionError::WrongType("sheet".into()),
+        ),
+        (
+            with(character(), "poses", json!([])),
+            CompositionError::Count {
+                field: "poses".into(),
+                min: 1,
+                max: 6,
+            },
+        ),
+        (
+            with(character(), "poses", json!([{ "pose": "dance" }])),
+            CompositionError::BadPose("poses[0].pose".into()),
+        ),
+        (
+            with(
+                character(),
+                "poses",
+                json!([{ "pose": "rest", "cue": cue(0) }]),
+            ),
+            CompositionError::FirstPoseCue,
+        ),
+        (
+            with(
+                character(),
+                "poses",
+                json!([{ "pose": "rest" }, { "pose": "own-2" }]),
+            ),
+            CompositionError::Missing("poses[1].cue".into()),
+        ),
+        (
+            with(
+                character(),
+                "poses",
+                json!([{ "pose": "rest" }, { "pose": "own-2", "cue": cue(4) },
+                       { "pose": "point", "cue": cue(3) }]),
+            ),
+            CompositionError::CuesGoBack("pose 2".into()),
+        ),
+        (
+            with(character(), "stand", json!("middle")),
+            CompositionError::WrongType("stand".into()),
+        ),
+        (
+            with(
+                character(),
+                "lines",
+                json!([{ "text": "a" }, { "text": "b" }, { "text": "c" }, { "text": "d" }]),
+            ),
+            CompositionError::Count {
+                field: "lines".into(),
+                min: 0,
+                max: 3,
+            },
+        ),
+        (
+            with(character(), "file", json!("pose.png")),
+            CompositionError::UnknownKey("file".into()),
+        ),
+    ];
+    for (value, error) in refused {
+        assert_eq!(read(value), Err(error));
+    }
+    // The texts and the poses are two orders: a pose may change on a word
+    // before the title's.
+    assert!(
+        read(with(
+            character(),
+            "title_cue",
+            json!({ "at": 9, "word": "why" })
+        ))
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_characters_lines_are_values_as_a_lists() {
+    let composition = read(character()).unwrap();
+    let values = composition.values();
+    assert_eq!(values.len(), 1);
+    assert_eq!(values[0].field, ValueField::Text("24.9 billion km"));
+    assert!(values[0].entry.is_some());
+    assert_eq!(composition.value_items(), [Some(1)]);
+    let renamed = composition.with_entries(&HashMap::new());
+    assert_eq!(renamed.values()[0].entry, None);
+}
+
+#[test]
+fn a_pose_waits_for_the_one_before_it_and_for_time_to_be_seen() {
+    let words = words(&[("one", 0), ("two", 1_000), ("three", 1_200), ("end", 4_600)]);
+    let poses = |cues: &[(&str, usize)]| {
+        let mut list = vec![json!({ "pose": "rest" })];
+        list.extend(cues.iter().map(|(pose, at)| {
+            let word = words
+                .words()
+                .get(*at)
+                .map_or("gone", |word| word.word.as_str());
+            json!({ "pose": pose, "cue": { "at": at, "word": word } })
+        }));
+        let character = posed(with(character(), "poses", json!(list)));
+        poses_on_screen(&character, &words, ms(5_000))
+            .into_iter()
+            .map(|shown| (shown.pose.code(), shown.at.as_millis()))
+            .collect::<Vec<_>>()
+    };
+    let shown = |list: &[(&str, u128)]| {
+        list.iter()
+            .map(|(pose, at)| ((*pose).to_owned(), *at))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        poses(&[("explain", 1), ("point", 2)]),
+        shown(&[("rest", 0), ("explain", 1_000), ("point", 1_500)]),
+        "the second waits half a second"
+    );
+    assert_eq!(
+        poses(&[("explain", 3)]),
+        shown(&[("rest", 0)]),
+        "no time left"
+    );
+    assert_eq!(
+        poses(&[("explain", 9)]),
+        shown(&[("rest", 0)]),
+        "its word is gone"
+    );
+    assert_eq!(
+        poses(&[("rest", 1), ("point", 2)]),
+        shown(&[("rest", 0), ("point", 1_200)]),
+        "the same pose is no change"
+    );
+}
+
+#[test]
+fn in_a_version_two_poses_on_one_word_keep_the_later_and_one_with_no_word_goes() {
+    let version = words(&[("a", 0), ("b", 1)]);
+    let moved = |value: serde_json::Value, from, to: &SceneWords| {
+        read(value)
+            .unwrap()
+            .with_cues_moved(from, to)
+            .character()
+            .unwrap()
+            .poses
+            .iter()
+            .map(|shown| (shown.pose.code(), shown.cue.as_ref().map(|cue| cue.at)))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        moved(character(), 20, &version),
+        [("rest".to_owned(), None), ("point".to_owned(), Some(1))],
+        "word 5 and word 14 of 20 both land on word 1 of 2"
+    );
+    assert_eq!(
+        moved(character(), 20, &SceneWords::default()),
+        [("rest".to_owned(), None)]
+    );
+    let left = posed(character()).without_pose(0);
+    assert_eq!(left.poses[0].pose, crate::PoseKey::Explain);
+    assert_eq!(left.poses[0].cue, None, "the next takes the first's place");
+    assert_eq!(left.poses.len(), 2);
+}
+
+fn spoken(text: &str, start: i64, end: i64) -> SpokenWord {
+    SpokenWord {
+        text: text.into(),
+        start,
+        end,
+    }
+}
+
+#[test]
+fn a_word_opens_the_mouth_once_per_group_of_vowels() {
+    assert_eq!(syllables("banana"), [Mouth::Wide; 3]);
+    assert_eq!(syllables("Rome"), [Mouth::Round, Mouth::Small]);
+    assert_eq!(syllables("queen"), [Mouth::Round]);
+    assert_eq!(syllables("hmm"), [Mouth::Small]);
+    assert_eq!(syllables("1977"), [Mouth::Small]);
+    assert_eq!(syllables("Ätna"), [Mouth::Wide, Mouth::Wide]);
+    assert_eq!(syllables("cœur"), [Mouth::Round]);
+    assert_eq!(syllables("für"), [Mouth::Round]);
+    assert_eq!(syllables("très"), [Mouth::Small]);
+}
+
+use crate::Mouth;
+
+fn mouth_at(track: &[MouthStep], at: u64) -> Option<Mouth> {
+    track
+        .iter()
+        .rev()
+        .find(|step| step.at <= ms(at))
+        .and_then(|step| step.mouth)
+}
+
+#[test]
+fn the_mouth_follows_the_words_and_closes_between_them() {
+    let loud = vec![1.0; 120];
+    let words = [spoken("map", 0, 500), spoken("of", 1_000, 1_250)];
+    let track = mouth_steps(Some(&words), &loud, ms(2_000));
+    assert_eq!(
+        track[0],
+        MouthStep {
+            at: ms(0),
+            mouth: Some(Mouth::Wide)
+        }
+    );
+    assert_eq!(
+        mouth_at(&track, 400),
+        Some(Mouth::Small),
+        "on the way to the next"
+    );
+    assert_eq!(mouth_at(&track, 700), None);
+    assert_eq!(mouth_at(&track, 1_050), Some(Mouth::Round));
+    assert_eq!(mouth_at(&track, 1_900), None);
+    assert!(
+        track.windows(2).all(|two| two[0].mouth != two[1].mouth),
+        "a step only where it changes"
+    );
+    // A word that began before the scene goes on where it was.
+    let track = mouth_steps(Some(&[spoken("banana", -400, 200)]), &loud, ms(500));
+    assert_eq!(track[0].mouth, Some(Mouth::Wide));
+}
+
+#[test]
+fn a_quiet_stretch_closes_the_mouth_and_the_wide_shape_is_for_the_loud() {
+    let words = [spoken("aaa", 0, 1_000)];
+    let mut levels = vec![0.05; 15];
+    levels.extend(vec![0.3; 45]);
+    let track = mouth_steps(Some(&words), &levels, ms(1_000));
+    assert_eq!(track[0].mouth, None);
+    assert_eq!(mouth_at(&track, 400), Some(Mouth::Small));
+    // With no word timings the loudness opens it alone.
+    let mut levels = vec![0.0; 30];
+    levels.extend(vec![0.3; 30]);
+    levels.extend(vec![0.9; 30]);
+    let track = mouth_steps(None, &levels, ms(2_000));
+    assert_eq!(
+        track
+            .iter()
+            .map(|step| (step.at.as_millis(), step.mouth))
+            .collect::<Vec<_>>(),
+        [
+            (0, None),
+            (500, Some(Mouth::Small)),
+            (1_000, Some(Mouth::Wide)),
+            (1_500, None)
+        ]
+    );
+}
+
+#[test]
+fn a_shape_a_pose_lacks_shows_the_nearest_it_has() {
+    let small = |mouth| mouth == Mouth::Small;
+    assert_eq!(nearest_mouth(Mouth::Round, small), Some(Mouth::Small));
+    assert_eq!(nearest_mouth(Mouth::Wide, |_| true), Some(Mouth::Wide));
+    assert_eq!(
+        nearest_mouth(Mouth::Small, |mouth| mouth == Mouth::Wide),
+        None
+    );
+}
+
+/// What Bardo wrote and compared before format 2: a clip made then for one
+/// of the first six designs is still the clip its scene wants (#825).
+#[test]
+fn the_first_six_designs_keep_their_bytes_and_their_fingerprints() {
+    let made = six().map(|value| {
+        composed_fingerprint(
+            &read(value).unwrap().to_json(),
+            &Graphics::default(),
+            AspectRatio::Vertical,
+            ContentLanguage::English,
+            &[Entrance::At {
+                time: ms(1_500),
+                motion: ElementMotion::Count,
+            }],
+            ms(5_000),
+            None,
+        )
+    });
+    assert_eq!(
+        made,
+        [
+            "2bf3ac40535156c5",
+            "afb238a05bed0816",
+            "4665e3f2a21be1dc",
+            "cbb012c653920ba6",
+            "f5bfa312de316ec1",
+            "3000ed13eec8a4f8",
+        ]
     );
 }

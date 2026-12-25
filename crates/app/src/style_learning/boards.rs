@@ -78,7 +78,7 @@ pub(crate) fn make_board(
             Some(source) => {
                 // A folder out of reach fails the job, to be tried again,
                 // rather than keep a board without stills for good.
-                if !world.files.reachable(&folder) {
+                if !world.reachable(&folder) {
                     return Err(bardo_domain::RepositoryError(
                         "the boards folder cannot be reached".into(),
                     ));

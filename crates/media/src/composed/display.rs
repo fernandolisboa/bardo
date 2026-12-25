@@ -71,6 +71,9 @@ pub enum Op {
         radius: f32,
         colour: Rgba,
     },
+    /// One of the layout's pictures, with its top left corner here: the
+    /// only thing beside the ground that may lie outside the room.
+    Picture { picture: usize, x: i32, y: i32 },
     Circle {
         x: f32,
         y: f32,

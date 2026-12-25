@@ -67,6 +67,7 @@ mod script;
 mod secrets;
 mod setup_choices;
 mod sharing;
+mod shown_picture;
 mod soundtrack;
 mod source_video;
 mod staging;

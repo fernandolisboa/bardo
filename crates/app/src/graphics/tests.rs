@@ -57,7 +57,7 @@ fn change_channel(app: &Bardo, video: &VideoProject, graphics: Graphics) {
 
 /// Keeps the graphics `video` reads now, as when a file made now goes out.
 fn keep(app: &Bardo, video: &VideoProject) {
-    app.keep_graphics(video.id, app.composed_graphics(video).unwrap());
+    app.keep_graphics(video.id, app.composed_graphics(video).unwrap(), &[]);
 }
 
 /// A loose video with the scenes of `from`.
@@ -203,7 +203,7 @@ fn a_video_keeps_the_first_graphics_it_went_out_with_and_none_without_a_composed
     let first = app.composed_graphics(&video).unwrap();
     assert!(first.is_some());
     keep(&app, &video);
-    app.keep_graphics(video.id, Some(other()));
+    app.keep_graphics(video.id, Some(other()), &[]);
     assert_eq!(app.themes.pinned_graphics(video.id).unwrap(), first);
 }
 

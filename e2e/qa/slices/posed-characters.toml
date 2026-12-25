@@ -74,3 +74,60 @@ evidence = ["screen", "file"]
 account = "google"
 what = "Q823.07: one pose sheet of ten pictures and one more first pose"
 estimate_usd = [0.4, 0.7]
+
+# The design drawn into clips (#825) has no form until #826: its checks run
+# on a seeded video whose composition names the sheet.
+
+[[line]]
+id = "Q825"
+title = "A posed character drawn into clips"
+issues = [825]
+built = true
+
+[[check]]
+id = "Q825.01"
+text = "A render with sound of a scene where a character speaks, in 9:16 and 16:9, with its three poses and their mouths: the mouth opens on the words and closes between them, no pose jumps in size or place when another takes over, no edge of a mouth patch shows, and the captions cover the drawing's lower edge and never the mouth."
+place = "Edit, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q825.02"
+text = "Ten character scenes of five seconds are composed on Windows with the window in use: Jobs shows the progress, the window answers to clicks and typing the whole time, and the job costs nothing in Costs."
+place = "Scenes, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q825.03"
+text = "A video with a character is exported, then the pose it shows is drawn again and kept. The exported video's scenes stay as they were and another video's are composed again by themselves. Follow the channel's again, on the first, says how many scenes change and changes them."
+place = "World, Scenes, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q825.04"
+text = "Removing the pose, its sheet, the character and the place behind it is refused while the video shows them, with its title. With the video archived, all four can be removed; unarchived, it still renders."
+place = "World, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q825.05"
+text = "With the character's file taken out of the World folder by hand, the scene keeps its clip and the video still renders. With its title changed, the scene waits and the render is held; with the file back, it composes."
+place = "Scenes, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q825.06"
+text = "A project whose scene shows a global character over a global place is exported and opened on a clean profile: the scene composes there with the same picture."
+place = "Projects, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
