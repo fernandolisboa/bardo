@@ -31,7 +31,9 @@ pub use cues::{
 pub use drawable::{DRAWABLE_SIGNS, TextRefusal, composition_text, drawable_set, is_drawable};
 pub(crate) use numbers::written_numbers;
 pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, number_tokens};
-pub use planned::{PlannedEntry, PlannedRefusal, PlannedSource, planned_composition};
+pub use planned::{
+    PlannedCharacter, PlannedEntry, PlannedRefusal, PlannedSource, planned_composition,
+};
 pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
 
 /// The newest composition format this Bardo reads. Every new design, and

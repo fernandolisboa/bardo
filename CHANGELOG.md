@@ -716,6 +716,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   pictures is missing and whether that holds the render, and the editor and
   the render review say when a mouth does not follow the voice because the
   clip or the narration was moved.
+- **The scene plan can stand your character in a scene** (#827): with
+  **Propose composed scenes** on, a character picked in Who appears whose
+  pose sheet in the video's style has two poses or more in use may open the
+  video, ask the viewer something or comment, changing pose on the words the
+  plan picks, with the picture of the scene's place behind it. It is composed
+  for free, opens in the same form and turns back to Drawn in one click. With
+  no such character, and in every ad, the plan is asked for as before.
+- The privacy policy says that planning scenes sends what those poses show,
+  so Bardo asks you to accept it again before using YouTube (#827).
 
 ## 0.9.0
 

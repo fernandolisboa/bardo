@@ -63,7 +63,7 @@ Every later video in the same look gets the kept picture for free: the estimate 
 <a id="poses"></a>
 ## Pose sheet
 
-A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. The **Character** design [shows it](scenes.md#composed-character), changing pose on the words you pick, for free. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
+A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. The **Character** design [shows it](scenes.md#composed-character), changing pose on the words you pick, for free, and the scene plan [can propose it](scenes.md#composed-proposed) once two poses are in use and the character is in **Who appears**. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
 
 A sheet is drawn in three steps. Each button shows its price first, and each picture waits for you: **Keep** puts it in use, **Discard** throws it away.
 
