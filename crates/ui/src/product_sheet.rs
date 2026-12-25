@@ -827,6 +827,8 @@ impl SheetSection {
                         tr(bardo, Text::SheetFromBrief),
                         kit::Rank::Secondary,
                     )
+                    .debug_selector(|| "sheet-from-brief".to_owned())
+                    .max_w_full()
                     .disabled(held)
                     .on_click(cx.listener(
                         |this, _: &ClickEvent, window, cx| {
@@ -862,6 +864,7 @@ impl SheetSection {
                     .child(hint(tr(bardo, Text::SheetByHandHint)))
             });
         kit::card(cx)
+            .debug_selector(|| "sheet-fill".to_owned())
             .p_4()
             .gap_4()
             .child(
@@ -1137,9 +1140,11 @@ impl SheetSection {
             ))
             .child(
                 div()
+                    .debug_selector(|| format!("claim-source-{ix}"))
+                    .min_w_0()
                     .text_caption()
                     .text_color(theme.muted_foreground)
-                    .child(SharedString::from(parts.join(" · "))),
+                    .child(kit::dotted(parts.join(kit::SEPARATOR))),
             )
             .children(link)
             .into_any_element()
@@ -1227,14 +1232,14 @@ impl SheetSection {
                 tr(bardo, Text::EditClaim),
                 kit::Rank::Quiet,
             )
+            .debug_selector(|| format!("claim-edit-{ix}"))
             .disabled(busy)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.edit_claim(&claim, window, cx)
             }))
         };
         let actions = match claim.state() {
-            ClaimState::Found => h_flex()
-                .gap_2()
+            ClaimState::Found => kit::buttons()
                 .child(act(
                     Text::ConfirmClaim,
                     "confirm-claim",
@@ -1242,11 +1247,10 @@ impl SheetSection {
                 ))
                 .child(act(Text::RejectClaim, "reject-claim", Bardo::reject_claim).outline())
                 .child(edit),
-            ClaimState::Confirmed => h_flex()
-                .gap_2()
+            ClaimState::Confirmed => kit::buttons()
                 .child(act(Text::RejectClaim, "reject-claim", Bardo::reject_claim).outline())
                 .child(edit),
-            ClaimState::Rejected => h_flex().gap_2().child(
+            ClaimState::Rejected => kit::buttons().child(
                 act(
                     Text::BringClaimBack,
                     "bring-claim-back",
@@ -1272,6 +1276,7 @@ impl SheetSection {
             this.claim_changed(changed, cx);
         }));
         kit::well(cx)
+            .debug_selector(|| format!("claim-{ix}"))
             .p_3()
             .gap_2()
             .child(

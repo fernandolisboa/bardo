@@ -1888,12 +1888,8 @@ mod said_tests {
 /// The cards over a window of the smallest size, drawn headless.
 #[cfg(test)]
 mod card_tests {
+    use bardo_app::Tour;
     use bardo_app::bardo_domain::{UiLanguage, UiStyle, UiTheme, UiThemePreference};
-    use bardo_app::{Providers, Repositories, Tour};
-    use bardo_storage::{
-        DataPaths, Database, MemoryAgentTask, MemoryExportFiles, MemorySecretStore,
-        MemoryVoiceSamples,
-    };
     use gpui_kit::{Bounds, Pixels, TestAppContext, VisualTestContext};
 
     use super::*;
@@ -1908,29 +1904,6 @@ mod card_tests {
         }
     }
 
-    /// Bardo with nothing saved and nothing of this computer's read.
-    fn bardo() -> Bardo {
-        let nowhere = std::env::temp_dir().join(format!("bardo-cards-{}", std::process::id()));
-        let repositories = Repositories::local(
-            Database::open_in_memory().unwrap(),
-            Box::new(MemorySecretStore::default()),
-            Box::new(MemorySecretStore::default()),
-            Box::new(MemorySecretStore::default()),
-            Box::new(MemoryExportFiles::default()),
-            Box::new(MemoryVoiceSamples::default()),
-            DataPaths {
-                database: nowhere.join("bardo.db"),
-                projects: nowhere.join("projects"),
-                local: nowhere,
-            },
-        );
-        let repositories = Repositories {
-            agent_task: std::sync::Arc::new(MemoryAgentTask::default()),
-            ..repositories
-        };
-        Bardo::start(repositories, Providers::live(), Some("en-US")).unwrap()
-    }
-
     fn choices(theme: UiTheme) -> Choices {
         Choices::themed(UiThemePreference::fixed(theme))
     }
@@ -1940,7 +1913,7 @@ mod card_tests {
             gpui_kit::init(cx);
             appearance::init(UiStyle::Bancada, choices(UiTheme::Paper), cx);
         });
-        let bardo = cx.new(|_| bardo());
+        let bardo = cx.new(|_| crate::headless::bardo());
         let shown = bardo.clone();
         let (over, cx) = cx.add_window_view(|window, cx| {
             let missed = cx.new(|cx| MissedPosts::new(shown.clone(), window, cx));

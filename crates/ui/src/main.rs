@@ -25,6 +25,8 @@ mod findings;
 mod graphics;
 mod guide;
 mod guide_screen;
+#[cfg(test)]
+mod headless;
 mod highlights;
 mod icons;
 mod jobs;
