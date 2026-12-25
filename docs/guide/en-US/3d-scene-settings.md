@@ -16,7 +16,7 @@ tour: 3d-scene-settings
 Bardo draws with Blender **4.5 LTS**, and with **5.2 LTS or newer**. It never installs, updates or changes Blender.
 
 1. Download the Windows installer (`.msi`) from [blender.org](https://www.blender.org/download/) and run it with its own choices.
-2. Open this tab again. **Draw with** shows **Automatic**: the newest Blender in the place its installer uses.
+2. Come back to this tab. **Draw with** shows **Automatic**: the newest Blender in the place its installer uses.
 
 **Use another…** picks the program of a Blender installed elsewhere. One unpacked by hand from a `.zip`, or that came from the Microsoft Store, is usually refused with **Install Blender with its installer**: the isolation cannot read its folder, and Bardo changes no permission of a folder it did not make.
 
@@ -55,6 +55,6 @@ After a change of Blender, Windows, the graphics driver or Bardo's own test, the
 <a id="device"></a>
 ## What draws
 
-After the test, **Card or processor** lists what passed, with the time a small frame took. **Automatic** takes the first card that passed, and the processor only when none did. Pick one and only that one draws: when it stops working, drawing stops and says so. Bardo never puts the processor in its place, because what takes a card minutes can take the processor hours.
+After the test, **Card or processor** lists what passed, with the time a small frame took. A card that did not pass is named below, with what to do. **Automatic** takes the first card that passed, and the processor only when none did. Pick one and only that one draws: when it stops working, drawing stops and says so. Bardo never puts the processor in its place, because what takes a card minutes can take the processor hours.
 
 The choice and the result of the test stay here.

@@ -90,7 +90,7 @@ impl BlenderRunner for Blenders {
     }
 }
 
-/// A device that passed, as it is kept.
+/// A device the test drew on, as it is kept.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct KeptDevice {
     /// As Blender names it: `OPTIX`.
@@ -99,8 +99,9 @@ struct KeptDevice {
     cards: Vec<String>,
     /// Reached without a look at the user's screen.
     apart: bool,
-    /// Seconds a frame of the test map took.
-    frame: f64,
+    /// Seconds a frame of the test map took; `None` when it did not pass.
+    #[serde(default)]
+    frame: Option<f64>,
 }
 
 /// A test that passed.
@@ -157,6 +158,15 @@ pub struct BlenderDevice {
     apart: bool,
 }
 
+/// A card, or the processor, on which the Blender in force did not draw the
+/// test map right.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlenderDeviceFailed {
+    pub device: Device,
+    /// The cards' own names; none for the processor.
+    pub cards: Vec<String>,
+}
+
 /// What this run of Bardo saw: never kept.
 #[derive(Default)]
 struct Seen {
@@ -171,7 +181,7 @@ struct Seen {
     /// The tests that did not pass, with their reports.
     failed: BTreeMap<PathBuf, (TrialStep, Fault, String)>,
     /// The Blender under test, and its step.
-    testing: Option<(PathBuf, Option<TrialStep>)>,
+    testing: Option<(BlenderProgram, Option<TrialStep>)>,
 }
 
 /// The Blender of this computer. Clones share it.
@@ -282,9 +292,16 @@ impl BlenderRoom {
         locked(&self.seen).found.clone().unwrap_or_default()
     }
 
-    /// The Blender in force: the one picked, or the first found, as the last
-    /// look saw them. The disk is not read: a screen asks at each drawing.
+    /// The Blender in force: the one under test while a test runs, whatever
+    /// a look finds meanwhile, then the one picked or the first found, as the
+    /// last look saw them. The disk is not read: a screen asks at each
+    /// drawing.
     pub fn program(&self) -> Option<BlenderProgram> {
+        let testing = locked(&self.seen).testing.clone();
+        testing.map_or_else(|| self.picked_or_first(), |(program, _)| Some(program))
+    }
+
+    fn picked_or_first(&self) -> Option<BlenderProgram> {
         let Some(chosen) = self.chosen() else {
             return self.found().into_iter().next();
         };
@@ -320,7 +337,7 @@ impl BlenderRoom {
             }
             // Only where there is a test to hold it against.
             let program = self
-                .program()
+                .picked_or_first()
                 .filter(|program| locked(&self.kept).passed.contains_key(&program.path));
             let now = program.map(|program| (self.runner.fingerprint(&program), program.path));
             let mut seen = locked(&self.seen);
@@ -402,8 +419,26 @@ impl BlenderRoom {
                     Some(BlenderDevice {
                         device: Device::from_code(&kept.device)?,
                         cards: kept.cards.clone(),
-                        frame: Duration::try_from_secs_f64(kept.frame).ok()?,
+                        frame: Duration::try_from_secs_f64(kept.frame?).ok()?,
                         apart: kept.apart,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+    }
+
+    /// The cards, and the processor, the last test of the Blender in force
+    /// found and could not draw on, though it passed on another.
+    pub fn failed_devices(&self) -> Vec<BlenderDeviceFailed> {
+        self.passed(|test| {
+            test.devices
+                .iter()
+                .filter(|kept| kept.frame.is_none())
+                .filter_map(|kept| {
+                    Some(BlenderDeviceFailed {
+                        device: Device::from_code(&kept.device)?,
+                        cards: kept.cards.clone(),
                     })
                 })
                 .collect()
@@ -464,7 +499,7 @@ impl BlenderRoom {
         if seen.testing.is_some() {
             return false;
         }
-        seen.testing = Some((program.path, None));
+        seen.testing = Some((program, None));
         self.stop.store(false, Ordering::Relaxed);
         true
     }
@@ -490,11 +525,10 @@ impl BlenderRoom {
                 self.0.load(Ordering::Relaxed)
             }
         }
-        let Some((path, _)) = locked(&self.seen).testing.clone() else {
+        let Some((program, _)) = locked(&self.seen).testing.clone() else {
             return;
         };
         let _over = Over(self);
-        let program = BlenderProgram::at(&path);
         // Before: what changes while it is tested was not tested.
         let fingerprint = self.runner.fingerprint(&program);
         let step = |step| {
@@ -505,14 +539,14 @@ impl BlenderRoom {
         let Some(trial) = self.runner.test(&program, &step, &Asked(&self.stop)) else {
             return;
         };
-        self.note(&path, fingerprint, trial);
+        self.note(&program.path, fingerprint, trial);
     }
 
     fn note(&self, path: &Path, fingerprint: String, trial: Trial) {
         let Trial { outcome, report } = trial;
         match outcome {
             Ok(Passed { version, devices }) => {
-                let devices = devices.into_iter().filter_map(kept_device).collect();
+                let devices = devices.into_iter().map(kept_device).collect();
                 let test = KeptTest {
                     version,
                     fingerprint: fingerprint.clone(),
@@ -543,14 +577,14 @@ impl BlenderRoom {
     }
 }
 
-fn kept_device(trial: DeviceTrial) -> Option<KeptDevice> {
-    let Timed { apart, frame } = trial.outcome.ok()?;
-    Some(KeptDevice {
+fn kept_device(trial: DeviceTrial) -> KeptDevice {
+    let timed = trial.outcome.ok();
+    KeptDevice {
         device: trial.device.code().to_owned(),
         cards: trial.cards,
-        apart,
-        frame: frame.as_secs_f64(),
-    })
+        apart: timed.as_ref().is_some_and(|Timed { apart, .. }| *apart),
+        frame: timed.map(|Timed { frame, .. }| frame.as_secs_f64()),
+    }
 }
 
 impl crate::Bardo {
@@ -729,6 +763,8 @@ mod tests {
         assert_eq!(room.report().as_deref(), Some("all well"));
         let devices: Vec<Device> = room.devices().iter().map(|one| one.device).collect();
         assert_eq!(devices, [Device::Cuda, Device::Processor]);
+        let failed: Vec<Device> = room.failed_devices().iter().map(|one| one.device).collect();
+        assert_eq!(failed, [Device::Optix], "it is told, not dropped");
         let with = |device, apart| Ok(DrawsWith { device, apart });
         assert_eq!(room.draws_with(), with(Device::Cuda, false));
         room.choose_device(Some(Device::Processor));
@@ -786,6 +822,22 @@ mod tests {
         assert_eq!(room.program(), Some(blender("old")));
         assert_eq!(room.standing(), BlenderStanding::Passed);
         assert!(room.begin_look(), "it ended");
+    }
+
+    #[test]
+    fn one_installed_during_a_test_does_not_take_the_place_of_the_one_tested() {
+        let (room, fake) = room(None);
+        look(&room);
+        assert!(room.begin_test());
+        locked(&fake.found).insert(0, blender("newer"));
+        look(&room);
+        assert_eq!(room.program(), Some(blender("new")), "it is under test");
+        room.test();
+        assert_eq!(room.program(), Some(blender("newer")));
+        assert_eq!(room.standing(), BlenderStanding::NotTested);
+        room.choose(Some(blender("new").path));
+        look(&room);
+        assert_eq!(room.standing(), BlenderStanding::Passed);
     }
 
     #[test]

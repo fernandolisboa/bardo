@@ -487,6 +487,13 @@ impl SettingsScreen {
             let (bardo, scroll) = (bardo.clone(), scroll.clone());
             cx.new(|cx| crate::project_keys::ProjectKeysPanel::new(bardo, scroll, window, cx))
         };
+        // Blender or a driver may have been installed from another window.
+        subscriptions.push(cx.observe_window_activation(window, |this, window, cx| {
+            let open = this.tab == SettingsTab::ThreeD && window.is_window_active();
+            if open && !this.bardo.read(cx).blender_room().is_testing() {
+                this.look_for_blender(cx);
+            }
+        }));
         let mut screen = Self {
             bardo,
             tab: SettingsTab::Keys,

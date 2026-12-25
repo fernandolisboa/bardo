@@ -221,8 +221,8 @@ pub use bardo_domain;
 pub use bardo_media::blender::Device as DrawingDevice;
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
 pub use blender_room::{
-    BLENDER_URL, BlenderDevice, BlenderRoom, BlenderRunner, BlenderStanding, blender_fault,
-    three_d_offered,
+    BLENDER_URL, BlenderDevice, BlenderDeviceFailed, BlenderRoom, BlenderRunner, BlenderStanding,
+    blender_fault, three_d_offered,
 };
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,

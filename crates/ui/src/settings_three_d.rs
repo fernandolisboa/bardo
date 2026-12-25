@@ -37,8 +37,9 @@ impl SettingsScreen {
         self.tab_form(groups, cx)
     }
 
-    /// Looks for Blender in the background: when the tab opens, and when
-    /// another one is picked.
+    /// Looks for Blender in the background: when the tab opens, when the
+    /// user comes back to the window with it open, as after installing one,
+    /// and when another one is picked.
     pub(super) fn look_for_blender(&mut self, cx: &mut Context<Self>) {
         let room = self.bardo.read(cx).blender_room();
         if !room.begin_look() {
@@ -59,7 +60,8 @@ impl SettingsScreen {
         standing: &BlenderStanding,
         cx: &mut Context<Self>,
     ) -> FormGroup {
-        let other = self.other_blender(cx);
+        let testing = matches!(standing, BlenderStanding::Testing(_));
+        let other = self.other_blender(testing, cx);
         let bardo = self.bardo.read(cx);
         let anchor = TourAnchor::Control(Control::SettingsBlender);
         let group = FormGroup::new(tr(bardo, Text::BlenderTitle));
@@ -76,12 +78,20 @@ impl SettingsScreen {
                 .items_center()
                 .child(get)
                 .child(other);
+            let note = guide::note(
+                bardo,
+                "blender-none-note",
+                tr(bardo, Text::BlenderNoneNote),
+                guide::refs::THREE_D_BLENDER,
+                cx,
+            );
             return group.anchor(anchor).body(
                 v_flex()
                     .min_w_0()
                     .gap_2()
                     .child(kit::notice(Tone::Neutral, tr(bardo, Text::BlenderNone), cx))
                     .child(line)
+                    .child(note)
                     .children(
                         self.blender_said
                             .map(|said| kit::notice(Tone::Danger, tr(bardo, said), cx)),
@@ -123,7 +133,7 @@ impl SettingsScreen {
                 let _ = screen.update(cx, |this, cx| this.choose_blender(program, cx));
             }),
         }
-        .render();
+        .render_held(testing);
         let chip = match standing {
             BlenderStanding::Passed => Some((Tone::Success, Text::BlenderPassed)),
             BlenderStanding::NotTested => Some((Tone::Neutral, Text::BlenderNotTested)),
@@ -260,6 +270,12 @@ impl SettingsScreen {
         let devices = room.devices();
         let chosen = room.chosen_device();
         let name = |device: Device, cards: &[String]| device_name(bardo, device, cards);
+        let failed = room.failed_devices();
+        let cards_failed = failed.iter().any(|one| one.device != Device::Processor);
+        let failed_names: Vec<String> = failed
+            .iter()
+            .map(|one| name(one.device, &one.cards))
+            .collect();
         let options: Vec<PricedOption<Device>> = devices
             .iter()
             .map(|one| PricedOption {
@@ -277,7 +293,14 @@ impl SettingsScreen {
             id: SharedString::from("blender-device"),
             options,
             value: chosen,
-            gone: SharedString::from(chosen.map(|one| name(one, &[])).unwrap_or_default()),
+            gone: SharedString::from(
+                chosen
+                    .map(|chosen| {
+                        let tried = failed.iter().find(|one| one.device == chosen);
+                        name(chosen, tried.map_or(&[], |one| &one.cards))
+                    })
+                    .unwrap_or_default(),
+            ),
             follow: Some(tr(bardo, Text::BlenderAutomatic)),
             followed: first.map(|one| one.device),
             closed: first.map(|one| {
@@ -293,7 +316,7 @@ impl SettingsScreen {
                 });
             }),
         }
-        .render();
+        .render_held(room.is_testing());
         let gone = matches!(room.draws_with(), Err(Some(_)));
         let only_processor = first.is_some_and(|one| one.device == Device::Processor);
         FormGroup::unnamed()
@@ -313,13 +336,34 @@ impl SettingsScreen {
                 .wide(),
             )
             .body(
-                v_flex().min_w_0().children(only_processor.then(|| {
-                    kit::notice(Tone::Neutral, tr(bardo, Text::BlenderOnlyProcessor), cx)
-                })),
+                v_flex()
+                    .min_w_0()
+                    .gap_2()
+                    .children((!failed_names.is_empty()).then(|| {
+                        let said = if cards_failed {
+                            Text::BlenderCardsFailed
+                        } else {
+                            Text::BlenderProcessorFailed
+                        };
+                        let said = bardo.text_with(said, &[("names", &failed_names.join("; "))]);
+                        kit::notice(Tone::Warning, SharedString::from(said), cx)
+                    }))
+                    .children(only_processor.then(|| {
+                        let said = if cards_failed {
+                            Text::BlenderOnlyProcessor
+                        } else {
+                            Text::BlenderNoCard
+                        };
+                        kit::notice(Tone::Neutral, tr(bardo, said), cx)
+                    })),
             )
     }
 
     fn choose_blender(&mut self, program: Option<PathBuf>, cx: &mut Context<Self>) {
+        // A file dialog that was open when the test began.
+        if self.bardo.read(cx).blender_room().is_testing() {
+            return;
+        }
         self.blender_said = None;
         self.blender_report_copied = false;
         self.bardo.read(cx).blender_room().choose(program);
@@ -350,13 +394,14 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// *Use another…*: asks for its program.
-    fn other_blender(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    /// *Use another…*: asks for its program. Held while a test runs.
+    fn other_blender(&self, held: bool, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         kit::button(
             "blender-other",
             tr(self.bardo.read(cx), Text::BlenderOther),
             kit::Rank::Quiet,
         )
+        .disabled(held)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.choose_other_blender(window, cx);
         }))

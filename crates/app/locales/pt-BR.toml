@@ -8719,11 +8719,11 @@ body = "Automático filma com o primeiro que passar. Escolha um para filmar só 
 name = "Tour das cenas 3D"
 
 [tour.3d-scene-settings.blender]
-title = "O Blender daqui"
+title = "O seu Blender"
 body = "As cenas 3D são desenhadas pelo Blender que você instalou. Automático usa o mais novo que o Bardo encontrar; você também pode apontar outro."
 
 [tour.3d-scene-settings.test]
-title = "Teste-o"
+title = "Faça o teste"
 body = "Um teste gratuito de alguns minutos: o Bardo inicia o Blender isolado, tenta sair do isolamento e desenha um mapa pequeno. Dá para copiar o relatório, sem o seu nome de usuário nele."
 
 [tour.3d-scene-settings.device]
@@ -10122,6 +10122,7 @@ title = "Blender"
 note = "As cenas 3D são desenhadas pelo Blender instalado neste computador, sem aparecer. Ele roda isolado: sem rede e sem alcançar os seus arquivos, as suas senhas nem a sua tela. Antes ele precisa passar em um teste gratuito."
 looking = "Procurando o Blender…"
 none = "As cenas 3D são desenhadas pelo Blender, e nenhum foi encontrado neste computador. Instale o 4.5 LTS, o 5.2 LTS ou um mais novo com o instalador dele."
+none_note = "Depois de instalar, volte a esta janela: o Bardo o encontra sozinho."
 get = "Baixar o Blender"
 choice = "Desenhar com"
 automatic = "Automático"
@@ -10132,13 +10133,13 @@ test = "Testar"
 test_again = "Testar de novo"
 stop = "Parar"
 starting = "Começando…"
-test_hint = "Leva alguns minutos. Não copie nada até terminar."
+test_hint = "Leva alguns minutos. Não copie nada até terminar. Se o seu antivírus avisar algo na etapa 2, é o próprio teste."
 copy_report = "Copiar o relatório"
 report_copied = "Relatório copiado"
 passed = "Passou"
 not_tested = "Ainda não testado"
 failed = "Não passou"
-changed = "Testar de novo"
+changed = "Mudou"
 unsupported = "Não atendido"
 changed_note = "O Blender, o Windows, o driver da placa de vídeo ou o próprio teste do Bardo mudou desde que ele passou. Teste de novo antes de desenhar."
 gone = "Não encontrado"
@@ -10150,6 +10151,9 @@ processor = "Processador"
 device_time = "{time} por quadro de teste"
 device_gone = "O que você escolheu não passou no último teste. Escolha Automático ou teste de novo."
 only_processor = "Nenhuma placa de vídeo passou, então as cenas seriam desenhadas no processador: um clipe de poucos segundos pode levar horas."
+no_card = "O Blender não encontrou nenhuma placa de vídeo em que consiga desenhar, então as cenas seriam desenhadas no processador: um clipe de poucos segundos pode levar horas."
+cards_failed = "Não desenhou o mapa de teste direito: {names}. Atualize o driver da placa de vídeo e teste de novo. Se continuar, copie o relatório."
+processor_failed = "Não desenhou o mapa de teste direito: {names}. Teste de novo e, se continuar, copie o relatório."
 
 [blender.now]
 version = "Etapa 1 de 3: iniciando o Blender isolado"
