@@ -82,6 +82,15 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
         ],
     },
     ShortcutGroup {
+        name: Text::ShortcutGroup("footage"),
+        shortcuts: &[
+            shortcut(&["Space"], "footage_play"),
+            shortcut(&["I"], "footage_start"),
+            shortcut(&["O"], "footage_end"),
+            shortcut(&["Esc"], "footage_close"),
+        ],
+    },
+    ShortcutGroup {
         name: Text::ShortcutGroup("suggestions"),
         shortcuts: &[
             shortcut(&["Tab"], "next_cut"),

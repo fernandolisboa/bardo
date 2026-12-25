@@ -3391,6 +3391,7 @@ mod tests {
             reference_videos: Arc::clone(db) as _,
             source_videos: Arc::clone(db) as _,
             readings: Arc::clone(db) as _,
+            footage: Arc::clone(db) as _,
             highlights: Arc::clone(db) as _,
             highlight_videos: Arc::clone(db) as _,
             highlight_makings: Arc::clone(db) as _,

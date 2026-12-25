@@ -34,7 +34,7 @@ The cut runs left to right on five tracks:
 
 Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar.
 
-The bin on the left lists the project's **Scenes** (click one to jump to its clip) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)).
+The bin on the left lists the project's **Scenes** (click one to jump to its clip) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)).
 
 <a id="cuts"></a>
 ## Cutting
@@ -82,6 +82,30 @@ A bridge whose cut touches found media (a [found scene](scenes.md#found), found 
 ## Someone else's material
 
 When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), a notice says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
+
+<a id="footage-map"></a>
+## Footage map
+
+Finding the 20 seconds that matter in 40 minutes of footage is quicker by reading than by scrubbing. Every video file in the **Media** tab that you imported, and every [declared import](dossier.md#declared-imports), has a **footage map**: the file as a list of **moments**, each with its time, a picture and what is said in it. A new moment starts at each change of shot and at each new passage of speech. Select **Open the map** under the file; the map takes the place of the preview and the inspector until you select **Close the map** or press **Esc**.
+
+A narration taken from your own [recording](capture.md) shows that recording at the top of the tab as **Your recording**. **Bring into the media** makes it footage of the video, with a map like any other.
+
+**What it costs.** Opening the map, playing the file and marking a stretch cost nothing and send nothing. Reading has two choices:
+
+- **Read speech and shots** sends the file's sound to the provider under [Transcription](ai-providers.md#transcription) and finds the changes of shot on your computer. The price is above the button before you select it, and over a budget Bardo asks first. The picture is never sent.
+- **Only find the shots, free** runs on your computer and sends nothing. A file with no sound has only this one. You can read the speech later.
+
+The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept as each is done, so stopping it, closing Bardo or a failure never pays for a part twice. What is read is kept with the file: it is there when you open Bardo again, it serves the same file in another video or in [Highlights](highlights.md#reading), it travels in the video's package, and it goes when nothing uses the file any more. If you put another file in its place, the map notices when it opens and starts unread.
+
+**Find and mark.** Type words in the search field to go through the places where they are said. Then mark a stretch in any of three ways:
+
+- Select a moment's picture; **Shift**-select another to go as far as it.
+- Drag over the words, to take just them. Selecting one word plays from it.
+- Play the file and select **The stretch starts here** and **The stretch ends here** beside its time, or press **I** and **O**. This works with nothing read.
+
+**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any [clip you add](#timeline), the length of the cut follows the video track.
+
+The map changes nothing in what may enter a video: it reads your own files and the imports you declared. Media [found](scenes.md#found) in a bank and clips made by a model have no map.
 
 <a id="pacing"></a>
 ## Pacing check

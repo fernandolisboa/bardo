@@ -262,6 +262,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   you turn it on. Depth is read on this computer, once per still, at no
   cost; these stills take about 2 to 3 times as long to render.
 
+### Editor
+
+- **Footage map** (#477): long footage read as text. **Open the map**,
+  under a video file you imported or declared, lists its moments, each
+  with its time, a picture and what is said. Search by words, mark a
+  stretch by moments, by words or by two points in the player, and **Add
+  to the cut** puts it on the video track already trimmed, in one edit
+  you can undo. Reading the speech is paid, with the price shown first;
+  finding only the changes of shot is free and sends nothing. What is
+  read is kept with the file and travels in the video's package. The
+  recording a narration was taken from can be brought into the media,
+  with its own map. The privacy policy says what is sent, so Bardo asks
+  you to accept it again.
+
 ### Ads
 
 - **Cut a product out of its photo** (#300): **Cut out**, under a photo in

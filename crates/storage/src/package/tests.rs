@@ -1384,6 +1384,71 @@ fn a_reading_travels_with_the_project_whose_source_it_is_of() {
 }
 
 #[test]
+fn a_reading_travels_with_the_video_whose_footage_it_is_of() {
+    let source = source();
+    let owner = source.owner.to_string();
+    for (id, of, file) in [
+        (
+            "11111111-1111-4111-8111-111111111111",
+            source.seeded.video,
+            "mine",
+        ),
+        (
+            "22222222-2222-4222-8222-222222222222",
+            source.other.video,
+            "theirs",
+        ),
+    ] {
+        sql(
+            &source.db,
+            "INSERT INTO media_asset (id, project_id, profile_id, kind, file, name,
+                 duration_ns, width, height, imported_at, source)
+             VALUES (?1, ?2, ?3, 'video', ?4, 'talk.mp4', 60000000000, 1920, 1080, 5,
+                 'imported')",
+            &[&id, &of.to_string(), &owner, &format!("{file}.mp4")],
+        );
+        sql(
+            &source.db,
+            "INSERT INTO footage_file (asset_id, profile_id, fingerprint, silent)
+             VALUES (?1, ?2, ?3, 0)",
+            &[&id, &owner, &file],
+        );
+    }
+    read_file(
+        &source.db,
+        &owner,
+        "33333333-3333-4333-8333-333333333333",
+        "mine",
+        r#"[["Hi",0,400,1]]"#,
+    );
+    read_file(
+        &source.db,
+        &owner,
+        "44444444-4444-4444-8444-444444444444",
+        "theirs",
+        "[]",
+    );
+
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM reading"), 1);
+    let said: String = db
+        .conn()
+        .query_row(
+            "SELECT p.words FROM footage_file f
+             JOIN media_asset a ON a.id = f.asset_id AND a.profile_id = f.profile_id
+             JOIN reading r ON r.fingerprint = f.fingerprint AND r.profile_id = f.profile_id
+             JOIN reading_part p ON p.reading_id = r.id
+             JOIN reading_shots h ON h.reading_id = r.id",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(said, r#"[["Hi",0,400,1]]"#);
+}
+
+#[test]
 fn highlights_travel_with_their_source() {
     let source = source();
     let owner = source.owner.to_string();

@@ -24,7 +24,7 @@ Only record yourself. Bardo imports a capture only after you confirm the recordi
 
 On the [Narration](bardo:go/videos/narration) stage, **Import capture** opens a file picker. Bardo reads the file first and shows its size, frame rate and length, or why it cannot be a capture. Then pick the voice, tick **This recording shows only me.** and check the estimate: the script check, the voice and the timing of the words are each billed per hour of sound by ElevenLabs. **Import this capture** runs as a job; you need an ElevenLabs key ([Your API keys](api-keys.md#providers)).
 
-The capture replaces the current narration once it is done. Generating or importing another narration later removes the capture.
+The capture replaces the current narration once it is done. Generating or importing another narration later removes the capture. To cut the recording itself into the video, open the editor: **Your recording**, in the media, brings it in and gives it a [footage map](editor.md#footage-map).
 
 <a id="voice"></a>
 ## The voice

@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use bardo_domain::{ProjectFileError, ProjectFiles, VideoFolders, VideoProjectId};
 
@@ -207,13 +207,21 @@ impl ProjectFiles for LocalProjectFiles {
     }
 }
 
-/// Project files kept in memory, for tests. Paths point nowhere.
+/// Project files kept in memory, for tests. Paths point nowhere, unless a
+/// test has them on disk too ([`Self::keep_on_disk`]).
 #[derive(Debug, Default)]
 pub struct MemoryProjectFiles {
     files: Mutex<HashMap<(VideoProjectId, String), Vec<u8>>>,
+    root: OnceLock<PathBuf>,
 }
 
 impl MemoryProjectFiles {
+    /// Writes each file from now on under `root` as well, for what reads
+    /// them by their path.
+    pub fn keep_on_disk(&self, root: impl Into<PathBuf>) {
+        let _ = self.root.set(root.into());
+    }
+
     /// The names of a project's files, sorted.
     pub fn names(&self, project: VideoProjectId) -> Vec<String> {
         let files = self.files.lock().unwrap_or_else(|p| p.into_inner());
@@ -235,6 +243,13 @@ impl ProjectFiles for MemoryProjectFiles {
         bytes: &[u8],
     ) -> Result<(), ProjectFileError> {
         let name = checked(name)?;
+        if self.root.get().is_some() {
+            let path = self.path(project, name);
+            path.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&path, bytes))
+                .map_err(|e| error(name, e))?;
+        }
         self.files
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -300,11 +315,18 @@ impl ProjectFiles for MemoryProjectFiles {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .remove(&(project, name.to_owned()));
+        if self.root.get().is_some() {
+            let _ = std::fs::remove_file(self.path(project, name));
+        }
         Ok(())
     }
 
     fn path(&self, project: VideoProjectId, name: &str) -> PathBuf {
-        PathBuf::from("memory").join(project.to_string()).join(name)
+        self.root
+            .get()
+            .map_or(Path::new("memory"), PathBuf::as_path)
+            .join(project.to_string())
+            .join(name)
     }
 }
 

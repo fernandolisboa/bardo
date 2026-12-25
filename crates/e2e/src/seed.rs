@@ -186,7 +186,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
-    source_videos(bardo, &db, space.id, &ffmpeg)?;
+    source_videos(bardo, &db, &probe, &ffmpeg)?;
     help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -2614,11 +2614,12 @@ fn board_stills(
 
 /// The open project's source videos, added as the form does: a long talk
 /// credited to its channel and already read, a recording nobody is
-/// credited for, and one whose file was moved since.
+/// credited for, and one whose file was moved since. The talk is footage of
+/// `video` too, so the editor has a footage map to show (#477).
 fn source_videos(
     bardo: &mut Bardo,
     db: &Database,
-    channel: ChannelId,
+    video: &VideoProject,
     ffmpeg: &Path,
 ) -> anyhow::Result<()> {
     let dir = bardo_storage::default_projects_dir()?
@@ -2665,7 +2666,7 @@ fn source_videos(
     let worker = bardo.source_worker();
     let mut add = |file: &Path, link: &str, found: CreditFound| -> anyhow::Result<SourceVideoId> {
         let mut form = bardo.new_source_video();
-        form.channel = Some(channel);
+        form.channel = video.channel;
         form.set_file(
             worker
                 .inspect(file)
@@ -2710,6 +2711,10 @@ fn source_videos(
     )?;
     let read = bardo.source_worker().inspect(&talk)?;
     let said = read_talk(db, bardo.profile().id, &read)?;
+    bardo
+        .media_import(video.id)
+        .and_then(|import| import.run(&talk))
+        .map_err(|error| anyhow!("the talk as footage: {error:?}"))?;
     talk_highlights(db, source, &said)?;
     // The one marked by hand is a video already, cut and ready to edit.
     let marked = db
