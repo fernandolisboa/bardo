@@ -150,6 +150,8 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::TargetLength,
+                TemplateVariable::ScriptShape,
+                TemplateVariable::PastOpenings,
                 TemplateVariable::StyleScript,
                 TemplateVariable::StyleNarration,
                 TemplateVariable::Dossier,
@@ -524,10 +526,16 @@ pub enum TemplateVariable {
     HighlightOpening,
     /// What is said in a highlight.
     HighlightWords,
+    /// How a script of the video's format is built (#852): how it opens,
+    /// moves and ends.
+    ScriptShape,
+    /// The first words of the channel's last videos, which the next script
+    /// does not repeat (#852).
+    PastOpenings,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 66] = [
+    pub const ALL: [TemplateVariable; 68] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -594,6 +602,8 @@ impl TemplateVariable {
         TemplateVariable::HighlightsToAvoid,
         TemplateVariable::HighlightOpening,
         TemplateVariable::HighlightWords,
+        TemplateVariable::ScriptShape,
+        TemplateVariable::PastOpenings,
     ];
 
     /// The name written between the braces.
@@ -665,6 +675,8 @@ impl TemplateVariable {
             TemplateVariable::HighlightsToAvoid => "highlights_to_avoid",
             TemplateVariable::HighlightOpening => "highlight_opening",
             TemplateVariable::HighlightWords => "highlight_words",
+            TemplateVariable::ScriptShape => "script_shape",
+            TemplateVariable::PastOpenings => "past_openings",
         }
     }
 

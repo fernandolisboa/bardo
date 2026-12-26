@@ -212,6 +212,26 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   rendered are not marked out of date: render one again to move its
   captions.
 
+### Script
+
+- **A Short and a long video are written differently** (#852): a Short's
+  script opens inside the story, holds one idea, turns and stops on the
+  line that lands. A long video's makes a promise, opens each question
+  before it closes the last, brings something new every one to two minutes
+  and delivers what the title promised. Before, both were asked for the
+  same thing in another length. A project with its own length is written as
+  a Short; ads keep their own template.
+- **Scripts are asked for in words that are easy to say** (#852), without
+  the stock phrases and figures of speech that sound machine-made: what the
+  script check looks for is now asked of the writer first.
+- **A new script does not open like the last ones** (#852): the writer is
+  given the first words of the channel's last videos, the ones the variety
+  notice compares with. The privacy policy says so, so Bardo asks you to
+  accept it again before using YouTube.
+- A script template you never changed moves on to the new default. One you
+  edited stays, and can place `{{script_shape}}` and `{{past_openings}}`
+  (#852).
+
 ### Scenes
 
 - **A filmer for scenes written as HTML** (#740): groundwork for custom
