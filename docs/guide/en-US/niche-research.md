@@ -15,6 +15,16 @@ tour: research
 
 Research runs for one channel at a time. The channel's **target country** and **content language** set the market: every search asks YouTube for uploads in that country and language, so the same niche can score differently for a channel in English for the US and one in Portuguese for Brazil. Change them on [Channels](bardo:go/channels); the results of each market are kept apart.
 
+<a id="format"></a>
+## Short or long videos
+
+A niche full of Shorts says little about how a 10-minute video would do there, so research measures videos about as long as yours. **Length of the videos** ([show me](bardo:show/research#research-format)) starts on the [format of the channel](channels.md#format):
+
+- **Short** reads uploads under 4 minutes, YouTube's own filter for short videos, which takes in every Short.
+- **Long** reads uploads of 4 to 20 minutes.
+
+Pick the other to see its results and research it, at the same quota. A niche keeps one result for each, and neither replaces the other. [Themes](themes-ranking.md#pick) reads the one of the channel's format.
+
 <a id="seeds"></a>
 ## Niches or keywords
 
@@ -25,7 +35,7 @@ Type one niche or keyword per line, up to 20 per run and 100 characters each. Ea
 
 **Run research** starts a job that looks up the niches. Each search costs about 1% of the YouTube Data API's default daily quota (10,000 units), and the ⓘ next to the buttons says what this run will cost before you start it.
 
-Each result is kept for **7 days** per niche, country and language. Running again within a week reuses it and costs no quota; a result older than that says so on its card and is fetched again on the next run. **Refresh all** fetches every niche again now, whatever its age, and says its cost on the button.
+Each result is kept for **7 days** per niche, country, language and length of video. Running again within a week reuses it and costs no quota; a result older than that says so on its card and is fetched again on the next run. **Refresh all** fetches every niche again now, whatever its age, and says its cost on the button.
 
 YouTube's rules let Bardo keep what it reads for 30 days, so a result is deleted 30 days after it was fetched; the next run fetches it again ([Privacy policy](privacy.md#kept)).
 
@@ -34,12 +44,14 @@ The job runs in the background: keep working, and follow or cancel it in [Jobs](
 <a id="results"></a>
 ## Reading the results
 
-Niches are listed by **opportunity**, highest first. Each card shows three scores from 0 to 100 and the numbers behind them, all from uploads of the last **30 days** in the market:
+Niches are listed by **opportunity**, highest first. Each card shows three scores from 0 to 100 and the numbers behind them, all from uploads of the last **30 days** in the market, of the length the card names:
 
 - **Uploads, 30 days**: how many videos YouTube estimates were posted for the search.
 - **Median views** and **views per day**: how much the most relevant recent uploads (up to 50) were watched, and how fast.
 - **Median subscribers** and **small channels**: how big the channels behind those uploads are, and how many have fewer than 10,000 subscribers.
 - **Fetched**: when the numbers were read. A result older than 7 days says so; refresh it for current numbers.
+
+A result from a version of Bardo that did not tell lengths apart says it is of **videos of any length**. It shows under both formats until you research each one: **Run research** fetches it even when it is less than a week old.
 
 A niche with no uploads in the window has no scores, since there is nothing to judge it by.
 
@@ -52,9 +64,9 @@ Each number goes through a scale that grows with orders of magnitude (going from
 - **Trend** (higher is hotter): how many views per day recent uploads gather.
 - **Opportunity**: the average of the trend and the room competition leaves (100 minus competition).
 
-The scores compare niches in the same market. They do not predict views; your own videos' numbers do that over time, on [Performance](performance-metrics.md).
+The scores compare niches in the same market and of the same length of video. They do not predict views; your own videos' numbers do that over time, on [Performance](performance-metrics.md).
 
 <a id="next"></a>
 ## Next step
 
-Take the niches with the best opportunity to [Themes](bardo:go/themes): Claude suggests video ideas for one of them and the decision engine ranks them for your channel. See [Themes and ranking](themes-ranking.md).
+**Suggest ideas**, on a niche's card, opens [Themes](bardo:go/themes) with the channel and that niche picked. It starts nothing: there, **Suggest themes** asks Claude for video ideas and the decision engine ranks them for your channel. See [Themes and ranking](themes-ranking.md).

@@ -13,7 +13,7 @@ tour: themes
 <a id="pick"></a>
 ## Channel and niche
 
-Ideas are written for one channel and one niche. The niches to choose from are the ones you last researched for the channel on [Research](niche-research.md); before any research, it is the channel's own niche. When the niche has research results, its opportunity, competition and trend show under the pickers, and a line says how the channel's published videos did, once they have numbers.
+Ideas are written for one channel and one niche. The niches to choose from are the ones you last researched for the channel on [Research](niche-research.md); before any research, it is the channel's own niche. When the niche has research results, its opportunity, competition and trend show under the pickers, with the [length of video](niche-research.md#format) they measure: the one of the channel's format, or videos of any length while there is only a result from an earlier version. Ideas and rankings read the same numbers. A line says how the channel's published videos did, once they have numbers.
 
 <a id="suggest"></a>
 ## Suggest themes and rank again

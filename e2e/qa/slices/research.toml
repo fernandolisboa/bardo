@@ -1,0 +1,40 @@
+# Niche research and the way from a niche to its ideas: the checks of the
+# slices that change them. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q857"
+title = "Research per video format, and from a niche to its ideas"
+issues = [857]
+built = true
+
+[[check]]
+id = "Q857.01"
+text = "On Research, a channel of Shorts starts on **Short** and one of long videos on **Long**. On recordings, a run on each sends one search per niche, with `videoDuration` `short` and then `medium`, for the same quota. The same niche shows its own numbers under each, each card says which length it measured, and neither run changed the other's result. Run again within a week, each costs nothing."
+place = "Research"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q857.02"
+text = "A database from before this slice with a result an hour old: under **Short** and under **Long** its card says it is of videos of any length and that research can measure the format, and Themes says the same under the scores. **Run research** on Short fetches it, the card then says videos under 4 minutes, and under Long the older result still shows. With every result fetched 31 days ago, all are gone after the daily upkeep."
+place = "Research, Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q857.03"
+text = "**Suggest ideas** on the second result of the second channel opens Themes with that channel and that niche picked in both lists; no job starts and nothing is sent. The prompt of the next **Suggest themes**, on recordings, gives the numbers of the channel's format and its length. With only the other format researched, Themes shows no scores and the prompt says research was not run."
+place = "Research, Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q857.04"
+text = "The length control, a card and Themes' line under the scores, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and Tab reaches the control and the button."
+place = "Research, Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen"]

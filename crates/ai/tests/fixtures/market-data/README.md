@@ -17,6 +17,10 @@ when research misbehaves with a real key):
   `channels-space-history.http`: five hits from four channels; one video
   is missing from `videos.list` (removed between calls) and one channel
   hides its subscriber count.
+- `search-space-history-short.http`, `search-space-history-medium.http`:
+  the same search with `videoDuration` set to `short` (under four minutes)
+  and `medium` (four to 20), the values the API's discovery document
+  describes (revision 20261222). Each holds two of the five hits.
 - `search-empty.http`, `search-quota.http`, `search-api-disabled.http`,
   `search-backend-error.http`.
 

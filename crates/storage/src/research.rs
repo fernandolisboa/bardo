@@ -1,6 +1,6 @@
 use bardo_domain::{
     ChannelId, Market, MarketSample, Niche, NicheResearch, NicheResearchRepository, NicheSeeds,
-    ProfileId, RepositoryError, UploadSample,
+    ProfileId, RepositoryError, UploadSample, VideoFormat,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -12,6 +12,12 @@ struct InvalidRow(String);
 
 fn invalid(detail: impl Into<String>) -> RepositoryError {
     boxed(InvalidRow(detail.into()))
+}
+
+/// How `format` is stored: a result of uploads of any length says so, since
+/// NULLs would not count as the same in the table's UNIQUE.
+fn format_code(format: Option<VideoFormat>) -> &'static str {
+    format.map_or("any", VideoFormat::code)
 }
 
 fn to_count(value: u64) -> Result<i64, RepositoryError> {
@@ -28,17 +34,20 @@ impl NicheResearchRepository for Database {
         owner: ProfileId,
         niche: &Niche,
         market: Market,
+        format: Option<VideoFormat>,
     ) -> Result<Option<NicheResearch>, RepositoryError> {
         let conn = self.conn();
         let row = conn
             .query_row(
                 "SELECT id, niche, fetched_at, upload_volume FROM niche_research
-                 WHERE profile_id = ?1 AND niche_key = ?2 AND country = ?3 AND language = ?4",
+                 WHERE profile_id = ?1 AND niche_key = ?2 AND country = ?3 AND language = ?4
+                   AND format = ?5",
                 params![
                     owner.to_string(),
                     niche.key(),
                     market.country.code(),
                     market.language.code(),
+                    format_code(format),
                 ],
                 |row| {
                     Ok((
@@ -95,6 +104,7 @@ impl NicheResearchRepository for Database {
             owner,
             niche: stored,
             market,
+            format,
             fetched_at: from_unix_millis(fetched_at),
             sample: MarketSample {
                 upload_volume: from_count(upload_volume)?,
@@ -109,9 +119,10 @@ impl NicheResearchRepository for Database {
         let id: i64 = tx
             .query_row(
                 "INSERT INTO niche_research
-                     (profile_id, niche_key, niche, country, language, fetched_at, upload_volume)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT (profile_id, niche_key, country, language) DO UPDATE SET
+                     (profile_id, niche_key, niche, country, language, format, fetched_at,
+                      upload_volume)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                 ON CONFLICT (profile_id, niche_key, country, language, format) DO UPDATE SET
                      niche = excluded.niche,
                      fetched_at = excluded.fetched_at,
                      upload_volume = excluded.upload_volume
@@ -122,6 +133,7 @@ impl NicheResearchRepository for Database {
                     research.niche.label(),
                     research.market.country.code(),
                     research.market.language.code(),
+                    format_code(research.format),
                     to_unix_millis(research.fetched_at),
                     to_count(research.sample.upload_volume)?,
                 ],
@@ -217,6 +229,7 @@ mod tests {
             owner,
             niche: Niche::new(label).unwrap(),
             market,
+            format: Some(VideoFormat::Short),
             fetched_at: time(1_800_000_000),
             sample: MarketSample {
                 upload_volume: 48_213,
@@ -244,7 +257,11 @@ mod tests {
         let saved = research(owner, "Space History", us());
         NicheResearchRepository::save(&db, &saved).unwrap();
 
-        assert_eq!(db.cached(owner, &saved.niche, us()).unwrap(), Some(saved));
+        assert_eq!(
+            db.cached(owner, &saved.niche, us(), Some(VideoFormat::Short))
+                .unwrap(),
+            Some(saved)
+        );
     }
 
     #[test]
@@ -253,7 +270,12 @@ mod tests {
         NicheResearchRepository::save(&db, &research(owner, "Space History", us())).unwrap();
 
         let found = db
-            .cached(owner, &Niche::new("space   history").unwrap(), us())
+            .cached(
+                owner,
+                &Niche::new("space   history").unwrap(),
+                us(),
+                Some(VideoFormat::Short),
+            )
             .unwrap()
             .unwrap();
         assert_eq!(found.niche.label(), "Space History");
@@ -269,9 +291,52 @@ mod tests {
         let niche = Niche::new("space").unwrap();
         let brazil = Market::new(Country::Brazil, ContentLanguage::English);
         let portuguese = Market::new(Country::UnitedStates, ContentLanguage::Portuguese);
-        assert_eq!(db.cached(owner, &niche, brazil).unwrap(), None);
-        assert_eq!(db.cached(owner, &niche, portuguese).unwrap(), None);
-        assert_eq!(db.cached(other.id, &niche, us()).unwrap(), None);
+        assert_eq!(
+            db.cached(owner, &niche, brazil, Some(VideoFormat::Short))
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            db.cached(owner, &niche, portuguese, Some(VideoFormat::Short))
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            db.cached(other.id, &niche, us(), Some(VideoFormat::Short))
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn a_niche_keeps_a_result_per_format_and_the_one_of_any_length() {
+        let (db, owner) = database_with_profile();
+        let of = |format, volume| {
+            let mut result = research(owner, "space", us());
+            result.format = format;
+            result.sample.upload_volume = volume;
+            result
+        };
+        let any = of(None, 1);
+        let short = of(Some(VideoFormat::Short), 2);
+        let niche = any.niche.clone();
+        let best = |format| db.best_for(owner, &niche, us(), format).unwrap();
+        assert_eq!(best(VideoFormat::Short), None);
+
+        NicheResearchRepository::save(&db, &any).unwrap();
+        assert_eq!(best(VideoFormat::Short), Some(any.clone()));
+        assert_eq!(best(VideoFormat::Long), Some(any.clone()));
+
+        NicheResearchRepository::save(&db, &short).unwrap();
+        assert_eq!(best(VideoFormat::Short), Some(short.clone()));
+        assert_eq!(best(VideoFormat::Long), Some(any.clone()));
+
+        let long = of(Some(VideoFormat::Long), 3);
+        NicheResearchRepository::save(&db, &long).unwrap();
+        for saved in [any, short, long] {
+            let found = db.cached(owner, &niche, us(), saved.format).unwrap();
+            assert_eq!(found, Some(saved), "none replaced another");
+        }
     }
 
     #[test]
@@ -285,7 +350,11 @@ mod tests {
         newer.sample.upload_volume = 7;
         NicheResearchRepository::save(&db, &newer).unwrap();
 
-        assert_eq!(db.cached(owner, &newer.niche, us()).unwrap(), Some(newer));
+        assert_eq!(
+            db.cached(owner, &newer.niche, us(), Some(VideoFormat::Short))
+                .unwrap(),
+            Some(newer)
+        );
         let rows: i64 = db
             .conn()
             .query_row("SELECT count(*) FROM niche_research_upload", [], |row| {
@@ -301,7 +370,11 @@ mod tests {
         let mut empty = research(owner, "nothing here", us());
         empty.sample = MarketSample::default();
         NicheResearchRepository::save(&db, &empty).unwrap();
-        assert_eq!(db.cached(owner, &empty.niche, us()).unwrap(), Some(empty));
+        assert_eq!(
+            db.cached(owner, &empty.niche, us(), Some(VideoFormat::Short))
+                .unwrap(),
+            Some(empty)
+        );
     }
 
     #[test]
@@ -360,7 +433,9 @@ mod tests {
 
         let reopened = Database::open(&path).unwrap();
         assert_eq!(
-            reopened.cached(profile.id, &saved.niche, brazil).unwrap(),
+            reopened
+                .cached(profile.id, &saved.niche, brazil, Some(VideoFormat::Short))
+                .unwrap(),
             Some(saved)
         );
     }

@@ -15,7 +15,7 @@ The words Bardo uses, in plain terms.
 
 **Niche**: a content market, like "space history".
 
-**Market**: a channel's target country plus the language it speaks. Research is done per niche and market.
+**Market**: a channel's target country plus the language it speaks. Research is done per niche, market and length of video.
 
 **Niche research**: a job that looks up recent YouTube uploads for your seed niches and scores each one. Results are kept for seven days.
 

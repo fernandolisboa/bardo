@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, Market, MarketData, MarketSample, Niche, Provider, ProviderFailure,
-    ProviderFailureKind, UploadSample,
+    ProviderFailureKind, UploadSample, VideoFormat,
 };
 use serde_json::Value;
 
@@ -27,35 +27,48 @@ pub const MAX_RESULTS: usize = 50;
 /// Quota units one niche costs: a search and two id lookups.
 pub const QUOTA_UNITS_PER_NICHE: u32 = 100 + 1 + 1;
 
-/// The `search.list` request for recent uploads of `niche` in `market`.
+/// The search's `videoDuration` for videos of `format`: `short` is under
+/// four minutes, which takes in every Short (three at most), and `medium`
+/// is from four to 20 minutes, both included. YouTube has no filter for
+/// Shorts themselves.
+fn video_duration(format: VideoFormat) -> &'static str {
+    match format {
+        VideoFormat::Short => "short",
+        VideoFormat::Long => "medium",
+    }
+}
+
+/// The `search.list` request for recent uploads of `niche` in `market`, of
+/// the lengths of `format`, or of any without one.
 /// Ordered by relevance, so the sample is what a viewer searching the niche
 /// would see, not only the newest or the biggest videos.
 pub fn search_request(
     key: &ApiKey,
     niche: &Niche,
     market: Market,
+    format: Option<VideoFormat>,
     since: SystemTime,
 ) -> HttpRequest {
     let published_after = humantime::format_rfc3339_seconds(since).to_string();
     let max_results = MAX_RESULTS.to_string();
-    request(
-        key,
-        "search",
-        &[
-            ("part", "snippet"),
-            ("type", "video"),
-            ("order", "relevance"),
-            ("maxResults", &max_results),
-            ("publishedAfter", &published_after),
-            ("regionCode", market.country.code()),
-            ("relevanceLanguage", market.language.code()),
-            ("q", niche.label()),
-            (
-                "fields",
-                "pageInfo/totalResults,items(id/videoId,snippet(channelId,publishedAt))",
-            ),
-        ],
-    )
+    let mut params = vec![
+        ("part", "snippet"),
+        ("type", "video"),
+        ("order", "relevance"),
+        ("maxResults", &max_results),
+        ("publishedAfter", &published_after),
+        ("regionCode", market.country.code()),
+        ("relevanceLanguage", market.language.code()),
+        ("q", niche.label()),
+        (
+            "fields",
+            "pageInfo/totalResults,items(id/videoId,snippet(channelId,publishedAt))",
+        ),
+    ];
+    if let Some(format) = format {
+        params.push(("videoDuration", video_duration(format)));
+    }
+    request(key, "search", &params)
 }
 
 /// The `videos.list` request for the view counts of `ids`.
@@ -200,9 +213,10 @@ impl<T: Transport> MarketData for YouTubeMarketData<T> {
         key: &ApiKey,
         niche: &Niche,
         market: Market,
+        format: Option<VideoFormat>,
         since: SystemTime,
     ) -> Result<MarketSample, ProviderFailure> {
-        let search = self.call(&search_request(key, niche, market, since))?;
+        let search = self.call(&search_request(key, niche, market, format, since))?;
         let (upload_volume, hits) = parse_search(&search)?;
         if hits.is_empty() {
             return Ok(MarketSample {
