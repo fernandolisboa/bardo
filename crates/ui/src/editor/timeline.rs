@@ -28,27 +28,44 @@ use bardo_app::bardo_domain::{
     LaneMix, PartPlace, PerformedSync, Track as Lane, timecode,
 };
 use bardo_app::{
-    ClipMedia, ClipView, Control, EditAction, Editor, EditorView, Side, Text, TourAnchor,
+    ClipMedia, ClipView, Control, EditAction, Editor, EditorView, LaneHeights, Side, Text,
+    TourAnchor, fit_lanes, fit_tools,
 };
 use gpui_kit::component::{ActiveTheme as _, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Bounds, ClickEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ObjectFit, Pixels, ScrollWheelEvent, Window, canvas, div, fill, img, pattern_slash, point, px,
-    size,
+    AnyElement, Bounds, ClickEvent, Div, DragMoveEvent, Global, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, Pixels, ScrollWheelEvent, Stateful, Window, canvas,
+    div, fill, img, pattern_slash, point, px, size,
 };
 
 use super::retention::RETENTION_ROW;
 use super::tokens::*;
 use super::{EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
+use crate::kit::{Piece, line, more_menu_inked, needs};
 use crate::narrated::place_name;
+use crate::parts::{More, MoreItem};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
 /// The track header column, shared with the toolbar's timecode.
 const HEADER: f32 = 200.;
 const RULER: f32 = 24.;
+/// The line of tools over the ruler.
+const TOOLBAR: f32 = 36.;
+/// What the timeline takes of the editor's height until its edge is
+/// dragged.
+const SHARE: f32 = 0.4;
+/// What a timeline made taller leaves over it: the top bar and a picture
+/// large enough to follow, with its buttons.
+const ABOVE: f32 = 284.;
+/// The line heights of a header's name and of the figures under it, set
+/// close so they fit the shortest lane.
+const NAME_LINE: f32 = 14.;
+const FIGURE_LINE: f32 = 12.;
+/// The side of the button that opens the tools' menu.
+const MORE: f32 = 28.;
 /// The row under the ruler's timecodes that holds the cut suggestions' pins.
 pub(super) const PIN_ROW: f32 = 16.;
 /// Space kept after the last clip when the timeline fits the window.
@@ -119,14 +136,18 @@ impl Track {
         Track::Sfx,
     ];
 
-    fn height(self) -> f32 {
-        match self {
-            Track::Captions => 30.,
-            Track::Video => 64.,
-            Track::Narration => 82.,
-            Track::Music => 54.,
-            Track::Sfx => 34.,
-        }
+    /// How high its lane may be. At its least it still holds what the
+    /// header says of it: the name, the level and, on the music, how it
+    /// ducks. Captions are one line, so they gain nothing from more.
+    fn heights(self) -> LaneHeights {
+        let (least, ease, most) = match self {
+            Track::Captions => (24., 30., 30.),
+            Track::Video => (36., 64., 140.),
+            Track::Narration => (37., 82., 160.),
+            Track::Music => (40., 54., 130.),
+            Track::Sfx => (28., 34., 80.),
+        };
+        LaneHeights { least, ease, most }
     }
 
     fn chip(self) -> &'static str {
@@ -181,6 +202,52 @@ impl Track {
     }
 }
 
+/// The tools of the timeline's line that may wait in its menu, in their
+/// order there. Selecting and splitting always show.
+#[derive(Clone, Copy)]
+enum Tool {
+    Transition,
+    Snap,
+    Cuts,
+    Retention,
+    Duck,
+    Captions,
+}
+
+impl Tool {
+    const ALL: [Tool; 6] = [
+        Tool::Transition,
+        Tool::Snap,
+        Tool::Cuts,
+        Tool::Retention,
+        Tool::Duck,
+        Tool::Captions,
+    ];
+
+    fn id(self) -> &'static str {
+        match self {
+            Tool::Transition => "tool-transition",
+            Tool::Snap => "toggle-snap",
+            Tool::Cuts => "toggle-cuts",
+            Tool::Retention => "toggle-retention",
+            Tool::Duck => "toggle-duck",
+            Tool::Captions => "toggle-captions",
+        }
+    }
+
+    /// What a tour points at it as.
+    fn anchor(self) -> Option<TourAnchor> {
+        match self {
+            Tool::Transition => Some(TourAnchor::Control(Control::EditorTransitions)),
+            Tool::Snap => Some(TourAnchor::Control(Control::EditorSnap)),
+            Tool::Cuts => Some(TourAnchor::Control(Control::EditorSuggestions)),
+            Tool::Retention => Some(TourAnchor::Control(Control::EditorRetention)),
+            Tool::Duck => None,
+            Tool::Captions => Some(TourAnchor::Control(Control::EditorCaptions)),
+        }
+    }
+}
+
 /// How an audio lane draws its items.
 #[derive(Clone, Copy)]
 struct PieceLook {
@@ -189,6 +256,9 @@ struct PieceLook {
     fill: EditorColor,
     /// The waveform's and the outline's color.
     wave: EditorColor,
+    /// Its name goes at the bottom: how the music ducks is drawn over the
+    /// top.
+    name_low: bool,
 }
 
 /// Zoom and scroll: view state the domain has no say in.
@@ -201,6 +271,13 @@ pub(crate) struct TimelineState {
     scroll: f32,
     /// Where the lanes were last drawn, for mouse positions and fitting.
     lanes: Rc<Cell<Bounds<Pixels>>>,
+    /// The room the ruler and the lanes had when last drawn.
+    room: Rc<Cell<Bounds<Pixels>>>,
+    /// Where the lines over the timeline (what needs attention, the
+    /// excerpts) were last drawn; empty while there are none.
+    pub(super) banners: Rc<Cell<Bounds<Pixels>>>,
+    /// Each lane's height in that room, in [`Track::ALL`]'s order.
+    heights: [f32; 5],
     drag: Option<Drag>,
     /// A time to bring into view, once the lanes were drawn: where a
     /// click outside the timeline put the playhead.
@@ -214,6 +291,9 @@ impl Default for TimelineState {
             fit: true,
             scroll: 0.,
             lanes: Rc::default(),
+            room: Rc::default(),
+            banners: Rc::default(),
+            heights: Track::ALL.map(|track| track.heights().ease),
             drag: None,
             reveal: None,
         }
@@ -275,9 +355,33 @@ impl TimelineState {
         Duration::from_secs_f32(((x - left + self.scroll) / self.zoom).max(0.))
     }
 
-    fn zoom_by(&mut self, factor: f32) {
+    /// Zooms by `factor` around the playhead, which stays where it is on
+    /// screen; while it is out of view, around `at`, in px from the lanes'
+    /// left edge.
+    fn zoom_by(&mut self, factor: f32, playhead: Duration, at: f32) {
+        let x = self.x(playhead);
+        let x = if (0. ..=self.width()).contains(&x) {
+            x
+        } else {
+            at
+        };
+        let seconds = (x + self.scroll) / self.zoom;
         self.fit = false;
         self.zoom = (self.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+        self.scroll = (seconds * self.zoom - x).max(0.);
+    }
+
+    /// Shares the room last drawn, less the ruler, among the lanes. Before
+    /// the first drawing they keep the height they have at ease.
+    fn share_room(&mut self, ruler: f32) {
+        let room = f32::from(self.room.get().size.height);
+        if room > 0. {
+            self.heights = fit_lanes(room - ruler, Track::ALL.map(Track::heights));
+        }
+    }
+
+    fn height(&self, track: Track) -> f32 {
+        self.heights[track as usize]
     }
 
     /// Ruler step: the shortest that leaves room for a label.
@@ -287,6 +391,57 @@ impl TimelineState {
             .find(|step| *step as f32 * self.zoom >= 72.)
             .unwrap_or(1200)
     }
+}
+
+/// An invisible layer that keeps where its parent is drawn in `kept`, and
+/// draws again when that moved: what is sized by it follows.
+pub(super) fn keep_bounds(kept: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
+    canvas(
+        move |bounds, window, cx| {
+            if kept.replace(bounds) != bounds {
+                // A window does not take a refresh while it draws.
+                window.defer(cx, |window, _| window.refresh());
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .inset_0()
+}
+
+/// The height the user dragged the timeline to, in px, for every video
+/// opened until Bardo closes; `None` for its share of the window.
+#[derive(Default)]
+struct DraggedHeight(Option<f32>);
+
+impl Global for DraggedHeight {}
+
+/// The timeline's top edge, while it is dragged.
+struct TimelineResize;
+
+/// What that drag shows under the pointer: nothing, the timeline follows.
+struct Unseen;
+
+impl Render for Unseen {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+/// How high the timeline is in an editor `room` px high, given the height
+/// it was dragged to: its share of the room until then. It keeps enough
+/// for every lane at its least, and leaves the picture its own under the
+/// top bar, over the lines between the two, `banners` px high. Past what
+/// its lanes and a `ruler` px ruler can fill it grows no more.
+fn pane_height(room: f32, banners: f32, ruler: f32, dragged: Option<f32>) -> f32 {
+    let usual = room * SHARE;
+    let filled = |lane: fn(LaneHeights) -> f32| {
+        let lanes: f32 = Track::ALL.iter().map(|track| lane(track.heights())).sum();
+        1. + TOOLBAR + ruler + lanes
+    };
+    let least = usual.min(filled(|lane| lane.least));
+    let most = usual.max(filled(|lane| lane.most).min(room - ABOVE - banners));
+    dragged.unwrap_or(usual).clamp(least, most)
 }
 
 fn ruler_label(seconds: u64) -> String {
@@ -323,6 +478,7 @@ impl EditorScreen {
             self.timeline.follow(time);
             self.timeline.layout(view.duration());
         }
+        self.timeline.share_room(self.ruler_height());
         let toolbar = self.render_timeline_toolbar(cx);
         let headers = v_flex()
             .w(px(HEADER))
@@ -347,19 +503,9 @@ impl EditorScreen {
                     .tour_anchor(TourAnchor::Control(Control::EditorMix), Side::Right, None),
             );
 
-        let lanes_bounds = self.timeline.lanes.clone();
-        let measure = canvas(
-            move |bounds, window, _| {
-                if lanes_bounds.get() != bounds {
-                    lanes_bounds.set(bounds);
-                    // The zoom fits the lanes; draw again at their size.
-                    window.refresh();
-                }
-            },
-            |_, _, _, _| {},
-        )
-        .absolute()
-        .inset_0();
+        // The zoom fits the lanes' width, and the lanes the room's height.
+        let measure = keep_bounds(self.timeline.lanes.clone());
+        let room = keep_bounds(self.timeline.room.clone());
 
         let selection = self.editor.as_ref().and_then(|editor| editor.selection());
         let playhead = self
@@ -394,7 +540,7 @@ impl EditorScreen {
         let lanes = Track::ALL.map(|track| {
             let lane = div()
                 .relative()
-                .h(px(track.height()))
+                .h(px(self.timeline.height(track)))
                 .overflow_hidden()
                 .border_b_1()
                 .border_color(color(HAIRLINE));
@@ -461,7 +607,10 @@ impl EditorScreen {
                     .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
                         if this.timeline.drag.is_some() {
                             this.drag_to(event, cx);
-                        } else if event.pressed_button == Some(MouseButton::Left) {
+                        } else if event.pressed_button == Some(MouseButton::Left)
+                            // The timeline's edge, dragged down over the lanes.
+                            && !cx.has_active_drag()
+                        {
                             let time = this.timeline.time_at(event.position.x);
                             this.seek(time, cx);
                         }
@@ -478,8 +627,9 @@ impl EditorScreen {
                         let delta = event.delta.pixel_delta(px(16.));
                         let (dx, dy): (f32, f32) = (delta.x.into(), delta.y.into());
                         if event.modifiers.control {
-                            this.timeline
-                                .zoom_by(if dy > 0. { ZOOM_STEP } else { 1. / ZOOM_STEP });
+                            let factor = if dy > 0. { ZOOM_STEP } else { 1. / ZOOM_STEP };
+                            let left = this.timeline.lanes.get().origin.x;
+                            this.zoom_timeline(factor, (event.position.x - left).into(), cx);
                         } else {
                             this.timeline.scroll -= if dx.abs() > dy.abs() { dx } else { dy };
                         }
@@ -496,109 +646,163 @@ impl EditorScreen {
             .bg(color(APP))
             .child(toolbar)
             .child(
-                div()
-                    .id("timeline-scroll")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(body),
+                div().relative().flex_1().min_h_0().child(room).child(
+                    div()
+                        .id("timeline-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .child(body),
+                ),
             )
             .into_any_element()
     }
 
+    /// How high the timeline is in this window.
+    pub(super) fn timeline_height(&self, window: &Window, cx: &mut Context<Self>) -> f32 {
+        let room = window.viewport_size().height - crate::title_bar::height();
+        let banners = self.timeline.banners.get().size.height;
+        pane_height(
+            room.into(),
+            banners.into(),
+            self.ruler_height(),
+            cx.default_global::<DraggedHeight>().0,
+        )
+    }
+
+    /// The timeline's top edge, which makes it taller or shorter as it is
+    /// dragged; a double click gives it its usual height again.
+    pub(super) fn render_timeline_edge(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        div()
+            .id("timeline-edge")
+            .absolute()
+            .top(px(-3.))
+            .left_0()
+            .right_0()
+            .h(px(6.))
+            .cursor_row_resize()
+            .hover(|edge| edge.bg(color(OUTLINE)))
+            .tooltip(crate::kit::tip(tr(bardo, Text::EditorTimelineResize)))
+            .on_drag(TimelineResize, |_, _, _, cx| cx.new(|_| Unseen))
+            .on_click(cx.listener(|_, event: &ClickEvent, _, cx| {
+                if event.click_count() == 2 {
+                    cx.default_global::<DraggedHeight>().0 = None;
+                    cx.notify();
+                }
+            }))
+            .into_any_element()
+    }
+
+    /// `editor` with the timeline's edge followed while it is dragged.
+    pub(super) fn follow_timeline_edge(
+        editor: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        editor.on_drag_move(
+            cx.listener(|_, event: &DragMoveEvent<TimelineResize>, _, cx| {
+                let height = event.bounds.bottom() - event.event.position.y;
+                cx.default_global::<DraggedHeight>().0 = Some(height.into());
+                cx.notify();
+            }),
+        )
+    }
+
+    fn zoom_timeline(&mut self, factor: f32, at: f32, cx: &mut Context<Self>) {
+        let playhead = (self.editor.as_ref()).map_or(Duration::ZERO, Editor::playhead);
+        self.timeline.zoom_by(factor, playhead, at);
+        cx.notify();
+    }
+
+    /// The tools' line: the playhead's time, the tools, and the zoom at the
+    /// end. The tools with no room on it wait in a menu, the last first.
     fn render_timeline_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
         let editing = self
             .editor
             .as_ref()
             .is_some_and(|e| e.view().timeline.is_some());
-        let cuts = self.render_cuts_toggle(editing, cx);
-        let retention = self.render_retention_toggle(editing, cx);
+        let mut head = h_flex()
+            .relative()
+            .gap_1()
+            .child(
+                tool_button("tool-select", true, true)
+                    .child(tr(self.bardo.read(cx), Text::EditorToolSelect)),
+            )
+            .child(
+                tool_button("tool-split", editing, false)
+                    .child(tr(self.bardo.read(cx), Text::EditorToolSplit))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        let reach = this.timeline.snap_reach();
+                        this.edit(EditAction::SplitAtPlayhead { reach }, cx);
+                    })),
+            )
+            .tour_anchor(TourAnchor::Control(Control::EditorTools), Side::Above, None)
+            .into_any_element();
+        let mut tools: Vec<(AnyElement, MoreItem)> = Tool::ALL
+            .into_iter()
+            .map(|tool| (self.render_tool(tool, editing, cx), self.tool_row(tool, cx)))
+            .collect();
         let bardo = self.bardo.read(cx);
         let mono = cx.theme().mono_font_family.clone();
         let playhead = self
             .editor
             .as_ref()
             .map_or(Duration::ZERO, |editor| editor.playhead());
-        let snapping = self.editor.as_ref().is_some_and(Editor::snapping);
-        let snap = tool_button("toggle-snap", editing, snapping)
-            .relative()
-            .when(!snapping, |button| {
-                button.border_1().border_color(color(HAIRLINE))
-            })
-            .child(div().size(px(6.)).rounded_full().bg(color(if snapping {
-                TEXT
-            } else {
-                OUTLINE
-            })))
-            .child(tr(bardo, Text::EditorSnapWords))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.with_editor(cx, |editor| editor.set_snapping(!editor.snapping()));
-            }))
-            .tour_anchor(TourAnchor::Control(Control::EditorSnap), Side::Above, None);
-        let ducking = self
-            .editor
-            .as_ref()
-            .and_then(|editor| editor.view().timeline.as_ref())
-            .map(|timeline| timeline.mix().ducking);
-        let ducking_on = ducking.is_some_and(|ducking| ducking.on);
-        let tied = (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied());
-        let duck_text = if tied {
-            Text::EditorDuckMusicVoice
-        } else {
-            Text::EditorDuckMusic
+        let more_tools = tr(bardo, Text::EditorMoreTools);
+        let zoom = |id: &'static str, mark: IconName, name: Text, factor: f32| {
+            tool_button(id, true, false)
+                .child(icon(mark, TEXT_2))
+                .tooltip(crate::kit::tip(tr(bardo, name)))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.zoom_timeline(factor, this.timeline.width() / 2., cx);
+                }))
         };
-        let duck = tool_button("toggle-duck", editing, ducking_on)
-            .relative()
-            .when(!ducking_on, |button| {
-                button.border_1().border_color(color(HAIRLINE))
-            })
-            .child(div().size(px(6.)).rounded_full().bg(color(if ducking_on {
-                MUSIC
-            } else {
-                OUTLINE
-            })))
-            .child(tr(bardo, duck_text))
-            .when_some(ducking, |button, ducking| {
-                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(
-                        EditAction::SetDucking(Ducking {
-                            on: !ducking.on,
-                            ..ducking
-                        }),
-                        cx,
-                    );
-                }))
-            });
-        let shown = self
-            .editor
-            .as_ref()
-            .and_then(|editor| editor.view().timeline.as_ref())
-            .map(|timeline| timeline.captions().shown());
-        let captions_on = shown == Some(true);
-        let captions = tool_button("toggle-captions", editing, captions_on)
-            .relative()
-            .when(!captions_on, |button| {
-                button.border_1().border_color(color(HAIRLINE))
-            })
-            .child(div().size(px(6.)).rounded_full().bg(color(if captions_on {
-                CAPTIONS
-            } else {
-                OUTLINE
-            })))
-            .child(tr(bardo, Text::EditorShowCaptions))
-            .when_some(shown, |button, shown| {
-                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::ShowCaptions(!shown), cx);
-                }))
-            })
-            .tour_anchor(
-                TourAnchor::Control(Control::EditorCaptions),
-                Side::Above,
-                None,
-            );
-        // In a narrow window the tools wrap to a second row.
+        let mut zooms = h_flex()
+            .gap_1()
+            .child(zoom(
+                "zoom-out",
+                IconName::Minus,
+                Text::EditorZoomOut,
+                1. / ZOOM_STEP,
+            ))
+            .child(zoom(
+                "zoom-in",
+                IconName::Plus,
+                Text::EditorZoomIn,
+                ZOOM_STEP,
+            ))
+            .into_any_element();
+        let gap = px(4.);
+        let line = line(px(TOOLBAR - 1.), gap, move |room, window, cx| {
+            let first = needs(&mut head, window, cx) + gap;
+            let end = needs(&mut zooms, window, cx);
+            let widths: Vec<f32> = tools
+                .iter_mut()
+                .map(|(tool, _)| needs(tool, window, cx).into())
+                .collect();
+            let shown = fit_tools((room - first).into(), &widths, MORE, end.into(), gap.into());
+            let folded: Vec<MoreItem> = tools.drain(shown..).map(|(_, row)| row).collect();
+            let mut taken = first + end;
+            taken += widths[..shown].iter().map(|width| px(*width) + gap).sum();
+            let mut pieces = vec![Piece::whole(head)];
+            pieces.extend(tools.into_iter().map(|(tool, _)| Piece::whole(tool)));
+            if !folded.is_empty() {
+                let more = More {
+                    id: "timeline-more".into(),
+                    name: more_tools,
+                    items: folded,
+                };
+                let inks = (color(TEXT_2), color(RAISED_HOVER));
+                pieces.push(Piece::whole(more_menu_inked(more, px(MORE), inks, cx)));
+                taken += px(MORE) + gap;
+            }
+            // The zoom stands at the line's end.
+            let rest = (room - taken - gap).max(px(0.));
+            pieces.push(Piece::whole(div().flex_none().w(rest)));
+            pieces.push(Piece::whole(zooms));
+            pieces
+        });
         h_flex()
-            .min_h(px(36.))
+            .h(px(TOOLBAR))
             .flex_none()
             .items_center()
             .bg(color(PANEL))
@@ -611,81 +815,129 @@ impl EditorScreen {
                     .px_3()
                     .child(label(timecode(playhead), ACCENT).font_family(mono)),
             )
-            .child(
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .flex_wrap()
-                    .px_2()
-                    .py_1()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        h_flex()
-                            .relative()
-                            .gap_1()
-                            .child(
-                                tool_button("tool-select", true, true)
-                                    .child(tr(bardo, Text::EditorToolSelect)),
-                            )
-                            .child(
-                                tool_button("tool-split", editing, false)
-                                    .child(tr(bardo, Text::EditorToolSplit))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        let reach = this.timeline.snap_reach();
-                                        this.edit(EditAction::SplitAtPlayhead { reach }, cx);
-                                    })),
-                            )
-                            .tour_anchor(
-                                TourAnchor::Control(Control::EditorTools),
-                                Side::Above,
-                                None,
-                            ),
-                    )
-                    .child(
-                        tool_button("tool-transition", editing, false)
-                            .relative()
-                            .child(tr(bardo, Text::EditorToolTransition))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.edit(EditAction::TransitionAtPlayhead, cx);
-                            }))
-                            .tour_anchor(
-                                TourAnchor::Control(Control::EditorTransitions),
-                                Side::Above,
-                                None,
-                            ),
-                    )
-                    .child(div().w(px(1.)).h(px(18.)).mx_1().bg(color(HAIRLINE)))
-                    .child(snap)
-                    .child(cuts)
-                    .child(retention)
-                    .child(duck)
-                    .child(captions)
-                    .child(div().flex_1())
-                    // The zoom buttons wrap together, at the row's end.
-                    .child(
-                        h_flex()
-                            .ml_auto()
-                            .gap_1()
-                            .child(
-                                tool_button("zoom-out", true, false)
-                                    .child(icon(IconName::Minus, TEXT_2))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.timeline.zoom_by(1. / ZOOM_STEP);
-                                        cx.notify();
-                                    })),
-                            )
-                            .child(
-                                tool_button("zoom-in", true, false)
-                                    .child(icon(IconName::Plus, TEXT_2))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.timeline.zoom_by(ZOOM_STEP);
-                                        cx.notify();
-                                    })),
-                            ),
-                    ),
-            )
+            .child(h_flex().flex_1().min_w_0().px_2().child(line))
             .into_any_element()
+    }
+
+    /// Whether the music ducks, as the cut has it.
+    fn ducking(&self) -> Option<Ducking> {
+        let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
+        Some(timeline.mix().ducking)
+    }
+
+    fn captions_shown(&self) -> bool {
+        (self.editor.as_ref())
+            .and_then(|editor| editor.view().timeline.as_ref())
+            .is_some_and(|timeline| timeline.captions().shown())
+    }
+
+    fn tool_name(&self, tool: Tool) -> Text {
+        match tool {
+            Tool::Transition => Text::EditorToolTransition,
+            Tool::Snap => Text::EditorSnapWords,
+            Tool::Cuts => Text::EditorAiCuts,
+            Tool::Retention => Text::EditorRetention,
+            Tool::Duck => match (self.editor.as_ref()).is_some_and(|e| e.view().voice_is_tied()) {
+                true => Text::EditorDuckMusicVoice,
+                false => Text::EditorDuckMusic,
+            },
+            Tool::Captions => Text::EditorShowCaptions,
+        }
+    }
+
+    fn tool_is_on(&self, tool: Tool) -> bool {
+        match tool {
+            Tool::Transition => false,
+            Tool::Snap => self.editor.as_ref().is_some_and(Editor::snapping),
+            Tool::Cuts => self.cuts.on,
+            Tool::Retention => self.retention.on,
+            Tool::Duck => self.ducking().is_some_and(|ducking| ducking.on),
+            Tool::Captions => self.captions_shown(),
+        }
+    }
+
+    /// What a tool does, from the line or from the menu.
+    fn use_tool(&mut self, tool: Tool, cx: &mut Context<Self>) {
+        match tool {
+            Tool::Transition => self.edit(EditAction::TransitionAtPlayhead, cx),
+            Tool::Snap => self.with_editor(cx, |editor| editor.set_snapping(!editor.snapping())),
+            Tool::Cuts => self.toggle_cuts(cx),
+            Tool::Retention => self.toggle_retention(cx),
+            Tool::Duck => {
+                if let Some(ducking) = self.ducking() {
+                    let on = !ducking.on;
+                    self.edit(EditAction::SetDucking(Ducking { on, ..ducking }), cx);
+                }
+            }
+            Tool::Captions => self.edit(EditAction::ShowCaptions(!self.captions_shown()), cx),
+        }
+    }
+
+    fn render_tool(&self, tool: Tool, editing: bool, cx: &mut Context<Self>) -> AnyElement {
+        let lit = match tool {
+            Tool::Cuts => return self.render_cuts_toggle(editing, cx),
+            Tool::Retention => return self.render_retention_toggle(editing, cx),
+            Tool::Transition => None,
+            Tool::Snap => Some(TEXT),
+            Tool::Duck => Some(MUSIC),
+            Tool::Captions => Some(CAPTIONS),
+        };
+        let on = self.tool_is_on(tool);
+        let button = tool_button(tool.id(), editing, on)
+            .relative()
+            .children(lit.map(|lit| {
+                div()
+                    .size(px(6.))
+                    .rounded_full()
+                    .bg(color(if on { lit } else { OUTLINE }))
+            }))
+            .when(lit.is_some() && !on, |button| {
+                button.border_1().border_color(color(HAIRLINE))
+            })
+            .child(tr(self.bardo.read(cx), self.tool_name(tool)))
+            .when(editing, |button| {
+                button.on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.use_tool(tool, cx)),
+                )
+            });
+        let button = match tool.anchor() {
+            Some(anchor) => button.tour_anchor(anchor, Side::Above, None),
+            None => button,
+        };
+        match tool {
+            // Acts on the left of the rule, switches on its right.
+            Tool::Transition => h_flex()
+                .gap_1()
+                .child(button)
+                .child(div().w(px(1.)).h(px(18.)).mx_1().bg(color(HAIRLINE)))
+                .into_any_element(),
+            _ => button.into_any_element(),
+        }
+    }
+
+    /// `tool` as a row of the menu.
+    fn tool_row(&self, tool: Tool, cx: &mut Context<Self>) -> MoreItem {
+        let name = tr(self.bardo.read(cx), self.tool_name(tool));
+        let name = match tool {
+            Tool::Cuts => match self.pending_cuts() {
+                0 => name,
+                count => format!("{name} · {count}").into(),
+            },
+            _ => name,
+        };
+        let editor = cx.entity().downgrade();
+        MoreItem {
+            checked: self.tool_is_on(tool),
+            disabled: match tool {
+                Tool::Retention => self.retention_unavailable(self.bardo.read(cx)),
+                _ => None,
+            },
+            anchor: tool.anchor(),
+            ..MoreItem::new(name, None, move |_, cx| {
+                // The editor may have closed under the menu.
+                let _ = editor.update(cx, |editor, cx| editor.use_tool(tool, cx));
+            })
+        }
     }
 
     /// A track's header: its chip and name, and for an audio lane its mute
@@ -712,7 +964,7 @@ impl EditorScreen {
             track => track.name(),
         };
         let header = h_flex()
-            .h(px(track.height()))
+            .h(px(self.timeline.height(track)))
             .px_2()
             .gap_2()
             .items_center()
@@ -721,6 +973,7 @@ impl EditorScreen {
         let readout = |text: String| {
             label(text, TEXT_3)
                 .text_size(px(10.))
+                .line_height(px(FIGURE_LINE))
                 .font_family(mono.clone())
                 .overflow_hidden()
                 .text_ellipsis()
@@ -786,6 +1039,7 @@ impl EditorScreen {
                         .min_w_0()
                         .child(
                             label(tr(bardo, name), TEXT_2)
+                                .line_height(px(NAME_LINE))
                                 .overflow_hidden()
                                 .text_ellipsis(),
                         )
@@ -860,6 +1114,7 @@ impl EditorScreen {
                     .min_w_0()
                     .child(
                         label(tr(bardo, name), if silent { TEXT_3 } else { TEXT_2 })
+                            .line_height(px(NAME_LINE))
                             .overflow_hidden()
                             .text_ellipsis(),
                     )
@@ -883,7 +1138,8 @@ impl EditorScreen {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut elements = self.render_audio_lane(view, AudioLane::Music, selection, cx);
-        if elements.is_empty() {
+        // Music scrolled out of view is still music.
+        if (view.timeline.as_ref()).is_some_and(|timeline| timeline.music().is_empty()) {
             let bardo = self.bardo.read(cx);
             elements.push(
                 div()
@@ -928,11 +1184,13 @@ impl EditorScreen {
                 id: "music",
                 fill: MUSIC_FILL,
                 wave: MUSIC,
+                name_low: true,
             },
             AudioLane::Sfx | AudioLane::Narration => PieceLook {
                 id: "sfx",
                 fill: SFX_FILL,
                 wave: SFX_EDGE,
+                name_low: false,
             },
         };
         timeline
@@ -1144,9 +1402,14 @@ impl EditorScreen {
                 v_flex()
                     .min_w_0()
                     .px_1p5()
-                    .py_1()
-                    .gap_0p5()
-                    .child(label(name, TEXT).overflow_hidden().text_ellipsis())
+                    // Close, so a short lane still shows what is wrong.
+                    .py(px(1.))
+                    .child(
+                        label(name, TEXT)
+                            .line_height(px(NAME_LINE))
+                            .overflow_hidden()
+                            .text_ellipsis(),
+                    )
                     .children(state.map(|(state_icon, text, tint)| {
                         h_flex()
                             .gap_1()
@@ -1154,6 +1417,7 @@ impl EditorScreen {
                             .child(
                                 label(tr(bardo, text), tint)
                                     .text_size(px(11.))
+                                    .line_height(px(FIGURE_LINE))
                                     .min_w_0()
                                     .overflow_hidden()
                                     .text_ellipsis(),
@@ -1167,6 +1431,7 @@ impl EditorScreen {
                             .child(
                                 label(text, tint)
                                     .text_size(px(11.))
+                                    .line_height(px(FIGURE_LINE))
                                     .min_w_0()
                                     .overflow_hidden()
                                     .text_ellipsis(),
@@ -1576,6 +1841,7 @@ impl EditorScreen {
                         id: "narration",
                         fill: NARRATION_FILL,
                         wave: NARRATION,
+                        name_low: false,
                     },
                     said.map(|place| match place {
                         PartPlace::Opening => before.clone(),
@@ -1722,14 +1988,21 @@ impl EditorScreen {
                 .when(silent, |piece| piece.opacity(0.4))
                 .child(waveform)
                 .children(name.filter(|_| width > 48.).map(|name| {
-                    div()
+                    h_flex()
                         .absolute()
-                        .top(px(2.))
-                        .left(px(4.))
-                        .right(px(4.))
+                        .map(|at| match look.name_low {
+                            true => at.bottom(px(1.)),
+                            false => at.top(px(1.)),
+                        })
+                        .left(px(2.))
+                        .right(px(2.))
                         .child(
+                            // On the piece's own color, clear of its wave.
                             label(name, TEXT)
+                                .px(px(2.))
+                                .bg(color(look.fill))
                                 .text_size(px(10.))
+                                .line_height(px(FIGURE_LINE))
                                 .overflow_hidden()
                                 .text_ellipsis(),
                         )
@@ -1745,5 +2018,97 @@ impl EditorScreen {
                 .children(self.edge_handles(item, width, cx))
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the ruler and the lanes have of a window `height` high: less
+    /// the title bar, the timeline's border and its tools.
+    fn lanes_room(height: f32) -> f32 {
+        pane_height(height - 32., 0., RULER, None) - 1. - TOOLBAR
+    }
+
+    fn state(width: f32, room: f32) -> TimelineState {
+        let state = TimelineState::default();
+        let bounds = |width: f32, height: f32| Bounds {
+            origin: point(px(0.), px(0.)),
+            size: size(px(width), px(height)),
+        };
+        state.lanes.set(bounds(width, room));
+        state.room.set(bounds(width, room));
+        state
+    }
+
+    /// Issue #877: every track in view without scrolling.
+    #[test]
+    fn every_lane_is_in_view_from_the_smallest_window() {
+        for height in [600., 700., 780., 1040.] {
+            let room = lanes_room(height);
+            let mut timeline = state(800., room);
+            timeline.share_room(RULER);
+            let lanes: f32 = timeline.heights.iter().sum();
+            assert!(RULER + lanes <= room, "{height}: {lanes} in {room}");
+        }
+        // With the suggestions' pins or the retention curve too.
+        let room = lanes_room(700.);
+        let mut timeline = state(800., room);
+        for ruler in [RULER + PIN_ROW, RULER + RETENTION_ROW] {
+            timeline.share_room(ruler);
+            assert!(ruler + timeline.heights.iter().sum::<f32>() <= room);
+        }
+    }
+
+    #[test]
+    fn a_taller_timeline_gives_its_lanes_more() {
+        let room = 700. - 32.;
+        assert!(pane_height(room, 0., RULER, Some(380.)) > pane_height(room, 0., RULER, None));
+        // The picture keeps its room, and the lanes theirs.
+        assert_eq!(pane_height(room, 0., RULER, Some(5000.)), room - ABOVE);
+        assert_eq!(
+            pane_height(room, 74., RULER, Some(5000.)),
+            room - ABOVE - 74.
+        );
+        assert_eq!(pane_height(room, 0., RULER, Some(0.)), 226.);
+        // A tall window has no empty ground under the last lane: 1 + 36 +
+        // 24 and the lanes' most.
+        assert_eq!(pane_height(1600., 0., RULER, Some(5000.)), 640.);
+        assert_eq!(pane_height(1400., 0., RULER, Some(5000.)), 601.);
+        let (mut usual, mut taller) = (state(800., 206.), state(800., 340.));
+        usual.share_room(RULER);
+        taller.share_room(RULER);
+        assert!(taller.height(Track::Music) > usual.height(Track::Music));
+    }
+
+    #[test]
+    fn zooming_keeps_the_playhead_where_it_is() {
+        let mut timeline = state(1000., 200.);
+        let duration = Duration::from_secs(60);
+        let playhead = Duration::from_secs(50);
+        timeline.layout(duration);
+        for _ in 0..6 {
+            let before = timeline.x(playhead);
+            timeline.zoom_by(ZOOM_STEP, playhead, 0.);
+            timeline.layout(duration);
+            assert!((timeline.x(playhead) - before).abs() < 0.5);
+        }
+        for _ in 0..12 {
+            timeline.zoom_by(1. / ZOOM_STEP, playhead, 0.);
+            timeline.layout(duration);
+            assert!((0. ..=1000.).contains(&timeline.x(playhead)));
+        }
+    }
+
+    #[test]
+    fn zooming_away_from_the_playhead_keeps_what_is_under_the_pointer() {
+        let mut timeline = state(1000., 200.);
+        timeline.fit = false;
+        timeline.zoom = 100.;
+        timeline.scroll = 2000.;
+        timeline.zoom_by(2., Duration::ZERO, 300.);
+        // 23 s were there.
+        assert!((timeline.x(Duration::from_secs(23)) - 300.).abs() < 0.5);
     }
 }

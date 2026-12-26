@@ -494,6 +494,55 @@ pub fn form_rows(wide: &[bool], columns: usize) -> Vec<Vec<usize>> {
     rows
 }
 
+/// How many of a line's tools show, from the first, in `room` (#877):
+/// `tools` is what each needs and `end` what stands at the line's end
+/// (the timeline's zoom). The ones that do not fit wait in a menu that
+/// needs `more`; with all of them on the line there is no menu.
+pub fn fit_tools(room: f32, tools: &[f32], more: f32, end: f32, gap: f32) -> usize {
+    let taken = |count: usize| tools[..count].iter().map(|tool| tool + gap).sum::<f32>();
+    let room = room - end;
+    if taken(tools.len()) <= room {
+        return tools.len();
+    }
+    (0..tools.len())
+        .rev()
+        .find(|count| taken(*count) + more + gap <= room)
+        .unwrap_or(0)
+}
+
+/// How high a lane of the timeline may be, in px: the least that still
+/// shows what it says, the height it has at ease, and the most it takes
+/// from a timeline made taller.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LaneHeights {
+    pub least: f32,
+    pub ease: f32,
+    pub most: f32,
+}
+
+/// Shares `room` among the timeline's lanes (#877), in whole px, so all
+/// of them are in view: each gives up, or takes, the same part of what
+/// it can. With less room than their least they keep their least, and
+/// the timeline scrolls.
+pub fn fit_lanes<const N: usize>(room: f32, lanes: [LaneHeights; N]) -> [f32; N] {
+    let total = |height: fn(&LaneHeights) -> f32| lanes.iter().map(height).sum::<f32>();
+    let (least, ease, most) = (total(|l| l.least), total(|l| l.ease), total(|l| l.most));
+    let part = |from: f32, to: f32| {
+        if to > from {
+            ((room - from) / (to - from)).clamp(0., 1.)
+        } else {
+            1.
+        }
+    };
+    let (up_to_ease, past_ease) = (part(least, ease), part(ease, most));
+    lanes.map(|lane| {
+        let height = lane.least
+            + (lane.ease - lane.least) * up_to_ease
+            + (lane.most - lane.ease) * past_ease;
+        height.floor()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1091,5 +1140,49 @@ mod tests {
         };
         let row = fit_strip_row(852., &row_stages(), 0, 2., 0., 0., none, 8., 0.);
         assert_eq!(row.stages, vec![StageForm::Whole; 7]);
+    }
+
+    #[test]
+    fn a_toolbar_puts_its_last_tools_in_a_menu() {
+        let tools = [50., 60., 70.];
+        // All of them, their gaps and the end: 180 + 24 + 56.
+        assert_eq!(fit_tools(260., &tools, 28., 56., GAP), 3);
+        // One px less, and the menu takes the place of the last.
+        assert_eq!(fit_tools(259., &tools, 28., 56., GAP), 2);
+        assert_eq!(fit_tools(217., &tools, 28., 56., GAP), 1);
+        assert_eq!(fit_tools(40., &tools, 28., 56., GAP), 0);
+        assert_eq!(fit_tools(0., &[], 28., 56., GAP), 0);
+    }
+
+    const LANES: [LaneHeights; 2] = [
+        LaneHeights {
+            least: 20.,
+            ease: 30.,
+            most: 30.,
+        },
+        LaneHeights {
+            least: 40.,
+            ease: 80.,
+            most: 180.,
+        },
+    ];
+
+    #[test]
+    fn lanes_share_the_room_there_is() {
+        assert_eq!(fit_lanes(60., LANES), [20., 40.]);
+        assert_eq!(fit_lanes(85., LANES), [25., 60.]);
+        assert_eq!(fit_lanes(110., LANES), [30., 80.]);
+        assert_eq!(fit_lanes(160., LANES), [30., 130.]);
+        // Under their least they keep it; over their most they stop.
+        assert_eq!(fit_lanes(0., LANES), [20., 40.]);
+        assert_eq!(fit_lanes(900., LANES), [30., 180.]);
+    }
+
+    #[test]
+    fn lanes_never_take_more_than_the_room() {
+        for room in 60..=300 {
+            let room = room as f32;
+            assert!(fit_lanes(room, LANES).iter().sum::<f32>() <= room, "{room}");
+        }
     }
 }

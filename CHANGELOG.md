@@ -292,6 +292,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   for all of them. The music ducks under them, the render's loudness
   counts them, and the record says which are heard. Excerpts already on
   a cut stay silent until you turn theirs on.
+- **The whole timeline in view** (#877): the captions, video, narration,
+  music and effects tracks share the timeline's height, so none is cut
+  off in a small window. Drag the timeline's top edge for taller tracks;
+  a double-click takes it back. The tools stay on one line, with the last
+  ones under **⋯** when the window is narrow, and zooming keeps the
+  playhead in place. A scene with no picture yet says **To compose** or
+  **No clip**. With nothing selected, the panel is about the whole cut:
+  its length, its finish and its captions' style. The **Caption styles**
+  tab, which never opened, is gone. Footage added before other clips says
+  that only the video track moved.
 
 ### Ads
 
