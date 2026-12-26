@@ -985,7 +985,7 @@ generate_hint_ad = "Claude writes it from the ad script template (version {n}) w
 [script.note]
 label = "What should change (optional)"
 placeholder = "Open with the storm and cut the insurance part"
-save_first = "Save your edits first: it is written again from the saved script."
+save_first = "Save your edits first: the script is written again from the saved version."
 too_long = "Say what should change in at most 500 characters."
 sent = "What you asked to change"
 

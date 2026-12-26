@@ -985,7 +985,7 @@ generate_hint_ad = "O Claude escreve a partir do modelo de roteiro de anúncio (
 [script.note]
 label = "O que deve mudar (opcional)"
 placeholder = "Abra com a tempestade e corte a parte do seguro"
-save_first = "Salve as edições antes: ele é reescrito a partir do roteiro salvo."
+save_first = "Salve as edições antes: o roteiro é reescrito a partir da versão salva."
 too_long = "Diga o que deve mudar em até 500 caracteres."
 sent = "O que você pediu para mudar"
 
