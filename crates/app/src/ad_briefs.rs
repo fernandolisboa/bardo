@@ -1025,10 +1025,9 @@ mod tests {
         let request = h.text.requests().pop().unwrap();
         assert_eq!(
             request.instructions,
-            template
-                .body
-                .render(&app.script_values(&other).unwrap())
+            app.render_script(&other, &template, None)
                 .unwrap()
+                .0
                 .instructions
         );
         assert!(!request.instructions.contains("Rules for every ad"));

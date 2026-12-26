@@ -465,6 +465,18 @@ fn script_call(rendered: &bardo_domain::RenderedPrompt) -> PlannedCall {
         .with_prompt(&rendered.instructions, &rendered.prompt)
 }
 
+/// One opening per line, or "none yet".
+fn openings_or_none(openings: &[String]) -> String {
+    if openings.is_empty() {
+        return "none yet".to_owned();
+    }
+    openings
+        .iter()
+        .map(|opening| format!("- {opening}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// `value`, or `NOT_SET` when blank.
 pub(crate) fn or_not_set(value: &str) -> String {
     if value.trim().is_empty() {
@@ -657,6 +669,10 @@ impl Bardo {
                 project.target_length(format).to_owned(),
             ),
             (
+                TemplateVariable::ScriptShape,
+                project.script_shape(format).to_owned(),
+            ),
+            (
                 TemplateVariable::FrameShape,
                 format.frame_shape().to_owned(),
             ),
@@ -777,7 +793,15 @@ impl Bardo {
         let values = if project.is_ad() {
             self.ad_script_values(project, brief.as_ref())?
         } else {
-            self.script_values(project)?
+            let mut values = self.script_values(project)?;
+            // Read for the script alone: nothing else opens the video.
+            if template.body.uses(TemplateVariable::PastOpenings) {
+                values.insert(
+                    TemplateVariable::PastOpenings,
+                    openings_or_none(&self.past_openings(project)?),
+                );
+            }
+            values
         };
         let mut rendered = template.body.render(&values).map_err(|missing| {
             // Every variable of the kind has a value above.
@@ -993,7 +1017,7 @@ mod tests {
 
     use bardo_domain::{
         ChannelDraft, ContentLanguage, Country, JobState, ProviderFailure, ProviderFailureKind,
-        TokenUsage,
+        TokenUsage, VideoFormat, VideoLength,
     };
     use bardo_storage::{Database, MemorySecretStore};
 
@@ -1285,9 +1309,41 @@ mod tests {
         let h = Harness::new();
         let app = h.start_with_key();
         let project = project(&app);
-        let values = app.script_values(&project).unwrap();
-        for variable in TemplateKind::Script.variables() {
-            assert!(values.contains_key(variable), "{variable:?}");
+        let every: String = TemplateKind::Script
+            .variables()
+            .iter()
+            .map(|variable| variable.placeholder())
+            .collect();
+        let version = app.save_template(TemplateKind::Script, "", &every).unwrap();
+        let (sent, _) = app.render_script(&project, &version, None).unwrap();
+        assert!(!sent.prompt.contains("{{"), "{}", sent.prompt);
+    }
+
+    #[test]
+    fn a_short_and_a_long_video_are_asked_for_in_different_shapes() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let project = project(&app);
+        let template = app.current_template(TemplateKind::Script).unwrap();
+        let sent = |project: &VideoProject| {
+            let (sent, _) = app.render_script(project, &template, None).unwrap();
+            sent.prompt
+        };
+        let of = |format, length| VideoProject {
+            format: Some(format),
+            length,
+            ..project.clone()
+        };
+        let short = sent(&of(VideoFormat::Short, None));
+        assert!(short.contains(VideoFormat::Short.script_shape()), "{short}");
+        assert!(!short.contains(VideoFormat::Long.script_shape()));
+        let long = sent(&of(VideoFormat::Long, None));
+        assert!(long.contains(VideoFormat::Long.script_shape()), "{long}");
+        // Its own length is never over three minutes: a Short's shape.
+        for length in VideoLength::ALL {
+            let own = sent(&of(VideoFormat::Long, Some(length)));
+            assert!(own.contains(VideoFormat::Short.script_shape()), "{own}");
+            assert!(!own.contains(VideoFormat::Long.script_shape()));
         }
     }
 
