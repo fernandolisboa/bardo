@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    Channel, ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, Highlight,
+    Channel, ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, FoundIn, Highlight,
     HighlightFrame, HighlightId, HighlightMaking, HighlightOptions, HighlightPiece,
     HighlightRepository, HighlightState, HighlightVideo, HighlightVideoRepository, Job, JobFailure,
     JobFailureKind, JobKind, JobState, ProfileId, ReadText, RepositoryError, SourceRange,
@@ -457,12 +457,16 @@ impl Bardo {
                 return Err(HighlightError::OverBudget(estimate));
             }
         }
-        let new = self.new_highlight_video(
-            &highlight,
-            &source,
-            channel.as_ref(),
-            &HighlightOptions::default(),
-        )?;
+        // One made alone never takes a batch's choice for its own: it is
+        // plain once there is one, and as a first batch until then.
+        let options = match self
+            .highlight_makings
+            .last_options(self.profile.id, channel.as_ref().map(|channel| channel.id))?
+        {
+            Some(_) => HighlightOptions::default(),
+            None => HighlightOptions::first(highlight.found_in == FoundIn::Picture),
+        };
+        let new = self.new_highlight_video(&highlight, &source, channel.as_ref(), &options)?;
         if !self.save_new_video(&new, None)? {
             return Err(HighlightError::Made);
         }

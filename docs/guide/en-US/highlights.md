@@ -170,7 +170,7 @@ What is marked shows over the player, where you can play it. Press **Mark as a h
 <a id="make"></a>
 ## Make a video of a highlight
 
-Every highlight under **Kept** has **Make video**. A source with only a link [asks for its file](#match) first. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, framed on [who speaks](highlight.md#who-speaks), with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
+Every highlight under **Kept** has **Make video**. A source with only a link [asks for its file](#match) first. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, framed on [who speaks](highlight.md#who-speaks), with captions in the channel's style, the source's voice and its credit. Until you make a channel's first [batch](#batch), it also shows the opening line for the first 3 seconds and has its long pauses shortened, unless it was found in [what is seen](#seen); after that, a video made alone has neither. Either way, switch them in [Text and rhythm](#touches) in the editor. From there you edit, render and publish it.
 
 - When what is said in it was already read, making the video costs nothing.
 - When it was not, as with a highlight marked before the video was read, the open highlight says how much sound goes to the transcription provider and what it costs. **Make video** has it heard for the captions, and **Make without captions** sends nothing.
@@ -187,13 +187,13 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that is [Schedule…](#posting), later.
 - **Shape**: 9:16 or 16:9.
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
-- **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
-- **Text**, **Rhythm** and **Framing**: what goes over the picture, what is left out of the cut and how the picture is framed, all of it off to start with. See [Text and rhythm](#touches).
+- **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight does [not ask](#make): it is vertical, follows who speaks and has captions.
+- **Text**, **Rhythm** and **Framing**: what goes over the picture, what is left out of the cut and how the picture is framed. A channel's first batch starts with **Opening line on screen** for the **First 3 seconds** and **Shorten long pauses** on, and the rest off. Both are free, and you can switch them off here or later in the editor. If one of the highlights was found in [what is seen](#seen), the pauses start off too, since the moment may be in them. See [Text and rhythm](#touches).
 - **Narrated opening and closing**: one or two sentences of your channel's own before the highlight, after it, or both. See [What your channel adds](#narrated).
 - **Sound**: the voice cleaned, changed or dubbed, and a soundtrack under it. See [Voice and soundtrack](#sound).
 - **Captions in another language**: in place of what is said, or under it. See [Another language](#languages).
 
-Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
+Bardo remembers the last options of each channel, and the next batch starts with them. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
 
 Before you confirm, the form shows what all of them cost together, how much disk they take and how much is free. When some of the sound was not read yet, **Read what is missing first** has it heard for the captions; without it, those parts have none. If it would pass a budget, or one of the videos would pass its own cap, Bardo asks. A missing key is said here, before anything starts.
 
@@ -227,7 +227,7 @@ The list of words to cover is one for everything, and there is a list of fillers
 <a id="framing"></a>
 ## Framing
 
-The two options under **Framing** are chosen where [Text and rhythm](#touches) is, and start off too:
+The two options under **Framing** are chosen where [Text and rhythm](#touches) is, and start off:
 
 - **Two windows where they fit**, for a 9:16 video that follows who speaks: where two people share a shot and one window cannot hold both, one goes above the other. Where a small camera lies over a screen, as in a stream or a lesson, the camera goes above and the screen below. Every other shot keeps its one window. Bardo looks for the people and the camera on your computer; [change any shot](editor.md#two-windows) in the editor.
 - **Closer on strong lines**: the picture comes a step closer while the sentences that carry the highlight are said, and goes back after. In the editor, the list under the switch shows those sentences: press one to go to it, remove it, or add the one at the playhead. A highlight marked by hand starts with none.

@@ -200,6 +200,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Posts, the credit and a narrated opening written afterwards follow the
   language. The ElevenLabs key needs the Dubbing permission. The privacy
   policy (version 40) says what is sent.
+- **A channel's first batch starts with its opening line and shorter
+  pauses** (#864): Make N highlights… opens with the opening line on
+  screen for the first 3 seconds and long pauses shortened, both free,
+  instead of with every extra off. Switch them off there or later in the
+  editor. A channel that already made a batch keeps the options it used
+  last. Pauses are left alone when a highlight was found in what is
+  seen, since the moment may be in them. Make video on a single
+  highlight does the same until the channel makes its first batch.
 
 ### Captions
 
@@ -524,6 +532,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with no rank yet says what to do in full.
   On Costs and Performance, the words beside a number now stand on the
   same line as it, not a little below.
+- **Costs' budgets add up** (#873): a provider's row now shows what the
+  app's key spent, the same amount its bar and percentage measure, where
+  it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).
+  What those keys paid is said under the row and stands against each
+  project's budget in its own table, whatever the filter. Budgets in
+  alert, here and in the navigation, count the projects' budgets too.
+  Providers with no spending and no budget fold behind one line, and in
+  Palco the cards under the table stand side by side.
+- **Overview says which budget is closest to its limit** (#873), under
+  the month's spending, with **Open Costs** beside it.
 
 ### Composed scenes
 

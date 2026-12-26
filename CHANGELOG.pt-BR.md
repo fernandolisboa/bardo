@@ -206,6 +206,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narrada escritos depois seguem o idioma. A chave da ElevenLabs precisa da
   permissão Dubbing. A política de privacidade (versão 40) diz o que é
   enviado.
+- **O primeiro lote de cortes de um canal começa com a frase de abertura
+  e pausas mais curtas** (#864): Criar N cortes… abre com a frase de
+  abertura na tela nos 3 primeiros segundos e as pausas longas
+  encurtadas, as duas de graça, em vez de tudo desligado. Desligue ali
+  ou depois, no editor. Um canal que já criou um lote continua com as
+  últimas opções que usou. As pausas ficam como estão quando um corte
+  foi encontrado no que aparece, porque o momento pode estar nelas.
+  Criar vídeo em um corte só faz o mesmo até o canal criar o primeiro
+  lote.
 
 ### Legendas
 
@@ -544,6 +553,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ranqueamento diz por inteiro o que fazer.
   Em Custos e Desempenho, as palavras ao lado de um número agora ficam
   na mesma linha dele, e não um pouco abaixo.
+- **Os orçamentos de Custos fecham a conta** (#873): a linha de um
+  provedor agora mostra o que a chave do app gastou, o mesmo valor que a
+  barra e a porcentagem medem; antes incluía o que as chaves próprias de
+  projetos pagaram (*US$ 14,45 de US$ 10,00 · 79%*). O que essas chaves
+  pagaram é dito embaixo da linha e fica contra o orçamento de cada
+  projeto na tabela própria, seja qual for o filtro. Os orçamentos em
+  alerta, aqui e na navegação, contam também os dos projetos. Provedores
+  sem gasto e sem orçamento ficam recolhidos atrás de uma linha, e no
+  Palco os cartões embaixo da tabela ficam lado a lado.
+- **A Visão geral diz qual orçamento está mais perto do limite** (#873),
+  embaixo do gasto do mês, com **Abrir Custos** ao lado.
 
 ### Cenas compostas
 

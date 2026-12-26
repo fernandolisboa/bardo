@@ -6,10 +6,10 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{BudgetLevel, Meter, Money, Month, Provider};
+use bardo_app::bardo_domain::{BudgetLevel, KeyPayer, Meter, Money, Month, Provider};
 use bardo_app::{
-    Bardo, Control, CostsView, Destination, ProjectFilter, ProviderSpend, RateRow, SpendRow, Text,
-    TextRole, TourAnchor,
+    Bardo, Control, CostsView, Destination, ProjectFilter, ProjectKeySpend, ProviderSpend, RateRow,
+    SpendRow, Text, TextRole, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
@@ -17,7 +17,7 @@ use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, FontWeight, Pixels, ScrollHandle, SharedString,
+    AnyElement, App, ClickEvent, ElementId, Entity, FontWeight, Pixels, ScrollHandle, SharedString,
     Subscription, Task, Window, div, relative,
 };
 
@@ -85,6 +85,9 @@ pub struct CostsScreen {
     revision: u64,
     /// *Deleted projects* is open (#336).
     deleted_open: bool,
+    /// The providers without use are listed (#873). Until the user says,
+    /// only where no provider has anything to show.
+    unused_open: Option<bool>,
     /// The page's scroll, so a tour brings what it lights into view.
     scroll: ScrollHandle,
     _poll: Task<()>,
@@ -150,6 +153,7 @@ impl CostsScreen {
             add_error: None,
             revision,
             deleted_open: false,
+            unused_open: None,
             scroll: ScrollHandle::new(),
             _poll: poll,
             _subscriptions: subscriptions,
@@ -277,6 +281,10 @@ impl CostsScreen {
             input.focus(window, cx);
         });
         self.editing_budget = Some(spend.provider);
+        // The first budget of all would close the list it was picked from.
+        if self.view.as_ref().is_some_and(|view| view.is_unused(spend)) {
+            self.unused_open = Some(true);
+        }
         self.budget_error = None;
         self.notice = None;
         cx.notify();
@@ -556,20 +564,38 @@ impl CostsScreen {
             h_flex()
                 .gap_1()
                 .flex_wrap()
-                .children(summary.alerts.iter().map(|(provider, level)| {
-                    let tone = if *level == BudgetLevel::Reached {
+                .children(summary.alerts.iter().map(|alert| {
+                    let tone = if alert.level == BudgetLevel::Reached {
                         Tone::Danger
                     } else {
                         Tone::Warning
                     };
-                    kit::chip(tone, tr(bardo, Text::ProviderName(*provider)), cx)
+                    let provider = tr(bardo, Text::ProviderName(alert.provider));
+                    // A project's own key is said by its project.
+                    let said = match alert.paid_by {
+                        KeyPayer::App => provider,
+                        KeyPayer::Project(project) => {
+                            let name = view
+                                .project_keys
+                                .iter()
+                                .find(|key| key.project == project)
+                                .map_or_else(
+                                    || tr(bardo, Text::CostsDeletedProjectName),
+                                    |key| project_name(bardo, key),
+                                );
+                            // The provider first: it is the project's name
+                            // that shortens in a narrow card.
+                            SharedString::from(format!("{provider} · {name}"))
+                        }
+                    };
+                    kit::chip(tone, said, cx).max_w_full()
                 }))
                 .into_any_element()
         });
         let over = summary
             .alerts
             .iter()
-            .filter(|(_, level)| *level == BudgetLevel::Reached)
+            .filter(|alert| alert.level == BudgetLevel::Reached)
             .count();
         let near = summary.alerts.len() - over;
         budgets.brief = Some(
@@ -704,7 +730,7 @@ impl CostsScreen {
                     tr(bardo, Text::ProviderName(spend.provider)),
                     TextRole::Body,
                 ));
-                amounts.push(money(Some(spend.spent)));
+                amounts.push(money(Some(spend.by_app())));
                 amounts.push(money(spend.budget));
             }
             // A project's name shortens in the provider's column; its
@@ -719,12 +745,27 @@ impl CostsScreen {
 
     /// Every paid provider's month against its budget, as a table.
     fn budgets_table(&self, columns: &Columns, cx: &mut Context<Self>) -> AnyElement {
-        let rows: Vec<AnyElement> = self
+        // Those with nothing to say fold behind a line of their own (#873).
+        let (unused, used): (Vec<&ProviderSpend>, Vec<&ProviderSpend>) = self
             .view
             .iter()
             .flat_map(|view| view.providers.iter())
+            .partition(|spend| self.view.as_ref().is_some_and(|view| view.is_unused(spend)));
+        let mut rows: Vec<AnyElement> = used
+            .iter()
             .map(|spend| self.budget_row(spend, columns, cx))
             .collect();
+        if !unused.is_empty() {
+            let open = self.unused_open.unwrap_or(used.is_empty());
+            rows.push(self.unused_row(&unused, open, cx));
+            if open {
+                rows.extend(
+                    unused
+                        .iter()
+                        .map(|spend| self.budget_row(spend, columns, cx)),
+                );
+            }
+        }
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let heading = |text: Text| tr(bardo, text);
@@ -760,6 +801,54 @@ impl CostsScreen {
             Some(&self.scroll),
         )
         .into_any_element()
+    }
+
+    /// The line the providers without use fold behind: how many, and while
+    /// closed which.
+    fn unused_row(
+        &self,
+        unused: &[&ProviderSpend],
+        open: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let said = SharedString::from(bardo.text_with(
+            Text::CostsUnusedProviders,
+            &[("n", &unused.len().to_string())],
+        ));
+        let names = unused
+            .iter()
+            .map(|spend| bardo.text(Text::ProviderName(spend.provider)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        h_flex()
+            .pl_1()
+            .pr_4()
+            .py_1()
+            .gap_2()
+            .items_center()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .child(div().flex_none().child(crate::findings::fold(
+                "costs-unused-providers".to_owned(),
+                said,
+                open,
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.unused_open = Some(!open);
+                    cx.notify();
+                }),
+            )))
+            .children((!open).then(|| {
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_caption()
+                    .text_color(t.text2)
+                    .child(SharedString::from(names))
+            }))
+            .into_any_element()
     }
 
     fn budget_row(
@@ -832,25 +921,12 @@ impl CostsScreen {
                     .into_any_element()
             } else {
                 match spend.percent {
-                    Some(percent) => h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(div().flex_1().child(kit::progress(
-                            ("budget-progress", provider as usize),
-                            percent.min(100) as f32,
-                            level_tone,
-                            cx,
-                        )))
-                        .child(
-                            div()
-                                .w(kit::scaled(40.))
-                                .text_right()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .font_family(mono.clone())
-                                .child(SharedString::from(format!("{percent}%"))),
-                        )
-                        .into_any_element(),
+                    Some(percent) => usage_bar(
+                        ("budget-progress", provider as usize),
+                        percent,
+                        level_tone,
+                        cx,
+                    ),
                     // Setting one is done where the bar would be: the
                     // actions column holds the icons alone (#636). The
                     // words go first, then the button gives way to its
@@ -950,7 +1026,8 @@ impl CostsScreen {
                 )
         });
 
-        // What projects' own keys paid is in the spend, not in the budget.
+        // What projects' own keys paid is in the month, not in this row's
+        // figure: it has lines and budgets of its own under the table.
         let by_projects = (spend.project_keys.micros() > 0).then(|| {
             div()
                 .text_caption()
@@ -962,11 +1039,6 @@ impl CostsScreen {
         });
         // The state goes under the bar it tells about, and what projects'
         // keys paid under the whole row (#636): neither squeezes a column.
-        let usage = v_flex()
-            .gap_1()
-            .items_start()
-            .child(div().w_full().child(usage))
-            .children(state.map(|state| state.max_w_full()));
         v_flex()
             .py(kit::scaled(10.))
             .gap_1()
@@ -981,7 +1053,7 @@ impl CostsScreen {
                     usage,
                     div()
                         .font_family(mono.clone())
-                        .child(SharedString::from(bardo.money(spend.spent))),
+                        .child(SharedString::from(bardo.money(spend.by_app()))),
                     div()
                         .font_family(mono)
                         .text_color(t.text2)
@@ -995,6 +1067,7 @@ impl CostsScreen {
                         .children(actions.map(|actions| actions.min_w_0())),
                 ),
             )
+            .children(state.map(|state| columns.under_usage(state)))
             .children(by_projects.map(|note| div().px_4().child(note)))
             .into_any_element()
     }
@@ -1016,18 +1089,11 @@ impl CostsScreen {
                 Some(BudgetLevel::Warning) => Some(Tone::Warning),
                 _ => None,
             };
-            let name: SharedString = match &key.name {
-                Some(name) => SharedString::from(name.clone()),
-                None => tr(bardo, Text::CostsDeletedProjectName),
-            };
+            let name = project_name(bardo, key);
             let usage: AnyElement = match key.percent {
-                Some(percent) => kit::progress(
-                    ("project-key-progress", index),
-                    percent.min(100) as f32,
-                    level_tone,
-                    cx,
-                )
-                .into_any_element(),
+                Some(percent) => {
+                    usage_bar(("project-key-progress", index), percent, level_tone, cx)
+                }
                 None => div()
                     .text_body()
                     .text_color(t.text2)
@@ -1048,38 +1114,37 @@ impl CostsScreen {
                 )),
                 _ => None,
             };
-            columns
-                .line(
-                    v_flex()
-                        .min_w_0()
-                        .child(div().font_semibold().truncate().child(name))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(tr(bardo, Text::ProviderName(key.provider))),
-                        ),
-                    v_flex()
-                        .gap_1()
-                        .items_start()
-                        .child(div().w_full().child(usage))
-                        .children(state.map(|state| state.max_w_full())),
-                    div()
-                        .font_family(mono.clone())
-                        .child(SharedString::from(bardo.money(key.spent))),
-                    div()
-                        .font_family(mono.clone())
-                        .text_color(t.text2)
-                        .child(SharedString::from(
-                            key.budget
-                                .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
-                        )),
-                    h_flex(),
-                )
+            let line = columns.line(
+                v_flex()
+                    .min_w_0()
+                    .child(div().font_semibold().truncate().child(name))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(tr(bardo, Text::ProviderName(key.provider))),
+                    ),
+                usage,
+                div()
+                    .font_family(mono.clone())
+                    .child(SharedString::from(bardo.money(key.spent))),
+                div()
+                    .font_family(mono.clone())
+                    .text_color(t.text2)
+                    .child(SharedString::from(
+                        key.budget
+                            .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
+                    )),
+                h_flex(),
+            );
+            v_flex()
                 .py(kit::scaled(10.))
+                .gap_1()
                 .text_body()
                 .border_t(t.border_width)
                 .border_color(t.border)
+                .child(line)
+                .children(state.map(|state| columns.under_usage(state)))
         });
         let card = kit::card(cx)
             .id("costs-project-keys")
@@ -1705,6 +1770,16 @@ impl Columns {
         }
     }
 
+    /// `child` on a line under a row, from where its bar starts to the
+    /// table's end: a state too long for the usage column shows whole.
+    fn under_usage(&self, child: impl IntoElement) -> gpui_kit::Div {
+        h_flex()
+            .px_4()
+            .gap_3()
+            .child(div().w(self.provider).flex_none())
+            .child(div().min_w_0().child(child))
+    }
+
     /// A line of a budgets table: provider, usage, spent, budget and
     /// actions, each in its column.
     fn line(
@@ -1751,6 +1826,37 @@ impl Columns {
 /// columns and what does not depend on the words (`rest`).
 fn table_width(provider: Pixels, amount: Pixels, rest: Pixels) -> Pixels {
     provider + amount * 2. + rest
+}
+
+/// How much of a budget is used: the bar and its share in figures.
+fn usage_bar(id: impl Into<ElementId>, percent: u64, tone: Option<Tone>, cx: &App) -> AnyElement {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .child(
+            div()
+                .flex_1()
+                .child(kit::progress(id, percent.min(100) as f32, tone, cx)),
+        )
+        .child(
+            div()
+                .min_w(kit::scaled(40.))
+                .flex_none()
+                .text_right()
+                .text_caption()
+                .text_color(look(cx).tokens.text2)
+                .font_family(cx.theme().mono_font_family.clone())
+                .child(SharedString::from(format!("{percent}%"))),
+        )
+        .into_any_element()
+}
+
+/// The project a key is of, or that it is gone.
+fn project_name(bardo: &Bardo, key: &ProjectKeySpend) -> SharedString {
+    key.name.clone().map_or_else(
+        || tr(bardo, Text::CostsDeletedProjectName),
+        SharedString::from,
+    )
 }
 
 fn section_title(_cx: &App, text: SharedString) -> AnyElement {

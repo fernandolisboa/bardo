@@ -387,6 +387,9 @@ pub struct OverviewView {
     pub channels: Vec<Channel>,
     /// What the project's work spent this month.
     pub spent: Money,
+    /// The month's budget closest to its limit, among those the project's
+    /// work can count against (#873); `None` without a budget.
+    pub closest_budget: Option<crate::BudgetStanding>,
     /// The narrators the project's channels speak with by default, each
     /// once, by name.
     pub narrators: Vec<String>,
@@ -630,6 +633,7 @@ impl Bardo {
             ideas,
             channels,
             spent,
+            closest_budget: self.closest_budget()?,
             narrators,
             alike,
         })
@@ -1787,6 +1791,7 @@ mod tests {
                 ideas: IdeasWaiting::default(),
                 channels: Vec::new(),
                 spent: Money::default(),
+                closest_budget: None,
                 narrators: Vec::new(),
             };
             let video = view.videos[0].id;

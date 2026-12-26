@@ -2068,11 +2068,12 @@ project_keys_title = "Projects' own keys"
 project_keys_hint = "What each project's own key paid this month, against that project's budget. It does not count against the budgets above."
 project_key_gone = "Key removed"
 deleted_project_name = "Deleted project"
-paid_by_projects = "{amount} of it paid by projects' own keys"
+paid_by_projects = "Projects' own keys paid {amount} more: see the table below."
+unused_providers = "{n} without use"
 
 [costs.budget]
 none = "No budget"
-used = "of {budget} budget · {percent}%"
+used = "{spent} of {budget} · {percent}%"
 near = "Near budget"
 reached = "Budget reached"
 set = "Set budget"
@@ -4613,7 +4614,7 @@ body = "What the month spent across your providers, how many budgets are near or
 
 [tour.costs.budgets]
 title = "Budgets"
-body = "Set a monthly budget per paid provider. From 80% the screens where you generate say so once; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
+body = "Set a monthly budget per paid provider; the ones without use wait behind one line that opens. From 80% the screens where you generate say so once; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
 
 [tour.costs.rates]
 title = "Rates"
@@ -6717,6 +6718,8 @@ ideas_orphans = "Approved themes without a video: {n}"
 open_ideas = "Open Ideas"
 channels = "Channels"
 spent = "Spent this month"
+closest_budget = "Budget closest to its limit"
+open_costs = "Open Costs"
 narrators = "Default narrators"
 no_narrator = "No channel has a default narrator."
 ad = "Ad"
@@ -6853,7 +6856,7 @@ body = "Themes still to rank, ranked themes to approve or discard, and approved 
 
 [tour.overview.project]
 title = "The project"
-body = "The project's channels, what its work spent this month and the narrators its channels speak with by default. When the project's folder cannot be found, Overview says so first, with Locate… and, for a folder gone for good, Make a new folder here…."
+body = "The project's channels, what its work spent this month, the budget closest to its limit and the narrators its channels speak with by default. When the project's folder cannot be found, Overview says so first, with Locate… and, for a folder gone for good, Make a new folder here…."
 
 [tour.library]
 name = "Global library tour"

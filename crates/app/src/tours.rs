@@ -915,7 +915,7 @@ pub const OVERVIEW: Tour = {
     const CONTENT: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Overview,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "videos", control(Control::OverviewVideos))
@@ -1905,7 +1905,7 @@ pub const COSTS: Tour = {
     const FIGURE: WhenMissing = WhenMissing::LightPart(TourAnchor::Summary);
     Tour {
         id: TourId::Costs,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "month", control(Control::CostsMonth)).learn(PAGE, "month"),
