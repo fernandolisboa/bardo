@@ -749,6 +749,7 @@ impl LookSection {
             .border_color(theme.warning)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::LookImportTitle)),
             )

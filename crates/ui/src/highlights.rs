@@ -1207,7 +1207,12 @@ impl HighlightsScreen {
             .p_4()
             .gap_2()
             .border_color(tone)
-            .child(div().font_semibold().child(SharedString::from(title)))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(SharedString::from(title)),
+            )
             .child(
                 div()
                     .text_body()

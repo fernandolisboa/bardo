@@ -1108,6 +1108,7 @@ impl PersonasScreen {
                                 .child(
                                     div()
                                         .min_w_0()
+                                        .text_body()
                                         .font_semibold()
                                         .child(SharedString::from(voice.name().to_owned())),
                                 )
@@ -1364,7 +1365,7 @@ impl PersonasScreen {
                             .gap_2()
                             .child(
                                 h_flex().gap_1().min_w_0().child(preview).child(
-                                    div().font_semibold().child(SharedString::from(
+                                    div().text_body().font_semibold().child(SharedString::from(
                                         voice.reference.name().to_owned(),
                                     )),
                                 ),

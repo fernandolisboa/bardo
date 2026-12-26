@@ -1098,6 +1098,7 @@ impl WorldScreen {
             .border_color(theme.warning)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::WorldImportTitle)),
             )
@@ -1510,9 +1511,14 @@ impl WorldScreen {
             .p_4()
             .gap_2()
             .border_color(theme.danger)
-            .child(div().font_semibold().child(SharedString::from(
-                bardo.text_with(Text::CharacterDeleteTitle, &[("name", &name)]),
-            )))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(SharedString::from(
+                        bardo.text_with(Text::CharacterDeleteTitle, &[("name", &name)]),
+                    )),
+            )
             .child(
                 div()
                     .text_body()
@@ -1565,6 +1571,7 @@ impl WorldScreen {
             .border_color(theme.warning)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::CharacterDropsTitle)),
             )

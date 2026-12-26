@@ -126,7 +126,7 @@ impl AppearanceButton {
 
     /// Opens or closes the panel, as the button does: for the showcase
     /// walk.
-    #[cfg(feature = "showcase")]
+    #[cfg(any(test, feature = "showcase"))]
     pub fn show(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.set_open(open, window, cx);
     }

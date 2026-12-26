@@ -303,7 +303,7 @@ impl CommandPalette {
 
     /// Closes the list with nothing given back: for the showcase walk,
     /// which moves on to another place.
-    #[cfg(feature = "showcase")]
+    #[cfg(any(test, feature = "showcase"))]
     pub fn put_away(&mut self, cx: &mut Context<Self>) {
         self.dismiss(cx);
     }

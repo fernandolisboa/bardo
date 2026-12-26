@@ -2040,7 +2040,7 @@ impl Render for Shell {
             .then(|| tr(self.bardo.read(cx), Text::DevCopyChip));
         // The guide's layer covers the title bar too, so a tour can light
         // the project switcher there.
-        v_flex()
+        kit::text_ground(v_flex())
             .relative()
             .size_full()
             .track_focus(&self.focus)
@@ -2439,9 +2439,11 @@ fn jobs_line(bardo: &Bardo, jobs: usize) -> SharedString {
     }
 }
 
-/// The look job's walk through the screens ([`crate::showcase`]).
-#[cfg(feature = "showcase")]
+/// The look job's walk through the screens ([`crate::showcase`]), which
+/// the headless one of [`crate::text_roles`] follows.
+#[cfg(any(test, feature = "showcase"))]
 impl Shell {
+    #[cfg(feature = "showcase")]
     pub(crate) fn bardo(&self) -> Entity<Bardo> {
         self.bardo.clone()
     }
@@ -2520,6 +2522,7 @@ impl Shell {
 
     /// Whether a job still runs (the editor's proxies) or the render
     /// review is still measuring.
+    #[cfg(feature = "showcase")]
     pub(crate) fn showcase_busy(&self, cx: &App) -> bool {
         self.projects.read(cx).is_checking_render()
             || self

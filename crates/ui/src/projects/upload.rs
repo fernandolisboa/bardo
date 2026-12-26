@@ -920,6 +920,7 @@ impl ProjectsScreen {
             .border_color(look(cx).tokens.accent_edge)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(SharedString::from(with_network(Text::UploadReviewTitle))),
             )

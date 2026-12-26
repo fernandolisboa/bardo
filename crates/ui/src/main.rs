@@ -74,6 +74,8 @@ mod style_in_use;
 mod style_reference;
 mod styles;
 mod templates;
+#[cfg(test)]
+mod text_roles;
 mod themes;
 mod title_bar;
 mod touches;

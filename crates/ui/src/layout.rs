@@ -677,7 +677,12 @@ pub(crate) fn note_held() {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
+    use bardo_app::bardo_domain::{Density, UiTheme, UiThemePreference};
+
     use super::*;
+    use crate::parts::Tile;
 
     fn room(window: f32, jobs_open: bool) -> Room {
         Room {
@@ -772,6 +777,70 @@ mod tests {
             "",
         ] {
             assert!(!common::said_in_words(number), "{number}");
+        }
+    }
+
+    /// Three rows of a list: nothing under the title, nothing under one
+    /// with its state, and a line under it.
+    struct Rows;
+
+    impl Render for Rows {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let tile = |id: &'static str| {
+                let mut tile = Tile::new(id, Rc::new(|_, _, _| {}));
+                tile.title = Some("Music prompt".into());
+                tile
+            };
+            let mut marked = tile("marked");
+            marked.status =
+                Some(crate::kit::chip(crate::kit::Tone::Info, "New", cx).into_any_element());
+            let mut lined = tile("lined");
+            lined.text = Some("3 versions".into());
+            let row = |name: &'static str, tile| {
+                gpui_kit::div()
+                    .debug_selector(|| name.to_owned())
+                    .child(tile_row(tile, cx))
+            };
+            v_flex()
+                .items_start()
+                .w(crate::kit::scaled(300.))
+                .child(row("alone", tile("alone")))
+                .child(row("marked", marked))
+                .child(row("lined", lined))
+        }
+    }
+
+    /// Issue #866: a list of names is as tight as the density says; the
+    /// rows of the templates' kinds were as high as rows of two lines.
+    #[gpui_kit::test]
+    fn a_row_with_nothing_under_its_title_is_a_row_of_the_density(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let choices =
+                crate::appearance::Choices::themed(UiThemePreference::fixed(UiTheme::Paper));
+            crate::appearance::init(UiStyle::Bancada, choices, cx);
+        });
+        let (_, cx) = cx.add_window_view(|_, _| Rows);
+        for style in UiStyle::ALL {
+            for density in Density::ALL {
+                let row = cx.update(|window, cx| {
+                    crate::appearance::restyle(*style, cx);
+                    crate::appearance::set_density(density, cx);
+                    window.refresh();
+                    window.draw(cx).clear(cx);
+                    crate::appearance::look(cx)
+                        .tokens
+                        .row
+                        .to_pixels(window.rem_size())
+                });
+                let mut height = |name| cx.debug_bounds(name).unwrap().size.height;
+                for name in ["alone", "marked"] {
+                    assert_eq!(height(name), row, "{name}, {style:?}, {density:?}");
+                }
+                assert!(height("lined") > row, "{style:?}, {density:?}");
+            }
         }
     }
 }

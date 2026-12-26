@@ -1168,7 +1168,12 @@ impl ImportPanel {
                             v_flex()
                                 .min_w_0()
                                 .flex_1()
-                                .child(div().font_semibold().child(SharedString::from(title)))
+                                .child(
+                                    div()
+                                        .text_body()
+                                        .font_semibold()
+                                        .child(SharedString::from(title)),
+                                )
                                 .child(
                                     div()
                                         .text_body()
@@ -1200,7 +1205,12 @@ impl ImportPanel {
         kit::card(cx)
             .p_4()
             .gap_2()
-            .child(div().font_semibold().child(tr(bardo, Text::SharingImport)))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(tr(bardo, Text::SharingImport)),
+            )
             .child(
                 div()
                     .text_body()

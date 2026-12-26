@@ -22,6 +22,7 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
+use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
@@ -32,7 +33,6 @@ mod motion_guide;
 mod qa_after_audit;
 #[cfg(test)]
 mod qa_plan;
-mod seed;
 mod sheets;
 mod shots;
 
@@ -44,9 +44,6 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
                      | motion-guide-cpp | manual>";
-
-/// How long a job may take before the command gives up on it.
-const JOB_PATIENCE: Duration = Duration::from_secs(300);
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -97,7 +94,7 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip]) => backup(&bardo, zip, false)?,
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
-        ("seed-showcase", []) => seed::seed_showcase(&mut bardo)?,
+        ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("proxies", []) => media::proxies(&bardo)?,
         ("edit-cut", []) => media::edit_cut(&bardo)?,
         ("cut-state", []) => media::cut_state(&bardo)?,
@@ -491,28 +488,6 @@ fn active_jobs(bardo: &Bardo) -> Vec<Value> {
             })
         })
         .collect()
-}
-
-/// Waits for `job` to end; how it ended.
-fn wait_for(bardo: &Bardo, id: JobId) -> anyhow::Result<Value> {
-    let deadline = Instant::now() + JOB_PATIENCE;
-    loop {
-        let job = bardo
-            .jobs()
-            .into_iter()
-            .find(|job| job.id() == id)
-            .context("the job went missing")?;
-        if !job.state().is_active() {
-            return Ok(json!({
-                "state": job.state().code(),
-                "failure": job.failure().map(|failure| format!("{failure:?}")),
-            }));
-        }
-        if Instant::now() > deadline {
-            bail!("the job did not end within {JOB_PATIENCE:?}");
-        }
-        std::thread::sleep(Duration::from_millis(250));
-    }
 }
 
 /// Waits for `id`'s handler to return in this process. A cancelled job

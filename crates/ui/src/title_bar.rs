@@ -203,7 +203,13 @@ impl RenderOnce for TitleBar {
                 .items_center()
                 .gap_2()
                 .pl_2()
-                .child(div().flex_none().text_color(colors.border).child("/"))
+                .child(
+                    div()
+                        .flex_none()
+                        .text_body()
+                        .text_color(colors.border)
+                        .child("/"),
+                )
                 .child(switcher)
         });
         let rest = drag_area("title-bar-drag-rest", window, cx)

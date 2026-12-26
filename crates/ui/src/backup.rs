@@ -679,6 +679,7 @@ impl BackupPanel {
             .gap_2()
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::BackupReviewTitle)),
             )
