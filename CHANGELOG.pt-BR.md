@@ -660,6 +660,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **De um nicho para as ideias dele** (#857): **Sugerir ideias** em um
   resultado abre Temas com aquele canal e aquele nicho escolhidos. Nada
   é pedido até você apertar **Sugerir temas**.
+- **A Pesquisa conta o custo em buscas** (#892): agora o YouTube dá a um
+  projeto 100 buscas por dia, por padrão, à parte das 10.000 unidades das
+  outras chamadas, então a Pesquisa diz quantas das 100 vai usar, uma por
+  nicho fora do cache, em vez de cerca de 102 unidades cada. O tour e o
+  guia dizem o mesmo. Em uma janela estreita, **Mais de 7 dias** não
+  encosta mais na linha de cima do resultado.
 
 ### Desempenho
 

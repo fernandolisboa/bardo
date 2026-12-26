@@ -799,9 +799,11 @@ seeds_placeholder = "space history\ncold war mysteries\ndeep sea creatures"
 seeds_hint = "One per line, up to 20. Results are kept for 7 days per niche, country, language and length of video."
 run = "Run research"
 refresh = "Refresh all"
-refresh_cost = "Refresh all ({units} units)"
-cost = "Uses about {units} units of your daily YouTube quota (10,000 by default)."
-cost_none = "Every niche is cached: running uses no quota."
+refresh_cost = "Refresh all ({searches} searches)"
+refresh_cost_one = "Refresh all (1 search)"
+cost = "Uses {searches} of the 100 searches YouTube allows a day by default."
+cost_one = "Uses 1 of the 100 searches YouTube allows a day by default."
+cost_none = "Every niche is cached: running uses no searches."
 running = "Researching…"
 stopped = "Last research stopped:"
 results = "Results"
@@ -4021,7 +4023,7 @@ body = "Type one niche or keyword per line, up to 20. Each one becomes a YouTube
 
 [tour.research.run]
 title = "Run and refresh"
-body = "Run research looks up each niche, at about 1% of your daily YouTube quota per niche. Results are kept for 7 days, so running again within a week costs nothing; Refresh all fetches every niche anew."
+body = "Run research looks up each niche with one search, of the 100 YouTube allows a day by default. Results are kept for 7 days, so running again within a week costs nothing; Refresh all fetches every niche anew."
 
 [tour.research.results]
 title = "Ranked results"

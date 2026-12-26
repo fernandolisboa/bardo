@@ -22,5 +22,5 @@ CPM is treated as a **post-upload statistic**, not a pre-upload input.
 ## Consequences
 
 - No invented numbers in the product; every figure has a traceable source.
-- YouTube Data API search is quota-expensive; results are cached in SQLite and refreshed on demand, not continuously.
+- YouTube Data API searches are few; results are cached in SQLite and refreshed on demand, not continuously. Since June 1, 2026 YouTube counts them apart ([revision history](https://developers.google.com/youtube/v3/revision_history), [quota costs](https://developers.google.com/youtube/v3/determine_quota_cost), read 2026-12-26): by default a project has 100 `search.list` calls a day, one per page of results, and 10,000 units a day for the calls without a bucket of their own. A niche costs one search and two of those units, so Research counts its cost in searches (#892). Bardo cannot see what else the project searched today, so it never says how many are left.
 - A paid provider remains possible later as another adapter behind the same interface.

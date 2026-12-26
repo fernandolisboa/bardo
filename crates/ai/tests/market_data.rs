@@ -8,7 +8,7 @@ use std::time::SystemTime;
 
 use bardo_ai::YouTubeMarketData;
 use bardo_ai::http::{HttpRequest, HttpResponse, Transport, TransportError};
-use bardo_ai::market::QUOTA_UNITS_PER_NICHE;
+use bardo_ai::market::SEARCHES_PER_NICHE;
 use bardo_domain::{
     ApiKey, ContentLanguage, Country, Market, MarketData, Niche, Provider, ProviderFailureKind,
     UploadSample, VideoFormat,
@@ -198,7 +198,9 @@ fn search_asks_for_uploads_as_long_as_the_formats_videos() {
             .recent_uploads(&key(), &niche, us(), format, since())
             .unwrap();
         let urls = data.transport().urls();
-        assert_eq!(urls.len(), 3, "the same quota for every length");
+        assert_eq!(urls.len(), 3, "the same cost for every length");
+        let searches = urls.iter().filter(|url| url.contains("/search?")).count();
+        assert_eq!(searches as u32, SEARCHES_PER_NICHE);
         let length = query(&urls[0]).remove("videoDuration");
         let views: Vec<u64> = sample.uploads.iter().map(|upload| upload.views).collect();
         (length, sample.upload_volume, views)
@@ -325,10 +327,9 @@ fn no_answer_is_unreachable() {
 }
 
 #[test]
-fn a_niche_costs_a_search_and_two_lookups_of_quota() {
-    assert_eq!(QUOTA_UNITS_PER_NICHE, 102);
+fn a_niche_costs_one_search() {
     assert_eq!(
-        YouTubeMarketData::with_transport(Offline).quota_units_per_niche(),
-        102
+        YouTubeMarketData::with_transport(Offline).searches_per_niche(),
+        1
     );
 }

@@ -363,10 +363,11 @@ impl Bardo {
         })
     }
 
-    /// Provider quota units running research on `entries` (one niche per
-    /// entry) for `format` (the channel's own without one) would spend: only
-    /// niches without a fresh result of the format cost, unless `refresh`
-    /// fetches all.
+    /// Searches running research on `entries` (one niche per entry) for
+    /// `format` (the channel's own without one) would spend: only niches
+    /// without a fresh result of the format cost, unless `refresh` fetches
+    /// all. What else the user's project searched today is not known, so
+    /// this never says what is left.
     pub fn research_cost<S: AsRef<str>>(
         &self,
         channel: ChannelId,
@@ -385,7 +386,31 @@ impl Bardo {
             refresh,
             SystemTime::now(),
         )?;
-        Ok(fetches as u32 * self.market_data.quota_units_per_niche())
+        Ok(fetches as u32 * self.market_data.searches_per_niche())
+    }
+
+    /// What running research costs, for `searches` from
+    /// [`Bardo::research_cost`].
+    pub fn research_cost_text(&self, searches: u32) -> String {
+        match searches {
+            0 => self.catalog.get(Text::ResearchCostNone).into_owned(),
+            1 => self.catalog.get(Text::ResearchCostOne).into_owned(),
+            n => self
+                .catalog
+                .format(Text::ResearchCost, &[("searches", &n.to_string())]),
+        }
+    }
+
+    /// *Refresh all* with what it costs, for `searches` from
+    /// [`Bardo::research_cost`].
+    pub fn refresh_research_text(&self, searches: u32) -> String {
+        match searches {
+            0 => self.catalog.get(Text::RefreshResearch).into_owned(),
+            1 => self.catalog.get(Text::RefreshResearchCostOne).into_owned(),
+            n => self
+                .catalog
+                .format(Text::RefreshResearchCost, &[("searches", &n.to_string())]),
+        }
     }
 
     /// Saves `entries` (one niche per entry) as the channel's seeds and
@@ -438,7 +463,7 @@ mod tests {
 
     use bardo_domain::{
         ChannelDraft, JobRepository, JobState, MarketSample, ProviderFailure, ProviderFailureKind,
-        Score,
+        Score, UiLanguage,
     };
     use bardo_storage::{Database, MemorySecretStore};
 
@@ -743,7 +768,7 @@ mod tests {
         assert_eq!(
             app.research_cost(channel.id, None, &["a", "b"], true)
                 .unwrap(),
-            204
+            2
         );
         let id = app
             .run_niche_research(channel.id, None, &["a", "b"], true)
@@ -782,7 +807,7 @@ mod tests {
         assert_eq!(
             app.research_cost(channel.id, None, &["space history"], false)
                 .unwrap(),
-            102
+            1
         );
 
         wait_done(
@@ -834,7 +859,7 @@ mod tests {
             app.research_cost(channel.id, format, &["space history"], false)
                 .unwrap()
         };
-        assert_eq!((cost(None), cost(long)), (0, 102));
+        assert_eq!((cost(None), cost(long)), (0, 1));
 
         h.market.set_views("space history", 900);
         run(long);
@@ -869,7 +894,7 @@ mod tests {
         assert_eq!(
             app.research_cost(channel.id, None, &["space history"], false)
                 .unwrap(),
-            102,
+            1,
             "it is fresh, and still not what the run measures"
         );
 
@@ -899,7 +924,7 @@ mod tests {
         assert_eq!(
             app.research_cost(channel.id, None, &["a", "b", "A"], false)
                 .unwrap(),
-            204
+            2
         );
         wait_done(
             &app,
@@ -909,7 +934,52 @@ mod tests {
         assert_eq!(
             app.research_cost(channel.id, None, &["a", "b"], false)
                 .unwrap(),
-            102
+            1
+        );
+    }
+
+    #[test]
+    fn the_cost_reads_in_searches_in_both_languages() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let mut said = |language| {
+            app.set_ui_language(language).unwrap();
+            [0, 1, 3].map(|n| (app.research_cost_text(n), app.refresh_research_text(n)))
+        };
+        let of = |texts: [(&str, &str); 3]| texts.map(|(a, b)| (a.to_owned(), b.to_owned()));
+        assert_eq!(
+            said(UiLanguage::EnUs),
+            of([
+                (
+                    "Every niche is cached: running uses no searches.",
+                    "Refresh all"
+                ),
+                (
+                    "Uses 1 of the 100 searches YouTube allows a day by default.",
+                    "Refresh all (1 search)"
+                ),
+                (
+                    "Uses 3 of the 100 searches YouTube allows a day by default.",
+                    "Refresh all (3 searches)"
+                ),
+            ])
+        );
+        assert_eq!(
+            said(UiLanguage::PtBr),
+            of([
+                (
+                    "Todos os nichos estão em cache: pesquisar não gasta nenhuma busca.",
+                    "Atualizar tudo"
+                ),
+                (
+                    "Usa 1 das 100 buscas que o YouTube permite por dia, por padrão.",
+                    "Atualizar tudo (1 busca)"
+                ),
+                (
+                    "Usa 3 das 100 buscas que o YouTube permite por dia, por padrão.",
+                    "Atualizar tudo (3 buscas)"
+                ),
+            ])
         );
     }
 
