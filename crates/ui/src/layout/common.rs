@@ -1394,6 +1394,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     // Beside the page's edge, a row's card starts at it (#867); inside a
     // floating card, the card does.
     let floating = fit.frame == Frame::Floating;
+    let whole = collection.room == ListRoom::Page;
     let start = kit::scaled(PAGE_PAD);
     // Places are read as the navigation is: row under row.
     let places = collection.room != ListRoom::Column;
@@ -1419,12 +1420,11 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     let column = if floating {
         kit::floating(cx).overflow_hidden()
     } else {
-        v_flex()
-            .bg(t.surface)
-            .border_r(t.border_width)
-            .border_color(t.border)
+        // Alone on the page, the list has nothing to be parted from.
+        v_flex().bg(t.surface).when(!whole, |column| {
+            column.border_r(t.border_width).border_color(t.border)
+        })
     };
-    let whole = collection.room == ListRoom::Page;
     let width = match collection.room {
         ListRoom::Names => COMPACT_LIST_WIDTH,
         ListRoom::Column | ListRoom::Page => fit.list(),
@@ -1785,7 +1785,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                         )
                         // High contrast says what is chosen without
                         // color too: a check, and the strong weight.
-                        .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                        // A row with an icon has the check in its place.
+                        .children(
+                            (chosen.marked && tile.icon.is_none()).then(|| kit::chosen_mark(cx)),
+                        )
                         .children(tile.title.map(|title| {
                             div()
                                 .min_w_0()
@@ -1866,6 +1869,11 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .gap_2()
                 .items_center()
                 .children(tile.icon.map(|icon| {
+                    if chosen.marked {
+                        // The name stays where it was: the check adds no
+                        // width to the row.
+                        return kit::chosen_mark(cx).size(kit::scaled(NAV_ICON));
+                    }
                     Icon::new(icon)
                         .size(kit::scaled(NAV_ICON))
                         .flex_none()

@@ -3405,7 +3405,7 @@ impl SettingsScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match tab {
-            SettingsTab::Keys => self.render_keys(cx),
+            SettingsTab::Keys => self.render_keys(window, cx),
             SettingsTab::Work => self.render_work(cx),
             SettingsTab::Language => self.render_language(cx),
             SettingsTab::Networks => self.render_networks(cx),

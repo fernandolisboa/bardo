@@ -7,10 +7,15 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{BytePlusField, KeyCheckOutcome, Provider};
-use bardo_app::{Control, KeyState, ProviderKeyStatus, SettingsTab, Text, TourAnchor};
+use bardo_app::{
+    Bardo, Control, KeyState, ProviderKeyStatus, SettingsTab, Text, TextRole, TourAnchor,
+};
 use gpui_kit::component::{IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Context, FocusHandle, SharedString, Window, div};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, FocusHandle, FontWeight, Pixels, SharedString, Window,
+    div,
+};
 
 use super::{SettingsScreen, outcome_tone};
 use crate::appearance::look;
@@ -22,8 +27,6 @@ use crate::{guide, layout};
 /// The provider's name in a row with room for what it is for beside it,
 /// in px at 100%.
 const NAME: f32 = 144.;
-/// The room of a row's button, so the states stand in one line.
-const BUTTON: f32 = 80.;
 
 /// The rows of keys and plans.
 pub(super) struct Rows {
@@ -59,13 +62,44 @@ struct Row {
     state: AnyElement,
     /// What the button of a closed row says.
     action: Text,
+    /// Whether the open row says more of the state than its word does.
+    tells: bool,
     field: FormField,
+}
+
+/// How wide a row's button is, for the widest thing one says: the buttons
+/// and the states beside them stand in columns.
+fn button_width(bardo: &Bardo, window: &mut Window, cx: &App) -> Pixels {
+    let widest = [
+        Text::KeyRowAdd,
+        Text::KeyRowChange,
+        Text::KeyRowClose,
+        Text::PlanRowSetUp,
+        Text::PlanRowDetails,
+    ]
+    .into_iter()
+    .map(|says| {
+        let says = bardo.text(says);
+        kit::text_width(
+            &says,
+            TextRole::Body,
+            FontWeight::SEMIBOLD,
+            None,
+            window,
+            cx,
+        )
+    })
+    .fold(Pixels::ZERO, Pixels::max);
+    let t = look(cx).tokens;
+    let around = (t.control_pad * 2.).to_pixels(window.rem_size());
+    (widest + around + t.border_width * 2.).ceil()
 }
 
 impl SettingsScreen {
     /// Settings › Keys and plans: the providers' keys, then the plans
     /// Bardo signs in to instead of a key.
-    pub(super) fn render_keys(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_keys(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let button = button_width(self.bardo.read(cx), window, cx);
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()
@@ -76,7 +110,7 @@ impl SettingsScreen {
             .enumerate()
             .map(|(ix, status)| {
                 let row = self.key_row(status, ix == 0, Some(ix) == first_saved, cx);
-                self.draw_row(row, ix == 0, open, cx)
+                self.draw_row(row, ix == 0, open, button, cx)
             })
             .collect();
         let mut plans: Vec<Row> = self
@@ -100,7 +134,7 @@ impl SettingsScreen {
         let plans: Vec<AnyElement> = plans
             .into_iter()
             .enumerate()
-            .map(|(ix, row)| self.draw_row(row, ix == 0, open, cx))
+            .map(|(ix, row)| self.draw_row(row, ix == 0, open, button, cx))
             .collect();
         let bardo = self.bardo.read(cx);
         // Where the keys are kept, and what a plan is, are sentences of the
@@ -180,10 +214,12 @@ impl SettingsScreen {
             KeyState::NotSet => Text::KeyRowAdd,
             _ => Text::KeyRowChange,
         };
+        let tells = !matches!(status.state, KeyState::NotSet);
         Row {
             provider: status.provider,
             state,
             action,
+            tells,
             field: self.key_field(status, first, first_saved, false, cx),
         }
     }
@@ -201,6 +237,7 @@ impl SettingsScreen {
             } else {
                 Text::PlanRowSetUp
             },
+            tells: false,
             field,
         }
     }
@@ -210,12 +247,14 @@ impl SettingsScreen {
         row: Row,
         first: bool,
         open: Option<Provider>,
+        button: Pixels,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let Row {
             provider,
             state,
             action,
+            tells,
             mut field,
         } = row;
         let open = open == Some(provider);
@@ -223,11 +262,8 @@ impl SettingsScreen {
         let t = look(cx).tokens;
         let name = tr(bardo, Text::ProviderName(provider));
         let brief = tr(bardo, Text::ProviderBrief(provider));
-        // Open, the row says all of the state in place of its word.
-        let state = match field.info.take().filter(|_| open) {
-            Some(whole) => whole,
-            None => state,
-        };
+        // Open, the row says all of the state over its field.
+        let whole = field.info.take().filter(|_| tells);
         let says = tr(bardo, if open { Text::KeyRowClose } else { action });
         let toggle = kit::button(
             SharedString::from(format!("key-row-{}", provider.code())),
@@ -238,6 +274,7 @@ impl SettingsScreen {
                 kit::Rank::Secondary
             },
         )
+        .w(button)
         .accessibility_label(SharedString::from(format!("{says}: {name}")))
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             if this.open_row(cx) == Some(provider) {
@@ -287,12 +324,7 @@ impl SettingsScreen {
                     .gap_2()
                     .items_center()
                     .child(state)
-                    .child(
-                        h_flex()
-                            .min_w(kit::scaled(BUTTON))
-                            .justify_end()
-                            .child(toggle),
-                    ),
+                    .child(toggle),
             );
         // The plan's side of a route is chosen where the work is given out.
         let route = matches!(
@@ -317,6 +349,7 @@ impl SettingsScreen {
                 .gap_2()
                 .pt_1()
                 .pb_2()
+                .children(whole.map(|whole| h_flex().min_w_0().child(whole)))
                 .child(kit::form_field(
                     field,
                     (provider as usize, 0),
@@ -357,6 +390,8 @@ impl SettingsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // What is being filled in stays, should the window get narrower.
+        self.open_over_list();
         self.key_rows.open = Some(provider);
         self.key_rows.last = Some(provider);
         self.key_rows.revealed.set(true);
@@ -391,14 +426,17 @@ impl SettingsScreen {
         }
     }
 
-    /// Closes the row that is open, with the keyboard on it; `false` when
-    /// none is.
+    /// Closes the row that is open, with the keyboard on its button;
+    /// `false` when none is.
     pub(super) fn close_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.tab != SettingsTab::Keys || self.key_rows.open.is_none() {
             return false;
         }
         self.key_rows.close();
+        // The button keeps its focus to itself: it is the first stop after
+        // the row.
         self.key_rows.focus.focus(window, cx);
+        window.focus_next(cx);
         cx.notify();
         true
     }

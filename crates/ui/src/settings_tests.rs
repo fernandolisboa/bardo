@@ -1,8 +1,10 @@
 //! What each tab of Settings holds, and its typed numbers (#878), on a
 //! real Bardo with nothing saved.
 
-use bardo_app::bardo_domain::{ExcerptLimit, Network, Provider, SidebarMode, UiStyle, VideoFormat};
-use bardo_app::{Bardo, SettingsHit, SettingsTab, Text};
+use bardo_app::bardo_domain::{
+    ExcerptLimit, Network, Provider, SidebarMode, TourId, UiStyle, VideoFormat,
+};
+use bardo_app::{Bardo, Destination, SettingsHit, SettingsTab, Text};
 use gpui_kit::component::Root;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
@@ -341,6 +343,28 @@ fn the_keyboard_alone_goes_from_the_list_to_a_place_and_back(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
+fn a_narrow_window_shows_the_list_a_tour_points_at(cx: &mut TestAppContext) {
+    let (screen, bardo, cx) = screen(cx);
+    window(640., cx);
+    screen.update_in(cx, |screen, _, cx| screen.show_tab(SettingsTab::Keys, cx));
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+    bardo.update(cx, |bardo, cx| {
+        bardo
+            .start_tour(TourId::Keys, Destination::Settings, false)
+            .expect("started");
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert_eq!(place_open(&screen, cx), None, "the step about the list");
+    bardo.update(cx, |bardo, cx| {
+        bardo.tour_next();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+}
+
+#[gpui_kit::test]
 fn a_key_is_added_in_its_row(cx: &mut TestAppContext) {
     let (screen, bardo, cx) = screen(cx);
     for width in [1260., 640.] {
@@ -369,6 +393,16 @@ fn a_key_is_added_in_its_row(cx: &mut TestAppContext) {
         cx.simulate_keystrokes("escape");
         assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
         assert!(!screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)));
+        // The keyboard is on the row's button: Enter opens it again.
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        assert!(
+            screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)),
+            "at {width} px"
+        );
         bardo.update(cx, |bardo, cx| {
             bardo
                 .remove_provider_key(Provider::ElevenLabs)

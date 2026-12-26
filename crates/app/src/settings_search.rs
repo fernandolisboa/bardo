@@ -4,7 +4,9 @@
 //! ever drawn; a test in the UI crate fails when a place draws an option
 //! this list does not have.
 
-use bardo_domain::{BankCode, ExcerptLimit, GuideRendererId, Network, Provider, TextProvider};
+use bardo_domain::{
+    BankCode, ExcerptLimit, GuideRendererId, HelpModel, Network, Provider, TextProvider,
+};
 
 use crate::guide::fold;
 use crate::{Bardo, SettingsTab, Text};
@@ -70,11 +72,14 @@ fn written(tab: SettingsTab) -> Vec<(Text, Vec<Text>)> {
             ]));
             options
         }
-        SettingsTab::Language => named(&[
-            Text::UiLanguageLabel,
-            Text::HelpModelTitle,
-            Text::ToursSettingTitle,
-        ]),
+        SettingsTab::Language => vec![
+            (Text::UiLanguageLabel, Vec::new()),
+            (
+                Text::HelpModelTitle,
+                HelpModel::ALL.map(Text::HelpModelName).to_vec(),
+            ),
+            (Text::ToursSettingTitle, Vec::new()),
+        ],
         SettingsTab::Storage => named(&[Text::BaseFolderLabel]),
         SettingsTab::Backup => named(&[
             Text::BackupTitle,
@@ -98,7 +103,6 @@ fn written(tab: SettingsTab) -> Vec<(Text, Vec<Text>)> {
             )];
             options.extend(told(&[
                 (Text::TextModelLabel, Text::TextModelHint),
-                (Text::CheckerLabel, Text::CheckerHint),
                 (Text::SceneWritingLabel, Text::SceneWritingHint),
                 (Text::ResearchProviderLabel, Text::ResearchProviderHint),
                 (Text::DecisionEngineLabel, Text::DecisionEngineHint),
@@ -108,7 +112,6 @@ fn written(tab: SettingsTab) -> Vec<(Text, Vec<Text>)> {
                     Text::TranscriptionProviderLabel,
                     Text::TranscriptionProviderHint,
                 ),
-                (Text::NarrationModelLabel, Text::NarrationModelHint),
                 (
                     Text::VideoAnalysisProviderLabel,
                     Text::VideoAnalysisProviderHint,
@@ -117,6 +120,14 @@ fn written(tab: SettingsTab) -> Vec<(Text, Vec<Text>)> {
                 (Text::ClaudeRouteLabel, Text::ClaudeRouteHint),
                 (Text::GoogleRouteLabel, Text::GoogleRouteHint),
             ]));
+            // A model is picked in these too, whatever they are called.
+            options.extend(
+                [
+                    (Text::CheckerLabel, Text::CheckerHint),
+                    (Text::NarrationModelLabel, Text::NarrationModelHint),
+                ]
+                .map(|(name, hint)| (name, vec![hint, Text::TextModelLabel])),
+            );
             if crate::CHATGPT_PLAN_ROUTE_ON {
                 options.extend(told(&[(Text::OpenAiRouteLabel, Text::OpenAiRouteHint)]));
             }
@@ -410,6 +421,26 @@ mod tests {
         );
         // The place narrows a name too.
         assert_eq!(first(&bardo, "keys claude").1, "Claude");
+    }
+
+    #[test]
+    fn a_model_finds_every_choice_of_one() {
+        for (language, typed) in [(UiLanguage::EnUs, "model"), (UiLanguage::PtBr, "modelo")] {
+            let bardo = bardo(language);
+            let hits = bardo.find_settings(typed);
+            for text in [
+                Text::HelpModelTitle,
+                Text::CheckerLabel,
+                Text::NarrationModelLabel,
+                Text::PictureModelLabel,
+            ] {
+                let name = bardo.text(text);
+                assert!(
+                    hits.iter().any(|hit| hit.option.as_deref() == Some(&*name)),
+                    "{typed}: {name}"
+                );
+            }
+        }
     }
 
     #[test]

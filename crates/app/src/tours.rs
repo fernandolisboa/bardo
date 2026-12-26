@@ -1978,7 +1978,8 @@ pub const KEYS: Tour = {
         version: 9,
         place: Some(AT),
         steps: &[
-            // A narrow window shows the place alone, over the list.
+            // In a narrow window the list shows in place of the keys while
+            // this step is on.
             TourStep::at("tab", TourAnchor::Collection)
                 .on(AT)
                 .missing(WhenMissing::LightPart(TourAnchor::Content))

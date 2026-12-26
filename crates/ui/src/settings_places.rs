@@ -141,9 +141,11 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// Whether the list is all that is on screen.
+    /// Whether the list is all that is on screen: no place was opened over
+    /// it, or a tour is showing the list.
     pub(super) fn lists_places(&self, cx: &App) -> bool {
-        !self.places.open && !layout::place_beside(cx)
+        let shown = || self.bardo.read(cx).lit_anchor() == Some(TourAnchor::Collection);
+        !layout::place_beside(cx) && (!self.places.open || shown())
     }
 
     /// A place is what the screen shows, over the list where the window
