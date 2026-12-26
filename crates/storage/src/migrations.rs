@@ -176,6 +176,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0172_shown_pictures.sql"),
     include_str!("../migrations/0173_commentary_excerpts.sql"),
     include_str!("../migrations/0174_excerpt_sound.sql"),
+    include_str!("../migrations/0175_research_format.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1572,6 +1573,50 @@ mod tests {
             ),
             "30000000000 33000000000 [] []"
         );
+    }
+
+    #[test]
+    fn research_from_before_formats_is_of_any_length_and_keeps_its_uploads() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("niche_research_new"))
+            .unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO niche_research (id, profile_id, niche_key, niche, country, language,
+                 fetched_at, upload_volume)
+             VALUES (7, 'p', 'space', 'Space', 'US', 'en', 5, 10);
+             INSERT INTO niche_research_upload (research_id, position, channel_id,
+                 published_at, views)
+             VALUES (7, 0, 'UCx', 0, 5);",
+        )
+        .unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        run(&mut conn).unwrap();
+        let kept: String = conn
+            .query_row(
+                "SELECT id || ' ' || niche || ' ' || format || ' ' || fetched_at || ' ' ||
+                        upload_volume FROM niche_research",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(kept, "7 Space any 5 10");
+
+        // Its uploads still belong to it: they go with it.
+        conn.execute("DELETE FROM niche_research", []).unwrap();
+        let uploads: i64 = conn
+            .query_row("SELECT count(*) FROM niche_research_upload", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(uploads, 0);
     }
 
     #[test]

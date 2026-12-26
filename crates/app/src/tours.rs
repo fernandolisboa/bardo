@@ -66,6 +66,8 @@ pub enum TourAnchor {
 pub enum Control {
     /// Research: the channel picker and the market it sets.
     ResearchChannel,
+    /// Research: which format's lengths of video it measures (#857).
+    ResearchFormat,
     /// Research: the niches or keywords to look up.
     ResearchSeeds,
     /// Research: Run research and Refresh all.
@@ -965,12 +967,15 @@ pub const RESEARCH: Tour = {
     const PAGE: &str = "niche-research";
     Tour {
         id: TourId::Research,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "channel", TourAnchor::Control(Control::ResearchChannel))
                 .missing(WhenMissing::LightPart(TourAnchor::Inspector))
                 .learn(PAGE, "market"),
+            on(AT, "format", TourAnchor::Control(Control::ResearchFormat))
+                .missing(WhenMissing::LightPart(TourAnchor::Inspector))
+                .learn(PAGE, "format"),
             on(AT, "seeds", TourAnchor::Control(Control::ResearchSeeds))
                 .missing(WhenMissing::LightPart(TourAnchor::Inspector))
                 .learn(PAGE, "seeds"),

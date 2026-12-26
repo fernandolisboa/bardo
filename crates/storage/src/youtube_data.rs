@@ -524,6 +524,27 @@ mod tests {
     }
 
     #[test]
+    fn the_cutoff_holds_for_the_result_of_each_format() {
+        let s = setup();
+        for format in ["any", "short", "long"] {
+            research(&s, format, time(9));
+            s.db.conn()
+                .execute(
+                    "UPDATE niche_research SET niche_key = 'space', format = ?1 WHERE niche = ?1",
+                    [format],
+                )
+                .unwrap();
+        }
+        let rule = YouTubeRetention {
+            keep_since: time(10),
+            authorized: Vec::new(),
+        };
+        let forgotten = s.db.forget_expired(s.profile.id, &rule).unwrap();
+        assert_eq!(forgotten.research, 3);
+        assert!(researched(&s).is_empty());
+    }
+
+    #[test]
     fn numbers_without_the_channels_authorization_last_until_the_cutoff() {
         let s = setup();
         let account = NetworkAccountId::new();

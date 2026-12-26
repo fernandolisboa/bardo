@@ -13,7 +13,7 @@ Options considered: a curated local CPM table, a paid market-data provider, and 
 
 CPM is treated as a **post-upload statistic**, not a pre-upload input.
 
-- **Before upload (Strategy)**: niches and themes are scored on **competition** and **trend**, computed from the YouTube Data API (recent upload volume, view velocity, channel sizes), filtered by the channel's target country and language. Claude proposes candidate themes; JEV ranks them with typed reasons. No CPM table.
+- **Before upload (Strategy)**: niches and themes are scored on **competition** and **trend**, computed from the YouTube Data API (recent upload volume, view velocity, channel sizes), filtered by the channel's target country and language and, since #857, by the length of its format's videos (the search's `videoDuration`: `short`, under 4 minutes, or `medium`, 4 to 20). Claude proposes candidate themes; JEV ranks them with typed reasons. No CPM table.
 - **After upload (tracking)**: a metrics sync job pulls per-publication statistics and aggregates them per channel.
   - YouTube: views, watch time, retention and, for monetized channels, estimated revenue, CPM and RPM (YouTube Analytics API).
   - TikTok and Instagram: views, retention and engagement where the API exposes them. No revenue.

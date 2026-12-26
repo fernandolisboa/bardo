@@ -8,12 +8,12 @@ use crate::parts::Fact;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    Channel, ChannelId, JobKind, JobState, LearnedStyleId, NicheScores, PerformanceEvidence,
-    Reason, Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoProjectId,
+    Channel, ChannelId, JobKind, JobState, LearnedStyleId, Niche, PerformanceEvidence, Reason,
+    Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoFormat, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, SUGGESTIONS_PER_RUN, SpendEstimate, Text,
-    ThemeError, ThemesView, TourAnchor,
+    Bardo, BudgetConsent, Control, Destination, NicheStanding, SUGGESTIONS_PER_RUN, SpendEstimate,
+    Text, ThemeError, ThemesView, TourAnchor,
 };
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -163,11 +163,7 @@ impl ThemesScreen {
                         return;
                     };
                     if this.niche.as_ref() != Some(label) {
-                        this.niche = Some(label.clone());
-                        this.editing = None;
-                        this.error = None;
-                        this.load(cx);
-                        cx.notify();
+                        this.pick_niche(label.clone(), cx);
                     }
                 },
             ),
@@ -240,6 +236,45 @@ impl ThemesScreen {
                 self.view = None;
             }
         }
+        cx.notify();
+    }
+
+    /// Shows `channel` and `niche`, picked on Research (#857). What is
+    /// typed or open here stays when they are already on screen.
+    pub fn show_niche(
+        &mut self,
+        channel: ChannelId,
+        niche: &Niche,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected != Some(channel) {
+            self.channel_select.update(cx, |select, cx| {
+                select.set_selected_value(&channel, window, cx)
+            });
+            self.select(channel, window, cx);
+        }
+        if self.niche.as_deref() != Some(niche.label()) {
+            self.pick_niche(niche.label().to_owned(), cx);
+            self.sync_niches(window, cx);
+        }
+    }
+
+    /// The channel and niche picked in the two lists.
+    #[cfg(test)]
+    pub fn shown(&self, cx: &App) -> (Option<ChannelId>, Option<String>) {
+        (
+            self.channel_select.read(cx).selected_value().copied(),
+            self.niche_select.read(cx).selected_value().cloned(),
+        )
+    }
+
+    fn pick_niche(&mut self, label: String, cx: &mut Context<Self>) {
+        self.niche = Some(label);
+        self.editing = None;
+        self.budget_ask = None;
+        self.error = None;
+        self.load(cx);
         cx.notify();
     }
 
@@ -322,6 +357,14 @@ impl ThemesScreen {
         self.view
             .as_ref()
             .is_some_and(|view| !view.themes.is_empty())
+    }
+
+    /// The format the channel on screen makes.
+    fn channel_format(&self) -> Option<VideoFormat> {
+        self.channels
+            .iter()
+            .find(|channel| Some(channel.id) == self.selected)
+            .map(|channel| channel.details.format())
     }
 
     fn running(&self) -> bool {
@@ -758,7 +801,8 @@ impl ThemesScreen {
             })
             .children(
                 view.and_then(|view| view.research)
-                    .map(|scores| research_tags(bardo, scores, cx)),
+                    .zip(self.channel_format())
+                    .map(|(standing, format)| research_tags(bardo, standing, format, cx)),
             );
 
         v_flex()
@@ -1463,17 +1507,32 @@ fn past_performance(
         .child(line)
 }
 
-/// The niche's research scores, as on the research screen.
-fn research_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement {
+/// The niche's research scores, as on the research screen, and which
+/// uploads they measured. `format` is the one the channel makes.
+fn research_tags(
+    bardo: &Bardo,
+    standing: NicheStanding,
+    format: VideoFormat,
+    cx: &App,
+) -> impl IntoElement {
+    let scores = standing.scores;
     let fact = |label: Text, value: u8| Fact::labeled(tr(bardo, label), value.to_string()).figure();
-    kit::facts(
-        &[
-            fact(Text::ResearchOpportunity, scores.opportunity().value()),
-            fact(Text::ResearchCompetition, scores.competition.value()),
-            fact(Text::ResearchTrend, scores.trend.value()),
-        ],
-        cx,
-    )
+    v_flex()
+        .gap_1()
+        .child(kit::facts(
+            &[
+                fact(Text::ResearchOpportunity, scores.opportunity().value()),
+                fact(Text::ResearchCompetition, scores.competition.value()),
+                fact(Text::ResearchTrend, scores.trend.value()),
+            ],
+            cx,
+        ))
+        .child(
+            div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(crate::research::measured(bardo, standing.format, format)),
+        )
 }
 
 impl Render for ThemesScreen {

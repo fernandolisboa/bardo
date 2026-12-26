@@ -11,10 +11,11 @@ use bardo_ai::http::{HttpRequest, HttpResponse, Transport, TransportError};
 use bardo_ai::market::QUOTA_UNITS_PER_NICHE;
 use bardo_domain::{
     ApiKey, ContentLanguage, Country, Market, MarketData, Niche, Provider, ProviderFailureKind,
-    UploadSample,
+    UploadSample, VideoFormat,
 };
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/market-data");
+const SHORT: Option<VideoFormat> = Some(VideoFormat::Short);
 const KEY: &str = "AIzaSyTestKey0001abcdefghijklmnopqrstu";
 
 /// A recorded response.
@@ -59,9 +60,14 @@ impl Transport for Replay {
             .strip_prefix("https://www.googleapis.com/youtube/v3/")
             .and_then(|rest| rest.split('?').next())
             .expect("a YouTube Data API URL");
-        let name = self
-            .fixtures
-            .get(resource)
+        // A search of one length of video has an answer of its own when the
+        // test gives it one (`search:short`).
+        let length = query(&request.url)
+            .remove("videoDuration")
+            .map(|length| format!("{resource}:{length}"));
+        let name = length
+            .and_then(|own| self.fixtures.get(own.as_str()))
+            .or_else(|| self.fixtures.get(resource))
             .unwrap_or_else(|| panic!("no fixture for {resource}"));
         Ok(fixture(name))
     }
@@ -111,7 +117,9 @@ fn recent_uploads_join_views_and_channel_sizes() {
     let data = YouTubeMarketData::with_transport(space_history());
     let niche = Niche::new("space history").unwrap();
 
-    let sample = data.recent_uploads(&key(), &niche, us(), since()).unwrap();
+    let sample = data
+        .recent_uploads(&key(), &niche, us(), SHORT, since())
+        .unwrap();
 
     assert_eq!(sample.upload_volume, 48_213);
     let upload = |channel: &str, published: &str, views, subscribers| UploadSample {
@@ -160,7 +168,7 @@ fn search_is_scoped_to_the_market_window_and_query() {
     let niche = Niche::new("história do espaço & NASA").unwrap();
     let brazil = Market::new(Country::Brazil, ContentLanguage::Portuguese);
 
-    data.recent_uploads(&key(), &niche, brazil, since())
+    data.recent_uploads(&key(), &niche, brazil, SHORT, since())
         .unwrap();
 
     let urls = data.transport().urls();
@@ -176,10 +184,48 @@ fn search_is_scoped_to_the_market_window_and_query() {
 }
 
 #[test]
+fn search_asks_for_uploads_as_long_as_the_formats_videos() {
+    let niche = Niche::new("space history").unwrap();
+    let sampled = |format| {
+        let data = YouTubeMarketData::with_transport(Replay::new(&[
+            ("search", "search-space-history"),
+            ("search:short", "search-space-history-short"),
+            ("search:medium", "search-space-history-medium"),
+            ("videos", "videos-space-history"),
+            ("channels", "channels-space-history"),
+        ]));
+        let sample = data
+            .recent_uploads(&key(), &niche, us(), format, since())
+            .unwrap();
+        let urls = data.transport().urls();
+        assert_eq!(urls.len(), 3, "the same quota for every length");
+        let length = query(&urls[0]).remove("videoDuration");
+        let views: Vec<u64> = sample.uploads.iter().map(|upload| upload.views).collect();
+        (length, sample.upload_volume, views)
+    };
+    assert_eq!(
+        sampled(Some(VideoFormat::Short)),
+        (Some("short".to_owned()), 39_870, vec![125_431, 40_102])
+    );
+    assert_eq!(
+        sampled(Some(VideoFormat::Long)),
+        (Some("medium".to_owned()), 6_122, vec![8_790, 2_210])
+    );
+    let (any, volume, _) = sampled(None);
+    assert_eq!((any, volume), (None, 48_213));
+}
+
+#[test]
 fn ids_are_looked_up_in_one_call_each_with_channels_once() {
     let data = YouTubeMarketData::with_transport(space_history());
-    data.recent_uploads(&key(), &Niche::new("space history").unwrap(), us(), since())
-        .unwrap();
+    data.recent_uploads(
+        &key(),
+        &Niche::new("space history").unwrap(),
+        us(),
+        SHORT,
+        since(),
+    )
+    .unwrap();
 
     let urls = data.transport().urls();
     assert_eq!(urls.len(), 3);
@@ -198,8 +244,14 @@ fn ids_are_looked_up_in_one_call_each_with_channels_once() {
 #[test]
 fn the_key_travels_in_a_header_never_in_the_url() {
     let data = YouTubeMarketData::with_transport(space_history());
-    data.recent_uploads(&key(), &Niche::new("space history").unwrap(), us(), since())
-        .unwrap();
+    data.recent_uploads(
+        &key(),
+        &Niche::new("space history").unwrap(),
+        us(),
+        SHORT,
+        since(),
+    )
+    .unwrap();
 
     for (url, header) in data.transport().sent.lock().unwrap().iter() {
         assert!(!url.contains(KEY), "{url}");
@@ -211,7 +263,7 @@ fn the_key_travels_in_a_header_never_in_the_url() {
 fn a_search_without_hits_costs_one_call() {
     let data = YouTubeMarketData::with_transport(Replay::new(&[("search", "search-empty")]));
     let sample = data
-        .recent_uploads(&key(), &Niche::new("zzz").unwrap(), us(), since())
+        .recent_uploads(&key(), &Niche::new("zzz").unwrap(), us(), SHORT, since())
         .unwrap();
     assert_eq!(sample.upload_volume, 0);
     assert!(sample.uploads.is_empty());
@@ -246,7 +298,7 @@ fn failures_are_classified_with_the_providers_message() {
     for (fixture_name, kind, message) in cases {
         let data = YouTubeMarketData::with_transport(Replay::new(&[("search", fixture_name)]));
         let failure = data
-            .recent_uploads(&key(), &Niche::new("space").unwrap(), us(), since())
+            .recent_uploads(&key(), &Niche::new("space").unwrap(), us(), SHORT, since())
             .unwrap_err();
         assert_eq!(failure.kind, kind, "{fixture_name}");
         assert!(
@@ -266,7 +318,7 @@ fn failures_are_classified_with_the_providers_message() {
 fn no_answer_is_unreachable() {
     let data = YouTubeMarketData::with_transport(Offline);
     let failure = data
-        .recent_uploads(&key(), &Niche::new("space").unwrap(), us(), since())
+        .recent_uploads(&key(), &Niche::new("space").unwrap(), us(), SHORT, since())
         .unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Unreachable);
     assert_eq!(failure.detail, "dns error: no such host");

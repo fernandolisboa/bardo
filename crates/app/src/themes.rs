@@ -22,12 +22,12 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, DecisionEngineId, Decisions, EvidenceScope, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId, Niche, NicheScores,
-    NicheSeedError, PastPerformance, PerformanceEvidence, PerformanceReason, ProfileId, Progress,
-    Provider, ProviderFailure, Question, Questions, Reason, RepositoryError, SecretStore, Standing,
-    Stop, StyleField, StyleSection, TextEffort, TextFormat, TextGenerator, TextRequest, Theme,
-    ThemeFieldError, ThemeId, ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRepository,
-    ThemeStatus, UiLanguage, VideoProject, rank_themes,
+    JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId, Niche, NicheResearch,
+    NicheScores, NicheSeedError, PastPerformance, PerformanceEvidence, PerformanceReason,
+    ProfileId, Progress, Provider, ProviderFailure, Question, Questions, Reason, RepositoryError,
+    SecretStore, Standing, Stop, StyleField, StyleSection, TextEffort, TextFormat, TextGenerator,
+    TextRequest, Theme, ThemeFieldError, ThemeId, ThemeIdea, ThemeNotSuggested, ThemeRanking,
+    ThemeRepository, ThemeStatus, UiLanguage, VideoFormat, VideoProject, rank_themes,
 };
 use serde::{Deserialize, Serialize};
 
@@ -127,9 +127,8 @@ pub struct ThemesView {
     pub niches: Vec<Niche>,
     /// The niche shown, if the channel has any.
     pub niche: Option<Niche>,
-    /// The niche's research scores, when researched in the channel's
-    /// market.
-    pub research: Option<NicheScores>,
+    /// How the niche stands, when researched in the channel's market.
+    pub research: Option<NicheStanding>,
     /// Suggested and approved themes of the niche, best first.
     pub themes: Vec<Theme>,
     /// Discarded themes of the niche, hidden from the list.
@@ -158,6 +157,15 @@ pub struct ThemesView {
     /// The one to offer first: the channel's default style, when it is
     /// among them.
     pub line_default: Option<LearnedStyleId>,
+}
+
+/// A niche's research scores and which uploads they measured (#857).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NicheStanding {
+    pub scores: NicheScores,
+    /// The channel's format, or `None` while the only result is one of
+    /// uploads of any length.
+    pub format: Option<VideoFormat>,
 }
 
 /// A learned style ideas can be suggested in the line of.
@@ -379,12 +387,27 @@ fn one_line(text: &str) -> String {
         .replace('"', "'")
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct ResearchFacts {
+    /// The code of the format measured; absent for uploads of any length,
+    /// as in jobs queued before research told formats apart (#857).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    format: Option<String>,
     competition: u8,
     trend: u8,
     median_views_per_day: Option<u64>,
     upload_volume: u64,
+}
+
+impl ResearchFacts {
+    /// Which uploads the numbers are of, as the prompts say it.
+    fn lengths(&self) -> &'static str {
+        match self.format.as_deref().map(str::parse) {
+            Some(Ok(VideoFormat::Short)) => "under 4 minutes long",
+            Some(Ok(VideoFormat::Long)) => "4 to 20 minutes long",
+            _ => "of any length",
+        }
+    }
 }
 
 impl Brief {
@@ -411,11 +434,12 @@ impl Brief {
         if !self.aesthetic_notes.is_empty() {
             lines.push(format!("Aesthetic notes: {}", self.aesthetic_notes));
         }
-        lines.push(match self.research {
+        lines.push(match &self.research {
             Some(facts) => format!(
-                "YouTube research on this niche (uploads of the last 30 days in this market): \
-                 competition {}/100 (higher is more crowded), trend {}/100 (higher means views \
+                "YouTube research on this niche (uploads of the last 30 days in this market, \
+                 {}): competition {}/100 (higher is more crowded), trend {}/100 (higher means views \
                  grow faster), {} median views per day, about {} uploads.",
+                facts.lengths(),
                 facts.competition,
                 facts.trend,
                 facts
@@ -1004,15 +1028,18 @@ impl Bardo {
         Ok(niches)
     }
 
-    fn niche_scores(
+    /// The niche's research for the format the channel makes.
+    fn channel_research(
         &self,
         channel: &Channel,
         niche: &Niche,
-    ) -> Result<Option<NicheScores>, ThemeError> {
-        Ok(self
-            .research
-            .cached(self.profile.id, niche, channel.details.market())?
-            .and_then(|research| research.scores()))
+    ) -> Result<Option<NicheResearch>, ThemeError> {
+        Ok(self.research.best_for(
+            self.profile.id,
+            niche,
+            channel.details.market(),
+            channel.details.format(),
+        )?)
     }
 
     fn latest_theme_job(&self, channel: ChannelId) -> Option<Job> {
@@ -1051,13 +1078,12 @@ impl Bardo {
     }
 
     fn brief(&self, channel: &Channel, niche: &Niche) -> Result<Brief, ThemeError> {
-        let research = self
-            .research
-            .cached(self.profile.id, niche, channel.details.market())?;
+        let research = self.channel_research(channel, niche)?;
         let facts = research.as_ref().and_then(|research| {
             let scores = research.scores()?;
             let statistics = research.statistics();
             Some(ResearchFacts {
+                format: research.format.map(|format| format.code().to_owned()),
                 competition: scores.competition.value(),
                 trend: scores.trend.value(),
                 median_views_per_day: statistics.median_views_per_day,
@@ -1169,7 +1195,14 @@ impl Bardo {
         rank_themes(&mut themes);
 
         Ok(ThemesView {
-            research: self.niche_scores(&channel, &niche)?,
+            research: self
+                .channel_research(&channel, &niche)?
+                .and_then(|research| {
+                    Some(NicheStanding {
+                        scores: research.scores()?,
+                        format: research.format,
+                    })
+                }),
             past,
             niches,
             niche: Some(niche),
@@ -2599,6 +2632,60 @@ mod tests {
             .unwrap_err();
         assert!(matches!(error, ThemeError::InvalidNiche(_)));
         assert_eq!(error.message(), Text::ThemesPickNiche);
+    }
+
+    #[test]
+    fn themes_and_their_prompts_read_the_research_of_the_channels_format() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let niche = Niche::new("space history").unwrap();
+        let save = |format, views| {
+            let now = SystemTime::now();
+            let research = NicheResearch {
+                owner: app.profile().id,
+                niche: niche.clone(),
+                market: channel.details.market(),
+                format,
+                fetched_at: now,
+                sample: bardo_domain::MarketSample {
+                    upload_volume: 100,
+                    uploads: vec![bardo_domain::UploadSample {
+                        channel_id: "UCx".into(),
+                        published_at: now - Duration::from_secs(86_400),
+                        views,
+                        channel_subscribers: None,
+                    }],
+                },
+            };
+            bardo_domain::NicheResearchRepository::save(&*h.db, &research).unwrap();
+            Some(NicheStanding {
+                scores: research.scores().unwrap(),
+                format,
+            })
+        };
+        let shown = || app.themes(channel.id, None).unwrap().research;
+        let asked = || {
+            suggest(&app, &channel);
+            h.text.requests().last().unwrap().prompt.clone()
+        };
+
+        save(Some(VideoFormat::Long), 7_000);
+        assert_eq!(shown(), None, "the channel makes Shorts");
+        let any = save(None, 8_000);
+        assert_eq!(shown(), any);
+        let prompt = asked();
+        assert!(
+            prompt.contains("of any length") && prompt.contains("8000 median views"),
+            "{prompt}"
+        );
+        let short = save(Some(VideoFormat::Short), 9_000);
+        assert_eq!(shown(), short);
+        let prompt = asked();
+        assert!(
+            prompt.contains("under 4 minutes long") && prompt.contains("9000 median views"),
+            "{prompt}"
+        );
     }
 
     #[test]
