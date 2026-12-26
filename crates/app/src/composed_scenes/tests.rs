@@ -660,3 +660,27 @@ fn a_composed_scene_stands_still_only_once_its_elements_are_in() {
     assert_eq!(own[0].at, clip.at + entrance);
     assert_eq!(own[0].end(), end);
 }
+
+/// Issue #877: what the editor's bin says of a scene with no picture.
+#[test]
+fn the_editor_says_what_a_scene_with_nothing_to_show_waits_for() {
+    use crate::SceneWaits;
+
+    let h = Harness::new();
+    let app = h.start();
+    let waits = |project: &VideoProject| -> Vec<Option<SceneWaits>> {
+        let editor = app.open_editor(project.id).unwrap();
+        (editor.view().scenes.iter())
+            .map(|scene| scene.waits)
+            .collect()
+    };
+    let (project, _) = h.planned_project(&app);
+    assert!(waits(&project).iter().all(|w| *w == Some(SceneWaits::Clip)));
+
+    let (project, _) = h.drawn_project(&app);
+    assert!(waits(&project).iter().all(Option::is_none));
+    compose(&app, &project, 1, title());
+    let wanted = waits(&project);
+    assert_eq!(wanted[0], None);
+    assert_eq!(wanted[1], Some(SceneWaits::Composing));
+}

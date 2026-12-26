@@ -348,6 +348,32 @@ pub struct BinScene {
     /// The prompt of its picture, or what a custom scene must show.
     pub prompt: String,
     pub thumbnail: Option<PathBuf>,
+    /// What it still waits for, with nothing to show on the cut.
+    pub waits: Option<SceneWaits>,
+}
+
+/// What a scene with nothing to show yet waits for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SceneWaits {
+    /// Bardo composes its picture or its clip by itself.
+    Composing,
+    /// It has no picture and no clip.
+    Clip,
+}
+
+impl SceneWaits {
+    fn of(scene: &Scene, source: &VideoSource) -> Option<Self> {
+        if *source != VideoSource::Missing {
+            return None;
+        }
+        let composed =
+            scene.shows_composed_shot() || scene.is_composed_scene() || scene.is_custom_scene();
+        Some(if composed {
+            Self::Composing
+        } else {
+            Self::Clip
+        })
+    }
 }
 
 /// A narrated word on the narration track, where the cut plays it.
@@ -1004,6 +1030,19 @@ impl Editor {
 
     pub fn selection(&self) -> Option<ItemRef> {
         self.selection
+    }
+
+    /// Whether clips play after the selected one, over tracks that do not
+    /// move with them: footage just put there made them play later than
+    /// the narration and the music they were cut to (#877).
+    pub fn selected_clip_pushes(&self) -> bool {
+        let Some(timeline) = &self.view.timeline else {
+            return false;
+        };
+        let sounds = AudioLane::ALL
+            .iter()
+            .any(|lane| !timeline.audio(*lane).is_empty());
+        sounds && (self.selected_clip()).is_some_and(|index| index + 1 < self.view.clips.len())
     }
 
     /// The audio lane picked by its header.
@@ -2936,6 +2975,7 @@ impl Bardo {
                             .map_or(scene.prompt().as_str(), |custom| custom.subject())
                             .to_owned(),
                         thumbnail: thumbnail(scene),
+                        waits: SceneWaits::of(scene, &shown[index]),
                     })
                     .collect()
             })
@@ -7526,6 +7566,7 @@ mod tests {
             editor.view().duration() > end,
             "the music runs past the narration"
         );
+        assert!(!editor.selected_clip_pushes(), "music moves nothing");
 
         app.edit(
             &mut editor,
@@ -7552,6 +7593,7 @@ mod tests {
         assert_eq!(editor.selection(), Some(ItemRef::video(0)));
         let clip = &editor.view().clips[0];
         assert_eq!(clip.shows, ClipShows::Footage("drone.mov".into()));
+        assert!(editor.selected_clip_pushes(), "the scenes play later");
         assert_eq!(clip.file.as_deref(), Some(footage.file.as_str()));
         assert!(clip.is_clip);
         assert_eq!(clip.media, ClipMedia::Ready);

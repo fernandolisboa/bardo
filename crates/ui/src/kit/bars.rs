@@ -12,13 +12,14 @@ use bardo_app::{
     REM, Side, StageForm, StageNeeds, StageState, ToolbarForm, ToolbarNeeds, TourAnchor,
     fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar_lines, title_floor,
 };
+use gpui_kit::component::button::{ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Pixels, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, App, Div, Hsla, Pixels, SharedString, Window, div, px};
 
 use super::line::{Line, Piece, laid_slack, line, lines, needs, yielding};
-use super::{Asked, TextRoles as _, fixed, scaled, scaled_px, tip};
+use super::{Asked, IconButton, TextRoles as _, fixed, scaled, scaled_px, tip};
 use crate::appearance::{look, tokens};
 use crate::icons::Lucide;
 use crate::parts::{Action, Fact, More, OnClick, OnKey, OnPick, Toolbar};
@@ -303,10 +304,33 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
 /// A header's *more* menu: "⋯", named for screen readers and its
 /// tooltip, over the actions that wait in it.
 pub fn more_menu(more: More) -> AnyElement {
+    more_menu_with(more, |button| button)
+}
+
+/// [`more_menu`] on a surface with colors of its own (the editor, dark
+/// under a light theme): the button `side` high and wide, its dots in
+/// `ink`, over `hover` under the mouse.
+pub fn more_menu_inked(
+    more: More,
+    side: Pixels,
+    (ink, hover): (Hsla, Hsla),
+    cx: &App,
+) -> AnyElement {
+    let look = ButtonCustomVariant::new(cx)
+        .foreground(ink)
+        .hover(hover)
+        .active(hover);
+    more_menu_with(more, |button| {
+        button.with_button(|button| button.custom(look).w(side).h(side))
+    })
+}
+
+fn more_menu_with(more: More, change: impl FnOnce(IconButton) -> IconButton) -> AnyElement {
     let More { id, name, items } = more;
     // A pointer to a row lights the button that opens the menu (#698).
     let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
-    let mut menu = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet)
+    let button = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet);
+    let mut menu = change(button)
         .opening(move |menu, _, _| {
             items.iter().fold(menu, |menu, item| {
                 let on_click = Rc::clone(&item.on_click);
