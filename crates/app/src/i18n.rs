@@ -2242,6 +2242,11 @@ pub enum Text {
     GenerateScriptHint,
     RegenerateScript,
     RegenerateScriptHint,
+    ScriptNoteLabel,
+    ScriptNotePlaceholder,
+    ScriptNoteSaveFirst,
+    ScriptNoteTooLong,
+    ScriptNoteSent,
     ScriptRunning,
     ScriptStopped,
     SaveScript,
@@ -11047,6 +11052,11 @@ impl Text {
             Text::GenerateScriptHint => "script.generate_hint",
             Text::RegenerateScript => "script.regenerate",
             Text::RegenerateScriptHint => "script.regenerate_hint",
+            Text::ScriptNoteLabel => "script.note.label",
+            Text::ScriptNotePlaceholder => "script.note.placeholder",
+            Text::ScriptNoteSaveFirst => "script.note.save_first",
+            Text::ScriptNoteTooLong => "script.note.too_long",
+            Text::ScriptNoteSent => "script.note.sent",
             Text::ScriptRunning => "script.running",
             Text::ScriptStopped => "script.stopped",
             Text::SaveScript => "script.save",
@@ -17445,6 +17455,11 @@ mod tests {
             Text::GenerateScriptHint,
             Text::RegenerateScript,
             Text::RegenerateScriptHint,
+            Text::ScriptNoteLabel,
+            Text::ScriptNotePlaceholder,
+            Text::ScriptNoteSaveFirst,
+            Text::ScriptNoteTooLong,
+            Text::ScriptNoteSent,
             Text::ScriptRunning,
             Text::ScriptStopped,
             Text::SaveScript,
@@ -23030,7 +23045,7 @@ mod tests {
 
     #[test]
     fn script_and_template_limit_messages_match_the_domain_limits() {
-        use bardo_domain::{ScriptText, TemplateBody};
+        use bardo_domain::{ScriptNote, ScriptText, TemplateBody};
 
         let catalog = Catalog::load(UiLanguage::EnUs);
         let script = catalog.get(Text::ScriptFieldError(ScriptFieldError::TextTooLong));
@@ -23038,6 +23053,8 @@ mod tests {
             script.contains(&ScriptText::MAX_CHARS.to_string()),
             "{script}"
         );
+        let note = catalog.get(Text::ScriptNoteTooLong);
+        assert!(note.contains(&ScriptNote::MAX_CHARS.to_string()), "{note}");
         let template = catalog.get(Text::TemplateProblem(TemplateProblem::TooLong));
         assert!(
             template.contains(&TemplateBody::MAX_CHARS.to_string()),

@@ -973,7 +973,7 @@ empty = "No script yet."
 generate = "Generate script"
 generate_hint = "Claude writes it from the script template (version {n}) with the channel, niche, theme and persona."
 regenerate = "Regenerate"
-regenerate_hint = "The new script waits here for your review; the current one stays until you accept it."
+regenerate_hint = "The new script waits here for your review; the current one stays until you accept it. Say what should change and it is written again from the script as saved; leave that empty for a whole new one."
 running = "Writing the script…"
 stopped = "The last generation stopped:"
 save = "Save"
@@ -989,6 +989,13 @@ current = "Current script"
 brief_changed = "The brief changed after this script was written. Read the script against it, then keep it or write it again."
 keep_after_brief = "The script still holds"
 generate_hint_ad = "Claude writes it from the ad script template (version {n}) with the product, the angle and the claims of the brief. The model of your AI checks then compares what it states with those claims."
+
+[script.note]
+label = "What should change (optional)"
+placeholder = "Open with the storm and cut the insurance part"
+save_first = "Save your edits first: the script is written again from the saved version."
+too_long = "Say what should change in at most 500 characters."
+sent = "What you asked to change"
 
 [script.pending]
 title = "New script to review"
@@ -4160,7 +4167,7 @@ body = "Claude writes the script from the script template, the channel, the them
 
 [tour.script.review]
 title = "A new version to review"
-body = "Regenerate writes a new script without touching yours. It waits beside the current one until you accept it or keep the current one."
+body = "Regenerate writes a new script without touching yours. Say what should change, and it starts from the script you have. It waits beside the current one until you accept it or keep the current one."
 
 [tour.script.cost]
 title = "What it costs"

@@ -16,10 +16,11 @@ use std::time::SystemTime;
 use bardo_domain::{
     AdRepository, ApiKey, Channel, ChannelId, CheckedScript, CostPurpose, DossierUse,
     GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    Money, MoneyError, NoPendingScript, ProfileId, Provider, RepositoryError, Script,
-    ScriptFieldError, ScriptRepository, ScriptText, SecretStore, SeenHow, Stop, TemplateKind,
-    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
-    TextFormat, TextGenerator, TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    JobState, Money, MoneyError, NoPendingScript, ProfileId, Provider, RepositoryError, Script,
+    ScriptFieldError, ScriptNote, ScriptNoteTooLong, ScriptRepository, ScriptText, SecretStore,
+    SeenHow, Stop, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
+    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage,
+    VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -85,6 +86,9 @@ pub enum ScriptError {
     /// Only an ad project's script is checked against claims.
     #[error("the project is not an ad")]
     NotAnAd,
+    /// The note on what should change is too long (#854).
+    #[error(transparent)]
+    NoteTooLong(#[from] ScriptNoteTooLong),
     /// No review of the script has a finding left open, or the script
     /// changed since it was reviewed (#790).
     #[error("no open finding on the script as it reads now")]
@@ -128,6 +132,7 @@ impl ScriptError {
             ScriptError::NotAnAd => Text::BriefNotAnAd,
             ScriptError::NoConfirmedEntries => Text::ScriptDossierNoEntries,
             ScriptError::NoOpenNotes => Text::ScriptReviewNoNotes,
+            ScriptError::NoteTooLong(_) => Text::ScriptNoteTooLong,
             ScriptError::Template(error) => error.message(),
             ScriptError::Repository(_) => Text::ScriptNotSaved,
         }
@@ -154,6 +159,14 @@ pub struct ScriptView {
     pub template: TemplateVersion,
     /// What generating the script would cost.
     pub estimate: SpendEstimate,
+    /// What writing it again with a note would cost, for a note as long as
+    /// one may be (#854); `None` before a script is written.
+    pub noted_estimate: Option<SpendEstimate>,
+    /// The note the new script waiting for review was written with.
+    pub pending_note: Option<String>,
+    /// The note of the latest writing, and its job, when that ended with no
+    /// script: it is the user's to send again.
+    pub unused_note: Option<(JobId, String)>,
     /// What the video cost so far, every step included.
     pub spent: Money,
     /// Where the brief stands, for an ad project: its script is written
@@ -196,6 +209,10 @@ struct ScriptPayload {
     /// (#438).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     dossier: Option<DossierCheckBrief>,
+    /// What the user asked to change, when the script is written again
+    /// with a note of theirs (#854). The prompt holds it already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
 }
 
 impl ScriptPayload {
@@ -461,6 +478,40 @@ impl ScriptHandler {
     }
 }
 
+/// The user's own note that `job` writes a script with (#854).
+fn note_of(job: &Job) -> Option<String> {
+    if job.kind() == JobKind::ScriptGeneration {
+        ScriptPayload::parse(job.payload()).ok()?.note
+    } else {
+        crate::localization::note_of(job)
+    }
+}
+
+/// The note of the latest job that writes `project`'s script, when the job
+/// failed or was cancelled with no script written.
+fn unused_note(
+    jobs: &[Job],
+    project: VideoProjectId,
+    script: Option<&Script>,
+) -> Option<(JobId, String)> {
+    let id = project.to_string();
+    let job = jobs.iter().rev().find(|job| {
+        (job.kind() == JobKind::ScriptGeneration
+            && ScriptPayload::parse(job.payload()).is_ok_and(|payload| payload.project == id))
+            || crate::localization::adapts_again(job, &id)
+    })?;
+    let wrote = job.checkpoint() == Some(WRITTEN)
+        || script.is_some_and(|script| {
+            let by = |written: &GeneratedScript| written.generation().job == Some(job.id());
+            script.pending().is_some_and(by) || by(script.source())
+        });
+    let stopped = matches!(job.state(), JobState::Failed | JobState::Cancelled);
+    (stopped && !wrote)
+        .then(|| note_of(job))
+        .flatten()
+        .map(|note| (job.id(), note))
+}
+
 /// The Claude call that writes a script from `rendered`.
 fn script_call(rendered: &bardo_domain::RenderedPrompt) -> PlannedCall {
     PlannedCall::new(Provider::Claude, CostPurpose::Script, 1)
@@ -721,7 +772,29 @@ impl Bardo {
             }
         };
         let script = self.scripts.script(project.id)?;
+        let noted_estimate = script
+            .as_ref()
+            .map(|script| {
+                let most = "x".repeat(ScriptNote::MAX_CHARS);
+                let note = ScriptNote::new(&most)?.expect("a note of letters is not blank");
+                let notes = ScriptNotes::Own {
+                    script: script.text().clone(),
+                    note,
+                };
+                Ok::<_, ScriptError>(
+                    self.estimate(&self.script_calls_with(&project, Some(&notes))?)?,
+                )
+            })
+            .transpose()?;
+        let jobs = self.jobs();
+        let pending_note = script
+            .as_ref()
+            .and_then(|script| script.pending()?.generation().job)
+            .and_then(|id| note_of(jobs.iter().find(|job| job.id() == id)?));
         Ok(ScriptView {
+            noted_estimate,
+            pending_note,
+            unused_note: unused_note(&jobs, project.id, script.as_ref()),
             claims: self.script_claims(&project, script.as_ref(), brief.as_ref())?,
             dossier_check: self.script_dossier_check(&project, script.as_ref())?,
             brief: self.brief_standing(&project, script.as_ref())?,
@@ -768,7 +841,8 @@ impl Bardo {
         self.script_calls_with(project, None)
     }
 
-    /// `script_calls_ahead`, with the notes a writing starts from (#790).
+    /// `script_calls_ahead`, with the notes a writing starts from (#790,
+    /// #854).
     pub(crate) fn script_calls_with(
         &self,
         project: &VideoProject,
@@ -785,7 +859,7 @@ impl Bardo {
     /// template's instructions, and those of a concept for a product that
     /// is one, whatever the template says; with it, what it read of the
     /// ad's brief. With `notes`, the script is written again from them
-    /// (#790): they come last, under the same rules.
+    /// (#790, #854): they come last, under the same rules.
     pub(crate) fn render_script(
         &self,
         project: &VideoProject,
@@ -869,8 +943,25 @@ impl Bardo {
         self.write_script(project, None, consent)
     }
 
-    /// [`Self::generate_script`], from the notes of a review when there are
-    /// any (#790).
+    /// Has the script written again with what the user says should change
+    /// (#854): the writer gets the current script as saved and `note`,
+    /// under the rules of any writing. A blank note asks for what
+    /// [`Self::generate_script`] does.
+    pub fn rewrite_script(
+        &self,
+        project: VideoProjectId,
+        note: &str,
+        consent: BudgetConsent,
+    ) -> Result<JobId, ScriptError> {
+        let Some(note) = ScriptNote::new(note)? else {
+            return self.generate_script(project, consent);
+        };
+        let script = self.own_script(project)?.text().clone();
+        self.write_script(project, Some(&ScriptNotes::Own { script, note }), consent)
+    }
+
+    /// [`Self::generate_script`], from what should change in the script it
+    /// has when there is anything (#790, #854).
     pub(crate) fn write_script(
         &self,
         project: VideoProjectId,
@@ -925,6 +1016,7 @@ impl Bardo {
             brief_at: brief.as_ref().map(|brief| millis(brief.brief.changed_at())),
             check: brief.as_ref().map(CheckBrief::of),
             dossier,
+            note: notes.and_then(ScriptNotes::own),
         };
         let job = Job::new(
             self.profile.id,
@@ -1012,6 +1104,9 @@ impl Bardo {
         Ok(script)
     }
 }
+
+#[cfg(test)]
+mod note_tests;
 
 #[cfg(test)]
 mod tests {
