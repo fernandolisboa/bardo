@@ -247,6 +247,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   video with no confirmed entry in its dossier has nothing to be checked
   against. Ads and videos marked only as fiction are left out. Neither
   line holds anything back, and a run ahead lists both with what is unseen.
+- **Say what should change before writing a script again** (#854): beside
+  **Regenerate**, a field takes up to 500 characters. The writer then gets
+  the script as saved with your note, and the new one waits for review with
+  the note on it. An ad still states only its brief's claims, and it works
+  for a version in another language too. The note stays if the writing
+  stops, and an empty field asks for a whole new script, as before. The
+  privacy policy says what is sent, so Bardo asks you to accept it again
+  before using YouTube.
 
 ### Scenes
 

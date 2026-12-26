@@ -255,6 +255,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   conferido. Anúncios e vídeos marcados só como ficção ficam de fora.
   Nenhum dos dois avisos trava nada, e quem adianta um vídeo vê os dois na
   lista do que não foi visto.
+- **Diga o que deve mudar antes de escrever um roteiro de novo** (#854): ao
+  lado de **Gerar de novo**, um campo aceita até 500 caracteres. Quem
+  escreve recebe o roteiro como está salvo e a sua nota, e o novo espera a
+  revisão com a nota à vista. Um anúncio continua dizendo só o que as
+  afirmações do briefing dizem, e o campo vale também para uma versão em
+  outro idioma. A nota fica se a escrita parar, e o campo em branco pede um
+  roteiro inteiramente novo, como antes. A política de privacidade diz o que
+  é enviado, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube.
 
 ### Cenas
 
