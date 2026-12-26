@@ -22,7 +22,7 @@ Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linh
 <a id="metadata"></a>
 ## Metadados e seus limites
 
-**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do roteiro, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever de novo** substitui o texto de todas as redes, então pergunta antes quando você editou algum.
+**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever de novo** substitui o texto de todas as redes, então pergunta antes quando você editou algum.
 
 Edite o post de cada rede no inspetor. Cada campo conta contra o limite da rede, e um post acima de um limite não pode ser exportado nem enviado até você corrigir:
 

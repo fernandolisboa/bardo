@@ -145,12 +145,15 @@ impl ThumbnailView {
             .any(|job| job.state().is_active())
     }
 
-    /// Where a background can come from, under the strip.
-    pub fn background_hint(&self) -> Text {
-        if self.is_highlight {
-            Text::ThumbnailBackgroundHintHighlight
+    /// Where a background can come from, under the strip. A highlight's
+    /// empty strip says it by itself.
+    pub fn background_hint(&self) -> Option<Text> {
+        if !self.is_highlight {
+            Some(Text::ThumbnailBackgroundHint)
+        } else if self.backgrounds.is_empty() {
+            None
         } else {
-            Text::ThumbnailBackgroundHint
+            Some(Text::ThumbnailBackgroundHintHighlight)
         }
     }
 

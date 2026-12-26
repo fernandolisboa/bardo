@@ -22,7 +22,7 @@ A network needs its file from the [Render](render.md) stage first; until then it
 <a id="metadata"></a>
 ## Metadata and its limits
 
-**Write metadata** has Claude write every network's post at once, from the script, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write again** replaces every network's text, so it asks first when you have edited some.
+**Write metadata** has Claude write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write again** replaces every network's text, so it asks first when you have edited some.
 
 Edit each network's post in the inspector. Each field counts against the network's limit, and a post over a limit can't be exported or uploaded until you fix it:
 

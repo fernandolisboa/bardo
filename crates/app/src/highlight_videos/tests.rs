@@ -698,11 +698,11 @@ fn a_long_highlights_youtube_post_asks_for_no_stage_it_does_not_have() {
     let thumbnail = s.app.thumbnail(video).unwrap();
     assert!(thumbnail.long && thumbnail.backgrounds.is_empty());
     assert_eq!(
-        [thumbnail.no_backgrounds(), thumbnail.background_hint()],
         [
-            Text::ThumbnailBackgroundsEmptyHighlight,
-            Text::ThumbnailBackgroundHintHighlight,
-        ]
+            Some(thumbnail.no_backgrounds()),
+            thumbnail.background_hint()
+        ],
+        [Some(Text::ThumbnailBackgroundsEmptyHighlight), None,]
     );
     // What the thumbnail offers instead works: a prompt typed by hand draws
     // a background, and the thumbnail takes it.
@@ -717,6 +717,10 @@ fn a_long_highlights_youtube_post_asks_for_no_stage_it_does_not_have() {
     );
     let thumbnail = s.app.thumbnail(video).unwrap();
     assert_eq!(thumbnail.backgrounds.len(), 1);
+    assert_eq!(
+        thumbnail.background_hint(),
+        Some(Text::ThumbnailBackgroundHintHighlight)
+    );
     assert!(thumbnail.background().is_some());
 
     // Another long video has both stages, and is sent to them.
@@ -727,10 +731,13 @@ fn a_long_highlights_youtube_post_asks_for_no_stage_it_does_not_have() {
     );
     let thumbnail = s.app.thumbnail(scripted).unwrap();
     assert_eq!(
-        [thumbnail.no_backgrounds(), thumbnail.background_hint()],
         [
-            Text::ThumbnailBackgroundsEmpty,
-            Text::ThumbnailBackgroundHint,
+            Some(thumbnail.no_backgrounds()),
+            thumbnail.background_hint()
+        ],
+        [
+            Some(Text::ThumbnailBackgroundsEmpty),
+            Some(Text::ThumbnailBackgroundHint),
         ]
     );
 }

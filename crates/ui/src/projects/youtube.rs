@@ -687,7 +687,7 @@ impl ProjectsScreen {
                     ))
                     .child(field(
                         Text::ThumbnailBackground,
-                        Some(view.background_hint()),
+                        view.background_hint(),
                         strip,
                     ))
                     .child(field(

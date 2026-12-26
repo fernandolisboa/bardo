@@ -3098,7 +3098,7 @@ outdated_hint = "O render ou os metadados mudaram depois desta exportação. Exp
 [metadata]
 generate = "Escrever metadados"
 regenerate = "Escrever de novo"
-generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do template de metadados."
+generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados."
 regenerate_hint = "Escrever de novo substitui os metadados de todas as redes, inclusive as edições."
 running = "O Claude está escrevendo os metadados…"
 stopped = "A escrita dos metadados parou."
@@ -4603,7 +4603,7 @@ body = "Escrever metadados faz o Claude escrever o título, a descrição e as t
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo; escolha o fundo, posicione o texto e salve a imagem. Escrever capítulos divide a narração em partes nomeadas da barra de progresso."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"
@@ -5338,7 +5338,7 @@ background = "Fundo"
 background_hint = "Escolha uma imagem de cena ou desenhe uma a partir do prompt abaixo."
 backgrounds_empty = "Ainda não há imagens: desenhe um fundo ou gere as imagens das cenas antes."
 background_hint_highlight = "Escolha um fundo já desenhado ou desenhe um a partir do prompt abaixo."
-backgrounds_empty_highlight = "Ainda não há imagens: desenhe um fundo."
+backgrounds_empty_highlight = "Ainda não há imagens: desenhe uma a partir do prompt abaixo."
 background_drawn = "Fundo desenhado"
 background_scene = "Imagem de cena"
 prompt = "Prompt do fundo"

@@ -4604,7 +4604,7 @@ body = "Write metadata has Claude write each network's title, description and ta
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
+body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar."
 
 [tour.publish.credits]
 title = "What every post must say"
@@ -5339,7 +5339,7 @@ background = "Background"
 background_hint = "Pick a scene image, or draw one from the prompt below."
 backgrounds_empty = "No pictures yet: draw a background, or make the scene images first."
 background_hint_highlight = "Pick a background drawn before, or draw one from the prompt below."
-backgrounds_empty_highlight = "No pictures yet: draw a background."
+backgrounds_empty_highlight = "No pictures yet: draw one from the prompt below."
 background_drawn = "Drawn background"
 background_scene = "Scene image"
 prompt = "Background prompt"
