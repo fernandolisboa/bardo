@@ -1839,6 +1839,7 @@ impl Bardo {
             captures: Arc::clone(&captures),
             files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
+            at_work: Default::default(),
         };
         let take_prompt_handler = crate::performed_takes::TakePromptHandler {
             owner: profile.id,

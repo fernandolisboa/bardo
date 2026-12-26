@@ -444,6 +444,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is really waiting for its next attempt says that Bardo retries it.
   In a narrow window, the reason under a stopped stage wraps instead of
   running past the edge.
+- **A control video is not built twice** (#912): changing a take's
+  mode or set and changing it back while its control video was being
+  built started the same build again beside the first. The second now
+  waits for the first and uses it.
 
 ### Settings
 

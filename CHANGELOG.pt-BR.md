@@ -460,6 +460,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   daqui a pouco, e só uma tarefa que está mesmo esperando a próxima
   tentativa diz que o Bardo tenta de novo. Numa janela estreita, o motivo
   embaixo de uma etapa parada quebra de linha em vez de passar da borda.
+- **Um vídeo de controle não é gerado duas vezes** (#912): mudar o
+  modo ou o cenário de uma tomada e voltar atrás enquanto o vídeo de
+  controle era gerado começava a mesma geração de novo, ao lado da
+  primeira. Agora a segunda espera a primeira e usa o resultado dela.
 
 ### Configurações
 
