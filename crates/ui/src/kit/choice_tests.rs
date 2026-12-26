@@ -318,3 +318,55 @@ fn the_control_keeps_to_its_room_and_marks_what_is_on(cx: &mut TestAppContext) {
         }
     }
 }
+
+/// The width the kit's columns get in the narrowest inspector, a
+/// thumbnail's *Text position* in a window 640 px wide.
+const NARROW: f32 = 267.;
+
+/// Places in three columns, each named by one word longer than its column.
+struct Columns;
+
+impl Render for Columns {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let word = "e".repeat(80);
+        div().w(fixed(NARROW)).child(choices_in_columns(
+            "columns",
+            [word.clone(), word.clone(), word],
+            Some(0),
+            3,
+            |_, _, _| {},
+            cx,
+        ))
+    }
+}
+
+/// Issue #915: a column of a narrow grid leaves its name the room of a
+/// word, the chosen one in high contrast included. "esquerda" in the
+/// monospaced face takes 8 times 0.6 of the text's size.
+#[gpui_kit::test]
+fn a_narrow_column_holds_a_word_whole(cx: &mut TestAppContext) {
+    init(cx);
+    let (_, cx) = cx.add_window_view(|_, _| Columns);
+    for &style in UiStyle::ALL {
+        for theme in [UiTheme::Paper, UiTheme::HighContrastDark] {
+            let word = cx.update(|window, cx| {
+                appearance::restyle(style, cx);
+                let fixed_theme = bardo_app::bardo_domain::UiThemePreference::fixed(theme);
+                appearance::apply(
+                    appearance::Choices::themed(fixed_theme),
+                    ThemeMode::Light,
+                    cx,
+                );
+                window.draw(cx).clear(cx);
+                8. * 0.6 * f32::from(tokens().body.to_pixels(tokens().rem))
+            });
+            for label in ["columns-label-0", "columns-label-1", "columns-label-2"] {
+                let room = f32::from(cx.debug_bounds(label).unwrap().size.width);
+                assert!(
+                    room >= word,
+                    "{style:?}, {theme:?}, {label}: {room} of {word}"
+                );
+            }
+        }
+    }
+}
