@@ -224,6 +224,44 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q868"
+title = "One look for a choice, and one for a filter that is on"
+issues = [868]
+built = true
+
+[[check]]
+id = "Q868.01"
+text = "In each interface style, in a light, a dark and both high contrast themes, at 1260 x 780 and 640 x 600, in both languages: the choice in force stands raised with heavier text beside the others, never gray like a disabled button nor filled like an action, and with a check in high contrast. Seen on the depth on the dossier's **Research** tab and in **Settings › Dossier**, on what a scene shows, on a render's quality presets, on an end card's look and text, on a thumbnail's text position and look, and on the size and side of a character in a scene. No name is cut: where the choices do not fit a line they wrap, or the name itself does."
+place = "Dossier, Scenes, Render, Publish, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q868.02"
+text = "With the mouse and with the keyboard alone, picking another choice moves the raised one and saves it, and pressing the choice in force changes nothing: its picture is not composed again. While a job holds the scene, the choice in force still reads as chosen and the others are dimmed."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q868.03"
+text = "On the dossier's **Entries** tab, **All kinds** (**Todos os tipos** in Portuguese) is a button that names the kind in force and opens the others with a check on it. **Waiting only** (**Só as que aguardam**) and **With AI notes** (**Com notas da IA**) are chips: off, an edge and plain text; on, the selection's tint, a check and heavier text. Pressing one again turns it off, and the list follows each. An ad angle's framework, a composed scene's design and a product's restricted category open the same way as the kinds."
+place = "Dossier, Products, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q868.04"
+text = "In each interface style, with **Interface size** at 90, 100 and 125%: the options of an open select, and what is typed to search them, have the size of the text in its field. Seen on the project filter of **Jobs** and on a channel's visual style."
+place = "Jobs, Channels"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q877"
 title = "The editor's whole timeline in view"
 issues = [877]

@@ -9,9 +9,9 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{MediaAssetId, Scene, SyntheticReason};
 use bardo_app::{Bardo, Control, FoundMedia, ReuseNotice, Stage, Text, TourAnchor, scene_states};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
-use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
+use gpui_kit::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div};
 
 use super::ProjectsScreen;
 use super::scenes::field_label;
@@ -218,10 +218,12 @@ impl ProjectsScreen {
         let plan = view.plan.as_ref()?;
         // While *Custom* is being filled in, the scene shows as one.
         let writing = self.shows_custom(index, scene);
-        let found = scene.is_found() && !writing;
+        // So it does as *Composed* while a composed form is open on it,
+        // which leaves the media it found one press away.
+        let composing = !writing && (scene.is_composed_scene() || self.composed_form_open(index));
+        let found = scene.is_found() && !writing && !composing;
         // Composed is offered to every scene (#473), found media while
         // the dossier has some.
-        let composing = !writing && (scene.is_composed_scene() || self.composed_form_open(index));
         let drawn = !found && !composing && !writing;
         let offers_found = !view.found.is_empty() || scene.is_found();
         // Only a neighbour whose media has a look line to send: a declared
@@ -262,57 +264,33 @@ impl ProjectsScreen {
                     tr(bardo, Text::SceneShowsHint),
                     guide::refs::SCENES_FOUND,
                 ));
-            let choices = h_flex()
-                .flex_wrap()
-                .gap_1()
-                .child(
-                    kit::button(
-                        ("scene-shows-drawn", index),
-                        tr(bardo, Text::SceneShowsDrawn),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(drawn)
-                    .disabled(locked && !drawn)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.close_new_composed_form(index, cx);
-                            this.close_new_custom_form(index);
+            let mut offers = vec![Offer {
+                segment: kit::Segment::from(tr(bardo, Text::SceneShowsDrawn)).disabled(locked),
+                chosen: drawn,
+                on_pick: Box::new(move |this, window, cx| {
+                    this.close_new_composed_form(index, cx);
+                    this.close_new_custom_form(index);
+                    this.scene_action(window, cx, |bardo, id| bardo.set_scene_drawn(id, index));
+                }),
+            }];
+            if offers_found {
+                offers.push(Offer {
+                    segment: kit::Segment::from(tr(bardo, Text::SceneShowsFound))
+                        .disabled(kept.is_none() || locked),
+                    chosen: found,
+                    on_pick: Box::new(move |this, window, cx| {
+                        this.close_new_composed_form(index, cx);
+                        this.close_new_custom_form(index);
+                        if let Some(asset) = kept {
                             this.scene_action(window, cx, |bardo, id| {
-                                bardo.set_scene_drawn(id, index)
+                                bardo.set_scene_found(id, index, asset)
                             });
-                        },
-                    )),
-                )
-                .when(offers_found, |choices| {
-                    choices.child(
-                        kit::button(
-                            ("scene-shows-found", index),
-                            tr(bardo, Text::SceneShowsFound),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(found)
-                        .disabled(kept.is_none() || (locked && !found))
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.close_new_composed_form(index, cx);
-                                this.close_new_custom_form(index);
-                                if let Some(asset) = kept {
-                                    this.scene_action(window, cx, |bardo, id| {
-                                        bardo.set_scene_found(id, index, asset)
-                                    });
-                                }
-                            },
-                        )),
-                    )
-                })
-                .child(kit::anchor(
-                    TourAnchor::Control(Control::SceneComposed),
-                    composed,
-                ))
-                .child(kit::anchor(
-                    TourAnchor::Control(Control::SceneCustom),
-                    custom,
-                ));
+                        }
+                    }),
+                });
+            }
+            offers.extend([composed, custom]);
+            let choices = offered(format!("scene-shows-{index}"), offers, cx);
             body = body.child(kit::anchor(
                 TourAnchor::Control(Control::SceneFound),
                 v_flex()
@@ -327,27 +305,27 @@ impl ProjectsScreen {
         }
         if found {
             let current = scene.found().map(|found| found.asset);
+            let assets: Vec<_> = view.found.iter().map(|media| media.asset).collect();
             body = body.child(
                 v_flex()
                     .gap_1()
                     .child(field_label(tr(bardo, Text::SceneFoundPick)))
-                    .children(view.found.iter().enumerate().map(|(n, media)| {
-                        let asset = media.asset;
-                        kit::button(
-                            ("scene-found-media", index * 1000 + n),
-                            media_label(bardo, n + 1, media),
-                            kit::Rank::Quiet,
-                        )
-                        .selected(current == Some(asset))
-                        .disabled(locked && current != Some(asset))
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
+                    .child(kit::choices_in_columns(
+                        format!("scene-found-media-{index}"),
+                        view.found.iter().enumerate().map(|(n, media)| {
+                            kit::Segment::from(media_label(bardo, n + 1, media)).disabled(locked)
+                        }),
+                        assets.iter().position(|asset| current == Some(*asset)),
+                        1,
+                        cx.listener(move |this, picked: &usize, window, cx| {
+                            if let Some(asset) = assets.get(*picked).copied() {
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.set_scene_found(id, index, asset)
                                 });
-                            },
-                        ))
-                    })),
+                            }
+                        }),
+                        cx,
+                    )),
             );
             if let Some(shot) = scene.found().filter(|shot| shot.is_footage()) {
                 let slider = self
@@ -464,4 +442,39 @@ impl ProjectsScreen {
             .find(|media| media.asset == asset)
             .and_then(|media| media.preview.clone())
     }
+}
+
+/// One of what a scene may show (*Drawn*, *Composed*…), or of an ad
+/// scene's kinds: how it is drawn, whether it is what the scene shows,
+/// and what picking it does.
+pub(super) struct Offer {
+    pub(super) segment: kit::Segment,
+    pub(super) chosen: bool,
+    pub(super) on_pick: Box<PickOffer>,
+}
+
+type PickOffer = dyn Fn(&mut ProjectsScreen, &mut Window, &mut Context<ProjectsScreen>);
+
+/// `offers` as one control.
+pub(super) fn offered(
+    id: String,
+    offers: Vec<Offer>,
+    cx: &Context<ProjectsScreen>,
+) -> gpui_kit::Div {
+    let chosen = offers.iter().position(|offer| offer.chosen);
+    let (segments, picks): (Vec<_>, Vec<_>) = offers
+        .into_iter()
+        .map(|offer| (offer.segment, offer.on_pick))
+        .unzip();
+    kit::choices(
+        id,
+        segments,
+        chosen,
+        cx.listener(move |this, picked: &usize, window, cx| {
+            if let Some(pick) = picks.get(*picked) {
+                pick(this, window, cx);
+            }
+        }),
+        cx,
+    )
 }

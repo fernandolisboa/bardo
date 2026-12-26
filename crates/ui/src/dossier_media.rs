@@ -20,7 +20,7 @@ use bardo_app::{
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -537,24 +537,23 @@ impl DossierMediaPanel {
                 .child(text)
                 .into_any_element()
         };
-        // Each basis is a button of its own, so the row wraps on a narrow
-        // window.
-        let bases = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(self.bases().map(|basis| {
-                kit::button(
-                    ("declared-basis", basis as usize),
-                    tr(bardo, Text::DeclaredBasisName(basis)),
-                    kit::Rank::Secondary,
-                )
-                .selected(self.basis == basis)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.basis = basis;
+        let offered: Vec<BasisKind> = self.bases().collect();
+        let bases = kit::choices(
+            "declared-basis",
+            offered
+                .clone()
+                .into_iter()
+                .map(|basis| tr(bardo, Text::DeclaredBasisName(basis))),
+            offered.iter().position(|basis| *basis == self.basis),
+            cx.listener(move |this, picked: &usize, window, cx| {
+                if let Some(basis) = offered.get(*picked) {
+                    this.basis = *basis;
                     this.fill_credit(window, cx);
                     cx.notify();
-                }))
-            }));
+                }
+            }),
+            cx,
+        );
         let detail = self.basis.detail().map(|detail| {
             let label = match detail {
                 BasisDetail::Address => Text::DeclaredDetailAddress,

@@ -12,8 +12,8 @@ use std::sync::Arc;
 use crate::kit::TextRoles as _;
 use bardo_app::bardo_domain::{Composition, Design, Scene, ScenePlanId, StoredComposition};
 use bardo_app::{
-    ComposedDraft, ComposedScenesView, CueSlot, DraftErrors, DraftField, EntrySlot, FieldProblem,
-    FormProblem, PreviewFrame, ScenesView, Stage, Text, scene_states,
+    ComposedDraft, ComposedScenesView, Control, CueSlot, DraftErrors, DraftField, EntrySlot,
+    FieldProblem, FormProblem, PreviewFrame, ScenesView, Stage, Text, TourAnchor, scene_states,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
@@ -289,30 +289,29 @@ impl ProjectsScreen {
         scene: &Scene,
         locked: bool,
         cx: &mut Context<Self>,
-    ) -> gpui_kit::component::button::Button {
+    ) -> super::found_scenes::Offer {
         let bardo = self.bardo.read(cx);
         let selected = !self.shows_custom(index, scene)
             && (scene.kind() == bardo_app::bardo_domain::SceneKind::Composed
                 || self.composed_form_open(index));
         let keeps = scene.composition().is_some();
-        kit::button(
-            ("scene-shows-composed", index),
-            tr(
+        super::found_scenes::Offer {
+            segment: kit::Segment::from(tr(
                 bardo,
                 Text::SceneKindName(bardo_app::bardo_domain::SceneKind::Composed),
-            ),
-            kit::Rank::Secondary,
-        )
-        .selected(selected)
-        .disabled(locked && !selected)
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            this.close_new_custom_form(index);
-            if keeps {
-                this.scene_action(window, cx, |bardo, id| bardo.turn_composed(id, index));
-            } else {
-                this.open_new_composed_form(index, cx);
-            }
-        }))
+            ))
+            .disabled(locked)
+            .anchor(TourAnchor::Control(Control::SceneComposed)),
+            chosen: selected,
+            on_pick: Box::new(move |this, window, cx| {
+                this.close_new_custom_form(index);
+                if keeps {
+                    this.scene_action(window, cx, |bardo, id| bardo.turn_composed(id, index));
+                } else {
+                    this.open_new_composed_form(index, cx);
+                }
+            }),
+        }
     }
 
     /// Opens a new form on scene `index`, which turns composed once saved.
@@ -755,34 +754,33 @@ impl ProjectsScreen {
         };
 
         // The design.
-        let designs = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(Design::ALL.into_iter().map(|design| {
-                kit::button(
-                    ("composed-design", index * 10 + design as usize),
-                    tr(bardo, Text::ComposedDesignName(design)),
-                    kit::Rank::Secondary,
-                )
-                .selected(design == draft.design)
-                .disabled(locked)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let first = (this.scenes.as_ref())
-                        .filter(|_| design == Design::Character)
-                        .map(|view| view.characters.clone());
-                    this.edit_composed_form(cx, |form| {
-                        form.draft = form.draft.clone().with_design(design);
-                        if let Some(first) = first {
-                            first.pick_first(&mut form.draft.character);
-                        }
-                        form.picking = None;
-                        form.choosing = None;
-                        form.character.posing = None;
-                    });
-                    // The lines nobody wrote went, and the others moved.
-                    this.reset_composed_inputs();
-                }))
-            }));
+        let designs = h_flex().child(kit::choice_select(
+            format!("composed-design-{index}"),
+            Design::ALL.map(|design| tr(bardo, Text::ComposedDesignName(design))),
+            Design::ALL
+                .into_iter()
+                .position(|design| design == draft.design),
+            locked,
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(design) = Design::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let first = (this.scenes.as_ref())
+                    .filter(|_| design == Design::Character)
+                    .map(|view| view.characters.clone());
+                this.edit_composed_form(cx, |form| {
+                    form.draft = form.draft.clone().with_design(design);
+                    if let Some(first) = first {
+                        first.pick_first(&mut form.draft.character);
+                    }
+                    form.picking = None;
+                    form.choosing = None;
+                    form.character.posing = None;
+                });
+                // The lines nobody wrote went, and the others moved.
+                this.reset_composed_inputs();
+            }),
+        ));
         let mut groups = vec![FormGroup::new(tr(bardo, Text::ComposedDesignLabel)).body(designs)];
 
         let is_character = draft.design == Design::Character;
@@ -1128,34 +1126,28 @@ impl ProjectsScreen {
                 true => Text::SceneCharacterPickPrompt,
                 false => Text::ComposedPickPrompt,
             };
-            row = row.child(kit::field_note(tr(bardo, prompt), cx)).child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .children(words.iter().enumerate().map(|(at, word)| {
-                        kit::button(
-                            ("composed-word", (index * 100 + id) * 1000 + at),
-                            SharedString::from(word.clone()),
-                            kit::Rank::Quiet,
-                        )
-                        .selected(picked == Some(at))
-                        .disabled(
+            row = row
+                .child(kit::field_note(tr(bardo, prompt), cx))
+                .child(kit::choices(
+                    format!("composed-word-{index}-{id}"),
+                    words.iter().enumerate().map(|(at, word)| {
+                        kit::Segment::from(word.clone()).disabled(
                             locked || !range.contains(&at) || composed.cue_on(index, at).is_none(),
                         )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                let cue = this
-                                    .scenes
-                                    .as_ref()
-                                    .and_then(|view| view.composed.cue_on(index, at));
-                                this.edit_composed_form(cx, |form| {
-                                    form.draft.set_cue(slot, cue);
-                                    form.picking = None;
-                                });
-                            },
-                        ))
-                    })),
-            );
+                    }),
+                    picked,
+                    cx.listener(move |this, at: &usize, _, cx| {
+                        let cue = this
+                            .scenes
+                            .as_ref()
+                            .and_then(|view| view.composed.cue_on(index, *at));
+                        this.edit_composed_form(cx, |form| {
+                            form.draft.set_cue(slot, cue);
+                            form.picking = None;
+                        });
+                    }),
+                    cx,
+                ));
         }
         row.into_any_element()
     }
@@ -1218,34 +1210,30 @@ impl ProjectsScreen {
             row = row.child(kit::field_error(tr(bardo, Text::ComposedSourceGone), cx));
         }
         if choosing {
-            let none = kit::button(
-                ("composed-entry-none", index * 100 + id),
-                tr(bardo, Text::ComposedNoSource),
-                kit::Rank::Quiet,
-            )
-            .selected(entry.is_none())
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.edit_composed_form(cx, |form| {
-                    form.draft.set_entry(slot, None);
-                    form.choosing = None;
-                });
-            }));
-            let choices = composed.entries.iter().enumerate().map(|(n, choice)| {
-                let chosen = choice.id;
-                kit::long_button(
-                    ("composed-entry", (index * 100 + id) * 1000 + n),
-                    SharedString::from(entry_name(choice)),
-                    kit::Rank::Quiet,
-                )
-                .selected(entry == Some(chosen))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit_composed_form(cx, |form| {
-                        form.draft.set_entry(slot, Some(chosen));
-                        form.choosing = None;
-                    });
-                }))
-            });
-            row = row.child(v_flex().items_start().gap_1().child(none).children(choices));
+            let entries: Vec<_> = std::iter::once(None)
+                .chain(composed.entries.iter().map(|choice| Some(choice.id)))
+                .collect();
+            let names = std::iter::once(tr(bardo, Text::ComposedNoSource)).chain(
+                composed
+                    .entries
+                    .iter()
+                    .map(|choice| SharedString::from(entry_name(choice))),
+            );
+            row = row.child(kit::choices_in_columns(
+                format!("composed-entry-{index}-{id}"),
+                names,
+                entries.iter().position(|choice| *choice == entry),
+                1,
+                cx.listener(move |this, picked: &usize, _, cx| {
+                    if let Some(chosen) = entries.get(*picked).copied() {
+                        this.edit_composed_form(cx, |form| {
+                            form.draft.set_entry(slot, chosen);
+                            form.choosing = None;
+                        });
+                    }
+                }),
+                cx,
+            ));
         }
         row.into_any_element()
     }

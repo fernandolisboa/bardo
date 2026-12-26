@@ -144,7 +144,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// of the channel's last videos (#852).
 /// Version 47: the policy says that writing a script again with a note
 /// sends the writer the current script and the note (#854).
-pub const PRIVACY_POLICY_VERSION: u32 = 47;
+/// Version 48: the policy says that writing the music prompt, the thumbnail
+/// or the post texts sends what the video says (#855).
+pub const PRIVACY_POLICY_VERSION: u32 = 48;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
