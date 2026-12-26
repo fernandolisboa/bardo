@@ -65,6 +65,9 @@ pub struct FormGroup {
     /// After the name: an info mark that stays (money, what cannot be
     /// undone, a network's rule).
     pub beside: Vec<AnyElement>,
+    /// Beside the name: the guide's words and the section that says more
+    /// about all the group's fields, so no field has a link of its own.
+    pub more: Option<(SharedString, GuideRef)>,
     /// Under the name: what the group is for, with the guide's link when
     /// it took an info mark's place.
     pub note: Option<FieldHint>,
@@ -94,6 +97,11 @@ impl FormGroup {
 
     pub fn beside(mut self, element: impl IntoElement) -> Self {
         self.beside.push(element.into_any_element());
+        self
+    }
+
+    pub fn more(mut self, more: (SharedString, GuideRef)) -> Self {
+        self.more = Some(more);
         self
     }
 
@@ -142,6 +150,9 @@ impl FluentBuilder for FormGroup {}
 pub struct FormField {
     /// `None` for a control that names itself (a checkbox).
     pub label: Option<SharedString>,
+    /// What the setting is, in the label's tooltip: the hint under the
+    /// control says what the choice made does.
+    pub tip: Option<SharedString>,
     /// After the label: an info mark that stays.
     pub info: Option<AnyElement>,
     pub control: AnyElement,
@@ -166,6 +177,7 @@ impl FormField {
     pub fn new(label: impl Into<SharedString>, control: impl IntoElement) -> Self {
         Self {
             label: Some(label.into()),
+            tip: None,
             info: None,
             control: control.into_any_element(),
             failed: None,
@@ -181,6 +193,7 @@ impl FormField {
     pub fn unlabeled(control: impl IntoElement) -> Self {
         Self {
             label: None,
+            tip: None,
             info: None,
             control: control.into_any_element(),
             failed: None,
@@ -190,6 +203,11 @@ impl FormField {
             wide: false,
             anchor: None,
         }
+    }
+
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
     }
 
     pub fn info(mut self, info: impl IntoElement) -> Self {

@@ -1157,7 +1157,7 @@ impl<T: PartialEq> Picked<T> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     //! Draws each stock control the kit builds and reads the height and
     //! the text size it came out with (issue #396): a new pin of the
     //! component library that changes how a control takes its size fails
@@ -1182,11 +1182,34 @@ mod tests {
         static RANKS: RefCell<BTreeMap<String, Rank>> = const { RefCell::new(BTreeMap::new()) };
         /// What each tooltip shown so far said, in order.
         static TIPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        /// Each form group built, by its name, with how many links to the
+        /// guide it and its fields draw.
+        static GROUPS: RefCell<Vec<(String, usize)>> = const { RefCell::new(Vec::new()) };
     }
 
     /// Notes a tooltip as it comes on screen.
     pub(super) fn note_tip(text: &str) {
         TIPS.with_borrow_mut(|tips| tips.push(text.to_owned()));
+    }
+
+    /// Notes a form's group as it is built.
+    pub(super) fn note_group(group: &crate::parts::FormGroup) {
+        let hints = group.fields.iter().filter_map(|field| field.hint.as_ref());
+        let links = hints
+            .chain(&group.note)
+            .filter(|hint| hint.shown && hint.more.is_some())
+            .count()
+            + usize::from(group.more.is_some());
+        let name = group
+            .name
+            .as_ref()
+            .map_or_else(String::new, ToString::to_string);
+        GROUPS.with_borrow_mut(|groups| groups.push((name, links)));
+    }
+
+    /// The form groups built since the last call.
+    pub(crate) fn take_groups() -> Vec<(String, usize)> {
+        GROUPS.with_borrow_mut(std::mem::take)
     }
 
     /// Notes the rank a button was built with.

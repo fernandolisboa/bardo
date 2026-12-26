@@ -193,7 +193,6 @@ pub mod refs {
     pub const DOSSIER_MEDIA_POOL: GuideRef = at("dossier", "media-pool");
     pub const DOSSIER_MEDIA_REVIEW: GuideRef = at("dossier", "media-review");
     pub const MEDIA_BANKS: GuideRef = at("media-banks", "banks");
-    pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
     pub const MEDIA_BANKS_CUSTOM: GuideRef = at("media-banks", "custom");
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const GUIDE_RENDERERS: GuideRef = at("motion-guide-settings", "renderers");
@@ -202,7 +201,6 @@ pub mod refs {
     pub const CUSTOM_BROWSER_CHOICE: GuideRef = at("custom-scene-settings", "choice");
     pub const THREE_D_BLENDER: GuideRef = at("3d-scene-settings", "blender");
     pub const THREE_D_DEVICE: GuideRef = at("3d-scene-settings", "device");
-    pub const SCENE_WRITING: GuideRef = at("ai-providers", "scene-writing");
     pub const HIGHLIGHT_VIDEO_CREDIT: GuideRef = at("highlight", "credit");
     pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
     pub const HIGHLIGHTS_BATCH: GuideRef = at("highlights", "batch");
@@ -279,7 +277,6 @@ pub mod refs {
     pub const STYLES_WRITE_AGAIN: GuideRef = at("styles", "write-again");
     pub const STYLES_BOARDS: GuideRef = at("styles", "boards");
     pub const STYLES_LEARNED_LOOK: GuideRef = at("styles", "learned-look");
-    pub const ANALYSIS_LIMIT: GuideRef = at("api-keys", "analysis-limit");
     pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
     pub const HIGHLIGHTS_SOURCES: GuideRef = at("highlights", "sources");
     pub const HIGHLIGHTS_FILE: GuideRef = at("highlights", "file");
@@ -369,18 +366,10 @@ pub mod refs {
     pub const COSTS_RATES: GuideRef = at("costs", "rates");
     pub const JOBS_TEST: GuideRef = at("jobs", "test");
     pub const KEYS_KEPT: GuideRef = at("api-keys", "where-kept");
+    pub const KEYS_PLANS: GuideRef = at("api-keys", "plans");
     pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
-    pub const CLAUDE_ROUTE: GuideRef = at("claude-plan", "route");
-    pub const CLAUDE_SWITCHES: GuideRef = at("claude-plan", "switches");
-    pub const GOOGLE_PLAN: GuideRef = at("google-plan", "card");
-    pub const GOOGLE_ROUTE: GuideRef = at("google-plan", "route");
-    pub const GOOGLE_SWITCHES: GuideRef = at("google-plan", "switches");
-    /// The OpenAI route's fields (#572) point at the ChatGPT plan's page,
-    /// which the guide holds while that route is on (#590).
-    pub const OPENAI_ROUTE: GuideRef = at("chatgpt-plan", "route");
-    pub const OPENAI_SWITCHES: GuideRef = at("chatgpt-plan", "switches");
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
     pub const AI_CHECKS: GuideRef = at("ai-providers", "checks");
     /// The checks of the user's own work (#789).
@@ -392,23 +381,10 @@ pub mod refs {
     pub const AI_REVIEWS_NARRATION: GuideRef = at("ai-reviews", "narration");
     pub const AI_REVIEWS_POST_TEXTS: GuideRef = at("ai-reviews", "post-texts");
     pub const AI_REVIEWS_BY_ITSELF: GuideRef = at("ai-reviews", "by-itself");
-    pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
-    pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
-    pub const TRANSCRIPTION_PROVIDER: GuideRef = at("ai-providers", "transcription");
-    pub const NARRATION_MODEL: GuideRef = at("ai-providers", "narration-model");
-    pub const VIDEO_ANALYSIS_PROVIDER: GuideRef = at("ai-providers", "video-analysis");
-    pub const PICTURE_MODEL: GuideRef = at("ai-providers", "pictures");
-    pub const MODELS_PER_VIDEO: GuideRef = at("ai-providers", "per-video");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
-    pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
     pub const SETTINGS_DENSITY: GuideRef = at("settings", "density");
-    pub const SETTINGS_SIZE: GuideRef = at("settings", "interface-size");
-    pub const SETTINGS_SIDEBAR: GuideRef = at("settings", "sidebar");
-    pub const SETTINGS_START_SCREEN: GuideRef = at("settings", "start-screen");
-    pub const SETTINGS_SCENES_VIEW: GuideRef = at("settings", "scenes-view");
     pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
-    pub const SETTINGS_CHAT_PLACEMENT: GuideRef = at("settings", "chat-placement");
     pub const SETTINGS_HELP_MODEL: GuideRef = at("settings", "help-model");
     pub const METRICS_ON_START: GuideRef = at("metrics-sync", "on-start");
     pub const AGENT_ON: GuideRef = at("background-agent", "turn-on");
@@ -420,11 +396,10 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_LICENCES: GuideRef = at("dossier-settings", "licences");
     pub const DOSSIER_SETTINGS_REVIEW_MODEL: GuideRef = at("dossier-settings", "media-review");
     pub const DOSSIER_SETTINGS_INDEX_LEADS: GuideRef = at("dossier-settings", "index-leads");
-    pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
-    pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
-    pub const DOSSIER_SETTINGS_VARIETY: GuideRef = at("dossier-settings", "variety");
-    pub const DOSSIER_SETTINGS_PACING: GuideRef = at("dossier-settings", "pacing");
-    pub const DOSSIER_SETTINGS_EXCERPTS: GuideRef = at("dossier-settings", "excerpts");
+    pub const CHECKS_REUSE: GuideRef = at("checks-settings", "reuse-threshold");
+    pub const CHECKS_VARIETY: GuideRef = at("checks-settings", "variety");
+    pub const CHECKS_PACING: GuideRef = at("checks-settings", "pacing");
+    pub const CHECKS_EXCERPTS: GuideRef = at("checks-settings", "excerpts");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
     pub const EDITOR_PACING: GuideRef = at("editor", "pacing");
     pub const EDITOR_FOOTAGE: GuideRef = at("editor", "footage-map");
@@ -437,7 +412,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 249] = [
+    pub const ALL: [GuideRef; 227] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -492,7 +467,6 @@ pub mod refs {
         DOSSIER_MEDIA_POOL,
         DOSSIER_MEDIA_REVIEW,
         MEDIA_BANKS,
-        MEDIA_BANKS_KEYS,
         MEDIA_BANKS_CUSTOM,
         MEDIA_BANKS_SENT,
         GUIDE_RENDERERS,
@@ -501,13 +475,11 @@ pub mod refs {
         CUSTOM_BROWSER_CHOICE,
         THREE_D_BLENDER,
         THREE_D_DEVICE,
-        SCENE_WRITING,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,
         DOSSIER_SETTINGS_REVIEW_MODEL,
         DOSSIER_SETTINGS_INDEX_LEADS,
-        DOSSIER_SHARE_ALIKE,
         HIGHLIGHT_VIDEO_CREDIT,
         HIGHLIGHTS_MAKE,
         BRIEF_ANGLE,
@@ -549,10 +521,10 @@ pub mod refs {
         SCENES_FOUND,
         SCENES_CUSTOM,
         SCENES_CUSTOM_CHECKS,
-        DOSSIER_SETTINGS_REUSE,
-        DOSSIER_SETTINGS_VARIETY,
-        DOSSIER_SETTINGS_PACING,
-        DOSSIER_SETTINGS_EXCERPTS,
+        CHECKS_REUSE,
+        CHECKS_VARIETY,
+        CHECKS_PACING,
+        CHECKS_EXCERPTS,
         EDITOR_REUSE,
         EDITOR_PACING,
         EDITOR_FOOTAGE,
@@ -641,18 +613,11 @@ pub mod refs {
         COSTS_RATES,
         JOBS_TEST,
         KEYS_KEPT,
+        KEYS_PLANS,
         DECISION_ENGINE,
         HIGGSFIELD_PLAN,
         CLAUDE_PLAN,
-        CLAUDE_ROUTE,
-        CLAUDE_SWITCHES,
-        GOOGLE_PLAN,
-        GOOGLE_ROUTE,
-        GOOGLE_SWITCHES,
-        OPENAI_ROUTE,
-        OPENAI_SWITCHES,
         TEXT_PROVIDER,
-        TEXT_MODEL,
         AI_CHECKS,
         AI_REVIEWS_SCRIPT,
         AI_REVIEWS_SCENE_PLAN,
@@ -662,22 +627,10 @@ pub mod refs {
         AI_REVIEWS_NARRATION,
         AI_REVIEWS_POST_TEXTS,
         AI_REVIEWS_BY_ITSELF,
-        RESEARCH_PROVIDER,
-        TRANSCRIPTION_PROVIDER,
-        NARRATION_MODEL,
-        VIDEO_ANALYSIS_PROVIDER,
-        PICTURE_MODEL,
-        MODELS_PER_VIDEO,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
-        SETTINGS_ACCENT,
         SETTINGS_DENSITY,
-        SETTINGS_SIZE,
-        SETTINGS_SIDEBAR,
-        SETTINGS_START_SCREEN,
-        SETTINGS_SCENES_VIEW,
         SETTINGS_TOURS,
-        SETTINGS_CHAT_PLACEMENT,
         SETTINGS_HELP_MODEL,
         METRICS_ON_START,
         AGENT_ON,
@@ -787,6 +740,12 @@ pub fn info_inked(
 /// which opens `section` (one of [`refs`]).
 pub fn hint(bardo: &Bardo, text: SharedString, section: GuideRef, focused: bool) -> FieldHint {
     FieldHint::while_focused(text, tr(bardo, Text::GuideMoreInGuide), section, focused)
+}
+
+/// The guide's link of a form's group, beside its name: one for all its
+/// fields, to `section` (one of [`refs`]).
+pub fn more(bardo: &Bardo, section: GuideRef) -> (SharedString, GuideRef) {
+    (tr(bardo, Text::GuideMoreInGuide), section)
 }
 
 /// A line that always shows under what it explains (a post's state, a

@@ -532,6 +532,17 @@ pub fn page_form_columns(cx: &App) -> usize {
     }
 }
 
+/// How many of `count` cards to pick from, `gap` apart in px at 100%, a
+/// row takes on a page with no list beside it, in the style on screen
+/// (#878): the themes of a mode.
+pub fn page_cards_in_row(gap: f32, count: usize, cx: &App) -> usize {
+    match current(cx) {
+        UiStyle::Bancada => bancada::page_cards_in_row(gap, count, cx),
+        UiStyle::Palco => palco::page_cards_in_row(gap, count, cx),
+        UiStyle::Caderno => caderno::page_cards_in_row(gap, count, cx),
+    }
+}
+
 /// A panel's section as a group of the page's form (#551): a Settings
 /// panel that draws its own groups. `index` is the group's place on the
 /// page; every group but the first has a hairline over it.

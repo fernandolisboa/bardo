@@ -469,6 +469,18 @@ pub fn form_columns(room: f32) -> usize {
     if room >= FORM_TWO_FROM { 2 } else { 1 }
 }
 
+/// The least width, in px at 100%, a card of a few to pick from is read
+/// at: a theme, with its kind and its contrast on one line.
+pub const CARD_AT_LEAST: f32 = 160.;
+
+/// How many of `count` cards, `gap` apart, a row takes in `room`: all of
+/// them, or three where that would make them too narrow. Five are a row,
+/// or three and two, never four and one (#878).
+pub fn cards_in_row(room: f32, gap: f32, count: usize) -> usize {
+    let whole = count as f32 * (CARD_AT_LEAST + gap) - gap;
+    if room >= whole { count } else { count.min(3) }
+}
+
 /// A form group's fields in rows, as indices into `wide` (one flag per
 /// field, in order): a wide field (a text area, a picker of several
 /// parts) takes a row of its own, the others fill `columns` per row in
@@ -548,6 +560,14 @@ mod tests {
     use super::*;
 
     const GAP: f32 = 8.;
+
+    #[test]
+    fn five_cards_take_one_row_or_three_and_two() {
+        for (room, row) in [(920., 5), (848., 5), (847., 3), (680., 3), (536., 3)] {
+            assert_eq!(cards_in_row(room, 12., 5), row, "{room} px");
+        }
+        assert_eq!(cards_in_row(300., 12., 2), 2);
+    }
 
     #[test]
     fn a_header_with_room_shows_its_title_and_every_fact() {

@@ -3,7 +3,7 @@
 //! in the editor and in the render review. Measured on this computer from
 //! the cut, with no model and no cost, and it never blocks.
 //!
-//! The limit is the video format's (Settings › Dossier), or the median
+//! The limit is the video format's (Settings › Checks), or the median
 //! shot measured in the references of the learned style in use, while its
 //! *Pacing* is not switched off.
 
@@ -81,7 +81,7 @@ impl PacingNotice {
 impl Bardo {
     /// How long one picture may stay unchanged in each format before the
     /// check lists it (5 s in a Short and 10 s in a long video unless
-    /// changed in Settings › Dossier).
+    /// changed in Settings › Checks).
     pub fn still_limits(&self) -> StillLimits {
         self.profile.still_limits
     }

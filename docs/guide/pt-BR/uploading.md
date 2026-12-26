@@ -96,7 +96,7 @@ O Bardo compara o que já guarda, neste computador, sem custo e sem IA:
 
 Algo conta como repetido quando mais da metade desses últimos vídeos é igual a este naquilo. O que o vídeo ainda não tem fica de fora, e com menos de quatro coisas para comparar não há aviso. O aviso nomeia cada coisa que se repete, com quantos dos últimos vídeos a têm, e cada nome abre o lugar onde mudar; uma mudança no modelo vale para os próximos roteiros.
 
-O limite (75% do que foi comparado) e quantos vídeos entram na comparação são a regra prática do Bardo, não um número das redes; mude os dois em [Configurações › Dossiê](dossier-settings.md#variety). Um canal que mantém um formato de propósito fica abaixo do limite enquanto o que ele diz for novo. O aviso nunca bloqueia, e nada é enviado a lugar nenhum. Anúncios, [cortes](highlights.md) e vídeos soltos não são comparados, e um canal com menos vídeos do que a comparação pede não mostra nada.
+O limite (75% do que foi comparado) e quantos vídeos entram na comparação são a regra prática do Bardo, não um número das redes; mude os dois em [Configurações › Checagens](checks-settings.md#variety). Um canal que mantém um formato de propósito fica abaixo do limite enquanto o que ele diz for novo. O aviso nunca bloqueia, e nada é enviado a lugar nenhum. Anúncios, [cortes](highlights.md) e vídeos soltos não são comparados, e um canal com menos vídeos do que a comparação pede não mostra nada.
 
 <a id="credits"></a>
 ## Créditos

@@ -85,7 +85,7 @@ A bridge whose cut touches found media (a [found scene](scenes.md#found), found 
 <a id="reuse"></a>
 ## Someone else's material
 
-When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), the line turns into a warning, whose info mark (in the reviews, a notice) says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
+When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Checks](checks-settings.md#reuse-threshold) (40% unless you change it), the line turns into a warning, whose info mark (in the reviews, a notice) says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
 
 <a id="footage-map"></a>
 ## Footage map
@@ -131,7 +131,7 @@ One placed over the voice may cover another excerpt: Bardo says how many, and **
 
 **The line above the timeline** says how many excerpts the cut shows, from how many works, their time, their share of the video and the **commentary**: the time your narration speaks over them or within 10 seconds of them. **Show them** lists each with its picture, times, share of its file, purpose, sentences and warnings. The [render](render.md), [upload](uploading.md) and [export](exporting.md) reviews say the same, naming the first four excerpts that have warnings.
 
-**The warnings** say what is so: no sentence comments on one, its sentence changed, its purpose is not said, it is longer than 15 seconds, more than 10% of its file is shown, or commentary is shorter than the excerpts together. The numbers are Bardo's own rule of thumb, no network's and no law's, and are yours to change or turn off in [Settings › Dossier](dossier-settings.md#excerpts). They block nothing.
+**The warnings** say what is so: no sentence comments on one, its sentence changed, its purpose is not said, it is longer than 15 seconds, more than 10% of its file is shown, or commentary is shorter than the excerpts together. The numbers are Bardo's own rule of thumb, no network's and no law's, and are yours to change or turn off in [Settings › Checks](checks-settings.md#excerpts). They block nothing.
 
 **What YouTube says** (read on December 25, 2026):
 
@@ -149,7 +149,7 @@ Each network's [export](exporting.md) folder gets an `excerpts.txt`: every excer
 Bardo looks for the stretches of the cut where the picture stays the same for too long. When there are any, a line above the timeline says how many and how long the longest is. **Show them** lists them in the inspector, which is where they are whenever nothing is selected: each gives when it starts and how long it lasts, and a click puts the playhead there. A long list starts with the first eight, and **Show all** brings the rest. The [render review](render.md#gates) lists them too, and a click there opens the editor on that stretch.
 
 - **What changes the picture**: a cut to another picture, a clip while it plays, [motion on a still](#motion), a transition, and an element of a [composed scene](scenes.md#composed) coming in. A still split in two with nothing changed between the halves is one stretch, and a clip that ran out holds its last frame.
-- **The limit**: 5 seconds in a Short and 10 in a long video, until you change it in [Settings › Dossier](dossier-settings.md#pacing). With a [learned style](styles.md) in use whose reference files were measured, the limit is the median shot of those files, between 2 and 30 seconds, unless you switched off the style's **Pacing** for the video.
+- **The limit**: 5 seconds in a Short and 10 in a long video, until you change it in [Settings › Checks](checks-settings.md#pacing). With a [learned style](styles.md) in use whose reference files were measured, the limit is the median shot of those files, between 2 and 30 seconds, unless you switched off the style's **Pacing** for the video.
 - **What is left out**: a scene with no media, which has its own warning, and end cards, which stand still to be read.
 
 A stretch goes away when you cut to another picture, give the still a motion, or trim it. A long stretch can also be what the scene needs: the check is Bardo's rule of thumb and never blocks anything. It runs on this computer and costs nothing.

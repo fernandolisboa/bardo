@@ -328,18 +328,10 @@ impl MediaBanksPanel {
         let input = self.keys.get(&bank)?;
         let bardo = self.bardo.read(cx);
         // A custom bank's key is the description's, not a free one.
-        let (label, hint, guide_ref) = if bank.custom().is_some() {
-            (
-                Text::CustomBankKeyLabel,
-                Text::CustomBankKeyHint,
-                guide::refs::MEDIA_BANKS_CUSTOM,
-            )
+        let (label, hint) = if bank.custom().is_some() {
+            (Text::CustomBankKeyLabel, Text::CustomBankKeyHint)
         } else {
-            (
-                Text::BanksKeyLabel,
-                Text::BanksKeyHint,
-                guide::refs::MEDIA_BANKS_KEYS,
-            )
+            (Text::BanksKeyLabel, Text::BanksKeyHint)
         };
         let state = if key_saved {
             kit::chip(Tone::Success, tr(bardo, Text::BanksKeySaved), cx)
@@ -390,7 +382,7 @@ impl MediaBanksPanel {
                     })),
             )
             .info(state)
-            .hint(guide::hint(bardo, tr(bardo, hint), guide_ref, focused)),
+            .hint(focused.then(|| FieldHint::always(tr(bardo, hint)))),
             (KEY_FIELDS + id, 0),
             None,
             cx,
@@ -727,12 +719,8 @@ impl MediaBanksPanel {
         // What the mark beside the title said, under it, with the guide's
         // link.
         let mut group = FormGroup::new(tr(bardo, Text::CustomBanksTitle))
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::CustomBanksHint),
-                guide::refs::MEDIA_BANKS_CUSTOM,
-                true,
-            ))
+            .more(guide::more(bardo, guide::refs::MEDIA_BANKS_CUSTOM))
+            .note(FieldHint::always(tr(bardo, Text::CustomBanksHint)))
             .fields(fields)
             .anchor(TourAnchor::Control(Control::SettingsCustomBanks));
         for part in [failed, none, added].into_iter().flatten() {
@@ -801,16 +789,17 @@ impl Render for MediaBanksPanel {
         };
         let customs = self.customs_group(window, cx);
         let bardo = self.bardo.read(cx);
-        let said = |text: Text, section| guide::hint(bardo, tr(bardo, text), section, true);
         let mut searched = FormGroup::new(tr(bardo, Text::BanksTitle))
-            .note(said(Text::BanksHint, guide::refs::MEDIA_BANKS))
+            .more(guide::more(bardo, guide::refs::MEDIA_BANKS))
+            .note(FieldHint::always(tr(bardo, Text::BanksHint)))
             .fields(banks)
             .anchor(TourAnchor::Control(Control::SettingsMediaBanks));
         if settings.is_err() {
             searched = searched.body(kit::notice(Tone::Danger, tr(bardo, Text::BanksNotRead), cx));
         }
         let sent = FormGroup::new(tr(bardo, Text::BanksSentTitle))
-            .note(said(Text::BanksSentBody, guide::refs::MEDIA_BANKS_SENT))
+            .more(guide::more(bardo, guide::refs::MEDIA_BANKS_SENT))
+            .note(FieldHint::always(tr(bardo, Text::BanksSentBody)))
             .body(
                 h_flex().child(kit::line_start(
                     kit::button(

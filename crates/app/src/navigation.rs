@@ -269,6 +269,9 @@ pub enum SettingsTab {
     Metrics,
     /// How a dossier is researched: the default research depth (#436).
     Dossier,
+    /// When Bardo says something about a video before it goes out: reused
+    /// material, excerpts, variety and pacing (#878).
+    Checks,
     /// The media banks a dossier's media is searched in: their switches,
     /// keys and *Test search* (#440).
     MediaBanks,
@@ -290,13 +293,14 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 14] = [
+    pub const ALL: [SettingsTab; 15] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
         SettingsTab::Appearance,
         SettingsTab::Metrics,
         SettingsTab::Dossier,
+        SettingsTab::Checks,
         SettingsTab::MediaBanks,
         SettingsTab::MotionGuides,
         SettingsTab::CustomScenes,
@@ -323,6 +327,7 @@ impl SettingsTab {
             SettingsTab::Appearance => "appearance",
             SettingsTab::Metrics => "metrics",
             SettingsTab::Dossier => "dossier",
+            SettingsTab::Checks => "checks",
             SettingsTab::MediaBanks => "media-banks",
             SettingsTab::MotionGuides => "motion-guides",
             SettingsTab::CustomScenes => "custom-scenes",
@@ -347,6 +352,7 @@ impl SettingsTab {
             SettingsTab::Appearance => Text::SettingsAppearanceTab,
             SettingsTab::Metrics => Text::MetricsSettingsTab,
             SettingsTab::Dossier => Text::SettingsDossierTab,
+            SettingsTab::Checks => Text::SettingsChecksTab,
             SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
             SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
             SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
