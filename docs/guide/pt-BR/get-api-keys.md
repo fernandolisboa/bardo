@@ -160,7 +160,7 @@ A [documentação da TypeSafe](https://docs.typesafe.ai/introduction/quickstart)
 <a id="youtube-data"></a>
 ## YouTube Data API
 
-Esta é uma chave de API simples num projeto do Google Cloud, à parte do login no YouTube que o guia Conectar o YouTube configura. A API é gratuita dentro de uma cota diária de 10.000 unidades.
+Esta é uma chave de API simples num projeto do Google Cloud, à parte do login no YouTube que o guia Conectar o YouTube configura. A API é gratuita dentro dos limites diários: por padrão, 100 buscas, que a pesquisa de nicho usa, e 10.000 unidades para as outras chamadas que o Bardo faz com esta chave.
 
 1. Abra o [console do Google Cloud](https://console.cloud.google.com/) e escolha um projeto, ou [crie um](https://console.cloud.google.com/projectcreate) (por exemplo `bardo`). O projeto do login do YouTube serve.
 2. Ative a [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) com **Enable** (Ativar).

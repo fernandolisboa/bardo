@@ -2993,8 +2993,8 @@ pub(crate) mod testing {
             })
         }
 
-        fn quota_units_per_niche(&self) -> u32 {
-            102
+        fn searches_per_niche(&self) -> u32 {
+            1
         }
     }
 

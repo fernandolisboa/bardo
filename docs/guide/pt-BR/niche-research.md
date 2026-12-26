@@ -23,7 +23,7 @@ Um nicho cheio de Shorts diz pouco sobre como um vídeo de 10 minutos iria nele,
 - **Short** lê uploads de menos de 4 minutos, o filtro do próprio YouTube para vídeos curtos, em que cabe todo Short.
 - **Longo** lê uploads de 4 a 20 minutos.
 
-Escolha o outro para ver os resultados dele e pesquisá-lo, com a mesma cota. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Temas](themes-ranking.md#pick) lê o do formato do canal.
+Escolha o outro para ver os resultados dele e pesquisá-lo, com o mesmo custo. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Temas](themes-ranking.md#pick) lê o do formato do canal.
 
 <a id="seeds"></a>
 ## Nichos ou palavras-chave
@@ -31,11 +31,11 @@ Escolha o outro para ver os resultados dele e pesquisá-lo, com a mesma cota. Um
 Digite um nicho ou palavra-chave por linha, até 20 por pesquisa e 100 caracteres cada. Cada linha vira uma busca no YouTube, então escreva do jeito que o público busca ("mistérios da guerra fria", e não "conteúdo de história"). Linhas que só mudam em maiúsculas ou espaços contam uma vez. A lista da última pesquisa fica guardada com o canal para a próxima vez. Enquanto você está no campo, uma dica embaixo dele diz o mesmo em resumo, com **Mais no guia**; o que as notas de um resultado significam está no menu do botão de ajuda, no alto da tela.
 
 <a id="run"></a>
-## Pesquisar, atualizar e cota
+## Pesquisar, atualizar e buscas do dia
 
-**Pesquisar** começa uma tarefa que consulta os nichos. Cada busca custa cerca de 1% da cota diária padrão da YouTube Data API (10.000 unidades), e o ⓘ ao lado dos botões diz quanto a pesquisa vai custar antes de você começar.
+**Pesquisar** começa uma tarefa que consulta os nichos. Cada nicho gasta uma das 100 buscas por dia que o YouTube dá por padrão ao seu projeto do Google Cloud, e o ⓘ ao lado dos botões diz quantas a pesquisa vai usar antes de você começar. O YouTube conta as buscas à parte de todas as outras chamadas, então testar a chave ou ler os números dos seus posts não gasta nenhuma. O Bardo não sabe quantas o projeto já usou hoje; a contagem recomeça à meia-noite do horário do Pacífico.
 
-Cada resultado fica guardado por **7 dias** por nicho, país, idioma e duração dos vídeos. Pesquisar de novo dentro de uma semana reaproveita o resultado e não gasta cota; um resultado mais velho que isso avisa no próprio cartão e é buscado de novo na próxima pesquisa. **Atualizar tudo** busca todos os nichos de novo agora, seja qual for a idade, e mostra o custo no próprio botão.
+Cada resultado fica guardado por **7 dias** por nicho, país, idioma e duração dos vídeos. Pesquisar de novo dentro de uma semana reaproveita o resultado e não gasta nenhuma busca; um resultado mais velho que isso avisa no próprio cartão e é buscado de novo na próxima pesquisa. **Atualizar tudo** busca todos os nichos de novo agora, seja qual for a idade, e mostra no próprio botão quantas buscas usa.
 
 As regras do YouTube deixam o Bardo guardar o que lê por 30 dias, então um resultado é apagado 30 dias depois de buscado; a próxima pesquisa busca de novo ([Política de privacidade](privacy.md#kept)).
 
