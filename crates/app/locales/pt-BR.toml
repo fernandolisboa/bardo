@@ -3169,6 +3169,7 @@ sync_hint = "Lê visualizações, curtidas e comentários públicos de cada publ
 history = "Histórico"
 change = "{change} desde a sincronização anterior"
 views_change = "{change} visualizações desde a sincronização anterior"
+chart_reading = "{views} visualizações"
 engaged_views = "Visualizações engajadas"
 engaged_views_hint = "Visualizações que passaram dos primeiros segundos. O YouTube agora conta cada início como visualização, então o Bardo destaca as visualizações engajadas quando a conta do canal está conectada."
 watch_time = "Tempo de exibição"
@@ -3209,14 +3210,16 @@ info = "Como as publicações do canal se saem. Vincule publicações na etapa P
 empty = "Nenhuma publicação vinculada neste canal ainda. Marque uma exportação como publicada na etapa Publicação de um projeto."
 no_channels = "Este projeto ainda não tem canal. Crie um em Canais para acompanhar as publicações dele aqui."
 history_title = "Visualizações do canal ao longo do tempo"
-history_empty = "O gráfico começa depois de duas sincronizações."
+history_empty = "O gráfico começa depois de quatro sincronizações."
 posts = "Publicações"
 tracked = "{n} sincronizadas"
 tracked_all = "todas sincronizadas"
-tile = "{network} · {views} visualizações"
+tile = "{views} visualizações"
+newest = "Mais recentes"
+most_viewed = "Mais vistas"
+chart_help = "O gráfico das visualizações do canal conta a partir do zero. Aponte para uma leitura para ver a data e as visualizações dela, ou chegue ao gráfico com Tab e ande com ← e →; Home e End vão para a primeira e a última."
 owner_not_connected = "Conecte a conta do YouTube deste canal em Contas para ver também visualizações engajadas, tempo de exibição, retenção e receita."
 owner_reconnect = "A conta do YouTube deste canal precisa ser reconectada em Contas. Até lá, as sincronizações leem só os números públicos."
-tile_engaged = "{network} · {views} visualizações engajadas"
 
 [metrics.settings]
 tab = "Métricas"
@@ -4036,7 +4039,7 @@ body = "Escolha o canal cujas publicações você acompanha. Os números dele so
 
 [tour.performance.posts]
 title = "Publicações vinculadas"
-body = "Cada publicação vinculada a um projeto do canal, da mais nova para a mais antiga, com a rede e as visualizações. Uma publicação marcada como “Não encontrado” foi removida ou ficou privada."
+body = "Cada publicação vinculada a um projeto do canal, com a imagem, a rede e as visualizações, das mais recentes ou das mais vistas em diante. Uma publicação marcada como “Não encontrado” foi removida ou ficou privada."
 
 [tour.performance.numbers]
 title = "Os números de uma publicação"

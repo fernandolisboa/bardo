@@ -161,6 +161,7 @@ pub mod refs {
     pub const THEMES_SUGGEST: GuideRef = at("themes-ranking", "suggest");
     pub const THEMES_IN_LINE: GuideRef = at("themes-ranking", "in-line");
     pub const THEMES_REASONS: GuideRef = at("themes-ranking", "reasons");
+    pub const PERFORMANCE_CHART: GuideRef = at("performance-metrics", "chart");
     pub const PERFORMANCE_LINK: GuideRef = at("performance-metrics", "link");
     pub const PERFORMANCE_POSTS: GuideRef = at("performance-metrics", "posts");
     pub const PERFORMANCE_NUMBERS: GuideRef = at("performance-metrics", "numbers");
@@ -436,7 +437,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 248] = [
+    pub const ALL: [GuideRef; 249] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -458,6 +459,7 @@ pub mod refs {
         THEMES_SUGGEST,
         THEMES_IN_LINE,
         THEMES_REASONS,
+        PERFORMANCE_CHART,
         PERFORMANCE_LINK,
         PERFORMANCE_POSTS,
         PERFORMANCE_NUMBERS,

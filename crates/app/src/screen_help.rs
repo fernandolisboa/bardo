@@ -151,19 +151,28 @@ pub enum PerformanceHelp {
     /// What a sync reads and what it uses of each network's allowance:
     /// the mark beside *Sync now*.
     Sync,
+    /// How to read the chart of the channel's views, while there is one.
+    Chart,
     /// About the numbers of the post on screen.
     Figure(MetricsHelp),
 }
 
 impl PerformanceHelp {
     /// The sentences for what Performance shows. `channel`: a channel's
-    /// posts are on screen, with where syncing stands over them;
-    /// `inspected`: the post whose numbers show beside the list, and
+    /// posts are on screen, with where syncing stands over them; `chart`:
+    /// so is the chart of its views; `inspected`: the post whose numbers show beside the list, and
     /// whether its drops are listed.
-    pub fn of(channel: bool, inspected: Option<(&PublishedPost, bool)>) -> Vec<PerformanceHelp> {
+    pub fn of(
+        channel: bool,
+        chart: bool,
+        inspected: Option<(&PublishedPost, bool)>,
+    ) -> Vec<PerformanceHelp> {
         let mut help = vec![PerformanceHelp::About];
         if channel {
             help.push(PerformanceHelp::Sync);
+            if chart {
+                help.push(PerformanceHelp::Chart);
+            }
             if let Some((post, drops)) = inspected {
                 help.extend(
                     MetricsHelp::of(post, drops)
@@ -614,16 +623,27 @@ mod tests {
 
     #[test]
     fn performance_explains_itself_then_the_sync_then_the_post_on_screen() {
-        assert_eq!(PerformanceHelp::of(false, None), [PerformanceHelp::About]);
         assert_eq!(
-            PerformanceHelp::of(true, None),
+            PerformanceHelp::of(false, false, None),
+            [PerformanceHelp::About]
+        );
+        assert_eq!(
+            PerformanceHelp::of(true, false, None),
             [PerformanceHelp::About, PerformanceHelp::Sync]
+        );
+        assert_eq!(
+            PerformanceHelp::of(true, true, None),
+            [
+                PerformanceHelp::About,
+                PerformanceHelp::Sync,
+                PerformanceHelp::Chart
+            ]
         );
         let mut post = linked(Network::YouTube);
         post.history.push(snapshot(&post));
         post.history[0].likes = None;
         assert_eq!(
-            PerformanceHelp::of(true, Some((&post, true))),
+            PerformanceHelp::of(true, false, Some((&post, true))),
             [
                 PerformanceHelp::About,
                 PerformanceHelp::Sync,
@@ -633,7 +653,7 @@ mod tests {
         );
         // With no channel on screen there is no post to explain.
         assert_eq!(
-            PerformanceHelp::of(false, Some((&post, true))),
+            PerformanceHelp::of(false, true, Some((&post, true))),
             [PerformanceHelp::About]
         );
     }

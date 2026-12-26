@@ -165,6 +165,7 @@ mod uploads;
 mod variety;
 mod video_models;
 mod video_summary;
+mod views_chart;
 mod voice_samples;
 mod world;
 mod youtube_policy;
@@ -446,8 +447,8 @@ pub use project_keys::ProjectKeyStatus;
 pub use projects::{MoveBlock, ProjectError, ProjectFilter};
 pub use provider_keys::{KeyState, KeyTest, KeyTestResult, ProviderKeyError, ProviderKeyStatus};
 pub use publications::{
-    ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PublicationError,
-    PublishedPost,
+    ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PostOrder,
+    PublicationError, PublishedPost,
 };
 pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
@@ -543,6 +544,7 @@ pub use video_models::{
     CheckerOption, ClipOption, ModelFrom, TextOption, VideoModelsError, VideoModelsView,
 };
 pub use video_summary::VideoSummary;
+pub use views_chart::{CHART_FROM, ChartPoint, ChartStep, ViewsChart, ViewsReading};
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
 pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
 pub use youtube_policy::{
