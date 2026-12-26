@@ -28,11 +28,9 @@ use bardo_app::{
     GuideRef, SpendEstimate, Stage, Text, TourAnchor, UnseenList, start_refusal,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, StyledExt as _,
-    h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -1285,21 +1283,21 @@ impl DossierPanel {
         let busy = view.busy;
         let held = busy || self.ask.is_some();
         let limits = ResearchLimits::PRODUCT;
-        // Each depth is a button of its own, so the row wraps on a narrow
-        // window.
-        let depths = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(ResearchDepth::ALL.into_iter().map(|depth| {
-                kit::button(
-                    ("dossier-depth", depth as usize),
-                    tr(bardo, Text::DossierDepthName(depth)),
-                    kit::Rank::Secondary,
-                )
-                .selected(depth == self.depth)
-                .disabled(held)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_depth(depth, cx)))
-            }));
+        let depths = kit::choices(
+            "dossier-depth",
+            ResearchDepth::ALL.map(|depth| {
+                kit::Segment::from(tr(bardo, Text::DossierDepthName(depth))).disabled(held)
+            }),
+            ResearchDepth::ALL
+                .into_iter()
+                .position(|depth| depth == self.depth),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(depth) = ResearchDepth::ALL.get(*picked) {
+                    this.set_depth(*depth, cx);
+                }
+            }),
+            cx,
+        );
         let ask = self.ask.as_ref().map(|estimate| {
             budget_question(
                 "dossier-budget",
@@ -2630,89 +2628,65 @@ impl DossierPanel {
         )
     }
 
-    /// The filters over the list, in one row of one kind of control: the
-    /// mark (while the video uses more than one), the kind, and the
-    /// waiting ones only.
+    /// The filters over the list, in one row: the mark (while the video
+    /// uses more than one) and the kind as selects, then the waiting ones
+    /// only and those with AI notes as chips that are on or off.
     fn render_filters(&self, dossier: &Dossier, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let used = dossier.marks().marks();
-        let panel = cx.entity();
         let mark = self.filter.mark;
-        let all_marks = tr(bardo, Text::DossierFilterAllMarks);
-        let mark_choices: Vec<(Option<Mark>, SharedString)> =
-            std::iter::once((None, all_marks.clone()))
-                .chain(
-                    used.iter()
-                        .map(|mark| (Some(*mark), tr(bardo, Text::DossierMarkName(*mark)))),
-                )
-                .collect();
-        let marks = kit::button(
+        let mark_choices: Vec<Option<Mark>> = std::iter::once(None)
+            .chain(used.iter().copied().map(Some))
+            .collect();
+        let mark_names: Vec<SharedString> = mark_choices
+            .iter()
+            .map(|choice| match choice {
+                Some(mark) => tr(bardo, Text::DossierMarkName(*mark)),
+                None => tr(bardo, Text::DossierFilterAllMarks),
+            })
+            .collect();
+        let marks = kit::choice_select(
             "dossier-filter-mark",
-            mark.map_or(all_marks, |mark| tr(bardo, Text::DossierMarkName(mark))),
-            kit::Rank::Secondary,
-        )
-        .dropdown_caret(true)
-        .selected(mark.is_some())
-        .dropdown_menu({
-            let panel = panel.clone();
-            move |mut menu, _, _| {
-                for (choice, label) in &mark_choices {
-                    let (panel, choice) = (panel.clone(), *choice);
-                    menu = menu.item(
-                        kit::menu_item(label.clone())
-                            .checked(choice == mark)
-                            .on_click(move |_, _, cx| {
-                                panel.update(cx, |this, cx| {
-                                    this.filter.mark = choice;
-                                    cx.notify();
-                                });
-                            }),
-                    );
+            mark_names,
+            mark_choices.iter().position(|choice| *choice == mark),
+            false,
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(choice) = mark_choices.get(*picked) {
+                    this.filter.mark = *choice;
+                    cx.notify();
                 }
-                menu
-            }
-        });
+            }),
+        );
         let kind = self.filter.kind;
-        let all_kinds = tr(bardo, Text::DossierFilterAllKinds);
-        let kind_choices: Vec<(Option<EntryKind>, SharedString)> =
-            std::iter::once((None, all_kinds.clone()))
-                .chain(
-                    EntryKind::ALL
-                        .into_iter()
-                        .map(|kind| (Some(kind), tr(bardo, Text::DossierKindName(kind)))),
-                )
-                .collect();
-        let kinds = kit::button(
+        let kind_choices: Vec<Option<EntryKind>> = std::iter::once(None)
+            .chain(EntryKind::ALL.into_iter().map(Some))
+            .collect();
+        let kind_names: Vec<SharedString> = kind_choices
+            .iter()
+            .map(|choice| match choice {
+                Some(kind) => tr(bardo, Text::DossierKindName(*kind)),
+                None => tr(bardo, Text::DossierFilterAllKinds),
+            })
+            .collect();
+        let kinds = kit::choice_select(
             "dossier-filter-kind",
-            kind.map_or(all_kinds, |kind| tr(bardo, Text::DossierKindName(kind))),
-            kit::Rank::Secondary,
-        )
-        .dropdown_caret(true)
-        .selected(kind.is_some())
-        .dropdown_menu(move |mut menu, _, _| {
-            for (choice, label) in &kind_choices {
-                let (panel, choice) = (panel.clone(), *choice);
-                menu = menu.item(
-                    kit::menu_item(label.clone())
-                        .checked(choice == kind)
-                        .on_click(move |_, _, cx| {
-                            panel.update(cx, |this, cx| {
-                                this.filter.kind = choice;
-                                cx.notify();
-                            });
-                        }),
-                );
-            }
-            menu
-        });
+            kind_names,
+            kind_choices.iter().position(|choice| *choice == kind),
+            false,
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(choice) = kind_choices.get(*picked) {
+                    this.filter.kind = *choice;
+                    cx.notify();
+                }
+            }),
+        );
         let waiting_only = self.filter.waiting_only;
-        let waiting = kit::button(
+        let waiting = kit::toggle_chip(
             "dossier-filter-waiting",
             tr(bardo, Text::DossierFilterWaiting),
-            kit::Rank::Secondary,
+            waiting_only,
+            cx,
         )
-        .selected(waiting_only)
-        .when(waiting_only, |button| button.icon(IconName::Check))
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             this.filter.waiting_only = !this.filter.waiting_only;
             cx.notify();
@@ -2722,13 +2696,12 @@ impl DossierPanel {
             .review()
             .is_some_and(|review| review.flagged > 0)
             .then(|| {
-                kit::button(
+                kit::toggle_chip(
                     "dossier-filter-noted",
                     tr(bardo, Text::DossierReviewFilter),
-                    kit::Rank::Secondary,
+                    with_notes,
+                    cx,
                 )
-                .selected(with_notes)
-                .when(with_notes, |button| button.icon(IconName::Check))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.filter.with_notes = !this.filter.with_notes;
                     cx.notify();

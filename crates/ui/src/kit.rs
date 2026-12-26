@@ -31,6 +31,8 @@
 //! `cargo xtask lint-sizes` holds the rest of the interface to it.
 
 mod bars;
+#[cfg(test)]
+mod choice_tests;
 mod families;
 mod fitting;
 mod flow;
@@ -57,8 +59,9 @@ pub use bars::{
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
-    chosen_mark, fact, facts, facts_line, focus_ring, focus_ring_while, in_group, labelled,
-    segmented, segmented_menu, target_choice,
+    choice_select, choices, choices_in_columns, chosen_mark, fact, facts, facts_line, focus_ring,
+    focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu, target_choice,
+    toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -538,12 +541,18 @@ impl RenderOnce for MenuButton {
     }
 }
 
+/// The text the library draws in a select or a list given a size of its
+/// own, as a part of that size (its `input_text_size`).
+const LIBRARY_TEXT_OF_A_SIZE: f32 = 0.875;
+
 /// A stock select over `state`, at the style's sizes. Its trigger takes
-/// the body role; a choice that draws its own row gives it the role too.
+/// the body role, and so do the options it opens and the box that
+/// searches them (#868): the library draws those by a size class, which
+/// is 14 px in every style, unless it is given a size of its own.
 pub fn select<D: SearchableListDelegate + 'static>(state: &Entity<SelectState<D>>) -> Select<D> {
     let t = tokens();
     Select::new(state)
-        .with_size(control_class())
+        .with_size(Size::Size(t.body.to_pixels(t.rem) / LIBRARY_TEXT_OF_A_SIZE))
         .h(t.control)
         .px(t.control_pad)
         .text_size(t.body)
