@@ -139,7 +139,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q855.02"
-text = "**Write with Claude** on the thumbnail of a long video, of an ad and of a highlight, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
+text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
 place = "Publish, Script"
 route = "journey"
 ticket = 535
@@ -147,7 +147,7 @@ evidence = ["state"]
 
 [[check]]
 id = "Q855.03"
-text = "A profile from before the change: music prompt and thumbnail templates never edited are each on a new version equal to **Load Bardo's default**, the old one in its versions; with the prompt edited, the request is the one sent before the change, without the script. The list of variables shows `timed_script` for the music prompt and `script` for the thumbnail, each read whole, in Portuguese and English, in the three interface styles and in a window 640 wide."
+text = "A profile from before the change: music prompt and thumbnail templates never edited are each on a new version equal to **Load Bardo's default**, the old one in its versions; with only the prompt edited, that prompt stays and the request holds no script; with only the instructions edited, those stay and the script is sent. The list of variables shows `timed_script` for the music prompt and `script` for the thumbnail, each read whole, in Portuguese and English, in the three interface styles and in a window 640 wide."
 place = "Templates, Script, Publish"
 route = "journey"
 ticket = 535

@@ -1094,6 +1094,11 @@ pub(crate) mod tests {
     fn a_highlights_thumbnail_and_music_hold_nothing_of_what_is_said_in_it() {
         let s = crate::highlight_videos::tests::in_a_channel();
         let id = s.make();
+        // Even with a script stored for it, which none of its stages asks for.
+        s.h.answer("A script.".to_owned());
+        let job = s.app.generate_script(id, BudgetConsent::Ask).unwrap();
+        done(&s.app, job);
+        assert!(s.app.script(id).unwrap().script.is_some());
         let highlight = s.app.themes.project(id).unwrap().unwrap();
         let thumbnail = s.app.thumbnail_values(&highlight).unwrap();
         assert_eq!(thumbnail[&TemplateVariable::Script], "no script yet");

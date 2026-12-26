@@ -261,9 +261,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   times of the narration once there is one. The thumbnail starts from the
   strongest concrete image or fact in the script, without giving the
   ending away. The price of each counts the script, about a cent more for
-  a long video. A template you never edited moves on by itself; one you
-  edited stays as you wrote it, and can place `{{timed_script}}` (music)
-  or `{{script}}` (thumbnail). The privacy policy says what is sent, so
+  a long video. In each template, the part you never edited (instructions
+  or prompt) moves on by itself and the one you edited stays; a prompt of
+  yours gets the script once you place `{{timed_script}}` (music) or
+  `{{script}}` (thumbnail) in it. The privacy policy says what is sent, so
   Bardo asks you to accept it again before using YouTube.
 
 ### Scenes

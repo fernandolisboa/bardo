@@ -269,9 +269,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diz onde a música sobe, se contém e se acalma, nos tempos da narração
   quando ela já existe. A miniatura parte da imagem ou do fato concreto
   mais forte do roteiro, sem entregar o final. O preço de cada um conta o
-  roteiro, cerca de um centavo de dólar a mais num vídeo longo. Um modelo
-  que você nunca editou se atualiza sozinho; um editado fica como você o
-  escreveu e pode usar `{{timed_script}}` (música) ou `{{script}}`
+  roteiro, cerca de um centavo de dólar a mais num vídeo longo. Em cada
+  modelo, a parte que você nunca editou (instruções ou prompt) se atualiza
+  sozinha, e a que você editou fica; um prompt seu recebe o roteiro quando
+  você coloca nele `{{timed_script}}` (música) ou `{{script}}`
   (miniatura). A política de privacidade diz o que é enviado, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube.
 
