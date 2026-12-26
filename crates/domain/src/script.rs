@@ -59,6 +59,37 @@ impl ScriptText {
     }
 }
 
+/// What the user wants changed when a script is written again, in their
+/// own words (#854). Always valid: present, ends trimmed, within limits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScriptNote(String);
+
+/// A note on a script is longer than [`ScriptNote::MAX_CHARS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("the note is too long")]
+pub struct ScriptNoteTooLong;
+
+impl ScriptNote {
+    /// In characters, not bytes: a direction, not another script.
+    pub const MAX_CHARS: usize = 500;
+
+    /// The note `text` holds; `None` when it is blank.
+    pub fn new(text: &str) -> Result<Option<Self>, ScriptNoteTooLong> {
+        let text = text.trim();
+        if text.is_empty() {
+            Ok(None)
+        } else if text.chars().count() > Self::MAX_CHARS {
+            Err(ScriptNoteTooLong)
+        } else {
+            Ok(Some(Self(text.to_owned())))
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// The sentences of `text`, as [`ScriptText::sentences`] splits them.
 pub(crate) fn script_sentences(text: &str) -> Vec<&str> {
     let words = crate::spoken_words(text);
@@ -370,5 +401,17 @@ mod tests {
         assert_eq!(script.source(), &first);
         assert_eq!(script.pending(), None);
         assert_eq!(script.reject(at(5)), Err(NoPendingScript));
+    }
+
+    #[test]
+    fn a_note_is_trimmed_short_and_nothing_when_blank() {
+        assert_eq!(ScriptNote::new(" \n\t"), Ok(None));
+        let note = ScriptNote::new("  Open with the storm.\n")
+            .unwrap()
+            .unwrap();
+        assert_eq!(note.as_str(), "Open with the storm.");
+        let most = "é".repeat(ScriptNote::MAX_CHARS);
+        assert!(ScriptNote::new(&format!(" {most} ")).unwrap().is_some());
+        assert_eq!(ScriptNote::new(&format!("{most}é")), Err(ScriptNoteTooLong));
     }
 }

@@ -18,11 +18,11 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, Job, JobKind, JobState,
-    MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId, PersonaId,
-    ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError, ScenePlanId,
-    ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind, UnseenKind, VideoFormat,
-    VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
+    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, Job, JobId, JobKind,
+    JobState, MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId,
+    PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError,
+    ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind, UnseenKind,
+    VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -89,6 +89,7 @@ mod post_review;
 mod render;
 mod scene_chat;
 mod scenes;
+mod script_note;
 mod script_review;
 
 pub(crate) use composed_scenes::render_image;
@@ -381,6 +382,13 @@ pub struct ProjectsScreen {
     clips_paid_ask: Option<(scenes::SceneAction, bardo_app::PaidClips)>,
     /// A script generation held back at a budget.
     script_ask: Option<SpendEstimate>,
+    /// What should change when the script is written again (#854).
+    script_note: Entity<TextareaState>,
+    /// The job a note was sent with, and the note as sent: the field lets
+    /// go of it once that job wrote its script.
+    note_sent: Option<(JobId, String)>,
+    /// The video the note is about.
+    note_of: Option<VideoProjectId>,
     /// A claims check that waits for the user's word on its cost.
     claims_ask: Option<SpendEstimate>,
     /// The budget question of a dossier check asked for by hand (#438).
@@ -632,6 +640,7 @@ impl ProjectsScreen {
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let spend_cap_input = cx.new(|cx| InputState::new(window, cx));
         let editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(12, 24));
+        let script_note = cx.new(|cx| TextareaState::new(window, cx).auto_grow(1, 5));
         let scene_editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
         let music_editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
         let take_prompt_editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
@@ -888,6 +897,16 @@ impl ProjectsScreen {
                 cx.notify();
             }
         }));
+        // The price, and whether the button waits, follow the note. A
+        // question about the cost of another note goes (#854).
+        subscriptions.push(
+            cx.subscribe(&script_note, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.script_ask = None;
+                    cx.notify();
+                }
+            }),
+        );
         // Typing in the brief shows Save, and clears what the last save
         // said.
         // Typing on the end card shows Save, and clears what the last
@@ -978,6 +997,9 @@ impl ProjectsScreen {
             scenes_ask: None,
             clips_paid_ask: None,
             script_ask: None,
+            script_note,
+            note_sent: None,
+            note_of: None,
             claims_ask: None,
             dossier_check_ask: None,
             script_review: Default::default(),
@@ -2113,6 +2135,7 @@ impl ProjectsScreen {
                     self.loaded = stored;
                 }
                 self.view = Some(view);
+                self.settle_script_note(window, cx);
             }
             Err(error) => {
                 self.view = None;
@@ -2384,8 +2407,17 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.error = match self.bardo.read(cx).generate_script(id, consent) {
-            Ok(_) => None,
+        let note = self.typed_script_note(cx);
+        if !note.is_empty() && self.script_unsaved(cx) {
+            // The line under the field says to save first.
+            cx.notify();
+            return;
+        }
+        self.error = match self.bardo.read(cx).rewrite_script(id, &note, consent) {
+            Ok(job) => {
+                self.note_sent = (!note.is_empty()).then_some((job, note));
+                None
+            }
             Err(ScriptError::OverBudget(estimate)) => {
                 self.script_ask = Some(estimate);
                 None
@@ -3489,7 +3521,10 @@ impl ProjectsScreen {
             .script
             .as_ref()
             .and_then(|script| script.pending())
-            .map(|pending| self.render_pending(pending.text().as_str(), pending.generation(), cx))
+            .map(|new| {
+                let note = view.pending_note.as_deref();
+                self.render_pending(new.text().as_str(), note, new.generation(), cx)
+            })
             .map(|pending| tagged(TourAnchor::Control(Control::ScriptReview), pending));
         let provenance = view
             .script
@@ -3518,13 +3553,21 @@ impl ProjectsScreen {
         let version_of = self.render_version_of(cx);
         let versions = self.render_versions(cx);
         let bardo = self.bardo.read(cx);
-        let estimate = self.script_estimate(&view.estimate, cx).map(|estimate| {
+        // With a note, the request holds the script it changes too (#854).
+        let note = self.typed_script_note(cx);
+        let price = view
+            .noted_estimate
+            .as_ref()
+            .filter(|_| !note.is_empty())
+            .unwrap_or(&view.estimate);
+        let estimate = self.script_estimate(price, cx).map(|estimate| {
             tagged(
                 TourAnchor::Control(Control::ScriptEstimate),
                 estimate.into_any_element(),
             )
         });
         let running = self.running();
+        let rewrite = (!running).then(|| self.render_rewrite(&note, cx));
         let script = view.script.as_ref();
         // Of the text as it is typed, saved or not (#853).
         let length = script.map(|_| view.pace.of(&self.editor.read(cx).value()));
@@ -3549,96 +3592,22 @@ impl ProjectsScreen {
             })
             .children(unseen);
 
-        let body: AnyElement =
-            match script {
-                None => tagged(
-                    TourAnchor::Control(Control::ScriptBody),
-                    v_flex()
-                        .gap_2()
-                        .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
-                        .children(estimate)
-                        .when(!running, |body| {
-                            body.child(
-                                h_flex()
-                                    .gap_1()
-                                    .child(
-                                        kit::button(
-                                            "generate-script",
-                                            tr(bardo, Text::GenerateScript),
-                                            kit::Lead::NextStep,
-                                        )
-                                        .on_click(
-                                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                                this.generate(BudgetConsent::Ask, window, cx)
-                                            }),
-                                        ),
-                                    )
-                                    .child(guide::info(
-                                        bardo,
-                                        "generate-script-info",
-                                        SharedString::from(bardo.text_with(
-                                            if view.template.body.kind() == TemplateKind::AdScript {
-                                                Text::GenerateAdScriptHint
-                                            } else {
-                                                Text::GenerateScriptHint
-                                            },
-                                            &[("n", &view.template.number.to_string())],
-                                        )),
-                                        guide::refs::SCRIPT_WRITE,
-                                    )),
-                            )
-                        })
-                        .into_any_element(),
-                ),
-                Some(script) => v_flex()
+        let body: AnyElement = match script {
+            None => tagged(
+                TourAnchor::Control(Control::ScriptBody),
+                v_flex()
                     .gap_2()
-                    .when(script.pending().is_some(), |body| {
-                        body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
-                    })
-                    .child(tagged(
-                        TourAnchor::Control(Control::ScriptBody),
-                        v_flex()
-                            .child(kit::text_area(&self.editor))
-                            .into_any_element(),
-                    ))
-                    .children(self.field_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
-                            .text_caption()
-                    }))
-                    .children(length_warning)
-                    .child(tagged(
-                        TourAnchor::Control(Control::ScriptActions),
-                        h_flex()
-                            .gap_2()
-                            .flex_wrap()
-                            .items_center()
-                            .child(
-                                kit::button(
-                                    "save-script",
-                                    tr(bardo, Text::SaveScript),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.save(window, cx),
-                                )),
-                            )
-                            .child(
-                                kit::button(
-                                    "revert-script",
-                                    tr(bardo, Text::RevertScript),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.revert(window, cx),
-                                )),
-                            )
-                            .child(div().flex_1())
-                            .when(!running, |row| {
-                                row.child(
+                    .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
+                    .children(estimate)
+                    .when(!running, |body| {
+                        body.child(
+                            h_flex()
+                                .gap_1()
+                                .child(
                                     kit::button(
-                                        "regenerate-script",
-                                        tr(bardo, Text::RegenerateScript),
-                                        kit::Rank::Secondary,
+                                        "generate-script",
+                                        tr(bardo, Text::GenerateScript),
+                                        kit::Lead::NextStep,
                                     )
                                     .on_click(cx.listener(
                                         |this, _: &ClickEvent, window, cx| {
@@ -3648,16 +3617,73 @@ impl ProjectsScreen {
                                 )
                                 .child(guide::info(
                                     bardo,
-                                    "regenerate-script-info",
-                                    tr(bardo, Text::RegenerateScriptHint),
-                                    guide::refs::SCRIPT_REVIEW,
-                                ))
-                            })
-                            .into_any_element(),
-                    ))
-                    .children(estimate)
+                                    "generate-script-info",
+                                    SharedString::from(bardo.text_with(
+                                        if view.template.body.kind() == TemplateKind::AdScript {
+                                            Text::GenerateAdScriptHint
+                                        } else {
+                                            Text::GenerateScriptHint
+                                        },
+                                        &[("n", &view.template.number.to_string())],
+                                    )),
+                                    guide::refs::SCRIPT_WRITE,
+                                )),
+                        )
+                    })
                     .into_any_element(),
-            };
+            ),
+            Some(script) => v_flex()
+                .gap_2()
+                .when(script.pending().is_some(), |body| {
+                    body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
+                })
+                .child(tagged(
+                    TourAnchor::Control(Control::ScriptBody),
+                    v_flex()
+                        .child(kit::text_area(&self.editor))
+                        .into_any_element(),
+                ))
+                .children(self.field_error.map(|error| {
+                    kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
+                        .text_caption()
+                }))
+                .children(length_warning)
+                .child(tagged(
+                    TourAnchor::Control(Control::ScriptActions),
+                    v_flex()
+                        .gap_3()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .flex_wrap()
+                                .items_center()
+                                .child(
+                                    kit::button(
+                                        "save-script",
+                                        tr(bardo, Text::SaveScript),
+                                        kit::Lead::Decision,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, window, cx| this.save(window, cx),
+                                    )),
+                                )
+                                .child(
+                                    kit::button(
+                                        "revert-script",
+                                        tr(bardo, Text::RevertScript),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, window, cx| this.revert(window, cx),
+                                    )),
+                                ),
+                        )
+                        .children(rewrite)
+                        .into_any_element(),
+                ))
+                .children(estimate)
+                .into_any_element(),
+        };
 
         let ask = self.script_ask.as_ref().map(|estimate| {
             budget_question(
@@ -3787,6 +3813,7 @@ impl ProjectsScreen {
     fn render_pending(
         &self,
         text: &str,
+        note: Option<&str>,
         generation: &Generation,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -3811,6 +3838,12 @@ impl ProjectsScreen {
                         guide::refs::SCRIPT_REVIEW,
                     )),
             )
+            // What it was asked for, to read it against (#854).
+            .children(note.map(|note| {
+                v_flex()
+                    .child(kit::field_note(tr(bardo, Text::ScriptNoteSent), cx))
+                    .child(div().text_body().child(SharedString::from(note.to_owned())))
+            }))
             .child(
                 kit::well(cx)
                     .id("pending-script")

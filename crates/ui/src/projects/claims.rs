@@ -205,10 +205,7 @@ impl ProjectsScreen {
                     .is_some_and(|job| job.kind() == JobKind::ClaimsCheck));
         let running = checking.then(|| claims_running(bardo));
         // The check reads the script as saved, so edits come first.
-        let unsaved = self
-            .loaded
-            .as_deref()
-            .is_some_and(|saved| self.editor.read(cx).value().trim() != saved.trim());
+        let unsaved = self.script_unsaved(cx);
         let again = (!self.running()).then(|| {
             let button = kit::button(
                 "check-claims",

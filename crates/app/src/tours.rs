@@ -207,7 +207,7 @@ pub enum Control {
     ScriptBody,
     /// Script: a new version waiting beside the current one.
     ScriptReview,
-    /// Script: Save, Discard changes and Regenerate.
+    /// Script: Save, Discard changes, what should change and Regenerate.
     ScriptActions,
     /// Script: what the next generation would cost.
     ScriptEstimate,
@@ -1183,7 +1183,7 @@ pub const SCRIPT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 6,
+        version: 7,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))

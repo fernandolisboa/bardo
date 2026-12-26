@@ -965,7 +965,7 @@ empty = "Ainda não há roteiro."
 generate = "Gerar roteiro"
 generate_hint = "O Claude escreve a partir do template de roteiro (versão {n}) com o canal, o nicho, o tema e a persona."
 regenerate = "Gerar de novo"
-regenerate_hint = "O novo roteiro fica aqui para você revisar; o atual continua até você aceitar o novo."
+regenerate_hint = "O novo roteiro fica aqui para você revisar; o atual continua até você aceitar o novo. Diga o que deve mudar e ele é reescrito a partir do roteiro salvo; deixe em branco para um roteiro inteiramente novo."
 running = "Escrevendo o roteiro…"
 stopped = "A última geração parou:"
 save = "Salvar"
@@ -981,6 +981,13 @@ current = "Roteiro atual"
 brief_changed = "O briefing mudou depois que este roteiro foi escrito. Leia o roteiro com o briefing ao lado e mantenha ou escreva de novo."
 keep_after_brief = "O roteiro continua valendo"
 generate_hint_ad = "O Claude escreve a partir do modelo de roteiro de anúncio (versão {n}), com o produto, o ângulo e as afirmações do briefing. Depois, o modelo da revisão por IA compara o que o roteiro diz com essas afirmações."
+
+[script.note]
+label = "O que deve mudar (opcional)"
+placeholder = "Abra com a tempestade e corte a parte do seguro"
+save_first = "Salve as edições antes: ele é reescrito a partir do roteiro salvo."
+too_long = "Diga o que deve mudar em até 500 caracteres."
+sent = "O que você pediu para mudar"
 
 [script.pending]
 title = "Novo roteiro para revisar"
@@ -4124,7 +4131,7 @@ body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do t
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
-body = "Gerar de novo escreve um novo roteiro sem mexer no seu. Ele espera ao lado do atual até você aceitá-lo ou manter o atual."
+body = "Gerar de novo escreve um novo roteiro sem mexer no seu. Diga o que deve mudar, e ele parte do roteiro que você tem. Ele espera ao lado do atual até você aceitá-lo ou manter o atual."
 
 [tour.script.cost]
 title = "Quanto custa"
