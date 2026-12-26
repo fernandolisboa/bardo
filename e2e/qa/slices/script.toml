@@ -93,7 +93,7 @@ issues = [854]
 
 [[check]]
 id = "Q854.01"
-text = "A script edited and saved, then **What should change** filled in and **Regenerate** clicked, on recordings: the price under the buttons grows as soon as the note holds a word, and **Show prompt** of the new script ends with the saved script and the note, under everything the first prompt held. The new script waits with *What you asked to change* and the note on it, the script in use as it was. Accepted, the field is empty. With the field empty, the prompt is that of a first writing."
+text = "A script edited and saved, then **What should change** filled in and **Regenerate** clicked, on recordings: the price with a note is never below the one without (a short script may round to the same cents), and **Show prompt** of the new script ends with the saved script and the note, under everything the first prompt held. The new script waits with *What you asked to change* and the note on it, the script in use as it was. Accepted, the field is empty. With the field empty, the prompt is that of a first writing."
 place = "Script"
 route = "journey"
 ticket = 535
