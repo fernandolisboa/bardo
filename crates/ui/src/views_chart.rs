@@ -25,6 +25,8 @@ use crate::metrics;
 const LINE: f32 = 2.;
 /// A reading's dot, across.
 const DOT: f32 = 8.;
+/// How far the focus ring stands from the chart's sides, past its own gap.
+const RING_ROOM: f32 = 5.;
 /// How much of the line's color its area takes.
 const AREA: f32 = 0.18;
 
@@ -199,8 +201,8 @@ impl RenderOnce for ViewsPlot {
                     .top_0()
                     .left_0()
                     .right_0()
-                    .border_t(kit::fixed(1.))
-                    .border_color(t.border),
+                    .h(kit::fixed(1.))
+                    .bg(t.border),
             )
             .children(pointed.map(|_| {
                 div()
@@ -208,8 +210,8 @@ impl RenderOnce for ViewsPlot {
                     .top_0()
                     .bottom_0()
                     .left(relative(at.x))
-                    .border_l(kit::fixed(1.))
-                    .border_color(t.text2)
+                    .w(kit::fixed(1.))
+                    .bg(t.text2)
             }))
             .child(line(&self.chart, ink))
             .child(
@@ -308,6 +310,16 @@ impl RenderOnce for ViewsPlot {
                         ),
                     ),
             )
-            .child(kit::focus_ring_while(focus, t.focus, true))
+            .child(
+                // Room for the last reading's dot, which reaches past the
+                // line's end, and as much before the words.
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left(kit::scaled(-RING_ROOM))
+                    .right(kit::scaled(-RING_ROOM))
+                    .child(kit::focus_ring_while(focus, t.focus, true)),
+            )
     }
 }
