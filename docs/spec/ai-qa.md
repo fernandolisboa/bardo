@@ -145,6 +145,7 @@ What is open today and what each will bring:
 | Pacing | #475 | `pacing.toml`: journeys in the editor, the render review and Settings; local, no call and nothing for a person. The golden video judges the limits |
 | Script for its format | #852 | `script.toml`: journeys on recordings of what each format is asked for, the openings of the last videos, and templates untouched, edited and put back; the golden video's script is judged against its shape in the capture run, at no cost of its own |
 | Script written again with a note | #854 | `script.toml`: journeys on recordings of what the writer is sent, a writing that stops, an ad, a dossier and a version |
+| Music prompt and thumbnail from the script | #855 | `script.toml`: journeys on recordings of what both requests carry and of templates untouched and edited; in the capture run, a music prompt and a thumbnail of a long video, each judged against its script |
 | Variety notice | #476 | `variety.toml`: journeys on a channel of made videos; local, no call and nothing for a person |
 | Run ahead | #506 | `run-ahead.toml`: journeys through the script on recordings, with its refusals, a halt of each kind and Bardo closed in the middle; no new call and nothing for a person |
 | Run ahead | #507 | `run-ahead.toml`: on from the script to the clips on the same recordings the stages use, with scenes declined, clips that waited, drafts and finals, and Bardo closed in the middle; no new call and nothing for a person |
@@ -279,6 +280,7 @@ What came later adds to it:
 | A pose sheet of ten pictures and one more first pose (#823), four scene plans that may stand a character (#827; out of what the *Set aside* row holds) | `posed-characters.toml` | US$ 1.00–2.30 |
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name | `ai-checks.toml` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes.toml` | US$ 9.00–24.00 |
+| The music prompt and the thumbnail of a long video, written from its script (#855) | `script.toml` | US$ 0.04–0.10 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 40–73** |
 

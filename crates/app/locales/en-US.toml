@@ -1724,7 +1724,8 @@ theme_title = "The video's working title."
 theme_angle = "The approved theme's angle."
 narration_sentences = "The narration, one numbered sentence per line with when it is spoken."
 video_length = "The video's length, from its narration (\"not known yet\" before there is one)."
-script = "The approved script."
+script = "The script as saved, or \"no script yet\" before there is one."
+timed_script = "What the video says, from start to end: the narration, one sentence per line with when it is spoken; the script alone before there is a narration; \"no script yet\" before there is a script."
 networks = "The channel's network accounts, one per line, with each network's fields and limits, the account's language, default tags and footer."
 target_length = "How long the script runs: the project's length when it picks one, else from the video's format: under a minute for a Short, 8 to 10 minutes for a long video. An ad's script runs 2 seconds under it, to leave room for the end card."
 script_shape = "How a script of the video's format is built. A Short opens inside the story, holds one idea, turns and ends on the line that lands. A long video makes a promise, opens each question before closing the last and pays it off. A project with its own length gets the Short's."
@@ -2493,7 +2494,7 @@ cover_button = "Cover from the playhead"
 title = "Music prompt"
 empty = "No music prompt yet."
 generate = "Generate music prompt"
-generate_hint = "Claude writes a prompt for the video's music from the music prompt template (version {n}), with the channel, theme and video length. Generate the music from it below, or copy it into a tool you have the rights to use and import the track in the editor's Media tab."
+generate_hint = "Claude writes a prompt for the video's music from the music prompt template (version {n}), with the channel, the theme and the script. Once the video is narrated it also gets when each sentence is spoken, so it can say where the music lifts and where it holds back. Generate the music from it below, or copy it into a tool you have the rights to use and import the track in the editor's Media tab."
 regenerate = "Generate again"
 regenerate_hint = "Generating again replaces this prompt, your edits included."
 running = "Writing the music prompt…"
@@ -4160,7 +4161,7 @@ body = "Details tells which model wrote the script, from which template version 
 
 [tour.script.music]
 title = "The music"
-body = "Claude writes a prompt for the video's music from the channel, the theme and the video's length. Edit it, then Generate music has the provider you pick, ElevenLabs Music or Google's Lyria, compose a track to review, or make the music in a tool of your own."
+body = "Claude writes a prompt for the video's music from the channel, the theme and the script, and from the narration's times once there is one. Edit it, then Generate music has the provider you pick, ElevenLabs Music or Google's Lyria, compose a track to review, or make the music in a tool of your own."
 
 [tour.script.versions]
 title = "Versions in other languages"
@@ -4585,7 +4586,7 @@ body = "Write metadata has Claude write each network's title, description and ta
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
+body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt from the script; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
 
 [tour.publish.credits]
 title = "What every post must say"
@@ -5309,7 +5310,7 @@ title = "Thumbnail"
 hint = "The picture YouTube shows before the video plays. The saved picture goes with the YouTube upload and export."
 short_note = "Shorts take their thumbnail from the video: YouTube has no custom thumbnail for them."
 write = "Write with Claude"
-write_hint = "Claude writes the text and the prompt of the background from the thumbnail template."
+write_hint = "Claude reads the script and writes the text and the prompt of the background from the thumbnail template."
 rewrite = "Write again"
 writing = "Claude is writing the thumbnail…"
 text = "Text"

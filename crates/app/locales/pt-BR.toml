@@ -1724,7 +1724,8 @@ theme_title = "O título provisório do vídeo."
 theme_angle = "O ângulo do tema aprovado."
 narration_sentences = "A narração, uma frase numerada por linha com o momento em que é falada."
 video_length = "A duração do vídeo, pela narração (\"not known yet\" enquanto não houver uma)."
-script = "O roteiro aprovado."
+script = "O roteiro como está salvo, ou \"no script yet\" enquanto não houver um."
+timed_script = "O que o vídeo diz, do começo ao fim: a narração, uma frase por linha com o momento em que é falada; só o roteiro enquanto não houver narração; \"no script yet\" enquanto não houver roteiro."
 networks = "As contas de rede do canal, uma por linha, com os campos e limites de cada rede, o idioma, as tags padrão e o rodapé da conta."
 target_length = "O tamanho do roteiro: a duração do projeto quando ele escolhe uma, senão pelo formato do vídeo: menos de um minuto para um Short, de 8 a 10 minutos para um vídeo longo. O roteiro de um anúncio fica 2 segundos abaixo disso, para caber o cartão final."
 script_shape = "Como se constrói um roteiro do formato do vídeo. Um Short abre já dentro da história, tem uma ideia só, uma virada e termina na frase que fecha. Um vídeo longo faz uma promessa, abre cada pergunta antes de fechar a anterior e entrega o que prometeu. Um projeto com duração própria recebe a do Short."
@@ -2493,7 +2494,7 @@ cover_button = "Cobrir a partir do cursor"
 title = "Prompt de música"
 empty = "Ainda não há prompt de música."
 generate = "Gerar prompt de música"
-generate_hint = "O Claude escreve um prompt para a música do vídeo a partir do template de prompt de música (versão {n}), com o canal, o tema e a duração do vídeo. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
+generate_hint = "O Claude escreve um prompt para a música do vídeo a partir do template de prompt de música (versão {n}), com o canal, o tema e o roteiro. Com o vídeo narrado, ele recebe também o momento em que cada frase é falada, e assim pode dizer onde a música sobe e onde se contém. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
 regenerate = "Gerar de novo"
 regenerate_hint = "Gerar de novo substitui este prompt, inclusive as suas edições."
 running = "Escrevendo o prompt de música…"
@@ -4159,7 +4160,7 @@ body = "Detalhes diz qual modelo de IA escreveu o roteiro, a partir de qual vers
 
 [tour.script.music]
 title = "A música"
-body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e da duração. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
+body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e do roteiro, e dos tempos da narração quando ela já existe. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
 
 [tour.script.versions]
 title = "Versões em outros idiomas"
@@ -4584,7 +4585,7 @@ body = "Escrever metadados faz o Claude escrever o título, a descrição e as t
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo; escolha o fundo, posicione o texto e salve a imagem. Escrever capítulos divide a narração em partes nomeadas da barra de progresso."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo a partir do roteiro; escolha o fundo, posicione o texto e salve a imagem. Escrever capítulos divide a narração em partes nomeadas da barra de progresso."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"
@@ -5308,7 +5309,7 @@ title = "Miniatura"
 hint = "A imagem que o YouTube mostra antes do vídeo começar. A imagem salva vai junto com o envio e a exportação para o YouTube."
 short_note = "Shorts usam um quadro do próprio vídeo: o YouTube não aceita miniatura personalizada para eles."
 write = "Escrever com o Claude"
-write_hint = "O Claude escreve o texto e o prompt do fundo a partir do modelo de miniatura."
+write_hint = "O Claude lê o roteiro e escreve o texto e o prompt do fundo a partir do modelo de miniatura."
 rewrite = "Escrever de novo"
 writing = "O Claude está escrevendo a miniatura…"
 text = "Texto"

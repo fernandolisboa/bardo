@@ -40,6 +40,8 @@ use crate::{Bardo, Catalog, KeyState, TemplateError, Text};
 pub(crate) const NOT_SET: &str = "not set";
 /// The narrator when the channel has no default persona.
 pub(crate) const NO_PERSONA: &str = "no persona chosen yet; a clear, engaging documentary narrator";
+/// What a prompt says of the script of a video that has none.
+pub(crate) const NO_SCRIPT: &str = "no script yet";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ScriptError {
@@ -744,6 +746,19 @@ impl Bardo {
             self.dossier_text(project, DossierUse::Script)?.as_deref(),
         );
         Ok(values)
+    }
+
+    /// The project's script as a prompt quotes it (#855), or a line saying
+    /// there is none. A highlight has no script of the user's, and what
+    /// people say in it is not one.
+    pub(crate) fn quoted_script(&self, project: &VideoProject) -> Result<String, RepositoryError> {
+        if project.is_highlight() {
+            return Ok(NO_SCRIPT.to_owned());
+        }
+        Ok(self
+            .scripts
+            .script(project.id)?
+            .map_or_else(|| NO_SCRIPT.to_owned(), |s| as_data(s.text().as_str())))
     }
 
     /// The channel's video projects, newest first.

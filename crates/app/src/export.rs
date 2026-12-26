@@ -45,6 +45,7 @@ use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::render::RenderError;
 use crate::scenes::{id, parse, to_json};
+use crate::scripts::NO_SCRIPT;
 use crate::{
     Bardo, Catalog, KeyState, MetricsStatus, PublishedPost, ScriptError, TemplateError, Text,
 };
@@ -1113,7 +1114,7 @@ impl Bardo {
             .scripts
             .script(project.id)?
             .map(|script| script.text().as_str().to_owned())
-            .unwrap_or_else(|| "no script yet".to_owned());
+            .unwrap_or_else(|| NO_SCRIPT.to_owned());
         let channel_language = self
             .video_details(project)?
             .map(|details| details.language())

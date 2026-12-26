@@ -1,6 +1,7 @@
 //! Music prompt use cases (PRD story 40): Bardo does not make music. Claude
 //! writes a prompt for the video's music from the music prompt template,
-//! filled with the channel, theme and video length; the user edits it,
+//! filled with the channel, theme, script (with its narration's times once
+//! there is one) and video length; the user edits it,
 //! copies it into their music tool and imports the file it makes
 //! (`crate::MediaImport`). Generating again replaces the prompt, edits
 //! included.
@@ -20,6 +21,7 @@ use bardo_domain::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::{Bardo, KeyState, ScriptError, TemplateError, Text};
@@ -267,16 +269,24 @@ impl Bardo {
     }
 
     /// The facts a music prompt template is filled with: the script's,
-    /// plus the video's length once its narration is there.
+    /// plus what the video says and, once its narration is there, the times
+    /// it is said at and the video's length.
     pub(crate) fn music_prompt_values(
         &self,
         project: &VideoProject,
     ) -> Result<TemplateValues, MusicPromptError> {
         let mut values = self.script_values(project)?;
-        let length = self
-            .narrations
-            .narration(project.id)?
-            .map(|narration| length_text(narration.duration));
+        let narration = self.narrations.narration(project.id)?;
+        let length = (narration.as_ref()).map(|narration| length_text(narration.duration));
+        // The narration is what the music plays under, so its words and
+        // times stand in for the script once it is there (#855).
+        let said = match &narration {
+            Some(narration) if !project.is_highlight() => {
+                as_data(&crate::scenes::sentence_lines(narration))
+            }
+            _ => self.quoted_script(project)?,
+        };
+        values.insert(TemplateVariable::TimedScript, said);
         values.insert(
             TemplateVariable::VideoLength,
             length.unwrap_or_else(|| LENGTH_NOT_KNOWN.to_owned()),
@@ -604,6 +614,7 @@ mod tests {
             "Video title: The probe that never came home",
             "Angle: A tense retelling of the last signal.",
             "Video length: not known yet",
+            "<script>\nno script yet\n</script>",
         ] {
             assert!(request.prompt.contains(fact), "{fact}: {}", request.prompt);
         }
@@ -644,6 +655,93 @@ mod tests {
         generate(&app, &project);
         let prompt = &h.text.requests()[0].prompt;
         assert!(prompt.contains("Video length: 8 min 05 s"), "{prompt}");
+    }
+
+    #[test]
+    fn the_script_goes_with_the_request_and_its_narrations_times_once_there_is_one() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let project = project(&app);
+        let bare = app.music_prompt(project.id).unwrap().estimate;
+        // A few minutes of it, so that it shows in a price in cents.
+        let rest = "Then it came back. ".repeat(400);
+        let script = format!("The signal <stopped>. Nobody knew why.\n\n{}", rest.trim());
+        h.answer(&[&script]);
+        let id = app.generate_script(project.id, BudgetConsent::Ask).unwrap();
+        assert_eq!(wait_done(&app, id).state(), JobState::Done);
+
+        // Not narrated: the script alone, which cannot close its tag.
+        h.answer(&["Music."]);
+        generate(&app, &project);
+        let prompt = h.text.requests().pop().unwrap().prompt;
+        assert!(
+            prompt.contains(
+                "<script>\nThe signal &lt;stopped>. Nobody knew why.\n\nThen it came back. "
+            ),
+            "{prompt}"
+        );
+        assert!(prompt.contains("Then it came back.\n</script>"));
+        assert!(app.music_prompt(project.id).unwrap().estimate.total() > bare.total());
+
+        // Narrated: what was read, with its times, in place of the script.
+        let read = "It <stopped>. It came back.";
+        let words: Vec<_> = read
+            .split(' ')
+            .scan(0, |at, word| {
+                let start = *at;
+                *at += word.len() + 1;
+                Some(start..start + word.len())
+            })
+            .enumerate()
+            .map(|(index, text)| WordTiming {
+                text,
+                start: Duration::from_secs(20 * index as u64),
+                end: Duration::from_secs(20 * index as u64 + 10),
+            })
+            .collect();
+        h.db.save_narration(&Narration {
+            id: NarrationId::new(),
+            project: project.id,
+            owner: project.owner,
+            text: ScriptText::new(read).unwrap(),
+            source: NarrationSource::Imported {
+                file_name: "me reading.wav".into(),
+                aligner: Provider::ElevenLabs,
+                model: "aligner".into(),
+            },
+            audio_file: "narration-1.wav".into(),
+            duration: Duration::from_secs(100),
+            words: WordTimings::restore(read, words).unwrap(),
+            generated_at: SystemTime::now(),
+            job: None,
+        })
+        .unwrap();
+        generate(&app, &project);
+        let prompt = h.text.requests().pop().unwrap().prompt;
+        assert!(
+            prompt.contains(
+                "<script>\n[0] 0:00-0:30 It &lt;stopped>.\n[1] 0:40-1:30 It came back.\n</script>"
+            ),
+            "{prompt}"
+        );
+        assert!(!prompt.contains("Nobody knew why"), "said once");
+    }
+
+    #[test]
+    fn a_music_template_that_does_not_place_the_script_is_sent_as_it_is() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let project = project(&app);
+        app.save_template(TemplateKind::MusicPrompt, "", "Music for {{theme_title}}.")
+            .unwrap();
+        h.answer(&["The signal stopped.", "Music."]);
+        let id = app.generate_script(project.id, BudgetConsent::Ask).unwrap();
+        wait_done(&app, id);
+        generate(&app, &project);
+        assert_eq!(
+            h.text.requests().pop().unwrap().prompt,
+            "Music for The probe that never came home."
+        );
     }
 
     #[test]

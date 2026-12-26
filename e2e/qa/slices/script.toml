@@ -122,3 +122,59 @@ place = "Script"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q855"
+title = "The music prompt and the thumbnail, written from the script"
+built = true
+issues = [855]
+
+[[check]]
+id = "Q855.01"
+text = "A long video with a script and no narration, on recordings: **Show prompt** of its music prompt holds the whole script between script tags, no times, and *Video length: not known yet*. Narrated and generated again, it holds one numbered sentence per line with when it is spoken, and the length. The script edited after the narration leaves the narration's sentences there. On a video with no script the prompt says *no script yet* and is written."
+place = "Script, Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q855.02"
+text = "**Write with Claude** on the thumbnail of a long video, of an ad and of a highlight, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
+place = "Publish, Script"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q855.03"
+text = "A profile from before the change: music prompt and thumbnail templates never edited are each on a new version equal to **Load Bardo's default**, the old one in its versions; with the prompt edited, the request is the one sent before the change, without the script. The list of variables shows `timed_script` for the music prompt and `script` for the thumbnail, each read whole, in Portuguese and English, in the three interface styles and in a window 640 wide."
+place = "Templates, Script, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q855.04"
+text = "The music prompt of a long video, as the capture run wrote it after the narration of the full 10-minute plan: a reviewer judges beside the narration's times whether each moment it names for the music to lift, hold back or settle is one where the story does, whether every time is inside the video, and whether it stays instrumental and names nothing and nobody from the script. The golden video's own music prompt is judged the same way, at no cost of its own. The verdict and the moments are quoted in the run's report."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[check]]
+id = "Q855.05"
+text = "The thumbnail text and background prompt written for the same long video: a reviewer judges whether they start from a concrete image or fact of the script, claim nothing it does not say, do not repeat the title and do not give the ending away. The text, the prompt and the verdict are quoted in the run's report."
+place = "Publish"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "The music prompt of a ten-minute video, from its narration's sentences and times"
+estimate_usd = [0.02, 0.05]
+
+[[capture]]
+account = "anthropic"
+what = "The thumbnail's text and background prompt of the same video, from its script"
+estimate_usd = [0.02, 0.05]

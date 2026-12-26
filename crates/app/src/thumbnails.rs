@@ -572,7 +572,7 @@ impl Bardo {
     }
 
     /// The facts the thumbnail template is filled with: the script's, plus
-    /// the YouTube title once the metadata is written.
+    /// the script itself and the YouTube title once the metadata is written.
     pub(crate) fn thumbnail_values(
         &self,
         project: &VideoProject,
@@ -586,6 +586,7 @@ impl Bardo {
             .filter(|title| !title.is_empty())
             .unwrap_or_else(|| project.title.clone());
         values.insert(TemplateVariable::VideoTitle, title);
+        values.insert(TemplateVariable::Script, self.quoted_script(project)?);
         Ok(values)
     }
 
@@ -1025,6 +1026,79 @@ pub(crate) mod tests {
         }
         assert!(request.instructions.contains("in Portuguese"));
         assert!(!request.prompt.contains("{{"));
+    }
+
+    /// The latest request that writes a thumbnail for `project`.
+    fn asked(h: &Harness, app: &Bardo, project: VideoProjectId) -> TextRequest {
+        h.answer(answer("Lost signal", "A lone probe, wide"));
+        assert_eq!(write(app, project).state(), JobState::Done);
+        h.text.requests().pop().unwrap()
+    }
+
+    #[test]
+    fn the_request_quotes_the_script_and_the_estimate_counts_it() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = project(&app);
+        let request = asked(&h, &app, project.id);
+        assert!(
+            request
+                .prompt
+                .contains("<script>\nno script yet\n</script>")
+        );
+        let bare = app.thumbnail(project.id).unwrap().write_estimate;
+
+        h.answer("The signal <stopped>. Nobody knew why.".to_owned());
+        done(
+            &app,
+            app.generate_script(project.id, BudgetConsent::Ask).unwrap(),
+        );
+        assert!(app.thumbnail(project.id).unwrap().write_estimate.total() > bare.total());
+        let request = asked(&h, &app, project.id);
+        assert!(
+            request
+                .prompt
+                .contains("<script>\nThe signal &lt;stopped>. Nobody knew why.\n</script>"),
+            "{}",
+            request.prompt
+        );
+
+        // A prompt the user wrote is sent as they wrote it.
+        app.save_template(TemplateKind::Thumbnail, "", "For {{theme_title}}.")
+            .unwrap();
+        assert_eq!(
+            asked(&h, &app, project.id).prompt,
+            "For The probe that never came home."
+        );
+    }
+
+    #[test]
+    fn an_ads_thumbnail_reads_its_script_under_the_rules_of_every_ad() {
+        let h = Harness::new();
+        let app = crate::ad_angles::testing::start(&h);
+        let (_, _, project) = crate::ad_angles::testing::ad_project(&h, &app);
+        app.confirm_brief(project.id).unwrap();
+        h.answer("Tired of heavy planners?".to_owned());
+        let id = app.generate_script(project.id, BudgetConsent::Ask).unwrap();
+        wait_done(&app, id);
+        let request = asked(&h, &app, project.id);
+        assert!(
+            request
+                .prompt
+                .contains("<script>\nTired of heavy planners?\n</script>")
+        );
+        assert!(request.instructions.ends_with(crate::ads::AD_RULES));
+    }
+
+    #[test]
+    fn a_highlights_thumbnail_and_music_hold_nothing_of_what_is_said_in_it() {
+        let s = crate::highlight_videos::tests::in_a_channel();
+        let id = s.make();
+        let highlight = s.app.themes.project(id).unwrap().unwrap();
+        let thumbnail = s.app.thumbnail_values(&highlight).unwrap();
+        assert_eq!(thumbnail[&TemplateVariable::Script], "no script yet");
+        let music = s.app.music_prompt_values(&highlight).unwrap();
+        assert_eq!(music[&TemplateVariable::TimedScript], "no script yet");
     }
 
     #[test]
