@@ -183,6 +183,7 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::VideoLength,
+                TemplateVariable::TimedScript,
                 TemplateVariable::StyleMusic,
             ],
             TemplateKind::Metadata => &[
@@ -206,6 +207,7 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::VideoTitle,
+                TemplateVariable::Script,
             ],
             TemplateKind::Chapters => &[
                 TemplateVariable::Language,
@@ -532,10 +534,14 @@ pub enum TemplateVariable {
     /// The first words of the channel's last videos, which the next script
     /// does not repeat (#852).
     PastOpenings,
+    /// What the video says from start to end (#855): the narration, one
+    /// sentence per line with when it is spoken, or the script alone while
+    /// there is no narration.
+    TimedScript,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 68] = [
+    pub const ALL: [TemplateVariable; 69] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -604,6 +610,7 @@ impl TemplateVariable {
         TemplateVariable::HighlightWords,
         TemplateVariable::ScriptShape,
         TemplateVariable::PastOpenings,
+        TemplateVariable::TimedScript,
     ];
 
     /// The name written between the braces.
@@ -677,6 +684,7 @@ impl TemplateVariable {
             TemplateVariable::HighlightWords => "highlight_words",
             TemplateVariable::ScriptShape => "script_shape",
             TemplateVariable::PastOpenings => "past_openings",
+            TemplateVariable::TimedScript => "timed_script",
         }
     }
 
