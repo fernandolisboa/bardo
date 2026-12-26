@@ -50,7 +50,7 @@ use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
 use crate::projects::{
     EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, OpenWorld, ProjectsScreen,
 };
-use crate::research::ResearchScreen;
+use crate::research::{OpenNicheIdeas, ResearchScreen};
 use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
@@ -251,6 +251,18 @@ impl Shell {
                     this.pick(Destination::Videos, window, cx);
                     this.projects
                         .update(cx, |projects, cx| projects.show_list(cx));
+                },
+            ),
+            // *Suggest ideas* on a niche's result (#857): Themes with that
+            // channel and niche picked. Nothing is asked of a provider.
+            cx.subscribe_in(
+                &research,
+                window,
+                |this, _, event: &OpenNicheIdeas, window, cx| {
+                    this.pick(Destination::Themes, window, cx);
+                    this.themes.update(cx, |themes, cx| {
+                        themes.show_niche(event.channel, &event.niche, window, cx)
+                    });
                 },
             ),
             // *Approve and run ahead…* on Themes (#511): the new video with

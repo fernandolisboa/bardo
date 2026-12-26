@@ -788,11 +788,17 @@ not_byteplus_credentials = "Preencha os cinco campos da BytePlus."
 
 [research]
 title = "Pesquisa"
+format = "Duração dos vídeos"
+other_format = "O formato deste canal é {format}: Temas lê os resultados dele."
+measured_short = "Short: vídeos de menos de 4 minutos"
+measured_long = "Longo: vídeos de 4 a 20 minutos"
+any_length = "Vídeos de qualquer duração, de uma versão anterior. Pesquise para medir o formato {format}."
+suggest_ideas = "Sugerir ideias"
 no_channels = "Este projeto ainda não tem canal. Crie um em Canais antes: a pesquisa usa o país-alvo e o idioma do conteúdo dele."
 channel = "Canal"
 seeds = "Nichos ou palavras-chave"
 seeds_placeholder = "história espacial\nmistérios da guerra fria\ncriaturas do fundo do mar"
-seeds_hint = "Um por linha, até 20. Os resultados ficam guardados por 7 dias por nicho, país e idioma."
+seeds_hint = "Um por linha, até 20. Os resultados ficam guardados por 7 dias por nicho, país, idioma e duração dos vídeos."
 run = "Pesquisar"
 refresh = "Atualizar tudo"
 refresh_cost = "Atualizar tudo ({units} unidades)"
@@ -4016,6 +4022,10 @@ name = "Tour da Pesquisa"
 title = "Canal e mercado"
 body = "A pesquisa roda para um canal. O país-alvo e o idioma do conteúdo dele definem o mercado: os números vêm dos uploads do YouTube nesse país e idioma."
 
+[tour.research.format]
+title = "Vídeos curtos ou longos"
+body = "A pesquisa mede vídeos da duração dos que o seu canal faz: menos de 4 minutos para Shorts, 4 a 20 minutos para vídeos longos. Escolha a outra para comparar: cada uma guarda os próprios resultados."
+
 [tour.research.seeds]
 title = "Nichos ou palavras-chave"
 body = "Digite um nicho ou palavra-chave por linha, até 20. Cada um vira uma busca no YouTube, então escreva do jeito que o público buscaria."
@@ -4026,11 +4036,11 @@ body = "O botão Pesquisar consulta cada nicho, usando cerca de 1% da sua cota d
 
 [tour.research.results]
 title = "Resultados ranqueados"
-body = "Os nichos são ranqueados pela oportunidade, que pesa a tendência contra a concorrência. Cada cartão mostra os números por trás das notas e quando foram buscados."
+body = "Os nichos são ranqueados pela oportunidade, que pesa a tendência contra a concorrência. Cada cartão mostra os números por trás das notas, a duração dos vídeos que eles medem e quando foram buscados."
 
 [tour.research.next]
 title = "Próximo passo: temas"
-body = "Achou um nicho promissor? Em Temas, o Claude sugere ideias de vídeo para ele e as ranqueia para o seu canal."
+body = "Achou um nicho promissor? Sugerir ideias, no cartão dele, abre Temas com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
 
 [tour.themes]
 name = "Tour dos Temas"

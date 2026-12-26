@@ -638,6 +638,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ser copiado sem o seu nome de usuário nele. A aba ainda não está no Bardo
   instalado: ela vem com as primeiras cenas que ele souber desenhar.
 
+### Estratégia
+
+- **A pesquisa mede vídeos da duração dos do canal** (#857): menos de 4
+  minutos para um canal de Shorts, 4 a 20 para um de vídeos longos, com
+  a mesma cota. Também dá para escolher e pesquisar a outra duração. Um
+  nicho guarda um resultado de cada, todo resultado diz qual mediu, e um
+  de uma versão anterior diz que é de qualquer duração. Temas, as ideias
+  e o ranqueamento delas leem o do formato do canal.
+- **De um nicho para as ideias dele** (#857): **Sugerir ideias** em um
+  resultado abre Temas com aquele canal e aquele nicho escolhidos. Nada
+  é pedido até você apertar **Sugerir temas**.
+
 ### Desempenho
 
 - **O gráfico das visualizações do canal dá para ler** (#872): ele ocupa

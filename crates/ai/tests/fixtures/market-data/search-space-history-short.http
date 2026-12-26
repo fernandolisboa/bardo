@@ -1,0 +1,18 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=UTF-8
+
+{
+  "pageInfo": {
+    "totalResults": 39870
+  },
+  "items": [
+    {
+      "id": { "videoId": "Qm4f1rT8vXa" },
+      "snippet": { "publishedAt": "2026-09-27T14:00:08Z", "channelId": "UCa1a1a1a1a1a1a1a1a1a1a1" }
+    },
+    {
+      "id": { "videoId": "Zt7h3Nq5dRc" },
+      "snippet": { "publishedAt": "2026-09-30T09:15:42Z", "channelId": "UCa1a1a1a1a1a1a1a1a1a1a1" }
+    }
+  ]
+}

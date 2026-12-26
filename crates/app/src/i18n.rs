@@ -810,6 +810,9 @@ pub enum Text {
     ResearchTitle,
     ResearchNoChannels,
     ResearchChannel,
+    ResearchFormat,
+    /// Placeholder: `{format}`.
+    ResearchOtherFormat,
     ResearchSeeds,
     ResearchSeedsPlaceholder,
     ResearchSeedsHint,
@@ -839,6 +842,11 @@ pub enum Text {
     /// Placeholders: `{videos}`, `{channels}`.
     ResearchSample,
     ResearchFetched,
+    /// Which uploads a result measured (#857).
+    ResearchMeasured(VideoFormat),
+    /// Placeholder: `{format}`.
+    ResearchAnyLength,
+    ResearchSuggestIdeas,
     ResearchNotFetched,
     ResearchNoUploads,
     ResearchStale,
@@ -10922,6 +10930,8 @@ impl Text {
             Text::ResearchTitle => "research.title",
             Text::ResearchNoChannels => "research.no_channels",
             Text::ResearchChannel => "research.channel",
+            Text::ResearchFormat => "research.format",
+            Text::ResearchOtherFormat => "research.other_format",
             Text::ResearchSeeds => "research.seeds",
             Text::ResearchSeedsPlaceholder => "research.seeds_placeholder",
             Text::ResearchSeedsHint => "research.seeds_hint",
@@ -10952,6 +10962,12 @@ impl Text {
             Text::ResearchSmallChannels => "research.small_channels",
             Text::ResearchSample => "research.sample",
             Text::ResearchFetched => "research.fetched",
+            Text::ResearchMeasured(format) => match format {
+                VideoFormat::Short => "research.measured_short",
+                VideoFormat::Long => "research.measured_long",
+            },
+            Text::ResearchAnyLength => "research.any_length",
+            Text::ResearchSuggestIdeas => "research.suggest_ideas",
             Text::ResearchNotFetched => "research.not_fetched",
             Text::ResearchNoUploads => "research.no_uploads",
             Text::ResearchStale => "research.stale",
@@ -17327,6 +17343,8 @@ mod tests {
             Text::ResearchTitle,
             Text::ResearchNoChannels,
             Text::ResearchChannel,
+            Text::ResearchFormat,
+            Text::ResearchOtherFormat,
             Text::ResearchSeeds,
             Text::ResearchSeedsPlaceholder,
             Text::ResearchSeedsHint,
@@ -17352,6 +17370,8 @@ mod tests {
             Text::ResearchSmallChannels,
             Text::ResearchSample,
             Text::ResearchFetched,
+            Text::ResearchAnyLength,
+            Text::ResearchSuggestIdeas,
             Text::ResearchNotFetched,
             Text::ResearchNoUploads,
             Text::ResearchStale,
@@ -18585,6 +18605,7 @@ mod tests {
         texts.extend(TransitionKind::ALL.map(Text::TransitionName));
         texts.extend(VideoFormat::ALL.map(Text::VideoFormatName));
         texts.extend(VideoFormat::ALL.map(Text::VideoFormatBrief));
+        texts.extend(VideoFormat::ALL.map(Text::ResearchMeasured));
         texts.extend(VideoFormat::ALL.map(Text::VideoFormatLength));
         texts.extend(VideoLength::ALL.map(Text::VideoLengthName));
         texts.extend(ProductionMode::ALL.map(Text::ProductionModeName));
@@ -22949,6 +22970,8 @@ mod tests {
             for (text, args) in [
                 (Text::ResearchCost, &[("units", "204")][..]),
                 (Text::RefreshResearchCost, &[("units", "510")][..]),
+                (Text::ResearchOtherFormat, &[("format", "Short")][..]),
+                (Text::ResearchAnyLength, &[("format", "Short")][..]),
                 (
                     Text::ResearchSample,
                     &[("videos", "47"), ("channels", "38")][..],

@@ -6,7 +6,9 @@
 use crate::parts::Fact;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{Channel, ChannelId, JobState, NicheScores, NicheSeedError, Score};
+use bardo_app::bardo_domain::{
+    Channel, ChannelId, JobState, Niche, NicheScores, NicheSeedError, Score, VideoFormat,
+};
 use bardo_app::{
     Bardo, Control, Destination, NicheResearchView, NicheResult, NicheRow, Text, TourAnchor,
 };
@@ -16,7 +18,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
+    div,
 };
 
 use crate::kit::TextRoles as _;
@@ -61,11 +64,35 @@ fn channel_choices(channels: &[Channel]) -> SearchableVec<ChannelChoice> {
     )
 }
 
+/// *Suggest ideas* on a result: Themes with this channel and niche (#857).
+pub struct OpenNicheIdeas {
+    pub channel: ChannelId,
+    pub niche: Niche,
+}
+
+impl EventEmitter<OpenNicheIdeas> for ResearchScreen {}
+
+/// Which uploads a result measured, or, for one of any length, that
+/// research can now measure `wanted` alone.
+pub fn measured(bardo: &Bardo, format: Option<VideoFormat>, wanted: VideoFormat) -> SharedString {
+    match format {
+        Some(format) => tr(bardo, Text::ResearchMeasured(format)),
+        None => {
+            let wanted = bardo.text(Text::VideoFormatBrief(wanted));
+            bardo
+                .text_with(Text::ResearchAnyLength, &[("format", &wanted)])
+                .into()
+        }
+    }
+}
+
 pub struct ResearchScreen {
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     channel_select: ChannelSelect,
     selected: Option<ChannelId>,
+    /// The format to research when it is not the channel's own.
+    other_format: Option<VideoFormat>,
     seeds: Entity<TextareaState>,
     view: Option<NicheResearchView>,
     /// Quota a run and a refresh would spend with the typed seeds; `None`
@@ -122,6 +149,7 @@ impl ResearchScreen {
             channels: Vec::new(),
             channel_select,
             selected: None,
+            other_format: None,
             seeds,
             view: None,
             cost: None,
@@ -189,6 +217,7 @@ impl ResearchScreen {
 
     fn select(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = Some(id);
+        self.other_format = None;
         self.seed_errors.clear();
         self.error = None;
         self.load(cx);
@@ -213,13 +242,24 @@ impl ResearchScreen {
         let Some(id) = self.selected else {
             return;
         };
-        match self.bardo.read(cx).niche_research(id) {
+        match self.bardo.read(cx).niche_research(id, self.other_format) {
             Ok(view) => self.view = Some(view),
             Err(_) => {
                 self.view = None;
                 self.error = Some(Text::ResearchNotLoaded);
             }
         }
+    }
+
+    /// The results of `format`, and what a run for it would cost. The
+    /// channel's own is kept as no pick, so it follows the channel.
+    fn pick_format(&mut self, format: VideoFormat, cx: &mut Context<Self>) {
+        let own = self.view.as_ref().map(|view| view.channel_format);
+        self.other_format = Some(format).filter(|format| Some(*format) != own);
+        self.error = None;
+        self.load(cx);
+        self.update_cost(cx);
+        cx.notify();
     }
 
     fn typed_seeds(&self, cx: &App) -> Vec<String> {
@@ -239,8 +279,13 @@ impl ResearchScreen {
         let seeds = self.typed_seeds(cx);
         let bardo = self.bardo.read(cx);
         self.cost = bardo
-            .research_cost(id, &seeds, false)
-            .and_then(|run| Ok((run, bardo.research_cost(id, &seeds, true)?)))
+            .research_cost(id, self.other_format, &seeds, false)
+            .and_then(|run| {
+                Ok((
+                    run,
+                    bardo.research_cost(id, self.other_format, &seeds, true)?,
+                ))
+            })
             .ok();
     }
 
@@ -260,7 +305,11 @@ impl ResearchScreen {
             return;
         };
         let seeds = self.typed_seeds(cx);
-        match self.bardo.read(cx).run_niche_research(id, &seeds, refresh) {
+        match self
+            .bardo
+            .read(cx)
+            .run_niche_research(id, self.other_format, &seeds, refresh)
+        {
             Ok(_) => {
                 self.seed_errors.clear();
                 self.error = None;
@@ -282,6 +331,48 @@ impl ResearchScreen {
                 "{} · {}",
                 bardo.text(Text::CountryName(view.market.country)),
                 bardo.text(Text::ContentLanguageName(view.market.language)),
+            )
+        });
+        let format = self.view.as_ref().map(|view| {
+            let said = if view.format == view.channel_format {
+                tr(bardo, Text::ResearchMeasured(view.format))
+            } else {
+                let own = bardo.text(Text::VideoFormatBrief(view.channel_format));
+                SharedString::from(format!(
+                    "{}. {}",
+                    bardo.text(Text::ResearchMeasured(view.format)),
+                    bardo.text_with(Text::ResearchOtherFormat, &[("format", &own)]),
+                ))
+            };
+            kit::anchor(
+                TourAnchor::Control(Control::ResearchFormat),
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::ResearchFormat)),
+                    )
+                    .child(kit::segmented(
+                        "research-format",
+                        VideoFormat::ALL.map(|format| tr(bardo, Text::VideoFormatBrief(format))),
+                        VideoFormat::ALL
+                            .iter()
+                            .position(|format| *format == view.format),
+                        cx.listener(|this, picked: &usize, _, cx| {
+                            if let Some(format) = VideoFormat::ALL.get(*picked) {
+                                this.pick_format(*format, cx);
+                            }
+                        }),
+                        cx,
+                    ))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(said),
+                    ),
             )
         });
         let running = self
@@ -338,6 +429,7 @@ impl ResearchScreen {
                             .child(SharedString::from(market))
                     })),
             ))
+            .children(format)
             .child(kit::anchor(
                 TourAnchor::Control(Control::ResearchSeeds),
                 // The seeds' info mark went (#403): its text is the
@@ -466,7 +558,7 @@ impl ResearchScreen {
     }
 
     /// The niches, ranked, as a feed of result cards.
-    fn collection(&self, cx: &App) -> Collection {
+    fn collection(&self, cx: &mut Context<Self>) -> Collection {
         let bardo = self.bardo.read(cx);
         let mut collection = Collection::new(CollectionKind::Feed, "research-results");
         collection.controls =
@@ -481,7 +573,7 @@ impl ResearchScreen {
         collection
     }
 
-    fn render_row(&self, ix: usize, row: &NicheRow, cx: &App) -> AnyElement {
+    fn render_row(&self, ix: usize, row: &NicheRow, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let scores = row.result.as_ref().and_then(|result| result.scores);
@@ -527,6 +619,30 @@ impl ResearchScreen {
             None => muted(cx, tr(bardo, Text::ResearchNotFetched)),
             Some(result) => self.render_result(result, cx),
         };
+        let ideas = self
+            .selected
+            .filter(|_| row.result.is_some())
+            .map(|channel| {
+                let niche = row.niche.clone();
+                div()
+                    .flex()
+                    .debug_selector(move || format!("niche-ideas-{ix}"))
+                    .child(
+                        kit::button(
+                            ("niche-ideas", ix),
+                            tr(self.bardo.read(cx), Text::ResearchSuggestIdeas),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |_, _: &ClickEvent, _, cx| {
+                                cx.emit(OpenNicheIdeas {
+                                    channel,
+                                    niche: niche.clone(),
+                                })
+                            },
+                        )),
+                    )
+            });
 
         kit::card(cx)
             .id(("niche", ix))
@@ -534,6 +650,7 @@ impl ResearchScreen {
             .gap_2()
             .child(header)
             .child(body)
+            .children(ideas)
             .into_any_element()
     }
 
@@ -606,6 +723,13 @@ impl ResearchScreen {
                         })),
                 )
             })
+            // Which uploads the numbers are of, on a line of its own.
+            .children(self.view.as_ref().map(|view| {
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(measured(bardo, result.format, view.format))
+            }))
             .child(
                 h_flex()
                     .flex_wrap()
@@ -667,5 +791,121 @@ impl Render for ResearchScreen {
             self.render_editor(on_seeds, cx).into_any_element(),
         ]));
         layout::screen(parts, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+    use std::time::SystemTime;
+
+    use bardo_app::bardo_domain::{
+        ChannelDraft, MarketSample, NicheResearch, NicheSeeds, UiStyle, UiTheme, UiThemePreference,
+        UploadSample,
+    };
+    use gpui_kit::{Modifiers, TestAppContext};
+
+    use super::*;
+    use crate::appearance::{self, Choices};
+    use crate::headless;
+    use crate::themes::ThemesScreen;
+
+    /// Two channels of two niches each, all researched for Shorts, and the
+    /// first niche of the second for long videos too.
+    #[gpui_kit::test]
+    fn suggest_ideas_lands_on_the_niche_and_a_format_shows_its_own_results(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let repositories = headless::repositories();
+        let research = Arc::clone(&repositories.research);
+        let bardo = headless::over(repositories);
+        let niches = ["space history", "deep sea"];
+        let channels = ["First", "Second"].map(|name| {
+            bardo
+                .create_channel(ChannelDraft {
+                    name: name.into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap()
+        });
+        let save = |channel: &Channel, niche: &str, format, views| {
+            let now = SystemTime::now();
+            let result = NicheResearch {
+                owner: channel.owner,
+                niche: Niche::new(niche).unwrap(),
+                market: channel.details.market(),
+                format: Some(format),
+                fetched_at: now,
+                sample: MarketSample {
+                    upload_volume: 100,
+                    uploads: vec![UploadSample {
+                        channel_id: "UCx".into(),
+                        published_at: now - Duration::from_secs(86_400),
+                        views,
+                        channel_subscribers: None,
+                    }],
+                },
+            };
+            research.save(&result).unwrap();
+        };
+        for channel in &channels {
+            let seeds = NicheSeeds::parse(&niches).unwrap();
+            research.set_seeds(channel.id, &seeds).unwrap();
+            save(channel, niches[0], VideoFormat::Short, 90_000);
+            save(channel, niches[1], VideoFormat::Short, 10);
+        }
+        save(&channels[1], niches[0], VideoFormat::Long, 500);
+        let second = channels[1].id;
+
+        let bardo = cx.new(|_| bardo);
+        let shown = bardo.clone();
+        let (screen, cx) = cx.add_window_view(|window, cx| ResearchScreen::new(shown, window, cx));
+        let themes = cx.update(|window, cx| cx.new(|cx| ThemesScreen::new(bardo, window, cx)));
+        let asked = Rc::new(RefCell::new(None));
+        let heard = Rc::clone(&asked);
+        let _asked = cx.update(|_, cx| {
+            cx.subscribe(&screen, move |_, event: &OpenNicheIdeas, _| {
+                *heard.borrow_mut() = Some((event.channel, event.niche.clone()));
+            })
+        });
+        cx.simulate_resize(gpui_kit::size(kit::fixed(1000.), kit::fixed(1600.)));
+        screen.update_in(cx, |screen, window, cx| screen.select(second, window, cx));
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+        let button = cx.debug_bounds("niche-ideas-1").expect("on screen");
+        // Its row is as wide as the card; the button starts it.
+        let on_it = gpui_kit::point(button.left() + kit::fixed(12.), button.center().y);
+        cx.simulate_click(on_it, Modifiers::default());
+        let (channel, niche) = asked.borrow_mut().take().expect("asked for");
+        assert_eq!((channel, niche.label()), (second, "deep sea"));
+
+        themes.update_in(cx, |themes, window, cx| {
+            themes.show_niche(channel, &niche, window, cx);
+            assert_eq!(themes.shown(cx), (Some(second), Some("deep sea".into())));
+        });
+
+        screen.update(cx, |screen, cx| {
+            let measured = |screen: &ResearchScreen| {
+                let rows = &screen.view.as_ref().unwrap().rows;
+                rows.iter()
+                    .map(|row| row.result.as_ref().and_then(|result| result.format))
+                    .collect::<Vec<_>>()
+            };
+            let (short, long) = (Some(VideoFormat::Short), Some(VideoFormat::Long));
+            assert_eq!(measured(screen), [short, short]);
+            screen.pick_format(VideoFormat::Long, cx);
+            assert_eq!(measured(screen), [long, None]);
+            screen.pick_format(VideoFormat::Short, cx);
+            assert_eq!(screen.other_format, None, "it follows the channel again");
+        });
     }
 }

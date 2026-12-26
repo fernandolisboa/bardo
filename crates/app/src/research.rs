@@ -1,7 +1,8 @@
 //! Niche research use cases: research a channel's seed niches in a job and
 //! show the ranked results with the numbers behind each score (ADR-0004).
 //!
-//! Results are cached per niche and market. A run reuses a result younger
+//! Results are cached per niche, market and video format (#857): a niche full
+//! of Shorts says little to a channel of long videos. A run reuses a result younger
 //! than `NicheResearch::CACHE_WINDOW` without calling the provider, unless
 //! the user asks for a refresh.
 
@@ -12,7 +13,7 @@ use bardo_domain::{
     ApiKey, Channel, ChannelId, ContentLanguage, Country, Job, JobFailure, JobFailureKind, JobId,
     JobKind, Market, MarketData, Niche, NicheResearch, NicheResearchRepository, NicheScores,
     NicheSeedError, NicheSeeds, NicheStatistics, ProfileId, Progress, Provider, RepositoryError,
-    SecretStore, rank,
+    SecretStore, VideoFormat, rank,
 };
 use serde::{Deserialize, Serialize};
 
@@ -64,11 +65,15 @@ impl ResearchError {
 /// A fetched result, with what the screen shows of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NicheResult {
+    /// The format it measured; `None` for a result of uploads of any
+    /// length, from before research told the formats apart (#857).
+    pub format: Option<VideoFormat>,
     pub fetched_at: SystemTime,
     pub statistics: NicheStatistics,
     /// `None` when no recent upload was found.
     pub scores: Option<NicheScores>,
-    /// Whether a run would reuse it instead of fetching again.
+    /// Whether it is recent. A run reuses a fresh result of its own format;
+    /// one of any length is never reused.
     pub fresh: bool,
 }
 
@@ -83,6 +88,10 @@ pub struct NicheRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NicheResearchView {
     pub market: Market,
+    /// The format the channel makes, which Themes reads the results of.
+    pub channel_format: VideoFormat,
+    /// The format the rows are for: the channel's, or the one asked for.
+    pub format: VideoFormat,
     /// The seeds to show in the editor: the last run's, or the channel's
     /// niche before any run.
     pub seeds: Vec<Niche>,
@@ -102,12 +111,17 @@ struct ResearchPayload {
     country: String,
     language: String,
     niches: Vec<String>,
+    /// The code of the format it measures. A job queued before research
+    /// told formats apart has none and measures any length, as it was
+    /// asked to.
+    #[serde(default)]
+    format: Option<String>,
     /// Fetch every niche even when a fresh result is cached.
     refresh: bool,
 }
 
 impl ResearchPayload {
-    fn new(channel: &Channel, seeds: &NicheSeeds, refresh: bool) -> Self {
+    fn new(channel: &Channel, format: VideoFormat, seeds: &NicheSeeds, refresh: bool) -> Self {
         let market = channel.details.market();
         Self {
             channel: channel.id.to_string(),
@@ -118,6 +132,7 @@ impl ResearchPayload {
                 .iter()
                 .map(|niche| niche.label().to_owned())
                 .collect(),
+            format: Some(format.code().to_owned()),
             refresh,
         }
     }
@@ -137,6 +152,13 @@ impl ResearchPayload {
         Ok(Market::new(country, language))
     }
 
+    fn format(&self) -> Result<Option<VideoFormat>, JobFailure> {
+        self.format
+            .as_deref()
+            .map(|code| code.parse().map_err(unexpected))
+            .transpose()
+    }
+
     fn niches(&self) -> Result<Vec<Niche>, JobFailure> {
         self.niches
             .iter()
@@ -153,12 +175,13 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 }
 
 /// Niches a run would fetch: all of them on refresh, otherwise those
-/// without a fresh cached result.
+/// without a fresh cached result of the format.
 fn to_fetch(
     research: &dyn NicheResearchRepository,
     owner: ProfileId,
     niches: &[Niche],
     market: Market,
+    format: VideoFormat,
     refresh: bool,
     now: SystemTime,
 ) -> Result<usize, RepositoryError> {
@@ -168,7 +191,7 @@ fn to_fetch(
     let mut count = 0;
     for niche in niches {
         let fresh = research
-            .cached(owner, niche, market)?
+            .cached(owner, niche, market, Some(format))?
             .is_some_and(|result| result.is_fresh(now));
         if !fresh {
             count += 1;
@@ -206,6 +229,7 @@ impl JobHandler for NicheResearchHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let payload = ResearchPayload::parse(payload)?;
         let market = payload.market()?;
+        let format = payload.format()?;
         let niches = payload.niches()?;
         let done: usize = match cx.checkpoint() {
             Some(checkpoint) => checkpoint.parse().map_err(|e| {
@@ -223,7 +247,7 @@ impl JobHandler for NicheResearchHandler {
             let now = SystemTime::now();
             let cached = self
                 .research
-                .cached(self.owner, niche, market)
+                .cached(self.owner, niche, market, format)
                 .map_err(unexpected)?;
             let reuse = !payload.refresh && cached.is_some_and(|result| result.is_fresh(now));
             if !reuse {
@@ -234,7 +258,7 @@ impl JobHandler for NicheResearchHandler {
                 let since = now - NicheResearch::RECENT_WINDOW;
                 let sample = self
                     .market_data
-                    .recent_uploads(key, niche, market, since)
+                    .recent_uploads(key, niche, market, format, since)
                     .map_err(|failure| {
                         JobFailure::new(
                             failure.kind.into(),
@@ -245,6 +269,7 @@ impl JobHandler for NicheResearchHandler {
                     owner: self.owner,
                     niche: niche.clone(),
                     market,
+                    format,
                     fetched_at: now,
                     sample,
                 };
@@ -266,10 +291,16 @@ impl Bardo {
             .ok_or(ResearchError::ChannelNotFound)
     }
 
-    /// The channel's seeds and their results, ranked, with its latest
-    /// research job.
-    pub fn niche_research(&self, channel: ChannelId) -> Result<NicheResearchView, ResearchError> {
+    /// The channel's seeds and their results for videos of `format` (the
+    /// channel's own without one), ranked, with its latest research job.
+    pub fn niche_research(
+        &self,
+        channel: ChannelId,
+        format: Option<VideoFormat>,
+    ) -> Result<NicheResearchView, ResearchError> {
         let channel = self.own_channel(channel)?;
+        let channel_format = channel.details.format();
+        let format = format.unwrap_or(channel_format);
         let market = channel.details.market();
         let mut seeds = self.research.seeds(channel.id)?;
         if seeds.is_empty()
@@ -282,7 +313,10 @@ impl Bardo {
         let mut researched = Vec::new();
         let mut pending = Vec::new();
         for niche in &seeds {
-            match self.research.cached(self.profile.id, niche, market)? {
+            match self
+                .research
+                .best_for(self.profile.id, niche, market, format)?
+            {
                 Some(result) => researched.push(result),
                 None => pending.push(NicheRow {
                     niche: niche.clone(),
@@ -295,6 +329,7 @@ impl Bardo {
             .into_iter()
             .map(|result| NicheRow {
                 result: Some(NicheResult {
+                    format: result.format,
                     fetched_at: result.fetched_at,
                     statistics: result.statistics(),
                     scores: result.scores(),
@@ -312,6 +347,8 @@ impl Bardo {
 
         Ok(NicheResearchView {
             market,
+            channel_format,
+            format,
             seeds,
             rows,
             job: self.latest_research_job(channel.id),
@@ -327,11 +364,13 @@ impl Bardo {
     }
 
     /// Provider quota units running research on `entries` (one niche per
-    /// entry) would spend: only niches without a fresh result cost, unless
-    /// `refresh` fetches all.
+    /// entry) for `format` (the channel's own without one) would spend: only
+    /// niches without a fresh result of the format cost, unless `refresh`
+    /// fetches all.
     pub fn research_cost<S: AsRef<str>>(
         &self,
         channel: ChannelId,
+        format: Option<VideoFormat>,
         entries: &[S],
         refresh: bool,
     ) -> Result<u32, ResearchError> {
@@ -342,6 +381,7 @@ impl Bardo {
             self.profile.id,
             seeds.niches(),
             channel.details.market(),
+            format.unwrap_or(channel.details.format()),
             refresh,
             SystemTime::now(),
         )?;
@@ -349,11 +389,13 @@ impl Bardo {
     }
 
     /// Saves `entries` (one niche per entry) as the channel's seeds and
-    /// starts a research job for them in the channel's market. `refresh`
-    /// fetches every niche again, ignoring the cache.
+    /// starts a research job for them in the channel's market, over videos
+    /// of `format` (the channel's own without one). `refresh` fetches every
+    /// niche again, ignoring the cache.
     pub fn run_niche_research<S: AsRef<str>>(
         &self,
         channel: ChannelId,
+        format: Option<VideoFormat>,
         entries: &[S],
         refresh: bool,
     ) -> Result<JobId, ResearchError> {
@@ -364,6 +406,7 @@ impl Bardo {
             self.profile.id,
             seeds.niches(),
             channel.details.market(),
+            format.unwrap_or(channel.details.format()),
             refresh,
             SystemTime::now(),
         )?;
@@ -377,7 +420,12 @@ impl Bardo {
             return Err(ResearchError::MissingKey);
         }
         self.research.set_seeds(channel.id, &seeds)?;
-        let payload = ResearchPayload::new(&channel, &seeds, refresh);
+        let payload = ResearchPayload::new(
+            &channel,
+            format.unwrap_or(channel.details.format()),
+            &seeds,
+            refresh,
+        );
         let job = Job::new(self.profile.id, JobKind::NicheResearch, payload.to_json());
         Ok(self.jobs.enqueue(job)?)
     }
@@ -580,7 +628,7 @@ mod tests {
         let app = h.start();
         let channel = channel(&app, "space history");
 
-        let view = app.niche_research(channel.id).unwrap();
+        let view = app.niche_research(channel.id, None).unwrap();
         assert_eq!(
             view.market,
             Market::new(Country::Brazil, ContentLanguage::Portuguese)
@@ -595,7 +643,7 @@ mod tests {
                 ..ChannelDraft::default()
             })
             .unwrap();
-        assert!(app.niche_research(blank.id).unwrap().seeds.is_empty());
+        assert!(app.niche_research(blank.id, None).unwrap().seeds.is_empty());
     }
 
     #[test]
@@ -607,13 +655,13 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let id = app
-            .run_niche_research(channel.id, &["cold niche", "hot niche", ""], false)
+            .run_niche_research(channel.id, None, &["cold niche", "hot niche", ""], false)
             .unwrap();
         let job = wait_done(&app, id);
         assert_eq!(job.state(), JobState::Done);
         assert_eq!(job.kind(), JobKind::NicheResearch);
 
-        let view = app.niche_research(channel.id).unwrap();
+        let view = app.niche_research(channel.id, None).unwrap();
         assert_eq!(labels(&view), ["hot niche", "cold niche"]);
         let seeds: Vec<_> = view.seeds.iter().map(Niche::label).collect();
         assert_eq!(
@@ -644,18 +692,18 @@ mod tests {
         let app = h.start_with_key();
         let channel = channel(&app, "space history");
         let first = app
-            .run_niche_research(channel.id, &["space history"], false)
+            .run_niche_research(channel.id, None, &["space history"], false)
             .unwrap();
         wait_done(&app, first);
         assert_eq!(h.market.calls().len(), 1);
 
         assert_eq!(
-            app.research_cost(channel.id, &["Space  HISTORY"], false)
+            app.research_cost(channel.id, None, &["Space  HISTORY"], false)
                 .unwrap(),
             0
         );
         let again = app
-            .run_niche_research(channel.id, &["Space  HISTORY"], false)
+            .run_niche_research(channel.id, None, &["Space  HISTORY"], false)
             .unwrap();
         assert_eq!(wait_done(&app, again).state(), JobState::Done);
         assert_eq!(h.market.calls().len(), 1, "served from the cache");
@@ -668,13 +716,13 @@ mod tests {
         let channel = channel(&app, "space history");
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["space history"], false)
+            app.run_niche_research(channel.id, None, &["space history"], false)
                 .unwrap(),
         );
         app.remove_provider_key(Provider::YouTubeData).unwrap();
 
         let id = app
-            .run_niche_research(channel.id, &["space history"], false)
+            .run_niche_research(channel.id, None, &["space history"], false)
             .unwrap();
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
         assert_eq!(h.market.calls().len(), 1);
@@ -687,22 +735,23 @@ mod tests {
         let channel = channel(&app, "space history");
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["a", "b"], false)
+            app.run_niche_research(channel.id, None, &["a", "b"], false)
                 .unwrap(),
         );
-        let before = app.niche_research(channel.id).unwrap();
+        let before = app.niche_research(channel.id, None).unwrap();
 
         assert_eq!(
-            app.research_cost(channel.id, &["a", "b"], true).unwrap(),
+            app.research_cost(channel.id, None, &["a", "b"], true)
+                .unwrap(),
             204
         );
         let id = app
-            .run_niche_research(channel.id, &["a", "b"], true)
+            .run_niche_research(channel.id, None, &["a", "b"], true)
             .unwrap();
         wait_done(&app, id);
 
         assert_eq!(h.market.calls().len(), 4);
-        let after = app.niche_research(channel.id).unwrap();
+        let after = app.niche_research(channel.id, None).unwrap();
         let fetched = |view: &NicheResearchView| view.rows[0].result.as_ref().unwrap().fetched_at;
         assert!(fetched(&after) >= fetched(&before));
     }
@@ -719,6 +768,7 @@ mod tests {
                 owner: app.profile().id,
                 niche: niche.clone(),
                 market: channel.details.market(),
+                format: Some(channel.details.format()),
                 fetched_at: SystemTime::now()
                     - NicheResearch::CACHE_WINDOW
                     - Duration::from_secs(60),
@@ -727,22 +777,22 @@ mod tests {
         )
         .unwrap();
 
-        let view = app.niche_research(channel.id).unwrap();
+        let view = app.niche_research(channel.id, None).unwrap();
         assert!(!view.rows[0].result.as_ref().unwrap().fresh);
         assert_eq!(
-            app.research_cost(channel.id, &["space history"], false)
+            app.research_cost(channel.id, None, &["space history"], false)
                 .unwrap(),
             102
         );
 
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["space history"], false)
+            app.run_niche_research(channel.id, None, &["space history"], false)
                 .unwrap(),
         );
         assert_eq!(h.market.calls().len(), 1);
         assert!(
-            app.niche_research(channel.id).unwrap().rows[0]
+            app.niche_research(channel.id, None).unwrap().rows[0]
                 .result
                 .as_ref()
                 .unwrap()
@@ -751,21 +801,114 @@ mod tests {
     }
 
     #[test]
+    fn a_run_measures_the_channels_format_or_the_other_and_keeps_both() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let channel = channel(&app, "space history");
+        let (short, long) = (Some(VideoFormat::Short), Some(VideoFormat::Long));
+        let run = |format| {
+            let id = app
+                .run_niche_research(channel.id, format, &["space history"], false)
+                .unwrap();
+            assert_eq!(wait_done(&app, id).state(), JobState::Done);
+        };
+        let measured = |format| {
+            let view = app.niche_research(channel.id, format).unwrap();
+            assert_eq!(view.channel_format, VideoFormat::Short);
+            view.rows[0]
+                .result
+                .as_ref()
+                .map(|result| (result.format, result.statistics.median_views))
+        };
+
+        h.market.set_views("space history", 100);
+        run(None);
+        assert_eq!(
+            h.market.calls()[0].format,
+            short,
+            "the channel makes Shorts"
+        );
+        assert_eq!(measured(None), Some((short, Some(100))));
+        assert_eq!(measured(long), None, "a Short's result says nothing of it");
+        let cost = |format| {
+            app.research_cost(channel.id, format, &["space history"], false)
+                .unwrap()
+        };
+        assert_eq!((cost(None), cost(long)), (0, 102));
+
+        h.market.set_views("space history", 900);
+        run(long);
+        assert_eq!(h.market.calls()[1].format, long);
+        assert_eq!(measured(long), Some((long, Some(900))));
+        assert_eq!(measured(None), Some((short, Some(100))), "kept apart");
+        assert_eq!((cost(None), cost(long)), (0, 0));
+    }
+
+    #[test]
+    fn a_result_of_any_length_shows_until_the_format_is_measured() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let channel = channel(&app, "space history");
+        NicheResearchRepository::save(
+            &*h.db,
+            &NicheResearch {
+                owner: app.profile().id,
+                niche: Niche::new("space history").unwrap(),
+                market: channel.details.market(),
+                format: None,
+                fetched_at: SystemTime::now(),
+                sample: MarketSample::default(),
+            },
+        )
+        .unwrap();
+        let measured = |format| {
+            let view = app.niche_research(channel.id, format).unwrap();
+            view.rows[0].result.as_ref().unwrap().format
+        };
+        assert_eq!(measured(None), None);
+        assert_eq!(
+            app.research_cost(channel.id, None, &["space history"], false)
+                .unwrap(),
+            102,
+            "it is fresh, and still not what the run measures"
+        );
+
+        let id = app
+            .run_niche_research(channel.id, None, &["space history"], false)
+            .unwrap();
+        wait_done(&app, id);
+        assert_eq!(measured(None), Some(VideoFormat::Short));
+        assert_eq!(measured(Some(VideoFormat::Long)), None);
+    }
+
+    #[test]
+    fn a_job_queued_before_formats_measures_any_length() {
+        let payload = ResearchPayload::parse(
+            r#"{"channel":"c","country":"US","language":"en","niches":["space"],
+                "refresh":false}"#,
+        )
+        .unwrap();
+        assert_eq!(payload.format().unwrap(), None);
+    }
+
+    #[test]
     fn the_cost_counts_only_niches_to_fetch() {
         let h = Harness::new();
         let app = h.start_with_key();
         let channel = channel(&app, "space history");
         assert_eq!(
-            app.research_cost(channel.id, &["a", "b", "A"], false)
+            app.research_cost(channel.id, None, &["a", "b", "A"], false)
                 .unwrap(),
             204
         );
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["a"], false).unwrap(),
+            app.run_niche_research(channel.id, None, &["a"], false)
+                .unwrap(),
         );
         assert_eq!(
-            app.research_cost(channel.id, &["a", "b"], false).unwrap(),
+            app.research_cost(channel.id, None, &["a", "b"], false)
+                .unwrap(),
             102
         );
     }
@@ -777,7 +920,7 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let error = app
-            .run_niche_research(channel.id, &["space history"], false)
+            .run_niche_research(channel.id, None, &["space history"], false)
             .unwrap_err();
         assert!(matches!(error, ResearchError::MissingKey));
         assert_eq!(error.message(), Text::ResearchMissingKey);
@@ -792,7 +935,7 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let error = app
-            .run_niche_research::<&str>(channel.id, &["", " "], false)
+            .run_niche_research::<&str>(channel.id, None, &["", " "], false)
             .unwrap_err();
         assert_eq!(error.seed_errors(), [NicheSeedError::Required]);
         assert_eq!(
@@ -801,7 +944,7 @@ mod tests {
         );
         assert!(app.jobs().is_empty());
         assert!(matches!(
-            app.research_cost::<&str>(channel.id, &[], false),
+            app.research_cost::<&str>(channel.id, None, &[], false),
             Err(ResearchError::Invalid(_))
         ));
     }
@@ -811,11 +954,11 @@ mod tests {
         let h = Harness::new();
         let app = h.start_with_key();
         assert!(matches!(
-            app.niche_research(ChannelId::new()),
+            app.niche_research(ChannelId::new(), None),
             Err(ResearchError::ChannelNotFound)
         ));
         assert!(matches!(
-            app.run_niche_research(ChannelId::new(), &["x"], false),
+            app.run_niche_research(ChannelId::new(), None, &["x"], false),
             Err(ResearchError::ChannelNotFound)
         ));
     }
@@ -831,7 +974,7 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let id = app
-            .run_niche_research(channel.id, &["space history"], false)
+            .run_niche_research(channel.id, None, &["space history"], false)
             .unwrap();
         let job = wait_done(&app, id);
 
@@ -844,7 +987,7 @@ mod tests {
             "{}",
             failure.detail
         );
-        assert_eq!(app.niche_research(channel.id).unwrap().job, Some(job));
+        assert_eq!(app.niche_research(channel.id, None).unwrap().job, Some(job));
     }
 
     #[test]
@@ -859,7 +1002,8 @@ mod tests {
 
         let job = wait_done(
             &app,
-            app.run_niche_research(channel.id, &["x"], false).unwrap(),
+            app.run_niche_research(channel.id, None, &["x"], false)
+                .unwrap(),
         );
         assert_eq!(
             job.failure().unwrap().kind,
@@ -879,7 +1023,8 @@ mod tests {
 
         let job = wait_done(
             &app,
-            app.run_niche_research(channel.id, &["x"], false).unwrap(),
+            app.run_niche_research(channel.id, None, &["x"], false)
+                .unwrap(),
         );
         assert_eq!(job.failure().unwrap().kind, JobFailureKind::MissingKey);
         assert!(h.market.calls().is_empty());
@@ -893,7 +1038,7 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let id = app
-            .run_niche_research(channel.id, &["a", "b", "c", "d"], false)
+            .run_niche_research(channel.id, None, &["a", "b", "c", "d"], false)
             .unwrap();
         let midway = wait_for(&app, id, |job| job.progress() > Progress::ZERO);
         assert!(midway.progress() < Progress::DONE);
@@ -913,7 +1058,7 @@ mod tests {
         let app = first.start_with_key();
         let channel = channel(&app, "space history");
         let id = app
-            .run_niche_research(channel.id, &["a", "b", "c", "d", "e", "f"], true)
+            .run_niche_research(channel.id, None, &["a", "b", "c", "d", "e", "f"], true)
             .unwrap();
         wait_for(&app, id, |job| job.checkpoint() == Some("2"));
         drop(app);
@@ -945,16 +1090,16 @@ mod tests {
         let channel = channel(&app, "space history");
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["space history"], false)
+            app.run_niche_research(channel.id, None, &["space history"], false)
                 .unwrap(),
         );
         wait_done(
             &app,
-            app.run_niche_research(channel.id, &["Space History"], false)
+            app.run_niche_research(channel.id, None, &["Space History"], false)
                 .unwrap(),
         );
 
-        let view = app.niche_research(channel.id).unwrap();
+        let view = app.niche_research(channel.id, None).unwrap();
         assert_eq!(labels(&view), ["Space History"]);
         assert!(view.rows[0].result.is_some());
     }

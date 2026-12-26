@@ -531,6 +531,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 impl Control {
     pub const ALL: [Control; 309] = [
         Control::ResearchChannel,
+        Control::ResearchFormat,
         Control::ResearchSeeds,
         Control::ResearchRun,
         Control::ThemesPick,
@@ -847,6 +848,7 @@ impl Control {
     pub fn code(self) -> &'static str {
         match self {
             Control::ResearchChannel => "research-channel",
+            Control::ResearchFormat => "research-format",
             Control::ResearchSeeds => "research-seeds",
             Control::ResearchRun => "research-run",
             Control::ThemesPick => "themes-pick",

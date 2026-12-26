@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::{ApiKey, ChannelId, Market, ProfileId, ProviderFailure, RepositoryError};
+use crate::{ApiKey, ChannelId, Market, ProfileId, ProviderFailure, RepositoryError, VideoFormat};
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -323,6 +323,10 @@ pub struct NicheResearch {
     pub owner: ProfileId,
     pub niche: Niche,
     pub market: Market,
+    /// The format whose lengths of upload it measured (#857). `None` for a
+    /// result from before research told them apart, of uploads of any
+    /// length.
+    pub format: Option<VideoFormat>,
     pub fetched_at: SystemTime,
     pub sample: MarketSample,
 }
@@ -369,12 +373,14 @@ pub fn rank(results: &mut [NicheResearch]) {
 /// Finds recent uploads for a niche. Calls the network and blocks, so it
 /// runs inside a job.
 pub trait MarketData: Send + Sync {
-    /// Uploads matching `niche` in `market`, published since `since`.
+    /// Uploads matching `niche` in `market`, as long as videos of `format`
+    /// are (of any length without one), published since `since`.
     fn recent_uploads(
         &self,
         key: &ApiKey,
         niche: &Niche,
         market: Market,
+        format: Option<VideoFormat>,
         since: SystemTime,
     ) -> Result<MarketSample, ProviderFailure>;
 
@@ -389,9 +395,10 @@ impl<T: MarketData + ?Sized> MarketData for Arc<T> {
         key: &ApiKey,
         niche: &Niche,
         market: Market,
+        format: Option<VideoFormat>,
         since: SystemTime,
     ) -> Result<MarketSample, ProviderFailure> {
-        (**self).recent_uploads(key, niche, market, since)
+        (**self).recent_uploads(key, niche, market, format, since)
     }
 
     fn quota_units_per_niche(&self) -> u32 {
@@ -402,16 +409,33 @@ impl<T: MarketData + ?Sized> MarketData for Arc<T> {
 /// Persistence port for research results (the cache) and each channel's
 /// seed niches. Shared with job worker threads.
 pub trait NicheResearchRepository: Send + Sync {
-    /// The stored result for the niche (by `Niche::key`) in the market.
+    /// The stored result for the niche (by `Niche::key`) in the market that
+    /// measured `format`; without a format, the one of any length.
     fn cached(
         &self,
         owner: ProfileId,
         niche: &Niche,
         market: Market,
+        format: Option<VideoFormat>,
     ) -> Result<Option<NicheResearch>, RepositoryError>;
 
-    /// Stores the result, replacing any earlier one for the same niche and
-    /// market.
+    /// What is known of the niche for videos of `format`: the format's own
+    /// result, or the one of any length from before there was one.
+    fn best_for(
+        &self,
+        owner: ProfileId,
+        niche: &Niche,
+        market: Market,
+        format: VideoFormat,
+    ) -> Result<Option<NicheResearch>, RepositoryError> {
+        match self.cached(owner, niche, market, Some(format))? {
+            Some(own) => Ok(Some(own)),
+            None => self.cached(owner, niche, market, None),
+        }
+    }
+
+    /// Stores the result, replacing any earlier one for the same niche,
+    /// market and format.
     fn save(&self, research: &NicheResearch) -> Result<(), RepositoryError>;
 
     /// The channel's seeds from its last research run, in order.
@@ -725,6 +749,7 @@ mod tests {
             owner: ProfileId::new(),
             niche: Niche::new(label).unwrap(),
             market: Market::new(Country::UnitedStates, ContentLanguage::English),
+            format: Some(VideoFormat::Short),
             fetched_at: fetched_at(),
             sample: MarketSample {
                 upload_volume: 100,
