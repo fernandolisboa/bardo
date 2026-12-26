@@ -43,7 +43,7 @@ A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/pub
 
 - **Write with Claude** writes the thumbnail's text (a short hook that adds to the title) and a prompt for its background, from the Thumbnail [template](templates.md). The button shows what the call costs.
 - **Text** is drawn in big letters, up to 40 characters; leave it empty for the picture alone. Pick its **Text position** (top or bottom, left, middle or right) and its **Look**: Bold (white with a black outline), Yellow (yellow with a black outline) or Banner (white on a dark band). Each channel has a default look in its [form](channels.md#defaults).
-- **Background** is a strip of pictures: the project's scene images, free, and every background drawn so far. **Draw a background** has the channel's image model draw one from the **Background prompt**, in the video's [visual style](projects.md#style), after showing its cost; drawing again adds to the strip and never replaces the picture in use. A background prompt written before the style changed may still name the earlier look: write it again first.
+- **Background** is a strip of pictures: the project's scene images, free, and every background drawn so far. **Draw a background** has the channel's image model draw one from the **Background prompt**, in the video's [visual style](projects.md#style), after showing its cost; drawing again adds to the strip and never replaces the picture in use. A background prompt written before the style changed may still name the earlier look: write it again first. A [highlight](highlights.md) has no scene images, so its backgrounds are the ones you draw.
 - **Save thumbnail** makes the picture, off to the side so Bardo stays responsive, and shows it. Changes after that mark it **Changed since it was saved** until you save again.
 
 The saved picture goes with the YouTube upload (see [the review](#review)) and into the YouTube folder of an [export](exporting.md#folder).
@@ -56,6 +56,8 @@ The YouTube card of a long video also has **Chapters**: named parts of YouTube's
 Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from an hour). Rename one, remove it, or start it a sentence earlier or later; the first always starts at 0:00. Chapters follow the narration, so trimming the cut in the editor moves their times with it.
 
 **Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
+
+A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo sends them as you typed them and does not check them, so read them again after changing the cut.
 
 <a id="texts-check"></a>
 ## A second opinion on the texts

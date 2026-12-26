@@ -208,6 +208,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   last. Pauses are left alone when a highlight was found in what is
   seen, since the moment may be in them. Make video on a single
   highlight does the same until the channel makes its first batch.
+- **Publishing a long highlight no longer asks for a narration or scenes**
+  (#909): a highlight has neither stage. Its Chapters card now says how to
+  type the times in the description yourself, and its thumbnail's
+  Background offers what a highlight can have, a drawn one.
 
 ### Captions
 

@@ -663,3 +663,59 @@ fn a_making_stopped_while_it_hears_is_continued_from_where_it_was() {
     // The answer already on its way was kept.
     assert_eq!(s.listener.asked().len(), 1);
 }
+
+#[test]
+fn a_long_highlights_youtube_post_asks_for_no_stage_it_does_not_have() {
+    let s = in_a_channel();
+    s.read();
+    let video = s.make();
+    s.wait(video);
+    s.app
+        .set_project_format(video, Some(VideoFormat::Long))
+        .unwrap();
+
+    let chapters = s.app.chapters(video).unwrap();
+    assert!(chapters.long);
+    assert_eq!(
+        chapters.why_not_written(),
+        Some(Text::ChaptersHighlightNote)
+    );
+    let thumbnail = s.app.thumbnail(video).unwrap();
+    assert!(thumbnail.long && thumbnail.backgrounds.is_empty());
+    assert_eq!(
+        [thumbnail.no_backgrounds(), thumbnail.background_hint()],
+        [
+            Text::ThumbnailBackgroundsEmptyHighlight,
+            Text::ThumbnailBackgroundHintHighlight,
+        ]
+    );
+    // What the thumbnail offers instead works: a prompt typed by hand draws
+    // a background, and the thumbnail takes it.
+    let mut edit = crate::ThumbnailEdit::of(&thumbnail.thumbnail);
+    edit.prompt = "A glass jar of coins on a kitchen table".into();
+    s.app.edit_thumbnail(video, edit).unwrap();
+    done(
+        &s.app,
+        s.app
+            .draw_thumbnail_background(video, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let thumbnail = s.app.thumbnail(video).unwrap();
+    assert_eq!(thumbnail.backgrounds.len(), 1);
+    assert!(thumbnail.background().is_some());
+
+    // Another long video has both stages, and is sent to them.
+    let scripted = crate::scenes::tests::project(&s.app).id;
+    assert_eq!(
+        s.app.chapters(scripted).unwrap().why_not_written(),
+        Some(Text::ChaptersNoNarration)
+    );
+    let thumbnail = s.app.thumbnail(scripted).unwrap();
+    assert_eq!(
+        [thumbnail.no_backgrounds(), thumbnail.background_hint()],
+        [
+            Text::ThumbnailBackgroundsEmpty,
+            Text::ThumbnailBackgroundHint,
+        ]
+    );
+}

@@ -116,6 +116,8 @@ pub struct ThumbnailView {
     /// Only long videos get a thumbnail of their own: YouTube takes a
     /// Short's from its frames.
     pub long: bool,
+    /// A highlight, which has no scenes: its backgrounds are only drawn.
+    pub is_highlight: bool,
     /// What the user designed; the channel's look before anything else.
     pub thumbnail: Thumbnail,
     /// Drawn backgrounds, newest first, then the scenes' images in order.
@@ -141,6 +143,24 @@ impl ThumbnailView {
             .into_iter()
             .flatten()
             .any(|job| job.state().is_active())
+    }
+
+    /// Where a background can come from, under the strip.
+    pub fn background_hint(&self) -> Text {
+        if self.is_highlight {
+            Text::ThumbnailBackgroundHintHighlight
+        } else {
+            Text::ThumbnailBackgroundHint
+        }
+    }
+
+    /// What the strip says while it has no picture.
+    pub fn no_backgrounds(&self) -> Text {
+        if self.is_highlight {
+            Text::ThumbnailBackgroundsEmptyHighlight
+        } else {
+            Text::ThumbnailBackgroundsEmpty
+        }
     }
 
     /// The picked background's file, when it is still there.
@@ -674,6 +694,7 @@ impl Bardo {
         Ok(ThumbnailView {
             project: project.id,
             long: self.is_long(&project)?,
+            is_highlight: project.is_highlight(),
             backgrounds: self.background_choices(project.id)?,
             picture,
             thumbnail,

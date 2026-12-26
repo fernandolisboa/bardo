@@ -114,6 +114,8 @@ pub struct ChaptersView {
     /// Only long videos get chapters: Shorts have none.
     pub long: bool,
     pub has_narration: bool,
+    /// A highlight, which never has a narration to write chapters from.
+    pub is_highlight: bool,
     /// Whether the chapters go in the description.
     pub include: bool,
     pub rows: Vec<ChapterRow>,
@@ -139,6 +141,19 @@ pub struct ChaptersView {
 impl ChaptersView {
     pub fn is_busy(&self) -> bool {
         self.job.as_ref().is_some_and(|job| job.state().is_active())
+    }
+
+    /// What the card says in place of the writing button while there is no
+    /// narration to write from. A highlight has no Narration stage to go to,
+    /// so it is told what works instead.
+    pub fn why_not_written(&self) -> Option<Text> {
+        if self.has_narration {
+            None
+        } else if self.is_highlight {
+            Some(Text::ChaptersHighlightNote)
+        } else {
+            Some(Text::ChaptersNoNarration)
+        }
     }
 
     /// Whether there are chapters to show.
@@ -523,6 +538,7 @@ impl Bardo {
             project: project.id,
             long,
             has_narration: narration.is_some(),
+            is_highlight: project.is_highlight(),
             include: stored.as_ref().is_some_and(|chapters| chapters.include),
             rows: Vec::new(),
             problems: Vec::new(),
