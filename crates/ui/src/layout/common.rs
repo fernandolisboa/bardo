@@ -1478,6 +1478,8 @@ fn widest_nav_row(nav: &Navigation, gap: f32, window: &Window, cx: &App) -> f32 
 
 /// The side of an item's picture in a row of a list.
 const ROW_PICTURE: f32 = 36.;
+/// How thick the bar of a row's measure is.
+const MEASURE_BAR: f32 = 3.;
 
 /// What stands at the right of an entry's row: a count (the ideas
 /// waiting, the videos in progress, the jobs at work) or the month's
@@ -1637,6 +1639,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let one_line = tile.title_one_line;
+    let measured = tile.measure.is_some();
     let (by_title, below) = if tile.unseen_by_title {
         (tile.unseen, None)
     } else {
@@ -1706,7 +1709,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         )
         .children(tile.text.map(|text| {
             let line = div().min_w_0().text_caption().text_color(t.text2);
-            if pictured {
+            if measured {
+                // Its network and its date, whole.
+                line.child(text)
+            } else if pictured {
                 // Beside a picture the line is one: a long appearance
                 // would push the rows apart.
                 line.overflow_hidden()
@@ -1719,6 +1725,24 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
             } else {
                 line.child(text)
             }
+        }))
+        .children(tile.measure.map(|measure| {
+            // No track under it: high contrast draws its tones alike.
+            let bar = div()
+                .h(kit::scaled(MEASURE_BAR))
+                .w(relative(measure.share.clamp(0., 1.)))
+                .rounded_full()
+                .bg(t.accent_edge);
+            v_flex()
+                .gap(kit::scaled(2.))
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_caption()
+                        .font_semibold()
+                        .child(measure.text),
+                )
+                .child(bar)
         }))
         .children((tile.time.is_some() || below.is_some()).then(|| {
             h_flex()

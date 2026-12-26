@@ -4484,6 +4484,10 @@ pub enum Text {
     MetricsHistory,
     MetricsChange,
     MetricsViewsChange,
+    /// A reading of a chart: `{views}`, every digit.
+    MetricsChartReading,
+    /// The same of a single view, in a chart and in the list of posts.
+    MetricsOneView,
     MetricEngagedViews,
     MetricEngagedViewsHint,
     MetricWatchTime,
@@ -4544,10 +4548,14 @@ pub enum Text {
     /// Every post of the channel is synced: the count would repeat the
     /// figure beside it.
     PerformanceTrackedAll,
+    /// A post's views in the list: `{views}`.
     PerformanceTile,
+    /// The orders of the list of posts.
+    PerformanceNewest,
+    PerformanceMostViewed,
+    PerformanceChartHelp,
     PerformanceOwnerNotConnected,
     PerformanceOwnerReconnect,
-    PerformanceTileEngaged,
     DecisionEngineLabel,
     DecisionEngineHint,
     DecisionEngineCaption,
@@ -12997,6 +13005,8 @@ impl Text {
             Text::MetricsHistory => "metrics.history",
             Text::MetricsChange => "metrics.change",
             Text::MetricsViewsChange => "metrics.views_change",
+            Text::MetricsChartReading => "metrics.chart_reading",
+            Text::MetricsOneView => "metrics.one_view",
             Text::MetricEngagedViews => "metrics.engaged_views",
             Text::MetricEngagedViewsHint => "metrics.engaged_views_hint",
             Text::MetricWatchTime => "metrics.watch_time",
@@ -13049,7 +13059,6 @@ impl Text {
             Text::MetricsInsightsPending => "metrics.insights_pending",
             Text::PerformanceOwnerNotConnected => "performance.owner_not_connected",
             Text::PerformanceOwnerReconnect => "performance.owner_reconnect",
-            Text::PerformanceTileEngaged => "performance.tile_engaged",
             Text::PerformanceInfo => "performance.info",
             Text::PerformanceEmpty => "performance.empty",
             Text::PerformanceNoChannels => "performance.no_channels",
@@ -13059,6 +13068,9 @@ impl Text {
             Text::PerformanceTracked => "performance.tracked",
             Text::PerformanceTrackedAll => "performance.tracked_all",
             Text::PerformanceTile => "performance.tile",
+            Text::PerformanceNewest => "performance.newest",
+            Text::PerformanceMostViewed => "performance.most_viewed",
+            Text::PerformanceChartHelp => "performance.chart_help",
             Text::DecisionEngineLabel => "decision_engine.label",
             Text::DecisionEngineHint => "decision_engine.hint",
             Text::DecisionEngineCaption => "decision_engine.caption",
@@ -15213,7 +15225,7 @@ impl Catalog {
     }
 
     /// Digits grouped by thousands: `1,234,567` in en-US.
-    fn grouped(&self, n: u64) -> String {
+    pub fn grouped(&self, n: u64) -> String {
         let digits = n.to_string();
         let separator = self.get(Text::ThousandsSeparator);
         let mut out = String::new();
@@ -20947,6 +20959,8 @@ mod tests {
         texts.push(Text::MetricsHistory);
         texts.push(Text::MetricsChange);
         texts.push(Text::MetricsViewsChange);
+        texts.push(Text::MetricsChartReading);
+        texts.push(Text::MetricsOneView);
         texts.push(Text::MetricEngagedViews);
         texts.push(Text::MetricEngagedViewsHint);
         texts.push(Text::MetricWatchTime);
@@ -20999,7 +21013,6 @@ mod tests {
         texts.push(Text::MetricsInsightsPending);
         texts.push(Text::PerformanceOwnerNotConnected);
         texts.push(Text::PerformanceOwnerReconnect);
-        texts.push(Text::PerformanceTileEngaged);
         texts.push(Text::PerformanceInfo);
         texts.push(Text::PerformanceEmpty);
         texts.push(Text::PerformanceNoChannels);
@@ -21009,6 +21022,9 @@ mod tests {
         texts.push(Text::PerformanceTracked);
         texts.push(Text::PerformanceTrackedAll);
         texts.push(Text::PerformanceTile);
+        texts.push(Text::PerformanceNewest);
+        texts.push(Text::PerformanceMostViewed);
+        texts.push(Text::PerformanceChartHelp);
         texts.push(Text::DecisionEngineLabel);
         texts.push(Text::DecisionEngineHint);
         texts.push(Text::DecisionEngineCaption);

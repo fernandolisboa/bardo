@@ -585,6 +585,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   copied without your user name in it. The tab is not in the installed Bardo
   yet: it comes with the first scenes it can draw.
 
+### Performance
+
+- **The chart of a channel's views can be read** (#872): it takes the
+  whole width of its card, from zero, with its dates under the first and
+  the last reading, the highest one on its scale and the last one
+  written over it. Point at a reading, or move with ← and →, to see its
+  views and its moment. Under four syncs the card lists the numbers and
+  the change instead. A post's own chart works the same way.
+- **Posts compare at a glance** (#872): each has its video's picture and
+  its views over a bar measured against the most viewed post, and the
+  list goes by **Newest** or by **Most viewed**. **Hidden** stands on the
+  line of the numbers beside it.
+
 ### AI models of each video
 
 - **Each video can have its own models** (#607): a video's settings have an

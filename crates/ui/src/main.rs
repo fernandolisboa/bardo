@@ -80,6 +80,7 @@ mod touches;
 mod tour;
 mod updates;
 mod variety;
+mod views_chart;
 mod who_appears;
 mod world;
 

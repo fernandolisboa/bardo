@@ -720,6 +720,9 @@ pub struct Tile {
     pub title_one_line: bool,
     /// A line or two about it.
     pub text: Option<SharedString>,
+    /// The number a row is compared by, on a line of its own over a bar
+    /// as long as its share of the list's largest (#872).
+    pub measure: Option<Measure>,
     /// Its state, as a chip.
     pub status: Option<AnyElement>,
     /// Its state in a word (#401): a table's state column, and what a
@@ -762,6 +765,7 @@ impl Tile {
             title: None,
             title_one_line: false,
             text: None,
+            measure: None,
             status: None,
             state: None,
             marks: Vec::new(),
@@ -775,6 +779,13 @@ impl Tile {
             on_click,
         }
     }
+}
+
+/// A number a list's rows are compared by.
+pub struct Measure {
+    pub text: SharedString,
+    /// Of the largest in the list, from 0 to 1.
+    pub share: f32,
 }
 
 /// What the slot of a video's miniature shows (#400).

@@ -111,6 +111,30 @@ pub fn picture_wide(miniature: &Miniature, cx: &App) -> Div {
     }
 }
 
+/// A video's picture filling a small box of any shape (a row's slot),
+/// cropped to it; without one, the project's tint and the first letter of
+/// the video's title.
+pub fn miniature_filling(miniature: &Miniature, cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    let fill = div().size_full();
+    if let Some(picture) = &miniature.picture {
+        return fill.child(
+            img(picture.to_path_buf())
+                .size_full()
+                .object_fit(ObjectFit::Cover),
+        );
+    }
+    let ink = miniature.swatch.map(project_color);
+    fill.flex()
+        .items_center()
+        .justify_center()
+        .bg(ink.map_or(t.hover, |ink| ink.opacity(TINT)))
+        .text_body()
+        .font_semibold()
+        .text_color(t.text2)
+        .children(miniature.initial.clone())
+}
+
 /// The ground a miniature or its placeholder lies on, centered.
 fn slot(cx: &App) -> Div {
     let t = &look(cx).tokens;

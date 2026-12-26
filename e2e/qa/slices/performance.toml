@@ -1,0 +1,48 @@
+# The Performance screen: the checks of the slices that change it.
+# Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q872"
+title = "A chart that can be read, and posts that compare"
+issues = [872]
+built = true
+
+[[check]]
+id = "Q872.01"
+text = "On Performance, a channel synced 5 times and one synced 60 times, in each interface style, in Paper, Graphite and both high contrast themes, at 1260 x 780 and at 640 x 600: the line starts at the card's scale and ends at its right edge, the first date is under its start and the last under its end, the scale reads 0 at the bottom and the highest reading at the top, and the last reading's views and moment are written over it."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q872.02"
+text = "With the pointer over the chart, the views and the moment written over it are those of the closest reading, with a line through it; off the chart they are the last one's again. Reached with Tab, ← and → move one reading, Home and End go to the ends, and leaving the chart with Tab shows the last again. A post with four readings or more does the same beside the list and on its video's Publish stage."
+place = "Performance, Publish"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q872.03"
+text = "A channel synced once shows its number and **The chart starts after four syncs.** (**O gráfico começa depois de quatro sincronizações.** in Portuguese), with no chart in the card nor under **Views**; synced twice, also how much it changed. A channel with posts never synced shows the sentence alone."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q872.04"
+text = "Each post of the list has its video's picture, or its title's first letter where the video has none, and its views over a bar as long as its share of the most viewed post's. **Most viewed** (**Mais vistas**) puts the largest first and a post with no numbers last, **Newest** (**Mais recentes**) goes back to the dates, and the post open beside the list stays open."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q872.05"
+text = "A YouTube post whose likes or comments are hidden reads **Hidden** (**Ocultos**) on the same line as the numbers beside it, on Performance and on Publish, in each interface style."
+place = "Performance, Publish"
+route = "journey"
+ticket = 534
+evidence = ["screen"]

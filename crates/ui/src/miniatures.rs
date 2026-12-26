@@ -110,6 +110,15 @@ impl MiniatureLoader {
         }
     }
 
+    /// As [`Self::miniature`], for a slot whose shape is not the video's.
+    pub fn filling(&self, picture: Option<&Pictured>) -> Miniature {
+        Miniature {
+            picture: picture.and_then(|picture| self.pictured(picture)),
+            swatch: self.swatch,
+            ..Miniature::default()
+        }
+    }
+
     /// What the slot of a video with `picture` shows: its miniature once
     /// made, else the placeholder in the video's shape with the open
     /// project's color.
