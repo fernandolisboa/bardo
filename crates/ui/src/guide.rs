@@ -1266,16 +1266,23 @@ impl Guide {
                 label,
                 rank,
             );
+            // The first quiet one starts the line under the card's text.
+            let starts = kind == Kind::Ghost && lead.is_empty();
+            let button = button.when(starts, |button| button.px(kit::scaled(kit::START_PAD)));
             let button = button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.act(act, cx);
             }));
             // The keyboard's button wears the focus ring; the others keep
             // the same room so nothing moves when Tab does.
+            // The ring's room and the outline are 3 px.
             let framed = div()
                 .debug_selector(|| format!("guide-button-{ix}"))
                 .p(kit::scaled(1.))
                 .rounded(t.radius + kit::fixed(3.))
                 .border_2()
+                .when(starts, |framed| {
+                    framed.ml(-kit::scaled(kit::START_PAD + 3.))
+                })
                 .border_color(if ix == focused {
                     t.focus
                 } else {

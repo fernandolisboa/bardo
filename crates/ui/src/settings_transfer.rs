@@ -918,14 +918,14 @@ pub fn banner(
         )
         .child(
             kit::buttons()
-                .child(
+                .child(kit::line_start(
                     kit::button(
                         "settings-offer-not-now",
                         tr(bardo, Text::SettingsOfferNotNow),
                         kit::Rank::Quiet,
                     )
                     .on_click(dismiss),
-                )
+                ))
                 .child(
                     kit::button(
                         "settings-offer-open",

@@ -15,7 +15,8 @@ use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
 use gpui_kit::component::{Sizable as _, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Div, Entity, Font, LineFragment, MouseButton, Pixels, SharedString, Window, canvas, div,
+    App, Div, Entity, Font, LineFragment, MouseButton, Pixels, Rems, SharedString, Window, canvas,
+    div,
 };
 
 use super::{control_class, fixed};
@@ -23,6 +24,9 @@ use crate::appearance::tokens;
 
 /// What the library keeps free after the words of a text area, for the caret.
 const CARET_ROOM: f32 = 10.;
+
+/// The height of a line in the library's fields.
+const LINE: Rems = Rems(1.25);
 
 /// A stock one-line input over `state`, at the style's sizes.
 pub fn input(state: &Entity<InputState>) -> LineInput {
@@ -117,8 +121,16 @@ impl RenderOnce for AreaInput {
         let pad = (t.control_pad.to_pixels(t.rem) - own).max(fixed(0.));
         // The frame's outline, its padding and the library's, on both sides.
         let around = 2. * (fixed(1.) + pad + own) + fixed(CARET_ROOM);
+        let state = self.state.read(cx);
+        let shown = state.presentation().placeholder().clone();
+        // An empty field is as high as its placeholder's lines: the library
+        // counts those of the text alone.
+        let lines = shown.split('\n').count() as f32;
+        let whole = state.value().is_empty().then(|| {
+            LINE.to_pixels(window.rem_size()) * lines + (class.input_py() + fixed(1.)) * 2.
+        });
         // What a screen reader says is the sentence, not its lines.
-        let placeholder = unwrapped(self.state.read(cx).presentation().placeholder());
+        let placeholder = unwrapped(&shown);
         // The words' own font: what is inherited is known here, and no
         // longer when the field's width is.
         let font = window.text_style().font();
@@ -134,6 +146,10 @@ impl RenderOnce for AreaInput {
             pressed.update(cx, |state, cx| state.focus(window, cx));
         })
         .relative()
+        // The box stretches the field, not the field itself: the library
+        // draws the words in a share of a height it has been given.
+        .flex()
+        .when_some(whole, |field, whole| field.min_h(whole))
         .child(
             canvas(
                 move |bounds, window, cx| {
@@ -281,7 +297,10 @@ mod tests {
                     "area",
                     wide(text_area(&self.area).into_any_element()),
                 ))
-                .child(wide(text_area(&self.empty).into_any_element()))
+                .child(measured(
+                    "empty",
+                    wide(text_area(&self.empty).into_any_element()),
+                ))
         }
     }
 
@@ -363,9 +382,14 @@ mod tests {
                 cx.notify();
             });
             cx.run_until_parked();
-            fields.read_with(cx, |fields, cx| {
+            let lines = fields.read_with(cx, |fields, cx| {
                 fields.empty.read(cx).presentation().placeholder().clone()
-            })
+            });
+            // The field holds them all, and never less than its two rows.
+            let least = lines.split('\n').count().max(2) as f32 * 20.;
+            assert!(read("empty") >= least, "{lines}: {}", read("empty"));
+            assert!(read("empty") < least + 20., "{lines}: {}", read("empty"));
+            lines
         };
         let narrow = lines(200.);
         assert!(narrow.contains(BREAK), "{narrow}");

@@ -996,7 +996,7 @@ impl ChannelsScreen {
             }
             body.child(
                 kit::buttons()
-                    .child(
+                    .child(kit::line_start(
                         kit::button(
                             "move-channel-cancel",
                             tr(bardo, Text::ProjectFormCancel),
@@ -1008,7 +1008,7 @@ impl ChannelsScreen {
                                 cx.notify();
                             },
                         )),
-                    )
+                    ))
                     .when(moving.target.is_some(), |row| {
                         row.child(
                             kit::button(
