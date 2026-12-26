@@ -4300,11 +4300,10 @@ impl ProjectsScreen {
     fn states_unread_note(&self, cx: &Context<Self>) -> gpui_kit::Div {
         let bardo = self.bardo.read(cx);
         v_flex()
-            .items_start()
             .child(kit::notice(Tone::Info, tr(bardo, Text::ScriptStatesUnread), cx).text_caption())
             // Under the words of the notice, past its icon.
             .child(
-                div().pl(kit::scaled(20.)).child(
+                h_flex().pl(kit::scaled(20.)).child(
                     kit::link(
                         "narration-open-dossier",
                         tr(bardo, Text::ScriptStatesUnreadOpen),
