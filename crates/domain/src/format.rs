@@ -25,6 +25,24 @@ pub enum VideoFormat {
     Long,
 }
 
+const SHORT_SHAPE: &str = "\
+- Open inside the story: the first sentence is already the moment, the fact or the question that \
+makes someone stay. No greeting, no channel name, no \"in this video\", no background first.
+- One idea: everything that does not serve it stays out.
+- A turn: past the middle, something changes what the viewer thought was going on.
+- An ending that lands: the last sentence is the answer, the consequence or the image that closes \
+the story, and the script stops there. No summary, no moral, no goodbye.";
+
+const LONG_SHAPE: &str = "\
+- A promise: the first two or three sentences put the viewer in front of what is at stake and \
+what they will know by the end. No greeting and no \"in this video\".
+- Parts: each part answers a question of its own, and opens the next one before it closes. They \
+are felt in the telling, never announced as parts.
+- Something new about every one to two minutes (150 to 300 words): a turn, a piece of evidence, a \
+person, a place, a higher stake. No stretch only repeats or prepares.
+- A payoff: the end delivers in full what the title and the opening promised, and stops there \
+instead of summing up what was said.";
+
 impl VideoFormat {
     pub const ALL: [VideoFormat; 2] = [VideoFormat::Short, VideoFormat::Long];
 
@@ -51,6 +69,17 @@ impl VideoFormat {
         match self {
             VideoFormat::Short => "about 110 to 150 words (45 to 60 seconds spoken)",
             VideoFormat::Long => "about 1,200 to 1,500 words (8 to 10 minutes spoken)",
+        }
+    }
+
+    /// How its script is built, as the script template's
+    /// `{{script_shape}}` says it to the model (#852). A Short holds one
+    /// idea; minutes on a single tension sag in the middle, so a long
+    /// video keeps opening the next question.
+    pub fn script_shape(self) -> &'static str {
+        match self {
+            VideoFormat::Short => SHORT_SHAPE,
+            VideoFormat::Long => LONG_SHAPE,
         }
     }
 
@@ -217,6 +246,24 @@ mod tests {
         assert!(VideoFormat::Long.target_length().contains("10 minutes"));
         assert!(VideoFormat::Short.frame_shape().contains("9:16"));
         assert!(VideoFormat::Long.frame_shape().contains("16:9"));
+    }
+
+    #[test]
+    fn a_short_and_a_long_script_are_built_differently() {
+        let short = VideoFormat::Short.script_shape();
+        for part in ["Open inside the story", "One idea", "A turn", "lands"] {
+            assert!(short.contains(part), "{part}");
+        }
+        let long = VideoFormat::Long.script_shape();
+        for part in [
+            "A promise",
+            "opens the next one",
+            "one to two minutes",
+            "A payoff",
+        ] {
+            assert!(long.contains(part), "{part}");
+        }
+        assert!(!long.contains("One idea"));
     }
 
     #[test]

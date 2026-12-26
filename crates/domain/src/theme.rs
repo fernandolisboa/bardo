@@ -606,6 +606,14 @@ impl VideoProject {
         self.length
             .map_or_else(|| format.target_length(), VideoLength::target_length)
     }
+
+    /// How its script is built (#852): as its format's, or as a Short's
+    /// when it has a length of its own, which is never over three minutes.
+    pub fn script_shape(&self, format: VideoFormat) -> &'static str {
+        self.length
+            .map_or(format, |_| VideoFormat::Short)
+            .script_shape()
+    }
 }
 
 /// Persistence port for themes and the video projects they start, their

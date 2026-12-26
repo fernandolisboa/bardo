@@ -23,6 +23,18 @@ Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar**
 
 Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** ao lado do título, com **Marcar como visto**. Editar também marca como visto.
 
+<a id="shape"></a>
+## Construído para o formato
+
+Um Short e um vídeo longo são construídos de jeitos diferentes, e o modelo do Bardo pede cada um a seu modo:
+
+- **Um Short** abre já dentro da história, sem saudação nem preâmbulo. Tem uma ideia só, uma virada depois do meio, e para na frase que fecha, em vez de resumir.
+- **Um vídeo longo** abre com uma promessa. Cada parte abre a próxima pergunta antes de fechar a sua, algo novo aparece a cada um ou dois minutos, mais ou menos, e o final entrega o que o título prometeu.
+
+Um projeto com [duração](projects.md#length) própria é construído como um Short, seja qual for o formato. Onde o [estilo aprendido](styles.md#in-use) do vídeo diz outra coisa sobre como o roteiro é construído, vale o estilo.
+
+O modelo também pede frases fáceis de dizer e de acompanhar de ouvido, e nada do texto que soa artificial, que a [revisão do roteiro](#script-check) procura depois. E mostra a quem escreve as primeiras palavras dos últimos vídeos do canal, os mesmos com que o [aviso de variedade](uploading.md#variety) compara, para o novo roteiro abrir de outro jeito.
+
 <a id="review"></a>
 ## Uma nova versão para revisar
 

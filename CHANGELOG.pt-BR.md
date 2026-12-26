@@ -226,6 +226,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
   renderizou não ficam desatualizados: renderize de novo para mudar as
   legendas de lugar.
 
+### Roteiro
+
+- **Um Short e um vídeo longo são escritos de jeitos diferentes** (#852):
+  o roteiro de um Short abre já dentro da história, tem uma ideia só, uma
+  virada, e para na frase que fecha. O de um vídeo longo faz uma promessa,
+  abre cada pergunta antes de fechar a anterior, traz algo novo a cada um
+  ou dois minutos e entrega o que o título prometeu. Antes, os dois recebiam
+  o mesmo pedido com outro tamanho. Um projeto com duração própria é escrito
+  como um Short; os anúncios mantêm o modelo deles.
+- **Os roteiros são pedidos em palavras fáceis de dizer** (#852), sem as
+  frases feitas e as figuras que soam artificiais: o que a revisão do
+  roteiro procura agora é pedido antes a quem escreve.
+- **Um roteiro novo não abre como os últimos** (#852): quem escreve recebe
+  as primeiras palavras dos últimos vídeos do canal, os mesmos com que o
+  aviso de variedade compara. A política de privacidade diz isso, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube.
+- Um modelo de roteiro que você nunca mudou passa para o novo padrão. Um
+  que você editou fica como está, e pode usar `{{script_shape}}` e
+  `{{past_openings}}` (#852).
+
 ### Cenas
 
 - **Um filmador para cenas escritas em HTML** (#740): a base das cenas

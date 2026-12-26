@@ -11,8 +11,8 @@
 //! of its own.
 
 use bardo_domain::{
-    ExportRepository as _, LookBack, RepositoryError, UserProfile, Variety, VarietyAspect,
-    VarietyThreshold, VideoProject, VideoProjectId, VideoTraits,
+    ChannelId, ExportRepository as _, LookBack, RepositoryError, UserProfile, Variety,
+    VarietyAspect, VarietyThreshold, VideoProject, VideoProjectId, VideoTraits,
 };
 
 use crate::stages::publish_opens;
@@ -130,16 +130,7 @@ impl Bardo {
         };
         // One more than the look-back: a video is not compared with itself.
         let look_back = self.variety_look_back();
-        let mut made: Vec<VideoProject> = Vec::new();
-        let archived = self.archived_videos();
-        for other in self.themes.projects(channel)? {
-            if made.len() > look_back.videos() {
-                break;
-            }
-            if is_compared(&other) && self.is_made(other.id, archived.contains(&other.id))? {
-                made.push(other);
-            }
-        }
+        let made = self.last_made(channel, look_back.videos() + 1)?;
         if made.len() < look_back.videos() {
             return Ok(None);
         }
@@ -167,6 +158,57 @@ impl Bardo {
             }));
         }
         Ok(None)
+    }
+
+    /// The channel's last made videos that are compared, newest first, at
+    /// most `limit`.
+    fn last_made(
+        &self,
+        channel: ChannelId,
+        limit: usize,
+    ) -> Result<Vec<VideoProject>, RepositoryError> {
+        let mut made: Vec<VideoProject> = Vec::new();
+        let archived = self.archived_videos();
+        for other in self.themes.projects(channel)? {
+            if made.len() >= limit {
+                break;
+            }
+            if is_compared(&other) && self.is_made(other.id, archived.contains(&other.id))? {
+                made.push(other);
+            }
+        }
+        Ok(made)
+    }
+
+    /// The first words of the scripts of the videos `video` is compared
+    /// with, newest first and each once: what its own script does not open
+    /// with (#852). Unlike the notice, one made video is enough. Empty for
+    /// a loose video and for a channel with none made.
+    pub(crate) fn past_openings(
+        &self,
+        video: &VideoProject,
+    ) -> Result<Vec<String>, RepositoryError> {
+        let Some(channel) = video.channel else {
+            return Ok(Vec::new());
+        };
+        let look_back = self.variety_look_back().videos();
+        // One more: a video written again is not told of itself.
+        let made = self.last_made(channel, look_back + 1)?;
+        let mut openings = Vec::new();
+        for other in made
+            .iter()
+            .filter(|other| other.id != video.id)
+            .take(look_back)
+        {
+            let Some(script) = self.scripts.script(other.id)? else {
+                continue;
+            };
+            let opening = first_words(script.text().as_str());
+            if !opening.is_empty() && !openings.contains(&opening) {
+                openings.push(opening);
+            }
+        }
+        Ok(openings)
     }
 
     /// Whether the Publish stage of `video` opens, as its stage strip has
@@ -211,6 +253,22 @@ impl Bardo {
     }
 }
 
+/// How many words of a script tell how it opens, and the most characters
+/// they take: some languages write no spaces.
+const OPENING_WORDS: usize = 12;
+const OPENING_CHARS: usize = 100;
+
+/// The first words of `text` on one line, with "…" where they are cut.
+fn first_words(text: &str) -> String {
+    let words: Vec<&str> = text.split_whitespace().take(OPENING_WORDS + 1).collect();
+    let line = words[..words.len().min(OPENING_WORDS)].join(" ");
+    let mut opening: String = line.chars().take(OPENING_CHARS).collect();
+    if words.len() > OPENING_WORDS || opening.len() < line.len() {
+        opening.push('…');
+    }
+    opening
+}
+
 /// Whether `video` is one the notice is about: a channel's own video,
 /// neither an ad nor a highlight.
 fn is_compared(video: &VideoProject) -> bool {
@@ -223,7 +281,7 @@ mod tests {
 
     use bardo_domain::{
         GeneratedScript, Generation, GenerationId, Niche, RenderId, RenderRepository as _, Script,
-        ScriptRepository as _, Theme, ThemeIdea, ThemeRepository as _,
+        ScriptRepository as _, TemplateKind, Theme, ThemeIdea, ThemeRepository as _,
     };
 
     use super::*;
@@ -283,6 +341,65 @@ mod tests {
             .collect();
         let next = another(&s, "9 facts about Mars", "Did you know that", 4);
         (s, made, next)
+    }
+
+    #[test]
+    fn a_script_is_told_how_the_last_videos_opened_and_not_its_own_opening() {
+        let (s, made, next) = alike();
+        // Three open the same way, so it is said once; the setup's own
+        // rendered video is past the look-back of three.
+        let openings = s.app.past_openings(&next).unwrap();
+        assert_eq!(openings.len(), 1, "{openings:?}");
+        assert!(openings[0].starts_with("Did you know that"), "{openings:?}");
+        // A made video written again is not told of itself: the setup's
+        // video takes its place.
+        let again = s.app.past_openings(&made[0]).unwrap();
+        assert_eq!(again.len(), 2, "{again:?}");
+        // The request carries them, and a video on the way is none of them.
+        let template = s.app.current_template(TemplateKind::Script).unwrap();
+        let (sent, _) = s.app.render_script(&next, &template, None).unwrap();
+        assert!(
+            sent.prompt.contains(&format!("- {}\n", openings[0])),
+            "{}",
+            sent.prompt
+        );
+    }
+
+    #[test]
+    fn one_made_video_is_enough_and_a_channel_with_none_has_no_openings() {
+        let s = rendered();
+        assert_eq!(
+            s.app.past_openings(&s.project).unwrap(),
+            Vec::<String>::new()
+        );
+        let next = another(&s, "Next", "Another way", 1);
+        assert_eq!(s.app.past_openings(&next).unwrap().len(), 1);
+        // Not rendered or posted: it says little of the channel.
+        let template = s.app.current_template(TemplateKind::Script).unwrap();
+        let (sent, _) = s.app.render_script(&s.project, &template, None).unwrap();
+        assert!(sent.prompt.contains(":\nnone yet\n"), "{}", sent.prompt);
+        // A loose video has no channel to repeat.
+        let loose = VideoProject {
+            channel: None,
+            ..next
+        };
+        assert!(s.app.past_openings(&loose).unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_opening_is_twelve_words_on_one_line_at_most() {
+        assert_eq!(first_words("Two\n\nwords."), "Two words.");
+        assert_eq!(
+            first_words("1 2 3 4 5 6 7 8 9 10 11 12 13"),
+            "1 2 3 4 5 6 7 8 9 10 11 12…"
+        );
+        assert_eq!(
+            first_words("1 2 3 4 5 6 7 8 9 10 11 12").chars().last(),
+            Some('2')
+        );
+        let unspaced = "あ".repeat(300);
+        assert_eq!(first_words(&unspaced).chars().count(), OPENING_CHARS + 1);
+        assert_eq!(first_words("  "), "");
     }
 
     #[test]
