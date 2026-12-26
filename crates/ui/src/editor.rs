@@ -3733,7 +3733,8 @@ impl Render for EditorScreen {
         }
         let height = self.timeline_height(window, cx);
         // With no cut there are no tracks to make room for.
-        let edge = (view.timeline.is_some()).then(|| self.render_timeline_edge(cx));
+        let edge = (view.timeline.is_some() && self.timeline_resizes(window))
+            .then(|| self.render_timeline_edge(cx));
         let lower = if view.timeline.is_none() {
             self.render_empty(&view, cx)
         } else {

@@ -60,6 +60,8 @@ const SHARE: f32 = 0.4;
 /// What a timeline made taller leaves over it: the top bar and a picture
 /// large enough to follow, with its buttons.
 const ABOVE: f32 = 284.;
+/// The least change of height that makes the edge worth dragging.
+const MIN_RESIZE: f32 = 8.;
 /// The line heights of a header's name and of the figures under it, set
 /// close so they fit the shortest lane.
 const NAME_LINE: f32 = 14.;
@@ -434,6 +436,12 @@ impl Render for Unseen {
 /// top bar, over the lines between the two, `banners` px high. Past what
 /// its lanes and a `ruler` px ruler can fill it grows no more.
 fn pane_height(room: f32, banners: f32, ruler: f32, dragged: Option<f32>) -> f32 {
+    let (least, most) = pane_range(room, banners, ruler);
+    dragged.unwrap_or(room * SHARE).clamp(least, most)
+}
+
+/// The least and the most [`pane_height`] gives.
+fn pane_range(room: f32, banners: f32, ruler: f32) -> (f32, f32) {
     let usual = room * SHARE;
     let filled = |lane: fn(LaneHeights) -> f32| {
         let lanes: f32 = Track::ALL.iter().map(|track| lane(track.heights())).sum();
@@ -441,7 +449,17 @@ fn pane_height(room: f32, banners: f32, ruler: f32, dragged: Option<f32>) -> f32
     };
     let least = usual.min(filled(|lane| lane.least));
     let most = usual.max(filled(|lane| lane.most).min(room - ABOVE - banners));
-    dragged.unwrap_or(usual).clamp(least, most)
+    (least, most)
+}
+
+/// Where the narration's word `index` stands in a lane `lane` px high: on
+/// two rows by turns, the second kept inside the piece.
+fn word_top(index: usize, lane: f32) -> f32 {
+    match index % 2 {
+        0 => 5.,
+        // Over the lane's line, the piece's margin and its outline.
+        _ => (lane - 6. - FIGURE_LINE).min(20.),
+    }
 }
 
 fn ruler_label(seconds: u64) -> String {
@@ -659,14 +677,24 @@ impl EditorScreen {
 
     /// How high the timeline is in this window.
     pub(super) fn timeline_height(&self, window: &Window, cx: &mut Context<Self>) -> f32 {
+        let (room, banners) = self.timeline_room(window);
+        let dragged = cx.default_global::<DraggedHeight>().0;
+        pane_height(room, banners, self.ruler_height(), dragged)
+    }
+
+    /// Whether dragging its edge would change it: a small window with
+    /// notices over the timeline has no room to give either way.
+    pub(super) fn timeline_resizes(&self, window: &Window) -> bool {
+        let (room, banners) = self.timeline_room(window);
+        let (least, most) = pane_range(room, banners, self.ruler_height());
+        most - least >= MIN_RESIZE
+    }
+
+    /// The height the editor has, and what the notices take of it.
+    fn timeline_room(&self, window: &Window) -> (f32, f32) {
         let room = window.viewport_size().height - crate::title_bar::height();
         let banners = self.timeline.banners.get().size.height;
-        pane_height(
-            room.into(),
-            banners.into(),
-            self.ruler_height(),
-            cx.default_global::<DraggedHeight>().0,
-        )
+        (room.into(), banners.into())
     }
 
     /// The timeline's top edge, which makes it taller or shorter as it is
@@ -1854,6 +1882,7 @@ impl EditorScreen {
             })
             .collect();
         let state = &self.timeline;
+        let lane = state.height(Track::Narration);
         if state.zoom >= WORDS_FROM {
             elements.extend(
                 narration
@@ -1867,12 +1896,18 @@ impl EditorScreen {
                             div()
                                 .absolute()
                                 .left(px(x))
-                                .when(index % 2 == 0, |word| word.top(px(6.)))
-                                .when(index % 2 == 1, |word| word.top(px(20.)))
+                                .top(px(word_top(index, lane)))
                                 .pl_0p5()
                                 .border_l_1()
                                 .border_color(color(NARRATION))
-                                .child(label(word.text.clone(), TEXT_2).text_size(px(10.)))
+                                .child(
+                                    // Clear of the waveform it lies on.
+                                    label(word.text.clone(), TEXT_2)
+                                        .pr_0p5()
+                                        .bg(color(NARRATION_FILL))
+                                        .text_size(px(10.))
+                                        .line_height(px(FIGURE_LINE)),
+                                )
                                 .into_any_element()
                         })
                     }),
@@ -2080,6 +2115,28 @@ mod tests {
         usual.share_room(RULER);
         taller.share_room(RULER);
         assert!(taller.height(Track::Music) > usual.height(Track::Music));
+    }
+
+    #[test]
+    fn a_small_window_under_notices_has_no_edge_to_drag() {
+        let gives = |height: f32, banners: f32| {
+            let (least, most) = pane_range(height - 32., banners, RULER);
+            most - least >= MIN_RESIZE
+        };
+        assert!(gives(700., 0.));
+        assert!(gives(780., 130.));
+        assert!(!gives(600., 130.));
+    }
+
+    #[test]
+    fn the_narrations_words_stay_inside_its_piece() {
+        let heights = Track::Narration.heights();
+        for lane in [heights.least, 45., 60., heights.ease, heights.most] {
+            let (first, second) = (word_top(0, lane), word_top(1, lane));
+            assert!(first + FIGURE_LINE <= second, "{lane}");
+            // The lane's line, the piece's margin and its outline.
+            assert!(second + FIGURE_LINE <= lane - 6., "{lane}");
+        }
     }
 
     #[test]

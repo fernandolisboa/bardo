@@ -26,7 +26,7 @@ Top to bottom, filling the window:
    - **Bin** (left): tabs Scenes · Media; scene rows (thumbnail, `Scene N`, duration, prompt summary). A scene with no picture shows a film icon in the thumbnail's place, with *To compose* or *No clip* when that is what it waits for. Dragging a scene or media item onto a track inserts it.
    - **Preview** (center): header with aspect switch `16:9 | 9:16`, fit menu and a `Proxy` quality badge; the frame; transport row (previous frame, play/pause, next frame, loop, volume, full screen) with timecode `HH:MM:SS:FF / duration`.
    - **Inspector** (right): properties of the current selection, or, with nothing selected, *The cut*: length, excerpts and checks, finish, and the captions' style.
-3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back. Above it, notices about the cut:
+3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back. Where notices leave no room to give either way, the edge offers no drag. Above it, notices about the cut:
    - Toolbar: playhead timecode (in the 200 px header column), Select (V) and Split (S) tools, toggles **Snap to words**, **AI cut suggestions** (with pending count) and **Duck music under narration**, zoom out and in at the end. One line at every width: the tools that do not fit go, last first, into a **⋯** menu before the zoom. Zooming keeps the playhead where it is on the screen (the pointer with Ctrl and the wheel, or the middle, when the playhead is out of view).
    - Ruler with timecodes and AI suggestion pins.
    - Tracks, each with a 200 px header (type chip, name, gain readout, **M**/**S**). On audio tracks, M and S toggle mute and solo; a track that will not play (muted, or not soloed while another is) dims its name and, on A1, its pieces. Clicking an audio header picks the track for the inspector (raised fill, 2 px accent bar on its left edge); picking a track and selecting an item exclude each other.
@@ -37,7 +37,7 @@ Top to bottom, filling the window:
      | --- | --- | --- | --- |
      | CC | Captions | 24 / 30 / 30 px | caption chips with text |
      | V1 | Video | 36 / 64 / 140 px | clips with thumbnail strip and `N · scene name` |
-     | A1 | Narration | 37 / 82 / 160 px | waveform plus word markers (labels on two alternating rows; hidden when zoomed out) |
+     | A1 | Narration | 37 / 82 / 160 px | waveform plus word markers (labels on two alternating rows, on the piece's own color and inside it at every height; hidden when zoomed out) |
      | A2 | Music | 40 / 54 / 130 px | waveform plus ducking envelope dipping under narration; header shows the level and, below it while ducking is on, `Duck −12.0 dB` |
      | A3 | SFX | 28 / 34 / 80 px | short clips |
 
