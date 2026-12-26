@@ -4302,14 +4302,19 @@ impl ProjectsScreen {
         v_flex()
             .items_start()
             .child(kit::notice(Tone::Info, tr(bardo, Text::ScriptStatesUnread), cx).text_caption())
+            // Under the words of the notice, past its icon.
             .child(
-                kit::link(
-                    "narration-open-dossier",
-                    tr(bardo, Text::ScriptStatesUnreadOpen),
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.show_stage(Stage::Dossier, window, cx)
-                })),
+                div().pl(kit::scaled(20.)).child(
+                    kit::link(
+                        "narration-open-dossier",
+                        tr(bardo, Text::ScriptStatesUnreadOpen),
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.show_stage(Stage::Dossier, window, cx)
+                        },
+                    )),
+                ),
             )
     }
 

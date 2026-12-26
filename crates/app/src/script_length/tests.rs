@@ -89,7 +89,7 @@ fn a_short_script_says_by_how_much_and_holds_nothing_back() {
     );
     let warning = app.script_length_warning(&length).unwrap();
     assert!(
-        warning.contains("about 0:20: 0:25 under") && warning.contains("0:45 to 1:00"),
+        warning.contains("about 0:20, which is 0:25 under") && warning.contains("0:45 to 1:00"),
         "{warning}"
     );
     // The narration is made all the same.

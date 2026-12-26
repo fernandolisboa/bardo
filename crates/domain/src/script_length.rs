@@ -44,8 +44,12 @@ impl TargetRange {
     }
 
     /// `runs` as it is shown: to five seconds, or to one where the target
-    /// is so short that five would hide the difference. Never zero.
+    /// is so short that five would hide the difference. Never zero
+    /// for a script that says something.
     pub fn shown(self, runs: Duration) -> Duration {
+        if runs.is_zero() {
+            return runs;
+        }
         let step = if self.from >= Duration::from_secs(40) {
             5.
         } else {
@@ -217,5 +221,6 @@ mod tests {
         assert_eq!(ad.shown(Duration::from_millis(200)), secs(1));
         let short = VideoFormat::Short.target_range(false);
         assert_eq!(short.shown(Duration::from_millis(200)), secs(5));
+        assert_eq!(short.shown(Duration::ZERO), Duration::ZERO);
     }
 }
