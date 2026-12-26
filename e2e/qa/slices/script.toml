@@ -139,7 +139,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q855.02"
-text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
+text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it, and the hint beside its button names no script. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
 place = "Publish, Script"
 route = "journey"
 ticket = 535

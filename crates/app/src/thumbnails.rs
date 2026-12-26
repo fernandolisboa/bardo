@@ -116,6 +116,9 @@ pub struct ThumbnailView {
     /// Only long videos get a thumbnail of their own: YouTube takes a
     /// Short's from its frames.
     pub long: bool,
+    /// Whether it is written from a script: every video's but a
+    /// highlight's, which has none of the user's (#855).
+    pub from_script: bool,
     /// What the user designed; the channel's look before anything else.
     pub thumbnail: Thumbnail,
     /// Drawn backgrounds, newest first, then the scenes' images in order.
@@ -135,6 +138,15 @@ pub struct ThumbnailView {
 }
 
 impl ThumbnailView {
+    /// What the button that writes it says it does.
+    pub fn write_hint(&self) -> Text {
+        if self.from_script {
+            Text::ThumbnailWriteHint
+        } else {
+            Text::ThumbnailWriteHintNoScript
+        }
+    }
+
     /// Whether Claude is writing the text, or a background is being drawn.
     pub fn is_busy(&self) -> bool {
         [&self.write_job, &self.draw_job]
@@ -675,6 +687,7 @@ impl Bardo {
         Ok(ThumbnailView {
             project: project.id,
             long: self.is_long(&project)?,
+            from_script: !project.is_highlight(),
             backgrounds: self.background_choices(project.id)?,
             picture,
             thumbnail,
@@ -1046,7 +1059,9 @@ pub(crate) mod tests {
                 .prompt
                 .contains("<script>\nno script yet\n</script>")
         );
-        let bare = app.thumbnail(project.id).unwrap().write_estimate;
+        let view = app.thumbnail(project.id).unwrap();
+        assert_eq!(view.write_hint(), Text::ThumbnailWriteHint);
+        let bare = view.write_estimate;
 
         h.answer("The signal <stopped>. Nobody knew why.".to_owned());
         done(
@@ -1102,6 +1117,9 @@ pub(crate) mod tests {
         let highlight = s.app.themes.project(id).unwrap().unwrap();
         let thumbnail = s.app.thumbnail_values(&highlight).unwrap();
         assert_eq!(thumbnail[&TemplateVariable::Script], "no script yet");
+        // Nor does the card say that a script is read.
+        let view = s.app.thumbnail(id).unwrap();
+        assert_eq!(view.write_hint(), Text::ThumbnailWriteHintNoScript);
         let music = s.app.music_prompt_values(&highlight).unwrap();
         assert_eq!(music[&TemplateVariable::TimedScript], "no script yet");
     }

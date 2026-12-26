@@ -435,7 +435,7 @@ impl ProjectsScreen {
                 .child(guide::info(
                     bardo,
                     "thumbnail-write-info",
-                    tr(bardo, Text::ThumbnailWriteHint),
+                    tr(bardo, view.write_hint()),
                     guide::refs::UPLOADING_THUMBNAIL,
                 ))
         });

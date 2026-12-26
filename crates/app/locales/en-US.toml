@@ -5311,6 +5311,7 @@ hint = "The picture YouTube shows before the video plays. The saved picture goes
 short_note = "Shorts take their thumbnail from the video: YouTube has no custom thumbnail for them."
 write = "Write with Claude"
 write_hint = "Claude reads the script and writes the text and the prompt of the background from the thumbnail template."
+write_hint_no_script = "Claude writes the text and the prompt of the background from the video's title and the thumbnail template."
 rewrite = "Write again"
 writing = "Claude is writing the thumbnail…"
 text = "Text"
