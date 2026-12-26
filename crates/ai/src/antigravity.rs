@@ -951,7 +951,7 @@ pub fn write_text(
         return Err(unsent(
             Fails::NotAllowed,
             &format!(
-                "the run's tools were not denied (permission mode {}), so nothing was sent; check the plan in Settings › API keys",
+                "the run's tools were not denied (permission mode {}), so nothing was sent; check the plan in Settings › Keys and plans",
                 events.permission_mode.as_deref().unwrap_or_default()
             ),
         ));
@@ -984,7 +984,7 @@ pub fn write_text(
                     return Err(run_failure(
                         Fails::NotAllowed,
                         format!(
-                            "a tool ran ({tool}), so the run was ended; check the plan in Settings › API keys"
+                            "a tool ran ({tool}), so the run was ended; check the plan in Settings › Keys and plans"
                         ),
                         events.usage,
                         model,

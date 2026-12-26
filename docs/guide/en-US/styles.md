@@ -175,7 +175,7 @@ A learned style can be learned from videos. The **Reference videos** tab lists t
 
 - one or more **files**, chosen together, and **YouTube links**, one at a time with **Add link**; **Leave out** takes one off the list;
 - a **label**, if you want one, to tell the videos apart. Bardo never fills it from the file's name or the address and never sends it in a prompt; without one the video is called by its number;
-- where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
+- where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](ai-providers.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
 - **Make a board**, per video, off unless you tick it: a [board](#boards) to remember the video by;
 - for files, your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. No file is analysed without it.
 
@@ -203,7 +203,7 @@ Under **YouTube link**, paste the address of a public YouTube video and press **
 
 A link is watched by Google's Gemini API itself: the **Style learning** job sends the address with the excerpt you chose, in one request to Gemini, and nothing else. Bardo does not open, download or keep the video, takes no stills, sound or transcript from it and asks YouTube nothing about it. A link needs no confirmation, and its address is always one you typed or pasted: no screen of Bardo fills one in from research, rankings or metrics. See the [privacy policy](privacy.md#shared).
 
-Bardo does not know how long the video is, so the excerpt is planned for the whole [analysis limit](api-keys.md#analysis-limit) from where it starts, and the price shown is that ceiling; if the video ends sooner, Gemini stops at its end and what Gemini reports is what [Costs](costs.md#style-analysis) records, never more than the price shown. Reading YouTube videos is a preview feature of Gemini, free of charge while it lasts; Bardo prices it at the usual rate all the same, so the price stays a ceiling when that changes.
+Bardo does not know how long the video is, so the excerpt is planned for the whole [analysis limit](ai-providers.md#analysis-limit) from where it starts, and the price shown is that ceiling; if the video ends sooner, Gemini stops at its end and what Gemini reports is what [Costs](costs.md#style-analysis) records, never more than the price shown. Reading YouTube videos is a preview feature of Gemini, free of charge while it lasts; Bardo prices it at the usual rate all the same, so the price stays a ceiling when that changes.
 
 Only public videos can be read. A private or unlisted video fails, and the reference video shows Google's reason as Google gave it.
 

@@ -367,10 +367,11 @@ pub mod refs {
     pub const JOBS_TEST: GuideRef = at("jobs", "test");
     pub const KEYS_KEPT: GuideRef = at("api-keys", "where-kept");
     pub const KEYS_PLANS: GuideRef = at("api-keys", "plans");
-    pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
+    pub const DECISION_ENGINE: GuideRef = at("ai-providers", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
+    pub const AI_ROUTES: GuideRef = at("ai-providers", "routes");
     pub const AI_CHECKS: GuideRef = at("ai-providers", "checks");
     /// The checks of the user's own work (#789).
     pub const AI_REVIEWS_SCRIPT: GuideRef = at("ai-reviews", "script");
@@ -384,8 +385,9 @@ pub mod refs {
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_DENSITY: GuideRef = at("settings", "density");
-    pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
-    pub const SETTINGS_HELP_MODEL: GuideRef = at("settings", "help-model");
+    pub const SETTINGS_SCENES_VIEW: GuideRef = at("settings", "scenes-view");
+    pub const LANGUAGE_TOURS: GuideRef = at("language-and-help", "tours");
+    pub const LANGUAGE_HELP_MODEL: GuideRef = at("language-and-help", "help-model");
     pub const METRICS_ON_START: GuideRef = at("metrics-sync", "on-start");
     pub const AGENT_ON: GuideRef = at("background-agent", "turn-on");
     pub const SHORTCUTS_LISTS: GuideRef = at("shortcuts", "lists");
@@ -412,7 +414,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 227] = [
+    pub const ALL: [GuideRef; 229] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -618,6 +620,7 @@ pub mod refs {
         HIGGSFIELD_PLAN,
         CLAUDE_PLAN,
         TEXT_PROVIDER,
+        AI_ROUTES,
         AI_CHECKS,
         AI_REVIEWS_SCRIPT,
         AI_REVIEWS_SCENE_PLAN,
@@ -630,8 +633,9 @@ pub mod refs {
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_DENSITY,
-        SETTINGS_TOURS,
-        SETTINGS_HELP_MODEL,
+        SETTINGS_SCENES_VIEW,
+        LANGUAGE_TOURS,
+        LANGUAGE_HELP_MODEL,
         METRICS_ON_START,
         AGENT_ON,
         SHORTCUTS_LISTS,

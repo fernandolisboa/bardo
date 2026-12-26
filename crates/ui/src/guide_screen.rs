@@ -1285,7 +1285,7 @@ impl GuideScreen {
                 this.cursor.put(AskRow::Ask);
                 this.run_pick(AskPick::Ask, window, cx);
             })),
-            // Settings › API keys.
+            // Settings › Keys and plans.
             AskState::NoKey => Rc::new(cx.listener(|_, _: &ClickEvent, _, cx| {
                 cx.emit(GuideScreenEvent::Go(GuidePlace::Settings(
                     SettingsTab::Keys,
@@ -1995,7 +1995,7 @@ fn question_bubble(question: &str, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// A place's name as the navigation says it: "Settings › API keys".
+/// A place's name as the navigation says it: "Settings › Keys and plans".
 fn place_name(bardo: &Bardo, place: GuidePlace) -> String {
     bardo.place_name(CatalogPlace::At(place))
 }

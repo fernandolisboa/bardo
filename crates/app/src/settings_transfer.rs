@@ -2217,7 +2217,7 @@ impl Bardo {
             };
             record(choice, result);
         }
-        // Who does the AI work after the keys it needs (#570).
+        // Who does the work after the keys it needs (#570).
         if chosen(SettingsItem::Preferences)
             && let Some(entry) = contents.preferences.as_ref()
         {

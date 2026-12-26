@@ -310,8 +310,8 @@ impl ClaudeRoute {
 }
 
 /// How Bardo reaches Claude for text (#548, ADR-0060): which route comes
-/// first. One setting for every text task, in Settings › API keys under
-/// the Claude plan's card.
+/// first. One setting for every text task, in Settings › Who does the work,
+/// which the plan's row links to.
 ///
 /// The same two ways serve OpenAI's text (#572, ADR-0061 §5): the API key
 /// or the user's ChatGPT plan. A job's route is the way of the provider

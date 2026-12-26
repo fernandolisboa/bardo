@@ -37,7 +37,7 @@ Configurar um app leva alguns minutos por rede, uma vez só:
 <a id="step-by-step"></a>
 ## Passo a passo de cada app
 
-O **Passo a passo** de cada rede abre uma tela com a configuração daquela rede: cada etapa no site de desenvolvedores da rede, com um link direto para a página onde ela acontece, e, no fim, os campos do app para colar o ID e a chave secreta e salvar. **Voltar** leva de volta à aba. Os passos são as primeiras seções do guia da rede.
+O **Passo a passo** de cada rede abre uma tela com a configuração daquela rede: cada etapa no site de desenvolvedores da rede, com um link direto para a página onde ela acontece, e, no fim, os campos do app para colar o ID e a chave secreta e salvar. **Voltar** leva de volta às redes. Os passos são as primeiras seções do guia da rede.
 
 <a id="audits"></a>
 ## Auditorias e revisões

@@ -2,18 +2,20 @@
 id: ai-providers
 title: Escolher quem faz o trabalho de IA
 group: getting-started
+place: settings/work
+tour: work-settings
 ---
 
 # Escolher quem faz o trabalho de IA
 
 A não ser que um canal ou um vídeo escolha outro, o Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens e quem escreve o que uma captura diz também.
 
-Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
+Essas escolhas ficam em [Configurações › Quem faz o trabalho](bardo:go/settings/work). Enquanto você não muda, nada muda. [Mostre para mim](bardo:tour/work-settings).
 
 <a id="text"></a>
 ## Texto
 
-**Texto** ([mostrar](bardo:show/settings/keys#text-provider)) escolhe quem escreve toda tarefa de texto:
+**Texto** ([mostrar](bardo:show/settings/work#text-provider)) escolhe quem escreve toda tarefa de texto:
 
 - **Claude**, o padrão, pela [rota do Claude](claude-plan.md#route): a sua chave do Claude ou o seu plano Claude. O modelo dele, o Claude Opus 5.6, só atende contas que deixam a Anthropic guardar os pedidos por 30 dias, então a chave de uma organização com retenção zero de dados é recusada.
 - **OpenAI**, os modelos GPT, pela [rota da OpenAI](chatgpt-plan.md#route): pagos em dólares pela sua [chave da OpenAI](get-api-keys.md#openai) ou pelo seu plano do ChatGPT.
@@ -40,7 +42,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 <a id="checks"></a>
 ## Revisão por IA
 
-**Revisão por IA** ([mostrar](bardo:show/settings/keys#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para estas conferências:
+**Revisão por IA** ([mostrar](bardo:show/settings/work#ai-checks)) escolhe qual modelo confere o que foi escrito. Ela vale para estas conferências:
 
 - a [checagem do dossiê](script.md#dossier-check) de um roteiro;
 - a [checagem de afirmações](script.md#claims) do roteiro de um anúncio e dos [textos de post](uploading.md#ad-review) dele;
@@ -68,19 +70,19 @@ O que muda quando outro modelo confere:
 - **Um guia de movimento achado errado volta para quem o escreveu.** O modelo que confere diz o que está errado e não escreve guia nenhum; o que escreveu corrige uma vez. O preço ao lado do botão diz quanto um guia costuma custar e o máximo que pode custar. O [plano Google AI](google-plan.md) não recebe imagens, então um guia que precise dele para a conferência ou a correção passa para a chave do Gemini quando você permite, ou para antes de escrever qualquer coisa.
 - **Cada conferência diz quem a fez**, ao lado da data. Mudar esta escolha não deixa nenhuma desatualizada; conferir de novo usa o modelo novo.
 
-A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review); qual olha as imagens e os clipes das cenas é **Quem revisa imagens e clipes** ([mostrar](bardo:show/settings/keys#picture-check-model)), embaixo de **Revisão por IA**.
+A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as miniaturas, o rápido ou o principal do provedor que confere, está em [Configurações › Dossiê](dossier-settings.md#media-review); qual olha as imagens e os clipes das cenas é **Quem revisa imagens e clipes** ([mostrar](bardo:show/settings/work#picture-check-model)), embaixo de **Revisão por IA**.
 
 <a id="scene-writing"></a>
 ## Escrita de cenas
 
-**Escrita de cenas** ([mostrar](bardo:show/settings/keys#scene-writing)) escolhe quem escreve e corrige as [cenas livres](scenes.md#custom). **O mesmo do texto**, o padrão, é o modelo de texto em vigor para o vídeo. Quantas cenas saem certas depende do modelo que as escreve, então esse trabalho pode ter um mais forte só para ele; o menu mostra cerca de quanto uma cena custa com cada um. Os modelos rápidos não são oferecidos: eles não fazem esse trabalho.
+**Escrita de cenas** ([mostrar](bardo:show/settings/work#scene-writing)) escolhe quem escreve e corrige as [cenas livres](scenes.md#custom). **O mesmo do texto**, o padrão, é o modelo de texto em vigor para o vídeo. Quantas cenas saem certas depende do modelo que as escreve, então esse trabalho pode ter um mais forte só para ele; o menu mostra cerca de quanto uma cena custa com cada um. Os modelos rápidos não são oferecidos: eles não fazem esse trabalho.
 
 Quem confere os quadros é a [Revisão por IA](#checks): **O mesmo que escreve** ali quer dizer este modelo. O [plano Google AI](google-plan.md) não recebe imagens, então uma escrita que precisa dele passa para a chave do Gemini quando você deixa, ou para antes de qualquer coisa ser escrita.
 
 <a id="research"></a>
 ## Pesquisa na web
 
-**Pesquisa na web** ([mostrar](bardo:show/settings/keys#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
+**Pesquisa na web** ([mostrar](bardo:show/settings/work#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
 
 - **Claude**, o padrão, com a sua chave do Claude. Com o plano Claude também a pesquisa continua na chave.
 - **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal escolhido aqui quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
@@ -88,10 +90,17 @@ Quem confere os quadros é a [Revisão por IA](#checks): **O mesmo que escreve**
 
 Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
 
+<a id="decision-engine"></a>
+## Motor de decisão
+
+**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Temas](themes-ranking.md) e pontua as [sugestões de corte](editor.md) no editor. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
+
+Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento ou pontuação; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
+
 <a id="pictures"></a>
 ## Modelo de imagem
 
-**Modelo de imagem** ([mostrar](bardo:show/settings/keys#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
+**Modelo de imagem** ([mostrar](bardo:show/settings/work#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
 
 - O **Nano Banana 3**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
 - O **Nano Banana Pro**, também do Google, é o que mais pensa antes de desenhar e o mais caro; ele é pago pela mesma chave. O Google marcou o Nano Banana 2 como obsoleto e indica o Nano Banana 3 no lugar, então quem o tinha escolhido desenha com o Nano Banana 3.
@@ -104,7 +113,7 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 <a id="per-video"></a>
 ## Modelos de IA de cada vídeo
 
-O modelo de texto, o da revisão por IA, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
+O modelo de texto, o da revisão por IA, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/work#models-per-video)) diz se um vídeo pode ter os seus:
 
 - **Cada vídeo pode escolher**, o padrão: as configurações de um vídeo têm um grupo [Modelos](projects.md#models). Um vídeo que não escolhe nada segue o canal.
 - **Sempre os do canal**: nenhum vídeo pergunta, e todos são feitos com os modelos do canal. O que os vídeos tinham escolhido fica guardado e volta a valer quando você muda isto de volta.
@@ -114,7 +123,7 @@ Uma cena que escolheu o seu modelo de vídeo fica com ele nos dois casos.
 <a id="transcription"></a>
 ## Transcrição
 
-**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem ouve uma narração para a [revisão da narração](ai-reviews.md#narration), e quem [lê um vídeo de origem](highlights.md#reading):
+**Transcrição** ([mostrar](bardo:show/settings/work#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem ouve uma narração para a [revisão da narração](ai-reviews.md#narration), e quem [lê um vídeo de origem](highlights.md#reading):
 
 - **ElevenLabs**, o padrão, com a sua chave da ElevenLabs. Em um vídeo de origem, também diz quem fala, e risadas, aplausos e outros sons.
 - **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.
@@ -124,7 +133,7 @@ A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLa
 <a id="narration-model"></a>
 ## Narração da ElevenLabs
 
-**Narração da ElevenLabs** ([mostrar](bardo:show/settings/keys#narration-model)) escolhe o modelo com que as suas vozes da ElevenLabs leem, tanto numa narração quanto na amostra de um narrador:
+**Narração da ElevenLabs** ([mostrar](bardo:show/settings/work#narration-model)) escolhe o modelo com que as suas vozes da ElevenLabs leem, tanto numa narração quanto na amostra de um narrador:
 
 - **Multilingual v2**, o padrão: estável em roteiros longos, e segue os quatro [presets](personas.md#presets).
 - **Eleven v4**: mais expressivo, pelo mesmo preço, US$ 0,08 por 1.000 caracteres. Segue só **Estabilidade** e **Similaridade**.
@@ -137,17 +146,27 @@ Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar 
 <a id="video-analysis"></a>
 ## Análise de vídeo
 
-**Análise de vídeo** ([mostrar](bardo:show/settings/keys#video-analysis-provider)) escolhe quem analisa os arquivos de vídeo de onde um [estilo aprendido](styles.md) é aprendido:
+**Análise de vídeo** ([mostrar](bardo:show/settings/work#video-analysis-provider)) escolhe quem analisa os arquivos de vídeo de onde um [estilo aprendido](styles.md) é aprendido:
 
 - **Google**, o padrão: o Gemini na sua chave do Gemini recebe a cópia pequena do trecho, que o Bardo remove do Google assim que a análise volta.
 - **OpenAI**, depois que a chave da OpenAI é salva: o GPT-6.3 Astra nunca recebe o arquivo. A cópia fica neste computador, e o modelo pede ao Bardo o que quer ver (quadros numa taxa e num tamanho, uma parte recortada da imagem ou o som de um trecho), em poucos turnos, dentro de um orçamento que o Bardo controla, e então responde. Uma parada no meio termina com uma resposta a partir do que já foi lido. A estimativa antes de aprender é o máximo que esses turnos podem custar, cerca de US$ 5 por um trecho de 10 minutos, contra cerca de US$ 0,15 com o Google; Custos registra cada turno quando ele é respondido.
 
 Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI não lê endereços. Um aprendizado que já está na fila fica com o provedor com que começou.
 
+<a id="analysis-limit"></a>
+## Limite de análise
+
+**Limite de análise** ([mostrar](bardo:show/settings/work#analysis-limit)) é o máximo de minutos de um [vídeo de referência](styles.md#reference-videos) que o Bardo analisa ao aprender um estilo: 10 por padrão, de 1 a 60. Digite um número e aperte Enter; um número fora da faixa vai para o mais próximo possível. Um vídeo mais longo é cortado ali antes de qualquer envio, e uma análise custa mais quanto mais longo o trecho. Vídeos de referência já adicionados mantêm os trechos que têm. O limite também aparece onde um vídeo de referência é adicionado, e vai num [arquivo de configurações](backup.md#settings-file).
+
 <a id="narration-voices"></a>
 ## Vozes de narração
 
 Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+
+<a id="routes"></a>
+## Chave ou plano
+
+**Chave ou plano** diz o que paga o texto de um provedor de que você tem os dois: a sua chave de API ou o plano que você assina. A **Rota do Claude** ([mostre para mim](bardo:show/settings/work#claude-route)) está explicada em [A rota do Claude](claude-plan.md#route), a **Rota da OpenAI** ([mostre para mim](bardo:show/settings/work#openai-route)) em [Usar o seu plano do ChatGPT](chatgpt-plan.md#route) e a **Rota do Google** ([mostre para mim](bardo:show/settings/work#google-route)) em [Usar o seu plano Google AI](google-plan.md#route). O plano em si é preparado e verificado em [Configurações › Chaves e planos](bardo:go/settings/keys). Embaixo de cada rota, **Quando uma rota não puder pagar** diz se a outra atende um pedido que a primeira recusou.
 
 <a id="failures"></a>
 ## Quando um provedor falha

@@ -164,7 +164,7 @@ impl AskCursor {
 pub enum AskState {
     Ready,
     /// The app has no Claude key; a project's own key is not used for
-    /// help. The row links to Settings › API keys.
+    /// help. The row links to Settings › Keys and plans.
     NoKey,
     /// Another question is being answered.
     Busy,

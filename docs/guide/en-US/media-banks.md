@@ -8,7 +8,7 @@ tour: media-banks
 
 # Media banks
 
-[Settings › Media banks](bardo:go/settings/media-banks) holds the media banks a video's [dossier](dossier.md#media-pool) searches for pictures and footage under an open license, each with its switch and, for the banks that ask for one, its free key. [Show me the tab](bardo:tour/media-banks).
+[Settings › Media banks](bardo:go/settings/media-banks) holds the media banks a video's [dossier](dossier.md#media-pool) searches for pictures and footage under an open license, each with its switch and, for the banks that ask for one, its free key. [Show me around](bardo:tour/media-banks).
 
 <a id="banks"></a>
 ## The banks

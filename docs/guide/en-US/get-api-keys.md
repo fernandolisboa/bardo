@@ -6,7 +6,7 @@ group: getting-started
 
 # Getting each API key
 
-How to get the key for each provider in [Settings › API keys](bardo:go/settings/keys), one section per provider. In Bardo, each provider's **Step by step** shows the same steps on a screen of their own, with the provider's field at the end to paste the key into. See [Your API keys](api-keys.md) for what each provider does.
+How to get the key for each provider in [Settings › Keys and plans](bardo:go/settings/keys), one section per provider. In Bardo, each provider's **Step by step** shows the same steps on a screen of their own, with the provider's field at the end to paste the key into. See [Your API keys](api-keys.md) for what each provider does.
 
 A few things hold for every provider:
 
@@ -53,7 +53,7 @@ You need this only for clips with Seedance straight from BytePlus ModelArk: scen
    ```
 
    Select **Submit**. Then select **User management › User** and **Create new user**, name it `bardo`, turn on **Programmatic access** and leave **Console access** off, select **Next**, add the `bardo-takes` policy, select **Next** and **Submit**. On the user's **Access key** tab, select **Create access key** and copy the access key ID and the secret access key. The secret shows only this once.
-8. Fill in the **BytePlus ModelArk** field in [Settings › API keys](bardo:go/settings/keys): the API key, the access key ID, the secret access key, the bucket's name and the region (`ap-southeast-1`, unless you made the bucket elsewhere). Select **Save key**, then **Test key**. The test asks ModelArk for a task that cannot exist and writes, reads and deletes a small file in `bardo/takes/`, which costs next to nothing. To change any of the five later, fill in all five again.
+8. Fill in the **BytePlus ModelArk** field in [Settings › Keys and plans](bardo:go/settings/keys): the API key, the access key ID, the secret access key, the bucket's name and the region (`ap-southeast-1`, unless you made the bucket elsewhere). Select **Save key**, then **Test key**. The test asks ModelArk for a task that cannot exist and writes, reads and deletes a small file in `bardo/takes/`, which costs next to nothing. To change any of the five later, fill in all five again.
 
 Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes through ModelArk's asset library instead, by its id on the persona's look (Personas › The look). A drawn look can go as its image, or by an asset id too. In ModelArk's [Model Playground](https://ai.byteplus.com/ark/region:ap-southeast-1/experience/gen_video?model=dreamina-seedance-2-5-260628):
 
@@ -68,7 +68,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
 2. Add credits: open [Settings › Billing](https://platform.claude.com/settings/billing) and select **Buy credits**. The API does not answer without a balance. You can turn on **Auto-reload** on the same page.
 3. Open [Settings › API keys](https://platform.claude.com/settings/keys) and select **Create key**. Give it a name (for example `Bardo`), pick an expiration, and leave **Linked account** as yourself.
 4. Copy the key. It starts with `sk-ant-` and shows only this once.
-5. Paste it into the **Claude** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Claude** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="elevenlabs"></a>
 ## ElevenLabs
@@ -83,7 +83,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
    - **Speech to Text**, **Speech to Speech** (the Voice Changer) and **Audio Isolation** (the Voice Isolator): Access, if you will record yourself for a performance video or clean or change the voice of a highlight;
    - **Dubbing**: Access, if you will dub a highlight into another language.
 4. Select **Create key** and copy the key. It shows only this once.
-5. Paste it into the **ElevenLabs** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
+5. Paste it into the **ElevenLabs** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
 
 <a id="firecrawl"></a>
 ## Firecrawl
@@ -93,7 +93,7 @@ Bardo uses only Firecrawl's two free indexes (research papers and US government 
 1. Open [Firecrawl](https://www.firecrawl.dev/) and sign in, or create an account. Stay on the **Free** plan.
 2. Open [API Keys](https://www.firecrawl.dev/app/api-keys) in Firecrawl's dashboard.
 3. Copy the key listed there, or create a new one for Bardo. It starts with `fc-`.
-4. Paste it into the **Firecrawl** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. The test makes one free lookup, of a fixed word, in the papers index.
+4. Paste it into the **Firecrawl** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**. The test makes one free lookup, of a fixed word, in the papers index.
 5. In [Settings › Dossier](bardo:go/settings/dossier), **Index leads** now shows both indexes on. Turn off any you do not want.
 
 <a id="gemini"></a>
@@ -103,7 +103,7 @@ Bardo uses only Firecrawl's two free indexes (research papers and US government 
 2. Set up billing. Google's image models (Nano Banana) and video models (Gemini Omni Flash) have no free tier, so the project needs a billing account. On [API Keys](https://aistudio.google.com/api-keys) or [Projects](https://aistudio.google.com/projects), select **Set up billing** next to the project and follow the steps; a prepaid account needs a balance, which you manage in [Billing](https://aistudio.google.com/billing). When a prepaid balance reaches zero, Google refuses the calls until you top it up.
 3. On [API Keys](https://aistudio.google.com/api-keys), select **Create API key** and pick the project.
 4. Copy the key. Depending on when it was made it starts with `AIza` or `AQ.`; copy all of it.
-5. Paste it into the **Gemini** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Gemini** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="higgsfield"></a>
 ## Higgsfield
@@ -114,7 +114,7 @@ You need this key only for video clips from Higgsfield's models.
 2. Add credits on [Credits](https://open.higgsfield.ai/credits). Each generation is paid from that balance; without credits Higgsfield refuses the call.
 3. Open [API keys](https://open.higgsfield.ai/api-keys) and create a key. Higgsfield gives each key two parts: a **key ID** and a **secret**.
 4. Copy both. Bardo takes them in one field, joined by a colon: `KEY_ID:KEY_SECRET` (the ID, a `:`, then the secret, with no spaces).
-5. Paste that into the **Higgsfield** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste that into the **Higgsfield** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="higgsfield-plan"></a>
 ## Higgsfield plan
@@ -122,7 +122,7 @@ You need this key only for video clips from Higgsfield's models.
 The Higgsfield plan takes no key: you sign in to your higgsfield.ai account instead.
 
 1. Have a plan with credits on [higgsfield.ai](https://higgsfield.ai). The API's console and balance above are a separate product and are not needed for this.
-2. In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, select **Sign in** on the **Higgsfield plan** field.
+2. In [Settings › Keys and plans](bardo:go/settings/keys), under **Plans you sign in to**, select **Sign in** on the **Higgsfield plan** field.
 3. Sign in in the browser page that opens and allow Bardo. Back in Bardo, the field shows your plan and its credits.
 
 <a id="kling"></a>
@@ -134,18 +134,18 @@ You need this key only for video clips or performed clips straight from Kling. K
 2. Buy a video resource package on [Pricing](https://kling.ai/dev/pricing?scrollTo=video). Each clip spends units from it by the second (Kling 3.0 at 720p spends 0.6 units a second, at US$ 0.14 a unit; Kling 4.0 at 720p spends 1 and Kling 4.0 Flash 0.6, at about US$ 0.157 a unit). There is a trial package for a first try. Packages expire, and without units Kling refuses the call.
 3. Open [API Keys](https://kling.ai/dev/api-key) and select **+ Create a new API Key**. Name it, for example Bardo, and confirm.
 4. Copy the key. It shows only this once. Use this API key, not an **Access Key** and **Secret Key** pair: Kling's newer endpoints, the ones Bardo calls, do not take the pair.
-5. Paste it into the **Kling** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Kling** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="openai"></a>
 ## OpenAI
 
-You need this key only if OpenAI writes Bardo's text or researches on the web. Bardo's OpenAI key is the API's, paid from API credits: a ChatGPT subscription does not pay for it. Your ChatGPT plan can pay for Bardo's text instead, through its own sign-in under **Plans you sign in to** in [Settings › API keys](bardo:go/settings/keys).
+You need this key only if OpenAI writes Bardo's text or researches on the web. Bardo's OpenAI key is the API's, paid from API credits: a ChatGPT subscription does not pay for it. Your ChatGPT plan can pay for Bardo's text instead, through its own sign-in under **Plans you sign in to** in [Settings › Keys and plans](bardo:go/settings/keys).
 
 1. Open the [OpenAI platform](https://platform.openai.com/) and sign in, or create an account. OpenAI may ask you to verify a phone number.
 2. Add credits: open [Settings › Billing](https://platform.openai.com/settings/organization/billing/overview) for the organization that will own the key and add a balance. The API does not answer without one; you can set a monthly limit on the same pages.
 3. Open [API keys](https://platform.openai.com/api-keys) and create a new secret key. Name it (for example `Bardo`) and pick the project it belongs to. Under permissions, **All** works; with **Restricted**, allow reading the models (the key test lists them) and writing with the model capabilities (the answers and the web search).
 4. Copy the key. It starts with `sk-` and shows only this once.
-5. Paste it into the **OpenAI** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. Then pick OpenAI under **Who does the AI work**, at the top of the same tab.
+5. Paste it into the **OpenAI** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**. Then pick OpenAI in [Settings › Who does the work](bardo:go/settings/work).
 
 <a id="typesafe"></a>
 ## TypeSafe (JEV)
@@ -153,7 +153,7 @@ You need this key only if OpenAI writes Bardo's text or researches on the web. B
 1. Open the [TypeSafe console](https://console.typesafe.ai/) and sign in, or create an account.
 2. Open [API keys](https://console.typesafe.ai/keys) and create a key. Name it (for example `Bardo`).
 3. Copy the key.
-4. Paste it into the **TypeSafe (JEV)** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+4. Paste it into the **TypeSafe (JEV)** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 The [TypeSafe documentation](https://docs.typesafe.ai/introduction/quickstart) has more on keys and the JEV models.
 
@@ -167,4 +167,4 @@ This is a plain API key in a Google Cloud project, apart from the YouTube sign-i
 3. Open [Credentials](https://console.cloud.google.com/apis/credentials) and select **Create credentials › API key**.
 4. Under **API restrictions**, choose **Restrict key** and tick **YouTube Data API v3** (Google asks for a restriction before it makes the key). Leave **Authenticate API calls through a service account** off. Select **Create**.
 5. Copy the key from **API key created**. It starts with `AIza`.
-6. Paste it into the **YouTube Data API** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. The test uses 1 unit of the day's quota. The field asks you to accept Bardo's [privacy policy](https://fernandolisboa.github.io/bardo/en-US/privacy.html) first, once.
+6. Paste it into the **YouTube Data API** field in [Settings › Keys and plans](bardo:go/settings/keys), select **Save key**, then **Test key**. The test uses 1 unit of the day's quota. The field asks you to accept Bardo's [privacy policy](https://fernandolisboa.github.io/bardo/en-US/privacy.html) first, once.

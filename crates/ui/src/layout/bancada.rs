@@ -114,11 +114,15 @@ pub(super) fn form_columns(cx: &App) -> usize {
 }
 
 pub(super) fn page_form_columns(cx: &App) -> usize {
-    bardo_app::form_columns(fit(cx).page())
+    bardo_app::form_columns(fit(cx).place())
+}
+
+pub(super) fn place_beside(cx: &App) -> bool {
+    fit(cx).place_beside()
 }
 
 pub(super) fn page_cards_in_row(gap: f32, count: usize, cx: &App) -> usize {
-    bardo_app::cards_in_row(fit(cx).page(), gap, count)
+    bardo_app::cards_in_row(fit(cx).place(), gap, count)
 }
 
 pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {

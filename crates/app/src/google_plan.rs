@@ -481,7 +481,7 @@ impl Bardo {
         Ok(())
     }
 
-    /// The Google route and its switches (#578), for Settings › API keys.
+    /// The Google route and its switches (#578), for Settings › Who does the work.
     pub fn google_route(&self) -> GoogleRouteView {
         GoogleRouteView {
             first: self.profile.google_route,

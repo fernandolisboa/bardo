@@ -11,7 +11,7 @@ Se você paga um plano do ChatGPT, o uso incluído nele pode pagar o texto que a
 <a id="sign-in"></a>
 ## Fazer login
 
-Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com login**, o campo **Plano do ChatGPT** ([mostrar](bardo:show/settings/keys#chatgpt-plan-card)) tem **Fazer login**:
+Em [Configurações › Chaves e planos](bardo:go/settings/keys), em **Planos com login**, o campo **Plano do ChatGPT** ([mostrar](bardo:show/settings/keys#chatgpt-plan-card)) tem **Fazer login**:
 
 1. Clique em **Fazer login**. O navegador abre a página de login da OpenAI.
 2. Entre na conta do ChatGPT cujo plano deve pagar e escolha **Permitir** para tudo o que o Bardo pede. O Bardo precisa do uso do seu plano; sem ele, nada é guardado e o campo avisa.
@@ -32,7 +32,7 @@ O login fica no Gerenciador de Credenciais do Windows, nunca no banco de dados d
 <a id="route"></a>
 ## A rota da OpenAI
 
-Em [Configurações › Chaves de API](bardo:go/settings/keys), abaixo dos planos, **Rota da OpenAI** ([mostrar](bardo:show/settings/keys#openai-route)) diz por onde vai o texto do Bardo quando a OpenAI escreve (o provedor de texto escolhido em [quem faz o trabalho de IA](ai-providers.md#text)):
+Em [Configurações › Quem faz o trabalho](bardo:go/settings/work), **Rota da OpenAI** ([mostrar](bardo:show/settings/work#openai-route)) diz por onde vai o texto do Bardo quando a OpenAI escreve (o provedor de texto escolhido em [quem faz o trabalho de IA](ai-providers.md#text)):
 
 - **Chave de API**, o padrão: a API da OpenAI, paga em dólares pela sua chave da OpenAI.
 - **Plano do ChatGPT**: o uso do seu plano, sem cobrança no Bardo. Ele pode ser escolhido depois do login; até lá o campo avisa.

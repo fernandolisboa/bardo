@@ -15,7 +15,7 @@ use crate::{Budget, Money, ProfileId, ProjectId, Provider, RepositoryError};
 /// Which key paid for a call: the app's, or the project's own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum KeyPayer {
-    /// The key saved in Settings › API keys.
+    /// The key saved in Settings › Keys and plans.
     #[default]
     App,
     /// The project's own key, set in its settings.

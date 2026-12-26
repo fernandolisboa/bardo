@@ -178,7 +178,7 @@ title = "Make each key by following Bardo's own steps"
 kind = "only"
 why = "The providers' consoles are behind your sign-in and rename their menus without notice."
 steps = [
-  "**Settings › API keys**: for each provider of the credits guide press **Step by step** and follow it literally.",
+  "**Settings › Keys and plans**: for each provider of the credits guide press **Step by step** and follow it literally.",
   "On ElevenLabs, give the key access to Text to Speech, Voices, Forced Alignment, Music, Speech to Text, Speech to Speech, Audio Isolation and Dubbing.",
   "Press **Test key** on each.",
 ]
@@ -193,7 +193,7 @@ kind = "only"
 why = "A plan is signed in to by its owner, on the provider's page; no runner holds one."
 steps = [
   "In a terminal run `claude auth login` and finish on Anthropic's page.",
-  "**Settings › API keys › Claude plan › Check**.",
+  "**Settings › Keys and plans › Claude plan › Check**.",
   "Set **Claude route** to **Claude plan** and write the script of a test video, plan its scenes, and ask the scene chat something about a picture.",
   "Open Claude's usage page and the Console's usage page.",
 ]
@@ -207,7 +207,7 @@ title = "Use your ChatGPT plan"
 kind = "only"
 why = "Same as the Claude plan: the sign-in is yours."
 steps = [
-  "**Settings › API keys › ChatGPT plan › Sign in**, then **Allow** in the browser, then **Check**.",
+  "**Settings › Keys and plans › ChatGPT plan › Sign in**, then **Allow** in the browser, then **Check**.",
   "Set **Text** to **OpenAI** and **OpenAI route** to **ChatGPT plan**; write a script and plan its scenes.",
   "Restart Bardo and look at the card again.",
   "**Sign out**, then sign in again.",
@@ -223,7 +223,7 @@ kind = "only"
 why = "Same as the other plans; it runs Google's own program with your account."
 steps = [
   "Install the Antigravity command line and sign in to it, as the card's steps say.",
-  "**Settings › API keys › Google AI plan**: read the terms, tick the box, press **Check**.",
+  "**Settings › Keys and plans › Google AI plan**: read the terms, tick the box, press **Check**.",
   "Set **Text** to **Gemini** and **Google route** to **Google AI plan**; suggest themes and plan the scenes of a video.",
   "In a terminal run `agy conversations list`.",
 ]
@@ -238,7 +238,7 @@ title = "Use your Higgsfield plan"
 kind = "only"
 why = "The plan's sign-in is yours, and its credits are not the API's balance the capture run spends."
 steps = [
-  "**Settings › API keys › Higgsfield plan › Sign in**, then **Check credits**.",
+  "**Settings › Keys and plans › Higgsfield plan › Sign in**, then **Check credits**.",
   "On a scene with a person, make a **Seedance 2.5** draft (480p), then **Make the final**.",
   "Make one short clip on **Seedance 2.6 Flash 720p** for the same scene, and write down the credits it took.",
   "Make one 3-second clip on **Kling 4.0 Flash 720p** for the same scene, and write down the credits it took.",
@@ -283,7 +283,7 @@ title = "Seedance straight from BytePlus"
 kind = "only"
 why = "BytePlus only turns on with US$ 30 of credit, so it is out of the capture run and rests on written answers."
 steps = [
-  "Only if you decide to fund it: **Settings › API keys › BytePlus ModelArk › Step by step**, then **Test key**.",
+  "Only if you decide to fund it: **Settings › Who does the work › BytePlus ModelArk › Step by step**, then **Test key**.",
   "Make one 4 s performed take as a draft, approve it and make its final.",
   "Make one clip of a scene with a drawn person on **Seedance 2.5 Flash 720p**, and one of 4 seconds on **Seedance 2.6 Flash 1080p** (activate **Dreamina Seedance 2.6 flash** first); play the second in **Edit**.",
   "Ask for another clip and cancel its job at once in **Jobs**, then look at the task in the ModelArk console.",

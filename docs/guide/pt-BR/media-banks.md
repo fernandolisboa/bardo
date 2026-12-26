@@ -8,7 +8,7 @@ tour: media-banks
 
 # Acervos de mídia
 
-[Configurações › Acervos de mídia](bardo:go/settings/media-banks) guarda os acervos de mídia em que o [dossiê](dossier.md#media-pool) de um vídeo busca imagens e filmagens sob uma licença aberta, cada um com o seu interruptor e, nos que pedem, a sua chave gratuita. [Mostre a aba](bardo:tour/media-banks).
+[Configurações › Acervos de mídia](bardo:go/settings/media-banks) guarda os acervos de mídia em que o [dossiê](dossier.md#media-pool) de um vídeo busca imagens e filmagens sob uma licença aberta, cada um com o seu interruptor e, nos que pedem, a sua chave gratuita. [Mostre para mim](bardo:tour/media-banks).
 
 <a id="banks"></a>
 ## Os acervos

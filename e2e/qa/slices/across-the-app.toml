@@ -270,7 +270,7 @@ evidence = ["screen"]
 [[check]]
 id = "G09.03"
 text = "ElevenLabs' steps name every permission Bardo uses: narration, transcription, voices, alignment, music, changing and cleaning a voice, dubbing."
-place = "Settings › API keys"
+place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
 evidence = ["screen"]

@@ -42,6 +42,7 @@ pub mod lead;
 mod line;
 mod miniature;
 mod sections;
+mod sought;
 mod stock;
 mod typed;
 
@@ -92,6 +93,7 @@ pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
+pub use sought::{seek, sought, stop_seeking};
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
 pub use typed::{LineInput, input, text_area};
 
@@ -1194,6 +1196,7 @@ pub(crate) mod tests {
         /// Each form group built, by its name, with how many links to the
         /// guide it and its fields draw.
         static GROUPS: RefCell<Vec<(String, usize)>> = const { RefCell::new(Vec::new()) };
+        static SEEKABLE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
 
     /// Notes a tooltip as it comes on screen.
@@ -1219,6 +1222,18 @@ pub(crate) mod tests {
     /// The form groups built since the last call.
     pub(crate) fn take_groups() -> Vec<(String, usize)> {
         GROUPS.with_borrow_mut(std::mem::take)
+    }
+
+    /// Notes a name a search can lead to, as it is drawn.
+    pub(super) fn note_seekable(name: Option<&SharedString>) {
+        if let Some(name) = name {
+            SEEKABLE.with_borrow_mut(|names| names.push(name.to_string()));
+        }
+    }
+
+    /// The names drawn since the last call that a search can lead to.
+    pub(crate) fn take_seekable() -> Vec<String> {
+        SEEKABLE.with_borrow_mut(std::mem::take)
     }
 
     /// Notes the rank a button was built with.

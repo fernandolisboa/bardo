@@ -11,27 +11,57 @@ tour: appearance
 [Settings](bardo:go/settings/appearance) keeps what Bardo needs from you once, and how it looks. Each setting belongs to your Bardo profile and is saved as soon as you change it. [Show me Appearance](bardo:tour/appearance).
 
 <a id="tabs"></a>
-## The tabs
+## The places of Settings
 
-The tabs run across the top of the screen and go onto another line when the window is narrow, every tab whole.
+Settings is a list of places in five groups at the side of the screen, and the place you pick beside it. ↑ and ↓ move in the list, and Enter or Tab goes into the place.
 
-- **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
-- **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
-- **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the interface style, the mode and the themes, the accent, the density, the interface size, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
-- **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
-- **Dossier**: how a dossier is researched, and the licenses its found media may have. See [Dossier settings](dossier-settings.md).
-- **Checks**: when Bardo says something about reused material, excerpts, variety and pace. See [Checks settings](checks-settings.md).
-- **Media banks**: where a dossier's media is searched. See [Media banks](media-banks.md).
-- **Motion guides**: which renderers draw motion guides and which one draws by default. See [Motion guides](motion-guide-settings.md).
-- **Custom scenes**: which browser films custom scenes, and its test. See [Custom scenes](custom-scene-settings.md).
+**General**
+
+- **Appearance**: the interface style, the mode and the themes, the accent, the density, the interface size, the sidebar, the start screen, how scenes are shown and where the scene chat opens, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
+- **Language and help**: the interface language, the model that answers Ask Bardo and the hints. See [Language and help](language-and-help.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
 - **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices and the diagnostics export. See [About Bardo](about.md).
 
-The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
+**AI**
 
-Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. **More in the guide**, beside a group's name, opens the section about it. The line under a field says what the choice you made does; where a setting needs more words than its name, point at the name to read them. A number is typed: Enter, or leaving the field, saves the nearest one the setting takes. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density, the interface size and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
+- **Keys and plans**: one key per AI provider, kept in Windows Credential Manager, and the plans you sign in to instead of a key. See [Your API keys](api-keys.md).
+- **Who does the work**: who writes, checks, researches, draws, transcribes and ranks, and whether a key or a plan pays. See [Choose who does the AI work](ai-providers.md).
+- **Checks**: when Bardo says something about reused material, excerpts, variety and pace. See [Checks settings](checks-settings.md).
+
+**Production**
+
+- **Dossier**: how a dossier is researched, and the licenses its found media may have. See [Dossier settings](dossier-settings.md).
+- **Media banks**: where a dossier's media is searched. See [Media banks](media-banks.md).
+- **Motion guides**: which renderers draw motion guides and which one draws by default. See [Motion guides](motion-guide-settings.md).
+- **Custom scenes**: which browser films custom scenes, and its test. See [Custom scenes](custom-scene-settings.md).
+
+**Publishing**
+
+- **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
+- **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
+- **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
+
+**This project**
+
+- **This project**: the open project's own keys and budgets. See [A project's own keys](project-keys.md).
+
+<a id="search"></a>
+## Search settings
+
+The field over the list searches every option by its name, not only the places: type *density*, *voices* or *claude route*. A word finds an option by what it is called, by its place, or by what it is for; accents and capitals do not count. Pick a result, or press ↓ and Enter, and its place opens at that option, with a ring around it for a moment; a key's row opens too. Esc clears the search and brings the list back.
+
+<a id="narrow"></a>
+## In a narrow window
+
+Where a place would be left with too little room beside the list, the list is a page of its own: a place opens over it, and **Settings**, before the place's name in the header, goes back to the list, as Esc does. A link to a setting opens its place directly.
+
+<a id="forms"></a>
+## Inside a place
+
+Each place has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the place you are in.
+
+A place is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when there is room and one under the other when there is not. **More in the guide**, beside a group's name, opens the section about it. The line under a field says what the choice you made does; where a setting needs more words than its name, point at the name to read them. A number is typed: Enter, or leaving the field, saves the nearest one the setting takes. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. In Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density, the interface size and the sidebar; and **As you work** the scenes view, the start screen and the scene chat.
 
 <a id="interface-style"></a>
 ## Interface style
@@ -109,11 +139,6 @@ Whether the sidebar shows its places by name or as a column of icons ([show me](
 - **Always whole**: by name in any window. In a narrow window the screen beside it gets what is left.
 - **Always collapsed**: icons only in any window, so the screen gets the room. Point at an icon for its name.
 
-<a id="tours"></a>
-## Hints
-
-Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
-
 <a id="scenes-view"></a>
 ## Scenes view
 
@@ -142,19 +167,9 @@ Where **Adjust with AI** opens the [scene chat](scenes.md#chat), on the Scenes a
 
 At the bottom and floating, the chat follows the scene you pick, so picking another scene shows that scene's chat. The chat's header has the same choice, in the menu beside **Back to the scene**, and either place saves the choice for your profile. In a small window (under 960 pixels wide or 700 tall) the dock and the box would cover the scenes, so the chat shows beside the scene and says so; making the window bigger puts it back where you chose.
 
-<a id="language"></a>
-## Interface language
-
-The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
-
-<a id="help-model"></a>
-## Ask Bardo
-
-Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default), which answers in a few seconds for a fraction of a cent a question, or the **main model**, the one Bardo writes everything else with, slower and a few cents a question. Either is paid with the app's Claude key, and each question shows its price before you ask. [Show me](bardo:show/settings/appearance#appearance-help-model).
-
 <a id="appearance-button"></a>
 ## The Appearance button
 
-In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. [Search or go to](what-bardo-is.md#search) opens the panel too, and offers each of its choices by name. In a window under 960 px wide the button shows its icon only.
+In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this place. [Search or go to](what-bardo-is.md#search) opens the panel too, and offers each of its choices by name. In a window under 960 px wide the button shows its icon only.
 
 With the keyboard: Tab reaches the button and the groups of the panel, the arrow keys move inside a group, Enter or Space picks, and Esc closes the panel and returns to the button. Over the editor the panel says **The editor keeps its own look**: the editor draws in its own darker colors in every theme.

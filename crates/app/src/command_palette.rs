@@ -23,6 +23,7 @@ use bardo_domain::{
     UiTheme, VideoProjectId,
 };
 
+use crate::SettingsTab;
 use crate::guide::fold;
 use crate::{AppError, Bardo, CatalogPlace, Destination, GuidePlace, PlaceState, Stage, Text};
 
@@ -260,9 +261,22 @@ impl Typed {
     /// `rows` that answer what was typed, the best first, otherwise in
     /// the order given.
     fn keep(&self, rows: Vec<CommandRow>) -> Vec<CommandRow> {
+        self.keep_by(rows, |_| None)
+    }
+
+    /// [`Typed::keep`], where `also` gives a row another name it answers to.
+    fn keep_by(
+        &self,
+        rows: Vec<CommandRow>,
+        also: impl Fn(&CommandRow) -> Option<String>,
+    ) -> Vec<CommandRow> {
         let mut kept: Vec<(u8, CommandRow)> = rows
             .into_iter()
-            .filter_map(|row| self.rank(&row.label).map(|rank| (rank, row)))
+            .filter_map(|row| {
+                let other = also(&row).and_then(|name| self.rank(&name));
+                let rank = self.rank(&row.label).into_iter().chain(other).min()?;
+                Some((rank, row))
+            })
             .collect();
         kept.sort_by_key(|(rank, _)| *rank);
         kept.into_iter().map(|(_, row)| row).collect()
@@ -362,7 +376,17 @@ impl Bardo {
                 })
             })
             .collect();
-        Ok(typed.keep(rows))
+        // What most people look for there is a key, by that name.
+        let keys = CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys));
+        Ok(typed.keep_by(rows, |row| {
+            (row.target == keys).then(|| {
+                format!(
+                    "{} {}",
+                    self.text(Text::DestinationName(Destination::Settings)),
+                    self.text(Text::ProviderKeysTitle)
+                )
+            })
+        }))
     }
 
     /// The videos of the open project, or the loose ones, newest first;
@@ -651,7 +675,7 @@ mod tests {
         let app = app("en-US");
         let keys = app.command_list("api keys", &on(VIDEOS)).unwrap();
         assert_eq!(
-            row(&keys, "Settings › API keys").target,
+            row(&keys, "Settings › Keys and plans").target,
             CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys))
         );
         let library = app.command_list("library narr", &on(VIDEOS)).unwrap();

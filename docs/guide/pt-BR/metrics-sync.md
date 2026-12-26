@@ -8,7 +8,7 @@ tour: metrics-sync
 
 # Sincronizar métricas
 
-O Bardo lê os números dos seus posts em cada rede como uma tarefa: uma **sincronização**. [Configurações › Métricas](bardo:go/settings/metrics) diz quando ele faz isso sozinho. [Mostre a aba](bardo:tour/metrics-sync).
+O Bardo lê os números dos seus posts em cada rede como uma tarefa: uma **sincronização**. [Configurações › Métricas](bardo:go/settings/metrics) diz quando ele faz isso sozinho. [Mostre para mim](bardo:tour/metrics-sync).
 
 <a id="what"></a>
 ## O que uma sincronização lê
