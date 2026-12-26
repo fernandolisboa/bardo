@@ -21,7 +21,7 @@ use crate::shell::tr;
 /// terms takes a control's width.
 const OFFERED: f32 = 180.;
 const OFFERED_WITH_ROOM: f32 = 240.;
-const CREDIT: f32 = 100.;
+const CREDIT: f32 = 120.;
 
 /// One licence per row: the CC versions share theirs.
 fn families() -> Vec<LicenceCode> {
