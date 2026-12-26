@@ -17,7 +17,7 @@ use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, SharedString, Task,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString, Task,
     Window, div,
 };
 
@@ -736,12 +736,23 @@ impl OverviewScreen {
                 })
                 .collect()
         };
+        // Under the narrowest aside, so that both still fit in it.
+        let side = |panel: Div| {
+            panel
+                .flex_1()
+                .flex_basis(kit::scaled(220.))
+                .min_w(kit::scaled(220.))
+        };
         kit::anchor(
             TourAnchor::Control(Control::OverviewProject),
-            v_flex()
+            // Side by side while they fit; beside the videos, one under the
+            // other.
+            h_flex()
+                .flex_wrap()
+                .items_start()
                 .gap_3()
                 .child(
-                    kit::panel(cx)
+                    side(kit::panel(cx))
                         .child(
                             v_flex().gap_1().child(label(Text::OverviewSpent)).child(
                                 div()
@@ -751,34 +762,33 @@ impl OverviewScreen {
                                     .child(SharedString::from(bardo.money(view.spent))),
                             ),
                         )
-                        .child(
-                            v_flex()
-                                .gap_1()
-                                .items_start()
-                                .children(match &view.closest_budget {
-                                    Some(budget) => vec![
-                                        label(Text::OverviewClosestBudget).into_any_element(),
-                                        closest_budget(bardo, budget, cx),
-                                    ],
-                                    None => vec![
+                        .child(v_flex().gap_1().items_start().children(
+                            match &view.closest_budget {
+                                Some(budget) => vec![
+                                    label(Text::OverviewClosestBudget).into_any_element(),
+                                    closest_budget(bardo, budget, cx),
+                                ],
+                                None => vec![
                                         div()
                                             .text_caption()
                                             .text_color(t.text2)
                                             .child(tr(bardo, Text::CostsNoBudgets))
                                             .into_any_element(),
                                     ],
-                                })
-                                .child(
-                                    kit::link(
-                                        "overview-open-costs",
-                                        tr(bardo, Text::OverviewOpenCosts),
-                                    )
-                                    .on_click(open_costs),
-                                ),
+                            },
+                        ))
+                        .child(
+                            h_flex().child(
+                                kit::link(
+                                    "overview-open-costs",
+                                    tr(bardo, Text::OverviewOpenCosts),
+                                )
+                                .on_click(open_costs),
+                            ),
                         ),
                 )
                 .child(
-                    kit::panel(cx)
+                    side(kit::panel(cx))
                         .child(
                             v_flex()
                                 .gap_1()

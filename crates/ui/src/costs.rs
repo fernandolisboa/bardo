@@ -583,7 +583,9 @@ impl CostsScreen {
                                     || tr(bardo, Text::CostsDeletedProjectName),
                                     |key| project_name(bardo, key),
                                 );
-                            SharedString::from(format!("{name} · {provider}"))
+                            // The provider first: it is the project's name
+                            // that shortens in a narrow card.
+                            SharedString::from(format!("{provider} · {name}"))
                         }
                     };
                     kit::chip(tone, said, cx).max_w_full()
@@ -821,7 +823,8 @@ impl CostsScreen {
             .collect::<Vec<_>>()
             .join(", ");
         h_flex()
-            .px_1()
+            .pl_1()
+            .pr_4()
             .py_1()
             .gap_2()
             .items_center()
@@ -1036,11 +1039,6 @@ impl CostsScreen {
         });
         // The state goes under the bar it tells about, and what projects'
         // keys paid under the whole row (#636): neither squeezes a column.
-        let usage = v_flex()
-            .gap_1()
-            .items_start()
-            .child(div().w_full().child(usage))
-            .children(state.map(|state| state.max_w_full()));
         v_flex()
             .py(kit::scaled(10.))
             .gap_1()
@@ -1069,6 +1067,7 @@ impl CostsScreen {
                         .children(actions.map(|actions| actions.min_w_0())),
                 ),
             )
+            .children(state.map(|state| columns.under_usage(state)))
             .children(by_projects.map(|note| div().px_4().child(note)))
             .into_any_element()
     }
@@ -1115,38 +1114,37 @@ impl CostsScreen {
                 )),
                 _ => None,
             };
-            columns
-                .line(
-                    v_flex()
-                        .min_w_0()
-                        .child(div().font_semibold().truncate().child(name))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(tr(bardo, Text::ProviderName(key.provider))),
-                        ),
-                    v_flex()
-                        .gap_1()
-                        .items_start()
-                        .child(div().w_full().child(usage))
-                        .children(state.map(|state| state.max_w_full())),
-                    div()
-                        .font_family(mono.clone())
-                        .child(SharedString::from(bardo.money(key.spent))),
-                    div()
-                        .font_family(mono.clone())
-                        .text_color(t.text2)
-                        .child(SharedString::from(
-                            key.budget
-                                .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
-                        )),
-                    h_flex(),
-                )
+            let line = columns.line(
+                v_flex()
+                    .min_w_0()
+                    .child(div().font_semibold().truncate().child(name))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(tr(bardo, Text::ProviderName(key.provider))),
+                    ),
+                usage,
+                div()
+                    .font_family(mono.clone())
+                    .child(SharedString::from(bardo.money(key.spent))),
+                div()
+                    .font_family(mono.clone())
+                    .text_color(t.text2)
+                    .child(SharedString::from(
+                        key.budget
+                            .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
+                    )),
+                h_flex(),
+            );
+            v_flex()
                 .py(kit::scaled(10.))
+                .gap_1()
                 .text_body()
                 .border_t(t.border_width)
                 .border_color(t.border)
+                .child(line)
+                .children(state.map(|state| columns.under_usage(state)))
         });
         let card = kit::card(cx)
             .id("costs-project-keys")
@@ -1770,6 +1768,16 @@ impl Columns {
             amount,
             table: table_width(provider, amount, rest),
         }
+    }
+
+    /// `child` on a line under a row, from where its bar starts to the
+    /// table's end: a state too long for the usage column shows whole.
+    fn under_usage(&self, child: impl IntoElement) -> gpui_kit::Div {
+        h_flex()
+            .px_4()
+            .gap_3()
+            .child(div().w(self.provider).flex_none())
+            .child(div().min_w_0().child(child))
     }
 
     /// A line of a budgets table: provider, usage, spent, budget and
