@@ -88,7 +88,8 @@ impl OpeningLine {
     }
 }
 
-/// Which touches highlights are made with. All of them start off.
+/// Which touches highlights are made with. All of them are off unless
+/// chosen; `HighlightOptions::first` says what a first making has on.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TouchChoice {
     pub opening: OpeningLine,

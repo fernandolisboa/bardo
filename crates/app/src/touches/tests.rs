@@ -6,9 +6,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    BatchOptions, MakingGoal, Network, NetworkAccountDraft, OpeningLine, Provider, ReadWord,
-    ReadingPart, ReadingRepository as _, SourceRange, TranscriptionExtras, VideoMetadataDraft,
-    VideoProjectId,
+    BatchOptions, HighlightOptions, MakingGoal, Network, NetworkAccountDraft, OpeningLine,
+    Provider, ReadWord, ReadingPart, ReadingRepository as _, SourceRange, TranscriptionExtras,
+    VideoMetadataDraft, VideoProjectId,
 };
 
 use super::*;
@@ -325,6 +325,44 @@ fn a_batch_makes_them_with_the_lists_and_the_mark_of_now_and_those_made_keep_the
     assert_eq!(now.line, "Read this");
     assert_ne!(now.mark.as_ref(), Some(&mark));
     assert!(s.app.files.exists(video, now.mark.as_ref().unwrap()));
+}
+
+#[test]
+fn a_single_highlight_is_made_as_a_first_batch_until_the_channel_remembers_one() {
+    let s = in_a_channel();
+    hear(&s);
+    // One made alone is remembered by nobody: the next is a first again.
+    for start in [60, 120] {
+        let id = s
+            .app
+            .mark_highlight(s.source, secs(start), secs(start + 30))
+            .unwrap();
+        s.app.reword_highlight(id, "One", "Who saves?").unwrap();
+        let video = s.app.make_highlight(id, false, BudgetConsent::Ask).unwrap();
+        s.wait(video);
+        assert_eq!(on(&s, video), HighlightOptions::first(false).touches);
+        let touches = s.app.highlight_touches(video).unwrap();
+        assert_eq!(touches.line, "Who saves?");
+    }
+
+    let mut batch = BatchOptions {
+        goal: MakingGoal::Edit,
+        ..BatchOptions::default()
+    };
+    batch.options.touches = ALL;
+    s.keep(1);
+    s.app
+        .start_batch(s.source, &batch, true, BudgetConsent::Ask)
+        .unwrap();
+    s.run();
+    let id = s
+        .app
+        .mark_highlight(s.source, secs(300), secs(330))
+        .unwrap();
+    s.app.reword_highlight(id, "Later", "Who saves?").unwrap();
+    let video = s.app.make_highlight(id, false, BudgetConsent::Ask).unwrap();
+    s.wait(video);
+    assert_eq!(on(&s, video), TouchChoice::default());
 }
 
 #[test]

@@ -652,7 +652,7 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "Q711.07"
-text = "The channel remembers its options; a named set is saved, used on another source and carried by the settings file."
+text = "A channel's first batch (#864) starts with *Opening line on screen* at *First 3 seconds* and *Shorten long pauses* on and every other extra off (the pauses too when a highlight found in what is seen is among them); its second starts with what the user last chose, also when both were switched off. A named set is saved, used on another source and carried by the settings file."
 place = "Highlights"
 route = "journey"
 ticket = 538
@@ -784,7 +784,7 @@ evidence = ["file", "screen"]
 
 [[check]]
 id = "Q713.06"
-text = "A batch made with every option of *Text* and *Rhythm* on gives videos that have them, and the channel remembers the choice. A changed filler list serves the new videos and leaves those made before as they were; *Put the original list back* brings the first one."
+text = "*Make video* on one highlight, before the channel's first batch, gives a video with the opening line for its first 3 seconds and its long pauses shortened; after it, one with neither. A batch made with every option of *Text* and *Rhythm* on gives videos that have them, and the channel remembers the choice. A changed filler list serves the new videos and leaves those made before as they were; *Put the original list back* brings the first one."
 place = "Highlights"
 route = "journey"
 ticket = 536

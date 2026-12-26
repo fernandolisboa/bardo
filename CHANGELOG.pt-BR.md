@@ -206,6 +206,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narrada escritos depois seguem o idioma. A chave da ElevenLabs precisa da
   permissão Dubbing. A política de privacidade (versão 40) diz o que é
   enviado.
+- **O primeiro lote de cortes de um canal começa com a frase de abertura e
+  pausas mais curtas** (#864): Criar N cortes… abre com a frase de
+  abertura na tela nos 3 primeiros segundos e as pausas longas
+  encurtadas, as duas de graça, em vez de tudo desligado. Desligue ali ou
+  depois, no editor. Um canal que já criou um lote continua com as
+  últimas opções que usou. As pausas ficam como estão quando um corte foi
+  encontrado no que aparece, porque o momento pode estar nelas. Criar vídeo em um corte só faz o mesmo até o
+  canal criar o primeiro lote.
 
 ### Legendas
 
