@@ -344,14 +344,17 @@ impl EditorScreen {
         cx.notify();
     }
 
+    /// How many suggestions wait for an answer.
+    pub(super) fn pending_cuts(&self) -> usize {
+        (self.suggestions()).map_or(0, |view| self.cuts.pending(view).count())
+    }
+
     /// The toolbar's toggle, with the number of pending suggestions.
     pub(super) fn render_cuts_toggle(&self, editing: bool, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let mono = cx.theme().mono_font_family.clone();
         let on = self.cuts.on;
-        let count = self
-            .suggestions()
-            .map_or(0, |view| self.cuts.pending(view).count());
+        let count = self.pending_cuts();
         let running = self.suggestions().is_some_and(SuggestionsView::is_running);
         tool_button("toggle-cuts", editing, on)
             .relative()

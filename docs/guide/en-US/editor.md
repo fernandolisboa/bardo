@@ -32,9 +32,13 @@ The cut runs left to right on five tracks:
 | A2 | Music |
 | A3 | Sound effects |
 
-Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar.
+Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar: the playhead stays where it is on the screen.
 
-The bin on the left lists the project's **Scenes** (click one to jump to its clip) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)). Footage you comment on has **Pick an excerpt…** instead ([Excerpts for commentary](#excerpts)).
+The five tracks share the height of the timeline, so they are all in view. For taller ones, drag the timeline's top edge up; double-click it to go back. In a narrow window, the last tools of the toolbar are under **⋯**.
+
+With nothing selected, the panel on the right is about the whole cut: how long it is, its excerpts and other checks when it has any, its [finish](#finish) and the style of its [captions](#captions).
+
+The bin on the left lists the project's **Scenes** (click one to jump to its clip; one with no picture yet says **To compose** or **No clip**) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)). Footage you comment on has **Pick an excerpt…** instead ([Excerpts for commentary](#excerpts)).
 
 <a id="cuts"></a>
 ## Cutting
@@ -103,7 +107,7 @@ The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept a
 - Drag over the words, to take just them. Selecting one word plays from it.
 - Play the file and select **The stretch starts here** and **The stretch ends here** beside its time, or press **I** and **O**. This works with nothing read.
 
-**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any [clip you add](#timeline), the length of the cut follows the video track.
+**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any clip you add, the clips after it play later and the length of the cut follows the video track, while the narration, the captions and the music stay where they were; a note over the timeline says so.
 
 The map changes nothing in what may enter a video: it reads your own files and the imports you declared. Media [found](scenes.md#found) in a bank and clips made by a model have no map.
 
@@ -186,7 +190,7 @@ Captions are made from the narration's words and sit on the CC track. Select one
 
 - **Text**: Enter applies it; the timing stays.
 - **In** and **Out**: drag the caption, or either of its ends, on the track; its edges snap to the words.
-- **Style**: pick one of the caption styles. The style applies to every caption in the project. In a 9:16 video every style sits about a quarter of the way up, over what TikTok, Reels and Shorts write at the bottom; in 16:9, all but the large capitals sit near the bottom.
+- **Style**: pick one of the caption styles. The style applies to every caption in the project, so you can also pick it with nothing selected. In a 9:16 video every style sits about a quarter of the way up, over what TikTok, Reels and Shorts write at the bottom; in 16:9, all but the large capitals sit near the bottom.
 - **Spoken word**: the color the word being said lights up in, while the rest of the line shows in white, as in most Shorts; **Off** shows each line in its style's own color. Only the color changes, so a line never moves or rewraps. Each word lights up when the narrator starts saying it. If you rewrite a caption with more or fewer words than were spoken, its time is shared out over the new words by their length; mending a word keeps the timing. It applies to every caption in the project.
 
 A highlight with [captions in another language](highlight.md#languages) has a second field, the translation, and the choice of what shows. Mending what is said leaves the translation as it is until you have that sentence translated again. While the opening line shows in the other language, **Text and rhythm** has a field for it there too.
