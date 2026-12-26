@@ -581,6 +581,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   copied without your user name in it. The tab is not in the installed Bardo
   yet: it comes with the first scenes it can draw.
 
+### Strategy
+
+- **Research measures videos as long as the channel's** (#857): under 4
+  minutes for a channel of Shorts, 4 to 20 for one of long videos, at
+  the same quota. The other length can be picked and researched too.
+  A niche keeps one result for each, every result says which it
+  measured, and one from an earlier version says it is of any length.
+  Themes, the ideas and their ranking read the one of the channel's
+  format.
+- **From a niche to its ideas** (#857): **Suggest ideas** on a result
+  opens Themes with that channel and niche picked. Nothing is asked for
+  until you press **Suggest themes**.
+
 ### Performance
 
 - **The chart of a channel's views can be read** (#872): it takes the

@@ -1558,6 +1558,7 @@ fn research(
                 owner: profile,
                 niche: niche.clone(),
                 market: channel.details.market(),
+                format: Some(channel.details.format()),
                 fetched_at: now - Duration::from_secs(3_600),
                 sample: MarketSample {
                     upload_volume: volume,

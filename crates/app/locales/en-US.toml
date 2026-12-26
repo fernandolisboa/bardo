@@ -786,11 +786,17 @@ not_byteplus_credentials = "Fill in all five BytePlus fields."
 
 [research]
 title = "Research"
+format = "Length of the videos"
+other_format = "This channel's format is {format}: Themes reads the results of that one."
+measured_short = "Short: videos under 4 minutes"
+measured_long = "Long: videos of 4 to 20 minutes"
+any_length = "Videos of any length, from an earlier version. Run research to measure the {format} format."
+suggest_ideas = "Suggest ideas"
 no_channels = "This project has no channel yet. Create one on Channels first: research uses its target country and content language."
 channel = "Channel"
 seeds = "Niches or keywords"
 seeds_placeholder = "space history\ncold war mysteries\ndeep sea creatures"
-seeds_hint = "One per line, up to 20. Results are kept for 7 days per niche, country and language."
+seeds_hint = "One per line, up to 20. Results are kept for 7 days per niche, country, language and length of video."
 run = "Run research"
 refresh = "Refresh all"
 refresh_cost = "Refresh all ({units} units)"
@@ -3992,6 +3998,10 @@ name = "Research tour"
 title = "Channel and market"
 body = "Research runs for one channel. Its target country and content language set the market: the numbers come from YouTube uploads in that country and language."
 
+[tour.research.format]
+title = "Short or long videos"
+body = "Research measures videos as long as the ones your channel makes: under 4 minutes for Shorts, 4 to 20 minutes for long videos. Pick the other to compare: each keeps its own results."
+
 [tour.research.seeds]
 title = "Niches or keywords"
 body = "Type one niche or keyword per line, up to 20. Each one becomes a YouTube search, so write it the way viewers would search."
@@ -4002,11 +4012,11 @@ body = "Run research looks up each niche, at about 1% of your daily YouTube quot
 
 [tour.research.results]
 title = "Ranked results"
-body = "Niches are ranked by opportunity, which weighs trend against competition. Each card shows the numbers behind its scores and when they were fetched."
+body = "Niches are ranked by opportunity, which weighs trend against competition. Each card shows the numbers behind its scores, which length of video they measure and when they were fetched."
 
 [tour.research.next]
 title = "Next: themes"
-body = "Found a promising niche? On Themes, Claude suggests video ideas for it and ranks them for your channel."
+body = "Found a promising niche? Suggest ideas, on its card, opens Themes with it picked. There, Claude suggests video ideas for it and the decision engine ranks them for your channel."
 
 [tour.themes]
 name = "Themes tour"

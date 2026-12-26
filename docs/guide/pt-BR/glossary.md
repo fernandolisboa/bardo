@@ -15,7 +15,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Nicho**: um mercado de conteúdo, como "história do espaço".
 
-**Mercado**: o país de destino do canal mais o idioma em que ele fala. A pesquisa é feita por nicho e mercado.
+**Mercado**: o país de destino do canal mais o idioma em que ele fala. A pesquisa é feita por nicho, mercado e duração dos vídeos.
 
 **Pesquisa de nicho**: uma tarefa que busca os envios recentes no YouTube para os nichos de partida e dá nota a cada um. Os resultados ficam guardados por sete dias.
 

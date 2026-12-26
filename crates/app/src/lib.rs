@@ -522,7 +522,7 @@ pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,
     model_name, working_with, writing_with,
 };
-pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
+pub use themes::{LineStyle, NicheStanding, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
 };
@@ -2918,6 +2918,7 @@ pub(crate) mod testing {
     pub(crate) struct MarketCall {
         pub(crate) niche: String,
         pub(crate) market: Market,
+        pub(crate) format: Option<bardo_domain::VideoFormat>,
         pub(crate) key: String,
         pub(crate) since: SystemTime,
     }
@@ -2962,11 +2963,13 @@ pub(crate) mod testing {
             key: &ApiKey,
             niche: &Niche,
             market: Market,
+            format: Option<bardo_domain::VideoFormat>,
             since: SystemTime,
         ) -> Result<MarketSample, ProviderFailure> {
             self.calls.lock().unwrap().push(MarketCall {
                 niche: niche.label().to_owned(),
                 market,
+                format,
                 key: key.expose().to_owned(),
                 since,
             });
