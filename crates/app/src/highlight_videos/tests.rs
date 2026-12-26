@@ -680,6 +680,21 @@ fn a_long_highlights_youtube_post_asks_for_no_stage_it_does_not_have() {
         chapters.why_not_written(),
         Some(Text::ChaptersHighlightNote)
     );
+    // What the card offers instead works: times typed in the description
+    // reach the post, each on its line.
+    account(
+        &s.app,
+        &s.project(video),
+        Network::YouTube,
+        NetworkAccountDraft::default(),
+    );
+    s.write_posts(video);
+    let times = "0:00 Opening\n0:10 The jar\n0:20 What is left";
+    let mut draft = s.target(video, Network::YouTube).metadata.unwrap().draft();
+    draft.description = format!("She says it plainly.\n\n{times}");
+    s.app.edit_metadata(video, Network::YouTube, draft).unwrap();
+    assert!(s.post(video, Network::YouTube).contains(times));
+
     let thumbnail = s.app.thumbnail(video).unwrap();
     assert!(thumbnail.long && thumbnail.backgrounds.is_empty());
     assert_eq!(

@@ -57,7 +57,7 @@ Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from a
 
 **Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
 
-A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo sends them as you typed them and does not check them, so read them again after changing the cut.
+A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, [write the metadata](#metadata), then type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo does not check them, so read them again after changing the cut, and **Write again** on the metadata replaces them.
 
 <a id="texts-check"></a>
 ## A second opinion on the texts

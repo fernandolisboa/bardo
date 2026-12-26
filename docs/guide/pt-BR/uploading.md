@@ -57,7 +57,7 @@ Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` 
 
 **Incluir capítulos na descrição** os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. Créditos no texto ocupam o espaço primeiro: capítulos que não cabem mais depois deles ficam fora do post. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
 
-Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve capítulos para ele. Para ter capítulos, digite os tempos na descrição do YouTube, um por linha, como `0:00 Abertura`, seguindo as mesmas regras. O Bardo os envia como você digitou e não os confere, então releia-os depois de mudar a edição.
+Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve capítulos para ele. Para ter capítulos, [escreva os metadados](#metadata) e depois digite os tempos na descrição do YouTube, um por linha, como `0:00 Abertura`, seguindo as mesmas regras. O Bardo não os confere, então releia-os depois de mudar a edição, e **Escrever de novo** nos metadados os substitui.
 
 <a id="texts-check"></a>
 ## Uma segunda opinião sobre os textos

@@ -353,7 +353,7 @@ built = true
 
 [[check]]
 id = "Q909.01"
-text = "A highlight in the long format, rendered: on **Publish**, YouTube's **Chapters** says a highlight has no narrated script to write them from and how to type the times in the description, and **Background** offers only a drawn one. Neither names scenes or a narration to make first. A background prompt typed by hand and applied draws a background, and the thumbnail is saved on it. Another long video with no narration still asks for it."
+text = "A highlight in the long format, rendered: on **Publish**, YouTube's **Chapters** says a highlight has no narrated script to write them from and how to type the times in the description once the metadata is written; times typed there reach the export's text, each on its line; and **Background** offers only a drawn one. Neither names scenes or a narration to make first. A background prompt typed by hand and applied draws a background, and the thumbnail is saved on it. Another long video with no narration still asks for it."
 place = "Publish"
 route = "journey"
 ticket = 537
