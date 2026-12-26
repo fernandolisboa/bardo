@@ -2237,7 +2237,14 @@ pub enum Text {
     ScriptSaved,
     ScriptEdited,
     /// Placeholder: `{n}`.
-    ScriptWords,
+    /// Placeholders: `{n}`, `{length}`, `{from}`, `{to}`.
+    ScriptRuns,
+    /// Placeholders: `{length}`, `{by}`, `{from}`, `{to}`.
+    ScriptRunsShort,
+    ScriptRunsLong,
+    /// No check reads what the script states (#853).
+    ScriptStatesUnread,
+    ScriptStatesUnreadOpen,
     ScriptCurrent,
     ScriptPendingTitle,
     ScriptPendingHint,
@@ -10972,7 +10979,11 @@ impl Text {
             Text::RevertScript => "script.revert",
             Text::ScriptSaved => "script.saved",
             Text::ScriptEdited => "script.edited",
-            Text::ScriptWords => "script.words",
+            Text::ScriptRuns => "script.runs",
+            Text::ScriptRunsShort => "script.runs_short",
+            Text::ScriptRunsLong => "script.runs_long",
+            Text::ScriptStatesUnread => "script.states_unread",
+            Text::ScriptStatesUnreadOpen => "script.states_unread_open",
             Text::ScriptCurrent => "script.current",
             Text::ScriptPendingTitle => "script.pending.title",
             Text::ScriptPendingHint => "script.pending.hint",
@@ -17360,7 +17371,11 @@ mod tests {
             Text::RevertScript,
             Text::ScriptSaved,
             Text::ScriptEdited,
-            Text::ScriptWords,
+            Text::ScriptRuns,
+            Text::ScriptRunsShort,
+            Text::ScriptRunsLong,
+            Text::ScriptStatesUnread,
+            Text::ScriptStatesUnreadOpen,
             Text::ScriptCurrent,
             Text::ScriptPendingTitle,
             Text::ScriptPendingHint,
@@ -22923,7 +22938,33 @@ mod tests {
             let catalog = Catalog::load(language);
             for (text, args) in [
                 (Text::GenerateScriptHint, &[("n", "3")][..]),
-                (Text::ScriptWords, &[("n", "1250")][..]),
+                (
+                    Text::ScriptRuns,
+                    &[
+                        ("n", "1250"),
+                        ("length", "8:20"),
+                        ("from", "8:00"),
+                        ("to", "10:00"),
+                    ][..],
+                ),
+                (
+                    Text::ScriptRunsShort,
+                    &[
+                        ("length", "0:20"),
+                        ("by", "0:25"),
+                        ("from", "0:45"),
+                        ("to", "1:00"),
+                    ][..],
+                ),
+                (
+                    Text::ScriptRunsLong,
+                    &[
+                        ("length", "1:30"),
+                        ("by", "0:31"),
+                        ("from", "0:45"),
+                        ("to", "1:00"),
+                    ][..],
+                ),
                 (Text::ProvenanceTemplateVersion, &[("n", "3")][..]),
                 (
                     Text::ProvenanceTokensValue,

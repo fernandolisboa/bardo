@@ -457,10 +457,15 @@ fn a_run_ahead_writes_the_script_and_leaves_it_unseen() {
     assert_eq!(unseen.items[0].label, "Where did the probe go?");
     assert_eq!(unseen.items[0].cost, Some(view.run_spent));
     assert_eq!(unseen.at(Stage::Script).count(), 1);
+    // It went on past a script far under its length, that nothing read
+    // the statements of, and says both (#853).
+    assert!(matches!(unseen.length.unwrap().fit, LengthFit::Short(_)));
+    assert!(unseen.states_unread);
     assert!(app.runs_ahead_shown().is_empty(), "nothing waits for it");
 
     app.mark_seen(video.id, &[unseen.items[0].thing]).unwrap();
-    assert!(app.unseen_list(video.id).unwrap().items.is_empty());
+    let seen = app.unseen_list(video.id).unwrap();
+    assert!(seen.items.is_empty() && seen.length.is_none() && !seen.states_unread);
     app.close_run_ahead(video.id).unwrap();
     assert_eq!(app.run_ahead(video.id).unwrap(), None);
     // Nothing comes back by itself.

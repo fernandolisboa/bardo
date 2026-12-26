@@ -882,6 +882,12 @@ impl ProjectsScreen {
                 cx.notify();
             },
         ));
+        // How long the script runs follows it as it is typed (#853).
+        subscriptions.push(cx.subscribe(&editor, |_, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                cx.notify();
+            }
+        }));
         // Typing in the brief shows Save, and clears what the last save
         // said.
         // Typing on the end card shows Save, and clears what the last
@@ -3520,18 +3526,21 @@ impl ProjectsScreen {
         });
         let running = self.running();
         let script = view.script.as_ref();
+        // Of the text as it is typed, saved or not (#853).
+        let length = script.map(|_| view.pace.of(&self.editor.read(cx).value()));
+        let length_warning = length
+            .as_ref()
+            .and_then(|length| bardo.script_length_warning(length))
+            .map(|says| kit::notice(Tone::Warning, says, cx).text_caption());
 
         let title_row = h_flex()
             .flex_wrap()
             .gap_2()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ScriptTitle)))
-            .children(script.map(|script| {
+            .children(length.as_ref().map(|length| {
                 kit::fact(
-                    &crate::parts::Fact::new(SharedString::from(bardo.text_with(
-                        Text::ScriptWords,
-                        &[("n", &script.text().word_count().to_string())],
-                    ))),
+                    &crate::parts::Fact::new(SharedString::from(bardo.script_length_text(length))),
                     cx,
                 )
             }))
@@ -3596,6 +3605,7 @@ impl ProjectsScreen {
                         kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
                             .text_caption()
                     }))
+                    .children(length_warning)
                     .child(tagged(
                         TourAnchor::Control(Control::ScriptActions),
                         h_flex()
@@ -4194,6 +4204,20 @@ impl ProjectsScreen {
                                     };
                                     kit::notice(tone, text, cx).text_caption()
                                 }))
+                                // What the whole video is paid for on, and
+                                // that no check read it (#853): said here,
+                                // they lock nothing.
+                                .children(
+                                    view.length
+                                        .as_ref()
+                                        .and_then(|length| bardo.script_length_warning(length))
+                                        .map(|says| {
+                                            kit::notice(Tone::Warning, says, cx).text_caption()
+                                        }),
+                                )
+                                .when(view.states_unread, |panel| {
+                                    panel.child(self.states_unread_note(cx))
+                                })
                                 .children(
                                     view.estimate
                                         .as_ref()
@@ -4269,6 +4293,24 @@ impl ProjectsScreen {
                 .children(import_ask)
                 .into_any_element(),
         )
+    }
+
+    /// No check reads what the script states, with the way to the stage
+    /// that would give one something to read.
+    fn states_unread_note(&self, cx: &Context<Self>) -> gpui_kit::Div {
+        let bardo = self.bardo.read(cx);
+        v_flex()
+            .items_start()
+            .child(kit::notice(Tone::Info, tr(bardo, Text::ScriptStatesUnread), cx).text_caption())
+            .child(
+                kit::link(
+                    "narration-open-dossier",
+                    tr(bardo, Text::ScriptStatesUnreadOpen),
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.show_stage(Stage::Dossier, window, cx)
+                })),
+            )
     }
 
     /// A narration being recorded, or why the last one stopped.

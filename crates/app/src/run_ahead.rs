@@ -16,12 +16,12 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, CustomScene, Dossier,
     DossierEntryId, EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind,
-    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Network,
-    PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId,
-    RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
-    RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage,
-    StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject,
-    VideoProjectId, WritingMade, YouTubePost, last_stages_from,
+    JobId, JobKind, JobState, KeyOf, LAST_STAGES, LengthFit, Mark, Marks, Money, MoneyError,
+    Network, PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices,
+    RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState,
+    RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script,
+    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat,
+    VideoProject, VideoProjectId, WritingMade, YouTubePost, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -346,6 +346,11 @@ pub struct UnseenList {
     pub narration_findings: usize,
     /// Those the review of its post texts left open (#796).
     pub post_findings: usize,
+    /// How long the video runs, when that is well outside what it aims at
+    /// and nobody looked at its script or its narration (#853).
+    pub length: Option<crate::ScriptLength>,
+    /// No check read what that script states (#853).
+    pub states_unread: bool,
 }
 
 impl UnseenList {
@@ -2699,6 +2704,17 @@ impl Bardo {
         } else {
             0
         };
+        let (mut length, mut states_unread) = (None, false);
+        if items
+            .iter()
+            .any(|item| matches!(item.thing.kind, UnseenKind::Script | UnseenKind::Narration))
+            && let Some(script) = self.scripts.script(video)?
+        {
+            let narration = self.narrations.narration(video)?;
+            length = Some(self.length_ahead(&project, &script, narration.as_ref())?)
+                .filter(|length| length.fit != LengthFit::Near);
+            states_unread = self.states_unread(&project)?;
+        }
         let rendered = items
             .iter()
             .any(|item| item.thing.kind == UnseenKind::Render);
@@ -2735,6 +2751,8 @@ impl Bardo {
             entry_findings,
             narration_findings,
             post_findings,
+            length,
+            states_unread,
             format: self.video_format(&project)?,
         })
     }

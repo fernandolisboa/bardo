@@ -972,7 +972,11 @@ save = "Salvar"
 revert = "Descartar alterações"
 saved = "Roteiro salvo."
 edited = "Editado"
-words = "{n} palavras"
+runs = "{n} palavras · cerca de {length} · alvo de {from} a {to}"
+runs_short = "Lido em voz alta, este roteiro dura cerca de {length}: {by} abaixo do mínimo que este vídeo busca ({from} a {to}). A narração, as cenas e as imagens são pagas sobre essa duração. Nada fica travado."
+runs_long = "Lido em voz alta, este roteiro dura cerca de {length}: {by} acima do máximo que este vídeo busca ({from} a {to}). A narração, as cenas e as imagens são pagas sobre essa duração. Nada fica travado."
+states_unread = "Nenhuma checagem leu o que este roteiro afirma: o dossiê do vídeo não tem entrada confirmada para comparar."
+states_unread_open = "Abrir a etapa Dossiê"
 current = "Roteiro atual"
 brief_changed = "O briefing mudou depois que este roteiro foi escrito. Leia o roteiro com o briefing ao lado e mantenha ou escreva de novo."
 keep_after_brief = "O roteiro continua valendo"
@@ -4111,7 +4115,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Ao lado do título, cerca de quanto ele dura e a duração que o vídeo busca. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
@@ -4138,7 +4142,7 @@ name = "Tour da Narração"
 
 [tour.narration.generate]
 title = "Gere a narração"
-body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa."
+body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa. Acima dela, o Bardo avisa quando o roteiro é bem mais curto ou longo do que o vídeo busca, e quando nenhuma checagem leu o que ele afirma."
 
 [tour.narration.play]
 title = "Ouça"

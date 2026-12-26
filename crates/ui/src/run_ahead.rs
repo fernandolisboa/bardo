@@ -1288,6 +1288,24 @@ impl RunAheadPanel {
                 .into_any_element(),
             );
         }
+        let bardo = self.bardo.read(cx);
+        let length = self
+            .unseen
+            .length
+            .as_ref()
+            .and_then(|length| bardo.script_length_warning(length));
+        body.extend(length.map(|says| {
+            kit::notice(Tone::Warning, says, cx)
+                .text_caption()
+                .into_any_element()
+        }));
+        if self.unseen.states_unread {
+            body.push(
+                kit::notice(Tone::Info, tr(bardo, Text::ScriptStatesUnread), cx)
+                    .text_caption()
+                    .into_any_element(),
+            );
+        }
         for stage in Stage::ALL {
             let items: Vec<&UnseenItem> = self.unseen.at(stage).collect();
             if items.is_empty() {

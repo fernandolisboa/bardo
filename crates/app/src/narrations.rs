@@ -204,6 +204,14 @@ pub struct NarrationView {
     /// script was not checked as it reads now (#438). Shown beside the
     /// estimate; it holds nothing back.
     pub dossier: Option<crate::NarrationDossier>,
+    /// How long the video runs as its script stands (#853); `None` without
+    /// a script. Shown above the estimate when it is well outside what the
+    /// video aims at; it holds nothing back.
+    pub length: Option<crate::ScriptLength>,
+    /// No check reads what the script states, for want of a confirmed
+    /// entry in the dossier (#853). Said above the estimate; it holds
+    /// nothing back.
+    pub states_unread: bool,
     /// The capture's takes' analyses, in order; empty without a capture.
     pub analyses: Vec<crate::TakeAnalysisView>,
     /// The capture's takes' control videos, in order; empty without a
@@ -1112,6 +1120,11 @@ impl Bardo {
             estimate,
             claims: self.narration_claims(&project, script.as_ref())?,
             dossier: self.narration_dossier(&project, script.as_ref())?,
+            length: match &script {
+                Some(script) => Some(self.length_ahead(&project, script, narration.as_ref())?),
+                None => None,
+            },
+            states_unread: script.is_some() && self.states_unread(&project)?,
             script: script.map(|script| script.text().clone()),
             narration,
             stale,

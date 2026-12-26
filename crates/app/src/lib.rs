@@ -131,6 +131,7 @@ mod scenes;
 mod scheduler;
 mod schedules;
 mod screen_help;
+mod script_length;
 mod scripts;
 mod selection;
 mod settings_file;
@@ -472,6 +473,7 @@ pub use scenes::{ReplanLoss, SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};
 pub use screen_help::{DossierHelp, DossierPage, DossierShown, MetricsHelp, PerformanceHelp};
+pub use script_length::{ScriptLength, ScriptPace};
 pub use scripts::{ScriptError, ScriptView};
 pub use selection::{Step, step_selection};
 pub use settings_file::{

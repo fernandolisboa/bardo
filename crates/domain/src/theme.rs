@@ -607,6 +607,15 @@ impl VideoProject {
             .map_or_else(|| format.target_length(), VideoLength::target_length)
     }
 
+    /// The seconds `target_length` says, for what compares a script with
+    /// them (#853).
+    pub fn target_range(&self, format: VideoFormat) -> crate::TargetRange {
+        self.length.map_or_else(
+            || format.target_range(self.is_ad()),
+            |length| length.target_range(self.is_ad()),
+        )
+    }
+
     /// How its script is built (#852): as its format's, or as a Short's
     /// when it has a length of its own, which is never over three minutes.
     pub fn script_shape(&self, format: VideoFormat) -> &'static str {
