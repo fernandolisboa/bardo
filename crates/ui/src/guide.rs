@@ -735,7 +735,7 @@ fn tour_button(
     h_flex()
         .gap_1()
         .items_center()
-        .child(button.tip_if(tip_id, key.then(|| SharedString::from("Shift+F1"))))
+        .child(kit::line_start(button).tip_if(tip_id, key.then(|| SharedString::from("Shift+F1"))))
         .when(tour.new, |row| {
             row.child(kit::chip(kit::Tone::Info, tr(bardo, Text::TourNew), cx))
         })

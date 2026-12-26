@@ -99,12 +99,16 @@ pub fn header_line(
         let mut pieces = Vec::new();
         let mut before = px(0.);
         let last = trail.len().saturating_sub(1);
+        // What the header starts with, for the test of a page's edge.
+        let alone = trail.is_empty();
+        let starts = || "screen-start".to_owned();
         // The last step when it may narrow: its piece, what it needs whole
         // and the least it may take.
         let mut narrowing: Option<(AnyElement, Pixels, Pixels)> = None;
         for (ix, crumb) in trail.into_iter().enumerate() {
             let least = trail_at_least.filter(|_| ix == last);
             let mut crumb = h_flex()
+                .when(ix == 0, |crumb| crumb.debug_selector(starts))
                 .gap_2()
                 .text_body()
                 .text_color(t.text2)
@@ -140,6 +144,7 @@ pub fn header_line(
             .map_or(before, |(_, needed, least)| before - *needed + *least);
         let mut title = yielding(
             div()
+                .when(alone, |title| title.debug_selector(starts))
                 .min_w_0()
                 .text_title()
                 .font_semibold()
@@ -377,6 +382,9 @@ pub fn tab_row(tabs: Tabs, cx: &App) -> Div {
     tab_row_with(tabs, Vec::new(), cx)
 }
 
+/// A tab's padding at each side of its words, in px at 100%.
+const TAB_PAD: f32 = 8.;
+
 /// [`tab_row`] with controls at its end, at the width they need (#639);
 /// the tabs take what is left and fold behind their menu first.
 pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
@@ -448,6 +456,9 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
         }
         pieces
     });
+    // The words of the first tab start at the bar's edge, where the title
+    // over them does: its padding is taken back (#867).
+    let row = div().flex_1().min_w_0().ml(-scaled(TAB_PAD)).child(row);
     h_flex()
         .w_full()
         .flex_none()
@@ -461,7 +472,7 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
             if end.is_empty() {
                 bar.child(row)
             } else {
-                bar.child(div().flex_1().min_w_0().child(row))
+                bar.child(row)
                     .child(h_flex().flex_none().gap_2().items_center().children(end))
             }
         })
@@ -482,7 +493,7 @@ fn tab(
         .relative()
         .flex_none()
         .h(height)
-        .px_2()
+        .px(scaled(TAB_PAD))
         .cursor_pointer()
         .whitespace_nowrap()
         .text_body()
@@ -491,8 +502,8 @@ fn tab(
                 tab.text_color(t.text).font_semibold().child(
                     div()
                         .absolute()
-                        .left_0()
-                        .right_0()
+                        .left(scaled(TAB_PAD))
+                        .right(scaled(TAB_PAD))
                         .bottom_0()
                         .h(fixed(2.))
                         .bg(t.accent),
@@ -501,7 +512,11 @@ fn tab(
                 tab.text_color(t.text2).hover(|tab| tab.text_color(t.text))
             }
         })
-        .child(label)
+        .child(
+            div()
+                .debug_selector(move || format!("{id}-{ix}"))
+                .child(label),
+        )
         .on_click(move |_, window, cx| on_pick(ix, window, cx))
         .into_any_element()
 }

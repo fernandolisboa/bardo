@@ -45,6 +45,9 @@ pub(super) const PAGE_WIDTH: f32 = Columns::PAGE;
 /// The dot before the current place in a navigation of text, and the
 /// room every row keeps for it.
 pub(super) const NAV_DOT: f32 = 6.;
+/// The ground at each side of a screen's bars and of a page: its title,
+/// tabs, notices, headings and cards start at one edge (#867).
+pub(super) const PAGE_PAD: f32 = 16.;
 /// The padding around a record beside its list.
 pub(super) const RECORD_PAD: f32 = 24.;
 /// The most of the main column's height that what leads a stage (its
@@ -72,6 +75,16 @@ impl Frame {
         match self {
             Self::Docked => 0.,
             Self::Floating => GUTTER,
+        }
+    }
+
+    /// What the screen's first column leaves free before it, in px at
+    /// 100%: a floating card starts at the page's edge, under the header's
+    /// title (#867).
+    pub(super) fn start(self) -> f32 {
+        match self {
+            Self::Docked => 0.,
+            Self::Floating => PAGE_PAD,
         }
     }
 }
@@ -157,14 +170,14 @@ impl Fit {
     /// screen less the list and the ground around it, no wider than a
     /// page, less the record's padding on each side.
     pub(super) fn record(self) -> f32 {
-        (self.screen - self.list() - self.frame.gutter()).min(self.measure()) - 2. * RECORD_PAD
+        (self.screen - self.list() - self.frame.start()).min(self.measure()) - 2. * RECORD_PAD
     }
 
     /// The room a form has on a page with no list beside it (Settings),
     /// in px at 100%: the screen less its padding on each side, no wider
     /// than a page.
     pub(super) fn page(self) -> f32 {
-        (self.screen - 2. * RECORD_PAD).min(self.measure())
+        (self.screen - 2. * PAGE_PAD).min(self.measure())
     }
 
     /// What the main column keeps of the screen's width with an
@@ -173,7 +186,7 @@ impl Fit {
     /// is not the column's.
     pub(super) fn main(self, inspector: bool) -> f32 {
         let gutter = self.frame.gutter();
-        let room = self.screen - 2. * gutter;
+        let room = self.screen - self.frame.start() - gutter;
         if inspector && !self.inspector_over() {
             room - self.inspector() - gutter
         } else {
@@ -676,7 +689,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             .min_h_0()
             .overflow_y_scroll()
             .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
-            .px_6()
+            .px(kit::scaled(PAGE_PAD))
             .pb_6()
             .pt_4()
             .gap_4()
@@ -688,6 +701,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     .items_start()
                     .child(
                         v_flex()
+                            .debug_selector(|| "page-content".to_owned())
                             .flex_1()
                             .min_w_0()
                             .max_w(kit::scaled(page_measure))
@@ -785,7 +799,7 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         .flex_none()
         .w_full()
         .h(height)
-        .px_4()
+        .px(kit::scaled(PAGE_PAD))
         .gap_3()
         .overflow_hidden()
         .child(start)
@@ -795,7 +809,11 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         .flex_none()
         .w_full()
         .child(row)
-        .children(tabs.map(|tabs| div().px_4().child(super::place_tabs(tabs, cx))))
+        .children(tabs.map(|tabs| {
+            div()
+                .px(kit::scaled(PAGE_PAD))
+                .child(super::place_tabs(tabs, cx))
+        }))
         .into_any_element()
 }
 
@@ -868,7 +886,7 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
         .relative()
         .flex_none()
         .min_h(kit::scaled(t.bars.toolbar))
-        .px_4()
+        .px(kit::scaled(PAGE_PAD))
         // A line is as high as the bar and never wraps.
         .when(!line, |bar| bar.py_1())
         .items_center()
@@ -894,7 +912,7 @@ fn banner_bar(banner: AnyElement, frame: Frame, cx: &App) -> AnyElement {
     div()
         .flex_none()
         .w_full()
-        .px_4()
+        .px(kit::scaled(PAGE_PAD))
         .py_2()
         .when(frame == Frame::Docked, |bar| {
             bar.border_b(t.border_width).border_color(t.border)
@@ -973,7 +991,7 @@ fn main_with_inspector(
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .overflow_y_scroll()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
-                            .px_4()
+                            .px(kit::scaled(PAGE_PAD))
                             .py_3()
                             .gap_2()
                             .child(
@@ -991,7 +1009,8 @@ fn main_with_inspector(
                         .flex()
                         .flex_1()
                         .min_h_0()
-                        .px(gutter)
+                        .pl(kit::scaled(fit.frame.start()))
+                        .pr(gutter)
                         .pb(gutter)
                         .child(
                             kit::floating(cx)
@@ -1025,7 +1044,7 @@ fn main_with_inspector(
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .overflow_y_scroll()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
-                            .px_4()
+                            .px(kit::scaled(PAGE_PAD))
                             .py_3()
                             .gap_2()
                             .when(!floating, |lead| {
@@ -1041,7 +1060,8 @@ fn main_with_inspector(
                         .flex()
                         .flex_1()
                         .min_h_0()
-                        .px(gutter)
+                        .pl(kit::scaled(fit.frame.start()))
+                        .pr(gutter)
                         .pb(gutter)
                         .child(
                             kit::floating(cx)
@@ -1073,7 +1093,7 @@ fn main_with_inspector(
                         .min_h_0()
                         .overflow_y_scroll()
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
-                        .px_4()
+                        .px(kit::scaled(PAGE_PAD))
                         .pb_4()
                         .pt_3()
                         .gap_3()
@@ -1331,10 +1351,14 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     // Where an item has a picture, every row keeps the picture's slot,
     // so the names line up.
     let pictured = collection.tiles.iter().any(|tile| tile.picture.is_some());
+    // Beside the page's edge, a row's card starts at it (#867); inside a
+    // floating card, the card does.
+    let floating = fit.frame == Frame::Floating;
+    let start = kit::scaled(PAGE_PAD);
     let rows = collection.tiles.into_iter().flat_map(|mut tile| {
         let heading = tile.group.take().map(|group| {
             div()
-                .px_2()
+                .when(floating, |heading| heading.px_2())
                 .pt_3()
                 .pb_1()
                 .text_caption()
@@ -1347,7 +1371,6 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             .into_iter()
             .chain(std::iter::once(row(tile, focus.as_ref(), pictured, cx)))
     });
-    let floating = fit.frame == Frame::Floating;
     let gutter = kit::scaled(fit.frame.gutter());
     let column = if floating {
         kit::floating(cx).overflow_hidden()
@@ -1365,6 +1388,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             column.child(
                 h_flex()
                     .p_3()
+                    .when(!floating, |controls| controls.pl(start))
                     .gap_2()
                     .flex_wrap()
                     .items_center()
@@ -1378,9 +1402,15 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
                 .overflow_y_scroll()
                 .when_some(scroll, |list, scroll| list.track_scroll(&scroll))
                 .p_2()
+                .when(!floating, |list| list.pl(start))
                 .gap_1()
                 .when(empty, |list| {
-                    list.child(div().p_1().children(collection.empty))
+                    list.child(
+                        div()
+                            .py_1()
+                            .when(floating, |empty| empty.px_1())
+                            .children(collection.empty),
+                    )
                 })
                 .children(rows)
                 .children(collection.cards),
@@ -1391,7 +1421,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         div()
             .flex_none()
             .h_full()
-            .pl(gutter)
+            .pl(kit::scaled(fit.frame.start()))
             .pb(gutter)
             .child(column)
             .into_any_element()

@@ -570,6 +570,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
   uma verificação ficava menor que o conteúdo dela. Uma lista só de
   nomes, como os tipos de **Modelos**, também ficou mais
   compacta, e cabe mais dela na tela.
+- **O título, as abas, os textos e os cartões de uma página começam na
+  mesma borda** (#867): o conteúdo ficava 8 px à direita do título, e um
+  botão discreto embaixo de um parágrafo, como **Continuar**, um pouco
+  mais. O texto digitado num campo de várias linhas agora começa onde
+  começa no de uma linha só, e o exemplo dele quebra a linha em vez de
+  ser cortado na borda. Em **Narradores**, os controles de uma voz
+  terminam todos no mesmo lugar. Campos e botões não se encostam mais
+  dentro de uma caixa rebaixada, como **Exportar para outro projeto** em
+  **Mundo**.
+- **Clicar na beirada de um campo já deixa digitar nele** (#867): o campo
+  acendia, mas nenhuma tecla chegava ao texto.
+- **Tour desta lista cabe no cartão** (#867): na lista de posts agendados
+  que não saíram, o botão vai para baixo do título quando os dois não
+  cabem na mesma linha.
 - **Os orçamentos de Custos fecham a conta** (#873): a linha de um
   provedor agora mostra o que a chave do app gastou, o mesmo valor que a
   barra e a porcentagem medem; antes incluía o que as chaves próprias de

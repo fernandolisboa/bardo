@@ -7,7 +7,7 @@ use bardo_app::bardo_domain::{
     Network, PostSettings, ScheduleProblem, Visibility, format_cover_time, parse_cover_time,
 };
 use bardo_app::{PostBlock, RunPostRow, Stage, Text};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Entity, SharedString, Subscription, Window, div};
@@ -429,7 +429,7 @@ impl RunAheadPanel {
             pick,
             cx,
         );
-        let input = |name: Text, input: Input| {
+        let input = |name: Text, input: kit::LineInput| {
             field(tr(bardo, name), div().w(kit::scaled(150.)).child(input), cx)
         };
         let fields = self.post_fields.of(network).filter(|_| waits);

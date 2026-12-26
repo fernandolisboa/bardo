@@ -199,9 +199,11 @@ fn video_card(tile: VideoTile, cx: &App) -> gpui_kit::Stateful<gpui_kit::Div> {
                 }))
                 // At the card's foot: the actions of a row of cards stand
                 // on one line, however much each card says above.
-                .children(
-                    tile.next
-                        .map(|action| h_flex().mt_auto().pt_1().child(kit::action(&action, cx))),
-                ),
+                .children(tile.next.map(|action| {
+                    h_flex()
+                        .mt_auto()
+                        .pt_1()
+                        .child(kit::action_at_start(&action, cx))
+                })),
         )
 }

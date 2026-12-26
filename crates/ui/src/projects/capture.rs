@@ -1289,8 +1289,6 @@ impl ProjectsScreen {
                     .id(("capture-take", index))
                     .p_2()
                     .gap_1()
-                    .flex()
-                    .flex_col()
                     .child(
                         h_flex()
                             .gap_2()
@@ -1948,7 +1946,8 @@ impl ProjectsScreen {
                         .when(prompt.edited, |row| {
                             row.child(kit::chip(Tone::Info, tr(bardo, Text::TakePromptEdited), cx))
                         })
-                        .child(
+                        .child(kit::line_start_if(
+                            !prompt.edited,
                             kit::button(
                                 ("edit-take-prompt", index),
                                 tr(bardo, Text::EditTakePrompt),
@@ -1960,7 +1959,7 @@ impl ProjectsScreen {
                                     this.edit_take_prompt(index, text.clone(), window, cx)
                                 },
                             )),
-                        )
+                        ))
                         .child(
                             kit::button(
                                 ("rewrite-take-prompt", index),
@@ -2697,7 +2696,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .flex_wrap()
                     .items_center()
-                    .child(
+                    .child(kit::line_start(
                         kit::button(
                             "edit-take-cap",
                             tr(bardo, Text::EditTakeCap),
@@ -2708,7 +2707,7 @@ impl ProjectsScreen {
                                 this.edit_take_cap(cap, window, cx)
                             },
                         )),
-                    )
+                    ))
                     .when(performed.own_cap, |row| {
                         row.child(
                             kit::button(

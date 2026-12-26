@@ -254,7 +254,7 @@ fn strip(stages: Stages, cx: &App) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::super::Room;
-    use super::super::common::{COMPACT_LIST_WIDTH, Fit, Frame, PAGE_WIDTH, RECORD_PAD};
+    use super::super::common::{COMPACT_LIST_WIDTH, Fit, Frame, PAGE_PAD, PAGE_WIDTH, RECORD_PAD};
     use bardo_app::Columns;
 
     /// Caderno's widths (the spec's table).
@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(wide.record(), 680. - 2. * RECORD_PAD);
         // A window with less than the measure gives what it has.
         let narrow = fit(640., false);
-        assert_eq!(narrow.page(), 640. - 48. - 2. * RECORD_PAD);
+        assert_eq!(narrow.page(), 640. - 48. - 2. * PAGE_PAD);
         assert_eq!(
             narrow.record(),
             narrow.screen - COMPACT_LIST_WIDTH - 2. * RECORD_PAD

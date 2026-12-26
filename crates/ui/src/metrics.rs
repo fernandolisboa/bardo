@@ -850,8 +850,7 @@ fn kept_private_help(bardo: &Bardo, id: &str) -> Div {
     h_flex()
         .flex_wrap()
         .gap_1()
-        .ml(kit::scaled(-6.))
-        .child(causes)
+        .child(kit::line_start(causes))
         .child(steps)
 }
 
