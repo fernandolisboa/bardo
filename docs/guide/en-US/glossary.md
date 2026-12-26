@@ -25,7 +25,7 @@ The words Bardo uses, in plain terms.
 
 **Opportunity**: the average of trend and the room competition leaves. Research ranks by it.
 
-**Theme**: a video idea inside a niche: a title and an angle. Not to be confused with the interface theme, which is how Bardo looks.
+**Theme**: a video idea inside a niche: a title, an angle and the first line of its video, for a Short or a long video. Not to be confused with the interface theme, which is how Bardo looks.
 
 **Theme ranking**: why the decision engine ranks an idea where it does: fit with the channel, trend and competition, each with a score and a confidence, plus past performance once the channel has published videos.
 

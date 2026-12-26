@@ -3037,7 +3037,7 @@ mod tests {
             app.video_projects(channel.id).unwrap(),
             std::slice::from_ref(&project)
         );
-        let themes = app.themes(channel.id, None).unwrap();
+        let themes = app.themes(channel.id, None, None).unwrap();
         assert!(themes.projects.is_empty());
         assert!(themes.themes.is_empty());
     }
@@ -3355,7 +3355,12 @@ mod tests {
         assert_eq!(approved.angle.theme(), Some(theme.id));
         assert_eq!(approved.project, Some(project.id));
         // And never among the channel's themes.
-        assert!(app.themes(channel.id, None).unwrap().themes.is_empty());
+        assert!(
+            app.themes(channel.id, None, None)
+                .unwrap()
+                .themes
+                .is_empty()
+        );
         assert_eq!(
             app.video_projects(channel.id).unwrap(),
             std::slice::from_ref(&project)

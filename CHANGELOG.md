@@ -661,11 +661,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the same quota. The other length can be picked and researched too.
   A niche keeps one result for each, every result says which it
   measured, and one from an earlier version says it is of any length.
-  Themes, the ideas and their ranking read the one of the channel's
-  format.
+  Themes, the ideas and their ranking read the one of their format.
 - **From a niche to its ideas** (#857): **Suggest ideas** on a result
   opens Themes with that channel and niche picked. Nothing is asked for
   until you press **Suggest themes**.
+- **Ideas for a Short or for a long video, each with its first line**
+  (#859): Themes asks which format the ideas are for, the channel's own
+  to start with, and asks Claude for ideas that suit it, on the research
+  of that length. Each idea comes with the words its video opens with,
+  shown on its card and edited with the rest; the script opens on them,
+  and the video starts in the idea's format. An idea you write may have a
+  first line or not. A niche not researched for the format says so, with
+  a button to research it.
+- **The ranking asks whether an idea would hold a viewer** (#859), from
+  its first line. Priority now weighs holding a viewer 30%, fit 30%,
+  trend 20% and room left by competition 20%, with past performance's
+  share as before. Ideas you already have keep their reasons and say they
+  have no first line; the other three weigh in the same proportions, so
+  some may change places. The privacy policy says what of an idea is
+  sent, so Bardo asks you to accept it again.
 - **Research counts its cost in searches** (#892): YouTube now gives a
   project 100 searches a day by default, apart from its 10,000 units for
   other calls, so Research says how many of the 100 a run uses, one per

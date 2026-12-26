@@ -1730,6 +1730,10 @@ mod tests {
             crate::sharing::undo_for_tests(&conn);
             conn.execute_batch(&format!(
                 "{before}
+                 ALTER TABLE theme DROP COLUMN hook_confidence;
+                 ALTER TABLE theme DROP COLUMN hook_score;
+                 ALTER TABLE theme DROP COLUMN first_line;
+                 ALTER TABLE theme DROP COLUMN video_format;
                  DROP TABLE scene_chat_message;
                  DROP INDEX template_version_number;
                  ALTER TABLE template_version DROP COLUMN owner_project_id;

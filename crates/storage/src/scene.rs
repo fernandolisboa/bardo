@@ -1719,7 +1719,11 @@ pub(crate) mod tests {
             let mut conn = s.db.conn();
             crate::sharing::undo_for_tests(&conn);
             conn.execute_batch(
-                "DROP TABLE scene_chat_message;
+                "ALTER TABLE theme DROP COLUMN hook_confidence;
+                 ALTER TABLE theme DROP COLUMN hook_score;
+                 ALTER TABLE theme DROP COLUMN first_line;
+                 ALTER TABLE theme DROP COLUMN video_format;
+                 DROP TABLE scene_chat_message;
                  DROP INDEX template_version_number;
                  ALTER TABLE template_version DROP COLUMN owner_project_id;
                  DROP INDEX persona_profile_name;

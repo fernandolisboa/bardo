@@ -146,7 +146,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// sends the writer the current script and the note (#854).
 /// Version 48: the policy says that writing the music prompt, the thumbnail
 /// or the post texts sends what the video says (#855).
-pub const PRIVACY_POLICY_VERSION: u32 = 48;
+/// Version 49: the policy says what of an idea the decision engine reads,
+/// its first line among it, and that writing a script sends that line
+/// (#859).
+pub const PRIVACY_POLICY_VERSION: u32 = 49;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -2361,7 +2361,7 @@ mod chatgpt_tests {
 
     fn suggest(app: &Bardo, channel: &bardo_domain::Channel) -> bardo_domain::Job {
         let id = app
-            .suggest_themes(channel.id, "space history", crate::BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, crate::BudgetConsent::Ask)
             .unwrap();
         wait_done(app, id)
     }

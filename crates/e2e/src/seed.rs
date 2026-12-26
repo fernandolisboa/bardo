@@ -1457,41 +1457,49 @@ fn ranked_ideas(
         score: Score::new(score),
         confidence: Confidence::new(confidence),
     };
-    let ideas: [(&str, &str, [u8; 4]); 6] = [
+    // Title, angle, first line, then the reasons' scores; the first one is
+    // whether the first line would hold a viewer.
+    let ideas: [(&str, &str, &str, [u8; 5]); 6] = [
         (
             "The satellite that fell on Canada",
             "How a reactor scattered over the tundra in 1978, and the cleanup nobody remembers.",
-            [80, 60, 35, 85],
+            "In January 1978, a nuclear reactor fell out of the sky over Canada.",
+            [88, 80, 60, 35, 85],
         ),
         (
             "The last message from Mars 3",
             "Twenty seconds of signal, then silence: what the first lander on Mars sent home.",
-            [85, 55, 40, 70],
+            "The first machine to land on Mars spoke for twenty seconds, and never again.",
+            [82, 85, 55, 40, 70],
         ),
         (
             "Why Skylab came down early",
             "The sun, not the engineers, decided when the first station would fall.",
-            [70, 70, 55, 45],
+            "Seventy-seven tons of space station were coming down, and nobody could steer them.",
+            [64, 70, 70, 55, 45],
         ),
         (
             "The thirteen who never flew",
             "Thirteen pilots passed the astronaut tests in 1961, and none of them flew.",
-            [75, 65, 60, 50],
+            "They passed every test the astronauts did. Then the program was cancelled.",
+            [66, 75, 65, 60, 50],
         ),
         (
             "A capsule and no way back",
             "An early flight, told by the engineers who knew it would not return.",
-            [65, 50, 75, 25],
+            "The engineers knew before launch: there was no way to bring her home.",
+            [71, 65, 50, 75, 25],
         ),
-        ("The shuttle that flew once", "", [60, 45, 30, 0]),
+        // From before ideas had a format and a first line (#859).
+        ("The shuttle that flew once", "", "", [0, 60, 45, 30, 0]),
     ];
     let mut themes = Vec::new();
-    for (position, (title, angle, scores)) in ideas.into_iter().enumerate() {
+    for (position, (title, angle, first_line, scores)) in ideas.into_iter().enumerate() {
         let mut theme = Theme::suggested(
             profile,
             channel.id,
             niche.clone(),
-            ThemeIdea::new(title, angle).valid()?,
+            ThemeIdea::opening_with(title, angle, first_line).valid()?,
             now - Duration::from_secs(600),
             position as u32,
             None,
@@ -1501,17 +1509,21 @@ fn ranked_ideas(
         if matches!(position, 1 | 3) {
             theme = theme.in_line_of("Deep-space documentary");
         }
+        if !first_line.is_empty() {
+            theme = theme.for_format(channel.details.format());
+        }
         // The last one was ranked before the channel had any history.
         let performance = evidence
             .filter(|_| position < 5)
             .map(|evidence| PerformanceReason {
-                reason: reason(scores[3], 0.62 + position as f64 * 0.03),
+                reason: reason(scores[4], 0.62 + position as f64 * 0.03),
                 evidence,
             });
         theme.rank(ThemeRanking {
-            fit: reason(scores[0], 0.84),
-            trend: reason(scores[1], 0.71),
-            competition: reason(scores[2], 0.77),
+            hook: (!first_line.is_empty()).then(|| reason(scores[0], 0.74)),
+            fit: reason(scores[1], 0.84),
+            trend: reason(scores[2], 0.71),
+            competition: reason(scores[3], 0.77),
             performance,
             model: "jev-e2e-fixture".into(),
             ranked_at: now - Duration::from_secs(540),

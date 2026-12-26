@@ -25,7 +25,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q857.03"
-text = "**Suggest ideas** on the second result of the second channel opens Themes with that channel and that niche picked in both lists; no job starts and nothing is sent. The prompt of the next **Suggest themes**, on recordings, gives the numbers of the channel's format and its length. With only the other format researched, Themes shows no scores and the prompt says research was not run."
+text = "**Suggest ideas** on the second result of the second channel opens Themes with that channel and that niche picked in both lists, and the format whose results were on screen; no job starts and nothing is sent. The prompt of the next **Suggest themes**, on recordings, gives the numbers of that format and its length. With only the other format researched, Themes shows no scores and says so (Q859.03), and the prompt says research was not run."
 place = "Research, Themes"
 route = "journey"
 ticket = 534

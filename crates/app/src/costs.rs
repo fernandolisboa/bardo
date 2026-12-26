@@ -444,11 +444,11 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         ..Metered::default()
     };
     match purpose {
-        // Ten ideas as JSON, with some reasoning.
-        CostPurpose::ThemeIdeas => tokens(1_200, 3_000),
-        // Ten themes, three questions each (four, with up to 40 past
-        // videos in the state, once the channel has history).
-        CostPurpose::ThemeRanking => tokens(2_000, 0),
+        // Ten ideas as JSON, each with its first line, with some reasoning.
+        CostPurpose::ThemeIdeas => tokens(1_400, 3_400),
+        // Ten themes, four questions each (five, with up to 40 past videos
+        // in the state, once the channel has history).
+        CostPurpose::ThemeRanking => tokens(2_600, 0),
         // Written with more thought (#258): the thinking is billed as
         // output.
         CostPurpose::Script => tokens(1_300, 8_000),

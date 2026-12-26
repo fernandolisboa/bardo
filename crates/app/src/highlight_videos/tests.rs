@@ -389,7 +389,7 @@ fn a_highlight_of_a_channel_is_its_video_and_one_is_made_of_each() {
         assert!(matches!(refused, Err(HighlightError::Made)), "{refused:?}");
     }
     // No idea of the channel's: the themes do not list it.
-    let themes = s.app.themes(channel.id, None).unwrap();
+    let themes = s.app.themes(channel.id, None, None).unwrap();
     assert!(themes.projects.iter().all(|listed| listed.id != video));
     // Nothing is left to write, voice or draw.
     let production = s.app.production(video).unwrap();

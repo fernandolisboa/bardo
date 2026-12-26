@@ -789,7 +789,7 @@ not_byteplus_credentials = "Fill in all five BytePlus fields."
 [research]
 title = "Research"
 format = "Length of the videos"
-other_format = "This channel's format is {format}: Themes reads the results of that one."
+other_format = "This channel's format is {format}. Themes starts on that one; pick this one there to read these results."
 measured_short = "Short: videos under 4 minutes"
 measured_long = "Long: videos of 4 to 20 minutes"
 any_length = "Videos of any length, from an earlier version. Run research to measure the {format} format."
@@ -838,14 +838,17 @@ no_channels = "This project has no channel yet. Create one on Channels first: id
 channel = "Channel"
 niche = "Niche"
 no_niche = "Give the channel a niche, or research niches for it first."
-suggest_hint = "Claude proposes {n} video ideas for the niche; the decision engine then ranks them by fit, trend and competition."
+suggest_hint = "Claude proposes {n} ideas for videos of the picked format, each with the first line of its video. The decision engine then ranks them by whether that line would hold a viewer, fit, trend and competition."
+format = "Format"
+not_researched = "Not researched for {format} yet: ideas are suggested and ranked without its numbers."
+research_format = "Research for {format}"
 suggest = "Suggest themes"
 rank = "Rank again"
 unranked = "{n} waiting for a ranking"
 running = "Proposing and ranking ideas…"
 stopped = "The last run stopped:"
 list = "Ideas"
-ranking_hint = "Priority weighs fit (40%), trend (35%) and room left by competition (25%). Once the channel has published videos with metrics, past performance joins them: 5% per video, up to 25% from five videos, with the other three sharing the rest. Confidence is how sure the decision engine was of its least certain answer."
+ranking_hint = "Priority weighs whether the first line would hold a viewer (30%), fit (30%), trend (20%) and room left by competition (20%). An idea with no first line is judged by the other three, in the same proportions. Once the channel has published videos with metrics, past performance joins them: 5% per video, up to 25% from five videos, with the others sharing the rest. Confidence is how sure the decision engine was of its least certain answer."
 no_history = "Joins the ranking once a published YouTube video is two days old and its metrics are synced."
 before_history = "Ranked before past performance counted: {n}. Rank again to add it."
 empty = "No ideas for this niche yet."
@@ -875,6 +878,7 @@ cancel = "Cancel"
 in_line_of = "In the line of {style}"
 priority = "Priority"
 confidence = "Confidence"
+hook = "Holds a viewer"
 fit = "Fit"
 trend = "Trend"
 competition = "Competition"
@@ -888,6 +892,10 @@ not_ranked = "Not ranked yet. Use Rank again to rank it."
 ranked_by = "Ranked by {model}"
 title = "Title"
 angle = "Angle"
+first_line = "First line"
+first_line_placeholder = "Optional: the words the video opens with"
+no_first_line = "No first line: its priority comes from the other reasons."
+no_first_line_yet = "No first line, so whether it holds a viewer is not judged. Write one with Edit."
 edit = "Edit"
 save = "Save"
 cancel = "Cancel"
@@ -903,6 +911,7 @@ not_found = "This idea is gone or can no longer change."
 title_required = "Give the idea a title."
 title_too_long = "Keep the title to at most 120 characters."
 angle_too_long = "Keep the angle to at most 500 characters."
+first_line_too_long = "Keep the first line to at most 200 characters."
 
 [projects]
 more_actions = "More actions"
@@ -1733,6 +1742,7 @@ timed_script = "What the video says, from start to end: the narration, one sente
 networks = "The channel's network accounts, one per line, with each network's fields and limits, the account's language, default tags and footer."
 target_length = "How long the script runs: the project's length when it picks one, else from the video's format: under a minute for a Short, 8 to 10 minutes for a long video. An ad's script runs 2 seconds under it, to leave room for the end card."
 script_shape = "How a script of the video's format is built. A Short opens inside the story, holds one idea, turns and ends on the line that lands. A long video makes a promise, opens each question before closing the last and pays it off. A project with its own length gets the Short's."
+first_line = "The first line the idea was approved with: how the script opens. When a template does not place it, Bardo adds it at the end. \"not set\" for an idea without one."
 past_openings = "The first words of the scripts of the channel's last videos (rendered or posted, as many as the variety notice compares), so that the new one opens another way. \"none yet\" for a channel with none and for a video without a channel."
 frame_shape = "The shape of the pictures, from the video's format: tall (9:16) for a Short, wide (16:9) for a long video."
 video_title = "The video's title on YouTube once the metadata is written, else its working title."
@@ -4057,12 +4067,12 @@ body = "Found a promising niche? Suggest ideas, on its card, opens Themes with i
 name = "Themes tour"
 
 [tour.themes.pick]
-title = "Channel and niche"
-body = "Ideas are written for one channel and one of its niches: the channel's own niche or one you researched. The niche's research scores show here when it has them."
+title = "Channel, niche and format"
+body = "Ideas are written for one channel, one of its niches and one format: the channel's own, unless you pick the other here. The niche's research scores for that format show below, or a button to research it."
 
 [tour.themes.suggest]
 title = "Suggest themes"
-body = "Claude proposes video ideas for the niche, then the decision engine ranks them. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
+body = "Claude proposes ideas for videos of the picked format, each with the first line of its video, then the decision engine ranks them. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
 
 [tour.themes.idea]
 title = "An idea and its priority"
@@ -4070,11 +4080,11 @@ body = "Ideas are listed by priority, from 0 to 100. Confidence says how sure th
 
 [tour.themes.reasons]
 title = "Why it ranks there"
-body = "Priority weighs fit with the channel, trend and the room competition leaves. Once your published videos have metrics, past performance counts too. Details shows the numbers it used."
+body = "Priority weighs whether the first line would hold a viewer, fit with the channel, trend and the room competition leaves. Once your published videos have metrics, past performance counts too. Details shows the numbers it used."
 
 [tour.themes.review]
 title = "Approve, edit or discard"
-body = "Approving an idea starts a video project from it. Approve and run ahead… also opens the video with the run ahead form; nothing runs until you press Start there. Editing an idea's title or angle clears the ranking, so rank again afterwards. Discarded ideas leave the list."
+body = "Approving an idea starts a video project from it. Approve and run ahead… also opens the video with the run ahead form; nothing runs until you press Start there. Editing an idea's text clears the ranking, so rank again afterwards. Discarded ideas leave the list."
 
 [tour.themes.projects]
 title = "Your projects"
@@ -4082,7 +4092,7 @@ body = "The projects started from this channel's ideas. Open them on Videos to w
 
 [tour.themes.own]
 title = "Your own idea"
-body = "Write my own idea adds an idea you type, a title and an angle, to this niche's ideas. It starts unranked: rank the ideas to see where it stands, then approve it like any other."
+body = "Write my own idea adds an idea you type to this niche's ideas: a title and, if you want, an angle and the first line of its video. It starts unranked: rank the ideas to see where it stands, then approve it like any other."
 
 [tour.performance]
 name = "Performance tour"
@@ -7456,7 +7466,7 @@ open_videos = "Show the loose videos"
 [own_idea]
 button = "Write my own idea"
 title = "Your own idea"
-hint = "It joins this niche's ideas without a ranking. Rank the ideas to see where it stands."
+hint = "It joins this niche's ideas for a video of the format picked above or, for another channel, of that channel's own. It has no ranking yet: rank the ideas to see where it stands."
 channel = "Channel"
 save = "Add the idea"
 cancel = "Cancel"

@@ -154,6 +154,7 @@ What is open today and what each will bring:
 | Run ahead | #510 | `run-ahead.toml`: on from the export to the posts, against stand-ins of the networks: the two ticks, each account left out on its own, times, a Stop and Bardo closed in the middle; one real Short to a private YouTube upload is a real-account row |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Research per format | #857 | `research.toml`: journeys on recordings and on a database from before the slice; nothing paid |
+| Ideas per format, with a first line | #859 | `ideas.toml`: journeys on recordings and on a database from before the slice; nothing paid. Whether real first lines are good ones is read on the ideas the paid runs already ask for |
 | Performance chart and list | #872 | `performance.toml`: journeys on synced channels with 1, 2, 5 and 60 readings, by pointer and by keyboard; nothing paid |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #482 and its slices | `posed-characters.toml`: journeys on World and Scenes on recordings; one real sheet judged for the same face and two real plans (up to US$ 1); the comparison of the other picture models is a row of its own, off unless approved by name |

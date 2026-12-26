@@ -43,6 +43,13 @@ const IDEA_TITLE_MIN_WIDTH: f32 = 200.;
 /// form.
 pub struct OpenRunForm(pub VideoProjectId);
 
+/// The niche was not researched for the format picked here (#859): open
+/// Research on it.
+pub struct OpenResearch {
+    pub channel: ChannelId,
+    pub format: VideoFormat,
+}
+
 /// One option of a select.
 #[derive(Clone)]
 struct Choice<T> {
@@ -68,6 +75,8 @@ type ChoiceSelect<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
 struct OwnIdea {
     title: Entity<InputState>,
     angle: Entity<InputState>,
+    /// The first line of its video, which it may have or not (#859).
+    first_line: Entity<InputState>,
     /// Which channel the idea is for, when the project has more than one.
     channel: ChoiceSelect<ChannelId>,
     error: Option<Text>,
@@ -98,10 +107,13 @@ pub struct ThemesScreen {
     selected: Option<ChannelId>,
     /// The niche label shown; `None` until the view picks one.
     niche: Option<String>,
+    /// The format to suggest for when it is not the channel's own.
+    other_format: Option<VideoFormat>,
     view: Option<ThemesView>,
     editing: Option<Editing>,
     title: Entity<InputState>,
     angle: Entity<TextareaState>,
+    first_line: Entity<TextareaState>,
     error: Option<Text>,
     /// The title of the project the last approval started.
     started: Option<String>,
@@ -125,6 +137,7 @@ pub struct ThemesScreen {
 }
 
 impl EventEmitter<OpenRunForm> for ThemesScreen {}
+impl EventEmitter<OpenResearch> for ThemesScreen {}
 
 impl ThemesScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -134,6 +147,7 @@ impl ThemesScreen {
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let title = cx.new(|cx| InputState::new(window, cx));
         let angle = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6));
+        let first_line = cx.new(|cx| TextareaState::new(window, cx).auto_grow(1, 4));
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -178,10 +192,12 @@ impl ThemesScreen {
             niche_select,
             selected: None,
             niche: None,
+            other_format: None,
             view: None,
             editing: None,
             title,
             angle,
+            first_line,
             error: None,
             started: None,
             who_appears,
@@ -239,12 +255,13 @@ impl ThemesScreen {
         cx.notify();
     }
 
-    /// Shows `channel` and `niche`, picked on Research (#857). What is
+    /// Shows `channel`, `niche` and `format`, picked on Research (#857). What is
     /// typed or open here stays when they are already on screen.
     pub fn show_niche(
         &mut self,
         channel: ChannelId,
         niche: &Niche,
+        format: VideoFormat,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -258,6 +275,20 @@ impl ThemesScreen {
             self.pick_niche(niche.label().to_owned(), cx);
             self.sync_niches(window, cx);
         }
+        if self.view.as_ref().map(|view| view.format) != Some(format) {
+            self.pick_format(format, cx);
+        }
+    }
+
+    /// The format ideas are asked for from now on. The channel's own is
+    /// kept as no pick, so it follows the channel.
+    fn pick_format(&mut self, format: VideoFormat, cx: &mut Context<Self>) {
+        let own = self.view.as_ref().map(|view| view.channel_format);
+        self.other_format = Some(format).filter(|format| Some(*format) != own);
+        self.budget_ask = None;
+        self.error = None;
+        self.load(cx);
+        cx.notify();
     }
 
     /// The channel and niche picked in the two lists.
@@ -267,6 +298,12 @@ impl ThemesScreen {
             self.channel_select.read(cx).selected_value().copied(),
             self.niche_select.read(cx).selected_value().cloned(),
         )
+    }
+
+    /// The format ideas are asked for.
+    #[cfg(test)]
+    pub fn format(&self) -> Option<VideoFormat> {
+        self.view.as_ref().map(|view| view.format)
     }
 
     fn pick_niche(&mut self, label: String, cx: &mut Context<Self>) {
@@ -285,6 +322,7 @@ impl ThemesScreen {
         self.own_saved = false;
         self.selected = Some(id);
         self.niche = None;
+        self.other_format = None;
         self.editing = None;
         self.error = None;
         self.started = None;
@@ -297,7 +335,11 @@ impl ThemesScreen {
         let Some(id) = self.selected else {
             return;
         };
-        match self.bardo.read(cx).themes(id, self.niche.as_deref()) {
+        match self
+            .bardo
+            .read(cx)
+            .themes(id, self.niche.as_deref(), self.other_format)
+        {
             Ok(view) => {
                 self.niche = view.niche.as_ref().map(|niche| niche.label().to_owned());
                 // The edited idea may have been approved meanwhile, or
@@ -359,14 +401,6 @@ impl ThemesScreen {
             .is_some_and(|view| !view.themes.is_empty())
     }
 
-    /// The format the channel on screen makes.
-    fn channel_format(&self) -> Option<VideoFormat> {
-        self.channels
-            .iter()
-            .find(|channel| Some(channel.id) == self.selected)
-            .map(|channel| channel.details.format())
-    }
-
     fn running(&self) -> bool {
         self.view
             .as_ref()
@@ -384,8 +418,10 @@ impl ThemesScreen {
         let bardo = self.bardo.read(cx);
         let result = match run {
             Run::Rank => bardo.rank_themes(id, &niche, consent),
-            Run::Suggest => bardo.suggest_themes(id, &niche, consent),
-            Run::InLine(style) => bardo.suggest_themes_in_line_of(id, &niche, style, consent),
+            Run::Suggest => bardo.suggest_themes(id, &niche, self.other_format, consent),
+            Run::InLine(style) => {
+                bardo.suggest_themes_in_line_of(id, &niche, self.other_format, style, consent)
+            }
         };
         self.error = match result {
             Ok(_) => {
@@ -405,11 +441,17 @@ impl ThemesScreen {
 
     fn start_edit(&mut self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) {
         let (title, angle) = (theme.idea().title(), theme.idea().angle());
+        let first_line = theme.idea().first_line().unwrap_or_default();
         self.title.update(cx, |input, cx| {
             input.set_value(title.to_owned(), window, cx)
         });
         self.angle.update(cx, |input, cx| {
             input.set_value(angle.to_owned(), window, cx)
+        });
+        let placeholder = tr(self.bardo.read(cx), Text::ThemeFirstLinePlaceholder);
+        self.first_line.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx);
+            input.set_value(first_line.to_owned(), window, cx)
         });
         self.editing = Some(Editing {
             id: theme.id,
@@ -425,7 +467,12 @@ impl ThemesScreen {
         };
         let title = self.title.read(cx).value();
         let angle = self.angle.read(cx).value();
-        match self.bardo.read(cx).edit_theme(editing.id, &title, &angle) {
+        let first_line = self.first_line.read(cx).value();
+        let saved = self
+            .bardo
+            .read(cx)
+            .edit_theme(editing.id, &title, &angle, &first_line);
+        match saved {
             Ok(_) => {
                 self.editing = None;
                 self.error = None;
@@ -507,6 +554,7 @@ impl ThemesScreen {
         let bardo = self.bardo.read(cx);
         let title_placeholder = tr(bardo, Text::LooseIdeaTitlePlaceholder);
         let angle_placeholder = tr(bardo, Text::LooseIdeaAnglePlaceholder);
+        let line_placeholder = tr(bardo, Text::ThemeFirstLinePlaceholder);
         let choices = SearchableVec::new(
             self.channels
                 .iter()
@@ -519,6 +567,7 @@ impl ThemesScreen {
         let selected = self.selected;
         let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_placeholder));
         let angle = cx.new(|cx| InputState::new(window, cx).placeholder(angle_placeholder));
+        let first_line = cx.new(|cx| InputState::new(window, cx).placeholder(line_placeholder));
         let channel = cx.new(|cx| {
             let mut select = SelectState::new(choices, None, window, cx);
             if let Some(id) = selected {
@@ -531,6 +580,7 @@ impl ThemesScreen {
         self.own_idea = Some(OwnIdea {
             title,
             angle,
+            first_line,
             channel,
             error: None,
         });
@@ -553,16 +603,18 @@ impl ThemesScreen {
         };
         let title = form.title.read(cx).value().to_string();
         let angle = form.angle.read(cx).value().to_string();
-        // The niche on screen, when the idea is for the channel on screen.
-        let niche = if Some(channel) == self.selected {
-            self.niche.clone().unwrap_or_default()
+        let first_line = form.first_line.read(cx).value().to_string();
+        // The niche and format on screen, when the idea is for the channel
+        // on screen.
+        let (niche, format) = if Some(channel) == self.selected {
+            (self.niche.clone().unwrap_or_default(), self.other_format)
         } else {
-            String::new()
+            (String::new(), None)
         };
-        let written = self
-            .bardo
-            .read(cx)
-            .write_theme(channel, &niche, &title, &angle);
+        let written =
+            self.bardo
+                .read(cx)
+                .write_theme(channel, &niche, format, &title, &angle, &first_line);
         match written {
             Ok(_) => {
                 self.own_idea = None;
@@ -613,6 +665,10 @@ impl ThemesScreen {
             .child(field(
                 tr(bardo, Text::ThemeAngle),
                 kit::input(&form.angle).into_any_element(),
+            ))
+            .child(field(
+                tr(bardo, Text::ThemeFirstLine),
+                kit::input(&form.first_line).into_any_element(),
             ))
             .children(error)
             .child(
@@ -765,6 +821,69 @@ impl ThemesScreen {
             .into_any_element()
     }
 
+    /// The format ideas are suggested for, and what research says of the
+    /// niche in it, or the way to research it.
+    fn render_format(&self, view: &ThemesView, cx: &Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let brief = bardo.text(Text::VideoFormatBrief(view.format));
+        let args = [("format", &*brief)];
+        let research = match view.research {
+            Some(standing) => Some(research_tags(bardo, standing, view.format, cx)),
+            None if view.not_researched => Some(
+                v_flex()
+                    .gap_2()
+                    .items_start()
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(SharedString::from(
+                                bardo.text_with(Text::ThemesNotResearched, &args),
+                            )),
+                    )
+                    .child(
+                        kit::button(
+                            "research-format-of-themes",
+                            SharedString::from(bardo.text_with(Text::ThemesResearchFormat, &args)),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
+                                if let (Some(channel), Some(view)) = (this.selected, &this.view) {
+                                    let format = view.format;
+                                    cx.emit(OpenResearch { channel, format });
+                                }
+                            },
+                        )),
+                    )
+                    .into_any_element(),
+            ),
+            // Researched, with too few uploads to score.
+            None => None,
+        };
+        v_flex()
+            .gap_3()
+            .child(field(
+                tr(bardo, Text::ThemesFormat),
+                kit::segmented(
+                    "themes-format",
+                    VideoFormat::ALL.map(|format| tr(bardo, Text::VideoFormatBrief(format))),
+                    VideoFormat::ALL
+                        .iter()
+                        .position(|format| *format == view.format),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(format) = VideoFormat::ALL.get(*picked) {
+                            this.pick_format(*format, cx);
+                        }
+                    }),
+                    cx,
+                )
+                .into_any_element(),
+            ))
+            .children(research)
+            .into_any_element()
+    }
+
     fn render_controls(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let view = self.view.as_ref();
         let has_niche = view.is_some_and(|view| view.niche.is_some());
@@ -799,11 +918,9 @@ impl ThemesScreen {
             } else {
                 muted(cx, tr(bardo, Text::ThemesNoNiche))
             })
-            .children(
-                view.and_then(|view| view.research)
-                    .zip(self.channel_format())
-                    .map(|(standing, format)| research_tags(bardo, standing, format, cx)),
-            );
+            .when(has_niche, |pick| {
+                pick.children(view.map(|view| self.render_format(view, cx)))
+            });
 
         v_flex()
             .gap_3()
@@ -1059,6 +1176,10 @@ impl ThemesScreen {
             .when(approved, |tags| {
                 tags.child(kit::chip(Tone::Success, tr(bardo, Text::ThemeApproved), cx))
             })
+            // The format its video is for (#859); one from before has none.
+            .children(idea.format.map(|format| {
+                kit::chip(Tone::Neutral, tr(bardo, Text::VideoFormatBrief(format)), cx)
+            }))
             .children(idea.ranking().map(|ranking| {
                 kit::facts(
                     &[
@@ -1133,6 +1254,7 @@ impl ThemesScreen {
                             .child(SharedString::from(idea.idea().angle().to_owned())),
                     )
                 })
+                .child(first_line(bardo, idea, cx))
                 // The learned style it was suggested in the line of (#391).
                 .children(idea.in_line_of.as_deref().map(|style| {
                     div()
@@ -1150,6 +1272,11 @@ impl ThemesScreen {
                 .flex_wrap()
                 .gap_x_6()
                 .gap_y_2()
+                .children(
+                    ranking
+                        .hook
+                        .map(|hook| reason(bardo, cx, Text::ThemeHook, hook)),
+                )
                 .child(reason(bardo, cx, Text::ThemeFit, ranking.fit))
                 .child(reason(bardo, cx, Text::ThemeTrend, ranking.trend))
                 .child(reason(
@@ -1350,6 +1477,13 @@ impl ThemesScreen {
                 .children(errors(&[ThemeFieldError::AngleTooLong])),
             )
             .child(
+                field(
+                    tr(bardo, Text::ThemeFirstLine),
+                    kit::text_area(&self.first_line).into_any_element(),
+                )
+                .children(errors(&[ThemeFieldError::FirstLineTooLong])),
+            )
+            .child(
                 kit::buttons()
                     .child(
                         kit::button(
@@ -1445,6 +1579,30 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
         .into_any_element()
 }
 
+/// The first line of the idea's video, in quotes under its name, or that
+/// the idea has none (#859).
+fn first_line(bardo: &Bardo, idea: &Theme, cx: &App) -> AnyElement {
+    let muted = cx.theme().muted_foreground;
+    let caption = |text| div().w_full().text_caption().text_color(muted).child(text);
+    match idea.idea().first_line() {
+        Some(line) => v_flex()
+            .w_full()
+            .pt_1()
+            .child(caption(tr(bardo, Text::ThemeFirstLine)))
+            .child(
+                div()
+                    .w_full()
+                    .text_body()
+                    .child(SharedString::from(format!("\u{201c}{line}\u{201d}"))),
+            )
+            .into_any_element(),
+        None if idea.status() == ThemeStatus::Suggested => {
+            caption(tr(bardo, Text::ThemeNoFirstLineYet)).into_any_element()
+        }
+        None => caption(tr(bardo, Text::ThemeNoFirstLine)).into_any_element(),
+    }
+}
+
 /// One reason behind a ranking: its score and how sure the engine was.
 pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> impl IntoElement {
     let theme = cx.theme();
@@ -1508,13 +1666,13 @@ fn past_performance(
 }
 
 /// The niche's research scores, as on the research screen, and which
-/// uploads they measured. `format` is the one the channel makes.
+/// uploads they measured. `format` is the one ideas are asked for.
 fn research_tags(
     bardo: &Bardo,
     standing: NicheStanding,
     format: VideoFormat,
     cx: &App,
-) -> impl IntoElement {
+) -> AnyElement {
     let scores = standing.scores;
     let fact = |label: Text, value: u8| Fact::labeled(tr(bardo, label), value.to_string()).figure();
     v_flex()
@@ -1533,6 +1691,7 @@ fn research_tags(
                 .text_color(cx.theme().muted_foreground)
                 .child(crate::research::measured(bardo, standing.format, format)),
         )
+        .into_any_element()
 }
 
 impl Render for ThemesScreen {

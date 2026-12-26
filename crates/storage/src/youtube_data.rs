@@ -18,7 +18,8 @@ const CLEAR_RANKING: &str = "fit_score = NULL, fit_confidence = NULL, trend_scor
      trend_confidence = NULL, competition_score = NULL, competition_confidence = NULL,
      ranked_by = NULL, ranked_at = NULL, performance_score = NULL,
      performance_confidence = NULL, performance_scope = NULL, performance_views = NULL,
-     performance_videos = NULL, performance_projected = NULL, performance_basis = NULL";
+     performance_videos = NULL, performance_projected = NULL, performance_basis = NULL,
+     hook_score = NULL, hook_confidence = NULL";
 
 /// Every owner column of a snapshot, cleared together.
 const CLEAR_OWNER: &str = "owner_views = NULL, engaged_views = NULL, minutes_watched = NULL,
@@ -475,7 +476,8 @@ mod tests {
                      competition_confidence = 0.5, ranked_by = 'engine', ranked_at = ?1,
                      performance_score = 40, performance_confidence = 0.4,
                      performance_scope = 'channel', performance_views = 900,
-                     performance_videos = 1, performance_projected = 0, performance_basis = 1",
+                     performance_videos = 1, performance_projected = 0, performance_basis = 1,
+                     hook_score = 60, hook_confidence = 0.6",
                 [to_unix_millis(at)],
             )
             .unwrap();
