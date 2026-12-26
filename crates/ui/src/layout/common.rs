@@ -825,19 +825,38 @@ pub(super) fn strip_stages(stages: Stages) -> Vec<kit::StripStage> {
         .collect()
 }
 
+/// The narrowest a part of the aside goes beside another under floating
+/// content, in px at 100% interface size.
+const ASIDE_PART: f32 = 240.;
+
 /// The aside's parts under the content, in a narrow screen.
 fn aside_under(aside: Vec<AnyElement>, frame: Frame, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
-    v_flex()
-        .id("screen-aside")
-        .gap_3()
-        // Docked, a rule sets it apart from the content; floating, its
-        // parts are cards like the content's.
-        .when(frame == Frame::Docked, |aside| {
-            aside.pt_4().border_t(t.border_width).border_color(t.border)
-        })
-        .children(aside)
-        .into_any_element()
+    // Docked, a rule sets it apart from the content. Floating, its parts
+    // are cards like the content's, side by side while they fit (#873).
+    match frame {
+        Frame::Docked => v_flex()
+            .id("screen-aside")
+            .gap_3()
+            .pt_4()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .children(aside)
+            .into_any_element(),
+        Frame::Floating => h_flex()
+            .id("screen-aside")
+            .flex_wrap()
+            .items_start()
+            .gap_3()
+            .children(aside.into_iter().map(|part| {
+                div()
+                    .flex_1()
+                    .flex_basis(kit::scaled(ASIDE_PART))
+                    .min_w(kit::scaled(ASIDE_PART))
+                    .child(part)
+            }))
+            .into_any_element(),
+    }
 }
 
 /// The toolbar as a bar: a line as high as the style's toolbar, with a

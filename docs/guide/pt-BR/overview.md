@@ -71,4 +71,4 @@ A linha **Ideias esperando você** conta os temas do projeto ainda sem ranking, 
 <a id="project"></a>
 ## O projeto
 
-Ao lado dos vídeos (abaixo deles numa janela mais estreita), a Visão geral mostra quanto o trabalho do projeto gastou neste mês (o mesmo valor que [Custos](costs.md#projects) mostra para o projeto), depois os canais do projeto com idioma e país e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa acima de tudo, com **Localizar…** e **Criar uma pasta nova aqui…** ([Pasta não encontrada](storage.md#not-found)).
+Ao lado dos vídeos (abaixo deles numa janela mais estreita), a Visão geral mostra quanto o trabalho do projeto gastou neste mês (o mesmo valor que [Custos](costs.md#projects) mostra para o projeto) e o [orçamento](costs.md#budgets) do mês mais perto do limite, com **Abrir Custos** para ver todos, depois os canais do projeto com idioma e país e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa acima de tudo, com **Localizar…** e **Criar uma pasta nova aqui…** ([Pasta não encontrada](storage.md#not-found)).

@@ -7,11 +7,11 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{RunAhead, RunState, VideoProjectId};
+use bardo_app::bardo_domain::{BudgetLevel, RunAhead, RunState, VideoProjectId};
 
 use bardo_app::{
-    Bardo, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text, TourAnchor,
-    VarietyPlace, VideoInProgress,
+    Bardo, BudgetStanding, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text,
+    TourAnchor, VarietyPlace, VideoInProgress,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
@@ -48,6 +48,9 @@ pub struct OpenVarietyPlace {
 /// Open Ideas › Themes.
 pub struct OpenIdeas;
 
+/// Open Costs, where the budgets are (#873).
+pub struct OpenCosts;
+
 /// Open Videos, on the loose videos (#341).
 pub struct OpenLooseVideos;
 
@@ -75,6 +78,7 @@ impl EventEmitter<OpenVideo> for OverviewScreen {}
 impl EventEmitter<OpenVarietyPlace> for OverviewScreen {}
 impl EventEmitter<OpenIdeas> for OverviewScreen {}
 impl EventEmitter<OpenLooseVideos> for OverviewScreen {}
+impl EventEmitter<OpenCosts> for OverviewScreen {}
 
 impl OverviewScreen {
     pub fn new(bardo: Entity<Bardo>, cx: &mut Context<Self>) -> Self {
@@ -682,7 +686,8 @@ impl OverviewScreen {
     /// The project beside its videos, as two panels: this month's
     /// spending, and its channels with the narrators they speak with by
     /// default.
-    fn project(&self, view: &OverviewView, cx: &App) -> AnyElement {
+    fn project(&self, view: &OverviewView, cx: &mut Context<Self>) -> AnyElement {
+        let open_costs = cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenCosts));
         use gpui_kit::component::ActiveTheme as _;
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
@@ -736,15 +741,41 @@ impl OverviewScreen {
             v_flex()
                 .gap_3()
                 .child(
-                    kit::panel(cx).child(
-                        v_flex().gap_1().child(label(Text::OverviewSpent)).child(
-                            div()
-                                .text_display()
-                                .font_semibold()
-                                .font_family(cx.theme().mono_font_family.clone())
-                                .child(SharedString::from(bardo.money(view.spent))),
+                    kit::panel(cx)
+                        .child(
+                            v_flex().gap_1().child(label(Text::OverviewSpent)).child(
+                                div()
+                                    .text_display()
+                                    .font_semibold()
+                                    .font_family(cx.theme().mono_font_family.clone())
+                                    .child(SharedString::from(bardo.money(view.spent))),
+                            ),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .items_start()
+                                .children(match &view.closest_budget {
+                                    Some(budget) => vec![
+                                        label(Text::OverviewClosestBudget).into_any_element(),
+                                        closest_budget(bardo, budget, cx),
+                                    ],
+                                    None => vec![
+                                        div()
+                                            .text_caption()
+                                            .text_color(t.text2)
+                                            .child(tr(bardo, Text::CostsNoBudgets))
+                                            .into_any_element(),
+                                    ],
+                                })
+                                .child(
+                                    kit::link(
+                                        "overview-open-costs",
+                                        tr(bardo, Text::OverviewOpenCosts),
+                                    )
+                                    .on_click(open_costs),
+                                ),
                         ),
-                    ),
                 )
                 .child(
                     kit::panel(cx)
@@ -764,6 +795,48 @@ impl OverviewScreen {
         )
         .into_any_element()
     }
+}
+
+/// The month's budget closest to its limit: whose it is, how far along,
+/// and its state from 80% on (#873).
+fn closest_budget(bardo: &Bardo, budget: &BudgetStanding, cx: &App) -> AnyElement {
+    let (tone, state) = match budget.level {
+        BudgetLevel::Reached => (Some(Tone::Danger), Some(Text::BudgetReached)),
+        BudgetLevel::Warning => (Some(Tone::Warning), Some(Text::BudgetNear)),
+        BudgetLevel::Under => (None, None),
+    };
+    let used = bardo.text_with(
+        Text::BudgetUsed,
+        &[
+            ("spent", &bardo.money(budget.spent)),
+            ("budget", &bardo.money(budget.budget)),
+            ("percent", &budget.percent.to_string()),
+        ],
+    );
+    v_flex()
+        .w_full()
+        .gap_1()
+        .items_start()
+        .child(div().text_body().child(SharedString::from(
+            bardo.paying_provider(budget.provider, budget.paid_by),
+        )))
+        .child(
+            div()
+                .text_caption()
+                .text_color(look(cx).tokens.text2)
+                .child(SharedString::from(used)),
+        )
+        .child(div().w_full().child(kit::progress(
+            "overview-budget",
+            budget.percent.min(100) as f32,
+            tone,
+            cx,
+        )))
+        .children(
+            tone.zip(state)
+                .map(|(tone, state)| kit::chip(tone, tr(bardo, state), cx)),
+        )
+        .into_any_element()
 }
 
 impl Render for OverviewScreen {

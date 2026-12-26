@@ -162,3 +162,41 @@ place = "Prompt templates, Costs, Styles, Channels and accounts, Themes, Perform
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q873"
+title = "Budgets that add up"
+issues = [873]
+built = true
+
+[[check]]
+id = "Q873.01"
+text = "In a month where Claude was paid by the app's key and by a project's own key, each with a budget: Claude's row on Costs shows the app's part alone, and its amount over its budget is the percentage beside its bar; the line under it and **Projects' own keys** (**Chaves próprias dos projetos** in Portuguese) show the project's part, whatever the **Project** filter. The amounts of the two tables add up to the month's total. The same holds with only the app's key and with only the project's."
+place = "Costs"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q873.02"
+text = "With an app's budget and a project's own past 80%, the figure **Budgets** counts both and names the project, and the mark beside Costs in the navigation stands with only the project's past 80%. A budget on a video's notice is always one of those counted."
+place = "Costs, Scenes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q873.03"
+text = "Providers with no spending and no budget are behind one line, **7 without use** (**7 sem uso**), that opens and closes with the mouse and the keyboard; a provider whose calls ran without a price stays out of it. **Set budget** on one of them takes it out of the line, and removing the budget puts it back. In a new profile the line starts open."
+place = "Costs"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q873.04"
+text = "Overview's spending card names the budget closest to its limit with its amounts, percentage and bar, says when there is none, and **Open Costs** (**Abrir Custos**) goes there. In each interface style, both languages, a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: nothing runs past the card. In Palco the cards under the Costs table stand side by side, as many as fit: three at 1260 px, two and one under them at 640 px."
+place = "Overview, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

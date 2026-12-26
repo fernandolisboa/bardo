@@ -20,7 +20,7 @@ use crate::{
     Bardo, Catalog, ConnectionState, GuidePlace, KeyState, Posts, Stage, StageState, Text,
     next_step, place_catalog::CatalogPlace,
 };
-use bardo_domain::{BudgetLevel, TemplateSource};
+use bardo_domain::{BudgetLevel, KeyPayer, TemplateSource};
 
 /// The most characters of a name of the user's (a project, a video).
 pub const MAX_NAME_CHARS: usize = 80;
@@ -495,8 +495,10 @@ impl Bardo {
                 view.summary()
                     .alerts
                     .into_iter()
-                    .filter(|(_, level)| *level == BudgetLevel::Reached)
-                    .map(|(provider, _)| provider)
+                    .filter(|alert| {
+                        alert.paid_by == KeyPayer::App && alert.level == BudgetLevel::Reached
+                    })
+                    .map(|alert| alert.provider)
                     .collect()
             })
             .unwrap_or_default();

@@ -2066,11 +2066,12 @@ project_keys_title = "Chaves próprias dos projetos"
 project_keys_hint = "O que a chave própria de cada projeto pagou neste mês, contra o orçamento desse projeto. Não conta nos orçamentos acima."
 project_key_gone = "Chave removida"
 deleted_project_name = "Projeto excluído"
-paid_by_projects = "{amount} disso pago por chaves próprias de projetos"
+paid_by_projects = "Chaves próprias de projetos pagaram mais {amount}: veja a tabela abaixo."
+unused_providers = "{n} sem uso"
 
 [costs.budget]
 none = "Sem orçamento"
-used = "de {budget} de orçamento · {percent}%"
+used = "{spent} de {budget} · {percent}%"
 near = "Perto do orçamento"
 reached = "Orçamento atingido"
 set = "Definir orçamento"
@@ -4604,7 +4605,7 @@ body = "Quanto o mês gastou nos seus provedores, quantos orçamentos estão per
 
 [tour.costs.budgets]
 title = "Orçamentos"
-body = "Defina um orçamento mensal para cada provedor pago. A partir de 80% as telas onde você gera avisam uma vez; quando um orçamento seria atingido, o Bardo pergunta antes de começar, e nunca interrompe uma tarefa no meio."
+body = "Defina um orçamento mensal para cada provedor pago; os sem uso esperam atrás de uma linha que abre. A partir de 80% as telas onde você gera avisam uma vez; quando um orçamento seria atingido, o Bardo pergunta antes de começar, e nunca interrompe uma tarefa no meio."
 
 [tour.costs.rates]
 title = "Tarifas"
@@ -6708,6 +6709,8 @@ ideas_orphans = "Temas aprovados sem vídeo: {n}"
 open_ideas = "Abrir Ideias"
 channels = "Canais"
 spent = "Gasto neste mês"
+closest_budget = "Orçamento mais perto do limite"
+open_costs = "Abrir Custos"
 narrators = "Narradores padrão"
 no_narrator = "Nenhum canal tem narrador padrão."
 ad = "Anúncio"
@@ -6844,7 +6847,7 @@ body = "Temas ainda sem ranking, temas ranqueados para aprovar ou descartar e te
 
 [tour.overview.project]
 title = "O projeto"
-body = "Os canais do projeto, o que o trabalho dele gastou neste mês e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa primeiro, com Localizar… e, para uma pasta perdida de vez, Criar uma pasta nova aqui…."
+body = "Os canais do projeto, o que o trabalho dele gastou neste mês, o orçamento mais perto do limite e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa primeiro, com Localizar… e, para uma pasta perdida de vez, Criar uma pasta nova aqui…."
 
 [tour.library]
 name = "Tour da biblioteca global"

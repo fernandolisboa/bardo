@@ -1813,6 +1813,17 @@ mod tests {
         assert_eq!(view.project_keys.len(), 1);
         assert_eq!(view.project_keys[0].spent, dollars("2"));
         assert_eq!(view.project_keys[0].budget, None);
+        let month = app.current_month();
+        let elsewhere = app
+            .costs_for(month, crate::ProjectFilter::NoProject)
+            .unwrap();
+        assert_eq!(
+            elsewhere.project_keys, view.project_keys,
+            "the budgets are the profile's under any filter"
+        );
+        assert_eq!(view.summary().alerts.len(), 1);
+        let closest = app.overview().unwrap().closest_budget.unwrap();
+        assert_eq!(closest.paid_by, KeyPayer::App);
 
         // A project budget reached stops the next script as the app's does.
         app.set_project_budget(owner, Provider::Claude, "2")
@@ -1831,6 +1842,19 @@ mod tests {
         assert_eq!(h.text.requests().len(), asked, "nothing ran");
         let view = app.costs(app.current_month()).unwrap();
         assert_eq!(view.project_keys[0].level, Some(BudgetLevel::Reached));
+        // The page and the navigation count what the notices name.
+        assert_eq!(view.summary().alerts.len(), 2);
+        assert_eq!(app.budget_alerts().unwrap().len(), 2);
+
+        // Overview names the budget closest to its limit, also before 80%.
+        app.set_budget(Provider::Claude, "10").unwrap();
+        app.set_project_budget(owner, Provider::Claude, "5")
+            .unwrap();
+        assert!(app.budget_alerts().unwrap().is_empty());
+        let closest = app.overview().unwrap().closest_budget.unwrap();
+        assert_eq!(closest.paid_by, KeyPayer::Project(owner));
+        assert_eq!((closest.spent, closest.percent), (dollars("2"), 40));
+        app.set_budget(Provider::Claude, "2").unwrap();
 
         // Removing the key removes its budget: the app's key and budget
         // are back, and the app's reached budget asks.

@@ -18,7 +18,7 @@ Costs opens on this month. The arrows beside its name go back a month at a time,
 <a id="spent"></a>
 ## What the month spent
 
-The figures at the top add it up: what was spent, across how many providers; how many budgets are near or past their limit; and how many models ran without a price.
+The figures at the top add it up: what was spent, across how many providers; how many budgets, the app's and those of projects' own keys, are near or past their limit; and how many models ran without a price.
 
 A call that gave you nothing can still cost money, and it is counted. An answer the provider cut short or left empty is counted from what the provider says it used. A request that was sent and never answered is counted as an estimate of what such a call usually costs, because the provider may have charged for it; see [A paid request got no answer](troubleshooting.md#answer-lost).
 
@@ -46,7 +46,7 @@ Writing a [custom scene](scenes.md#custom) counts what it usually takes, then th
 <a id="budgets"></a>
 ## Budgets
 
-**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it.
+**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what the app's key spent, its budget, and how much of that budget is used. Providers with no spending and no budget wait behind one line, **7 without use**, that opens to list them. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it.
 
 In every amount field (budgets, rates and a video's cap), the cents come after a point or a comma, and thousands take no separator: 12.50 or 12,50, 1250. Bardo refuses an amount that reads two ways, like 1,000 (a thousand or one), instead of guessing.
 
@@ -60,7 +60,7 @@ The X API is a provider too, with no key: each post Bardo makes on X is billed f
 <a id="project-keys"></a>
 ## Projects' own keys
 
-A project can pay a provider with its [own key](project-keys.md) and keep its own monthly budget for it. What a project's key pays shows under the provider in **Budgets** as the part paid by projects' own keys, and does not count against the app's budget there. **Projects' own keys** lists, for each project with its own key (only the filtered one under a filter), what it paid this month against the project's budget, with the same warnings from 80% and the same question at 100%. Each call records which key paid it, so a key removed later still shows what it paid this month.
+A project can pay a provider with its [own key](project-keys.md) and keep its own monthly budget for it. What a project's key pays is not in the provider's row in **Budgets**, which measures the app's key alone; a line under the row says how much more those keys paid. **Projects' own keys** lists, for each project with its own key and whatever the filter, what it paid this month against the project's budget, with the same warnings from 80% and the same question at 100%. The two tables add up to what the month spent. Each call records which key paid it, so a key removed later still shows what it paid this month.
 
 <a id="rates"></a>
 ## Rates and models without a price

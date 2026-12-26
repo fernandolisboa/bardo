@@ -23,7 +23,7 @@ use bardo_domain::{
     RateTable, RepositoryError, Spend, TextRequest, ThemeRepository, VideoProjectId,
 };
 
-use crate::{Bardo, BudgetAlert, ProjectFilter, Text};
+use crate::{Bardo, BudgetStanding, ProjectFilter, Text};
 
 /// The built-in prices.
 const DEFAULT_RATES: &str = include_str!("../data/rates.toml");
@@ -1754,6 +1754,14 @@ pub struct ProviderSpend {
     pub percent: Option<u64>,
 }
 
+impl ProviderSpend {
+    /// What the app's key paid: what `budget`, `level` and `percent`
+    /// measure.
+    pub fn by_app(&self) -> Money {
+        self.spent.saturating_sub(self.project_keys)
+    }
+}
+
 /// What a project's own key paid a provider in a month, against the
 /// project's budget for it (#343).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1832,8 +1840,9 @@ pub struct CostsView {
     /// nothing until one is added.
     pub unpriced: Vec<(Provider, String)>,
     pub rates: Vec<RateRow>,
-    /// The projects' own keys and their budgets: the filtered project's
-    /// under a filter, every project's otherwise (#343).
+    /// The projects' own keys and their budgets (#343), every project's
+    /// whatever the filter: with `providers` they add up to `total`, and
+    /// the summary counts their budgets (#873).
     pub project_keys: Vec<ProjectKeySpend>,
     /// The month's runs on the user's Claude plan (#548), under the
     /// filter; `None` without any.
@@ -1891,13 +1900,14 @@ pub struct SpendSummary {
     pub total: Money,
     /// Paid providers that spent something.
     pub providers_used: usize,
-    /// Providers with a budget.
+    /// Budgets set: the app's and those of projects' own keys (#873).
     pub budgets: usize,
-    /// What the providers with a budget spent, of their budgets together,
-    /// in whole percent; `None` without budgets.
+    /// What was spent against the budgets, of the budgets together, in
+    /// whole percent; `None` without budgets.
     pub budget_percent: Option<u64>,
-    /// The budgets from 80% on, the ones reached first.
-    pub alerts: Vec<(Provider, BudgetLevel)>,
+    /// The budgets from 80% on, the ones reached first, the app's before
+    /// the projects'.
+    pub alerts: Vec<BudgetStanding>,
 }
 
 impl SpendSummary {
@@ -1905,36 +1915,65 @@ impl SpendSummary {
     pub fn level(&self) -> BudgetLevel {
         self.alerts
             .iter()
-            .map(|(_, level)| *level)
+            .map(|alert| alert.level)
             .max()
             .unwrap_or(BudgetLevel::Under)
     }
 }
 
 impl CostsView {
-    pub fn summary(&self) -> SpendSummary {
-        let budgeted = || {
-            self.providers
+    /// Every budget of the month and where it stands: the app's in settings
+    /// order, then those of projects' own keys.
+    fn budgets(&self) -> Vec<BudgetStanding> {
+        let app = self.providers.iter().filter_map(|spend| {
+            Some(BudgetStanding {
+                provider: spend.provider,
+                paid_by: KeyPayer::App,
+                spent: spend.by_app(),
+                budget: spend.budget?,
+                level: spend.level?,
+                percent: spend.percent?,
+            })
+        });
+        let projects = self.project_keys.iter().filter_map(|key| {
+            Some(BudgetStanding {
+                provider: key.provider,
+                paid_by: KeyPayer::Project(key.project),
+                spent: key.spent,
+                budget: key.budget?,
+                level: key.level?,
+                percent: key.percent?,
+            })
+        });
+        app.chain(projects).collect()
+    }
+
+    /// Whether the month has nothing to say of a provider: no spending by
+    /// any key, no budget, and no call that ran without a price.
+    pub fn is_unused(&self, spend: &ProviderSpend) -> bool {
+        spend.spent.is_zero()
+            && spend.budget.is_none()
+            && !self
+                .unpriced
                 .iter()
-                .filter_map(|spend| spend.budget.map(|budget| (spend, budget)))
-        };
+                .any(|(provider, _)| *provider == spend.provider)
+    }
+
+    pub fn summary(&self) -> SpendSummary {
+        let budgets = self.budgets();
         let together = Budget {
             // Which provider does not matter for the percentage.
             provider: Provider::Claude,
-            monthly: budgeted().map(|(_, budget)| budget).sum(),
+            monthly: budgets.iter().map(|budget| budget.budget).sum(),
         };
-        // The app's budgets count what the app's key paid.
-        let spent: Money = budgeted()
-            .map(|(spend, _)| spend.spent.saturating_sub(spend.project_keys))
-            .sum();
-        let mut alerts: Vec<(Provider, BudgetLevel)> = self
-            .providers
+        let spent: Money = budgets.iter().map(|budget| budget.spent).sum();
+        let mut alerts: Vec<BudgetStanding> = budgets
             .iter()
-            .filter_map(|spend| Some((spend.provider, spend.level?)))
-            .filter(|(_, level)| *level != BudgetLevel::Under)
+            .filter(|budget| budget.level != BudgetLevel::Under)
+            .copied()
             .collect();
-        // Stable, so providers keep their settings order within a level.
-        alerts.sort_by_key(|(_, level)| std::cmp::Reverse(*level));
+        // Stable, so budgets keep their order within a level.
+        alerts.sort_by_key(|alert| std::cmp::Reverse(alert.level));
         SpendSummary {
             total: self.total,
             providers_used: self
@@ -1942,8 +1981,8 @@ impl CostsView {
                 .iter()
                 .filter(|spend| !spend.spent.is_zero())
                 .count(),
-            budgets: budgeted().count(),
-            budget_percent: (budgeted().count() > 0).then(|| together.percent_used(spent)),
+            budgets: budgets.len(),
+            budget_percent: (!budgets.is_empty()).then(|| together.percent_used(spent)),
             alerts,
         }
     }
@@ -2012,12 +2051,30 @@ impl Bardo {
     }
 
     /// The budgets past 80% or reached this month, the reached ones first:
-    /// what a screen with paid actions says once (#462). They are the
-    /// budgets work on screen can count against: the open project's own
-    /// keys' where it has its own keys, and the app's, which pays the
-    /// rest and whatever belongs to no project (a global narrator's look
-    /// drawn while a project is open).
-    pub fn budget_alerts(&self) -> Result<Vec<BudgetAlert>, RepositoryError> {
+    /// what a screen with paid actions says once (#462).
+    pub fn budget_alerts(&self) -> Result<Vec<BudgetStanding>, RepositoryError> {
+        let mut alerts = self.budgets_at_work()?;
+        alerts.retain(|budget| budget.level != BudgetLevel::Under);
+        alerts.sort_by_key(|alert| std::cmp::Reverse(alert.level));
+        Ok(alerts)
+    }
+
+    /// The budget closest to its limit among those of [`Self::budget_alerts`]
+    /// and the ones still under 80% (#873); between two as far along, the one
+    /// with less money left. `None` without a budget.
+    pub(crate) fn closest_budget(&self) -> Result<Option<BudgetStanding>, RepositoryError> {
+        // Of two alike `max_by_key` keeps the last: reversed, the first.
+        Ok(self.budgets_at_work()?.into_iter().rev().max_by_key(|b| {
+            let left = b.budget.saturating_sub(b.spent);
+            (b.level, b.percent, std::cmp::Reverse(left))
+        }))
+    }
+
+    /// The budgets work on screen can count against, and where they stand
+    /// this month: the open project's own keys' where it has its own keys,
+    /// and the app's, which pays the rest and whatever belongs to no
+    /// project (a global narrator's look drawn while a project is open).
+    fn budgets_at_work(&self) -> Result<Vec<BudgetStanding>, RepositoryError> {
         let project = self.open_project_id()?;
         let book = &self.cost_book;
         let budgets = book.budgets()?;
@@ -2025,7 +2082,7 @@ impl Bardo {
             return Ok(Vec::new());
         }
         let spend = book.month_spend(self.current_month())?;
-        let mut alerts: Vec<BudgetAlert> = Provider::paid()
+        Ok(Provider::paid()
             .flat_map(|provider| {
                 let own =
                     Some(self.payer_for(project, provider)).filter(|own| *own != KeyPayer::App);
@@ -2037,19 +2094,16 @@ impl Bardo {
                 let monthly = budgets.of(paid_by, provider)?;
                 let budget = Budget { provider, monthly };
                 let spent = spend.paid_by(paid_by, provider);
-                let level = budget.level(spent, Money::ZERO);
-                (level != BudgetLevel::Under).then_some(BudgetAlert {
+                Some(BudgetStanding {
                     provider,
                     paid_by,
                     spent,
                     budget: monthly,
-                    level,
+                    level: budget.level(spent, Money::ZERO),
                     percent: budget.percent_used(spent),
                 })
             })
-            .collect();
-        alerts.sort_by_key(|alert| std::cmp::Reverse(alert.level));
-        Ok(alerts)
+            .collect())
     }
 
     /// What a video project cost so far.
@@ -2151,7 +2205,7 @@ impl Bardo {
                 }
             })
             .collect();
-        let project_keys = self.project_key_spend(&spend, &budgets, &known, filter);
+        let project_keys = self.project_key_spend(&spend, &budgets, &known);
 
         let mut channels = Vec::new();
         for (channel, amount) in &kept.channels {
@@ -2272,14 +2326,12 @@ impl Bardo {
     }
 
     /// The projects' own keys that have a budget, are saved, or paid
-    /// something this month, by project name then provider; only the
-    /// filtered project's under a filter.
+    /// something this month, by project name then provider.
     fn project_key_spend(
         &self,
         spend: &Spend,
         budgets: &Budgets,
         known: &[bardo_domain::Project],
-        filter: ProjectFilter,
     ) -> Vec<ProjectKeySpend> {
         let mut keys: Vec<(ProjectId, Provider)> = self
             .provider_keys
@@ -2297,7 +2349,7 @@ impl Bardo {
                     .iter()
                     .map(|set| (set.project, set.budget.provider)),
             )
-            .filter(|(project, provider)| provider.is_paid() && filter.keeps(Some(*project)))
+            .filter(|(_, provider)| provider.is_paid())
             .collect();
         keys.sort();
         keys.dedup();
@@ -2745,13 +2797,97 @@ pub(crate) mod tests {
             "959 of 2950, rounded down"
         );
         assert_eq!(
-            summary.alerts,
+            alerts(&summary),
             [
-                (Provider::ElevenLabs, BudgetLevel::Reached),
-                (Provider::Gemini, BudgetLevel::Warning),
+                (Provider::ElevenLabs, KeyPayer::App, BudgetLevel::Reached),
+                (Provider::Gemini, KeyPayer::App, BudgetLevel::Warning),
             ]
         );
         assert_eq!(summary.level(), BudgetLevel::Reached);
+    }
+
+    fn alerts(summary: &SpendSummary) -> Vec<(Provider, KeyPayer, BudgetLevel)> {
+        let of = |a: &BudgetStanding| (a.provider, a.paid_by, a.level);
+        summary.alerts.iter().map(of).collect()
+    }
+
+    #[test]
+    fn what_a_projects_key_paid_is_not_in_the_apps_figure() {
+        // $14.45 with the provider, $6.55 of it by a project's key, against
+        // the app's $10: the app paid $7.90, 79% of it (#873).
+        let ten = Budget {
+            provider: Provider::Claude,
+            monthly: Money::from_cents(1_000),
+        };
+        let own = Money::from_cents(655);
+        let claude = ProviderSpend {
+            spent: Money::from_cents(1_445),
+            project_keys: own,
+            ..spend(Provider::Claude, 790, Some(1_000))
+        };
+        assert_eq!(claude.by_app(), Money::from_cents(790));
+        assert_eq!(claude.percent, Some(ten.percent_used(claude.by_app())));
+
+        let project = ProjectId::new();
+        let eight = Budget {
+            provider: Provider::Claude,
+            monthly: Money::from_cents(800),
+        };
+        let mut view = view(vec![claude, spend(Provider::Gemini, 2_860, Some(3_200))]);
+        view.project_keys = vec![ProjectKeySpend {
+            project,
+            name: Some("Archives".into()),
+            color: None,
+            provider: Provider::Claude,
+            saved: true,
+            spent: own,
+            budget: Some(eight.monthly),
+            level: Some(eight.level(own, Money::ZERO)),
+            percent: Some(eight.percent_used(own)),
+        }];
+        // The rows of both tables add up to the month.
+        let rows: Money = view.providers.iter().map(ProviderSpend::by_app).sum();
+        assert_eq!(rows.saturating_add(own), view.total);
+
+        // The project's budget is counted with the app's.
+        let summary = view.summary();
+        assert_eq!(summary.budgets, 3);
+        assert_eq!(
+            alerts(&summary),
+            [
+                (Provider::Gemini, KeyPayer::App, BudgetLevel::Warning),
+                (
+                    Provider::Claude,
+                    KeyPayer::Project(project),
+                    BudgetLevel::Warning
+                ),
+            ]
+        );
+        assert_eq!(summary.alerts[1].spent, own);
+        assert_eq!(summary.budget_percent, Some(86), "43.05 of 50");
+    }
+
+    #[test]
+    fn a_provider_is_unused_without_spending_a_budget_or_an_unpriced_call() {
+        let by_project = ProviderSpend {
+            project_keys: Money::from_cents(100),
+            ..spend(Provider::OpenAi, 100, None)
+        };
+        let mut view = view(vec![
+            spend(Provider::Claude, 60, None),
+            by_project,
+            spend(Provider::Gemini, 0, Some(800)),
+            spend(Provider::Higgsfield, 0, None),
+            spend(Provider::Kling, 0, None),
+        ]);
+        view.unpriced = vec![(Provider::Higgsfield, "clip-fixture".into())];
+        let unused: Vec<Provider> = view
+            .providers
+            .iter()
+            .filter(|spend| view.is_unused(spend))
+            .map(|spend| spend.provider)
+            .collect();
+        assert_eq!(unused, [Provider::Kling]);
     }
 
     #[test]
