@@ -107,6 +107,22 @@ impl Default for HighlightOptions {
 }
 
 impl HighlightOptions {
+    /// What a channel that remembers no batch starts with: the opening line
+    /// for its first seconds and the long pauses shortened, over the plain
+    /// options. Pauses stay where a highlight was found in what is `seen`,
+    /// since there they hold the moment. Stored options never fall back to
+    /// these: what they do not say was off when they were kept.
+    pub fn first(seen: bool) -> Self {
+        Self {
+            touches: TouchChoice {
+                opening: OpeningLine::Start,
+                pauses: !seen,
+                ..TouchChoice::default()
+            },
+            ..Self::default()
+        }
+    }
+
     /// Whether who speaks is looked for: only a 9:16 window follows.
     pub fn follows(&self) -> bool {
         self.frame == HighlightFrame::Follow && self.format.aspect() == AspectRatio::Vertical
@@ -159,9 +175,20 @@ pub struct BatchOptions {
     pub goal: MakingGoal,
 }
 
+impl BatchOptions {
+    /// What a channel's first batch starts with; `seen` when it has a
+    /// highlight found in the picture.
+    pub fn first(seen: bool) -> Self {
+        Self {
+            options: HighlightOptions::first(seen),
+            goal: MakingGoal::default(),
+        }
+    }
+}
+
 /// The options as stored and as a settings file carries them. What is
-/// missing, or a newer Bardo wrote, reads as what a first making starts
-/// with, so a later option needs no migration.
+/// missing, or a newer Bardo wrote, reads as the plain default, so a later
+/// option needs no migration.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
 struct StoredOptions {
@@ -997,7 +1024,7 @@ mod tests {
         for missing in ["", "{}", "[1]", r#"{"frame":"sideways","format":"cube"}"#] {
             assert_eq!(BatchOptions::from_json(missing), BatchOptions::default());
         }
-        let first = BatchOptions::default();
+        let first = BatchOptions::first(false);
         assert_eq!(first.goal, MakingGoal::Posts);
         assert!(first.options.captions && first.options.follows());
         assert!(!chosen.options.follows());

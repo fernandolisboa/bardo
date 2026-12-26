@@ -200,6 +200,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Posts, the credit and a narrated opening written afterwards follow the
   language. The ElevenLabs key needs the Dubbing permission. The privacy
   policy (version 40) says what is sent.
+- **A channel's first batch starts with its opening line and shorter
+  pauses** (#864): Make N highlights… opens with the opening line on
+  screen for the first 3 seconds and long pauses shortened, both free,
+  instead of with every extra off. Switch them off there or later in the
+  editor. A channel that already made a batch keeps the options it used
+  last. Pauses are left alone when a highlight was found in what is
+  seen, since the moment may be in them. Make video on a single
+  highlight does the same until the channel makes its first batch.
 
 ### Captions
 
@@ -519,6 +527,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and in Palco a check's title was smaller than what it holds. A list of
   names alone, such as the kinds of **Templates**, is also tighter,
   so more of it fits on screen.
+- **Costs' budgets add up** (#873): a provider's row now shows what the
+  app's key spent, the same amount its bar and percentage measure, where
+  it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).
+  What those keys paid is said under the row and stands against each
+  project's budget in its own table, whatever the filter. Budgets in
+  alert, here and in the navigation, count the projects' budgets too.
+  Providers with no spending and no budget fold behind one line, and in
+  Palco the cards under the table stand side by side.
+- **Overview says which budget is closest to its limit** (#873), under
+  the month's spending, with **Open Costs** beside it.
 
 ### Composed scenes
 
@@ -561,6 +579,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   each graphics card. It says which step failed, and its report can be
   copied without your user name in it. The tab is not in the installed Bardo
   yet: it comes with the first scenes it can draw.
+
+### Performance
+
+- **The chart of a channel's views can be read** (#872): it takes the
+  whole width of its card, from zero, with its dates under the first and
+  the last reading, the highest one on its scale and the last one
+  written over it. Point at a reading, or move with ← and →, to see its
+  views and its moment. Under four syncs the card lists the numbers and
+  the change instead. A post's own chart works the same way.
+- **Posts compare at a glance** (#872): each has its video's picture and
+  its views over a bar measured against the most viewed post, and the
+  list goes by **Newest** or by **Most viewed**. **Hidden** stands on the
+  line of the numbers beside it.
 
 ### AI models of each video
 

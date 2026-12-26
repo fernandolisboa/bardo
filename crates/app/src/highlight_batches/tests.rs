@@ -7,7 +7,8 @@ use std::sync::atomic::Ordering;
 
 use bardo_domain::{
     AspectRatio, Gate, HighlightFrame, HighlightMakingRepository, HighlightOptions, JobKind,
-    Network, NetworkAccountDraft, ProviderFailure, ProviderFailureKind, VideoFormat,
+    Network, NetworkAccountDraft, OpeningLine, ProviderFailure, ProviderFailureKind, TouchChoice,
+    VideoFormat,
 };
 use bardo_storage::MemoryProjectFolders;
 
@@ -572,13 +573,68 @@ fn a_source_file_that_went_away_stops_those_not_cut_yet() {
 }
 
 #[test]
+fn a_first_batch_has_the_opening_line_and_short_pauses_and_a_second_what_was_chosen() {
+    for s in [channel_with(&[Network::YouTube]), loose()] {
+        s.keep(1);
+        let mut first = s.app.batch_options(s.source).unwrap();
+        let touches = TouchChoice {
+            opening: OpeningLine::Start,
+            pauses: true,
+            ..TouchChoice::default()
+        };
+        assert_eq!(first.options.touches, touches);
+        let plain = BatchOptions::default();
+        assert_eq!(
+            HighlightOptions {
+                touches: plain.options.touches,
+                ..first.options
+            },
+            plain.options,
+            "the rest is as it always was"
+        );
+        assert_eq!(first.goal, plain.goal);
+
+        // Switched off once, they stay off.
+        first.options.touches = TouchChoice::default();
+        first.goal = MakingGoal::Edit;
+        s.app
+            .start_batch(s.source, &first, false, BudgetConsent::Ask)
+            .unwrap();
+        s.run();
+        assert_eq!(s.app.batch_options(s.source).unwrap(), first);
+    }
+}
+
+#[test]
+fn a_first_making_leaves_the_pauses_of_what_was_found_in_the_picture() {
+    let s = channel_with(&[Network::YouTube]);
+    let said = s.keep(1)[0];
+    let mut seen = s.app.highlights.highlight(said).unwrap().unwrap();
+    seen.id = HighlightId::new();
+    seen.found_in = FoundIn::Picture;
+    seen.state = HighlightState::Discarded;
+    s.app.highlights.save_highlight(&seen).unwrap();
+    let touches = |s: &Setup| s.app.batch_options(s.source).unwrap().options.touches;
+    assert!(touches(&s).pauses, "that one is not made");
+
+    seen.state = HighlightState::Kept;
+    s.app.highlights.save_highlight(&seen).unwrap();
+    assert!(!touches(&s).pauses);
+    assert_eq!(touches(&s).opening, OpeningLine::Start);
+
+    let made = |id| {
+        let video = s.app.make_highlight(id, false, BudgetConsent::Ask).unwrap();
+        s.wait(video);
+        s.stage(video).touches
+    };
+    assert_eq!(made(seen.id), HighlightOptions::first(true).touches);
+    assert_eq!(made(said), HighlightOptions::first(false).touches);
+}
+
+#[test]
 fn the_last_options_come_back_and_named_ones_are_saved_once_per_name() {
     let mut s = channel_with(&[Network::YouTube]);
     s.keep(1);
-    assert_eq!(
-        s.app.batch_options(s.source).unwrap(),
-        BatchOptions::default()
-    );
     let mut batch = s.batch(MakingGoal::Edit);
     batch.options.frame = HighlightFrame::Middle;
     batch.options.captions = false;

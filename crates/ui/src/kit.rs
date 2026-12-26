@@ -84,7 +84,9 @@ use gpui_kit::{
 };
 pub use held::{buttons, text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
-pub use miniature::{miniature, miniature_in_shape, picture, picture_wide, stage_segments};
+pub use miniature::{
+    miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
+};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use stock::{
     Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, text_area, tip,

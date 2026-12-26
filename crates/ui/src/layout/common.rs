@@ -825,19 +825,38 @@ pub(super) fn strip_stages(stages: Stages) -> Vec<kit::StripStage> {
         .collect()
 }
 
+/// The narrowest a part of the aside goes beside another under floating
+/// content, in px at 100% interface size.
+const ASIDE_PART: f32 = 240.;
+
 /// The aside's parts under the content, in a narrow screen.
 fn aside_under(aside: Vec<AnyElement>, frame: Frame, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
-    v_flex()
-        .id("screen-aside")
-        .gap_3()
-        // Docked, a rule sets it apart from the content; floating, its
-        // parts are cards like the content's.
-        .when(frame == Frame::Docked, |aside| {
-            aside.pt_4().border_t(t.border_width).border_color(t.border)
-        })
-        .children(aside)
-        .into_any_element()
+    // Docked, a rule sets it apart from the content. Floating, its parts
+    // are cards like the content's, side by side while they fit (#873).
+    match frame {
+        Frame::Docked => v_flex()
+            .id("screen-aside")
+            .gap_3()
+            .pt_4()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .children(aside)
+            .into_any_element(),
+        Frame::Floating => h_flex()
+            .id("screen-aside")
+            .flex_wrap()
+            .items_start()
+            .gap_3()
+            .children(aside.into_iter().map(|part| {
+                div()
+                    .flex_1()
+                    .flex_basis(kit::scaled(ASIDE_PART))
+                    .min_w(kit::scaled(ASIDE_PART))
+                    .child(part)
+            }))
+            .into_any_element(),
+    }
 }
 
 /// The toolbar as a bar: a line as high as the style's toolbar, with a
@@ -1459,6 +1478,8 @@ fn widest_nav_row(nav: &Navigation, gap: f32, window: &Window, cx: &App) -> f32 
 
 /// The side of an item's picture in a row of a list.
 const ROW_PICTURE: f32 = 36.;
+/// How thick the bar of a row's measure is.
+const MEASURE_BAR: f32 = 3.;
 
 /// What stands at the right of an entry's row: a count (the ideas
 /// waiting, the videos in progress, the jobs at work) or the month's
@@ -1630,6 +1651,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let one_line = tile.title_one_line;
+    let measured = tile.measure.is_some();
     let (by_title, below) = if tile.unseen_by_title {
         (tile.unseen, None)
     } else {
@@ -1697,7 +1719,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         )
         .children(tile.text.map(|text| {
             let line = div().min_w_0().text_caption().text_color(t.text2);
-            if pictured {
+            if measured {
+                // Its network and its date, whole.
+                line.child(text)
+            } else if pictured {
                 // Beside a picture the line is one: a long appearance
                 // would push the rows apart.
                 line.overflow_hidden()
@@ -1710,6 +1735,24 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
             } else {
                 line.child(text)
             }
+        }))
+        .children(tile.measure.map(|measure| {
+            // No track under it: high contrast draws its tones alike.
+            let bar = div()
+                .h(kit::scaled(MEASURE_BAR))
+                .w(relative(measure.share.clamp(0., 1.)))
+                .rounded_full()
+                .bg(t.accent_edge);
+            v_flex()
+                .gap(kit::scaled(2.))
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_caption()
+                        .font_semibold()
+                        .child(measure.text),
+                )
+                .child(bar)
         }))
         .children((tile.time.is_some() || below.is_some()).then(|| {
             h_flex()

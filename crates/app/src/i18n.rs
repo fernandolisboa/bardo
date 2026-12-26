@@ -116,6 +116,9 @@ pub enum Text {
     OverviewOpenIdeas,
     OverviewChannels,
     OverviewSpent,
+    /// Over the month's budget closest to its limit, on the same card.
+    OverviewClosestBudget,
+    OverviewOpenCosts,
     OverviewNarrators,
     OverviewNoNarrator,
     OverviewAd,
@@ -3143,6 +3146,8 @@ pub enum Text {
     DeleteRemovesKeys,
     EstimateProviderOwnKey,
     CostsPaidByProjects,
+    /// `{n}`: the providers with neither spending nor a budget.
+    CostsUnusedProviders,
     CostsDeletedProjectName,
     CostsProjectKeyGone,
     CostsProjectKeysHint,
@@ -4474,6 +4479,10 @@ pub enum Text {
     MetricsHistory,
     MetricsChange,
     MetricsViewsChange,
+    /// A reading of a chart: `{views}`, every digit.
+    MetricsChartReading,
+    /// The same of a single view, in a chart and in the list of posts.
+    MetricsOneView,
     MetricEngagedViews,
     MetricEngagedViewsHint,
     MetricWatchTime,
@@ -4534,10 +4543,14 @@ pub enum Text {
     /// Every post of the channel is synced: the count would repeat the
     /// figure beside it.
     PerformanceTrackedAll,
+    /// A post's views in the list: `{views}`.
     PerformanceTile,
+    /// The orders of the list of posts.
+    PerformanceNewest,
+    PerformanceMostViewed,
+    PerformanceChartHelp,
     PerformanceOwnerNotConnected,
     PerformanceOwnerReconnect,
-    PerformanceTileEngaged,
     DecisionEngineLabel,
     DecisionEngineHint,
     DecisionEngineCaption,
@@ -8250,6 +8263,8 @@ impl Text {
             Text::OverviewOpenIdeas => "overview.open_ideas",
             Text::OverviewChannels => "overview.channels",
             Text::OverviewSpent => "overview.spent",
+            Text::OverviewClosestBudget => "overview.closest_budget",
+            Text::OverviewOpenCosts => "overview.open_costs",
             Text::OverviewNarrators => "overview.narrators",
             Text::OverviewNoNarrator => "overview.no_narrator",
             Text::OverviewAd => "overview.ad",
@@ -11807,6 +11822,7 @@ impl Text {
             Text::DeleteRemovesKeys => "delete.removes_keys",
             Text::EstimateProviderOwnKey => "estimate.provider_own_key",
             Text::CostsPaidByProjects => "costs.paid_by_projects",
+            Text::CostsUnusedProviders => "costs.unused_providers",
             Text::CostsDeletedProjectName => "costs.deleted_project_name",
             Text::CostsProjectKeyGone => "costs.project_key_gone",
             Text::CostsProjectKeysHint => "costs.project_keys_hint",
@@ -12979,6 +12995,8 @@ impl Text {
             Text::MetricsHistory => "metrics.history",
             Text::MetricsChange => "metrics.change",
             Text::MetricsViewsChange => "metrics.views_change",
+            Text::MetricsChartReading => "metrics.chart_reading",
+            Text::MetricsOneView => "metrics.one_view",
             Text::MetricEngagedViews => "metrics.engaged_views",
             Text::MetricEngagedViewsHint => "metrics.engaged_views_hint",
             Text::MetricWatchTime => "metrics.watch_time",
@@ -13031,7 +13049,6 @@ impl Text {
             Text::MetricsInsightsPending => "metrics.insights_pending",
             Text::PerformanceOwnerNotConnected => "performance.owner_not_connected",
             Text::PerformanceOwnerReconnect => "performance.owner_reconnect",
-            Text::PerformanceTileEngaged => "performance.tile_engaged",
             Text::PerformanceInfo => "performance.info",
             Text::PerformanceEmpty => "performance.empty",
             Text::PerformanceNoChannels => "performance.no_channels",
@@ -13041,6 +13058,9 @@ impl Text {
             Text::PerformanceTracked => "performance.tracked",
             Text::PerformanceTrackedAll => "performance.tracked_all",
             Text::PerformanceTile => "performance.tile",
+            Text::PerformanceNewest => "performance.newest",
+            Text::PerformanceMostViewed => "performance.most_viewed",
+            Text::PerformanceChartHelp => "performance.chart_help",
             Text::DecisionEngineLabel => "decision_engine.label",
             Text::DecisionEngineHint => "decision_engine.hint",
             Text::DecisionEngineCaption => "decision_engine.caption",
@@ -15195,7 +15215,7 @@ impl Catalog {
     }
 
     /// Digits grouped by thousands: `1,234,567` in en-US.
-    fn grouped(&self, n: u64) -> String {
+    pub fn grouped(&self, n: u64) -> String {
         let digits = n.to_string();
         let separator = self.get(Text::ThousandsSeparator);
         let mut out = String::new();
@@ -15520,6 +15540,8 @@ mod tests {
             Text::OverviewOpenIdeas,
             Text::OverviewChannels,
             Text::OverviewSpent,
+            Text::OverviewClosestBudget,
+            Text::OverviewOpenCosts,
             Text::OverviewNarrators,
             Text::OverviewNoNarrator,
             Text::OverviewAd,
@@ -17946,6 +17968,7 @@ mod tests {
             Text::DeleteRemovesKeys,
             Text::EstimateProviderOwnKey,
             Text::CostsPaidByProjects,
+            Text::CostsUnusedProviders,
             Text::CostsDeletedProjectName,
             Text::CostsProjectKeyGone,
             Text::CostsProjectKeysHint,
@@ -20921,6 +20944,8 @@ mod tests {
         texts.push(Text::MetricsHistory);
         texts.push(Text::MetricsChange);
         texts.push(Text::MetricsViewsChange);
+        texts.push(Text::MetricsChartReading);
+        texts.push(Text::MetricsOneView);
         texts.push(Text::MetricEngagedViews);
         texts.push(Text::MetricEngagedViewsHint);
         texts.push(Text::MetricWatchTime);
@@ -20973,7 +20998,6 @@ mod tests {
         texts.push(Text::MetricsInsightsPending);
         texts.push(Text::PerformanceOwnerNotConnected);
         texts.push(Text::PerformanceOwnerReconnect);
-        texts.push(Text::PerformanceTileEngaged);
         texts.push(Text::PerformanceInfo);
         texts.push(Text::PerformanceEmpty);
         texts.push(Text::PerformanceNoChannels);
@@ -20983,6 +21007,9 @@ mod tests {
         texts.push(Text::PerformanceTracked);
         texts.push(Text::PerformanceTrackedAll);
         texts.push(Text::PerformanceTile);
+        texts.push(Text::PerformanceNewest);
+        texts.push(Text::PerformanceMostViewed);
+        texts.push(Text::PerformanceChartHelp);
         texts.push(Text::DecisionEngineLabel);
         texts.push(Text::DecisionEngineHint);
         texts.push(Text::DecisionEngineCaption);
@@ -22725,7 +22752,12 @@ mod tests {
                 (Text::CostsTotal, &[("month", "May 2026")][..]),
                 (Text::CostsEmpty, &[("month", "May 2026")][..]),
                 (Text::CostsUnpriced, &[("models", "claude-x")][..]),
-                (Text::BudgetUsed, &[("budget", "$9"), ("percent", "81")][..]),
+                (
+                    Text::BudgetUsed,
+                    &[("spent", "$7.30"), ("budget", "$9"), ("percent", "81")][..],
+                ),
+                (Text::CostsUnusedProviders, &[("n", "7")][..]),
+                (Text::CostsPaidByProjects, &[("amount", "$6.55")][..]),
                 (Text::ResetRate, &[("price", "$4.00")][..]),
                 (
                     Text::EstimateLabeled,

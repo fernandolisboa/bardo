@@ -18,7 +18,7 @@ Custos abre no mês atual. As setas ao lado do nome voltam um mês por vez e ava
 <a id="spent"></a>
 ## Quanto o mês gastou
 
-Os números no topo somam tudo: quanto foi gasto e em quantos provedores; quantos orçamentos estão perto ou além do limite; e quantos modelos rodaram sem preço.
+Os números no topo somam tudo: quanto foi gasto e em quantos provedores; quantos orçamentos, os do app e os das chaves próprias de projetos, estão perto ou além do limite; e quantos modelos rodaram sem preço.
 
 Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada. Uma resposta que o provedor cortou ou deixou vazia é contada pelo que o provedor diz ter usado. Um pedido que foi enviado e nunca teve resposta é contado como uma estimativa do que uma chamada dessas costuma custar, porque o provedor pode ter cobrado por ele; veja [Um pedido pago ficou sem resposta](troubleshooting.md#answer-lost).
 
@@ -46,7 +46,7 @@ Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o
 <a id="budgets"></a>
 ## Orçamentos
 
-**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares (numa janela estreita, é um **+**); **Alterar** e **Remover** mudam esse limite.
+**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto a chave do app gastou, o orçamento dele e quanto desse orçamento foi usado. Provedores sem gasto e sem orçamento esperam atrás de uma linha, **7 sem uso**, que abre para listá-los. **Definir orçamento** dá ao provedor um limite mensal em dólares (numa janela estreita, é um **+**); **Alterar** e **Remover** mudam esse limite.
 
 Em todo campo de valor (orçamentos, tarifas e o teto de um vídeo), os centavos vêm depois de uma vírgula ou de um ponto, e os milhares ficam sem separador: 12,50 ou 12.50, 1250. O Bardo recusa um valor que dá para ler de dois jeitos, como 1.000 (mil ou um), em vez de adivinhar.
 
@@ -60,7 +60,7 @@ A API do X também é um provedor, sem chave: cada post que o Bardo faz no X é 
 <a id="project-keys"></a>
 ## Chaves próprias dos projetos
 
-Um projeto pode pagar um provedor com a [chave própria](project-keys.md) e ter o próprio orçamento mensal para ela. O que a chave de um projeto paga aparece no provedor em **Orçamentos** como a parte paga por chaves próprias de projetos, e não conta no orçamento do app ali. **Chaves próprias dos projetos** lista, para cada projeto com chave própria (só o filtrado, com um filtro), quanto ele pagou no mês contra o orçamento do projeto, com os mesmos avisos a partir de 80% e a mesma pergunta em 100%. Cada chamada registra qual chave pagou, então uma chave removida depois ainda mostra o que pagou no mês.
+Um projeto pode pagar um provedor com a [chave própria](project-keys.md) e ter o próprio orçamento mensal para ela. O que a chave de um projeto paga não está na linha do provedor em **Orçamentos**, que mede só a chave do app; um aviso embaixo da linha diz quanto essas chaves pagaram a mais. **Chaves próprias dos projetos** lista, para cada projeto com chave própria e seja qual for o filtro, quanto ele pagou no mês contra o orçamento do projeto, com os mesmos avisos a partir de 80% e a mesma pergunta em 100%. As duas tabelas somam o que o mês gastou. Cada chamada registra qual chave pagou, então uma chave removida depois ainda mostra o que pagou no mês.
 
 <a id="rates"></a>
 ## Tarifas e modelos sem preço

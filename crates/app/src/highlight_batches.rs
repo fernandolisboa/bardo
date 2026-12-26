@@ -16,12 +16,12 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    BatchOptions, BlockedNetwork, Channel, Highlight, HighlightId, HighlightMaking, HighlightState,
-    HighlightVideo, Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress,
-    MakingStep, NetworkAccountId, NextMove, OptionSet, OptionSetId, Persona, ProjectId, Provider,
-    ReadText, RenderPreset, RepositoryError, SourceRange, SourceVideo, SourceVideoId, SpendCap,
-    StepStanding, StepStandings, TemplateValues, TemplateVariable, TranscriptionProvider,
-    VideoFormat, VideoProjectId, next_move, option_set_name, piece_range,
+    BatchOptions, BlockedNetwork, Channel, FoundIn, Highlight, HighlightId, HighlightMaking,
+    HighlightState, HighlightVideo, Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt,
+    MakingProgress, MakingStep, NetworkAccountId, NextMove, OptionSet, OptionSetId, Persona,
+    ProjectId, Provider, ReadText, RenderPreset, RepositoryError, SourceRange, SourceVideo,
+    SourceVideoId, SpendCap, StepStanding, StepStandings, TemplateValues, TemplateVariable,
+    TranscriptionProvider, VideoFormat, VideoProjectId, next_move, option_set_name, piece_range,
 };
 
 use crate::control_videos::ControlPlayer;
@@ -187,16 +187,21 @@ enum Started {
 
 impl Bardo {
     /// The options a batch of the source starts from: the last its channel
-    /// used.
+    /// used, or those of a first batch.
     pub fn batch_options(&self, source: SourceVideoId) -> Result<BatchOptions, HighlightError> {
         let source = self.own_source(source)?;
         let channel = self.highlight_channel(&source)?.map(|channel| channel.id);
-        Ok(self
+        match self
             .highlight_makings
             .last_options(self.profile.id, channel)?
-            .map(|batch| self.still_there(batch, source.owner_project))
-            .transpose()?
-            .unwrap_or_default())
+        {
+            Some(batch) => self.still_there(batch, source.owner_project),
+            None => {
+                let seen = (self.to_make(source.id)?.iter())
+                    .any(|highlight| highlight.found_in == FoundIn::Picture);
+                Ok(BatchOptions::first(seen))
+            }
+        }
     }
 
     /// `batch` without the narrator or the soundtrack it names when that is

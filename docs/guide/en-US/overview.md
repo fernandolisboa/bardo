@@ -71,4 +71,4 @@ The row **Ideas waiting for you** counts the project's themes still to rank, the
 <a id="project"></a>
 ## The project
 
-Beside the videos (under them in a narrower window), Overview shows what the project's work spent this month (the same amount [Costs](costs.md#projects) shows for the project), then the project's channels with their language and country and the narrators its channels use by default. When the project's folder cannot be found, Overview says so above everything, with **Locate…** and **Make a new folder here…** ([Folder not found](storage.md#not-found)).
+Beside the videos (under them in a narrower window), Overview shows what the project's work spent this month (the same amount [Costs](costs.md#projects) shows for the project) and the month's [budget](costs.md#budgets) closest to its limit, with **Open Costs** to see them all, then the project's channels with their language and country and the narrators its channels use by default. When the project's folder cannot be found, Overview says so above everything, with **Locate…** and **Make a new folder here…** ([Folder not found](storage.md#not-found)).

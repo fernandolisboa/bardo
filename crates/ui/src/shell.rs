@@ -39,7 +39,9 @@ use crate::layout;
 use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
 use crate::network_accounts::OpenNetworkSettings;
-use crate::overview::{OpenIdeas, OpenLooseVideos, OpenVarietyPlace, OpenVideo, OverviewScreen};
+use crate::overview::{
+    OpenCosts, OpenIdeas, OpenLooseVideos, OpenVarietyPlace, OpenVideo, OverviewScreen,
+};
 use crate::parts::{BudgetMeter, Navigation, ShownPlace};
 use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
@@ -238,6 +240,9 @@ impl Shell {
             ),
             cx.subscribe_in(&overview, window, |this, _, _: &OpenIdeas, window, cx| {
                 this.pick(Destination::Themes, window, cx);
+            }),
+            cx.subscribe_in(&overview, window, |this, _, _: &OpenCosts, window, cx| {
+                this.pick(Destination::Costs, window, cx);
             }),
             cx.subscribe_in(
                 &overview,

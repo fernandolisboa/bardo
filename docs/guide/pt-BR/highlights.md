@@ -170,7 +170,7 @@ O que está marcado aparece em cima do player, onde você pode reproduzir. Cliqu
 <a id="make"></a>
 ## Criar um vídeo de um corte
 
-Todo corte em **Mantidos** tem **Criar vídeo**. Um vídeo de origem que só tem o link [pede o arquivo](#match) antes. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, enquadrado em [quem fala](highlight.md#who-speaks), com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
+Todo corte em **Mantidos** tem **Criar vídeo**. Um vídeo de origem que só tem o link [pede o arquivo](#match) antes. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, enquadrado em [quem fala](highlight.md#who-speaks), com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Até você criar o primeiro [lote](#batch) de um canal, ele também mostra a frase de abertura nos 3 primeiros segundos e sai com as pausas longas encurtadas, a menos que tenha sido encontrado [no que aparece](#seen); depois disso, um vídeo criado sozinho não tem nenhuma das duas. Nos dois casos, ligue ou desligue em [Texto e ritmo](#touches), no editor. Dali você edita, renderiza e publica.
 
 - Quando o que é dito nele já foi lido, criar o vídeo não custa nada.
 - Quando não foi, como em um corte marcado antes de o vídeo ser lido, o corte aberto diz quanto som vai para o provedor de transcrição e quanto custa. **Criar vídeo** manda ouvir para fazer as legendas, e **Criar sem legendas** não envia nada.
@@ -187,13 +187,13 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso é [Agendar…](#posting), depois.
 - **Formato**: 9:16 ou 16:9.
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
-- **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
-- **Texto**, **Ritmo** e **Enquadramento**: o que vai sobre a imagem, o que fica fora do corte e como a imagem é enquadrada, tudo desligado no começo. Veja [Texto e ritmo](#touches).
+- **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só [não pergunta](#make): ele é vertical, segue quem fala e tem legendas.
+- **Texto**, **Ritmo** e **Enquadramento**: o que vai sobre a imagem, o que fica fora do corte e como a imagem é enquadrada. O primeiro lote de um canal começa com **Frase de abertura na tela** nos **Primeiros 3 segundos** e **Encurtar pausas longas** ligadas, e o resto desligado. As duas são grátis, e você pode desligar aqui ou depois, no editor. Se um dos cortes foi encontrado [no que aparece](#seen), as pausas também começam desligadas, porque o momento pode estar nelas. Veja [Texto e ritmo](#touches).
 - **Abertura e fechamento narrados**: uma ou duas frases do seu canal antes do corte, depois dele, ou nos dois. Veja [O que o seu canal acrescenta](#narrated).
 - **Som**: a voz limpa, trocada ou dublada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
 - **Legendas em outro idioma**: no lugar do que é dito, ou embaixo. Veja [Outro idioma](#languages).
 
-O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
+O Bardo lembra as últimas opções de cada canal, e o próximo lote começa com elas. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
 
 Antes de você confirmar, o formulário mostra quanto todos custam juntos, quanto ocupam no disco e quanto há livre. Quando falta ler uma parte do som, **Ler antes o que falta** manda ouvir para fazer as legendas; sem isso, esses trechos ficam sem elas. Se passar de um orçamento, ou se um dos vídeos passar do próprio teto, o Bardo pergunta. Uma chave que falta é dita aqui, antes de começar.
 
@@ -227,7 +227,7 @@ A lista de palavras a cobrir é uma para tudo, e há uma lista de vícios de fal
 <a id="framing"></a>
 ## Enquadramento
 
-As duas opções em **Enquadramento** são escolhidas no mesmo lugar de [Texto e ritmo](#touches), e também começam desligadas:
+As duas opções em **Enquadramento** são escolhidas no mesmo lugar de [Texto e ritmo](#touches), e começam desligadas:
 
 - **Duas janelas onde couber**, em um vídeo 9:16 que segue quem fala: quando duas pessoas dividem um plano e uma janela só não cabe as duas, uma fica em cima da outra. Quando há uma câmera pequena sobre uma tela, como em uma live ou aula, a câmera fica em cima e a tela embaixo. Os outros planos continuam com uma janela. O Bardo procura as pessoas e a câmera no seu computador; [mude qualquer plano](editor.md#two-windows) no editor.
 - **Mais perto nas frases fortes**: a imagem chega um passo mais perto enquanto as frases que sustentam o corte são ditas, e depois volta. No editor, a lista embaixo da chave mostra essas frases: clique em uma para ir até ela, tire, ou adicione a que está no cursor. Um corte marcado à mão começa sem nenhuma.

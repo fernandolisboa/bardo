@@ -2068,11 +2068,12 @@ project_keys_title = "Projects' own keys"
 project_keys_hint = "What each project's own key paid this month, against that project's budget. It does not count against the budgets above."
 project_key_gone = "Key removed"
 deleted_project_name = "Deleted project"
-paid_by_projects = "{amount} of it paid by projects' own keys"
+paid_by_projects = "Projects' own keys paid {amount} more: see the table below."
+unused_providers = "{n} without use"
 
 [costs.budget]
 none = "No budget"
-used = "of {budget} budget · {percent}%"
+used = "{spent} of {budget} · {percent}%"
 near = "Near budget"
 reached = "Budget reached"
 set = "Set budget"
@@ -3172,6 +3173,8 @@ sync_hint = "Reads the public views, likes and comments of every linked YouTube 
 history = "History"
 change = "{change} since the sync before"
 views_change = "{change} views since the sync before"
+chart_reading = "{views} views"
+one_view = "1 view"
 engaged_views = "Engaged views"
 engaged_views_hint = "Views that went past the first few seconds. YouTube now counts every start as a view, so Bardo leads with engaged views when the channel's account is connected."
 watch_time = "Watch time"
@@ -3212,14 +3215,16 @@ info = "How the channel's posts perform. Link posts at a project's Publish stage
 empty = "No post linked on this channel yet. Mark an export as posted at a project's Publish stage."
 no_channels = "This project has no channel yet. Create one on Channels to follow its posts here."
 history_title = "Channel views over time"
-history_empty = "The chart starts after two syncs."
+history_empty = "The chart starts after four syncs."
 posts = "Posts"
 tracked = "{n} synced"
 tracked_all = "all synced"
-tile = "{network} · {views} views"
+tile = "{views} views"
+newest = "Newest"
+most_viewed = "Most viewed"
+chart_help = "The chart of the channel's views counts from zero. Point at a reading to see its date and its views, or reach the chart with Tab and move with ← and →; Home and End go to the first and the last."
 owner_not_connected = "Connect this channel's YouTube account in Accounts to also see engaged views, watch time, retention and revenue."
 owner_reconnect = "This channel's YouTube account needs to reconnect in Accounts. Until then, syncs read the public numbers only."
-tile_engaged = "{network} · {views} engaged views"
 
 [metrics.settings]
 tab = "Metrics"
@@ -4039,7 +4044,7 @@ body = "Pick the channel whose posts you follow. Its figures add up the latest n
 
 [tour.performance.posts]
 title = "Linked posts"
-body = "Every post linked to one of the channel's projects, newest first, with its network and views. A post marked Not found was removed or made private."
+body = "Every post linked to one of the channel's projects, with its picture, its network and its views, newest or most viewed first. A post marked Not found was removed or made private."
 
 [tour.performance.numbers]
 title = "A post's numbers"
@@ -4607,7 +4612,7 @@ body = "What the month spent across your providers, how many budgets are near or
 
 [tour.costs.budgets]
 title = "Budgets"
-body = "Set a monthly budget per paid provider. From 80% the screens where you generate say so once; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
+body = "Set a monthly budget per paid provider; the ones without use wait behind one line that opens. From 80% the screens where you generate say so once; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
 
 [tour.costs.rates]
 title = "Rates"
@@ -6711,6 +6716,8 @@ ideas_orphans = "Approved themes without a video: {n}"
 open_ideas = "Open Ideas"
 channels = "Channels"
 spent = "Spent this month"
+closest_budget = "Budget closest to its limit"
+open_costs = "Open Costs"
 narrators = "Default narrators"
 no_narrator = "No channel has a default narrator."
 ad = "Ad"
@@ -6847,7 +6854,7 @@ body = "Themes still to rank, ranked themes to approve or discard, and approved 
 
 [tour.overview.project]
 title = "The project"
-body = "The project's channels, what its work spent this month and the narrators its channels speak with by default. When the project's folder cannot be found, Overview says so first, with Locate… and, for a folder gone for good, Make a new folder here…."
+body = "The project's channels, what its work spent this month, the budget closest to its limit and the narrators its channels speak with by default. When the project's folder cannot be found, Overview says so first, with Locate… and, for a folder gone for good, Make a new folder here…."
 
 [tour.library]
 name = "Global library tour"
