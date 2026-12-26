@@ -122,7 +122,7 @@ Each changes a decision, a screen or what a video costs, so each waits for the o
 
 ### G. A run ahead that finishes the video
 
-*Read.* A run ahead to Publish exports a video with no music, and with a thumbnail only if one was saved before; its spec says it draws none. Proposed: two choices in its form, *Compose the music* and *Make the thumbnail* (long videos), on by default, in the price the form shows and in the list of what is unseen. Needs fixes 4 and 5. Amends `docs/spec/run-ahead.md`. Size M.
+*Read.* A run ahead to Publish exports a video with no music, and with a thumbnail only if one was saved before; its spec says it draws none. Proposed: two choices in its form, *Compose the music* and *Make the thumbnail* (long videos), on by default, in the price the form shows and in the list of what is unseen. Cost at ElevenLabs Music's rate: about US$ 0.15 of music for a Short and US$ 1.35 for nine minutes, plus about US$ 0.10 for a drawn thumbnail. Needs fixes 4 and 5. Amends `docs/spec/run-ahead.md`. Size M.
 
 ## Left as it is
 
