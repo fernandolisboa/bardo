@@ -244,6 +244,33 @@ pub struct ChannelPost {
     pub post: PublishedPost,
 }
 
+impl ChannelPost {
+    /// Its views as last read: the measure every network gives, so any two
+    /// posts compare.
+    pub fn views(&self) -> Option<u64> {
+        self.post.latest().map(|snapshot| snapshot.views)
+    }
+}
+
+/// How the list of a channel's posts is ordered.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PostOrder {
+    #[default]
+    Newest,
+    MostViewed,
+}
+
+impl PostOrder {
+    pub const ALL: [PostOrder; 2] = [PostOrder::Newest, PostOrder::MostViewed];
+
+    pub fn name(self) -> Text {
+        match self {
+            PostOrder::Newest => Text::PerformanceNewest,
+            PostOrder::MostViewed => Text::PerformanceMostViewed,
+        }
+    }
+}
+
 /// A channel's posts and how they perform.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChannelMetricsView {
@@ -257,6 +284,18 @@ pub struct ChannelMetricsView {
     pub status: MetricsStatus,
     /// Whether the owner numbers of its YouTube posts can be read.
     pub owner_access: OwnerAccess,
+}
+
+impl ChannelMetricsView {
+    /// The posts in `order`. By views, those with no numbers go last, and
+    /// posts that tie keep the newest first.
+    pub fn ordered(&self, order: PostOrder) -> Vec<&ChannelPost> {
+        let mut posts: Vec<&ChannelPost> = self.posts.iter().collect();
+        if order == PostOrder::MostViewed {
+            posts.sort_by_key(|post| std::cmp::Reverse(post.views()));
+        }
+        posts
+    }
 }
 
 /// `time` as storage keeps it, so what `mark_posted` returns equals what
@@ -1629,6 +1668,48 @@ mod tests {
         done(&s.app, id);
         assert_eq!(s.app.sync_metrics_on_start(), None, "checked just now");
         assert_eq!(s.app.metrics_sync_setting(), MetricsSyncOnStart::Daily);
+    }
+
+    #[test]
+    fn a_channels_posts_order_by_date_or_by_views() {
+        let mut s = exported();
+        with_key(&mut s);
+        s.h.stats.set("dQw4w9WgXcQ", 300, Some(30));
+        s.app
+            .mark_posted(s.project.id, Network::YouTube, SHORT, false)
+            .unwrap();
+        done(&s.app, sync_jobs(&s.app).pop().unwrap().id());
+        let mut view = s.app.channel_metrics(s.project.channel.unwrap()).unwrap();
+        let post = |title: &str, views: Option<u64>| {
+            let mut post = view.posts[0].clone();
+            post.project_title = title.into();
+            match views {
+                Some(views) => post.post.history.last_mut().unwrap().views = views,
+                None => post.post.history.clear(),
+            }
+            post
+        };
+        view.posts = vec![
+            post("no numbers", None),
+            post("newer", Some(40)),
+            post("top", Some(900)),
+            post("older", Some(40)),
+            post("zero", Some(0)),
+        ];
+        let titles = |order| -> Vec<&str> {
+            view.ordered(order)
+                .into_iter()
+                .map(|post| post.project_title.as_str())
+                .collect()
+        };
+        assert_eq!(
+            titles(PostOrder::Newest),
+            ["no numbers", "newer", "top", "older", "zero"]
+        );
+        assert_eq!(
+            titles(PostOrder::MostViewed),
+            ["top", "newer", "older", "zero", "no numbers"]
+        );
     }
 
     #[test]

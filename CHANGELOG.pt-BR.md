@@ -596,6 +596,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ser copiado sem o seu nome de usuário nele. A aba ainda não está no Bardo
   instalado: ela vem com as primeiras cenas que ele souber desenhar.
 
+### Desempenho
+
+- **O gráfico das visualizações do canal dá para ler** (#872): ele ocupa
+  a largura toda do cartão, a partir do zero, com as datas embaixo da
+  primeira e da última leitura, a maior na escala e a última escrita
+  acima dele. Aponte para uma leitura, ou ande com ← e →, para ver as
+  visualizações e o momento dela. Com menos de quatro sincronizações, o
+  cartão lista os números e a mudança. O gráfico de cada publicação
+  funciona do mesmo jeito.
+- **As publicações se comparam de relance** (#872): cada uma tem a imagem
+  do vídeo e as visualizações sobre uma barra medida pela publicação mais
+  vista, e a lista vai por **Mais recentes** ou por **Mais vistas**.
+  **Ocultos** fica na linha dos números ao lado.
+
 ### Modelos de IA de cada vídeo
 
 - **Cada vídeo pode ter os seus próprios modelos** (#607): as

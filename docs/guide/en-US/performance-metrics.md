@@ -13,12 +13,17 @@ tour: performance
 <a id="channel"></a>
 ## One channel at a time
 
-Pick the channel in the header. Its figures add up the latest numbers of all its linked posts: views, likes and comments (shares too where Instagram or TikTok report them), and the number of posts. When the channel's YouTube account is connected on [Accounts](bardo:go/accounts), **engaged views**, **watch time** and **estimated revenue** lead instead. The chart of the channel's views over the syncs starts after two of them.
+Pick the channel in the header. Its figures add up the latest numbers of all its linked posts: views, likes and comments (shares too where Instagram or TikTok report them), and the number of posts. When the channel's YouTube account is connected on [Accounts](bardo:go/accounts), **engaged views**, **watch time** and **estimated revenue** lead instead.
+
+<a id="chart"></a>
+## The chart of its views
+
+The chart follows the channel's views from the first sync to the last, as wide as its card, and starts after four syncs; before that the card lists the numbers and how much they changed. It counts from zero, the number at the top of its scale is the highest reading, and the dates under it are those of the first and the last. Over it stand the last reading's views and moment: point at another reading to see its own, or reach the chart with **Tab** and move with **←** and **→** (**Home** and **End** go to the ends). A post read four times or more has the same chart beside the list.
 
 <a id="posts"></a>
 ## Linked posts
 
-The list holds every post linked to one of the channel's projects, newest first, with its network and views. A post marked **Not found** was missing at the last sync (removed or made private); its numbers stay as they were. A post Bardo uploaded also shows how its upload went (still processing, sent to TikTok as a draft, stopped), and a line under that state says what it means and what to do next, with **More in the guide**. The same line says why a post reads **Not found**.
+The list holds every post linked to one of the channel's projects, with the video's picture, its network, when it went up and its views, over a bar that compares them with the most viewed post's. **Newest** and **Most viewed** order the list. These are the views every network counts; a YouTube post's engaged views are in its own numbers. A post marked **Not found** was missing at the last sync (removed or made private); its numbers stay as they were. A post Bardo uploaded also shows how its upload went (still processing, sent to TikTok as a draft, stopped), and a line under that state says what it means and what to do next, with **More in the guide**. The same line says why a post reads **Not found**.
 
 <a id="numbers"></a>
 ## A post's numbers

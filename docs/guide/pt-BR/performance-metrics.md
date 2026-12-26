@@ -13,12 +13,17 @@ O [Desempenho](bardo:go/performance) acompanha como se saem as publicações de 
 <a id="channel"></a>
 ## Um canal por vez
 
-Escolha o canal no cabeçalho. Os números dele somam os dados mais recentes de todas as publicações vinculadas: visualizações, curtidas e comentários (e compartilhamentos, quando o Instagram ou o TikTok informam), além da quantidade de publicações. Quando a conta do YouTube do canal está conectada em [Contas](bardo:go/accounts), **visualizações engajadas**, **tempo de exibição** e **receita estimada** passam à frente. O gráfico das visualizações do canal ao longo das sincronizações começa depois de duas.
+Escolha o canal no cabeçalho. Os números dele somam os dados mais recentes de todas as publicações vinculadas: visualizações, curtidas e comentários (e compartilhamentos, quando o Instagram ou o TikTok informam), além da quantidade de publicações. Quando a conta do YouTube do canal está conectada em [Contas](bardo:go/accounts), **visualizações engajadas**, **tempo de exibição** e **receita estimada** passam à frente.
+
+<a id="chart"></a>
+## O gráfico das visualizações
+
+O gráfico acompanha as visualizações do canal da primeira sincronização à última, na largura do cartão, e começa depois de quatro sincronizações; antes disso, o cartão lista os números e quanto mudaram. Ele conta a partir do zero, o número no topo da escala é a maior leitura, e as datas embaixo são as da primeira e da última. Acima dele ficam as visualizações e o momento da última leitura: aponte para outra leitura para ver os dela, ou chegue ao gráfico com **Tab** e ande com **←** e **→** (**Home** e **End** vão para as pontas). Uma publicação lida quatro vezes ou mais tem o mesmo gráfico ao lado da lista.
 
 <a id="posts"></a>
 ## Publicações vinculadas
 
-A lista tem cada publicação vinculada a um projeto do canal, da mais nova para a mais antiga, com a rede e as visualizações. Uma publicação marcada como **Não encontrado** não apareceu na última sincronização (foi removida ou ficou privada); os números dela ficam como estavam. Uma publicação que o Bardo enviou também mostra como foi o envio (ainda em processamento, enviada ao TikTok como rascunho, interrompida), e uma linha embaixo desse estado diz o que ele significa e o que fazer a seguir, com **Mais no guia**. A mesma linha diz por que uma publicação aparece como **Não encontrado**.
+A lista tem cada publicação vinculada a um projeto do canal, com a imagem do vídeo, a rede, quando foi ao ar e as visualizações, sobre uma barra que as compara com as da publicação mais vista. **Mais recentes** e **Mais vistas** ordenam a lista. São as visualizações que toda rede conta; as engajadas de uma publicação do YouTube ficam nos números dela. Uma publicação marcada como **Não encontrado** não apareceu na última sincronização (foi removida ou ficou privada); os números dela ficam como estavam. Uma publicação que o Bardo enviou também mostra como foi o envio (ainda em processamento, enviada ao TikTok como rascunho, interrompida), e uma linha embaixo desse estado diz o que ele significa e o que fazer a seguir, com **Mais no guia**. A mesma linha diz por que uma publicação aparece como **Não encontrado**.
 
 <a id="numbers"></a>
 ## Os números de uma publicação

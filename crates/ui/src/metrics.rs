@@ -1,5 +1,5 @@
 //! Pieces that show a post's numbers (#29): its figures, its views over
-//! time as bars, its syncs as a list, and where syncing stands. With the
+//! time as a chart, its syncs as a list, and where syncing stands. With the
 //! channel's account connected (#79) the owner's numbers join them: engaged
 //! views lead, then watch time, average view, money (or "not monetized")
 //! and the retention curve, with how late YouTube Analytics runs. Instagram
@@ -17,14 +17,12 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, Control, CutRetention, GuideRef, MetricsHelp, MetricsStatus, OwnerAccess, PublishedPost,
-    SetupTarget, Side, Text, TourAnchor, UploadState,
+    SetupTarget, Side, Text, TourAnchor, UploadState, ViewsChart, ViewsReading,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, App, Div, ElementId, ScrollHandle, SharedString, Stateful, Window, div,
-};
+use gpui_kit::{AnyElement, App, Div, ElementId, ScrollHandle, SharedString, Window, div};
 
 use crate::appearance::look;
 use crate::editor::{drop_lost, drop_place, drop_when};
@@ -34,6 +32,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
+use crate::views_chart::ViewsPlot;
 
 /// The help menu's sentences about a post's numbers (#555), each with
 /// the guide section that says more: what the ⓘ beside a figure, a
@@ -49,9 +48,6 @@ pub fn explained(bardo: &Bardo, help: &[MetricsHelp]) -> Vec<(SharedString, Guid
         })
         .collect()
 }
-
-/// The most bars a chart draws: the latest syncs.
-const MAX_BARS: usize = 30;
 
 /// The most syncs a history list shows.
 const MAX_ROWS: usize = 8;
@@ -74,41 +70,54 @@ pub fn change(bardo: &Bardo, change: i64) -> String {
     format!("{sign}{}", bardo.compact_count(change.unsigned_abs()))
 }
 
-/// `values` (oldest first) as bars up to `bar` wide, the latest in the
-/// accent. Bars rise from the lowest value so growth shows even on large
-/// totals.
-pub fn bars(
-    id: impl Into<ElementId>,
-    values: &[u64],
-    height: f32,
-    bar: f32,
-    cx: &App,
-) -> Stateful<Div> {
+/// A post's views over its syncs, oldest first, as a chart takes them.
+fn post_readings(post: &PublishedPost) -> Vec<ViewsReading> {
+    post.history
+        .iter()
+        .map(|snapshot| ViewsReading {
+            at: snapshot.taken_at,
+            views: snapshot.views,
+        })
+        .collect()
+}
+
+/// `readings` (oldest first) as a list, newest first: when, views, and
+/// the change since the one before. What says it where a chart has too
+/// few of them, and the detail under a post's chart.
+pub fn readings(bardo: &Bardo, readings: &[ViewsReading], cx: &App) -> Div {
     let t = look(cx).tokens;
-    let shown = &values[values.len().saturating_sub(MAX_BARS)..];
-    let low = shown.iter().copied().min().unwrap_or(0);
-    let high = shown.iter().copied().max().unwrap_or(0);
-    let last = shown.len().saturating_sub(1);
-    h_flex()
-        .id(id)
-        .h(kit::scaled(height))
-        .w_full()
-        .items_end()
-        .gap(kit::scaled(2.))
-        .children(shown.iter().enumerate().map(|(ix, value)| {
-            // A fifth of the height for the lowest, the rest by growth.
-            let share = if high == low {
-                0.6
-            } else {
-                0.2 + 0.8 * (value - low) as f32 / (high - low) as f32
+    let rows = readings
+        .iter()
+        .enumerate()
+        .rev()
+        .take(MAX_ROWS)
+        .map(|(ix, reading)| {
+            let delta = ix
+                .checked_sub(1)
+                .map(|before| reading.views as i64 - readings[before].views as i64);
+            let number = |text: SharedString| {
+                div()
+                    .w(kit::scaled(80.))
+                    .text_right()
+                    .whitespace_nowrap()
+                    .child(text)
             };
-            div()
-                .flex_1()
-                .max_w(kit::scaled(bar))
-                .h(kit::scaled((height * share).max(2.)))
-                .rounded_t(t.radius.min(kit::fixed(2.)))
-                .bg(if ix == last { t.accent } else { t.accent_edge })
-        }))
+            h_flex()
+                .gap_3()
+                .text_caption()
+                .child(
+                    div()
+                        .flex_1()
+                        .text_color(t.text2)
+                        .child(SharedString::from(bardo.time_ago(reading.at))),
+                )
+                .child(number(count(bardo, reading.views)))
+                .child(
+                    number(delta.map_or_else(SharedString::default, |n| change(bardo, n).into()))
+                        .text_color(t.text2),
+                )
+        });
+    v_flex().gap_1().max_w(kit::scaled(420.)).children(rows)
 }
 
 /// A figure in a row of them: its label over its value. What a figure
@@ -145,12 +154,13 @@ fn figure_value(text: SharedString, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// "Hidden": the owner hides the number. The help says why.
-fn hidden(bardo: &Bardo, cx: &App) -> AnyElement {
+/// Words in a value's place ("Hidden"), in the quieter ink: as large as a
+/// number, so they stand on the line of the values beside them (#872).
+fn said(words: SharedString, cx: &App) -> AnyElement {
     div()
-        .text_body()
+        .text_heading()
         .text_color(look(cx).tokens.text2)
-        .child(tr(bardo, Text::MetricHidden))
+        .child(words)
         .into_any_element()
 }
 
@@ -177,7 +187,8 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
         Some(n) => figure_value(count(bardo, n), cx),
         // Instagram leaves out what it has no data for: not a zero.
         None if insights => not_reported(cx),
-        None => hidden(bardo, cx),
+        // The owner hides the number: the help says why.
+        None => said(tr(bardo, Text::MetricHidden), cx),
     };
     let mut stats = Vec::new();
     // With engaged views first, the change line names the views it counts.
@@ -224,21 +235,16 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
                 &[("change", &change(bardo, n))],
             )))
     });
-    let views_over_time: Vec<u64> = post.history.iter().map(|s| s.views).collect();
+    let chart = ViewsChart::of(&post_readings(post));
     Some(
         v_flex()
             .gap_2()
             .child(stat_row(stats))
             .children(change_line)
-            .when(views_over_time.len() > 1, |numbers| {
-                numbers.child(bars(
-                    ElementId::Name(format!("{id}-bars").into()),
-                    &views_over_time,
-                    40.,
-                    18.,
-                    cx,
-                ))
-            })
+            .children(chart.map(|chart| {
+                let id = format!("{id}-{}-views", post.publication.id);
+                ViewsPlot::new(bardo, ElementId::Name(id.into()), chart, 56.)
+            }))
             .children(owned.map(|(owner, read_at)| owner_numbers(bardo, &owner, read_at, cx)))
             .when(insights, |numbers| {
                 numbers.child(insights_numbers(
@@ -365,11 +371,7 @@ fn money(bardo: &Bardo, owner: &OwnerMetrics, cx: &App) -> Div {
     let Some(money) = owner.money() else {
         return stat_row(vec![stat(
             tr(bardo, Text::MetricRevenue),
-            div()
-                .text_body()
-                .text_color(look(cx).tokens.text2)
-                .child(tr(bardo, Text::MetricNotMonetized))
-                .into_any_element(),
+            said(tr(bardo, Text::MetricNotMonetized), cx),
             cx,
         )]);
     };
@@ -466,55 +468,16 @@ pub fn history(bardo: &Bardo, post: &PublishedPost, cx: &App) -> Option<Div> {
     if post.history.len() < 2 {
         return None;
     }
-    let t = look(cx).tokens;
-    let rows = post
-        .history
-        .iter()
-        .enumerate()
-        .rev()
-        .take(MAX_ROWS)
-        .map(|(ix, snapshot)| {
-            let delta = ix
-                .checked_sub(1)
-                .map(|before| post.history[before].views_to(snapshot));
-            h_flex()
-                .gap_3()
-                .text_caption()
-                .child(
-                    div()
-                        .flex_1()
-                        .text_color(t.text2)
-                        .child(SharedString::from(bardo.time_ago(snapshot.taken_at))),
-                )
-                .child(
-                    div()
-                        .w(kit::scaled(80.))
-                        .text_right()
-                        .whitespace_nowrap()
-                        .child(count(bardo, snapshot.views)),
-                )
-                .child(
-                    div()
-                        .w(kit::scaled(80.))
-                        .text_right()
-                        .whitespace_nowrap()
-                        .text_color(t.text2)
-                        .child(SharedString::from(
-                            delta.map_or_else(String::new, |n| change(bardo, n)),
-                        )),
-                )
-        });
     Some(
         v_flex()
             .gap_1()
-            .max_w(kit::scaled(420.))
             .child(
                 div()
                     .text_caption()
                     .font_semibold()
                     .child(tr(bardo, Text::MetricsHistory)),
             )
-            .children(rows),
+            .child(readings(bardo, &post_readings(post), cx)),
     )
 }
 

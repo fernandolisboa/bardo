@@ -3,34 +3,39 @@
 //! posts, led by engaged views, watch time and revenue when the channel's
 //! account is connected (#79), and of its Instagram and TikTok posts when
 //! their account is connected (#85); the chart follows the channel's views
-//! over the syncs, and the picked post shows its own numbers, retention and
-//! history. Syncing runs as a job
-//! in `bardo_app`; this view polls the job revision and re-reads when it
-//! moves.
+//! over the syncs (#872), its posts line up by date or by views, and the
+//! picked post shows its own numbers, retention and history. Syncing runs
+//! as a job in `bardo_app`; this view polls the job revision and re-reads
+//! when it moves.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{Channel, ChannelId, Job, PublicationId, VideoProjectId};
 use bardo_app::{
-    Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
-    PerformanceHelp, Text,
+    Bardo, CHART_FROM, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
+    PerformanceHelp, Pictured, PostOrder, Text, ViewsChart, ViewsReading,
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
-use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
-    Task, Window, div,
+    AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, ScrollHandle, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::metrics;
-use crate::parts::{Collection, CollectionKind, Figure, Header, Inspector, ScreenParts, Tile};
+use crate::miniatures::MiniatureLoader;
+use crate::parts::{
+    Collection, CollectionKind, Figure, Header, Inspector, Measure, ScreenParts, Tile,
+};
 use crate::shell::tr;
+use crate::views_chart::{self, ViewsPlot};
 use crate::{guide, layout};
 
 /// How often the screen checks the job queue for changes.
@@ -70,8 +75,15 @@ pub struct PerformanceScreen {
     channel_select: ChannelSelect,
     selected: Option<ChannelId>,
     view: Option<ChannelMetricsView>,
+    /// How the list orders the posts.
+    order: PostOrder,
     /// The post open beside the list.
     picked: Option<PublicationId>,
+    /// The picture that stands for each post's video, read once while the
+    /// channel is on screen: a sync reads the numbers again at each step.
+    pictures: HashMap<VideoProjectId, Option<Pictured>>,
+    /// Their miniatures, made in the background (#400).
+    miniatures: MiniatureLoader,
     error: Option<Text>,
     revision: u64,
     /// The metrics sync as last read: the numbers change only with it.
@@ -116,7 +128,10 @@ impl PerformanceScreen {
             channel_select,
             selected: None,
             view: None,
+            order: PostOrder::default(),
             picked: None,
+            pictures: HashMap::new(),
+            miniatures: MiniatureLoader::default(),
             error: None,
             revision,
             sync_job: None,
@@ -134,6 +149,7 @@ impl PerformanceScreen {
     /// exists.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.error = None;
+        self.pictures.clear();
         self.channels = self.bardo.read(cx).channels().unwrap_or_default();
         let choices = SearchableVec::new(
             self.channels
@@ -162,6 +178,7 @@ impl PerformanceScreen {
     fn select(&mut self, id: ChannelId, cx: &mut Context<Self>) {
         self.selected = Some(id);
         self.picked = None;
+        self.pictures.clear();
         self.error = None;
         self.load(cx);
         cx.notify();
@@ -174,7 +191,20 @@ impl PerformanceScreen {
             return;
         };
         match self.bardo.read(cx).channel_metrics(id) {
-            Ok(view) => self.view = Some(view),
+            Ok(view) => {
+                let bardo = self.bardo.clone();
+                let mut pictures = Vec::new();
+                for post in &view.posts {
+                    self.pictures.entry(post.project).or_insert_with(|| {
+                        let picture = bardo.read(cx).video_picture(post.project);
+                        pictures.extend(picture.clone());
+                        picture
+                    });
+                }
+                self.miniatures
+                    .want(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
+                self.view = Some(view);
+            }
             Err(error) => {
                 self.view = None;
                 self.error = Some(error.message());
@@ -222,6 +252,17 @@ impl PerformanceScreen {
         cx.notify();
     }
 
+    /// Orders the list; the post open beside it stays open.
+    fn reorder(&mut self, order: PostOrder, cx: &mut Context<Self>) {
+        self.picked = self
+            .view
+            .as_ref()
+            .and_then(|view| self.shown(view))
+            .map(|post| post.post.publication.id);
+        self.order = order;
+        cx.notify();
+    }
+
     /// Works out the shown YouTube post's curve over its project's cut
     /// when another post shows.
     fn refresh_over(&mut self, cx: &mut Context<Self>) {
@@ -248,12 +289,13 @@ impl PerformanceScreen {
         self.over = Some((publication, over));
     }
 
-    /// The post open beside the list: the picked one, else the newest.
+    /// The post open beside the list: the picked one, else the list's
+    /// first.
     fn shown<'a>(&self, view: &'a ChannelMetricsView) -> Option<&'a ChannelPost> {
         view.posts
             .iter()
             .find(|post| Some(post.post.publication.id) == self.picked)
-            .or(view.posts.first())
+            .or_else(|| view.ordered(self.order).into_iter().next())
     }
 
     /// The channel's totals: views (with their trend), likes, comments,
@@ -265,16 +307,8 @@ impl PerformanceScreen {
         let some = |n: Option<u64>| n.map_or_else(|| "—".into(), |n| metrics::count(bardo, n));
         let tracked = (totals.posts > 0).then_some(totals.views);
         let mut views = Figure::new(tr(bardo, Text::MetricViews), some(tracked));
-        let trend: Vec<u64> = view
-            .history
-            .iter()
-            .map(|point| point.totals.views)
-            .collect();
-        if trend.len() > 1 {
-            views.line = Some(
-                metrics::bars("performance-views-trend", &trend, 28., 18., cx).into_any_element(),
-            );
-        }
+        views.line = ViewsChart::of(&channel_readings(view))
+            .map(|chart| views_chart::trend(&chart, 28., cx).into_any_element());
         let mut posts = Figure::new(
             tr(bardo, Text::PerformancePosts),
             view.posts.len().to_string(),
@@ -376,7 +410,9 @@ impl PerformanceScreen {
             let drops = self.over.as_ref().is_some_and(|(_, over)| over.is_some());
             (&post.post, drops)
         });
-        let sentences = PerformanceHelp::of(view.is_some(), inspected)
+        let chart =
+            view.is_some_and(|view| !view.posts.is_empty() && view.history.len() >= CHART_FROM);
+        let sentences = PerformanceHelp::of(view.is_some(), chart, inspected)
             .into_iter()
             .flat_map(|sentence| match sentence {
                 PerformanceHelp::About => vec![(
@@ -387,16 +423,22 @@ impl PerformanceScreen {
                     tr(bardo, Text::MetricsSyncHint),
                     guide::refs::PERFORMANCE_SYNC,
                 )],
+                PerformanceHelp::Chart => vec![(
+                    tr(bardo, Text::PerformanceChartHelp),
+                    guide::refs::PERFORMANCE_CHART,
+                )],
                 PerformanceHelp::Figure(figure) => metrics::explained(bardo, &[figure]),
             });
         header.help.explain_all(sentences.collect::<Vec<_>>());
     }
 
-    /// Every linked post, newest first: its project, network and numbers.
+    /// Every linked post in the order picked: its picture, its project, its
+    /// network, and its views against the most viewed one's.
     fn collection(&self, view: &ChannelMetricsView, cx: &mut Context<Self>) -> Collection {
         let shown = self.shown(view).map(|post| post.post.publication.id);
         let mut tiles = Vec::new();
-        for (ix, post) in view.posts.iter().enumerate() {
+        let most = view.posts.iter().filter_map(ChannelPost::views).max();
+        for (ix, post) in view.ordered(self.order).into_iter().enumerate() {
             let id = post.post.publication.id;
             let bardo = self.bardo.read(cx);
             let mut tile = Tile::new(
@@ -406,27 +448,34 @@ impl PerformanceScreen {
             let publication = &post.post.publication;
             tile.selected = shown == Some(id);
             tile.title = Some(SharedString::from(post.project_title.clone()));
-            let network = bardo.text(Text::NetworkName(publication.network()));
-            tile.text = Some(SharedString::from(
-                match (post.post.engaged_views(), post.post.latest()) {
-                    (Some(engaged), _) => bardo.text_with(
-                        Text::PerformanceTileEngaged,
-                        &[
-                            ("network", &network),
-                            ("views", &bardo.compact_count(engaged)),
-                        ],
-                    ),
-                    (None, Some(latest)) => bardo.text_with(
-                        Text::PerformanceTile,
-                        &[
-                            ("network", &network),
-                            ("views", &bardo.compact_count(latest.views)),
-                        ],
-                    ),
-                    (None, None) => network.into_owned(),
+            tile.picture = Some(
+                kit::miniature_filling(
+                    &self
+                        .miniatures
+                        .filling(self.pictures.get(&post.project).and_then(Option::as_ref))
+                        .titled(&post.project_title),
+                    cx,
+                )
+                .into_any_element(),
+            );
+            tile.text = Some(SharedString::from(format!(
+                "{}{}{}",
+                bardo.text(Text::NetworkName(publication.network())),
+                kit::SEPARATOR,
+                bardo.time_ago(publication.posted_at)
+            )));
+            tile.measure = post.views().map(|views| Measure {
+                text: match views {
+                    1 => tr(bardo, Text::MetricsOneView),
+                    _ => bardo
+                        .text_with(
+                            Text::PerformanceTile,
+                            &[("views", &bardo.compact_count(views))],
+                        )
+                        .into(),
                 },
-            ));
-            tile.time = Some(SharedString::from(bardo.time_ago(publication.posted_at)));
+                share: views as f32 / most.unwrap_or(0).max(1) as f32,
+            });
             if publication.missing_since.is_some() {
                 tile.status = Some(
                     kit::chip(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
@@ -446,6 +495,23 @@ impl PerformanceScreen {
                 .child(tr(bardo, Text::PerformancePosts))
                 .into_any_element(),
         ];
+        // One post has no order.
+        if view.posts.len() > 1 {
+            let screen = cx.entity().downgrade();
+            collection.controls.push(
+                kit::segmented(
+                    "performance-order",
+                    PostOrder::ALL.map(|order| tr(bardo, order.name())),
+                    PostOrder::ALL.iter().position(|order| *order == self.order),
+                    move |ix, _, cx| {
+                        let order = PostOrder::ALL[*ix];
+                        let _ = screen.update(cx, |screen, cx| screen.reorder(order, cx));
+                    },
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         collection.tiles = tiles;
         collection.empty = Some(muted(cx, tr(bardo, Text::PerformanceEmpty)));
         collection
@@ -521,33 +587,13 @@ impl PerformanceScreen {
         inspector
     }
 
-    /// The channel's views over the syncs, as bars.
+    /// The channel's views over the syncs: a chart, or with too few of
+    /// them the numbers and when the chart starts.
     fn history_card(&self, view: &ChannelMetricsView, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let t = look(cx).tokens;
-        let views: Vec<u64> = view
-            .history
-            .iter()
-            .map(|point| point.totals.views)
-            .collect();
-        let body: AnyElement = if views.len() > 1 {
-            let (first, last) = (view.history[0].at, view.history[views.len() - 1].at);
-            v_flex()
-                .gap_1()
-                .child(metrics::bars("performance-history", &views, 96., 64., cx))
-                .child(
-                    h_flex()
-                        .justify_between()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .child(SharedString::from(bardo.time_ago(first)))
-                        .child(SharedString::from(bardo.time_ago(last))),
-                )
-                .into_any_element()
-        } else {
-            muted(cx, tr(bardo, Text::PerformanceHistoryEmpty))
-        };
-        kit::card(cx)
+        let readings = channel_readings(view);
+        let card = kit::card(cx)
+            .debug_selector(|| "performance-history".into())
             .p_4()
             .gap_3()
             .child(
@@ -555,10 +601,31 @@ impl PerformanceScreen {
                     .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::PerformanceHistoryTitle)),
-            )
-            .child(body)
-            .into_any_element()
+            );
+        match ViewsChart::of(&readings) {
+            Some(chart) => {
+                let id = format!("performance-history-{}", view.channel);
+                card.child(ViewsPlot::new(bardo, ElementId::Name(id.into()), chart, 120.).leading())
+            }
+            None => card
+                .when(!readings.is_empty(), |card| {
+                    card.child(metrics::readings(bardo, &readings, cx))
+                })
+                .child(muted(cx, tr(bardo, Text::PerformanceHistoryEmpty))),
+        }
+        .into_any_element()
     }
+}
+
+/// The channel's views at each sync, oldest first.
+fn channel_readings(view: &ChannelMetricsView) -> Vec<ViewsReading> {
+    view.history
+        .iter()
+        .map(|point| ViewsReading {
+            at: point.at,
+            views: point.totals.views,
+        })
+        .collect()
 }
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {
@@ -617,5 +684,217 @@ impl Render for PerformanceScreen {
             parts.content = vec![self.history_card(&view, cx)];
         }
         layout::screen(parts, cx)
+    }
+}
+
+#[cfg(test)]
+mod chart_tests {
+    use std::sync::Arc;
+    use std::time::SystemTime;
+
+    use bardo_app::Repositories;
+    use bardo_app::bardo_domain::{
+        ChannelDraft, Country, Insights, MetricsSnapshot, Network, NetworkAccountId, Niche,
+        PostLink, Publication, PublicationKind, RenderId, Theme, ThemeIdea, UiStyle, UiTheme,
+        UiThemePreference,
+    };
+    use gpui_kit::{Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::appearance::{self, Choices};
+    use crate::headless;
+
+    const DAY: Duration = Duration::from_secs(86_400);
+
+    /// A channel with a post read once for each of `views`, a day apart.
+    fn posted(repositories: &Repositories, bardo: &Bardo, views: &[u64]) {
+        let now = SystemTime::now();
+        let channel = bardo
+            .create_channel(ChannelDraft {
+                name: format!("Channel {}", views.len()),
+                niche: "space history".into(),
+                country: Country::UnitedStates,
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        let mut theme = Theme::suggested(
+            channel.owner,
+            channel.id,
+            Niche::new("space history").unwrap(),
+            ThemeIdea::new("Voices from Apollo 13", "").unwrap(),
+            now,
+            0,
+            None,
+        );
+        repositories
+            .themes
+            .save_themes(std::slice::from_ref(&theme))
+            .unwrap();
+        let project = theme.approve(now).unwrap();
+        repositories.themes.start_project(&theme, &project).unwrap();
+        let first = now - DAY * views.len() as u32;
+        let publication = Publication {
+            id: PublicationId::new(),
+            owner: channel.owner,
+            project: project.id,
+            account: NetworkAccountId::new(),
+            network: Network::YouTube,
+            render: RenderId::new(),
+            link: Some(
+                PostLink::parse(
+                    Network::YouTube,
+                    "https://www.youtube.com/watch?v=e2eArchive1",
+                )
+                .unwrap(),
+            ),
+            kind: PublicationKind::Manual,
+            insights_id: None,
+            posted_at: first,
+            linked_at: first,
+            checked_at: Some(now),
+            missing_since: None,
+        };
+        repositories
+            .publications
+            .save_publication(&publication)
+            .unwrap();
+        let snapshots: Vec<_> = views
+            .iter()
+            .enumerate()
+            .map(|(day, &views)| MetricsSnapshot {
+                publication: publication.id,
+                taken_at: first + DAY * day as u32,
+                views,
+                likes: None,
+                comments: None,
+                owner: None,
+                insights: Insights::default(),
+            })
+            .collect();
+        repositories
+            .publications
+            .save_sync(&[], &snapshots)
+            .unwrap();
+    }
+
+    fn open<'a>(
+        views: &[u64],
+        width: f32,
+        cx: &'a mut TestAppContext,
+    ) -> (Entity<PerformanceScreen>, &'a mut VisualTestContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let repositories = headless::repositories();
+        let kept = Repositories {
+            themes: Arc::clone(&repositories.themes),
+            publications: Arc::clone(&repositories.publications),
+            ..headless::repositories()
+        };
+        let bardo = headless::over(repositories);
+        posted(&kept, &bardo, views);
+        let bardo = cx.new(|_| bardo);
+        let (screen, cx) =
+            cx.add_window_view(|window, cx| PerformanceScreen::new(bardo, window, cx));
+        cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(1600.)));
+        redraw(cx);
+        (screen, cx)
+    }
+
+    fn redraw(cx: &mut VisualTestContext) {
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+    }
+
+    fn at(name: &'static str, cx: &mut VisualTestContext) -> Bounds<Pixels> {
+        cx.debug_bounds(name)
+            .unwrap_or_else(|| panic!("{name} is not on screen"))
+    }
+
+    #[gpui_kit::test]
+    fn one_reading_is_a_number_with_no_chart(cx: &mut TestAppContext) {
+        let (_, cx) = open(&[900], 1000., cx);
+        assert!(cx.debug_bounds("performance-history").is_some());
+        assert!(cx.debug_bounds("views-plot").is_none());
+    }
+
+    #[gpui_kit::test]
+    fn two_readings_have_no_chart_either(cx: &mut TestAppContext) {
+        let (_, cx) = open(&[900, 2_600], 1000., cx);
+        assert!(cx.debug_bounds("views-plot").is_none());
+    }
+
+    /// The card's chart is drawn last, so its bounds are the ones kept.
+    fn chart_fills_its_card(views: &[u64], width: f32, cx: &mut TestAppContext) {
+        let (_, cx) = open(views, width, cx);
+        let card = at("performance-history", cx);
+        let (plot, first, last) = (
+            at("views-plot", cx),
+            at("views-first", cx),
+            at("views-last", cx),
+        );
+        let near = |a: Pixels, b: Pixels| (a - b).abs() < kit::fixed(1.);
+        assert!(card.right() - plot.right() < kit::fixed(24.), "to the edge");
+        assert!(plot.size.width > card.size.width * 0.7, "{plot:?} {card:?}");
+        assert!(near(first.left(), plot.left()), "{first:?} under {plot:?}");
+        assert!(near(last.right(), plot.right()), "{last:?} under {plot:?}");
+    }
+
+    #[gpui_kit::test]
+    fn five_readings_fill_the_card(cx: &mut TestAppContext) {
+        chart_fills_its_card(&[900, 2_600, 5_000, 5_200, 5_300], 1000., cx);
+    }
+
+    #[gpui_kit::test]
+    fn sixty_readings_fill_a_narrow_card(cx: &mut TestAppContext) {
+        let views: Vec<u64> = (0..60).map(|day| day * 100).collect();
+        chart_fills_its_card(&views, crate::MIN_WIDTH - 48., cx);
+    }
+
+    #[gpui_kit::test]
+    fn the_pointer_and_the_keyboard_read_any_reading(cx: &mut TestAppContext) {
+        let (_, cx) = open(&[900, 2_600, 5_000, 5_200, 5_300], 1000., cx);
+        let plot = at("views-plot", cx);
+        assert!(cx.debug_bounds("views-at-4").is_some(), "the last, at rest");
+
+        let second = gpui_kit::point(plot.left() + plot.size.width * 0.27, plot.center().y);
+        cx.simulate_mouse_move(second, None, Modifiers::default());
+        redraw(cx);
+        assert!(cx.debug_bounds("views-at-1").is_some());
+
+        // A click gives it the keyboard, which goes on from there.
+        cx.simulate_click(second, Modifiers::default());
+        cx.simulate_keystrokes("left");
+        redraw(cx);
+        assert!(cx.debug_bounds("views-at-0").is_some());
+        cx.simulate_keystrokes("end");
+        redraw(cx);
+        assert!(cx.debug_bounds("views-at-4").is_some());
+    }
+
+    #[gpui_kit::test]
+    fn ordering_the_list_keeps_the_open_post(cx: &mut TestAppContext) {
+        let (screen, cx) = open(&[900], 1000., cx);
+        screen.update(cx, |screen, cx| {
+            let open = |screen: &PerformanceScreen| {
+                let view = screen.view.as_ref().unwrap();
+                screen.shown(view).unwrap().post.publication.id
+            };
+            // A newer post with fewer views.
+            let view = screen.view.as_mut().unwrap();
+            let mut newer = view.posts[0].clone();
+            newer.post.publication.id = PublicationId::new();
+            newer.post.history[0].views = 10;
+            view.posts.insert(0, newer);
+            let before = open(screen);
+            screen.reorder(PostOrder::MostViewed, cx);
+            assert_eq!(open(screen), before);
+            screen.picked = None;
+            assert_ne!(open(screen), before, "else the list's first");
+        });
     }
 }
