@@ -88,8 +88,6 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
         });
         kit::well(cx)
             .py_2()
-            .flex()
-            .flex_col()
             .gap_1()
             .child(match &statement.sentence {
                 Some(sentence) => {

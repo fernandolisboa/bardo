@@ -107,7 +107,7 @@ pub struct LookSection {
 
 impl LookSection {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let description = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6));
+        let description = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 6));
         let asset_id = cx.new(|cx| InputState::new(window, cx));
         let poll = cx.spawn(async move |this, cx| {
             loop {
@@ -522,14 +522,14 @@ impl LookSection {
                 .into_any_element()
         } else {
             h_flex()
-                .child(
+                .child(kit::line_start(
                     kit::button("remove-look", tr(bardo, Text::LookRemove), kit::Rank::Quiet)
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.removing = true;
                             this.notice = None;
                             cx.notify();
                         })),
-                )
+                ))
                 .into_any_element()
         };
         h_flex()

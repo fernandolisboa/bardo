@@ -1148,8 +1148,6 @@ impl ReferenceSection {
         });
         kit::well(cx)
             .p_3()
-            .flex()
-            .flex_col()
             .gap_3()
             .child(
                 h_flex()
@@ -1240,8 +1238,6 @@ impl ReferenceSection {
         let usable = entry.length.is_ok();
         kit::well(cx)
             .p_3()
-            .flex()
-            .flex_col()
             .gap_2()
             .child(
                 h_flex()

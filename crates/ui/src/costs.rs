@@ -824,8 +824,7 @@ impl CostsScreen {
             .collect::<Vec<_>>()
             .join(", ");
         h_flex()
-            .pl_1()
-            .pr_4()
+            .px_4()
             .py_1()
             .gap_2()
             .items_center()

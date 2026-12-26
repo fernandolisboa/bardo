@@ -73,14 +73,16 @@ impl ProjectsScreen {
             None => bardo.text(Text::VersionSourceGone).into_owned(),
         };
         let open = source.project.map(|project| {
-            kit::button(
-                "open-version-source",
-                tr(bardo, Text::OpenVersionSource),
-                kit::Rank::Quiet,
+            kit::line_start(
+                kit::button(
+                    "open-version-source",
+                    tr(bardo, Text::OpenVersionSource),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.show_project(project, window, cx)
+                })),
             )
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.show_project(project, window, cx)
-            }))
         });
         Some(
             v_flex()
@@ -214,7 +216,6 @@ impl ProjectsScreen {
                         ))
                 });
                 kit::well(cx)
-                    .flex()
                     .flex_row()
                     .flex_wrap()
                     .gap_2()

@@ -42,6 +42,8 @@ mod model_picker;
 mod narrated;
 mod network_accounts;
 mod overview;
+#[cfg(test)]
+mod page_edge;
 mod parts;
 mod performance;
 mod persona_look;

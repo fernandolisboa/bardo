@@ -41,8 +41,6 @@ pub(crate) fn note_well(
     };
     kit::well(cx)
         .py_2()
-        .flex()
-        .flex_col()
         .gap_1()
         .child(note_head(bardo, note.kind, note.weight, None, turn, cx))
         .children(about)
@@ -115,7 +113,7 @@ pub(crate) fn fold(
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
     h_flex()
-        .child(
+        .child(kit::line_start(
             kit::button_with_icon(
                 SharedString::from(id),
                 if open {
@@ -127,7 +125,7 @@ pub(crate) fn fold(
                 kit::Rank::Quiet,
             )
             .on_click(on_click),
-        )
+        ))
         .into_any_element()
 }
 
