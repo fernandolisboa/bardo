@@ -540,6 +540,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ranqueamento diz por inteiro o que fazer.
   Em Custos e Desempenho, as palavras ao lado de um número agora ficam
   na mesma linha dele, e não um pouco abaixo.
+- **Os orçamentos de Custos fecham a conta** (#873): a linha de um
+  provedor agora mostra o que a chave do app gastou, o mesmo valor que a
+  barra e a porcentagem medem; antes incluía o que as chaves próprias de
+  projetos pagaram (*US$ 14,45 de US$ 10,00 · 79%*). O que essas chaves
+  pagaram é dito embaixo da linha e fica contra o orçamento de cada
+  projeto na tabela própria, seja qual for o filtro. Os orçamentos em
+  alerta, aqui e na navegação, contam também os dos projetos. Provedores
+  sem gasto e sem orçamento ficam recolhidos atrás de uma linha, e no
+  Palco os cartões embaixo da tabela ficam lado a lado.
+- **A Visão geral diz qual orçamento está mais perto do limite** (#873),
+  embaixo do gasto do mês, com **Abrir Custos** ao lado.
 
 ### Cenas compostas
 

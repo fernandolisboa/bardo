@@ -125,17 +125,16 @@ impl SpendEstimate {
     }
 }
 
-/// A provider whose budget for the month is past 80% or reached, as the
-/// screen says once.
+/// Where a provider's budget for the month stands. The ones past 80% or
+/// reached are what a screen says once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BudgetAlert {
+pub struct BudgetStanding {
     pub provider: Provider,
-    /// Whose key pays, so whose budget this is: the app's or the open
-    /// project's own (#343).
+    /// Whose key pays, so whose budget this is: the app's or a project's
+    /// own (#343).
     pub paid_by: KeyPayer,
     pub spent: Money,
     pub budget: Money,
-    /// `Warning` or `Reached`, never `Under`.
     pub level: BudgetLevel,
     /// What was spent of the budget, in whole percent.
     pub percent: u64,
@@ -219,7 +218,7 @@ impl Catalog {
 
     /// The budgets past 80% or reached in one line, as the screen says
     /// once; nothing without any.
-    pub fn budget_alerts(&self, alerts: &[BudgetAlert]) -> Option<String> {
+    pub fn budget_alerts(&self, alerts: &[BudgetStanding]) -> Option<String> {
         if alerts.is_empty() {
             return None;
         }
@@ -231,7 +230,7 @@ impl Catalog {
     }
 
     /// One budget past 80% or reached.
-    pub fn budget_alert(&self, alert: &BudgetAlert) -> String {
+    pub fn budget_alert(&self, alert: &BudgetStanding) -> String {
         let provider = self.paying_provider(alert.provider, alert.paid_by);
         let (spent, budget) = (self.money(alert.spent), self.money(alert.budget));
         let percent = alert.percent.to_string();
@@ -315,7 +314,7 @@ impl Bardo {
     }
 
     /// The budget alerts in one line of the interface language.
-    pub fn budget_alerts_text(&self, alerts: &[BudgetAlert]) -> Option<String> {
+    pub fn budget_alerts_text(&self, alerts: &[BudgetStanding]) -> Option<String> {
         self.catalog.budget_alerts(alerts)
     }
 }
@@ -467,7 +466,7 @@ mod tests {
     #[test]
     fn a_budget_alert_names_the_provider_and_whose_key_pays() {
         let catalog = Catalog::load(UiLanguage::EnUs);
-        let mut alert = BudgetAlert {
+        let mut alert = BudgetStanding {
             provider: Provider::Claude,
             paid_by: KeyPayer::App,
             spent: cents(655),

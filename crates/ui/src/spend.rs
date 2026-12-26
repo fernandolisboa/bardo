@@ -4,7 +4,7 @@
 //! estimate, the budget rules and the lines' texts live in `bardo_app`.
 
 use bardo_app::bardo_domain::{BudgetLevel, Money};
-use bardo_app::{Bardo, BudgetAlert, CostLine, ProviderEstimate, SpendEstimate, Text};
+use bardo_app::{Bardo, BudgetStanding, CostLine, ProviderEstimate, SpendEstimate, Text};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
@@ -16,7 +16,7 @@ use crate::shell::tr;
 /// The budgets past 80% or reached this month, kept by the shell as the
 /// month's spend changes, so a screen draws them without a query.
 #[derive(Default)]
-pub(crate) struct MonthBudgets(pub Vec<BudgetAlert>);
+pub(crate) struct MonthBudgets(pub Vec<BudgetStanding>);
 
 impl gpui_kit::Global for MonthBudgets {}
 

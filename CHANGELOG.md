@@ -520,6 +520,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with no rank yet says what to do in full.
   On Costs and Performance, the words beside a number now stand on the
   same line as it, not a little below.
+- **Costs' budgets add up** (#873): a provider's row now shows what the
+  app's key spent, the same amount its bar and percentage measure, where
+  it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).
+  What those keys paid is said under the row and stands against each
+  project's budget in its own table, whatever the filter. Budgets in
+  alert, here and in the navigation, count the projects' budgets too.
+  Providers with no spending and no budget fold behind one line, and in
+  Palco the cards under the table stand side by side.
+- **Overview says which budget is closest to its limit** (#873), under
+  the month's spending, with **Open Costs** beside it.
 
 ### Composed scenes
 
