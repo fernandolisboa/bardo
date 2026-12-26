@@ -179,7 +179,7 @@ As built (#709), one highlight at a time:
 
 As built (#711), all of them at once:
 
-- **Which ones.** Every kept highlight of the source that has no video yet. The options are the shape, how a 9:16 frame is filled (who speaks, over a blur, the middle), the credit's places and the captions; the rest of *Options* joins the form with its own slice. *Make video* on one highlight keeps the usual options.
+- **Which ones.** Every kept highlight of the source that has no video yet. The options are the shape, how a 9:16 frame is filled (who speaks, over a blur, the middle), the credit's places and the captions; the rest of *Options* joins the form with its own slice. *Make video* on one highlight keeps the usual options, with a first batch's two extras where the channel remembers none (#864).
 - **How they move.** A batch adds no job of its own: each video goes through the jobs it always had (making, render, posts), and what moves it is worked out from how those stand. So a restart finds everything where it was, a step done is never asked for twice, and nothing has to be put back together. The videos go on together, as many as the queue runs; only two that would hear the same file wait for each other, so what one hears serves the other. A video that is archived, or whose files are out of reach, waits until it is back and holds nobody else up; so does one whose cut is being read or that is on its way out at that moment.
 - **What is kept of each** (`highlight_making`): how far it goes, what the user agreed to, whether it goes on, halted or arrived, the networks left without a file and *to watch*. It stays on this computer: it is neither in a project package nor in the settings file, and a package's videos arrive as ordinary ones.
 - **One confirmation.** The estimate adds up, for every video, what was not read and the posts. It is checked against every budget at once and each video's own part against its spend cap. Confirmed past one of them, the later steps do not ask again. Confirmed inside them, a budget reached later halts what is left, with the reason. A missing key is said before anything starts. Who hears is who the form named, even if the choice in Settings changes on the way.
@@ -194,6 +194,8 @@ As built (#711), all of them at once:
 ## Options
 
 Applied when made, changed later in the Highlight stage or the editor. A channel remembers its last options and may save them under a name (*Podcast*, *Stream*). Free unless marked paid.
+
+**A first batch** (#864): while a channel remembers nothing, the form starts with the opening line for its first 3 seconds and long pauses shortened, and every other extra off. Both are free, and each highlight's opening line was written and scored already. With a highlight found in *what is seen* among those to be made the pauses start off too: a play or a fall happens where nobody speaks, and shortening would cut it out. From the second batch on it starts with what the user last chose. *Make video* on one highlight has the two as well while the channel remembers nothing, and none of the extras once it does; it never counts as a batch itself.
 
 **Frame**
 
@@ -255,7 +257,7 @@ As built (#717), *Two people stacked*, *Screen and camera* and *Closer on strong
 
 As built (#713), *Opening line*, *Bleep and mask words*, *Rhythm*, *Channel mark*, *Progress bar* and *End card*:
 
-- **What they are.** Settings of the cut (`Touches`), all off at first. A batch chooses them for every highlight, a channel remembers them with its other options, and the editor's *Text and rhythm* tab changes them on a made one. Each change is one edit, undone whole. **Make video** on a single highlight uses none.
+- **What they are.** Settings of the cut (`Touches`), off unless chosen, but for the two a first batch starts with (#864). A batch chooses them for every highlight, a channel remembers them with its other options, and the editor's *Text and rhythm* tab changes them on a made one. Each change is one edit, undone whole. **Make video** on a single highlight uses none once the channel remembers a batch.
 - **What the rhythm leaves out is worked out, not kept.** The words of the piece say where the pauses and fillers are, and the clips are split around them like any split of the user's. Switching one off gives back the stretches it left out, where the user has not cut otherwise since; clips the user removed, trimmed or moved stay so. Clips are laid on whole frames counted from the start, so many small cuts add no drift, and the sound crosses over at each join as at any other.
 - **Pauses.** A silence over 0.7 s keeps 125 ms on each side. A laugh or applause in it stays, since the reading hears them.
 - **Fillers.** A list per language. The pure sounds (*um*, *né*) go wherever they are said; any other entry (*like*, *tipo*) goes only when it stands apart, between marks or silences of 0.2 s. Alone, this takes out the filler itself; with the pauses on, the silence around it goes too.

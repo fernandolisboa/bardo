@@ -5,8 +5,9 @@
 use std::path::PathBuf;
 
 use bardo_domain::{
-    CostRepository, CreditField, Network, NetworkAccountDraft, OnScreenCredit, Placement, ReadWord,
-    ReadingPart, ReadingRepository, TokenUsage, TranscriptionExtras, VideoMetadataDraft,
+    BatchOptions, CostRepository, CreditField, HighlightMakingRepository, Network,
+    NetworkAccountDraft, OnScreenCredit, Placement, ReadWord, ReadingPart, ReadingRepository,
+    TokenUsage, TranscriptionExtras, VideoMetadataDraft,
 };
 use bardo_media::ffmpeg::{CreditPlace, RenderPlan};
 
@@ -122,7 +123,19 @@ impl Setup {
         id
     }
 
+    /// A video of a highlight, plain: its channel remembers a batch with no
+    /// extras, so that a test sees only those it switches on.
     pub(crate) fn make(&self) -> VideoProjectId {
+        let source = self.app.own_source(self.source).unwrap();
+        let channel = self.app.highlight_channel(&source).unwrap();
+        self.h
+            .db
+            .save_last_options(
+                self.app.profile.id,
+                channel.map(|channel| channel.id),
+                &BatchOptions::default(),
+            )
+            .unwrap();
         let video = self
             .app
             .make_highlight(self.marked(), false, BudgetConsent::Ask)
@@ -297,9 +310,18 @@ fn a_file_becomes_a_vertical_video_with_captions_a_credit_and_posts_outside_any_
 
     render_all(&s.app, video);
     let plan = s.rendered(Network::YouTube);
-    assert!(plan.duration() >= secs(29));
+    // Nobody made a batch here: it has a first one's opening line, and its
+    // pauses are shortened.
+    assert_eq!(stage.touches, HighlightOptions::first(false).touches);
+    assert!(plan.duration() < secs(29), "{:?}", plan.duration());
     assert!(plan.captions.is_some(), "captions are on by default");
-    assert_eq!(over(&plan), [("Video: @ana".to_owned(), secs(5))]);
+    let opening: Vec<_> = (plan.credits.iter())
+        .filter(|credit| credit.place == CreditPlace::Opening)
+        .map(|credit| (credit.lines.join(" "), credit.duration))
+        .collect();
+    assert_eq!(opening, [("Nobody saves first?".to_owned(), secs(3))]);
+    // What is left is shorter than the credit's 5 seconds.
+    assert_eq!(over(&plan), [("Video: @ana".to_owned(), plan.duration())]);
     // The editor shows it where the file will have it.
     let editor = s.app.open_editor(video).unwrap();
     assert_eq!(over(&editor.preview_plan().unwrap()), over(&plan));

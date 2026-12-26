@@ -200,6 +200,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Posts, the credit and a narrated opening written afterwards follow the
   language. The ElevenLabs key needs the Dubbing permission. The privacy
   policy (version 40) says what is sent.
+- **A channel's first batch starts with its opening line and shorter
+  pauses** (#864): Make N highlights… opens with the opening line on
+  screen for the first 3 seconds and long pauses shortened, both free,
+  instead of with every extra off. Switch them off there or later in the
+  editor. A channel that already made a batch keeps the options it used
+  last. Pauses are left alone when a highlight was found in what is
+  seen, since the moment may be in them. Make video on a single
+  highlight does the same until the channel makes its first batch.
 
 ### Captions
 
