@@ -1,0 +1,48 @@
+# How a script is asked for and written. Guarded by `qa_plan` in
+# crates/e2e.
+
+[[line]]
+id = "Q852"
+title = "A script written for its format"
+built = true
+issues = [852]
+
+[[check]]
+id = "Q852.01"
+text = "Two videos of one channel, a Short and a long one, each with its script written on recordings: **Show prompt** of the Short asks to open inside the story, for one idea, a turn and an ending that lands; that of the long one asks for a promise, parts that open the next question, something new every one to two minutes and a payoff. Neither holds the other's shape nor a `{{`."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q852.02"
+text = "The long video set to each length of its own, 15 seconds to 3 minutes, and its script written again: the prompt asks for that length in the Short's shape. Back on **Format's**, it asks for the long shape again. An ad's prompt holds neither shape."
+place = "Videos, Script"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q852.03"
+text = "A channel with three rendered videos, two of them opening with the same words, and one still in progress: the next script's prompt lists two openings of twelve words at most, none of the video in progress, of an ad or of a highlight. A rendered video written again is not told of its own opening. In a channel with no made video and in a loose video the prompt says *none yet*, and the script is written."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q852.04"
+text = "A profile from before the change: a script template never edited is on a new version equal to **Load Bardo's default**, with the old one in its versions; one with its prompt edited keeps that prompt and still writes a script; the old default loaded and saved by hand stays after closing and opening Bardo. The list of variables shows `script_shape` and `past_openings`, each read whole, in Portuguese and English, in the three interface styles and in a window 640 wide."
+place = "Templates, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q852.05"
+text = "The script of the golden video, as its capture run wrote it (no call of its own): a reviewer judges whether it opens inside the story with no greeting, holds one idea, turns past the middle and stops on a line that lands with no summary, and lists each sentence hard to say aloud and each wording that sounds machine-made. The verdict and the sentences are quoted in the run's report, beside those of the run before when there is one."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
