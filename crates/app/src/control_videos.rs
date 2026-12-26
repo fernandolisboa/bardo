@@ -899,6 +899,15 @@ impl Bardo {
                         approved: built.approved_at.is_some(),
                     },
                     (Some(_), None, Some(job)) => match job.state() {
+                        // It waits for the job that makes this very build.
+                        JobState::Queued if job.run_at().is_some() => jobs
+                            .iter()
+                            .find(|(job, payload)| {
+                                payload.position == position && job.state() == JobState::Running
+                            })
+                            .map_or(ControlStatus::Queued, |(job, _)| ControlStatus::Building {
+                                progress: job.progress(),
+                            }),
                         JobState::Queued => ControlStatus::Queued,
                         JobState::Running => ControlStatus::Building {
                             progress: job.progress(),
@@ -1913,15 +1922,24 @@ pub(crate) mod tests {
             .set_take_model(project, 0, Some(crate::testing::FakeTakes::edit()))
             .unwrap();
         let mesh = s.app.take_controls(project).unwrap()[0].job.unwrap();
-        wait_until("the mesh is being drawn", || s.app.job_runs_here(mesh));
+        // It decodes the recording once the build is its own.
+        wait_until("the mesh is being drawn", || {
+            !s.h.media.control_decoded.lock().unwrap().is_empty()
+        });
+        // Paused, so no depth build starts and holds the queue's last place.
+        s.app.jobs.pause(true);
         s.app.set_take_mode(project, 0, TakeMode::Depth).unwrap();
         s.app.set_take_mode(project, 0, TakeMode::Mesh).unwrap();
+        s.app.jobs.pause(false);
         let again = s.app.take_controls(project).unwrap()[0].job.unwrap();
         assert_ne!(again, mesh, "asked for again");
-        // Either it waits for the build at work, or it builds beside it.
-        let job = |id| s.app.jobs().into_iter().find(|j| j.id() == id).unwrap();
-        wait_until("the second job looked", || {
-            job(again).run_at().is_some() || s.app.job_runs_here(again)
+        wait_until("the second job waits for the first", || {
+            let job = s.app.jobs().into_iter().find(|j| j.id() == again);
+            job.is_some_and(|job| job.state() == JobState::Queued && job.run_at().is_some())
+        });
+        wait_until("the take reads as being built", || {
+            let view = s.app.take_controls(project).unwrap().remove(0);
+            matches!(view.status, ControlStatus::Building { .. })
         });
         s.h.media.control_hold.store(false, Ordering::SeqCst);
 
