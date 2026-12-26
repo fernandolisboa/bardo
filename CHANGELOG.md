@@ -302,6 +302,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   its length, its finish and its captions' style. The **Caption styles**
   tab, which never opened, is gone. Footage added before other clips says
   that only the video track moved.
+- **The editor's tour keeps the keyboard** (#877): after its first step,
+  ← → and Enter moved the playhead instead of the tour.
 
 ### Ads
 

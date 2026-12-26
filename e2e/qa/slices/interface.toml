@@ -200,3 +200,11 @@ place = "Editor"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[check]]
+id = "Q877.05"
+text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Retention over the cut**, whose tool waits in the menu at that width, **⋯** is lit."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

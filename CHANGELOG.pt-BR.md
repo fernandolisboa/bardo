@@ -311,6 +311,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o estilo das legendas. A aba **Estilos de legenda**, que nunca abria,
   saiu. Uma gravação posta antes de outros clipes avisa que só a faixa de
   vídeo andou.
+- **O tour do editor fica com o teclado** (#877): depois do primeiro
+  passo, ← → e Enter mexiam no cursor de reprodução em vez do tour.
 
 ### Anúncios
 
