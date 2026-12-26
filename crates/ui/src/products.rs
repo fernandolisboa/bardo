@@ -1135,6 +1135,7 @@ impl ProductsScreen {
             .border_color(theme.warning)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::ProductRightsTitle)),
             )
@@ -1661,9 +1662,14 @@ impl ProductsScreen {
             .p_4()
             .gap_2()
             .border_color(theme.danger)
-            .child(div().font_semibold().child(SharedString::from(
-                bardo.text_with(Text::ProductDeleteTitle, &[("name", &name)]),
-            )))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(SharedString::from(
+                        bardo.text_with(Text::ProductDeleteTitle, &[("name", &name)]),
+                    )),
+            )
             .child(
                 div()
                     .text_body()

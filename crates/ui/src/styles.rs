@@ -1365,6 +1365,7 @@ impl StylesScreen {
             .border_color(cx.theme().warning)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::LearnedLookChangeTitle)),
             )
@@ -1424,9 +1425,14 @@ impl StylesScreen {
             .p_4()
             .gap_2()
             .border_color(theme.danger)
-            .child(div().font_semibold().child(SharedString::from(
-                bardo.text_with(Text::LearnedStyleDeleteTitle, &[("name", &name)]),
-            )))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(SharedString::from(
+                        bardo.text_with(Text::LearnedStyleDeleteTitle, &[("name", &name)]),
+                    )),
+            )
             .child(Self::muted(tr(bardo, Text::LearnedStyleDeleteHint), cx))
             .when(global_here, |card| {
                 card.child(

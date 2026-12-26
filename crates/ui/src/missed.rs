@@ -239,7 +239,12 @@ impl MissedPosts {
             .child(
                 v_flex()
                     .gap(kit::scaled(2.))
-                    .child(div().font_semibold().child(SharedString::from(title)))
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(SharedString::from(title)),
+                    )
                     .child(
                         div()
                             .text_body()

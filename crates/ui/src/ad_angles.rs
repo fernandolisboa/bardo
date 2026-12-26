@@ -967,6 +967,7 @@ impl AnglesSection {
                             .min_w_0()
                             .child(
                                 div()
+                                    .text_body()
                                     .font_semibold()
                                     .child(SharedString::from(idea.title().to_owned())),
                             )

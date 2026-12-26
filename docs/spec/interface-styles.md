@@ -67,12 +67,14 @@ It holds in every style. A style supplies the values.
 | Role | Used for |
 | --- | --- |
 | **caption** | Column heads, labels, counters, times, secondary lines |
-| **body** | Everything else |
-| **heading** | Titles of rows, cards, sections and the inspector |
+| **body** | Everything else, the title of a list's row included |
+| **heading** | Titles of cards, sections and the inspector |
 | **title** | The screen's title |
 | **display** | A featured title or figure (the video to resume, the month's spending) |
 
 Two weights: regular and one strong weight (semibold). Today's medium goes to one or the other. Figures (prices, times, counts) line up in columns with tabular figures (the `tnum` feature), which the styles' proportional families carry and the text system applies on Windows and on Linux (#394). They line up within one weight (a semibold figure is wider than a regular one in Geist and in Barlow), so a column of figures keeps one weight. Outside the terminal themes, which are monospace throughout, figures are drawn in the text's face (#644): a monospace family inside proportional text leaves a gap each side of an amount's mark and changes face mid-line. A family whose figures are proportional by default gets a cut of its own with tabular figures (*Geist Tabular*, *Instrument Sans Tabular*), and a high contrast theme draws its figures in the system's font, as its text. A family is embedded as static files, one per weight, as JetBrains Mono is: a variable file's weight is applied by DirectWrite and not by the text system GPUI uses on Linux, and a static file draws the same on both. A family is asked for by a name the text system of Windows finds: "Barlow Condensed" is not found by that name there, so #405 embeds it under a family name of its own, *Barlow Titling* (the same outlines, the name tables rewritten, as the license allows under another name). No text role is smaller than 11 px at any interface size. The kit's text helpers take a role, not a number.
+
+As fixed in #866: a text that names no role inherits the size of the window, 16 px in every style, which made the names of a list larger than the title of the record they open in Bancada, and the title of a check smaller than what it holds in Palco. The size ratchet reads sizes in the sources and cannot see one that is missing, so a test (`crates/ui/src/text_roles.rs`) draws every place with the showcase's data, in every style, at 1260 × 780 and 640 × 600 px, and fails with each text laid out at that size. For a state those data do not reach, the window's own size is the body's (`kit::text_ground`). The title of a list's row is the body role in every style, the chosen one no larger; a row with nothing under its title is as high as the density's row.
 
 ### Spacing and density
 

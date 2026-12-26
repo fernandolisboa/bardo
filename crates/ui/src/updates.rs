@@ -320,6 +320,7 @@ impl UpdateCard {
                 ],
             ))
         });
+        let heading = t.body.to_pixels(t.rem);
         let notes = (!release.notes.trim().is_empty()).then(|| {
             v_flex()
                 .gap_1()
@@ -344,6 +345,7 @@ impl UpdateCard {
                         .p_3()
                         .bg(t.sunken)
                         .rounded(t.radius)
+                        .text_body()
                         .child(
                             div().w_full().pr_4().child(
                                 TextView::markdown(
@@ -360,14 +362,9 @@ impl UpdateCard {
                                 .style(
                                     TextViewStyle::default()
                                         .paragraph_gap(rems(0.5))
-                                        // A note's headings stay under the card's title.
-                                        .heading_font_size(|level, _| {
-                                            if level <= 2 {
-                                                kit::scaled_px(16.)
-                                            } else {
-                                                kit::scaled_px(14.)
-                                            }
-                                        }),
+                                        // A note's headings stay under the card's title,
+                                        // told from its text by weight.
+                                        .heading_font_size(move |_, _| heading),
                                 )
                                 .on_link_click(|url, _, _, cx| {
                                     // Release notes are the release author's
@@ -456,6 +453,7 @@ impl UpdateCard {
             .when(!popup, |heading| {
                 heading.child(
                     div()
+                        .text_heading()
                         .font_semibold()
                         .child(bardo.text_with(Text::UpdateAvailable, &[("version", &version)])),
                 )
@@ -534,7 +532,7 @@ impl UpdateCard {
             .pt_3()
             .border_t(t.border_width)
             .border_color(t.frame)
-            .child(div().font_semibold().child(bardo.text_with(
+            .child(div().text_heading().font_semibold().child(bardo.text_with(
                 Text::UpdateReviewTitle,
                 &[("version", &update.release.version.to_string())],
             )))
@@ -905,5 +903,78 @@ impl Render for UpdateNotes {
             .bg(t.app.opacity(0.8))
             .child(card)
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use bardo_app::TextRole;
+    use bardo_app::bardo_domain::{Release, UiStyle};
+    use gpui_kit::{TestAppContext, TestDispatcher};
+
+    use super::*;
+    use crate::appearance;
+    use crate::text_roles::Watch;
+
+    /// Issue #866: the showcase knows no newer release, so `text_roles`
+    /// does not draw this card.
+    #[test]
+    fn a_releases_notes_are_text_of_the_body_under_the_cards_title() {
+        let bardo = crate::headless::bardo();
+        let watch = Arc::new(Watch::default());
+        let mut cx =
+            TestAppContext::build_with_text_system(TestDispatcher::new(0), None, watch.clone());
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
+            layout::follow(&bardo, cx);
+        });
+        let (card, cx) = cx.add_window_view(|_, cx| {
+            let bardo = cx.new(|_| bardo);
+            let mut card = UpdateCard::new(bardo, CardPlace::About, cx);
+            card.view.available = Some(AvailableUpdate {
+                release: Release {
+                    version: Version::new(99, 0, 0),
+                    page: String::new(),
+                    notes: "# Large\n\n## News\n\nA paragraph.\n\n### Fixes\n\n- A point.".into(),
+                    published_at: None,
+                    assets: Vec::new(),
+                },
+                installable: false,
+                download: None,
+                ready: false,
+                install_block: None,
+            });
+            card
+        });
+        // The window opens in the first style: last here, so it is a change too.
+        for style in UiStyle::ALL.iter().rev() {
+            cx.run_until_parked();
+            watch.take();
+            // A line is laid out again only when its size changes, which
+            // every style does.
+            cx.update(|_, cx| appearance::restyle(*style, cx));
+            card.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            let (body, heading) = cx.update(|window, cx| {
+                let t = look(cx).tokens;
+                let px = |role| t.text(role).to_pixels(window.rem_size());
+                (px(TextRole::Body), px(TextRole::Heading))
+            });
+            let texts = watch.take();
+            let size = |wanted: &str| {
+                texts
+                    .iter()
+                    .find(|(text, _)| text.contains(wanted))
+                    .unwrap_or_else(|| panic!("{wanted} is not drawn: {texts:?}"))
+                    .1
+            };
+            assert_eq!(size("99.0.0"), heading, "{style:?}");
+            for note in ["Large", "News", "A paragraph.", "Fixes", "A point."] {
+                assert_eq!(size(note), body, "{note}, {style:?}");
+            }
+        }
     }
 }

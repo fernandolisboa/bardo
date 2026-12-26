@@ -571,6 +571,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ranqueamento diz por inteiro o que fazer.
   Em Custos e Desempenho, as palavras ao lado de um número agora ficam
   na mesma linha dele, e não um pouco abaixo.
+- **Todo texto segue os tamanhos do estilo da interface** (#866): os
+  nomes de toda lista lateral, os títulos das verificações por IA e de
+  muitos cartões, e os valores em **Configurações › Dossiê** tinham o
+  mesmo tamanho em qualquer estilo. Na Bancada, os nomes de uma lista
+  ficavam maiores que o título do que eles abrem, e no Palco o título de
+  uma verificação ficava menor que o conteúdo dela. Uma lista só de
+  nomes, como os tipos de **Modelos**, também ficou mais
+  compacta, e cabe mais dela na tela.
 - **Os orçamentos de Custos fecham a conta** (#873): a linha de um
   provedor agora mostra o que a chave do app gastou, o mesmo valor que a
   barra e a porcentagem medem; antes incluía o que as chaves próprias de
