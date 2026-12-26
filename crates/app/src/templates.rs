@@ -32,6 +32,12 @@ Tie an idea to something concrete in the story instead of explaining it in the a
 jumping back and forth in time without saying so, and no loose facts that belong to no part of \
 the through-line.
 
+It is written for the ear: the viewer hears it once and cannot go back. One thought per sentence, \
+in the words people say; no long sentence with others nested inside it, no tongue twisters, and \
+no figures piled up: one at a time, and only those the story needs. It sounds like a person telling it: no \
+stock phrases, no empty emphasis, no \"not just X, but Y\", no habit of saying things in threes, \
+and no summary of what was just said.
+
 The script is original: no copying or close paraphrase of existing videos. Be accurate where the \
 story touches real events: tell what is documented, and say so when an example is imagined. Keep \
 it safe for advertisers.
@@ -50,9 +56,15 @@ Video niche: {{niche}}
 Video title: {{theme_title}}
 Angle: {{theme_angle}}
 
-Write the narration script for this video, {{target_length}}. Hook the viewer in the first two \
-sentences, keep the tension through the middle, and end with a payoff that delivers on the title's \
-promise.";
+How the channel's last videos opened. Open this one another way, not with these words or a \
+variation of them:
+{{past_openings}}
+
+Write the narration script for this video, {{target_length}}. It is built like this, unless \
+notes on this video's style below say otherwise:
+{{script_shape}}
+
+It delivers what the title promises.";
 
 const IMAGE_PROMPT_INSTRUCTIONS: &str = "\
 You plan the visuals of a faceless YouTube video as a storyboard: a narrator speaks over a \
@@ -375,6 +387,45 @@ story touches real events, and keep it safe for advertisers.
 
 Write only what the narrator says, as plain paragraphs: no headings, scene directions, \
 timestamps, speaker labels or markdown.";
+
+/// The script before it was written for its format (#852).
+const RETIRED_SCRIPT_INSTRUCTIONS_2: &str = "\
+You write narration scripts for a faceless YouTube channel: a narrator speaks over visuals, with \
+no on-camera host. Write in {{language}}; the audience's country is {{country}}.
+
+The script has one through-line from beginning to end: a story told in the order it happened, \
+or an explanation built step by step, each sentence following from the one before, about the \
+same main subject from start to finish. The opening may tease how it ends; after that, start at \
+the beginning and move forward. A video that is a list gives each item its own short part, in \
+an order that builds, and says what ties them together. The visuals are planned from the script, \
+one picture every few seconds, so write what can be shown: people doing things, places, objects. \
+Stay with one moment and one place for a few sentences before moving on, and when the script \
+moves to another time, place or subject, say so in the narration, so the pictures can follow it. \
+Tie an idea to something concrete in the story instead of explaining it in the abstract. No \
+jumping back and forth in time without saying so, and no loose facts that belong to no part of \
+the through-line.
+
+The script is original: no copying or close paraphrase of existing videos. Be accurate where the \
+story touches real events: tell what is documented, and say so when an example is imagined. Keep \
+it safe for advertisers.
+
+Write only what the narrator says, as plain paragraphs: no headings, scene directions, \
+timestamps, speaker labels or markdown.";
+
+const RETIRED_SCRIPT_PROMPT_2: &str = "\
+Channel: {{channel_name}}
+Channel niche: {{channel_niche}}
+Recurring channel themes: {{channel_themes}}
+Aesthetic notes: {{aesthetic_notes}}
+Narrator: {{persona}}
+
+Video niche: {{niche}}
+Video title: {{theme_title}}
+Angle: {{theme_angle}}
+
+Write the narration script for this video, {{target_length}}. Hook the viewer in the first two \
+sentences, keep the tension through the middle, and end with a payoff that delivers on the title's \
+promise.";
 
 /// The scene plan before the story, the places and the storyboard rules
 /// (#258).
@@ -1376,7 +1427,21 @@ The options you may propose:
 /// Bardo's earlier defaults for `kind`, oldest first.
 fn retired_defaults(kind: TemplateKind) -> Vec<TemplateBody> {
     let (instructions, prompt) = match kind {
-        TemplateKind::Script => (RETIRED_SCRIPT_INSTRUCTIONS, RETIRED_SCRIPT_PROMPT),
+        TemplateKind::Script => {
+            return [
+                (RETIRED_SCRIPT_INSTRUCTIONS, RETIRED_SCRIPT_PROMPT),
+                // The storyboard's rules (#258) came to the instructions
+                // alone.
+                (RETIRED_SCRIPT_INSTRUCTIONS, RETIRED_SCRIPT_PROMPT_2),
+                (RETIRED_SCRIPT_INSTRUCTIONS_2, RETIRED_SCRIPT_PROMPT_2),
+            ]
+            .into_iter()
+            .map(|(instructions, prompt)| {
+                TemplateBody::new(kind, instructions, prompt)
+                    .expect("the retired templates are valid")
+            })
+            .collect();
+        }
         TemplateKind::ImagePrompt => {
             return [
                 (
@@ -2067,6 +2132,23 @@ mod tests {
         let scenes = default_template(TemplateKind::ImagePrompt);
         assert!(scenes.instructions().contains("{{frame_shape}}"));
         assert!(!scenes.instructions().contains("16:9"));
+    }
+
+    #[test]
+    fn the_script_default_is_built_for_its_format_and_written_for_the_ear() {
+        let script = default_template(TemplateKind::Script);
+        assert!(script.prompt().contains("{{script_shape}}"));
+        assert!(script.prompt().contains("{{past_openings}}"));
+        // One text for every format is what it replaced (#852).
+        assert!(!script.prompt().contains("Hook the viewer"));
+        for rule in [
+            "for the ear",
+            "not just X, but Y",
+            "stock phrases",
+            "in threes",
+        ] {
+            assert!(script.instructions().contains(rule), "{rule}");
+        }
     }
 
     #[test]

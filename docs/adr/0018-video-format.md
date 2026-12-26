@@ -16,6 +16,7 @@ YouTube takes Shorts of up to 3 minutes (vertical or square) and long videos of 
 2. **New channels are Short; channels and projects from before this change are Long.** Their scripts and pictures were made for 8 to 10 minutes of 16:9, so they keep making that. A settings file without the format reads as Long for the same reason.
 3. **The format drives what is made next, never what was made.** It sets:
    - the script's target length through a new `{{target_length}}` variable (Short about 110 to 150 words, 45 to 60 seconds spoken; Long about 1,200 to 1,500 words, 8 to 10 minutes);
+   - the script's shape through `{{script_shape}}` (added by #852): a Short opens inside the story, holds one idea, turns and stops where it lands; a Long makes a promise, opens each question before closing the last, brings something new every one to two minutes and pays off. A project with its own length, never over three minutes, gets the Short's. An ad's template keeps its framework's steps instead;
    - the frame shape in the scene-plan instructions through `{{frame_shape}}`, and the aspect ratio each image provider is called with (Nano Banana's `imageConfig.aspectRatio`);
    - the aspect ratio of each clip, read from its first frame's header, so a clip always matches its picture whatever the format is now;
    - the shape of a new rough cut;
