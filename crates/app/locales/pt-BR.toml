@@ -799,9 +799,11 @@ seeds_placeholder = "história espacial\nmistérios da guerra fria\ncriaturas do
 seeds_hint = "Um por linha, até 20. Os resultados ficam guardados por 7 dias por nicho, país, idioma e duração dos vídeos."
 run = "Pesquisar"
 refresh = "Atualizar tudo"
-refresh_cost = "Atualizar tudo ({units} unidades)"
-cost = "Usa cerca de {units} unidades da sua cota diária do YouTube (10.000 por padrão)."
-cost_none = "Todos os nichos estão em cache: pesquisar não usa cota."
+refresh_cost = "Atualizar tudo ({searches} buscas)"
+refresh_cost_one = "Atualizar tudo (1 busca)"
+cost = "Usa {searches} das 100 buscas que o YouTube permite por dia, por padrão."
+cost_one = "Usa 1 das 100 buscas que o YouTube permite por dia, por padrão."
+cost_none = "Todos os nichos estão em cache: pesquisar não gasta nenhuma busca."
 running = "Pesquisando…"
 stopped = "A última pesquisa parou:"
 results = "Resultados"
@@ -4013,7 +4015,7 @@ body = "Digite um nicho ou palavra-chave por linha, até 20. Cada um vira uma bu
 
 [tour.research.run]
 title = "Pesquisar e atualizar"
-body = "O botão Pesquisar consulta cada nicho, usando cerca de 1% da sua cota diária do YouTube por nicho. Os resultados ficam guardados por 7 dias, então pesquisar de novo dentro de uma semana não custa nada; Atualizar tudo busca todos os nichos outra vez."
+body = "O botão Pesquisar consulta cada nicho com uma busca, das 100 que o YouTube permite por dia, por padrão. Os resultados ficam guardados por 7 dias, então pesquisar de novo dentro de uma semana não custa nada; Atualizar tudo busca todos os nichos outra vez."
 
 [tour.research.results]
 title = "Resultados ranqueados"

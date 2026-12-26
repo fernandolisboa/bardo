@@ -817,10 +817,12 @@ pub enum Text {
     ResearchSeedsHint,
     RunResearch,
     RefreshResearch,
-    /// Placeholder: `{units}`.
+    /// Placeholder: `{searches}`.
     RefreshResearchCost,
-    /// Placeholder: `{units}`.
+    RefreshResearchCostOne,
+    /// Placeholder: `{searches}`.
     ResearchCost,
+    ResearchCostOne,
     ResearchCostNone,
     ResearchMissingKey,
     ResearchNotStarted,
@@ -10900,7 +10902,9 @@ impl Text {
             Text::RunResearch => "research.run",
             Text::RefreshResearch => "research.refresh",
             Text::RefreshResearchCost => "research.refresh_cost",
+            Text::RefreshResearchCostOne => "research.refresh_cost_one",
             Text::ResearchCost => "research.cost",
+            Text::ResearchCostOne => "research.cost_one",
             Text::ResearchCostNone => "research.cost_none",
             Text::ResearchMissingKey => "research.error.missing_key",
             Text::ResearchNotStarted => "research.error.not_started",
@@ -17323,7 +17327,9 @@ mod tests {
             Text::RunResearch,
             Text::RefreshResearch,
             Text::RefreshResearchCost,
+            Text::RefreshResearchCostOne,
             Text::ResearchCost,
+            Text::ResearchCostOne,
             Text::ResearchCostNone,
             Text::ResearchMissingKey,
             Text::ResearchNotStarted,
@@ -22925,8 +22931,8 @@ mod tests {
         for language in UiLanguage::ALL {
             let catalog = Catalog::load(language);
             for (text, args) in [
-                (Text::ResearchCost, &[("units", "204")][..]),
-                (Text::RefreshResearchCost, &[("units", "510")][..]),
+                (Text::ResearchCost, &[("searches", "2")][..]),
+                (Text::RefreshResearchCost, &[("searches", "5")][..]),
                 (Text::ResearchOtherFormat, &[("format", "Short")][..]),
                 (Text::ResearchAnyLength, &[("format", "Short")][..]),
                 (

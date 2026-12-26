@@ -612,6 +612,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **From a niche to its ideas** (#857): **Suggest ideas** on a result
   opens Themes with that channel and niche picked. Nothing is asked for
   until you press **Suggest themes**.
+- **Research counts its cost in searches** (#892): YouTube now gives a
+  project 100 searches a day by default, apart from its 10,000 units for
+  other calls, so Research says how many of the 100 a run uses, one per
+  niche that is not cached, instead of about 102 units each. The tour and
+  the guide say the same. In a narrow window, **Older than 7 days** no
+  longer touches the line above it on a result.
 
 ### Performance
 

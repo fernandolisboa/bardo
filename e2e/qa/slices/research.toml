@@ -38,3 +38,25 @@ place = "Research, Themes"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
+
+[[line]]
+id = "Q892"
+title = "Research counts its cost in YouTube searches"
+issues = [892]
+built = true
+
+[[check]]
+id = "Q892.01"
+text = "On Research, with three niches typed and none cached, the info beside the buttons says the run uses 3 of the 100 searches YouTube allows a day by default, and **Refresh all** says 3 searches. With one of them left to fetch it says 1, and **Refresh all** still 3; with all three cached it says running uses no searches; with one niche typed, **Refresh all** says 1 search. On recordings, each run sends as many `search.list` requests as it said. No text on Research, in its tour or in the guide counts a search in units, in Portuguese and English."
+place = "Research"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q892.02"
+text = "With a result older than 7 days, in the three interface styles and in a window 640 wide, the **Older than 7 days** chip on its card keeps a gap from the line above when it wraps."
+place = "Research"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
