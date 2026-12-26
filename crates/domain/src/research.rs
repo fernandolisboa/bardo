@@ -384,9 +384,9 @@ pub trait MarketData: Send + Sync {
         since: SystemTime,
     ) -> Result<MarketSample, ProviderFailure>;
 
-    /// Provider quota one `recent_uploads` call spends, so the screen can
-    /// say what a run costs.
-    fn quota_units_per_niche(&self) -> u32;
+    /// Searches one `recent_uploads` call spends of those the provider
+    /// allows a day, so the screen can say what a run costs.
+    fn searches_per_niche(&self) -> u32;
 }
 
 impl<T: MarketData + ?Sized> MarketData for Arc<T> {
@@ -401,8 +401,8 @@ impl<T: MarketData + ?Sized> MarketData for Arc<T> {
         (**self).recent_uploads(key, niche, market, format, since)
     }
 
-    fn quota_units_per_niche(&self) -> u32 {
-        (**self).quota_units_per_niche()
+    fn searches_per_niche(&self) -> u32 {
+        (**self).searches_per_niche()
     }
 }
 

@@ -1,6 +1,6 @@
 # Study: how the app looks and handles, place by place
 
-- Status: Reviewed. The fixes are filed under #851, with their build order. The seven proposals wait for the owner's choice.
+- Status: Reviewed. The fixes are filed under #851, with their build order. The owner chose all seven proposals on 2026-12-26: they are #899 to #906, and #851 has the build order of everything.
 - Date: 2026-12-26
 - Kind: a review of every screen, the first half of #726. The second half, the flow from the idea to the post, has its own study (`2026-12-idea-to-post-review.md`).
 
@@ -102,6 +102,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ### 1. One attention line in place of the stack of notices
 
+Filed as #899.
+
 ![A video's scenes with one line of notices](look-and-handling/1-attention-line.png)
 
 - **Today:** up to seven bands before the work, on every stage; the month's budgets also on World, Styles, Narrators, Products and Themes, while the navigation already warns.
@@ -110,6 +112,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 - **Files:** `parts.rs`, `layout/*`, `spend.rs`, `run_ahead.rs`, `projects/*`. **Size:** L. **Kind:** fix by a redesign.
 
 ### 2. The title whole, and Palco's toolbar on its own line
+
+Filed as #900.
 
 ![Palco with the whole title and all the names of the stages](look-and-handling/2-video-header.png)
 
@@ -120,6 +124,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ### 3. A large window is used
 
+Filed as #901.
+
 ![Videos at 1920 px](look-and-handling/3-wide-window.png)
 
 - **Today:** over 1200 px nothing changes: a maximized window on a full HD screen is blank from the middle on.
@@ -129,6 +135,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ### 4. A first use that leads to the first video
 
+Filed as #902.
+
 ![Overview with three steps](look-and-handling/4-first-use.png)
 
 - **Today:** "No project yet", and 16 entries in the navigation.
@@ -136,6 +144,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 - **Files:** `app/src/overview.rs`, `overview.rs`, `tour.rs`. **Size:** M. **Kind:** taste.
 
 ### 5. The script as a page to write on
+
+Filed as #903.
 
 ![The script with its checks beside it](look-and-handling/5-script-surface.png)
 
@@ -146,6 +156,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ### 6. See and hear the video on its stages
 
+Filed as #904 for the sound, #905 for the picture.
+
 ![Render with a player](look-and-handling/6-stage-player.png)
 
 - **Today:** Narration is a *Play* button and a clock. Render, Publish and a highlight show no picture: to see what is about to be made one opens the editor, to see what was made one leaves Bardo.
@@ -154,6 +166,8 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ### 7. Settings as a list with groups
 
+Filed as #906.
+
 ![Settings with its places at the side](look-and-handling/7-settings-list.png)
 
 - **Today:** 14 tabs in a row, four behind a menu; the first is the longest page of the app.
@@ -161,7 +175,7 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 - **Changes in the spec:** Settings draws from tabs (#403, #551). Links and pointers to a tab keep working.
 - **Files:** `settings.rs`, `app/src/guide.rs`. **Size:** M. **Kind:** taste. Builds on #878.
 
-If all are chosen: 1, 2, 4, 7, 3, 5, 6. Proposals 1 and 2 before the fixes 4 and 9, which touch the same bars.
+All were chosen. Proposals 1 and 2 come before the fixes 4 and 9 of the table, which touch the same bars; 7 follows #878; 4 follows #869; then 3, 5 and 6. The table above has the fixes alone, as filed first, and #886 (Tab scrolls to what has the focus) came later: #851 is the list to follow.
 
 ## Left as it is
 

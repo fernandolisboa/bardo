@@ -1,10 +1,16 @@
 //! Market data from the YouTube Data API v3 (ADR-0004): recent uploads for
 //! a niche in a country and language, with their views and channel sizes.
 //!
-//! One niche costs three calls: `search.list` (100 quota units) for the
-//! uploads and their estimated count, then `videos.list` and
-//! `channels.list` (1 unit each) for views and subscribers. Each call asks
-//! only for the fields Bardo reads.
+//! One niche takes three calls: `search.list` for the uploads and their
+//! estimated count, then `videos.list` and `channels.list` for views and
+//! subscribers. Each call asks only for the fields Bardo reads.
+//!
+//! YouTube counts searches apart from every other call: by default a
+//! project has 100 `search.list` calls a day, and 10,000 units a day for
+//! the calls without a limit of their own, of which the two lookups take
+//! one each. The searches run out first, so they are what a niche costs
+//! (<https://developers.google.com/youtube/v3/determine_quota_cost>, read
+//! 2026-12-26).
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -24,8 +30,8 @@ const API: &str = "https://www.googleapis.com/youtube/v3";
 /// `videos.list` or `channels.list` call accepts.
 pub const MAX_RESULTS: usize = 50;
 
-/// Quota units one niche costs: a search and two id lookups.
-pub const QUOTA_UNITS_PER_NICHE: u32 = 100 + 1 + 1;
+/// Searches one niche costs: one page of results.
+pub const SEARCHES_PER_NICHE: u32 = 1;
 
 /// The search's `videoDuration` for videos of `format`: `short` is under
 /// four minutes, which takes in every Short (three at most), and `medium`
@@ -272,7 +278,7 @@ impl<T: Transport> MarketData for YouTubeMarketData<T> {
         })
     }
 
-    fn quota_units_per_niche(&self) -> u32 {
-        QUOTA_UNITS_PER_NICHE
+    fn searches_per_niche(&self) -> u32 {
+        SEARCHES_PER_NICHE
     }
 }

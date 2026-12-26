@@ -381,16 +381,11 @@ impl ResearchScreen {
             .and_then(|view| view.job.as_ref())
             .is_some_and(|job| job.state().is_active());
 
-        let cost = self.cost.map(|(run, _)| match run {
-            0 => tr(bardo, Text::ResearchCostNone),
-            units => SharedString::from(
-                bardo.text_with(Text::ResearchCost, &[("units", &units.to_string())]),
-            ),
-        });
+        let cost = self
+            .cost
+            .map(|(run, _)| SharedString::from(bardo.research_cost_text(run)));
         let refresh_label = match self.cost {
-            Some((_, units)) => SharedString::from(
-                bardo.text_with(Text::RefreshResearchCost, &[("units", &units.to_string())]),
-            ),
+            Some((_, all)) => SharedString::from(bardo.refresh_research_text(all)),
             None => tr(bardo, Text::RefreshResearch),
         };
         let messages: Vec<AnyElement> = self
@@ -734,6 +729,7 @@ impl ResearchScreen {
                 h_flex()
                     .flex_wrap()
                     .gap_x_3()
+                    .gap_y_1()
                     .text_caption()
                     .text_color(theme.muted_foreground)
                     .children(footer.into_iter().map(|text| div().child(text)))
