@@ -350,11 +350,13 @@ fn a_block_leaves_out_only_its_account() {
 fn with_every_account_blocked_it_halts_and_goes_on_once_fixed() {
     let s = ready();
     let (app, video) = (&s.app, s.project.id);
+    app.jobs.pause(true);
     app.start_run_ahead(video, &to_post(&[Network::YouTube]))
         .unwrap();
     let account = app.run_ahead_form(video).unwrap().post_rows[0].account;
     // Exporting and writing go on; the account is signed out meanwhile.
     NetworkConnectionRepository::delete(&*s.h.db, account).unwrap();
+    app.jobs.pause(false);
     let halted = halt(to_the_end(app, video));
     assert_eq!(halted.at, Some(RunStepKind::Post));
     assert!(matches!(halted.reason, HaltReason::PostHeld { .. }));

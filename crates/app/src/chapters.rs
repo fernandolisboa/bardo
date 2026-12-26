@@ -1122,12 +1122,13 @@ mod tests {
         assert_eq!(h.text.requests().len(), asked);
 
         h.answer(answer(&[(0, "Launch")]));
-        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
+        h.text.hold();
         let id = app.write_chapters(project.id, BudgetConsent::Ask).unwrap();
         assert!(matches!(
             app.write_chapters(project.id, BudgetConsent::Ask),
             Err(ChaptersError::Busy)
         ));
+        h.text.let_go();
         done(&app, id);
     }
 

@@ -458,6 +458,18 @@ impl JobContext {
         self.stop.sleep(duration)
     }
 
+    /// Waits while a test holds the test jobs at `step`
+    /// (`JobQueue::hold_test_jobs`); false when told to stop.
+    #[cfg(test)]
+    pub(super) fn held_at(&self, step: u32) -> bool {
+        while *lock(&self.shared.test_jobs_held) == Some(step) {
+            if !self.sleep(Duration::from_millis(2)) {
+                return false;
+            }
+        }
+        true
+    }
+
     /// Asks the queue to run the job again at `until` once the handler
     /// returns `Ok`, instead of counting it done: it waits on something
     /// outside Bardo (a network's publishing limit). The job stays queued,
@@ -593,6 +605,9 @@ struct Shared {
     /// its own. Bardo queues no text job by itself today: run ahead
     /// (ADR-0058) is not built, and the background agent runs uploads.
     by_hand: Mutex<HashSet<JobId>>,
+    /// Where a test holds the test jobs (`JobQueue::hold_test_jobs`).
+    #[cfg(test)]
+    test_jobs_held: Mutex<Option<u32>>,
 }
 
 impl Shared {
@@ -986,6 +1001,8 @@ impl JobQueue {
             }),
             wake: Condvar::new(),
             by_hand: Mutex::default(),
+            #[cfg(test)]
+            test_jobs_held: Mutex::default(),
             revision: AtomicU64::new(0),
         });
         let scheduler = {
@@ -1088,6 +1105,13 @@ impl JobQueue {
     #[cfg(test)]
     pub(crate) fn is_paused(&self) -> bool {
         self.shared.state().paused
+    }
+
+    /// Holds every test job once it has done `step` steps, for a test to
+    /// look at it mid-run, until this is called with `None`.
+    #[cfg(test)]
+    pub(crate) fn hold_test_jobs(&self, step: Option<u32>) {
+        *lock(&self.shared.test_jobs_held) = step;
     }
 
     /// Looks at the queue from a test, also after it is dropped.

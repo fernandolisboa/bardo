@@ -907,8 +907,6 @@ impl Bardo {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::time::Duration;
-
     use bardo_domain::{JobState, Meter, Money, TokenUsage};
 
     use super::*;
@@ -1410,7 +1408,7 @@ pub(crate) mod tests {
         h.answer(answer("Lost", "A probe"));
         let app = h.start();
         let project = project(&app);
-        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
+        h.text.hold();
         let id = app.write_thumbnail(project.id, BudgetConsent::Ask).unwrap();
         assert!(matches!(
             app.write_thumbnail(project.id, BudgetConsent::Ask),
@@ -1420,6 +1418,7 @@ pub(crate) mod tests {
             app.draw_thumbnail_background(project.id, BudgetConsent::Ask),
             Err(ThumbnailError::Busy)
         ));
+        h.text.let_go();
         done(&app, id);
         assert!(matches!(
             app.thumbnail(VideoProjectId::new()),
