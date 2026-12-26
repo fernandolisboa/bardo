@@ -529,7 +529,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 309] = [
+    pub const ALL: [Control; 310] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
