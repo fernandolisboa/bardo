@@ -234,6 +234,10 @@ struct LocalizationPayload {
     template_number: u32,
     instructions: String,
     prompt: String,
+    /// What the user asked to change, when a version is adapted again with
+    /// a note of theirs (#854). The prompt holds it already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
 }
 
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -272,6 +276,11 @@ impl LocalizationPayload {
 pub(crate) fn adapts_again(job: &Job, project: &str) -> bool {
     LocalizationPayload::of(job)
         .is_some_and(|payload| payload.channel.is_none() && payload.project == project)
+}
+
+/// The user's own note that `job` adapts a version again with (#854).
+pub(crate) fn note_of(job: &Job) -> Option<String> {
+    LocalizationPayload::of(job)?.note
 }
 
 /// What a version's prompt says about its source.
@@ -1574,6 +1583,7 @@ impl Bardo {
             template_number: template.number,
             instructions: rendered.instructions,
             prompt: rendered.prompt,
+            note: None,
         };
         // The same version was asked for and its adaptation paid for, and
         // the version was not started (its job was cancelled as the answer
@@ -1641,8 +1651,8 @@ impl Bardo {
     }
 
     /// The prompt adapting the version `project` again, from what it
-    /// carried; with `notes`, from a review's of the adaptation it has
-    /// (#790).
+    /// carried; with `notes`, from what should change in the adaptation it
+    /// has (#790, #854).
     pub(crate) fn render_adaptation(
         &self,
         project: &VideoProject,
@@ -1692,6 +1702,7 @@ impl Bardo {
             template_number: template.number,
             instructions: rendered.instructions,
             prompt: rendered.prompt,
+            note: notes.and_then(ScriptNotes::own),
         };
         let job = Job::new(self.profile.id, JobKind::Localization, payload.to_json());
         self.note_due_review(project, bardo_domain::ReviewKind::Script, job.id(), consent)?;

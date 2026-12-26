@@ -45,7 +45,11 @@ Um roteiro que fica um quarto ou mais abaixo do mínimo, ou acima do máximo, qu
 <a id="review"></a>
 ## Uma nova versão para revisar
 
-**Gerar de novo** pede um roteiro inteiramente novo sem mexer no seu. O novo espera acima dele como **Novo roteiro para revisar**:
+**Gerar de novo** pede um roteiro inteiramente novo sem mexer no seu. Quando só uma parte está errada, diga antes em **O que deve mudar**, em até 500 caracteres ("abra com a tempestade e corte a parte do seguro"): quem escreve recebe o seu roteiro como está salvo e a sua nota, faz o que ela pede e mantém o resto. Em branco, o roteiro é escrito do zero, como o primeiro.
+
+A nota é uma direção, não uma regra: um [anúncio](brief.md) continua dizendo só o que as afirmações do briefing dizem, e um vídeo continua contando as entradas do [dossiê](dossier.md) conforme a marca delas. Enquanto o editor tem edições não salvas, a nota espera você salvar. Se a escrita parar, a nota continua no campo para enviar de novo.
+
+O novo roteiro espera acima do seu como **Novo roteiro para revisar**, com o que você pediu para mudar:
 
 - **Aceitar o novo roteiro** substitui o atual, inclusive as suas edições.
 - **Manter o atual** descarta o novo.
@@ -60,7 +64,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="cost"></a>
 ## Quanto custa
 
-Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pelas tarifas do provedor. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro; num vídeo cujo [dossiê](dossier.md) tem uma entrada confirmada, a checagem do dossiê que vem depois dele. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
+Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pelas tarifas do provedor; com algo em **O que deve mudar**, ela conta também o seu roteiro e a nota. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro; num vídeo cujo [dossiê](dossier.md) tem uma entrada confirmada, a checagem do dossiê que vem depois dele. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
 
 <a id="claims"></a>
 ## A checagem de afirmações
@@ -152,4 +156,4 @@ O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Mo
 
 Os arquivos são copiados para a pasta da própria versão, então remover um projeto nunca mexe no outro. Narração, legendas, metadados, miniatura, capítulos, renderizações e publicações não são copiados: a versão faz os seus, para o seu público, como o YouTube espera de conteúdo reaproveitado. A versão mantém o formato do original, Short ou longo. Só a adaptação é cobrada, no novo projeto ([Custos](costs.md)).
 
-Um canal tem uma versão de cada vídeo; depois de feita, ela aparece em **Versões feitas** com **Abrir**. Na versão, a etapa Roteiro diz de qual vídeo ela é versão, e **Gerar de novo** adapta as frases do original outra vez; a nova adaptação aguarda revisão como qualquer roteiro novo. Remover o original mantém as versões.
+Um canal tem uma versão de cada vídeo; depois de feita, ela aparece em **Versões feitas** com **Abrir**. Na versão, a etapa Roteiro diz de qual vídeo ela é versão, e **Gerar de novo** adapta as frases do original outra vez, com **O que deve mudar** quando você preenche o campo; a nova adaptação aguarda revisão como qualquer roteiro novo. Remover o original mantém as versões.

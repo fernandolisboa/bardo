@@ -20,6 +20,9 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
 - **Appearance**: the interface style, the mode and the themes, the accent, the density, the interface size, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
+- **Dossier**: how a dossier is researched, and the licenses its found media may have. See [Dossier settings](dossier-settings.md).
+- **Checks**: when Bardo says something about reused material, excerpts, variety and pace. See [Checks settings](checks-settings.md).
+- **Media banks**: where a dossier's media is searched. See [Media banks](media-banks.md).
 - **Motion guides**: which renderers draw motion guides and which one draws by default. See [Motion guides](motion-guide-settings.md).
 - **Custom scenes**: which browser films custom scenes, and its test. See [Custom scenes](custom-scene-settings.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
@@ -28,7 +31,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 
 The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
 
-Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density, the interface size and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
+Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. **More in the guide**, beside a group's name, opens the section about it. The line under a field says what the choice you made does; where a setting needs more words than its name, point at the name to read them. A number is typed: Enter, or leaving the field, saves the nearest one the setting takes. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density, the interface size and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
 
 <a id="interface-style"></a>
 ## Interface style
@@ -72,7 +75,7 @@ Ten interface themes, each checked for text contrast (the card says which WCAG l
 | High contrast | High contrast light, High contrast dark |
 | Terminal | Black Gold, Brass, Phosphor (dark), Phosphor Light |
 
-A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures of one width so they line up; Palco in Barlow, with titles in a condensed cut of it; Caderno in Instrument Sans). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. The themes are cards in two rows, **Light** and **Dark** ([show me](bardo:show/settings/appearance#appearance-theme)): a click makes a theme the one of its mode, and it shows at once when that mode is the one showing. The arrow keys move among the cards, and Enter or Space picks one.
+A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures of one width so they line up; Palco in Barlow, with titles in a condensed cut of it; Caderno in Instrument Sans). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. The themes are cards under **Light** and **Dark**, five to a row or, in less room, three and two ([show me](bardo:show/settings/appearance#appearance-theme)): a click makes a theme the one of its mode, and it shows at once when that mode is the one showing. The arrow keys move among the cards, and Enter or Space picks one.
 
 <a id="accent"></a>
 ## Accent
@@ -106,22 +109,10 @@ Whether the sidebar shows its places by name or as a column of icons ([show me](
 - **Always whole**: by name in any window. In a narrow window the screen beside it gets what is left.
 - **Always collapsed**: icons only in any window, so the screen gets the room. Point at an icon for its name.
 
-<a id="start-screen"></a>
-## Start screen
+<a id="tours"></a>
+## Hints
 
-Where Bardo opens ([show me](bardo:show/settings/appearance#appearance-start-screen)): on the **Overview** (the default), or on the **last video open**, at the stage it is at. If that video is gone (deleted, archived, or in a project that is not the open one), Bardo opens on the Overview. After a backup is restored Bardo opens on what the restore needs from you, whatever is chosen here.
-
-<a id="appearance-button"></a>
-## The Appearance button
-
-In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. [Search or go to](what-bardo-is.md#search) opens the panel too, and offers each of its choices by name. In a window under 960 px wide the button shows its icon only.
-
-With the keyboard: Tab reaches the button and the groups of the panel, the arrow keys move inside a group, Enter or Space picks, and Esc closes the panel and returns to the button. Over the editor the panel says **The editor keeps its own look**: the editor draws in its own darker colors in every theme.
-
-<a id="language"></a>
-## Interface language
-
-The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
+Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
 
 <a id="scenes-view"></a>
 ## Scenes view
@@ -135,6 +126,11 @@ How the Scenes and Clips stages show a video's scenes, in every video:
 
 Both stages have the same choice above the scenes ([Scenes](scenes.md#view)). In the table and the gallery the picked scene opens beside the scenes, in reading where it is, and ↑, ↓ and Enter work the same in all three ([Keyboard shortcuts](shortcuts.md#lists)).
 
+<a id="start-screen"></a>
+## Start screen
+
+Where Bardo opens ([show me](bardo:show/settings/appearance#appearance-start-screen)): on the **Overview** (the default), or on the **last video open**, at the stage it is at. If that video is gone (deleted, archived, or in a project that is not the open one), Bardo opens on the Overview. After a backup is restored Bardo opens on what the restore needs from you, whatever is chosen here.
+
 <a id="chat-placement"></a>
 ## Scene chat
 
@@ -146,12 +142,19 @@ Where **Adjust with AI** opens the [scene chat](scenes.md#chat), on the Scenes a
 
 At the bottom and floating, the chat follows the scene you pick, so picking another scene shows that scene's chat. The chat's header has the same choice, in the menu beside **Back to the scene**, and either place saves the choice for your profile. In a small window (under 960 pixels wide or 700 tall) the dock and the box would cover the scenes, so the chat shows beside the scene and says so; making the window bigger puts it back where you chose.
 
-<a id="tours"></a>
-## Hints
+<a id="language"></a>
+## Interface language
 
-Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
+The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
 
 <a id="help-model"></a>
 ## Ask Bardo
 
 Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default), which answers in a few seconds for a fraction of a cent a question, or the **main model**, the one Bardo writes everything else with, slower and a few cents a question. Either is paid with the app's Claude key, and each question shows its price before you ask. [Show me](bardo:show/settings/appearance#appearance-help-model).
+
+<a id="appearance-button"></a>
+## The Appearance button
+
+In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. [Search or go to](what-bardo-is.md#search) opens the panel too, and offers each of its choices by name. In a window under 960 px wide the button shows its icon only.
+
+With the keyboard: Tab reaches the button and the groups of the panel, the arrow keys move inside a group, Enter or Space picks, and Esc closes the panel and returns to the button. Over the editor the panel says **The editor keeps its own look**: the editor draws in its own darker colors in every theme.

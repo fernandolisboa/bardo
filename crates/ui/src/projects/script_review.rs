@@ -391,11 +391,7 @@ impl ProjectsScreen {
     ) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         // The check reads the script as saved, so edits come first.
-        let unsaved = of == CheckedScript::Current
-            && self
-                .loaded
-                .as_deref()
-                .is_some_and(|saved| self.editor.read(cx).value().trim() != saved.trim());
+        let unsaved = of == CheckedScript::Current && self.script_unsaved(cx);
         let faint = cx.theme().muted_foreground;
         let mut acts = Vec::new();
         if !self.reviewing() {

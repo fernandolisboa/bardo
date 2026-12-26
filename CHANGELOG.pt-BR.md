@@ -255,6 +255,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   conferido. Anúncios e vídeos marcados só como ficção ficam de fora.
   Nenhum dos dois avisos trava nada, e quem adianta um vídeo vê os dois na
   lista do que não foi visto.
+- **Diga o que deve mudar antes de escrever um roteiro de novo** (#854): ao
+  lado de **Gerar de novo**, um campo aceita até 500 caracteres. Quem
+  escreve recebe o roteiro como está salvo e a sua nota, e o novo espera a
+  revisão com a nota à vista. Um anúncio continua dizendo só o que as
+  afirmações do briefing dizem, e o campo vale também para uma versão em
+  outro idioma. A nota fica se a escrita parar, e o campo em branco pede um
+  roteiro inteiramente novo, como antes. A política de privacidade diz o que
+  é enviado, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube.
 
 ### Cenas
 
@@ -459,6 +468,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narração e da música, então uma chave feita por eles era recusada na
   transcrição e na voz de uma captura. Agora também falam de Speech to
   Text, Speech to Speech e Audio Isolation.
+- **As Configurações têm uma aba Checagens** (#878): o aviso de reúso, os
+  limites dos trechos citados, o aviso de variedade e a checagem de ritmo
+  saíram de **Dossiê** para uma aba, uma página do guia e um tour próprios.
+  Os números deles são digitados, como os outros das Configurações, no
+  lugar de **−** e **+**; links para o lugar antigo ainda chegam a eles.
+- **As licenças da mídia encontrada são uma tabela** (#878): cada linha
+  diz se a licença é oferecida e se exige crédito, e abre para mostrar os
+  termos.
+- **Cada configuração se explica uma vez só** (#878): uma linha embaixo
+  da configuração diz o que a sua escolha faz, a dica do nome diz o que
+  ela é, e **Mais no guia** aparece uma vez ao lado do nome de cada grupo.
+  Os temas ficam cinco por linha, ou três e dois com menos espaço.
 
 ### Modelos
 

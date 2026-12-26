@@ -152,12 +152,12 @@ pub struct UserProfile {
     /// review (#791): the main one until the user picks the quick one.
     pub picture_review_model: crate::ReviewModel,
     /// The reuse share above which a video shows the reuse notice (#444):
-    /// 40% until the user changes it in Settings › Dossier.
+    /// 40% until the user changes it in Settings › Checks.
     pub reuse_threshold: crate::ReuseThreshold,
     /// The share of what Bardo compares between a channel's videos that
     /// may repeat before the variety notice shows (#476), and how many of
     /// the channel's last videos it compares with: 70% and 5 until the
-    /// user changes them in Settings › Dossier.
+    /// user changes them in Settings › Checks.
     pub variety_threshold: crate::VarietyThreshold,
     pub variety_look_back: crate::LookBack,
     /// How long one picture may stay unchanged in a Short and in a long

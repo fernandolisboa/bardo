@@ -733,7 +733,7 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every style alike.
-    const SCREENS: [&str; 71] = [
+    const SCREENS: [&str; 73] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
@@ -781,6 +781,8 @@ mod tests {
         include_str!("network_accounts.rs"),
         include_str!("settings.rs"),
         include_str!("settings_motion_guides.rs"),
+        include_str!("settings_checks.rs"),
+        include_str!("settings_licences.rs"),
         include_str!("settings_custom_scenes.rs"),
         include_str!("settings_three_d.rs"),
         include_str!("storage.rs"),

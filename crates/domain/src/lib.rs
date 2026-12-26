@@ -783,8 +783,8 @@ pub use schedule::{
     date_text, default_publish_time, local_time, parse_rfc3339, publish_time,
 };
 pub use script::{
-    GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptRecord, ScriptRepository,
-    ScriptText,
+    GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptNote, ScriptNoteTooLong,
+    ScriptRecord, ScriptRepository, ScriptText,
 };
 pub use script_length::{LengthFit, TargetRange, spoken_length};
 pub use sharing::{

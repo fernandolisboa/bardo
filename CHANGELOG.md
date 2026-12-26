@@ -247,6 +247,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   video with no confirmed entry in its dossier has nothing to be checked
   against. Ads and videos marked only as fiction are left out. Neither
   line holds anything back, and a run ahead lists both with what is unseen.
+- **Say what should change before writing a script again** (#854): beside
+  **Regenerate**, a field takes up to 500 characters. The writer then gets
+  the script as saved with your note, and the new one waits for review with
+  the note on it. An ad still states only its brief's claims, and it works
+  for a version in another language too. The note stays if the writing
+  stops, and an empty field asks for a whole new script, as before. The
+  privacy policy says what is sent, so Bardo asks you to accept it again
+  before using YouTube.
 
 ### Scenes
 
@@ -444,6 +452,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   music, so a key made by following them was refused at a capture's
   transcription and voice. They now name Speech to Text, Speech to
   Speech and Audio Isolation too.
+- **Settings has a Checks tab** (#878): the reuse notice, the limits of
+  excerpts, the variety notice and the pacing check left **Dossier** for a
+  tab, a guide page and a tour of their own. Their numbers are typed, as
+  the others in Settings are, in place of **−** and **+**; links to the
+  old place still land on them.
+- **The licenses of found media are a table** (#878): each row says
+  whether the license is offered and whether credit is required, and
+  opens to show its terms.
+- **Each setting explains itself once** (#878): one line under a setting
+  says what your choice does, its name's tooltip says what the setting is,
+  and **More in the guide** stands once beside each group's name. The
+  themes stand five to a row, or three and two in less room.
 
 ### Models
 

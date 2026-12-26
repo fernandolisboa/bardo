@@ -49,7 +49,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q476.06"
-text = "**Variety notice** in Settings › Dossier: the limit goes from 50% to 90% and the comparison from 3 to 10 videos, each button stops at its end, a notice comes and goes as the numbers change, and both are kept after closing and opening Bardo, in a backup and in the settings file."
+text = "**Variety notice** in Settings › Checks: the limit goes from 50% to 90% and the comparison from 3 to 10 videos, a number typed past an end becomes the end, a notice comes and goes as the numbers change, and both are kept after closing and opening Bardo, in a backup and in the settings file."
 place = "Settings, Overview"
 route = "journey"
 ticket = 535

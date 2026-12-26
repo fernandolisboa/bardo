@@ -84,3 +84,41 @@ place = "Script, Narration, Run ahead"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q854"
+title = "A script written again with the user's own note"
+built = true
+issues = [854]
+
+[[check]]
+id = "Q854.01"
+text = "A script edited and saved, then **What should change** filled in and **Regenerate** clicked, on recordings: the price with a note is never below the one without (a short script may round to the same cents), and **Show prompt** of the new script ends with the saved script and the note, under everything the first prompt held. The new script waits with *What you asked to change* and the note on it, the script in use as it was. Accepted, the field is empty. With the field empty, the prompt is that of a first writing."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q854.02"
+text = "A note sent to a writer that refuses: the reason shows, the script is untouched and the note is still in the field, also after another video was opened and after Bardo was closed. **Retry** on Jobs writes it, and the field empties. A note of 501 characters, and one typed while the editor holds unsaved edits, disable the button and each says why. At a budget, the question comes first and **Cancel** keeps the note."
+place = "Script, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q854.03"
+text = "A note on an ad that asks for a claim its brief does not hold, on a video with a dossier, and on a version in another language: each request carries the ad's rules, the dossier's entries or the source's sentences above the note, and the ad's new script comes with its claims check."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q854.04"
+text = "The field, its button, both lines that hold it and the note on a new script, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and a note of 500 characters scrolls in the field."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

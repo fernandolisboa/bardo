@@ -45,7 +45,11 @@ A script a quarter or more under the least, or over the most, that the video aim
 <a id="review"></a>
 ## A new version to review
 
-**Regenerate** asks for a whole new script without touching yours. The new one waits above it as **New script to review**:
+**Regenerate** asks for a whole new script without touching yours. When only part of it is wrong, say so first under **What should change**, in up to 500 characters ("open with the storm and cut the insurance part"): the writer then gets your script as saved with your note, does what the note asks and keeps the rest. Left empty, the script is written from nothing, as the first one was.
+
+The note is a direction, not a rule: an [ad](brief.md) still states only its brief's claims, and a video still tells its [dossier](dossier.md)'s entries as they are marked. While the editor holds edits you have not saved, a note waits for you to save them. If the writing stops, the note is still in the field to send again.
+
+The new script waits above yours as **New script to review**, with what you asked to change on it:
 
 - **Accept new script** replaces the current one, your edits included.
 - **Keep current** throws the new one away.
@@ -60,7 +64,7 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="cost"></a>
 ## What it costs
 
-Before you generate, the estimate under the buttons says what the call will cost at the provider's rates. For an ad, it includes the claims check that follows the script; for a video whose [dossier](dossier.md) has a confirmed entry, the dossier check that follows it. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
+Before you generate, the estimate under the buttons says what the call will cost at the provider's rates; with something under **What should change**, it counts your script and the note too. For an ad, it includes the claims check that follows the script; for a video whose [dossier](dossier.md) has a confirmed entry, the dossier check that follows it. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
 
 <a id="claims"></a>
 ## The claims check
@@ -152,4 +156,4 @@ To translate a script word for word would not do, so Claude adapts it, from the 
 
 The files are copied into the version's own folder, so removing one project never touches the other. Narration, captions, metadata, thumbnail, chapters, renders and publications are not copied: the version makes its own, for its own audience, as YouTube expects of reused content. The version keeps the original's video format, Short or long. Only the adaptation is billed, on the new project ([Costs](costs.md)).
 
-A channel holds one version of a video; once made, it is listed under **Versions made** with **Open**. On the version, the Script stage says what it is a version of, and **Regenerate** adapts the original's sentences again; the new adaptation waits for review like any new script. Removing the original keeps its versions.
+A channel holds one version of a video; once made, it is listed under **Versions made** with **Open**. On the version, the Script stage says what it is a version of, and **Regenerate** adapts the original's sentences again, with **What should change** when you fill it in; the new adaptation waits for review like any new script. Removing the original keeps its versions.

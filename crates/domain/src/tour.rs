@@ -98,6 +98,9 @@ pub enum TourId {
     Storage,
     /// Settings › Dossier: the default research depth (#436).
     DossierSettings,
+    /// Settings › Checks: when the reuse, excerpts, variety and pacing
+    /// checks say something (#878).
+    ChecksSettings,
     /// Dossier, part 2: researching the topic, its questions and runs
     /// (#436).
     DossierResearch,
@@ -119,7 +122,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 48] = [
+    pub const ALL: [TourId; 49] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -161,6 +164,7 @@ impl TourId {
         TourId::Storage,
         TourId::ProjectKeys,
         TourId::DossierSettings,
+        TourId::ChecksSettings,
         TourId::DossierResearch,
         TourId::DossierMedia,
         TourId::MediaBanks,
@@ -213,6 +217,7 @@ impl TourId {
             TourId::Storage => "storage",
             TourId::ProjectKeys => "project-keys",
             TourId::DossierSettings => "dossier-settings",
+            TourId::ChecksSettings => "checks-settings",
             TourId::DossierResearch => "dossier-research",
             TourId::DossierMedia => "dossier-media",
             TourId::MediaBanks => "media-banks",
