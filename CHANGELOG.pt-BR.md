@@ -584,6 +584,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Tour desta lista cabe no cartão** (#867): na lista de posts agendados
   que não saíram, o botão vai para baixo do título quando os dois não
   cabem na mesma linha.
+- **O que está escolhido parece escolhido, do mesmo jeito em toda tela**
+  (#868): escolher uma entre poucas opções tinha quatro visuais, e num
+  deles a escolha atual parecia um botão desativado. Agora ela fica em
+  relevo num mesmo controle em todas as telas, e com um visto no alto
+  contraste. Listas longas, como o formato de um ângulo de anúncio ou
+  os tipos do dossiê, abrem num menu. Um filtro ligado, como **Só as que
+  aguardam** no dossiê, é uma etiqueta com um visto, e **Mostrar a
+  oferta** no cartão final de um anúncio é uma caixa de seleção.
+- **Uma lista aberta tem o texto do tamanho do campo** (#868): as
+  opções ficavam maiores que o campo na Bancada e menores no Caderno.
 - **Os orçamentos de Custos fecham a conta** (#873): a linha de um
   provedor agora mostra o que a chave do app gastou, o mesmo valor que a
   barra e a porcentagem medem; antes incluía o que as chaves próprias de

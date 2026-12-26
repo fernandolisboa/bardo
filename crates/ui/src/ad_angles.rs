@@ -22,9 +22,7 @@ use bardo_app::{
     BudgetConsent, Control, SpendEstimate, Text, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
@@ -1245,32 +1243,23 @@ impl AnglesSection {
                     .into_any_element(),
             )
         };
-        let frameworks =
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .children(
-                    AdFramework::ALL
-                        .into_iter()
-                        .enumerate()
-                        .map(|(ix, choice)| {
-                            kit::button(
-                                ("ad-angle-framework", ix),
-                                tr(bardo, Text::AdFrameworkName(choice)),
-                                kit::Rank::Secondary,
-                            )
-                            .selected(choice == editing.framework)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    if let Some(editing) = this.editing.as_mut() {
-                                        editing.framework = choice;
-                                        cx.notify();
-                                    }
-                                },
-                            ))
-                        }),
-                );
-        let framework = v_flex().gap_1().child(frameworks).child(
+        let frameworks = kit::choice_select(
+            "ad-angle-framework",
+            AdFramework::ALL.map(|choice| tr(bardo, Text::AdFrameworkName(choice))),
+            AdFramework::ALL
+                .into_iter()
+                .position(|choice| choice == editing.framework),
+            false,
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let (Some(editing), Some(choice)) =
+                    (this.editing.as_mut(), AdFramework::ALL.get(*picked))
+                {
+                    editing.framework = *choice;
+                    cx.notify();
+                }
+            }),
+        );
+        let framework = v_flex().gap_1().items_start().child(frameworks).child(
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)

@@ -37,7 +37,7 @@ use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{
-    Disableable as _, Icon, IconName, IndexPath, Selectable as _, StyledExt as _, h_flex, v_flex,
+    Disableable as _, Icon, IconName, IndexPath, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -4426,26 +4426,24 @@ impl SettingsScreen {
                 Some((channel.details.name().to_owned(), depth))
             })
             .collect();
-        // Each depth is a button of its own, so the row wraps on a narrow
-        // window.
-        let depths = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(ResearchDepth::ALL.into_iter().map(|depth| {
-                kit::button(
-                    ("settings-research-depth", depth as usize),
-                    tr(bardo, Text::DossierDepthName(depth)),
-                    kit::Rank::Secondary,
-                )
-                .selected(depth == current)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let saved = this
-                        .bardo
-                        .update(cx, |bardo, _| bardo.set_research_depth(depth));
-                    this.depth_error = saved.err().map(|_| Text::SettingsResearchDepthNotSaved);
-                    cx.notify();
-                }))
-            }));
+        let depths = kit::choices(
+            "settings-research-depth",
+            ResearchDepth::ALL.map(|depth| tr(bardo, Text::DossierDepthName(depth))),
+            ResearchDepth::ALL
+                .into_iter()
+                .position(|depth| depth == current),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(depth) = ResearchDepth::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let saved = this
+                    .bardo
+                    .update(cx, |bardo, _| bardo.set_research_depth(depth));
+                this.depth_error = saved.err().map(|_| Text::SettingsResearchDepthNotSaved);
+                cx.notify();
+            }),
+            cx,
+        );
         let research = FormGroup::unnamed().field(
             FormField::new(tr(bardo, Text::SettingsResearchDepth), depths)
                 .failed(self.depth_error.map(|error| tr(bardo, error)))

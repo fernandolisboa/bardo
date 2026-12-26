@@ -7,8 +7,7 @@ use bardo_app::bardo_domain::{
     CardFieldError, CardLogoPlace, CardTextPlace, ThumbnailLook, VideoProjectId,
 };
 use bardo_app::{CardDraft, Control, Text, TourAnchor, card_field_errors};
-use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Selectable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Window, div};
 
@@ -151,32 +150,28 @@ impl ProjectsScreen {
         };
         let headline_error =
             error(CardFieldError::HeadlineEmpty).or_else(|| error(CardFieldError::HeadlineTooLong));
-        let choices = |label: Text, buttons: Vec<Button>| {
+        let labelled = |label: Text, control: gpui_kit::Div| {
             v_flex()
                 .gap_1()
                 .child(super::scenes::field_label(tr(bardo, label)))
-                .child(h_flex().flex_wrap().gap_1().children(buttons))
+                .child(control)
         };
-        let look = choices(
+        let segment = |name: Text| kit::Segment::from(tr(bardo, name)).disabled(locked);
+        let look = labelled(
             Text::EndCardLook,
-            ThumbnailLook::ALL
-                .into_iter()
-                .map(|look| {
-                    let shown = look == design.look;
-                    kit::button(
-                        ("card-look", look as usize),
-                        tr(bardo, Text::ThumbnailLookName(look)),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(shown)
-                    .disabled(locked && !shown)
-                    .when(!shown, |button| {
-                        button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.save_card_choice(|draft| draft.look = look, window, cx);
-                        }))
-                    })
-                })
-                .collect(),
+            kit::choices(
+                "card-look",
+                ThumbnailLook::ALL.map(|look| segment(Text::ThumbnailLookName(look))),
+                ThumbnailLook::ALL
+                    .into_iter()
+                    .position(|look| look == design.look),
+                cx.listener(|this, picked: &usize, window, cx| {
+                    if let Some(look) = ThumbnailLook::ALL.get(*picked) {
+                        this.save_card_choice(|draft| draft.look = *look, window, cx);
+                    }
+                }),
+                cx,
+            ),
         );
         // A card of text sets its lines in the middle: no place to pick.
         let has_image = self
@@ -186,49 +181,39 @@ impl ProjectsScreen {
             .and_then(|plan| plan.scene(index).ok())
             .is_some_and(|scene| scene.product_image().is_some());
         let text_place = has_image.then(|| {
-            choices(
+            labelled(
                 Text::EndCardTextPlace,
-                CardTextPlace::ALL
-                    .into_iter()
-                    .map(|place| {
-                        let shown = place == design.text_place;
-                        kit::button(
-                            ("card-text-place", place as usize),
-                            tr(bardo, Text::CardTextPlaceName(place)),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(shown)
-                        .disabled(locked && !shown)
-                        .when(!shown, |button| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.save_card_choice(|draft| draft.text_place = place, window, cx);
-                            }))
-                        })
-                    })
-                    .collect(),
+                kit::choices(
+                    "card-text-place",
+                    CardTextPlace::ALL.map(|place| segment(Text::CardTextPlaceName(place))),
+                    CardTextPlace::ALL
+                        .into_iter()
+                        .position(|place| place == design.text_place),
+                    cx.listener(|this, picked: &usize, window, cx| {
+                        if let Some(place) = CardTextPlace::ALL.get(*picked) {
+                            this.save_card_choice(|draft| draft.text_place = *place, window, cx);
+                        }
+                    }),
+                    cx,
+                ),
             )
         });
         let logo_place = match view.has_logo {
-            true => choices(
+            true => labelled(
                 Text::EndCardLogoPlace,
-                CardLogoPlace::ALL
-                    .into_iter()
-                    .map(|place| {
-                        let shown = place == design.logo_place;
-                        kit::button(
-                            ("card-logo-place", place as usize),
-                            tr(bardo, Text::CardLogoPlaceName(place)),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(shown)
-                        .disabled(locked && !shown)
-                        .when(!shown, |button| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.save_card_choice(|draft| draft.logo_place = place, window, cx);
-                            }))
-                        })
-                    })
-                    .collect(),
+                kit::choices(
+                    "card-logo-place",
+                    CardLogoPlace::ALL.map(|place| segment(Text::CardLogoPlaceName(place))),
+                    CardLogoPlace::ALL
+                        .into_iter()
+                        .position(|place| place == design.logo_place),
+                    cx.listener(|this, picked: &usize, window, cx| {
+                        if let Some(place) = CardLogoPlace::ALL.get(*picked) {
+                            this.save_card_choice(|draft| draft.logo_place = *place, window, cx);
+                        }
+                    }),
+                    cx,
+                ),
             )
             .into_any_element(),
             false => muted(cx, tr(bardo, Text::EndCardNoLogo)).into_any_element(),
@@ -243,18 +228,12 @@ impl ProjectsScreen {
                     .gap_1()
                     .items_start()
                     .child(
-                        kit::button(
-                            ("card-offer", index),
-                            tr(bardo, Text::EndCardShowOffer),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(on)
-                        .disabled(locked)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.save_card_choice(|draft| draft.offer = !on, window, cx);
-                            },
-                        )),
+                        kit::checkbox(("card-offer", index), tr(bardo, Text::EndCardShowOffer), on)
+                            .disabled(locked)
+                            .on_click(cx.listener(move |this, on: &bool, window, cx| {
+                                let on = *on;
+                                this.save_card_choice(|draft| draft.offer = on, window, cx);
+                            })),
                     )
                     .child(muted(
                         cx,

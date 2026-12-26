@@ -108,7 +108,7 @@ An entry you type is confirmed at once. Typing one with a mark the video does no
 
 Each entry is one row: its kind, name and when, with its state (**Confirmed**, **Waiting** or **Rejected**) and its warnings beside them; what it says; and its sources beside **Sources**, with who wrote it. A source opens in the browser on click, and only `http` and `https` addresses do. At the right of the row stands the one action its state calls for: **Confirm** on a waiting or a rejected entry, and on a confirmed fiction person or place [**Save to World**](#save-to-the-world), with **Save to global library** under the menu in a project's video. **Edit**, **Reject** and **Delete** are under the row's **⋯** menu. **Edit** opens the form where the entry is; editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, on the row, then removes it for good; a later research run may bring it back.
 
-One row of filters stands over the list: the mark, when the video uses more than one, the kind, **Waiting only**, and **With AI notes** when a [check](#check) left some. **Add an entry** and **Confirm all waiting** stand beside the list's title.
+One row of filters stands over the list: the mark, when the video uses more than one, the kind, **Waiting only**, and **With AI notes** when a [check](#check) left some. The last two show a check while they are on; press again to turn one off. **Add an entry** and **Confirm all waiting** stand beside the list's title.
 
 <a id="review"></a>
 ## Confirming the waiting entries

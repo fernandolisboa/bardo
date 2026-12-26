@@ -20,7 +20,7 @@ use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
-use gpui_kit::component::{ActiveTheme as _, IndexPath, Selectable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
@@ -1694,29 +1694,22 @@ impl ChannelsScreen {
             guide::info(bardo, id, tr(bardo, text), section)
         };
         let on = |select: &dyn Fn(&Window, &App) -> bool| select(window, cx);
-        // Each choice is a button of its own, so the row wraps on a narrow
-        // window.
-        let depth_picker = h_flex().flex_wrap().gap_1().children(
-            std::iter::once(None)
-                .chain(ResearchDepth::ALL.into_iter().map(Some))
-                .enumerate()
-                .map(|(ix, depth)| {
-                    kit::button(
-                        ("channel-research-depth", ix),
-                        match depth {
-                            Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
-                            None => tr(bardo, Text::ChannelResearchDepthAsSettings),
-                        },
-                        kit::Rank::Secondary,
-                    )
-                    .selected(depth == self.research_depth)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            this.research_depth = depth;
-                            cx.notify();
-                        },
-                    ))
-                }),
+        let depth_choices =
+            || std::iter::once(None).chain(ResearchDepth::ALL.into_iter().map(Some));
+        let depth_picker = kit::choices(
+            "channel-research-depth",
+            depth_choices().map(|depth| match depth {
+                Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
+                None => tr(bardo, Text::ChannelResearchDepthAsSettings),
+            }),
+            depth_choices().position(|depth| depth == self.research_depth),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(depth) = depth_choices().nth(*picked) {
+                    this.research_depth = depth;
+                    cx.notify();
+                }
+            }),
+            cx,
         );
 
         let (title, action) = match self.editing {
