@@ -22,8 +22,7 @@ use bardo_app::{
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -904,28 +903,28 @@ impl SheetSection {
         let choices: Vec<Option<RestrictedCategory>> = std::iter::once(None)
             .chain(RestrictedCategory::ALL.into_iter().map(Some))
             .collect();
-        // Eight choices do not fit one line of a narrow form: each is a
-        // button of its own, so the row wraps.
-        let group = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(choices.into_iter().enumerate().map(|(ix, choice)| {
-                kit::button(
-                    ("sheet-restricted", ix),
-                    match choice {
-                        Some(category) => tr(bardo, Text::RestrictedCategoryName(category)),
-                        None => tr(bardo, Text::SheetRestrictedNone),
-                    },
-                    kit::Rank::Secondary,
-                )
-                .selected(choice == self.restricted)
-                .disabled(busy)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.restricted = choice;
+        let selected = choices.iter().position(|choice| *choice == self.restricted);
+        let names: Vec<SharedString> = choices
+            .iter()
+            .map(|choice| match choice {
+                Some(category) => tr(bardo, Text::RestrictedCategoryName(*category)),
+                None => tr(bardo, Text::SheetRestrictedNone),
+            })
+            .collect();
+        // Eight choices do not fit one line of a narrow form.
+        let group = kit::choice_select(
+            "sheet-restricted",
+            names,
+            selected,
+            busy,
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(choice) = choices.get(*picked) {
+                    this.restricted = *choice;
                     this.notice = None;
                     cx.notify();
-                }))
-            }));
+                }
+            }),
+        );
         kit::field(
             tr(bardo, Text::SheetRestricted),
             Some(guide::info(

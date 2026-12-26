@@ -108,7 +108,7 @@ Uma entrada que você digita já fica confirmada. Digitar uma com uma marca que 
 
 Cada entrada é uma linha: o tipo, o nome e o quando, com o estado (**Confirmada**, **Aguardando** ou **Rejeitada**) e os avisos ao lado; o que ela diz; e as fontes ao lado de **Fontes**, com quem a escreveu. Uma fonte abre no navegador com um clique, e só endereços `http` e `https` abrem. À direita da linha fica a única ação que o estado dela pede: **Confirmar** numa entrada que aguarda ou foi rejeitada e, numa pessoa ou lugar de ficção já confirmado, [**Salvar em Mundo**](#save-to-the-world), com **Salvar na biblioteca global** no menu quando o vídeo é de um projeto. **Editar**, **Rejeitar** e **Excluir** ficam no menu **⋯** da linha. **Editar** abre o formulário no lugar da entrada; editar uma entrada a torna sua e a confirma. Rejeitar a mantém na lista, riscada, para que uma pesquisa futura não a traga de volta. **Excluir** pergunta antes, na própria linha, e a remove de vez; uma pesquisa futura pode trazê-la de volta.
 
-Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de uma, o tipo, **Só as que aguardam** e **Com notas da IA** quando uma [revisão](#check) deixou alguma. **Adicionar uma entrada** e **Confirmar todas as que aguardam** ficam ao lado do título da lista.
+Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de uma, o tipo, **Só as que aguardam** e **Com notas da IA** quando uma [revisão](#check) deixou alguma. Os dois últimos mostram um visto enquanto estão ligados; clique de novo para desligar. **Adicionar uma entrada** e **Confirmar todas as que aguardam** ficam ao lado do título da lista.
 
 <a id="review"></a>
 ## Confirmar as entradas que aguardam

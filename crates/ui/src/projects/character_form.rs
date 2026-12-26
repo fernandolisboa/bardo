@@ -247,52 +247,47 @@ impl ProjectsScreen {
                     cx,
                 )));
         }
-        let characters =
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .children(choices.characters.iter().enumerate().map(|(n, character)| {
-                    let first = character.sheets.first().map(SheetChoice::id);
-                    let chosen = shown.is_some_and(|(it, _)| it.item.id == character.item.id);
-                    kit::button(
-                        ("scene-character", n),
-                        SharedString::from(character.item.name().to_owned()),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(chosen)
-                    .disabled(locked)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            if let Some(first) = first.filter(|_| !chosen) {
-                                this.turn_to_sheet(first, cx);
-                            }
-                        },
-                    ))
-                }));
+        let firsts: Vec<_> = choices
+            .characters
+            .iter()
+            .map(|character| character.sheets.first().map(SheetChoice::id))
+            .collect();
+        let characters = kit::one_of(
+            "scene-character",
+            choices.characters.iter().map(|character| {
+                kit::Segment::from(character.item.name().to_owned()).disabled(locked)
+            }),
+            choices
+                .characters
+                .iter()
+                .position(|character| shown.is_some_and(|(it, _)| it.item.id == character.item.id)),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(first) = firsts.get(*picked).copied().flatten() {
+                    this.turn_to_sheet(first, cx);
+                }
+            }),
+            cx,
+        );
         group = group.field(FormField::unlabeled(characters));
         let Some((character, sheet)) = shown else {
             return group;
         };
         if character.sheets.len() > 1 {
-            let looks =
-                h_flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .children(character.sheets.iter().enumerate().map(|(n, it)| {
-                        let id = it.id();
-                        kit::button(
-                            ("scene-character-sheet", n),
-                            sheet_name(bardo, &it.sheet.look, &it.channel),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(id == sheet.id())
+            let sheets: Vec<_> = character.sheets.iter().map(SheetChoice::id).collect();
+            let looks = kit::one_of(
+                "scene-character-sheet",
+                character.sheets.iter().map(|it| {
+                    kit::Segment::from(sheet_name(bardo, &it.sheet.look, &it.channel))
                         .disabled(locked)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                this.turn_to_sheet(id, cx);
-                            },
-                        ))
-                    }));
+                }),
+                sheets.iter().position(|id| *id == sheet.id()),
+                cx.listener(move |this, picked: &usize, _, cx| {
+                    if let Some(id) = sheets.get(*picked).copied() {
+                        this.turn_to_sheet(id, cx);
+                    }
+                }),
+                cx,
+            );
             group = group.field(FormField::new(tr(bardo, Text::SceneCharacterSheet), looks));
         }
         if !sheet.in_look {
@@ -562,24 +557,20 @@ impl ProjectsScreen {
     ) -> FormGroup {
         let bardo = self.bardo.read(cx);
         let character = &form.draft.character;
-        let sides =
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .children([Stand::Left, Stand::Right].into_iter().map(|stand| {
-                    kit::button(
-                        ("scene-character-stand", stand as usize),
-                        tr(bardo, Text::SceneCharacterStand(stand)),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(character.stand == stand)
-                    .disabled(locked)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            this.edit_composed_form(cx, |form| form.draft.character.stand = stand);
-                        },
-                    ))
-                }));
+        let stands = [Stand::Left, Stand::Right];
+        let sides = kit::choices(
+            "scene-character-stand",
+            stands.map(|stand| {
+                kit::Segment::from(tr(bardo, Text::SceneCharacterStand(stand))).disabled(locked)
+            }),
+            stands.iter().position(|stand| *stand == character.stand),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(stand) = stands.get(*picked).copied() {
+                    this.edit_composed_form(cx, |form| form.draft.character.stand = stand);
+                }
+            }),
+            cx,
+        );
         let flip = kit::checkbox(
             "scene-character-flip",
             tr(bardo, Text::SceneCharacterFlip),
@@ -641,14 +632,16 @@ impl ProjectsScreen {
         };
         let mut group = FormGroup::new(tr(bardo, Text::SceneCharacterBehind)).body(
             h_flex().child(
-                kit::button(
+                // It stands over the pictures of places, so it says by
+                // itself whether it is the one in force.
+                kit::toggle_chip(
                     "scene-behind-graphics",
                     tr(bardo, Text::SceneCharacterBehindGraphics),
-                    kit::Rank::Secondary,
+                    chosen.is_none(),
+                    cx,
                 )
-                .selected(chosen.is_none())
-                .disabled(locked)
-                .on_click(pick(None)),
+                .disabled(locked && chosen.is_some())
+                .when(!locked, |chip| chip.on_click(pick(None))),
             ),
         );
         if let Some(named) = chosen.filter(|id| choices.backdrop(*id).is_none()) {

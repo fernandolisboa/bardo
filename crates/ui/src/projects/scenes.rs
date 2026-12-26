@@ -29,8 +29,8 @@ use bardo_app::{
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
-    StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex,
+    v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -2409,47 +2409,27 @@ impl ProjectsScreen {
         // A clip job saving a scene meanwhile would be written over.
         let locked = busy || view.is_animating();
         let current = scene.kind();
-        let set = move |kind: SceneKind, image: Option<ProductImageId>| {
-            move |this: &mut Self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>| {
-                this.scene_action(window, cx, |bardo, id| {
-                    bardo.set_scene_kind(id, index, kind, image)
-                });
-            }
-        };
         // A new composed form stands for the kind it will be.
         let composing = self.composed_form_open(index);
-        let buttons: Vec<_> = SceneKind::ALL
+        let mut offers: Vec<super::found_scenes::Offer> = SceneKind::ALL
             .into_iter()
             .filter(|kind| !matches!(kind, SceneKind::Composed | SceneKind::Custom))
             .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
-            .map(|kind| {
-                let selected = kind == current && !composing;
-                kit::button(
-                    ("scene-kind", index * 10 + kind as usize),
-                    tr(bardo, Text::SceneKindName(kind)),
-                    kit::Rank::Secondary,
-                )
-                .selected(selected)
-                .disabled(locked && !selected)
-                .on_click(cx.listener(
-                    move |this, event: &ClickEvent, window, cx| {
-                        this.close_new_composed_form(index, cx);
-                        set(kind, None)(this, event, window, cx)
-                    },
-                ))
+            .map(|kind| super::found_scenes::Offer {
+                segment: kit::Segment::from(tr(bardo, Text::SceneKindName(kind))).disabled(locked),
+                chosen: kind == current && !composing,
+                on_pick: Box::new(move |this, window, cx| {
+                    this.close_new_composed_form(index, cx);
+                    this.scene_action(window, cx, |bardo, id| {
+                        bardo.set_scene_kind(id, index, kind, None)
+                    });
+                }),
             })
             .collect();
         // Composed is offered in every ad, by hand (#473).
-        let composed = self.composed_choice(index, scene, locked, cx);
+        offers.push(self.composed_choice(index, scene, locked, cx));
+        let choices = super::found_scenes::offered(format!("scene-kind-{index}"), offers, cx);
         let bardo = self.bardo.read(cx);
-        let choices = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(buttons)
-            .child(kit::anchor(
-                TourAnchor::Control(Control::SceneComposed),
-                composed,
-            ));
         let label = h_flex()
             .gap_1()
             .items_center()
@@ -2464,29 +2444,32 @@ impl ProjectsScreen {
         let shown = scene
             .product_image()
             .filter(|_| scene.shows_composed_shot());
-        let images =
-            shown.map(|shown| {
-                v_flex()
-                    .gap_1()
-                    .child(field_label(tr(bardo, Text::SceneProductImage)))
-                    .child(h_flex().flex_wrap().gap_1().children(
-                        kinds.images.iter().enumerate().map(|(n, image)| {
-                            let name = format!(
-                                "{} · {}",
-                                n + 1,
-                                bardo.text(Text::ProductImageKindName(image.kind))
-                            );
-                            kit::button(
-                                ("scene-product-image", index * 10 + n),
-                                SharedString::from(name),
-                                kit::Rank::Secondary,
-                            )
-                            .selected(image.id == shown)
-                            .disabled(locked && image.id != shown)
-                            .on_click(cx.listener(set(current, Some(image.id))))
-                        }),
-                    ))
-            });
+        let images = shown.map(|shown| {
+            let ids: Vec<ProductImageId> = kinds.images.iter().map(|image| image.id).collect();
+            v_flex()
+                .gap_1()
+                .child(field_label(tr(bardo, Text::SceneProductImage)))
+                .child(kit::one_of(
+                    format!("scene-product-image-{index}"),
+                    kinds.images.iter().enumerate().map(|(n, image)| {
+                        kit::Segment::from(format!(
+                            "{} · {}",
+                            n + 1,
+                            bardo.text(Text::ProductImageKindName(image.kind))
+                        ))
+                        .disabled(locked)
+                    }),
+                    ids.iter().position(|image| *image == shown),
+                    cx.listener(move |this, picked: &usize, window, cx| {
+                        if let Some(image) = ids.get(*picked).copied() {
+                            this.scene_action(window, cx, |bardo, id| {
+                                bardo.set_scene_kind(id, index, current, Some(image))
+                            });
+                        }
+                    }),
+                    cx,
+                ))
+        });
         let too_small = shown
             .filter(|shown| kinds.too_small(*shown, &scene.look()))
             .map(|_| {
@@ -2898,6 +2881,25 @@ impl ProjectsScreen {
                     )
                 }))
         };
+        // One of a few looks, each composing the picture as it says.
+        let looks = |id: String, offered: Vec<(Text, ShotLook)>, chosen: Option<usize>| {
+            let (names, nexts): (Vec<_>, Vec<_>) = offered.into_iter().unzip();
+            kit::choices(
+                id,
+                names
+                    .into_iter()
+                    .map(|name| kit::Segment::from(tr(bardo, name)).disabled(locked)),
+                chosen,
+                cx.listener(move |this, picked: &usize, window, cx| {
+                    if let Some(next) = nexts.get(*picked).copied() {
+                        this.scene_action(window, cx, |bardo, id| {
+                            bardo.set_shot_look(id, index, next)
+                        });
+                    }
+                }),
+                cx,
+            )
+        };
         let layout = image.filter(|image| image.layouts.len() > 1).map(|image| {
             let shown_layout = look.layout_for(image.kind, image.cut_out);
             v_flex()
@@ -2907,51 +2909,46 @@ impl ProjectsScreen {
                     Some((Text::ShotLayoutHint, "shot-layout-info")),
                 ))
                 .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_1()
-                        .children(image.layouts.iter().map(|layout| {
-                            let next = ShotLook {
-                                layout: Some(*layout),
-                                ..look
-                            };
-                            // The layout shown is not picked again: it
-                            // would compose the same picture once more.
-                            let shown = *layout == shown_layout;
-                            kit::button(
-                                ("shot-layout", index * 10 + *layout as usize),
-                                tr(bardo, Text::ProductLayoutName(*layout)),
-                                kit::Rank::Secondary,
-                            )
-                            .selected(shown)
-                            .disabled(locked && !shown)
-                            .when(!shown, |button| button.on_click(cx.listener(set(next))))
-                        })),
+                    // The layout shown is not picked again: it would
+                    // compose the same picture once more.
+                    looks(
+                        format!("shot-layout-{index}"),
+                        image
+                            .layouts
+                            .iter()
+                            .map(|layout| {
+                                let next = ShotLook {
+                                    layout: Some(*layout),
+                                    ..look
+                                };
+                                (Text::ProductLayoutName(*layout), next)
+                            })
+                            .collect(),
+                        image
+                            .layouts
+                            .iter()
+                            .position(|layout| *layout == shown_layout),
+                    ),
                 )
         });
         // An end card sets its image in the room its text leaves.
-        let placement =
-            (!scene.is_end_card()).then(|| {
-                v_flex()
-                    .gap_1()
-                    .child(label(Text::ShotPlacementLabel, None))
-                    .child(h_flex().flex_wrap().gap_1().children(
-                        ShotPlacement::ALL.into_iter().map(|place| {
-                            let next = ShotLook {
-                                placement: place,
-                                ..look
-                            };
-                            kit::button(
-                                ("shot-place", index * 10 + place as usize),
-                                tr(bardo, Text::ShotPlacementName(place)),
-                                kit::Rank::Secondary,
-                            )
-                            .selected(place == look.placement)
-                            .disabled(locked && place != look.placement)
-                            .on_click(cx.listener(set(next)))
-                        }),
-                    ))
-            });
+        let placement = (!scene.is_end_card()).then(|| {
+            v_flex()
+                .gap_1()
+                .child(label(Text::ShotPlacementLabel, None))
+                .child(looks(
+                    format!("shot-place-{index}"),
+                    ShotPlacement::ALL
+                        .map(|placement| {
+                            let next = ShotLook { placement, ..look };
+                            (Text::ShotPlacementName(placement), next)
+                        })
+                        .to_vec(),
+                    ShotPlacement::ALL
+                        .into_iter()
+                        .position(|place| place == look.placement),
+                ))
+        });
         // The colors to build a backdrop from: the image's tones, then
         // white and black.
         let mut colors: Vec<ShotColor> = scene
@@ -3016,40 +3013,46 @@ impl ProjectsScreen {
                 ..look
             })
         });
-        let directions = from.zip(to).filter(|(from, to)| from != to).map(|_| {
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .children(BackdropDirection::ALL.into_iter().map(|way| {
-                    let next = ShotLook {
-                        backdrop: ShotBackdrop::Plain {
-                            from: from.unwrap_or(ShotColor::WHITE),
-                            to: to.unwrap_or(ShotColor::WHITE),
-                            direction: way,
-                        },
-                        ..look
-                    };
-                    kit::button(
-                        ("shot-direction", index * 10 + way as usize),
-                        tr(bardo, Text::BackdropDirectionName(way)),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(way == direction)
-                    .disabled(locked && way != direction)
-                    .on_click(cx.listener(set(next)))
-                }))
-        });
-        let auto = kit::button(
+        let directions = from
+            .zip(to)
+            .filter(|(from, to)| from != to)
+            .map(|(from, to)| {
+                looks(
+                    format!("shot-direction-{index}"),
+                    BackdropDirection::ALL
+                        .map(|way| {
+                            let next = ShotLook {
+                                backdrop: ShotBackdrop::Plain {
+                                    from,
+                                    to,
+                                    direction: way,
+                                },
+                                ..look
+                            };
+                            (Text::BackdropDirectionName(way), next)
+                        })
+                        .to_vec(),
+                    BackdropDirection::ALL
+                        .into_iter()
+                        .position(|way| way == direction),
+                )
+            });
+        // It stands beside the colors and the drawn backdrops, so it says
+        // by itself whether it is the one in force.
+        let is_auto = look.backdrop == ShotBackdrop::Auto;
+        let auto = kit::toggle_chip(
             ("shot-backdrop-auto", index),
             tr(bardo, Text::ShotBackdropAuto),
-            kit::Rank::Secondary,
+            is_auto,
+            cx,
         )
-        .selected(look.backdrop == ShotBackdrop::Auto)
-        .disabled(locked && look.backdrop != ShotBackdrop::Auto)
-        .on_click(cx.listener(set(ShotLook {
-            backdrop: ShotBackdrop::Auto,
-            ..look
-        })));
+        .disabled(locked && !is_auto)
+        .when(!is_auto, |chip| {
+            chip.on_click(cx.listener(set(ShotLook {
+                backdrop: ShotBackdrop::Auto,
+                ..look
+            })))
+        });
         // A backdrop is drawn in the video's frame, so it is shown whole.
         let wide = scene
             .shot()

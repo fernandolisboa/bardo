@@ -21,11 +21,9 @@ use bardo_app::{
     PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene, SpendEstimate, Stage,
     TakeAnalysisView, Text, TourAnchor, take_source,
 };
-use gpui_kit::component::radio::Radio;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -903,16 +901,7 @@ impl ProjectsScreen {
             _ => None,
         };
         let voice = self.capture.voice;
-        let radio = |id: &'static str, label: SharedString, choice: CaptureVoiceChoice| {
-            Radio::new(id)
-                .label(label)
-                .checked(voice == choice)
-                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                    if *checked {
-                        this.pick_capture_voice(choice, cx);
-                    }
-                }))
-        };
+        let voices = [CaptureVoiceChoice::Persona, CaptureVoiceChoice::Own];
         let can_persona = persona_problem.is_none();
         let ready = self.capture.confirmed && (voice == CaptureVoiceChoice::Own || can_persona);
         let video = &chosen.video;
@@ -937,25 +926,26 @@ impl ProjectsScreen {
                             .font_semibold()
                             .child(tr(bardo, Text::CaptureVoice)),
                     )
-                    .child(
-                        radio(
-                            "capture-voice-persona",
-                            persona_label,
-                            CaptureVoiceChoice::Persona,
-                        )
-                        .disabled(!can_persona),
-                    )
+                    .child(kit::choices(
+                        "capture-voice",
+                        [
+                            kit::Segment::from(persona_label).disabled(!can_persona),
+                            kit::Segment::from(tr(bardo, Text::CaptureVoiceOwn)),
+                        ],
+                        voices.iter().position(|choice| *choice == voice),
+                        cx.listener(move |this, picked: &usize, _, cx| {
+                            if let Some(choice) = voices.get(*picked).copied() {
+                                this.pick_capture_voice(choice, cx);
+                            }
+                        }),
+                        cx,
+                    ))
                     .children(persona_problem.map(|problem| {
                         div()
                             .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, problem))
-                    }))
-                    .child(radio(
-                        "capture-voice-own",
-                        tr(bardo, Text::CaptureVoiceOwn),
-                        CaptureVoiceChoice::Own,
-                    )),
+                    })),
             )
             .child(
                 kit::checkbox(
@@ -2168,12 +2158,14 @@ impl ProjectsScreen {
             && !view.preflight_holds()
             && view.prompt.is_some()
             && self.capture.editing_prompt != Some(index);
-        let make = |id: &'static str, label: Text, step: TakeStep, primary: bool| {
-            let button = kit::button((id, index), tr(bardo, label), kit::Rank::Secondary)
-                .disabled(!can_make);
+        let make = |id: &'static str, label: Text, step: TakeStep, next: bool| {
             // One per take: none leads the screen. The step that comes
-            // next for the take is the chosen one.
-            let button = button.outline().selected(primary);
+            // next for the take is framed, another way to it is not.
+            let rank = match next {
+                true => kit::Rank::Secondary,
+                false => kit::Rank::Quiet,
+            };
+            let button = kit::button((id, index), tr(bardo, label), rank).disabled(!can_make);
             button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.performed_step(
                     index,

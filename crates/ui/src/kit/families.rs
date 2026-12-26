@@ -9,16 +9,23 @@
 //!   narrator, a price): plain text with a label or an icon, no ground and
 //!   no border ([`fact`]).
 //!
-//! The **segmented control** ([`segmented`]) shows its choice raised, and
-//! a row tells what is chosen from what holds the keyboard's focus
-//! ([`RowLook`]).
+//! **One of a few** is a **segmented control**, which shows its choice
+//! raised: [`segmented`] on one line, [`choices`] where it wraps,
+//! [`choices_in_columns`] in a grid. From about six it is a button with the
+//! choices in its menu ([`choice_select`]; [`one_of`] picks between them).
+//! What is **on or off** beside others, a filter first of all, is a
+//! [`toggle_chip`]. No screen marks a choice with a stock button's
+//! `selected` (#868). A row tells what is chosen from what holds the
+//! keyboard's focus ([`RowLook`]).
 
 use std::rc::Rc;
 
+use bardo_app::TourAnchor;
 use bardo_app::bardo_domain::ThemeFamily;
 use gpui_kit::component::button::{
     Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
 };
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -200,6 +207,8 @@ pub struct Segment {
     /// Drawn in the label's place where room is short (a toolbar of one
     /// line); the label is then the segment's tooltip.
     pub icon: Option<crate::icons::Lucide>,
+    /// What a tour or a pointer lights when it is about this choice.
+    pub anchor: Option<TourAnchor>,
 }
 
 impl<T: Into<SharedString>> From<T> for Segment {
@@ -208,6 +217,7 @@ impl<T: Into<SharedString>> From<T> for Segment {
             label: label.into(),
             disabled: false,
             icon: None,
+            anchor: None,
         }
     }
 }
@@ -218,16 +228,36 @@ impl Segment {
         self
     }
 
+    /// Held back: it cannot be picked now. The chosen one stays in full
+    /// ink all the same, since it still says what is in force.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
+    }
+}
+
+/// How the segments of a control lie in its well.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Lie {
+    /// Side by side, each label on one line.
+    Row,
+    /// Side by side; a label longer than the well takes the lines it
+    /// needs.
+    Wrapped,
+    /// So many to a line, all as wide.
+    Grid(usize),
 }
 
 /// A segmented control: a few choices side by side in a well, the chosen
 /// one raised on it, in the strong weight and the text's own ink (never
 /// the gray of something disabled). Each segment is a button, so the
 /// keyboard reaches it; `on_pick` gets the index of the one clicked.
+/// For labels the interface names; [`choices`] takes names people wrote.
 pub fn segmented<S: Into<Segment>>(
     id: impl Into<SharedString>,
     segments: impl IntoIterator<Item = S>,
@@ -235,7 +265,106 @@ pub fn segmented<S: Into<Segment>>(
     on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> Div {
-    let id: SharedString = id.into();
+    let segments = segments.into_iter().map(Into::into).collect();
+    in_a_well(id.into(), segments, selected, on_pick, Lie::Row, cx)
+}
+
+/// [`segmented`] for choices that may not fit a line: they wrap to the
+/// next, and a label longer than the well (a name somebody wrote) takes
+/// the lines it needs. Picking the chosen one again does nothing.
+pub fn choices<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let segments = segments.into_iter().map(Into::into).collect();
+    let on_pick = but_the_chosen(selected, on_pick);
+    in_a_well(id.into(), segments, selected, on_pick, Lie::Wrapped, cx)
+}
+
+/// [`choices`] in `columns` of one width: places that lie as they do in a
+/// frame, or with one column a list of long names.
+pub fn choices_in_columns<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    columns: usize,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let segments = segments.into_iter().map(Into::into).collect();
+    let on_pick = but_the_chosen(selected, on_pick);
+    let lie = Lie::Grid(columns.max(1));
+    in_a_well(id.into(), segments, selected, on_pick, lie, cx)
+}
+
+/// The most choices [`one_of`] shows at once.
+const SHOWN_AT_ONCE: usize = 5;
+
+/// One of however many there are: [`choices`] while they are few, and
+/// from six on a [`choice_select`], which takes one line.
+pub fn one_of<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> AnyElement {
+    let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
+    match segments.len() {
+        0..=SHOWN_AT_ONCE => choices(id, segments, selected, on_pick, cx).into_any_element(),
+        _ => choice_select(id, segments, selected, false, on_pick),
+    }
+}
+
+/// A select over choices given as data: it names the chosen one on a
+/// field's ground ([`super::choice_button`]) and opens the others in a
+/// menu, the chosen one checked. `held` opens nothing. For a list that is
+/// searched, or whose choice is an entity's, use [`super::select`].
+pub fn choice_select<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    held: bool,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
+    let name = selected
+        .and_then(|ix| segments.get(ix))
+        .map_or_else(|| "\u{2014}".into(), |segment| segment.label.clone());
+    // With nothing left to pick it opens nothing.
+    let held = held || segments.iter().all(|segment| segment.disabled);
+    let on_pick = Rc::new(but_the_chosen(selected, on_pick));
+    super::choice_button(id.into(), name)
+        .max_w_full()
+        .disabled(held)
+        .dropdown_menu(move |menu, _, _| segment_rows(menu, &segments, selected, &on_pick))
+        .into_any_element()
+}
+
+/// `on_pick` for every choice but the one in force.
+fn but_the_chosen(
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+) -> impl Fn(&usize, &mut Window, &mut App) + 'static {
+    move |ix, window, cx| {
+        if selected != Some(*ix) {
+            on_pick(ix, window, cx);
+        }
+    }
+}
+
+/// The well every form of the control draws.
+fn in_a_well(
+    id: SharedString,
+    segments: Vec<Segment>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    lie: Lie,
+    cx: &App,
+) -> Div {
     let look = look(cx);
     let t = look.tokens;
     let high_contrast = look.theme.family() == ThemeFamily::HighContrast;
@@ -256,19 +385,19 @@ pub fn segmented<S: Into<Segment>>(
     // Round where the style's buttons are.
     let outer = super::control_radius(&t);
     let corner = (outer - fixed(2.)).max(fixed(0.));
-    let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
     let count = segments.len();
     let buttons = segments.into_iter().enumerate().map(|(ix, segment)| {
         let chosen = selected == Some(ix);
+        let held = segment.disabled;
         let on_pick = Rc::clone(&on_pick);
-        Button::new(gpui_kit::ElementId::NamedInteger(id.clone(), ix as u64))
+        let button = Button::new(gpui_kit::ElementId::NamedInteger(id.clone(), ix as u64))
             .with_size(control_class())
             .custom(if chosen { raised } else { resting })
-            .h(height)
             .px(t.control_pad)
             .rounded(ButtonRounded::Size(corner))
             .selected(chosen)
-            .disabled(segment.disabled)
+            // The one in force is never drawn as if it were off.
+            .disabled(held && !chosen)
             .accessibility_label(segment.label.clone())
             // High contrast tells the choice by a check too, never by its
             // ground alone.
@@ -278,41 +407,160 @@ pub fn segmented<S: Into<Segment>>(
                 Some(_) => button.border_2().border_color(t.text),
                 None => button.icon(Icon::new(IconName::Check)),
             })
-            .on_click(move |_, window, cx| on_pick(&ix, window, cx))
-            .map(|button| match segment.icon {
-                Some(icon) => button
-                    .child(Icon::new(icon).text_color(if chosen { t.text } else { t.text2 }))
-                    .tip(segment.label)
-                    .into_any_element(),
-                None => button
-                    .child(
-                        div()
-                            .whitespace_nowrap()
-                            .text_body()
-                            .when(chosen, |label| label.font_semibold())
-                            .child(segment.label),
-                    )
-                    .into_any_element(),
+            .when(!held, |button| {
+                button.on_click(move |_, window, cx| on_pick(&ix, window, cx))
             })
-            .map(|button| in_group(button, ix, count))
+            .map(|button| match lie {
+                Lie::Row => button.h(height),
+                Lie::Wrapped => button.h_auto().min_h(height).max_w_full(),
+                Lie::Grid(_) => button.h_auto().min_h(height).w_full(),
+            });
+        let button = match segment.icon {
+            Some(icon) => button
+                .child(Icon::new(icon).text_color(if chosen { t.text } else { t.text2 }))
+                .tip(segment.label)
+                .into_any_element(),
+            None => button
+                .child(
+                    div()
+                        .map(|label| match lie {
+                            Lie::Row => label.whitespace_nowrap(),
+                            Lie::Wrapped | Lie::Grid(_) => {
+                                label.min_w_0().py(fixed(2.)).whitespace_normal()
+                            }
+                        })
+                        // The library centers what a button holds, so a
+                        // list's names take the row to start at its edge.
+                        .when(lie == Lie::Grid(1), |label| label.flex_1())
+                        .debug_selector(|| format!("{id}-label-{ix}"))
+                        .text_body()
+                        .when(chosen, |label| label.font_semibold())
+                        .child(segment.label),
+                )
+                .into_any_element(),
+        };
+        let choice =
+            in_group(button, ix, count).when(lie != Lie::Row, |choice| choice.max_w_full());
+        match segment.anchor {
+            Some(anchor) => super::anchor(anchor, choice),
+            None => choice,
+        }
     });
-    // Never wider than what holds it: where its segments do not fit on
-    // one line they wrap to the next, each whole (#636).
     let well = h_flex()
-        .flex_none()
         .max_w_full()
-        .flex_wrap()
         .min_h(t.control)
         .p(fixed(2.))
         .gap(fixed(2.))
         .bg(t.sunken)
         .border(t.border_width)
         .border_color(t.border)
-        .rounded(outer)
-        .children(buttons);
-    // The well hugs its segments whatever holds it: in a block that runs
-    // the width, the holder runs it and the well does not (#643).
-    h_flex().flex_none().max_w_full().child(well)
+        .rounded(outer);
+    match lie {
+        // Never wider than what holds it: where its segments do not fit
+        // on one line they wrap to the next, each whole (#636).
+        // The well hugs its segments whatever holds it: in a block that
+        // runs the width, the holder runs it and the well does not (#643).
+        Lie::Row | Lie::Wrapped => h_flex()
+            .flex_none()
+            .max_w_full()
+            .child(well.flex_none().flex_wrap().children(buttons)),
+        Lie::Grid(columns) => {
+            let mut lines: Vec<Div> = Vec::new();
+            for (ix, button) in buttons.enumerate() {
+                if ix % columns == 0 {
+                    lines.push(h_flex().w_full().items_stretch().gap(fixed(2.)));
+                }
+                let cell = div().flex_1().min_w_0().child(button.w_full());
+                if let Some(line) = lines.pop() {
+                    lines.push(line.child(cell));
+                }
+            }
+            let well = well.flex_col().w_full().children(lines);
+            h_flex().w_full().child(well.when(columns > 1, |well| {
+                well.max_w(scaled(GRID_COLUMN * columns as f32))
+            }))
+        }
+    }
+}
+
+/// The widest a column of [`choices_in_columns`] gets, in px at 100%,
+/// where there are several.
+const GRID_COLUMN: f32 = 190.;
+
+/// A row of `menu` per segment, the chosen one checked.
+fn segment_rows(
+    menu: PopupMenu,
+    segments: &[Segment],
+    selected: Option<usize>,
+    on_pick: &Rc<impl Fn(&usize, &mut Window, &mut App) + 'static>,
+) -> PopupMenu {
+    segments
+        .iter()
+        .enumerate()
+        .fold(menu, |menu, (ix, segment)| {
+            let on_pick = Rc::clone(on_pick);
+            menu.item(
+                super::menu_item(segment.label.clone())
+                    .checked(selected == Some(ix))
+                    .disabled(segment.disabled)
+                    .on_click(move |_, window, cx| on_pick(&ix, window, cx)),
+            )
+        })
+}
+
+/// Something that is on or off by itself: a filter over a list, or the
+/// one choice that stands beside pictures to pick. A pill with an outline;
+/// on, it takes the tint and the edge of a chosen row and a check before
+/// its label, so it never reads as an action that waits to be pressed.
+pub fn toggle_chip(
+    id: impl Into<gpui_kit::ElementId>,
+    label: impl Into<SharedString>,
+    on: bool,
+    cx: &App,
+) -> Button {
+    let label: SharedString = label.into();
+    let look = look(cx);
+    let t = look.tokens;
+    let row = RowLook::of(on, false, &t, look.theme.family());
+    let square = look.theme.family() == ThemeFamily::Terminal;
+    let ground = row.ground.unwrap_or_else(gpui_kit::transparent_black);
+    let ink = if on { t.text } else { t.text2 };
+    // The library draws a hovered button's edge in the variant's color, so
+    // that is the edge's; the ground is set below.
+    // Off, it is a secondary button's edge: a fainter one reads as disabled.
+    let edge = row.edge.unwrap_or(t.border_strong);
+    let paint = ButtonCustomVariant::new(cx)
+        .color(edge)
+        .foreground(ink)
+        .hover(t.hover)
+        .active(if on { ground } else { t.hover });
+    Button::new(id)
+        .with_size(control_class())
+        .custom(paint)
+        .h(t.control)
+        .max_w_full()
+        .px(t.control_pad)
+        .rounded(ButtonRounded::Size(if square {
+            t.radius
+        } else {
+            t.control.to_pixels(t.rem) / 2.
+        }))
+        .bg(ground)
+        .border(t.border_width)
+        .border_color(edge)
+        .selected(on)
+        .toggled(on)
+        .accessibility_label(label.clone())
+        .when(on, |chip| chip.icon(Icon::new(IconName::Check)))
+        .child(
+            div()
+                .min_w_0()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .text_body()
+                .when(on, |label| label.font_semibold())
+                .child(label),
+        )
 }
 
 /// A [`segmented`] control's shorter form (#637): one button showing the
@@ -335,20 +583,7 @@ pub fn segmented_menu<S: Into<Segment>>(
     let name = chosen.map_or_else(SharedString::default, |segment| segment.label.clone());
     let on_pick = Rc::new(on_pick);
     super::icon_button(id, icon, name, Rank::Secondary)
-        .opening(move |menu, _, _| {
-            segments
-                .iter()
-                .enumerate()
-                .fold(menu, |menu, (ix, segment)| {
-                    let on_pick = Rc::clone(&on_pick);
-                    menu.item(
-                        super::menu_item(segment.label.clone())
-                            .checked(selected == Some(ix))
-                            .disabled(segment.disabled)
-                            .on_click(move |_, window, cx| on_pick(&ix, window, cx)),
-                    )
-                })
-        })
+        .opening(move |menu, _, _| segment_rows(menu, &segments, selected, &on_pick))
         .into_any_element()
 }
 

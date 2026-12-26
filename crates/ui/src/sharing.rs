@@ -10,7 +10,6 @@
 
 use crate::kit::Leading as _;
 use crate::kit::TextRoles as _;
-use gpui_kit::component::Selectable as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -557,23 +556,23 @@ impl SharingPanel {
             .collect();
         let id = self.id;
         let chosen = *to;
-        let picks = projects.iter().enumerate().map(|(ix, (project, label))| {
-            let project = *project;
-            let button = kit::long_button(
-                ElementId::Name(format!("{id}-export-{ix}").into()),
-                SharedString::from(label.clone()),
-                kit::Rank::Secondary,
-            )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                if let Some(Form::Export { to, error, .. }) = &mut this.form {
-                    *to = Some(project);
+        let ids: Vec<ProjectId> = projects.iter().map(|(project, _)| *project).collect();
+        // The project picked is told as chosen, not as an action.
+        let picks = kit::one_of(
+            format!("{id}-export"),
+            projects.iter().map(|(_, label)| label.clone()),
+            ids.iter().position(|project| chosen == Some(*project)),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let (Some(Form::Export { to, error, .. }), Some(project)) =
+                    (&mut this.form, ids.get(*picked))
+                {
+                    *to = Some(*project);
                     *error = None;
                 }
                 cx.notify();
-            }));
-            // The project picked is told as chosen, not as an action.
-            button.outline().selected(chosen == Some(project))
-        });
+            }),
+            cx,
+        );
         let confirm_label = chosen
             .and_then(|chosen| projects.iter().find(|(project, _)| *project == chosen))
             .map(|(_, label)| bardo.text_with(Text::SharingExportTo, &[("project", label)]))
@@ -601,11 +600,7 @@ impl SharingPanel {
                         .child(tr(bardo, Text::SharingNoOtherProject))
                         .into_any_element()
                 } else {
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .children(picks)
-                        .into_any_element()
+                    h_flex().max_w_full().child(picks).into_any_element()
                 })
                 .when(self.named(), |well| {
                     well.child(kit::field(
@@ -1144,18 +1139,21 @@ impl ImportPanel {
             };
             let clash = self.clash.as_ref().filter(|clash| clash.row == ix);
             let button = |copy: CopyKind, label: Text| {
-                let primary = clash.is_some_and(|clash| clash.copy == copy);
-                let button = kit::long_button(
+                // One per item of the file: none leads the screen. Where a
+                // name is taken, the copy asked for keeps its frame and the
+                // other steps back.
+                let rank = match clash {
+                    Some(clash) if clash.copy != copy => kit::Rank::Quiet,
+                    _ => kit::Rank::Secondary,
+                };
+                kit::long_button(
                     ElementId::Name(format!("{id}-import-{ix}-{}", copy_code(copy)).into()),
                     tr(bardo, label),
-                    kit::Rank::Secondary,
+                    rank,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.import(ix, copy, window, cx)
-                }));
-                // One per item of the file: none leads the screen. The
-                // copy that settles a clash is the chosen one.
-                button.outline().selected(primary)
+                }))
             };
             v_flex()
                 .gap_1()
