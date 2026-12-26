@@ -23,32 +23,41 @@ use gpui_kit::{
 use crate::shell::Shell;
 use crate::{appearance, kit, layout};
 
-/// The test platform's text system, which also keeps the texts laid out at
-/// the size a text with no role inherits.
-struct Watch {
+/// The test platform's text system, which also keeps the texts laid out,
+/// each with its size.
+pub(crate) struct Watch {
     system: NoopTextSystem,
-    roleless: Mutex<Vec<String>>,
+    texts: Mutex<Vec<(String, Pixels)>>,
 }
 
 impl Default for Watch {
     fn default() -> Self {
         Self {
             system: NoopTextSystem::new(),
-            roleless: Mutex::default(),
+            texts: Mutex::default(),
         }
     }
 }
 
 impl Watch {
-    fn take(&self) -> Vec<String> {
-        std::mem::take(&mut self.roleless.lock().unwrap())
+    /// The texts laid out since the last call, but blank ones.
+    pub(crate) fn take(&self) -> Vec<(String, Pixels)> {
+        std::mem::take(&mut self.texts.lock().unwrap())
+    }
+
+    /// Of [`Self::take`], those at the size a text with no role inherits.
+    fn take_roleless(&self) -> impl Iterator<Item = String> {
+        self.take()
+            .into_iter()
+            .filter(|(_, size)| *size == kit::fixed(bardo_app::REM))
+            .map(|(text, _)| text)
     }
 }
 
 impl PlatformTextSystem for Watch {
     fn layout_line(&self, text: &str, size: Pixels, runs: &[FontRun]) -> LineLayout {
-        if size == kit::fixed(bardo_app::REM) && !text.trim().is_empty() {
-            self.roleless.lock().unwrap().push(text.to_owned());
+        if !text.trim().is_empty() {
+            self.texts.lock().unwrap().push((text.to_owned(), size));
         }
         self.system.layout_line(text, size, runs)
     }
@@ -173,7 +182,7 @@ fn every_text_takes_a_role(style: UiStyle) {
                 cx.simulate_resize(window);
             }
             cx.run_until_parked();
-            for text in watch.take() {
+            for text in watch.take_roleless() {
                 found
                     .entry(text)
                     .or_insert_with(|| format!("{place:?}, {width} px wide"));
