@@ -140,7 +140,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// (#823).
 /// Version 45: the policy says that planning a video's scenes sends the
 /// text model the poses of the characters who appear (#827).
-pub const PRIVACY_POLICY_VERSION: u32 = 45;
+/// Version 46: the policy says that writing a script sends the first words
+/// of the channel's last videos (#852).
+pub const PRIVACY_POLICY_VERSION: u32 = 46;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

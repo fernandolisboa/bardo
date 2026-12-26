@@ -23,6 +23,18 @@ Once the script is here, it is yours: type straight into it and **Save** ([Savin
 
 A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**. Editing it marks it seen too.
 
+<a id="shape"></a>
+## Built for its format
+
+A Short and a long video are built differently, and Bardo's template asks for each in its own way:
+
+- **A Short** opens inside the story, with no greeting or preamble. It holds one idea, turns past the middle, and stops on the line that lands instead of summing up.
+- **A long video** opens with a promise. Each part opens the next question before it closes its own, something new comes about every one to two minutes, and the end delivers what the title promised.
+
+A project with its own [length](projects.md#length) is built as a Short, whatever its format. Where the video's [learned style](styles.md#in-use) says something else about how a script is built, the style wins.
+
+The template also asks for sentences that are easy to say and to follow by ear, and for none of the stock wording the [script check](#script-check) looks for afterwards. And it shows the writer the first words of the channel's last videos, the ones the [variety notice](uploading.md#variety) compares with, so that the new script opens another way.
+
 <a id="review"></a>
 ## A new version to review
 
