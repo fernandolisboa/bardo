@@ -184,6 +184,7 @@ mod scene_plan_review;
 mod scene_plan_size;
 mod schedule;
 mod script;
+mod script_length;
 mod sharing;
 mod shot_look;
 mod shown_picture;
@@ -785,6 +786,7 @@ pub use script::{
     GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptRecord, ScriptRepository,
     ScriptText,
 };
+pub use script_length::{LengthFit, TargetRange, spoken_length};
 pub use sharing::{
     CopyKind, Following, LibraryItem, LibraryKind, ShareableItem, Sharing, SharingRepository,
 };

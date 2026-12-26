@@ -19,7 +19,7 @@ An ⓘ stays beside what costs money (**Generate script** and writing it again, 
 
 An [ad](brief.md) is written from the **ad script template** instead, with what its brief holds: the product, who the ad speaks to, the angle and its format, the brief's numbered claims, the offer, the call to action and what must and must never be said. The template asks for the hook in the first two seconds, the product named by the middle at the latest, short sentences of about four to nine words, and the call to action last, in your words, as a sentence of its own. An ad's script aims 2 seconds under the project's length, so the video ends on time: about 26 to 32 words for 15 seconds, 58 to 70 for 30. It may state only the brief's claims, and the [claims check](#claims) reads it as soon as it is written. For a product of kind *idea*, Claude is told it is a concept: the script speaks of what it would do, and never says it can be bought or used today.
 
-Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters, and the word count beside the title gives a sense of the video's length.
+Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters. Beside the title, a line that follows what you type says how many words it has, [about how long it will run](#runs) and what the video aims at.
 
 A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**. Editing it marks it seen too.
 
@@ -34,6 +34,13 @@ A Short and a long video are built differently, and Bardo's template asks for ea
 A project with its own [length](projects.md#length) is built as a Short, whatever its format. Where the video's [learned style](styles.md#in-use) says something else about how a script is built, the style wins.
 
 The template also asks for sentences that are easy to say and to follow by ear, and for none of the stock wording the [script check](#script-check) looks for afterwards. And it shows the writer the first words of the channel's last videos, the ones the [variety notice](uploading.md#variety) compares with, so that the new script opens another way.
+
+<a id="runs"></a>
+## About how long it will run
+
+**48 words · about 0:20 · aims at 0:45 to 1:00**: the length is worked out from the text, at about 150 words a minute, the pace the template asks for. A narrator's own **Speed** ([Personas](personas.md#presets)) counts when an ElevenLabs voice reads with Multilingual v2; Eleven v4 and Google's voices take no exact speed. What the video aims at is its [format](projects.md#format)'s length, or its own [length](projects.md#length) when it has one; an ad aims 2 seconds under it.
+
+A script a quarter or more under the least, or over the most, that the video aims at gets a warning under the text and above the price of the [narration](narration.md#generate) that says by how much. The narration, the scenes and their pictures are all paid for on that length, so this is the cheapest moment to change it. It locks nothing: a script you want short can stay short.
 
 <a id="review"></a>
 ## A new version to review

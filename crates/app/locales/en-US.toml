@@ -972,7 +972,11 @@ save = "Save"
 revert = "Discard changes"
 saved = "Script saved."
 edited = "Edited"
-words = "{n} words"
+runs = "{n} words · about {length} · aims at {from} to {to}"
+runs_short = "Read aloud, this script runs about {length}, which is {by} under the least this video aims at ({from} to {to}). The narration, scenes and pictures are paid for on that length."
+runs_long = "Read aloud, this script runs about {length}, which is {by} over the most this video aims at ({from} to {to}). The narration, scenes and pictures are paid for on that length."
+states_unread = "No check read what this script states: the video's dossier has no confirmed entry to check it against."
+states_unread_open = "Open the Dossier stage"
 current = "Current script"
 brief_changed = "The brief changed after this script was written. Read the script against it, then keep it or write it again."
 keep_after_brief = "The script still holds"
@@ -4117,7 +4121,7 @@ name = "Script tour"
 
 [tour.script.write]
 title = "Generate, then edit"
-body = "Claude writes the script from the script template, the channel, the theme and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save keeps what you typed. A narration made from an older script then shows as out of date."
+body = "Claude writes the script from the script template, the channel, the theme and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save keeps what you typed. Beside the title, a line says how long it runs and what the video aims at. A narration made from an older script then shows as out of date."
 
 [tour.script.review]
 title = "A new version to review"
@@ -4144,7 +4148,7 @@ name = "Narration tour"
 
 [tour.narration.generate]
 title = "Generate it"
-body = "The narrator reads the current script with their voice and presets, from ElevenLabs or Google. The ⓘ says how many characters it reads before you start, and the estimate what that costs."
+body = "The narrator reads the current script with their voice and presets, from ElevenLabs or Google. The ⓘ says how many characters it reads before you start, and the estimate what that costs. Above it, Bardo warns when the script is much shorter or longer than the video aims at, and when no check read what it states."
 
 [tour.narration.play]
 title = "Play it"

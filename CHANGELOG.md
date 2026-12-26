@@ -239,6 +239,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - A script template you never changed moves on to the new default. One you
   edited stays, and can place `{{script_shape}}` and `{{past_openings}}`
   (#852).
+- **How long a script will run shows before its narration is paid for**
+  (#853): beside the word count, about how long it runs and what the video
+  aims at, as you type. A script a quarter or more outside that gets a
+  warning on Script and above the narration's price that says by how much.
+- **Narration says when no check read what the script states** (#853): a
+  video with no confirmed entry in its dossier has nothing to be checked
+  against. Ads and videos marked only as fiction are left out. Neither
+  line holds anything back, and a run ahead lists both with what is unseen.
 
 ### Scenes
 

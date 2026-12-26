@@ -246,6 +246,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Um modelo de roteiro que você nunca mudou passa para o novo padrão. Um
   que você editou fica como está, e pode usar `{{script_shape}}` e
   `{{past_openings}}` (#852).
+- **A duração do roteiro aparece antes de a narração ser paga** (#853): ao
+  lado da contagem de palavras, cerca de quanto ele dura e o que o vídeo
+  busca, enquanto você digita. Um roteiro um quarto ou mais fora disso ganha
+  um aviso em Roteiro e acima do preço da narração, dizendo por quanto.
+- **A Narração avisa quando nenhuma checagem leu o que o roteiro afirma**
+  (#853): um vídeo sem entrada confirmada no dossiê não tem com o que ser
+  conferido. Anúncios e vídeos marcados só como ficção ficam de fora.
+  Nenhum dos dois avisos trava nada, e quem adianta um vídeo vê os dois na
+  lista do que não foi visto.
 
 ### Cenas
 
