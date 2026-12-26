@@ -1,6 +1,6 @@
 # Study: from the idea to the post, reviewed for better content
 
-- Status: Reviewed. The fixes are filed; the proposals wait for the owner's choice (*Proposals*).
+- Status: Reviewed. The owner chose all seven proposals on 2026-12-26. Fixes and proposals are filed under #851, with their build order.
 - Date: 2026-12-26
 - Kind: a review of the whole flow, the second half of #726. The first half, how the app looks and handles, has its own study.
 
@@ -52,41 +52,41 @@ The flow holds: stages in the right order, a price before every paid step, revie
 
 Filed as issues, in build order. None costs more per video than a cent or two.
 
-### 1. The script is written for its format
+### 1. The script is written for its format (#852)
 
 - **What a user gets** (*read*): the same request for 45 seconds and for 10 minutes: hook in two sentences, tension in the middle, payoff at the end. Only the word count changes.
 - **Why it matters:** a Short is decided in its first seconds and has room for one idea. Ten minutes on a single tension with no new question sags in the middle. What makes text sound machine-made is listed in the script check, which runs after the script is paid, and only when asked; the writer is never told.
 - **Change:** a variable the script template places, filled by Bardo with the structure of the video's format (Short: open inside the story, one idea, a turn, an ending that lands, no greeting and no summary; long: a promise, parts that each open a question before closing the last, a new turn about every one to two minutes, a payoff). The rules of good speech from the script check move into the instructions. The first words of the channel's last videos go in as openings not to repeat, which the variety notice only says at the end. Untouched templates move to the new default as ADR-0018 point 6 does; edited ones keep their text.
 - **Where:** `crates/app/src/templates.rs`, `scripts.rs`, `crates/domain/src/{format,template}.rs`, guide *Templates* and *Script*. Size M. Fix. Judged by the golden video.
 
-### 2. Say how long a script will run, and what nobody checked, before the narration is paid
+### 2. Say how long a script will run, and what nobody checked, before the narration is paid (#853)
 
 - **What a user sees** (*seen*): "48 words" with a green check, on a Short that aims at 45 to 60 seconds, and the same on a long video that aims at 8 to 10 minutes. The Narration stage shows its price and says nothing about length. Without a confirmed dossier entry, nothing on Narration says that no check read the script's facts; only the script check's card does.
 - **Why it matters:** the narration, scenes and pictures are all paid on that length.
 - **Change:** beside the word count, about how long it will run and what the video aims at; a warning on Script and above the narration's price when it is well outside; one line there when no check read the facts. The run ahead lists both with what is unseen. Nothing blocks.
 - **Where:** `scripts.rs`, `narrations.rs`, `run_ahead.rs`, `crates/ui/src/projects.rs`. Size S. Fix.
 
-### 3. Ask for a script again with your own note
+### 3. Ask for a script again with your own note (#854)
 
 - **What a user sees** (*seen*): **Regenerate** writes a whole new script blind. The notes of the script check can go back to the writer; the user's own words cannot. A scene has a chat for this, the script has nothing.
 - **Why it matters:** "open on the night of the silence" is the cheapest way to a better script, and today means editing by hand or the template.
 - **Change:** an optional line beside **Regenerate**, *What should change*. With it, the writer gets the current script and the note, as it does with the check's notes; without it, as today. The new script waits for review.
 - **Where:** `scripts.rs` (`write_script` already takes the check's notes), `crates/ui/src/projects.rs`. Size S. Fix.
 
-### 4. The music and the thumbnail are written from the script
+### 4. The music and the thumbnail are written from the script (#855)
 
 - **What a user gets** (*read*): the music prompt is asked "how the energy moves over the track" knowing only the title, the angle and the length. The thumbnail's text must hold "no claim the video does not pay off", without the video's words.
 - **Change:** both templates get the script, as data, and the music the narration's times, so that it can say where to lift. Untouched templates move to the new default.
 - **Where:** `templates.rs`, `music_prompts.rs`, `thumbnails.rs`, `crates/domain/src/template.rs`. Size S, about one cent more on each call. Fix.
 
-### 5. Say when a video has no music, and a long one no thumbnail or chapters
+### 5. Say when a video has no music, and a long one no thumbnail or chapters (#856)
 
 - **What a user sees** (*seen*): the music is at the bottom of the Script stage, needs the narration of the next stage, and no later stage mentions it. The next step never offers it. On Publish, **Export** is on while the thumbnail's card, further down, says it is not saved.
 - **Why it matters:** ADR-0015 says every video needs music under the narration. A video can go from idea to post without the user learning that it could have had any.
 - **Change:** the render review says *No music* with a way to make it, as it says captions are off; the editor's empty music track offers the same; Publish says beside its leading button what a long video still lacks. Each is a warning. Highlights have none: their form asks about a soundtrack.
 - **Where:** `crates/domain/src/render.rs`, `crates/app/src/{render,export,uploads}.rs`, `crates/ui/src/{editor.rs,projects/render.rs,projects/export.rs}`. Size M. Fix.
 
-### 6. Research what the channel makes, and go on from it
+### 6. Research what the channel makes, and go on from it (#857)
 
 - **What a user gets** (*read*): competition and trend come from up to 50 recent uploads of any length, so a niche full of Shorts looks hot for a channel of long videos. The page's own next step is to take the niche to Themes; the card has no button for it (*seen*).
 - **Change:** ask YouTube for the lengths of the channel's format (its `videoDuration`: under 4 minutes for Shorts, 4 to 20 for long videos), at the same quota; keep the two results apart; **Suggest ideas** on each result opens Themes on that niche.
@@ -94,33 +94,33 @@ Filed as issues, in build order. None costs more per video than a cent or two.
 
 ## Proposals
 
-Each changes a decision, a screen or what a video costs, so each waits for the owner. All are recommended.
+Each changes a decision, a screen or what a video costs, so each waited for the owner, who chose all seven.
 
-### A. Ideas made for a format, with their first line, ranked by whether anyone would stay
+### A. Ideas made for a format, with their first line, ranked by whether anyone would stay (#859)
 
 *Seen and read.* Themes proposes a title and an angle, never knowing if it is for 50 seconds or 10 minutes; a video starts in the channel's format. The ranking asks about fit (40%), demand (35%) and competition (25%), and never whether anyone would click or stay, which ads weigh most (ADR-0038). Proposed: choose the format on Themes (the channel's own by default); each idea comes with the first line of the video, which goes on to the script and can be edited; a fourth question, *would these first words hold a viewer*. Weights: hook 30, fit 30, demand 20, room 20. It changes the weights in `docs/CONTEXT.md`. Size M.
 
-### B. Ideas learn from the channel's own results
+### B. Ideas learn from the channel's own results (#860)
 
 *Read.* The first week of the channel's last videos, against its usual, already goes to the decision engine and not to the writer of ideas. Proposed: send the same lines with **Suggest ideas**, asking for more of what worked and not for copies of it. Titles and view counts of the channel's own posts then go to the text provider, so the privacy policy gets a version. Size S.
 
-### C. Three titles to choose from
+### C. Three titles to choose from (#861)
 
 *Seen and read.* The post texts bring one title, and the writer is not told whether it is for a Short. YouTube can test up to three titles or thumbnails of a long video ([Test & compare](https://support.google.com/youtube/answer/13861714)), and Bardo gives one. Proposed: for YouTube, three titles, the decision engine's favorite first, the others a click away; the format goes with the request. Size M, about a cent.
 
-### D. The first ten seconds: shorter shots, and clips at 1080p
+### D. The first ten seconds: shorter shots, and clips at 1080p (#862)
 
 *Read.* *Animated hook*, the default of new channels, makes its clips with Kling 2.6 at 720p, two generations behind, in a 1080p file, beside pictures drawn at 2K. It makes 5 or 10 seconds only, so clips are slowed to fit. The scenes of those seconds last 4 to 8 seconds like the rest (ADR-0018, point 8). Proposed: in a Short the plan changes the picture every 2 to 4 seconds until second ten, the first one showing the hook, and the mode uses Kling 3.0 at 1080p, which makes any length from 3 seconds. Cost: about US$ 1.10 to 1.40 for the hook, against US$ 0.40 to 0.65 today, plus one or two pictures. Changes the mode for new videos; a video's own choice of model stays. Quality: rows Q731 (Kling) and the golden video. Size M.
 
-### E. Opening text on narrated Shorts
+### E. Opening text on narrated Shorts (#863)
 
 *Seen and read.* Highlights can show their opening line over the first three seconds; a narrated Short cannot. Until the first caption fills, nothing on screen says why to stay. Proposed: the same option on narrated videos, free and drawn by Bardo, on for new Shorts, off for those that exist, with the idea's first line as its text (needs A, or typed by hand). Size M.
 
-### F. The first batch of highlights is not bare
+### F. The first batch of highlights is not bare (#864)
 
 *Seen.* Every extra starts off, the opening line included, though it was written and scored. Bardo then remembers the channel's last choice, so the bare start is what most channels keep. Proposed: a channel's first batch starts with *Opening line: first 3 seconds* and *Shorten long pauses* on. Both are free and can be undone in the editor. Changes `docs/spec/highlights.md`. Size S.
 
-### G. A run ahead that finishes the video
+### G. A run ahead that finishes the video (#865)
 
 *Read.* A run ahead to Publish exports a video with no music, and with a thumbnail only if one was saved before; its spec says it draws none. Proposed: two choices in its form, *Compose the music* and *Make the thumbnail* (long videos), on by default, in the price the form shows and in the list of what is unseen. Cost at ElevenLabs Music's rate: about US$ 0.15 of music for a Short and US$ 1.35 for nine minutes, plus about US$ 0.10 for a drawn thumbnail. Needs fixes 4 and 5. Amends `docs/spec/run-ahead.md`. Size M.
 
@@ -139,4 +139,4 @@ Each changes a decision, a screen or what a video costs, so each waits for the o
 
 ## What the checks need after the build
 
-The regression checks to read again as each is built, listed on #527: ideas and ranking (S3.12, S3.13, S11.29 to S11.33), script (S3.16, S3.17, S7.58, S7.59, S7.101), music (S7.24 to S7.31), production mode (S7.83 to S7.90), thumbnail (S10.68 to S10.78), highlights (Q711, Q713), run ahead (Q509 to Q511) and the golden video, whose script, opening and music all change.
+The regression checks to read again as each is built, listed on #527: ideas and ranking (S3.12, S3.13, S11.29 to S11.33), script (S3.16, S3.17, S7.58, S7.59, S7.101), music (S7.24 to S7.31), production mode (S7.83 to S7.90), thumbnail (S10.68 to S10.78), post texts (S12.143), highlights (Q711, Q713), run ahead (Q509 to Q511) and the golden video, whose script, opening and music all change.
