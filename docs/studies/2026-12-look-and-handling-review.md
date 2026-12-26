@@ -13,7 +13,7 @@ Every place of the app, in its three interface styles: what is broken, what is m
 The base is good. Colors, icons, components and wording belong to one family, the ten themes hold, and since #849 nothing is cut at 640 px. Most places score 3 or 4. What keeps them from a 5 is less about ornament than about order:
 
 1. **Notices come before the work.** A video at work shows up to seven bands before its first scene: run ahead, cap, month's budgets, scenes in another style, two AI checks, who appears. At 1260 × 780 the list of scenes starts at 525 px; the spec asks for 180.
-2. **The empty app says nothing.** A new user meets the same gray sentence, with no button, on five of the first six places.
+2. **The empty app says nothing.** A new user meets a gray sentence with no button on Overview, Research, Themes, Videos and Performance.
 3. **A large window is half blank.** At 1920 px a page keeps to 920 px, at the left.
 4. **The video is hard to see and hear.** The script is edited in a small box, the narration is a *Play* button with no wave, and Render and Publish show no picture of what they are about to make.
 5. **The same thing looks different from place to place.** Four looks for a choice, titles with no size of their own, prices away from the button that spends them.
@@ -35,7 +35,7 @@ The base is good. Colors, icons, components and wording belong to one family, th
 | Overview | 5 | 4 | 4 | 4 | The next step leads; half blank when wide, and money says nothing of the budget |
 | Overview, first use | 1 | 1 | 3 | 1 | One gray sentence, no button |
 | Research | 4 | 4 | 4 | 3 | Reads well; a result leads nowhere (#857) |
-| Themes | 4 | 3 | 4 | 3 | Three ideas fit; 13 figures and 4 buttons each |
+| Themes | 4 | 3 | 4 | 3 | Three ideas fit; ten figures and four buttons each |
 | Videos | 4 | 4 | 4 | 3 | Stage and next step at a glance; no filter, no *new*, published ones without a picture |
 | Video: header and stages | 4 | 3 | 4 | 3 | The strip is excellent; the channel's field takes the room of the title |
 | Dossier | 4 | 3 | 3 | 4 | Rich and sourced; many marks per entry |
@@ -65,7 +65,7 @@ The base is good. Colors, icons, components and wording belong to one family, th
 | Ask Bardo | 4 | 4 | 4 | 4 | Steps with *Show me*; its last field is cut |
 | Search | 3 | 4 | 4 | 4 | Does not know *Ideas* nor *Channels and accounts* |
 | Appearance panel | 5 | 4 | 4 | 4 | Tries a look at once; Palco's sample leaks |
-| Settings: keys | 3 | 2 | 4 | 3 | Who does the work, nine keys and three plans in one page |
+| Settings: keys | 3 | 2 | 4 | 3 | Who does the work, ten keys and three plans in one page |
 | Settings: appearance | 4 | 4 | 4 | 3 | Good samples; each hint said twice |
 | Settings: dossier | 2 | 2 | 3 | 3 | A wall of licenses, and checks that are not about the dossier |
 | Settings: the other tabs | 4 | 3 | 4 | 4 | Short and clear; 14 tabs, four behind a menu |
@@ -92,7 +92,7 @@ Filed, ready to build, in the order that avoids building twice: the shared piece
 | 12 | #877 Editor: the whole timeline in view | M | The music track out of sight |
 | 13 | #878 Settings: one subject per tab | M | Pacing and excerpts under *Dossier* |
 | 14 | #879 Words: ages, names and reasons | S | "42 h ago"; *persona* and *narrator* for one thing |
-| 15 | #880 Small polish | S | Test jobs on top, a menu of eight equal actions |
+| 15 | #880 Small polish | S | Test jobs on top, a menu of nine equal actions |
 
 1 to 5 touch the kit and go one at a time. From 10 on they touch different screens and can run beside each other. 4, 9 and #856 share the Render and Publish stages with the flow's list: one at a time there.
 
@@ -131,7 +131,7 @@ Each changes how a screen works or something the spec decided. Pictures of what 
 
 ![Overview with three steps](look-and-handling/4-first-use.png)
 
-- **Today:** "No project yet", and 13 places in the navigation.
+- **Today:** "No project yet", and 16 entries in the navigation.
 - **Proposed:** Overview shows three steps (a channel, a key, a first idea), each with its button and its state, plus the tour and the import from another copy. It goes away by itself, or with *Skip*. #869 is still needed for the other places.
 - **Files:** `app/src/overview.rs`, `overview.rs`, `tour.rs`. **Size:** M. **Kind:** taste.
 
