@@ -331,6 +331,7 @@ fn a_batch_of_highlights_is_one_job_with_a_call_for_each_video() {
         .lock()
         .unwrap()
         .push("no answer".to_owned());
+    s.h.text.hold();
     let id = s
         .app
         .review_post_texts_batch(&videos, BudgetConsent::Ask)
@@ -339,6 +340,7 @@ fn a_batch_of_highlights_is_one_job_with_a_call_for_each_video() {
         s.app.review_post_texts(videos[2], BudgetConsent::Ask),
         Err(ExportError::ReviewBusy)
     ));
+    s.h.text.let_go();
     let job = wait_done(&s.app, id);
     assert_eq!(job.state(), JobState::Failed);
     assert_eq!(s.h.text.review_requests().len(), 2);

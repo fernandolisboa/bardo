@@ -13,6 +13,7 @@ use super::*;
 use crate::ScriptError;
 use crate::scenes::tests::{Harness, done, project, wait_done};
 use crate::testing::FakeTextGenerator;
+use crate::testing::arriving::wait_until;
 use crate::text_choice::{TextWriter, main_models};
 
 mod clips;
@@ -401,12 +402,12 @@ fn a_switched_on_review_starts_when_the_script_ends_and_once() {
     let app = h.start();
     let video = project(&app);
     switch_on(&app, &video);
-    *h.text.delay.lock().unwrap() = Duration::from_millis(60);
+    h.text.hold();
     h.answer(SCRIPT.to_owned());
     let id = app.generate_script(video.id, BudgetConsent::Ask).unwrap();
     assert!(!app.start_due_reviews(), "the script is not written yet");
+    h.text.let_go();
     done(&app, id);
-    *h.text.delay.lock().unwrap() = Duration::ZERO;
     answer(&h.text, &faults());
     assert_eq!(follow(&app).state(), JobState::Done);
     assert_eq!(
@@ -552,7 +553,7 @@ fn one_review_of_a_video_at_a_time_and_the_script_stays_free() {
     let h = Harness::new();
     let app = h.start();
     let video = written(&h, &app);
-    *h.text.delay.lock().unwrap() = Duration::from_millis(80);
+    h.text.hold();
     let id = app
         .review_script(video.id, CheckedScript::Current, BudgetConsent::Ask)
         .unwrap();
@@ -562,6 +563,7 @@ fn one_review_of_a_video_at_a_time_and_the_script_stays_free() {
     ));
     h.answer("The record holds greetings.".to_owned());
     let writing = app.generate_script(video.id, BudgetConsent::Ask).unwrap();
+    h.text.let_go();
     done(&app, id);
     done(&app, writing);
 }
@@ -579,13 +581,14 @@ fn a_review_asked_for_as_the_script_ends_is_not_paid_for_twice() {
     );
     // Asked for before the one that follows by itself was started.
     answer(&h.text, &faults());
-    *h.text.delay.lock().unwrap() = Duration::from_millis(150);
+    h.text.hold();
     let asked = app
         .review_script(video.id, CheckedScript::Current, BudgetConsent::Ask)
         .unwrap();
     assert!(!app.start_due_reviews(), "it waits for the one at work");
     assert_eq!(review_jobs(&app).len(), 1);
 
+    h.text.let_go();
     assert_eq!(wait_done(&app, asked).state(), JobState::Done);
     assert!(app.start_due_reviews(), "that one read this script");
     assert_eq!(review_jobs(&app).len(), 1);
@@ -605,13 +608,13 @@ fn a_review_says_which_of_the_two_scripts_it_reads() {
         app.generate_script(video.id, BudgetConsent::Ask).unwrap(),
     );
     let on = |of| {
-        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
         *h.text.review_failure.lock().unwrap() = None;
         answer(&h.text, &faults());
+        h.text.hold();
         let id = app.review_script(video.id, of, BudgetConsent::Ask).unwrap();
         assert_eq!(reviews_of(&app, &video).job.unwrap().1, of, "at work");
+        h.text.let_go();
         done(&app, id);
-        *h.text.delay.lock().unwrap() = Duration::ZERO;
         *h.text.review_failure.lock().unwrap() =
             Some(ProviderFailure::new(ProviderFailureKind::Rejected, "no"));
         let id = app.review_script(video.id, of, BudgetConsent::Ask).unwrap();
@@ -634,12 +637,18 @@ fn a_stopped_review_saves_nothing_and_can_run_again() {
     let h = Harness::new();
     let app = h.start();
     let video = written(&h, &app);
-    *h.text.delay.lock().unwrap() = Duration::from_millis(200);
+    h.text.hold();
     let id = app
         .review_script(video.id, CheckedScript::Current, BudgetConsent::Ask)
         .unwrap();
+    wait_until("the review was sent", || {
+        !h.text.review_requests().is_empty()
+    });
     app.cancel_job(id).unwrap();
     assert_eq!(wait_done(&app, id).state(), JobState::Cancelled);
+    // It reads cancelled at once; its handler gives the answer up a
+    // moment later, and until then the video's review is busy.
+    wait_until("the review stopped", || !app.jobs.runs_here(id));
     assert_eq!(reviews_of(&app, &video).current.review, None);
     assert_eq!(
         app.script(video.id)
@@ -650,7 +659,7 @@ fn a_stopped_review_saves_nothing_and_can_run_again() {
             .as_str(),
         SCRIPT
     );
-    *h.text.delay.lock().unwrap() = Duration::ZERO;
+    h.text.let_go();
     let job = app.jobs().into_iter().find(|job| job.id() == id).unwrap();
     let (_, left) = app.review_call_left(&job).unwrap();
     assert_eq!(left[0].purpose, CostPurpose::ScriptReview);
