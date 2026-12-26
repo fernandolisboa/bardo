@@ -319,7 +319,7 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().font_semibold().child(tr(
+                    .child(div().text_heading().font_semibold().child(tr(
                         bardo,
                         of.pick(
                             Text::PlanReviewTitle,

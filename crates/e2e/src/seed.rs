@@ -33,7 +33,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context as _, anyhow, bail};
 use bardo_app::{Bardo, BudgetConsent};
 use bardo_domain::*;
-use bardo_storage::Database;
+use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 /// Fixture values are valid by construction; a refusal still names itself.
@@ -64,7 +64,8 @@ const CAPTURE_NAME: &str = "IMG_4412.MOV";
 const VOICE_ID: &str = "e2eVoiceArchivist01";
 const VOICE_NAME: &str = "Archivist (made up)";
 
-pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
+/// Saves the showcase's data in `bardo`, whose data is at `paths`.
+pub fn seed_showcase(bardo: &mut Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
     if !bardo.channels()?.is_empty() {
         bail!("seed-showcase needs a Bardo with no channels yet");
     }
@@ -73,8 +74,8 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         .ffmpeg_path()
         .to_path_buf();
     let profile = bardo.profile().id;
-    let db = Database::open(&bardo_storage::default_database_path()?)?;
-    let projects_dir = bardo_storage::default_projects_dir()?;
+    let db = Database::open(&paths.database)?;
+    let projects_dir = paths.projects.clone();
     let now = SystemTime::now();
 
     let templates = Templates::first(&db, profile, now)?;
@@ -186,7 +187,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
-    source_videos(bardo, &db, &probe, &ffmpeg)?;
+    source_videos(bardo, &db, &probe, &projects_dir, &ffmpeg)?;
     help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -1571,7 +1572,7 @@ fn research(
 }
 
 /// Runs the bundled ffmpeg to make a fixture file.
-pub(crate) fn make(ffmpeg: &Path, args: &[&str], out: &Path) -> anyhow::Result<()> {
+pub fn make(ffmpeg: &Path, args: &[&str], out: &Path) -> anyhow::Result<()> {
     let output = Command::new(ffmpeg)
         .args(["-y", "-hide_banner", "-loglevel", "error"])
         .args(args)
@@ -2621,9 +2622,10 @@ fn source_videos(
     bardo: &mut Bardo,
     db: &Database,
     video: &VideoProject,
+    projects_dir: &Path,
     ffmpeg: &Path,
 ) -> anyhow::Result<()> {
-    let dir = bardo_storage::default_projects_dir()?
+    let dir = projects_dir
         .parent()
         .ok_or_else(|| anyhow!("the projects folder's parent"))?
         .join("Source videos");

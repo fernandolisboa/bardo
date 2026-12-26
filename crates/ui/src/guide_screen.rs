@@ -449,7 +449,7 @@ impl GuideScreen {
     /// The newest saved conversation in the interface's language (else the
     /// newest), with nothing typed: what the look job's walk photographs
     /// in the Ask panel.
-    #[cfg(feature = "showcase")]
+    #[cfg(any(test, feature = "showcase"))]
     pub fn show_newest_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.clear_search(window, cx);
         let language = self.bardo.read(cx).ui_language();

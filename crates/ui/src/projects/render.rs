@@ -679,6 +679,7 @@ impl ProjectsScreen {
             .border_color(t.accent_edge)
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(SharedString::from(bardo.text_with(
                         Text::RenderConfirmTitle,
@@ -853,6 +854,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .min_w_0()
+                    .text_heading()
                     .font_semibold()
                     .child(SharedString::from(format!(
                         "{} · {}",

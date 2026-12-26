@@ -766,6 +766,7 @@ version = "0.9.0"
 dependencies = [
  "anyhow",
  "bardo-app",
+ "bardo-e2e",
  "bardo-media",
  "bardo-storage",
  "cpu-time",
@@ -775,6 +776,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sys-locale",
+ "tempfile",
  "tracing",
 ]
 

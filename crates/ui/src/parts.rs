@@ -715,8 +715,8 @@ pub struct Tile {
     /// A time span: the scene's start and end.
     pub time: Option<SharedString>,
     pub title: Option<SharedString>,
-    /// Whether the title is a name in a long list (the guide's pages): at
-    /// body size, on one line, cut with "…" (#643).
+    /// Whether the title is a name in a long list (the guide's pages): on
+    /// one line, cut with "…" (#643).
     pub title_one_line: bool,
     /// A line or two about it.
     pub text: Option<SharedString>,

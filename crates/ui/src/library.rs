@@ -111,7 +111,7 @@ pub fn confirm_uses<T: 'static>(
         .p_4()
         .gap_2()
         .border_color(warning)
-        .child(div().font_semibold().child(title))
+        .child(div().text_heading().font_semibold().child(title))
         .children(lines.into_iter().map(|line| div().text_body().child(line)))
         .child(
             kit::buttons()
@@ -193,7 +193,7 @@ pub fn render_bring<T: 'static>(
         .w_full()
         .p_4()
         .gap_2()
-        .child(div().font_semibold().child(title))
+        .child(div().text_heading().font_semibold().child(title))
         .child(div().text_body().text_color(muted).child(hint))
         .child(kit::field(
             name,

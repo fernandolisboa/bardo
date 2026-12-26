@@ -522,6 +522,7 @@ impl SettingsFilePanel {
             .gap_3()
             .child(
                 div()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::SettingsFileExportTitle)),
             )
@@ -672,6 +673,7 @@ impl SettingsFilePanel {
                 .child(made(&file.path, &file.info))
                 .child(
                     div()
+                        .text_heading()
                         .font_semibold()
                         .child(tr(bardo, Text::SettingsFileImportTitle)),
                 )
