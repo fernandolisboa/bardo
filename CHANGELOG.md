@@ -255,6 +255,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   stops, and an empty field asks for a whole new script, as before. The
   privacy policy says what is sent, so Bardo asks you to accept it again
   before using YouTube.
+- **The music prompt and the thumbnail are written from the script**
+  (#855): both were written from the title and the angle alone. The music
+  prompt now says where the music lifts, holds back and settles, at the
+  times of the narration once there is one. The thumbnail starts from the
+  strongest concrete image or fact in the script, without giving the
+  ending away. The price of each counts the script, about a cent more for
+  a long video. In each template, the part you never edited (instructions
+  or prompt) moves on by itself and the one you edited stays; a prompt of
+  yours gets the script once you place `{{timed_script}}` (music) or
+  `{{script}}` (thumbnail) in it. The privacy policy says what is sent, so
+  Bardo asks you to accept it again before using YouTube.
 
 ### Scenes
 

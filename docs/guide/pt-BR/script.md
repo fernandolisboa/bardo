@@ -115,7 +115,7 @@ O cartão **Revisão do roteiro** faz o modelo da sua revisão por IA ler como o
 <a id="music"></a>
 ## O prompt de música
 
-Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e da duração do vídeo. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
+Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço ao lado do botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
 
 <a id="generated-music"></a>
 ## Música a partir do prompt
