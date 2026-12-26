@@ -160,8 +160,8 @@ pub enum PerformanceHelp {
 impl PerformanceHelp {
     /// The sentences for what Performance shows. `channel`: a channel's
     /// posts are on screen, with where syncing stands over them; `chart`:
-    /// so is the chart of its views; `inspected`: the post whose numbers show beside the list, and
-    /// whether its drops are listed.
+    /// so is the chart of its views; `inspected`: the post whose numbers
+    /// show beside the list, and whether its drops are listed.
     pub fn of(
         channel: bool,
         chart: bool,

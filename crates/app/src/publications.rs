@@ -49,7 +49,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::connections::{ConnectionError, Connections};
 use crate::jobs::{JobContext, JobHandler};
-use crate::miniatures::Pictured;
 use crate::scenes::{id, parse, to_json, unexpected};
 use crate::schedules::read_schedule;
 use crate::{AppError, Bardo, KeyState, Text};
@@ -242,8 +241,6 @@ impl MetricsStatus {
 pub struct ChannelPost {
     pub project: VideoProjectId,
     pub project_title: String,
-    /// The picture that stands for its video wherever it is listed.
-    pub picture: Option<Pictured>,
     pub post: PublishedPost,
 }
 
@@ -1232,7 +1229,6 @@ impl Bardo {
                     .map(|ix| curves.swap_remove(ix));
                 ChannelPost {
                     project: publication.project,
-                    picture: self.video_picture(publication.project),
                     project_title: projects
                         .iter()
                         .find(|project| project.id == publication.project)
@@ -1684,12 +1680,6 @@ mod tests {
             .unwrap();
         done(&s.app, sync_jobs(&s.app).pop().unwrap().id());
         let mut view = s.app.channel_metrics(s.project.channel.unwrap()).unwrap();
-        assert_eq!(
-            view.posts[0].picture,
-            s.app.video_picture(s.project.id),
-            "the video's own picture"
-        );
-        assert!(view.posts[0].picture.is_some());
         let post = |title: &str, views: Option<u64>| {
             let mut post = view.posts[0].clone();
             post.project_title = title.into();

@@ -146,12 +146,15 @@ impl Bardo {
     /// What a chart says of one of its readings: its views, to the digit
     /// (`13,800 views`), and its moment (`Sun, October 4, 2026, 6:00 PM`).
     pub fn reading_text(&self, reading: ViewsReading) -> (String, String) {
-        let views = self.catalog.grouped(reading.views);
+        let views = match reading.views {
+            1 => self.text(Text::MetricsOneView).into_owned(),
+            views => {
+                let views = self.catalog.grouped(views);
+                self.text_with(Text::MetricsChartReading, &[("views", &views)])
+            }
+        };
         let at = bardo_domain::local_time(reading.at, &self.zone);
-        (
-            self.text_with(Text::MetricsChartReading, &[("views", &views)]),
-            self.catalog.date_time_here(&at),
-        )
+        (views, self.catalog.date_time_here(&at))
     }
 }
 
@@ -259,13 +262,15 @@ mod tests {
             Some("en-US"),
         )
         .unwrap();
-        let reading = readings(&[(0, 13_800)])[0];
-        for (language, views) in [
-            (bardo_domain::UiLanguage::EnUs, "13,800 views"),
-            (bardo_domain::UiLanguage::PtBr, "13.800 visualizações"),
+        let taken = readings(&[(0, 13_800), (0, 1)]);
+        for (language, ix, views) in [
+            (bardo_domain::UiLanguage::EnUs, 0, "13,800 views"),
+            (bardo_domain::UiLanguage::EnUs, 1, "1 view"),
+            (bardo_domain::UiLanguage::PtBr, 0, "13.800 visualizações"),
+            (bardo_domain::UiLanguage::PtBr, 1, "1 visualização"),
         ] {
             app.set_ui_language(language).unwrap();
-            let (said, when) = app.reading_text(reading);
+            let (said, when) = app.reading_text(taken[ix]);
             assert_eq!(said, views);
             // The epoch, in whatever zone the computer is.
             assert!(when.contains("1970") || when.contains("1969"), "{when}");

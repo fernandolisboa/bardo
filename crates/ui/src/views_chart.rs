@@ -89,9 +89,11 @@ pub struct ViewsPlot {
     height: f32,
     /// Each reading's views and moment, in words.
     said: Vec<(SharedString, SharedString)>,
+    /// Nothing where no reading has a view: the scale is its zero alone.
     highest: SharedString,
     zero: SharedString,
     dates: [SharedString; 2],
+    leading: bool,
 }
 
 impl ViewsPlot {
@@ -110,11 +112,22 @@ impl ViewsPlot {
                     (views.into(), when.into())
                 })
                 .collect(),
-            highest: metrics::count(bardo, chart.highest().reading.views),
+            highest: match chart.highest().reading.views {
+                0 => SharedString::default(),
+                views => metrics::count(bardo, views),
+            },
             zero: metrics::count(bardo, 0),
             dates: [ago(&chart.points()[0]), ago(&chart.points()[chart.last()])],
             chart: Rc::new(chart),
+            leading: false,
         }
+    }
+
+    /// The reading's views at a heading's size, where no figure over the
+    /// chart says them already.
+    pub fn leading(mut self) -> Self {
+        self.leading = true;
+        self
     }
 }
 
@@ -261,7 +274,15 @@ impl RenderOnce for ViewsPlot {
             .child(
                 v_flex()
                     .debug_selector(|| format!("views-at-{shown}"))
-                    .child(div().text_body().font_semibold().child(views))
+                    .child(
+                        div()
+                            .map(|said| match self.leading {
+                                true => said.text_heading(),
+                                false => said.text_body(),
+                            })
+                            .font_semibold()
+                            .child(views),
+                    )
                     .child(div().text_caption().text_color(t.text2).child(when)),
             )
             .child(

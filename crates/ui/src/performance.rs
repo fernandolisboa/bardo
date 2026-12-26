@@ -3,18 +3,19 @@
 //! posts, led by engaged views, watch time and revenue when the channel's
 //! account is connected (#79), and of its Instagram and TikTok posts when
 //! their account is connected (#85); the chart follows the channel's views
-//! over the syncs (#872), its posts line up by date or by views, and the picked post shows its own numbers, retention and
-//! history. Syncing runs as a job
-//! in `bardo_app`; this view polls the job revision and re-reads when it
-//! moves.
+//! over the syncs (#872), its posts line up by date or by views, and the
+//! picked post shows its own numbers, retention and history. Syncing runs
+//! as a job in `bardo_app`; this view polls the job revision and re-reads
+//! when it moves.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{Channel, ChannelId, Job, PublicationId, VideoProjectId};
 use bardo_app::{
-    Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
-    PerformanceHelp, PostOrder, Text, ViewsChart, ViewsReading,
+    Bardo, CHART_FROM, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
+    PerformanceHelp, Pictured, PostOrder, Text, ViewsChart, ViewsReading,
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
@@ -78,7 +79,10 @@ pub struct PerformanceScreen {
     order: PostOrder,
     /// The post open beside the list.
     picked: Option<PublicationId>,
-    /// The posts' pictures, made in the background (#400).
+    /// The picture that stands for each post's video, read once while the
+    /// channel is on screen: a sync reads the numbers again at each step.
+    pictures: HashMap<VideoProjectId, Option<Pictured>>,
+    /// Their miniatures, made in the background (#400).
     miniatures: MiniatureLoader,
     error: Option<Text>,
     revision: u64,
@@ -126,6 +130,7 @@ impl PerformanceScreen {
             view: None,
             order: PostOrder::default(),
             picked: None,
+            pictures: HashMap::new(),
             miniatures: MiniatureLoader::default(),
             error: None,
             revision,
@@ -144,6 +149,7 @@ impl PerformanceScreen {
     /// exists.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.error = None;
+        self.pictures.clear();
         self.channels = self.bardo.read(cx).channels().unwrap_or_default();
         let choices = SearchableVec::new(
             self.channels
@@ -172,6 +178,7 @@ impl PerformanceScreen {
     fn select(&mut self, id: ChannelId, cx: &mut Context<Self>) {
         self.selected = Some(id);
         self.picked = None;
+        self.pictures.clear();
         self.error = None;
         self.load(cx);
         cx.notify();
@@ -185,12 +192,15 @@ impl PerformanceScreen {
         };
         match self.bardo.read(cx).channel_metrics(id) {
             Ok(view) => {
-                let pictures: Vec<_> = view
-                    .posts
-                    .iter()
-                    .filter_map(|post| post.picture.clone())
-                    .collect();
                 let bardo = self.bardo.clone();
+                let mut pictures = Vec::new();
+                for post in &view.posts {
+                    self.pictures.entry(post.project).or_insert_with(|| {
+                        let picture = bardo.read(cx).video_picture(post.project);
+                        pictures.extend(picture.clone());
+                        picture
+                    });
+                }
                 self.miniatures
                     .want(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
                 self.view = Some(view);
@@ -400,9 +410,8 @@ impl PerformanceScreen {
             let drops = self.over.as_ref().is_some_and(|(_, over)| over.is_some());
             (&post.post, drops)
         });
-        let chart = view.is_some_and(|view| {
-            !view.posts.is_empty() && ViewsChart::of(&channel_readings(view)).is_some()
-        });
+        let chart =
+            view.is_some_and(|view| !view.posts.is_empty() && view.history.len() >= CHART_FROM);
         let sentences = PerformanceHelp::of(view.is_some(), chart, inspected)
             .into_iter()
             .flat_map(|sentence| match sentence {
@@ -443,7 +452,7 @@ impl PerformanceScreen {
                 kit::miniature_filling(
                     &self
                         .miniatures
-                        .filling(post.picture.as_ref())
+                        .filling(self.pictures.get(&post.project).and_then(Option::as_ref))
                         .titled(&post.project_title),
                     cx,
                 )
@@ -456,12 +465,15 @@ impl PerformanceScreen {
                 bardo.time_ago(publication.posted_at)
             )));
             tile.measure = post.views().map(|views| Measure {
-                text: bardo
-                    .text_with(
-                        Text::PerformanceTile,
-                        &[("views", &bardo.compact_count(views))],
-                    )
-                    .into(),
+                text: match views {
+                    1 => tr(bardo, Text::MetricsOneView),
+                    _ => bardo
+                        .text_with(
+                            Text::PerformanceTile,
+                            &[("views", &bardo.compact_count(views))],
+                        )
+                        .into(),
+                },
                 share: views as f32 / most.unwrap_or(0).max(1) as f32,
             });
             if publication.missing_since.is_some() {
@@ -593,12 +605,7 @@ impl PerformanceScreen {
         match ViewsChart::of(&readings) {
             Some(chart) => {
                 let id = format!("performance-history-{}", view.channel);
-                card.child(ViewsPlot::new(
-                    bardo,
-                    ElementId::Name(id.into()),
-                    chart,
-                    120.,
-                ))
+                card.child(ViewsPlot::new(bardo, ElementId::Name(id.into()), chart, 120.).leading())
             }
             None => card
                 .when(!readings.is_empty(), |card| {

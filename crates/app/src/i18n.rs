@@ -4476,6 +4476,8 @@ pub enum Text {
     MetricsViewsChange,
     /// A reading of a chart: `{views}`, every digit.
     MetricsChartReading,
+    /// The same of a single view, in a chart and in the list of posts.
+    MetricsOneView,
     MetricEngagedViews,
     MetricEngagedViewsHint,
     MetricWatchTime,
@@ -12986,6 +12988,7 @@ impl Text {
             Text::MetricsChange => "metrics.change",
             Text::MetricsViewsChange => "metrics.views_change",
             Text::MetricsChartReading => "metrics.chart_reading",
+            Text::MetricsOneView => "metrics.one_view",
             Text::MetricEngagedViews => "metrics.engaged_views",
             Text::MetricEngagedViewsHint => "metrics.engaged_views_hint",
             Text::MetricWatchTime => "metrics.watch_time",
@@ -20931,6 +20934,7 @@ mod tests {
         texts.push(Text::MetricsChange);
         texts.push(Text::MetricsViewsChange);
         texts.push(Text::MetricsChartReading);
+        texts.push(Text::MetricsOneView);
         texts.push(Text::MetricEngagedViews);
         texts.push(Text::MetricEngagedViewsHint);
         texts.push(Text::MetricWatchTime);

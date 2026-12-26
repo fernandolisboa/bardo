@@ -720,7 +720,7 @@ pub struct Tile {
     pub title_one_line: bool,
     /// A line or two about it.
     pub text: Option<SharedString>,
-    /// The number a row is compared by, on a line of its own under a bar
+    /// The number a row is compared by, on a line of its own over a bar
     /// as long as its share of the list's largest (#872).
     pub measure: Option<Measure>,
     /// Its state, as a chip.

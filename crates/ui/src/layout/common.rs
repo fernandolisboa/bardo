@@ -1620,6 +1620,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let one_line = tile.title_one_line;
+    let measured = tile.measure.is_some();
     let (by_title, below) = if tile.unseen_by_title {
         (tile.unseen, None)
     } else {
@@ -1689,7 +1690,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         )
         .children(tile.text.map(|text| {
             let line = div().min_w_0().text_caption().text_color(t.text2);
-            if pictured {
+            if measured {
+                // Its network and its date, whole.
+                line.child(text)
+            } else if pictured {
                 // Beside a picture the line is one: a long appearance
                 // would push the rows apart.
                 line.overflow_hidden()
@@ -1704,18 +1708,12 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
             }
         }))
         .children(tile.measure.map(|measure| {
+            // No track under it: high contrast draws its tones alike.
             let bar = div()
-                .w_full()
                 .h(kit::scaled(MEASURE_BAR))
+                .w(relative(measure.share.clamp(0., 1.)))
                 .rounded_full()
-                .bg(t.border)
-                .child(
-                    div()
-                        .h_full()
-                        .w(relative(measure.share.clamp(0., 1.)))
-                        .rounded_full()
-                        .bg(t.accent_edge),
-                );
+                .bg(t.accent_edge);
             v_flex()
                 .gap(kit::scaled(2.))
                 .child(
