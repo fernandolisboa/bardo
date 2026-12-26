@@ -3311,7 +3311,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .flex_wrap()
                     .items_center()
-                    .child(
+                    .child(kit::line_start(
                         kit::button(
                             ("save-place-world", index),
                             tr(bardo, Text::ScenesPlaceSaveProject),
@@ -3322,7 +3322,7 @@ impl ProjectsScreen {
                                 this.save_place_to_world(at, false, window, cx)
                             },
                         )),
-                    )
+                    ))
                     .child(
                         kit::button(
                             ("save-place-library", index),
@@ -3496,7 +3496,7 @@ impl ProjectsScreen {
                         .gap_2()
                         .flex_wrap()
                         .items_center()
-                        .child(
+                        .child(kit::line_start(
                             kit::button(
                                 ("save-cast-world", member),
                                 tr(bardo, Text::CastSaveToWorld),
@@ -3507,7 +3507,7 @@ impl ProjectsScreen {
                                     this.save_cast_to_world(member, false, window, cx)
                                 },
                             )),
-                        )
+                        ))
                         .child(
                             kit::button(
                                 ("save-cast-library", member),
@@ -3531,7 +3531,7 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_2()
                         .flex_wrap()
-                        .child(
+                        .child(kit::line_start(
                             kit::button(
                                 ("edit-cast", member),
                                 tr(bardo, texts.edit),
@@ -3547,7 +3547,7 @@ impl ProjectsScreen {
                                     )
                                 },
                             )),
-                        )
+                        ))
                         // Going without a portrait is the user's to choose
                         // for anyone, and taken back from the same place.
                         .when(described_only, |row| {
@@ -4865,7 +4865,7 @@ impl ProjectsScreen {
 
         let actions = open.is_none().then(|| {
             kit::buttons()
-                .child(
+                .child(kit::line_start(
                     kit::button(
                         ("edit-motion-prompt", index),
                         tr(bardo, Text::EditMotionPrompt),
@@ -4876,7 +4876,7 @@ impl ProjectsScreen {
                             this.edit_scene(index, ScenePromptField::Motion, window, cx)
                         },
                     )),
-                )
+                ))
                 .when(
                     !view.is_busy() && view.model.is_some() && scene.pending_clip().is_none(),
                     |row| {

@@ -4488,7 +4488,7 @@ impl ProjectsScreen {
                     .id("narration-words")
                     .max_h(kit::scaled(260.))
                     .overflow_y_scroll()
-                    .flex()
+                    .flex_row()
                     .flex_wrap()
                     // Each word's own padding is the space between two
                     // (#662): a gap on top of it set the text apart from

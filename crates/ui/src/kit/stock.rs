@@ -1,6 +1,6 @@
 //! The stock parts of the component library that size themselves by a
 //! size class or by the window's rem (issue #397, what the spike #394 left
-//! open): the checkbox, the text area, the tooltip, a menu's rows and the
+//! open): the checkbox, the tooltip, a menu's rows and the
 //! progress bar, each built here at the interface style's sizes, and the
 //! rem scope.
 //!
@@ -16,18 +16,17 @@
 
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Textarea, TextareaState};
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, AnyView, App, Bounds, Element, ElementId, Entity, GlobalElementId,
-    InspectorElementId, LayoutId, Pixels, SharedString, Stateful, Window, div,
+    AnyElement, AnyView, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId,
+    LayoutId, Pixels, SharedString, Stateful, Window, div,
 };
 
 use super::{TextRoles as _, Tone, control_class};
-use crate::appearance::{look, tokens};
+use crate::appearance::look;
 
 /// A stock checkbox with `label`, its text at the body role.
 pub fn checkbox(
@@ -49,17 +48,6 @@ pub fn checkbox_alone(id: impl Into<ElementId>, checked: bool) -> Checkbox {
         .with_size(control_class())
         .checked(checked)
         .text_body()
-}
-
-/// A stock text area over `state`, at the style's side padding, corners
-/// and body role. Its height is its lines' (the state says how many).
-pub fn text_area(state: &Entity<TextareaState>) -> Textarea {
-    let t = tokens();
-    Textarea::new(state)
-        .with_size(control_class())
-        .px(t.control_pad)
-        .text_size(t.body)
-        .rounded(t.radius)
 }
 
 /// The widest a tooltip's text gets, in px at 100% interface size: about

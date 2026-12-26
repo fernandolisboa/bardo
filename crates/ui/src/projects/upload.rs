@@ -43,7 +43,7 @@ use bardo_app::{
     AdUploadChoices, Bardo, BudgetConsent, Control, MissedPostError, ScheduleError, ScheduleResult,
     Text, TourAnchor, UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
 };
-use gpui_kit::component::input::{Input, InputEvent};
+use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -729,7 +729,7 @@ impl ProjectsScreen {
     /// typed time cannot be used.
     fn schedule_fields(&self, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let field = |name: Text, input: Input| {
+        let field = |name: Text, input: kit::LineInput| {
             v_flex()
                 .gap_1()
                 .child(label(tr(bardo, name)))

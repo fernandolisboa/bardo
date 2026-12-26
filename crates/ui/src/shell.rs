@@ -2328,13 +2328,15 @@ impl Shell {
     /// The Guide screen over the editor, under a bar that goes back to it.
     fn render_guide_over_editor(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
-        let back = kit::button_with_icon(
-            "guide-back-to-editor",
-            IconName::ChevronLeft,
-            tr(self.bardo.read(cx), Text::GuideBackToEditor),
-            kit::Rank::Quiet,
-        )
-        .on_click(cx.listener(|this, _, window, cx| this.back_to_editor(window, cx)));
+        let back = kit::line_start(
+            kit::button_with_icon(
+                "guide-back-to-editor",
+                IconName::ChevronLeft,
+                tr(self.bardo.read(cx), Text::GuideBackToEditor),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _, window, cx| this.back_to_editor(window, cx))),
+        );
         v_flex()
             .size_full()
             .bg(t.app)
@@ -2342,7 +2344,7 @@ impl Shell {
                 h_flex()
                     .h(kit::scaled(40.))
                     .flex_none()
-                    .px_3()
+                    .px_4()
                     .items_center()
                     .border_b(t.border_width)
                     .border_color(t.border)

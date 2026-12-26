@@ -272,7 +272,7 @@ impl ProjectsScreen {
         if why == Text::CustomBrowserTesting {
             return note.into_any_element();
         }
-        note.child(
+        note.child(kit::line_start(
             kit::button(
                 ("custom-browsers", index),
                 tr(bardo, Text::CustomBrowserOpen),
@@ -281,7 +281,7 @@ impl ProjectsScreen {
             .on_click(|_, window, cx| {
                 guide::go(GuidePlace::Settings(SettingsTab::CustomScenes), window, cx)
             }),
-        )
+        ))
         .into_any_element()
     }
 
@@ -616,10 +616,13 @@ impl ProjectsScreen {
         // Three of them are wider than a section's title line.
         let play = self.play(index, scene, ChangeOf::InUse, Text::ComposedPlay, cx);
         let has_play = play.is_some();
-        let mut buttons = kit::buttons().children(play);
+        let mut buttons = kit::buttons().children(play.map(kit::line_start));
         if used.is_some() && !writing {
             buttons = buttons
-                .child(self.change_button(index, ChangeOf::InUse, busy, cx))
+                .child(kit::line_start_if(
+                    !has_play,
+                    self.change_button(index, ChangeOf::InUse, busy, cx),
+                ))
                 .child(
                     kit::button(
                         ("custom-rewrite", index),

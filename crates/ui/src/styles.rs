@@ -1093,8 +1093,6 @@ impl StylesScreen {
         Some(
             kit::well(cx)
                 .p_3()
-                .flex()
-                .flex_col()
                 .gap_2()
                 .border_1()
                 .border_color(theme.info)
@@ -2072,7 +2070,7 @@ impl StylesScreen {
                 if can_learn {
                     notices.push(
                         h_flex()
-                            .child(
+                            .child(kit::line_start(
                                 kit::button_with_icon(
                                     "style-ways",
                                     IconName::ChevronLeft,
@@ -2092,7 +2090,7 @@ impl StylesScreen {
                                         cx.notify();
                                     },
                                 )),
-                            )
+                            ))
                             .into_any_element(),
                     );
                 }

@@ -849,7 +849,7 @@ impl SheetSection {
                 v_flex()
                     .gap_1()
                     .child(
-                        h_flex().child(
+                        h_flex().child(kit::line_start(
                             kit::button(
                                 "sheet-by-hand",
                                 tr(bardo, Text::SheetByHand),
@@ -859,7 +859,7 @@ impl SheetSection {
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| this.by_hand(window, cx),
                             )),
-                        ),
+                        )),
                     )
                     .child(hint(tr(bardo, Text::SheetByHandHint)))
             });

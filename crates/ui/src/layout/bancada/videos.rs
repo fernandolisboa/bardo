@@ -317,7 +317,7 @@ fn video_row(
                         .text_ellipsis()
                         .child(step)
                 }))
-                .children(tile.next.map(|action| kit::action(&action, cx))),
+                .children(tile.next.map(|action| kit::action_at_start(&action, cx))),
         )
         .into_any_element()
 }

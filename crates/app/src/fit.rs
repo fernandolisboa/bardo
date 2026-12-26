@@ -461,7 +461,7 @@ fn strip_row_of(
 /// The least room, in px at 100%, in which a form's groups lay their
 /// fields in two columns (#402): a Wide window's record column in
 /// Bancada has it, a Medium or a Narrow one's does not.
-pub const FORM_TWO_FROM: f32 = 560.;
+pub const FORM_TWO_FROM: f32 = 576.;
 
 /// How many columns a form's fields take in `room`: two when the width
 /// allows, one below.

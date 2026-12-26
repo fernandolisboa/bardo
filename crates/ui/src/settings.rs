@@ -3511,13 +3511,15 @@ impl SettingsScreen {
             ),
         };
         let steps = bardo.guide().setup(target);
-        let back = kit::button_with_icon(
-            "setup-back",
-            IconName::ChevronLeft,
-            SharedString::from(bardo.text_with(Text::SetupBack, &[("tab", &tab_name)])),
-            kit::Rank::Quiet,
-        )
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_setup(cx)));
+        let back = kit::line_start(
+            kit::button_with_icon(
+                "setup-back",
+                IconName::ChevronLeft,
+                SharedString::from(bardo.text_with(Text::SetupBack, &[("tab", &tab_name)])),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_setup(cx))),
+        );
         let first_section = section_ids.first().copied();
         let in_guide = first_section.map(|section| {
             kit::button_with_icon(
@@ -4497,7 +4499,7 @@ impl SettingsScreen {
         let sent = FormGroup::new(tr(bardo, Text::SettingsDossierSentTitle))
             .note(FieldHint::always(tr(bardo, Text::SettingsDossierSentBody)))
             .body(
-                h_flex().child(
+                h_flex().child(kit::line_start(
                     kit::button(
                         "settings-dossier-sent-read",
                         tr(bardo, Text::SettingsDossierSentRead),
@@ -4506,7 +4508,7 @@ impl SettingsScreen {
                     .on_click(|_, window, cx| {
                         guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
                     }),
-                ),
+                )),
             )
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
         self.tab_form(

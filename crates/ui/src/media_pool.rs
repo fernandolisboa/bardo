@@ -1503,7 +1503,7 @@ impl MediaPoolPanel {
             .when(!shown.is_empty(), |column| column.child(Self::grid(shown)))
             .when(watermarked_count > 0, |column| {
                 column.child(
-                    h_flex().child(
+                    h_flex().child(kit::line_start(
                         toggle(
                             "pool-show-watermarked",
                             if self.show_watermarked {
@@ -1524,7 +1524,7 @@ impl MediaPoolPanel {
                                 cx.notify();
                             },
                         )),
-                    ),
+                    )),
                 )
             })
             .when(!watermarked.is_empty(), |column| {
@@ -1532,7 +1532,7 @@ impl MediaPoolPanel {
             })
             .when(rejected_count > 0, |column| {
                 column.child(
-                    h_flex().child(
+                    h_flex().child(kit::line_start(
                         toggle(
                             "pool-show-rejected",
                             if self.show_rejected {
@@ -1551,7 +1551,7 @@ impl MediaPoolPanel {
                                 cx.notify();
                             },
                         )),
-                    ),
+                    )),
                 )
             })
             .when(!rejected.is_empty(), |column| {
