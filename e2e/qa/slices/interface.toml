@@ -162,3 +162,25 @@ place = "Prompt templates, Costs, Styles, Channels and accounts, Themes, Perform
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q866"
+title = "Every text takes a size of the interface style"
+issues = [866]
+built = true
+
+[[check]]
+id = "Q866.01"
+text = "In each interface style, at 1260 x 780 and at 640 x 600: on World, Styles, Narrators, Products, Channels and accounts and Templates, the names in the list are the size of the text of the page and smaller than the title of the record beside them, the chosen one included. On a video's Script, Narration, Scenes and Clips, the title of each AI check (**Script check**, **Narration check**, **Scene plan check**, **Picture check**, **Clip check**) is larger than what its card holds and no larger than the headings of the stage. In **Settings › Dossier** the values between **−** and **+** are the size of the labels."
+place = "World, Styles, Narrators, Products, Channels and accounts, Templates, Script, Narration, Scenes, Clips, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q866.02"
+text = "In Bancada at 1260 x 780 with the density **Comfortable**, the list on Templates shows its 17 kinds with no scroll, each row whole and one line high. On the Guide, the list of pages is as tight."
+place = "Templates, Guide"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

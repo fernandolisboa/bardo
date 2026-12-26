@@ -166,12 +166,12 @@ pub trait TextRoles: Styled + Sized {
         self.text_role(TextRole::Caption)
     }
 
-    /// Everything else.
+    /// Everything else, the title of a list's row included.
     fn text_body(self) -> Self {
         self.text_role(TextRole::Body)
     }
 
-    /// Titles of rows, cards, sections and the inspector.
+    /// Titles of cards, sections and the inspector.
     fn text_heading(self) -> Self {
         self.text_role(TextRole::Heading)
     }
@@ -188,6 +188,14 @@ pub trait TextRoles: Styled + Sized {
 }
 
 impl<T: Styled> TextRoles for T {}
+
+/// The window's `root` with the size of a text that names no role: the
+/// body's, so a text somebody forgot is never drawn at a size no style
+/// sets. In tests it stays at the size GPUI gives a window, which no role
+/// has: that is how `text_roles` finds a text with no role (#866).
+pub fn text_ground(root: Div) -> Div {
+    if cfg!(test) { root } else { root.text_body() }
+}
 
 /// The stock button's frame at the style's sizes: the height and side
 /// padding of the density on screen and the style's corners, set through

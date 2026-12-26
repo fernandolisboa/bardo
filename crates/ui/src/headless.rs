@@ -10,18 +10,26 @@ use bardo_storage::{
 /// makes keeps a handle to one of them and saves it there.
 pub fn repositories() -> Repositories {
     let nowhere = std::env::temp_dir().join(format!("bardo-headless-{}", std::process::id()));
-    let repositories = Repositories::local(
+    at(
         Database::open_in_memory().unwrap(),
-        Box::new(MemorySecretStore::default()),
-        Box::new(MemorySecretStore::default()),
-        Box::new(MemorySecretStore::default()),
-        Box::new(MemoryExportFiles::default()),
-        Box::new(MemoryVoiceSamples::default()),
         DataPaths {
             database: nowhere.join("bardo.db"),
             projects: nowhere.join("projects"),
             local: nowhere,
         },
+    )
+}
+
+/// `database`'s repositories, with everything they write in `paths`.
+fn at(database: Database, paths: DataPaths) -> Repositories {
+    let repositories = Repositories::local(
+        database,
+        Box::new(MemorySecretStore::default()),
+        Box::new(MemorySecretStore::default()),
+        Box::new(MemorySecretStore::default()),
+        Box::new(MemoryExportFiles::default()),
+        Box::new(MemoryVoiceSamples::default()),
+        paths,
     );
     Repositories {
         agent_task: std::sync::Arc::new(MemoryAgentTask::default()),
@@ -35,4 +43,27 @@ pub fn over(repositories: Repositories) -> Bardo {
 
 pub fn bardo() -> Bardo {
     over(repositories())
+}
+
+/// A Bardo with the showcase's data, all of it in `folder`: what the look
+/// job photographs every screen with. Its media are made with the bundled
+/// ffmpeg.
+pub fn showcase(folder: &std::path::Path) -> Bardo {
+    let paths = DataPaths {
+        database: folder.join("bardo.db"),
+        projects: folder.join("local/projects"),
+        local: folder.join("local"),
+    };
+    let repositories = at(Database::open(&paths.database).unwrap(), paths.clone());
+    let places = bardo_app::bardo_domain::FolderPlaces {
+        documents: Some(folder.join("documents")),
+        synced: Vec::new(),
+        ..repositories.places.clone()
+    };
+    let mut bardo = over(Repositories {
+        places,
+        ..repositories
+    });
+    bardo_e2e::seed::seed_showcase(&mut bardo, &paths).unwrap();
+    bardo
 }

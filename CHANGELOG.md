@@ -492,6 +492,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with no rank yet says what to do in full.
   On Costs and Performance, the words beside a number now stand on the
   same line as it, not a little below.
+- **Every text takes a size of the interface style** (#866): the names in
+  every side list, the titles of the AI checks and of many cards, and the
+  values in **Settings › Dossier** were drawn at one size in every style.
+  In Bancada a list's names were larger than the title of what they open,
+  and in Palco a check's title was smaller than what it holds. A list of
+  names alone, such as the kinds of **Templates**, is also tighter,
+  so more of it fits on screen.
 
 ### Composed scenes
 

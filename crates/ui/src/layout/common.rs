@@ -1604,6 +1604,17 @@ pub(super) fn collection_body(collection: Collection, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// The padding over and under a title that is alone in its row: what the
+/// density's row leaves around one line of it, less room for the row's
+/// outline. A title that wraps keeps it.
+fn alone_pad(t: &crate::appearance::Tokens) -> Rems {
+    let left = t.row - t.body * LINE;
+    Rems((left.0 / 2. - kit::scaled(2.).0).max(0.))
+}
+
+/// The height of a line of text, in its size.
+const LINE: f32 = 1.618;
+
 /// A tile as a row, outside a collection.
 pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
     let pictured = tile.picture.is_some();
@@ -1612,7 +1623,8 @@ pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
 
 /// A tile as a row: title and state, then its line. With `pictured`, the
 /// item's picture leads the row in a square slot (#402); an item without
-/// one keeps the slot, empty.
+/// one keeps the slot, empty. A row with nothing under its title is as high
+/// as a row of the density, not a row of two lines (#866).
 pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
@@ -1623,6 +1635,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     } else {
         (None, tile.unseen)
     };
+    let title_alone = !pictured && tile.text.is_none() && tile.time.is_none() && below.is_none();
     let ring = focus
         .filter(|_| tile.selected)
         .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
@@ -1664,12 +1677,9 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                             div()
                                 .min_w_0()
                                 .max_w_full()
+                                .text_body()
                                 .when(one_line, |title| {
-                                    title
-                                        .text_body()
-                                        .overflow_hidden()
-                                        .whitespace_nowrap()
-                                        .text_ellipsis()
+                                    title.overflow_hidden().whitespace_nowrap().text_ellipsis()
                                 })
                                 .when(chosen.marked, |title| title.font_semibold())
                                 .child(title)
@@ -1712,6 +1722,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 )
         }));
     kit::row(tile.id, chosen, cx)
+        .when(title_alone, |row| row.py(alone_pad(t)))
         // The chosen row shows the keyboard's focus while the list holds
         // it: a ring of its own, outside the selection's edge.
         .children(ring)
@@ -1869,7 +1880,7 @@ fn under_baseline(role: TextRole, family: SharedString, cx: &App) -> Rems {
     // Everything here is in proportion, so any size of a rem does.
     let rem = kit::fixed(16.);
     let size = look(cx).tokens.text(role).to_pixels(rem);
-    let line = size * 1.618;
+    let line = size * LINE;
     let system = cx.text_system();
     let font = system.resolve_font(&gpui_kit::Font {
         weight: gpui_kit::FontWeight::SEMIBOLD,

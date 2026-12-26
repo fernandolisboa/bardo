@@ -38,9 +38,9 @@ const TERMINAL_DISPLAY: f32 = 24.;
 pub enum TextRole {
     /// Column heads, labels, counters, times, secondary lines.
     Caption,
-    /// Everything else.
+    /// Everything else, the title of a list's row included.
     Body,
-    /// Titles of rows, cards, sections and the inspector.
+    /// Titles of cards, sections and the inspector.
     Heading,
     /// The screen's title.
     Title,

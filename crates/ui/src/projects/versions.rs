@@ -226,6 +226,7 @@ impl ProjectsScreen {
                             .gap(kit::scaled(2.))
                             .child(
                                 div()
+                                    .text_body()
                                     .font_semibold()
                                     .child(SharedString::from(target.name.clone())),
                             )

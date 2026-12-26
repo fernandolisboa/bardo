@@ -456,6 +456,7 @@ impl UpdateCard {
             .when(!popup, |heading| {
                 heading.child(
                     div()
+                        .text_heading()
                         .font_semibold()
                         .child(bardo.text_with(Text::UpdateAvailable, &[("version", &version)])),
                 )
@@ -534,7 +535,7 @@ impl UpdateCard {
             .pt_3()
             .border_t(t.border_width)
             .border_color(t.frame)
-            .child(div().font_semibold().child(bardo.text_with(
+            .child(div().text_heading().font_semibold().child(bardo.text_with(
                 Text::UpdateReviewTitle,
                 &[("version", &update.release.version.to_string())],
             )))

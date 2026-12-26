@@ -1839,7 +1839,11 @@ impl PoseSheetPanel {
                 )
                 .into();
                 let mut body = vec![
-                    div().font_semibold().child(title).into_any_element(),
+                    div()
+                        .text_heading()
+                        .font_semibold()
+                        .child(title)
+                        .into_any_element(),
                     line(
                         if beside {
                             Text::PoseAgainBeside

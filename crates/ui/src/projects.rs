@@ -1608,7 +1608,7 @@ impl ProjectsScreen {
     /// The look job's walk ([`crate::showcase`]): past the Brief and the
     /// Highlight stages it goes back to the open channel's newest project
     /// that is neither, the one whose other stages have something to show.
-    #[cfg(feature = "showcase")]
+    #[cfg(any(test, feature = "showcase"))]
     pub(crate) fn leave_special_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let special = |project: &VideoProject| project.is_ad() || project.is_highlight();
         if !self.open_project_is(special) {
@@ -3584,7 +3584,12 @@ impl ProjectsScreen {
                 Some(script) => v_flex()
                     .gap_2()
                     .when(script.pending().is_some(), |body| {
-                        body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
+                        body.child(
+                            div()
+                                .text_heading()
+                                .font_semibold()
+                                .child(tr(bardo, Text::ScriptCurrent)),
+                        )
                     })
                     .child(tagged(
                         TourAnchor::Control(Control::ScriptBody),
@@ -3791,6 +3796,7 @@ impl ProjectsScreen {
                     .gap_1()
                     .child(
                         div()
+                            .text_heading()
                             .font_semibold()
                             .child(tr(bardo, Text::ScriptPendingTitle)),
                     )

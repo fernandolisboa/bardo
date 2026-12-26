@@ -3572,7 +3572,7 @@ impl SettingsScreen {
                 .w_full()
                 .gap(kit::scaled(6.))
                 .when(headed, |column| {
-                    column.child(div().font_semibold().child(section.title))
+                    column.child(div().text_heading().font_semibold().child(section.title))
                 })
                 // List items are indented but wrap at the full width; the
                 // padding keeps their line ends from being cut off.
@@ -4613,6 +4613,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
+                    .text_body()
                     .font_semibold()
                     .child(SharedString::from(format!("{percent}%"))),
             )
@@ -4694,6 +4695,7 @@ impl SettingsScreen {
                 ))
                 .child(
                     div()
+                        .text_body()
                         .font_semibold()
                         .child(SharedString::from(bardo.excerpt_limit_text(limit))),
                 )
@@ -4743,7 +4745,12 @@ impl SettingsScreen {
         let step = i64::from(VarietyThreshold::STEP);
         let look_back = bardo.variety_look_back();
         let videos = look_back.videos() as i64;
-        let value = |text: String| div().font_semibold().child(SharedString::from(text));
+        let value = |text: String| {
+            div()
+                .text_body()
+                .font_semibold()
+                .child(SharedString::from(text))
+        };
         let threshold_stepper = h_flex()
             .gap_2()
             .items_center()
@@ -4856,7 +4863,12 @@ impl SettingsScreen {
                     seconds - 1,
                     limit.seconds() <= StillLimit::MIN,
                 ))
-                .child(div().font_semibold().child(SharedString::from(value)))
+                .child(
+                    div()
+                        .text_body()
+                        .font_semibold()
+                        .child(SharedString::from(value)),
+                )
                 .child(button(
                     ids[1],
                     IconName::Plus,

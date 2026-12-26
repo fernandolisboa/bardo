@@ -404,6 +404,7 @@ impl CostsScreen {
                 div()
                     .min_w(kit::scaled(150.))
                     .text_center()
+                    .text_body()
                     .font_semibold()
                     .child(SharedString::from(bardo.month_name(month))),
             )
@@ -1605,7 +1606,12 @@ impl CostsScreen {
         kit::card(cx)
             .p_3()
             .gap_2()
-            .child(div().font_semibold().child(tr(bardo, Text::AddRateTitle)))
+            .child(
+                div()
+                    .text_heading()
+                    .font_semibold()
+                    .child(tr(bardo, Text::AddRateTitle)),
+            )
             .child(labeled(
                 cx,
                 tr(bardo, Text::RateProvider),

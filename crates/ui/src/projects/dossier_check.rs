@@ -155,6 +155,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .min_w_0()
+                    .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::ScriptDossierTitle)),
             )

@@ -690,10 +690,12 @@ impl ProjectsScreen {
                 .p_3()
                 .gap_3()
                 .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(div().font_semibold().child(tr(bardo, Text::PlacementTitle))),
+                    h_flex().gap_1().items_center().child(
+                        div()
+                            .text_heading()
+                            .font_semibold()
+                            .child(tr(bardo, Text::PlacementTitle)),
+                    ),
                 )
                 .child(texts)
                 .child(shapes)

@@ -510,6 +510,7 @@ impl PerformanceScreen {
         let mut inspector = Inspector::new(body);
         inspector.title = Some(
             div()
+                .text_heading()
                 .font_semibold()
                 .child(SharedString::from(format!(
                     "{} · {}",
