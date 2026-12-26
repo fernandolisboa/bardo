@@ -413,11 +413,7 @@ fn in_a_well(
             .map(|button| match lie {
                 Lie::Row => button.h(height),
                 Lie::Wrapped => button.h_auto().min_h(height).max_w_full(),
-                Lie::Grid(columns) => button
-                    .h_auto()
-                    .min_h(height)
-                    .w_full()
-                    .when(columns == 1, |button| button.justify_start()),
+                Lie::Grid(_) => button.h_auto().min_h(height).w_full(),
             });
         let button = match segment.icon {
             Some(icon) => button
@@ -433,6 +429,10 @@ fn in_a_well(
                                 label.min_w_0().py(fixed(2.)).whitespace_normal()
                             }
                         })
+                        // The library centers what a button holds, so a
+                        // list's names take the row to start at its edge.
+                        .when(lie == Lie::Grid(1), |label| label.flex_1())
+                        .debug_selector(|| format!("{id}-label-{ix}"))
                         .text_body()
                         .when(chosen, |label| label.font_semibold())
                         .child(segment.label),
@@ -527,7 +527,8 @@ pub fn toggle_chip(
     let ink = if on { t.text } else { t.text2 };
     // The library draws a hovered button's edge in the variant's color, so
     // that is the edge's; the ground is set below.
-    let edge = row.edge.unwrap_or(t.frame);
+    // Off, it is a secondary button's edge: a fainter one reads as disabled.
+    let edge = row.edge.unwrap_or(t.border_strong);
     let paint = ButtonCustomVariant::new(cx)
         .color(edge)
         .foreground(ink)

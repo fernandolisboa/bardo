@@ -206,6 +206,14 @@ impl Render for Forms {
                     cx,
                 )),
             ))
+            .child(div().w(fixed(240.)).child(choices_in_columns(
+                "list",
+                names(&["One", LONG, "Two"]),
+                Some(2),
+                1,
+                pick,
+                cx,
+            )))
             .child(measured(
                 "five",
                 one_of("five", names(&["1", "2", "3", "4", "5"]), Some(0), pick, cx),
@@ -292,6 +300,16 @@ fn the_control_keeps_to_its_room_and_marks_what_is_on(cx: &mut TestAppContext) {
             // A name longer than the room takes more lines, not more room.
             assert!(width("long") <= 240., "{said}: {}", width("long"));
             assert!(read("long") > 2. * read("two"), "{said}");
+            // The names of a list start at one edge, whatever their length
+            // (the chosen one after its check in high contrast).
+            let mut start = |ix: usize| {
+                let label = ["list-label-0", "list-label-1", "list-label-2"][ix];
+                cx.debug_bounds(label).unwrap().left()
+            };
+            assert_eq!(start(0), start(1), "{said}: a list's names");
+            if theme != UiTheme::HighContrastDark {
+                assert_eq!(start(0), start(2), "{said}: a list's chosen name");
+            }
             // Few are shown side by side; six are one line that opens.
             assert!(read("six") <= read("two"), "{said}");
             // High contrast says it with a check as well.
