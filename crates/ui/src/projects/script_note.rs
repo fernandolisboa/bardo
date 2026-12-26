@@ -13,6 +13,31 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
+/// A note, and the job it was sent with.
+type SentNote = (JobId, String);
+
+/// What the field that holds `typed` is to hold instead, if anything, and
+/// the note it is known to have been sent with: `sent` was, with a job that
+/// `wrote` its script or not, and `unused` is that of the latest writing
+/// when it stopped with none.
+fn settled(
+    typed: &str,
+    sent: Option<SentNote>,
+    wrote: bool,
+    unused: Option<SentNote>,
+) -> (Option<String>, Option<SentNote>) {
+    match (sent, unused) {
+        // Used: the field empties, unless something else was typed since.
+        (Some((_, note)), _) if wrote => ((typed == note).then(String::new), None),
+        // Put back once for each job: a note cleared since stays cleared.
+        (sent, Some(unused)) if sent.as_ref().is_none_or(|(job, _)| *job != unused.0) => {
+            let text = typed.is_empty().then(|| unused.1.clone());
+            (text, Some(unused))
+        }
+        (sent, _) => (None, sent),
+    }
+}
+
 impl ProjectsScreen {
     /// The note on what should change, as typed; blank before there is a
     /// script to change (#854).
@@ -59,19 +84,10 @@ impl ProjectsScreen {
                         .is_some_and(|new| new.generation().job == Some(job))
             })
         };
-        let text = match (&self.note_sent, &view.unused_note) {
-            (Some((job, sent)), _) if wrote(*job) => {
-                let text = (typed == *sent).then(String::new);
-                self.note_sent = None;
-                text
-            }
-            (sent, Some((job, note))) if sent.as_ref().is_none_or(|(known, _)| known != job) => {
-                let text = typed.is_empty().then(|| note.clone());
-                self.note_sent = Some((*job, note.clone()));
-                text
-            }
-            _ => None,
-        };
+        let sent = self.note_sent.take();
+        let wrote = sent.as_ref().is_some_and(|(job, _)| wrote(*job));
+        let (text, sent) = settled(&typed, sent, wrote, view.unused_note.clone());
+        self.note_sent = sent;
         if let Some(text) = text {
             self.script_note
                 .update(cx, |input, cx| input.set_value(text, window, cx));
@@ -136,5 +152,55 @@ impl ProjectsScreen {
             )
             .children(held)
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(job: JobId, text: &str) -> Option<SentNote> {
+        Some((job, text.to_owned()))
+    }
+
+    #[test]
+    fn a_note_leaves_the_field_once_its_script_is_written() {
+        let job = JobId::new();
+        let sent = note(job, "Shorter.");
+        // While it is written, and after it stops, the note stays.
+        assert_eq!(
+            settled("Shorter.", sent.clone(), false, None),
+            (None, sent.clone())
+        );
+        assert_eq!(
+            settled("Shorter.", sent.clone(), false, sent.clone()),
+            (None, sent.clone())
+        );
+        assert_eq!(
+            settled("Shorter.", sent.clone(), true, None),
+            (Some(String::new()), None)
+        );
+        // Another note typed meanwhile is the user's.
+        assert_eq!(settled("Funnier.", sent, true, None), (None, None));
+    }
+
+    #[test]
+    fn a_note_whose_writing_stopped_comes_back_once_to_an_empty_field() {
+        let job = JobId::new();
+        let unused = note(job, "Shorter.");
+        assert_eq!(
+            settled("", None, false, unused.clone()),
+            (Some("Shorter.".to_owned()), unused.clone())
+        );
+        assert_eq!(
+            settled("Funnier.", None, false, unused.clone()),
+            (None, unused.clone())
+        );
+        // Cleared by the user since: it does not come back.
+        assert_eq!(
+            settled("", unused.clone(), false, unused.clone()),
+            (None, unused)
+        );
+        assert_eq!(settled("", None, false, None), (None, None));
     }
 }
