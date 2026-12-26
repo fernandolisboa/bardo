@@ -9,7 +9,6 @@
 //! Render button asks for confirmation, then queues one job that the
 //! stage follows (progress, cancel, resume).
 
-use gpui_kit::component::Selectable as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
@@ -1095,28 +1094,24 @@ fn choice_row<T: Copy + PartialEq + 'static>(
     pick: impl Fn(&mut ProjectsScreen, Option<T>) + Clone + 'static,
     cx: &mut Context<ProjectsScreen>,
 ) -> AnyElement {
-    h_flex()
-        .gap_1()
-        .flex_wrap()
-        .children(
-            options
-                .into_iter()
-                .enumerate()
-                .map(|(index, (value, title))| {
-                    let pick = pick.clone();
-                    let button = kit::button((id, index), title, kit::Rank::Secondary)
-                        .disabled(!enabled)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            pick(this, value);
-                            this.render_settings_errors.clear();
-                            this.render_settings_saved = false;
-                            cx.notify();
-                        }));
-                    // The value picked is told as chosen, not as an action.
-                    button.outline().selected(value == picked)
-                }),
-        )
-        .into_any_element()
+    let (values, names): (Vec<_>, Vec<_>) = options.into_iter().unzip();
+    kit::choices(
+        id,
+        names
+            .into_iter()
+            .map(|name| kit::Segment::from(name).disabled(!enabled)),
+        values.iter().position(|value| *value == picked),
+        cx.listener(move |this, picked: &usize, _, cx| {
+            if let Some(value) = values.get(*picked) {
+                pick(this, *value);
+                this.render_settings_errors.clear();
+                this.render_settings_saved = false;
+                cx.notify();
+            }
+        }),
+        cx,
+    )
+    .into_any_element()
 }
 
 /// A setting's choices: *Default (value)*, then each value.

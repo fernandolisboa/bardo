@@ -560,6 +560,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Tour this list fits its card** (#867): in the list of scheduled posts
   that did not go out, the button goes under the title where the two do
   not fit on one line.
+- **What is chosen looks chosen, the same way everywhere** (#868): picking
+  one of a few had four looks, and in one of them the choice in force
+  looked like a disabled button. It now stands raised in one control on
+  every screen, and in high contrast with a check. Long lists, such as an
+  ad angle's framework or the dossier's kinds, open in a menu. A filter
+  that is on, such as the dossier's **Waiting only**, is a chip with a
+  check, and **Show the offer** on an ad's end card is a checkbox.
+- **An open list has text the size of its field** (#868): the
+  options of a select were larger than its field in Bancada and smaller
+  in Caderno.
 - **Costs' budgets add up** (#873): a provider's row now shows what the
   app's key spent, the same amount its bar and percentage measure, where
   it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).

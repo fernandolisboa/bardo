@@ -18,8 +18,7 @@ use bardo_app::{Bardo, BudgetConsent, LookError, LookView, SpendEstimate, Text};
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -917,20 +916,18 @@ impl LookSection {
                                 .text_color(muted)
                                 .child(tr(bardo, Text::LookAssetKindLabel)),
                         )
-                        .children(kinds.iter().map(|&kind| {
-                            kit::button(
-                                SharedString::from(format!("look-asset-kind-{}", kind.code())),
-                                tr(bardo, Text::LookAssetKindName(kind)),
-                                kit::Rank::Secondary,
-                            )
-                            .selected(kind == picked)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.asset_kind = Some(kind);
-                                    cx.notify();
-                                },
-                            ))
-                        }));
+                        .child(kit::choices(
+                            "look-asset-kind",
+                            kinds
+                                .iter()
+                                .map(|kind| tr(bardo, Text::LookAssetKindName(*kind))),
+                            kinds.iter().position(|kind| *kind == picked),
+                            cx.listener(move |this, picked: &usize, _, cx| {
+                                this.asset_kind = kinds.get(*picked).copied();
+                                cx.notify();
+                            }),
+                            cx,
+                        ));
                     v_flex()
                         .gap_2()
                         .child(kind_picker)

@@ -121,11 +121,15 @@ How the order holds in code (#397): a button never names the primary rank. It na
 
 ### Three families
 
-- **Button**: an action, with a **rank** the screen gives it: *primary* (accent fill), *secondary*, *quiet* (text only) or *danger*. A style draws ranks; it never changes one. A toggle and a filter are buttons.
+- **Button**: an action, with a **rank** the screen gives it: *primary* (accent fill), *secondary*, *quiet* (text only) or *danger*. A style draws ranks; it never changes one. A button is never a choice: no screen marks one as chosen with a stock button's `selected` (a test of the kit refuses it, and lists the few buttons that stay pressed while what they open or play is open).
 - **Chip**: a state (*ready*, *to review*, *failed*). Small, with a tone, never clickable.
 - **Fact**: something true about the item (a channel, a format, a narrator, a price). Plain text, with a label or an icon, no ground and no border.
 
 The **segmented control** shows its choice raised, on the panel's ground.
+
+**One of a few** (#868) is always that control, in the form its choices need: `kit::segmented` on one line, `kit::choices` where they may wrap, `kit::choices_in_columns` for a grid of places or a list of long names (one column). The choice in force is raised and semibold, never drawn as a disabled button, also while the others are held. From six choices it is a button that names the one in force and opens the others in a menu (`kit::choice_select`); `kit::one_of` picks between the two where the number of choices varies. In high contrast the choice in force also carries a check.
+
+**A filter that is on or off** (#868), and any choice that stands beside others and is on or off on its own, is a **toggle chip** (`kit::toggle_chip`): a pill with an edge, which takes the selection's tint, its edge, a check and semibold text when on. A setting in a form that is on or off stays a checkbox or a switch.
 
 ### Header, tabs and stages
 
@@ -365,11 +369,11 @@ What the code is today decides the size of this work:
 - **Stock controls take their sizes from the kit.** The pinned component library fixes the height and the label size of its button, input and select by size class and by the window's rem, and the spike (#394) measured the ways around it. The kit builds every stock button, input and select; no screen builds one or names a size class.
   - The kit sets the height and the side padding on the control's frame through `Styled`, which all three apply after their size class, and the text role of an input and of a select the same way. It picks the size class from the style's comfortable control height (Small up to 32 px, Medium above), the same at every density: the class still sets the icon and the inner gaps.
   - A button's label goes in as a child that carries the role's size, with the same text as the button's accessible name, because a button applies its size class's text to an inner element that `Styled` does not reach.
-  - A select's choices draw their own rows at the role's size.
+  - A select's choices, and what is typed to search them, take the size of the field's text, in every style and interface size (#868): the library draws both at 0.875 of the select's own size, so the kit gives it the body role's size over that.
   - `Input::h` is the library's own method for a text area and does nothing on a one-line input: the kit calls `Styled::h`.
   - The label rows of a popup menu are sized by the library, at 0.875 rem. The kit draws a menu inside a **rem scope**: a small element that draws its child against another rem, here the one at which 0.875 rem is the body role's drawn size (14.857 px for Bancada at 100%). A menu opened from inside a scope keeps the scope's rem. As built (#397), the app's popup menus use **rows the kit draws** (`kit::menu_item`), at the body role: a scope around a menu's trigger would also shrink the trigger, which is a button of the style's own size. The rem scope stays in the kit (`kit/stock.rs`) for the editor, which #408 holds at 100%.
   - A tooltip is drawn at the window's root, outside any scope, and a stock button's own tooltip cannot be styled: the kit attaches tooltips itself, at a role's size. As built (#397): `kit::tip` draws a tooltip at the caption role for any element with an id, an icon button attaches its name that way, and a stock button that needs one sits in a box that shows it (`Tipped`), which is also how a button says why it is held back. A long tooltip wraps at 420 px, or at what the window has if that is less (#779).
-  - What holds a value stands on a field's ground: an input, a select and, since #779, a button that names the choice in force and opens the others in a menu (`kit::choice_button`), which keeps that ground while its menu is open. A button whose menu holds actions, and a filter over a list, keep a button's ground, and stand on the theme's selected tone while pressed, switched on or open.
+  - What holds a value stands on a field's ground: an input, a select and, since #779, a button that names the choice in force and opens the others in a menu (`kit::choice_button`), which keeps that ground while its menu is open. A filter over a list that holds one of several values is such a button too (#868). A button whose menu holds actions keeps a button's ground, and stands on the theme's selected tone while pressed or open.
   - A test of the kit draws each control and reads its height and its text size, so a new pin of the library that changes any of this fails there.
 
   The other stock parts that size themselves by class (outside the editor: 31 checkboxes, 30 text areas, 17 button groups, 14 tabs) were not measured. As built (#397): the kit builds the checkbox (`kit::checkbox`), the text area (`kit::text_area`) and the progress bar (`kit::progress`); a button group became the kit's segmented control (`kit::segmented`), drawn from stock buttons; the tabs stay with the library until the tab row of #399; a switch and a slider stay as they are, since they hold no text and their sizes are in rem units. The ratchet's first count includes all of these built outside the kit.

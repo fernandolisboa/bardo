@@ -21,7 +21,7 @@ use bardo_app::{
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, ObjectFit, SharedString, Window,
@@ -233,32 +233,28 @@ impl ProjectsScreen {
         scene: &Scene,
         locked: bool,
         cx: &Context<Self>,
-    ) -> (Button, Option<AnyElement>) {
+    ) -> (super::found_scenes::Offer, Option<AnyElement>) {
         let bardo = self.bardo.read(cx);
         let selected = self.shows_custom(index, scene);
         let keeps = scene.custom().is_some();
         // One made already comes back whatever the browsers do.
         let off = self.no_browser(cx).filter(|_| !selected && !keeps);
-        let button = kit::button(
-            ("scene-shows-custom", index),
-            tr(bardo, Text::SceneKindName(SceneKind::Custom)),
-            kit::Rank::Secondary,
-        )
-        .selected(selected)
-        .disabled(off.is_some() || (locked && !selected))
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            if selected {
-                return;
-            }
-            this.close_new_composed_form(index, cx);
-            if keeps {
-                this.custom_action(window, cx, |bardo, id| bardo.turn_custom(id, index));
-            } else {
-                this.open_new_custom_form(index, window, cx);
-            }
-        }));
+        let offer = super::found_scenes::Offer {
+            segment: kit::Segment::from(tr(bardo, Text::SceneKindName(SceneKind::Custom)))
+                .disabled(off.is_some() || locked)
+                .anchor(TourAnchor::Control(Control::SceneCustom)),
+            chosen: selected,
+            on_pick: Box::new(move |this, window, cx| {
+                this.close_new_composed_form(index, cx);
+                if keeps {
+                    this.custom_action(window, cx, |bardo, id| bardo.turn_custom(id, index));
+                } else {
+                    this.open_new_custom_form(index, window, cx);
+                }
+            }),
+        };
         let why = off.map(|why| self.browser_note(index, why, cx));
-        (button, why)
+        (offer, why)
     }
 
     /// Why nothing can be filmed, with the way to the browsers once they

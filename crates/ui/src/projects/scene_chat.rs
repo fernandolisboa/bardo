@@ -11,7 +11,6 @@
 
 use crate::kit::Leading as _;
 use crate::kit::TextRoles as _;
-use gpui_kit::component::Selectable as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -768,29 +767,18 @@ impl ProjectsScreen {
                 && view.clip_availability != ChatAvailability::NoImage
         });
         let switch = (has_clip || target == ChatTarget::Clip).then(|| {
-            let tab = |which: ChatTarget, id: &'static str, label: Text| {
-                let picked = which == target;
-                kit::button((id, index), tr(bardo, label), kit::Rank::Quiet)
-                    // The target picked is told as chosen, not as an action.
-                    .selected(picked)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        if this.scene_chat.target != which {
-                            this.set_chat_target(which, window, cx);
-                        }
-                    }))
-            };
-            h_flex()
-                .gap_1()
-                .child(tab(
-                    ChatTarget::Image,
-                    "scene-chat-image",
-                    Text::SceneChatTargetImage,
-                ))
-                .child(tab(
-                    ChatTarget::Clip,
-                    "scene-chat-clip",
-                    Text::SceneChatTargetClip,
-                ))
+            let targets = [ChatTarget::Image, ChatTarget::Clip];
+            kit::choices(
+                format!("scene-chat-target-{index}"),
+                [Text::SceneChatTargetImage, Text::SceneChatTargetClip].map(|name| tr(bardo, name)),
+                targets.iter().position(|which| *which == target),
+                cx.listener(move |this, picked: &usize, window, cx| {
+                    if let Some(which) = targets.get(*picked) {
+                        this.set_chat_target(*which, window, cx);
+                    }
+                }),
+                cx,
+            )
         });
         let header = h_flex()
             .gap_2()
@@ -1173,8 +1161,8 @@ impl ProjectsScreen {
                                             cx,
                                         )
                                         // One per option of every reply:
-                                        // none leads the screen.
-                                        .selected(recommended)
+                                        // none leads the screen. The chip
+                                        // says which is recommended.
                                         .on_click(cx.listener(
                                             move |this, _: &ClickEvent, window, cx| {
                                                 this.run_scene_chat(

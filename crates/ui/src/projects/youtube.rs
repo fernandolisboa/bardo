@@ -14,8 +14,6 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, Text, ThumbnailEdit, ThumbnailError, TourAnchor,
 };
-use gpui_kit::component::Selectable as _;
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -441,53 +439,33 @@ impl ProjectsScreen {
         });
 
         // Where the text sits: a 3 × 2 grid laid out like the frame.
-        let narrow = crate::layout::room(cx).class() == bardo_app::WindowClass::Narrow;
-        let placements = v_flex().gap_1().children(
-            [
-                TextPlacement::ALL[..3].to_vec(),
-                TextPlacement::ALL[3..].to_vec(),
-            ]
-            .into_iter()
-            .map(|row| {
-                h_flex().gap_1().children(row.into_iter().map(|placement| {
-                    let picked = thumbnail.design.placement == placement;
-                    let button = kit::long_button(
-                        ("thumbnail-placement", placement as usize),
-                        tr(bardo, Text::TextPlacementName(placement)),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.change_thumbnail(
-                                |edit| edit.placement = placement,
-                                false,
-                                window,
-                                cx,
-                            )
-                        },
-                    ));
-                    // What is chosen is told as chosen, not as an action.
-                    // The grid keeps its columns: a narrow one wraps the names.
-                    let button = button.ghost().selected(picked).flex_shrink(1.).min_w_0();
-                    if narrow { button.px_1() } else { button }
-                }))
+        let placements = kit::choices_in_columns(
+            "thumbnail-placement",
+            TextPlacement::ALL.map(|placement| tr(bardo, Text::TextPlacementName(placement))),
+            TextPlacement::ALL
+                .into_iter()
+                .position(|placement| placement == thumbnail.design.placement),
+            3,
+            cx.listener(|this, picked: &usize, window, cx| {
+                if let Some(placement) = TextPlacement::ALL.get(*picked).copied() {
+                    this.change_thumbnail(|edit| edit.placement = placement, false, window, cx);
+                }
             }),
+            cx,
         );
-        let looks = h_flex()
-            .gap_1()
-            .flex_wrap()
-            .children(ThumbnailLook::ALL.into_iter().map(|look| {
-                let picked = thumbnail.design.look == look;
-                let button = kit::long_button(
-                    ("thumbnail-look", look as usize),
-                    tr(bardo, Text::ThumbnailLookName(look)),
-                    kit::Rank::Secondary,
-                )
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.change_thumbnail(|edit| edit.look = look, false, window, cx)
-                }));
-                button.outline().selected(picked)
-            }));
+        let looks = kit::choices(
+            "thumbnail-look",
+            ThumbnailLook::ALL.map(|look| tr(bardo, Text::ThumbnailLookName(look))),
+            ThumbnailLook::ALL
+                .into_iter()
+                .position(|look| look == thumbnail.design.look),
+            cx.listener(|this, picked: &usize, window, cx| {
+                if let Some(look) = ThumbnailLook::ALL.get(*picked).copied() {
+                    this.change_thumbnail(|edit| edit.look = look, false, window, cx);
+                }
+            }),
+            cx,
+        );
 
         // The pictures it can sit on.
         let strip: AnyElement = if view.backgrounds.is_empty() {
