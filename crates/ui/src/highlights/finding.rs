@@ -1825,7 +1825,6 @@ impl HighlightsScreen {
             .filter(|_| ask.is_none())
             .map(|cost| div().w_full().min_w_0().child(cost));
         kit::well(cx)
-            .v_flex()
             .relative()
             .p_3()
             .gap_3()
@@ -1883,7 +1882,6 @@ impl HighlightsScreen {
             );
             Some(
                 kit::well(cx)
-                    .v_flex()
                     .relative()
                     .p_3()
                     .gap_3()

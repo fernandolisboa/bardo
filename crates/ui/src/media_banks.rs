@@ -812,7 +812,7 @@ impl Render for MediaBanksPanel {
         let sent = FormGroup::new(tr(bardo, Text::BanksSentTitle))
             .note(said(Text::BanksSentBody, guide::refs::MEDIA_BANKS_SENT))
             .body(
-                h_flex().child(
+                h_flex().child(kit::line_start(
                     kit::button(
                         "media-banks-sent-read",
                         tr(bardo, Text::SettingsDossierSentRead),
@@ -821,7 +821,7 @@ impl Render for MediaBanksPanel {
                     .on_click(|_, window, cx| {
                         guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
                     }),
-                ),
+                )),
             )
             .anchor(TourAnchor::Control(Control::SettingsBankSent));
         kit::form(

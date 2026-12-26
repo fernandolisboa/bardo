@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use bardo_app::bardo_domain::{JobKind, JobState, PublicationId};
 use bardo_app::{Bardo, Control, MissedPost, MissedPostError, Side, Text, TourAnchor};
 use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -255,7 +255,7 @@ impl MissedPosts {
         let button_id = |name: &str| SharedString::from(format!("missed-{name}-{index}"));
         match self.edit {
             Some(Edit::NewTime(editing)) if editing == id => {
-                let field = |name: Text, input: Input| {
+                let field = |name: Text, input: kit::LineInput| {
                     v_flex()
                         .gap_1()
                         .child(div().text_caption().font_semibold().child(tr(bardo, name)))
@@ -419,8 +419,12 @@ impl Render for MissedPosts {
             .border_color(tokens.accent_edge)
             .tour_anchor(TourAnchor::Control(Control::MissedList), Side::Right, None)
             .child(
+                // The tour's button goes under the title where the two do
+                // not fit on one line (#867).
                 h_flex()
-                    .gap_3()
+                    .flex_wrap()
+                    .gap_x_3()
+                    .gap_y_1()
                     .items_center()
                     .justify_between()
                     .child(kit::title(tr(bardo, Text::MissedTitle)))

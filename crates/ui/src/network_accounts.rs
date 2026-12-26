@@ -1201,8 +1201,6 @@ impl NetworkAccountsPanel {
         });
         let working = self.work.contains_key(&id);
         kit::well(cx)
-            .flex()
-            .flex_col()
             .gap_2()
             .p_3()
             .child(

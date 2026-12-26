@@ -2197,7 +2197,7 @@ impl EditorScreen {
                             }))
                             .children(clip.composed_scene.map(|composed| {
                                 let scene = composed.scene;
-                                h_flex().child(
+                                h_flex().child(crate::kit::line_start(
                                     crate::kit::button(
                                         "editor-open-scene",
                                         tr(bardo, Text::SceneOpenInScenes),
@@ -2208,7 +2208,7 @@ impl EditorScreen {
                                             cx.emit(EditorEvent::OpenScene(scene))
                                         },
                                     )),
-                                )
+                                ))
                             })),
                     )
                     .children(framing_first)

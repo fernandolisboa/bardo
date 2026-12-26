@@ -130,6 +130,9 @@ impl Preset {
 
 /// The width of the preview button in the voice picker.
 const PREVIEW_BUTTON: f32 = 20.;
+/// The room of a preset's value beside its slider, in px at 100%: the
+/// longest one, 120%, in every style and theme.
+const PRESET_VALUE: f32 = 44.;
 
 /// How often a playing sample is checked for its end.
 const SAMPLE_POLL: Duration = Duration::from_millis(150);
@@ -1445,8 +1448,12 @@ impl PersonasScreen {
                                 ),
                             )
                             .child(
+                                // As wide for 5% as for 120%, so the
+                                // sliders end at one place (#867).
                                 div()
                                     .flex_none()
+                                    .w(kit::scaled(PRESET_VALUE))
+                                    .text_right()
                                     .text_body()
                                     .font_semibold()
                                     .when(off, |value| value.text_color(muted))

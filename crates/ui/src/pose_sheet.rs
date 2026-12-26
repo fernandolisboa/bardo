@@ -877,7 +877,7 @@ impl PoseSheetPanel {
             name: cx.new(|cx| InputState::new(window, cx).placeholder(hint)),
             gesture: cx.new(|cx| {
                 TextareaState::new(window, cx)
-                    .auto_grow(2, 5)
+                    .auto_grow(3, 5)
                     .placeholder(gesture_hint)
             }),
             error: None,
@@ -2168,12 +2168,12 @@ impl PoseSheetPanel {
         let Some(form) = &self.own else {
             return Some(
                 kit::buttons()
-                    .child(
+                    .child(kit::line_start(
                         kit::button("pose-own", tr(bardo, Text::PoseOwnAdd), kit::Rank::Quiet)
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.open_own(window, cx)
                             })),
-                    )
+                    ))
                     .into_any_element(),
             );
         };
@@ -2372,7 +2372,7 @@ impl PoseSheetPanel {
         let answer = self.render_answer(Some(Place::Sheet), screen, cx);
         let bardo = self.bardo.read(cx);
         if !self.confirm_sheet {
-            let remove = kit::buttons().child(
+            let remove = kit::buttons().child(kit::line_start(
                 kit::button(
                     "pose-remove-sheet",
                     tr(bardo, Text::PoseRemoveSheet),
@@ -2385,7 +2385,7 @@ impl PoseSheetPanel {
                     this.show_question.set(true);
                     cx.notify();
                 })),
-            );
+            ));
             return Some(
                 v_flex()
                     .gap_1()

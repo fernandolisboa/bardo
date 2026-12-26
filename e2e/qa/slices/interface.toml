@@ -186,6 +186,44 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q867"
+title = "One left edge, and fields that line up"
+issues = [867]
+built = true
+
+[[check]]
+id = "Q867.01"
+text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos, Costs and every tab of Settings, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card."
+place = "Overview, Videos, Costs, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q867.02"
+text = "In each interface style and density: on World, Narrators, Products and Channels and accounts, the text of a field of several lines starts at the same x as that of the one-line fields over and under it. Empty, its example text shows whole, on as many lines as it takes, in both languages at 1260 x 780 and at 640 x 600, and follows the field when the window changes its width. On Narrators the sliders of a voice end at one x whatever their values, 5% and 100% included."
+place = "World, Narrators, Products, Channels and accounts"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q867.03"
+text = "A press 3 px inside the left and the right edge of a field, of one line and of several, in each interface style, puts the caret in it: the next keys show in the field. A field that cannot be changed takes neither."
+place = "World, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q867.04"
+text = "On World, **Export to another project** and **Make global** in a character's **⋯** menu open a box whose text, fields and buttons stand apart from each other, in each interface style. In the list of scheduled posts that did not go out, in Caderno in Portuguese at 1260 x 780 and at 640 x 600, **Tour desta lista** is whole inside the card, under the title where the two do not fit on one line."
+place = "World, Overview"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q877"
 title = "The editor's whole timeline in view"
 issues = [877]

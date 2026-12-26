@@ -185,8 +185,6 @@ impl ProjectsScreen {
                             .unwrap_or_else(|| statement.says.clone());
                         kit::well(cx)
                             .py_2()
-                            .flex()
-                            .flex_col()
                             .gap_1()
                             .child(kit::notice(Tone::Warning, SharedString::from(sentence), cx))
                             .children(says)

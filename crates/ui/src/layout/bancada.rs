@@ -161,7 +161,7 @@ fn stepper(stages: Stages, cx: &App) -> AnyElement {
 mod tests {
     use super::super::Room;
     use super::super::common::{
-        COMPACT_LIST_WIDTH, Fit, Frame, LIST_WIDTH, PAGE_WIDTH, RECORD_PAD,
+        COMPACT_LIST_WIDTH, Fit, Frame, LIST_WIDTH, PAGE_PAD, PAGE_WIDTH, RECORD_PAD,
     };
     use bardo_app::Columns;
 
@@ -242,7 +242,7 @@ mod tests {
     fn a_form_on_a_page_takes_two_columns_at_1000_and_one_at_640() {
         assert_eq!(fit(1260., false).page(), PAGE_WIDTH);
         assert_eq!(bardo_app::form_columns(fit(1260., false).page()), 2);
-        assert_eq!(fit(1000., false).page(), 1000. - 204. - 2. * RECORD_PAD);
+        assert_eq!(fit(1000., false).page(), 1000. - 204. - 2. * PAGE_PAD);
         assert_eq!(bardo_app::form_columns(fit(1000., false).page()), 2);
         assert_eq!(bardo_app::form_columns(fit(640., false).page()), 1);
         for window in [640., 800., 960., 1100., 1260., 1920.] {

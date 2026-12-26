@@ -1119,7 +1119,7 @@ impl ProjectSwitcher {
             h_flex()
                 .gap_1()
                 .flex_wrap()
-                .child(
+                .child(kit::line_start(
                     kit::button_with_icon(
                         "project-keys",
                         IconName::Settings,
@@ -1136,7 +1136,7 @@ impl ProjectSwitcher {
                             );
                         },
                     )),
-                )
+                ))
                 .child(
                     kit::button_with_icon(
                         "project-export",
@@ -1230,7 +1230,7 @@ impl ProjectSwitcher {
                 h_flex()
                     .gap_1()
                     .flex_wrap()
-                    .child(
+                    .child(kit::line_start(
                         kit::button_with_icon(
                             "project-new",
                             IconName::Plus,
@@ -1242,7 +1242,7 @@ impl ProjectSwitcher {
                                 this.start_new(window, cx);
                             },
                         )),
-                    )
+                    ))
                     .child(
                         kit::button_with_icon(
                             "project-archived",
