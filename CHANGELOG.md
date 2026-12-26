@@ -205,9 +205,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   screen for the first 3 seconds and long pauses shortened, both free,
   instead of with every extra off. Switch them off there or later in the
   editor. A channel that already made a batch keeps the options it used
-  last. Pauses are left alone when a highlight was found in what is seen,
-  since the moment may be in them. Make video on a single highlight does the same until the channel
-  makes its first batch.
+  last. Pauses are left alone when a highlight was found in what is
+  seen, since the moment may be in them. Make video on a single
+  highlight does the same until the channel makes its first batch.
 
 ### Captions
 
