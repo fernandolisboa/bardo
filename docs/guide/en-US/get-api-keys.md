@@ -160,7 +160,7 @@ The [TypeSafe documentation](https://docs.typesafe.ai/introduction/quickstart) h
 <a id="youtube-data"></a>
 ## YouTube Data API
 
-This is a plain API key in a Google Cloud project, apart from the YouTube sign-in that Connecting YouTube sets up. The API is free within a daily quota of 10,000 units.
+This is a plain API key in a Google Cloud project, apart from the YouTube sign-in that Connecting YouTube sets up. The API is free within its daily limits: by default 100 searches, which niche research uses, and 10,000 units for the other calls Bardo makes with this key.
 
 1. Open the [Google Cloud console](https://console.cloud.google.com/) and pick a project, or [create one](https://console.cloud.google.com/projectcreate) (for example `bardo`). The project you use for YouTube's sign-in will do.
 2. Enable [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) with **Enable**.
