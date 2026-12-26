@@ -4115,7 +4115,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Ao lado do título, cerca de quanto ele dura e a duração que o vídeo busca. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Ao lado do título, uma linha diz quanto ele dura e o que o vídeo busca. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"

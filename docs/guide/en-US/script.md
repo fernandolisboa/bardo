@@ -40,7 +40,7 @@ The template also asks for sentences that are easy to say and to follow by ear, 
 
 **48 words · about 0:20 · aims at 0:45 to 1:00**: the length is worked out from the text, at about 150 words a minute, the pace the template asks for. A narrator's own **Speed** ([Personas](personas.md#presets)) counts when an ElevenLabs voice reads with Multilingual v2; Eleven v4 and Google's voices take no exact speed. What the video aims at is its [format](projects.md#format)'s length, or its own [length](projects.md#length) when it has one; an ad aims 2 seconds under it.
 
-A script a quarter or more under the least, or over the most, that the video aims at gets a warning under the text and above the price of the [narration](narration.md#generate), with by how much. The narration, the scenes and their pictures are all paid for on that length, so this is the cheapest moment to change it. It locks nothing: a script you want short can stay short.
+A script a quarter or more under the least, or over the most, that the video aims at gets a warning under the text and above the price of the [narration](narration.md#generate) that says by how much. The narration, the scenes and their pictures are all paid for on that length, so this is the cheapest moment to change it. It locks nothing: a script you want short can stay short.
 
 <a id="review"></a>
 ## A new version to review
