@@ -246,6 +246,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Um modelo de roteiro que você nunca mudou passa para o novo padrão. Um
   que você editou fica como está, e pode usar `{{script_shape}}` e
   `{{past_openings}}` (#852).
+- **A duração do roteiro aparece antes de a narração ser paga** (#853): ao
+  lado da contagem de palavras, cerca de quanto ele dura e o que o vídeo
+  busca, enquanto você digita. Um roteiro um quarto ou mais fora disso ganha
+  um aviso em Roteiro e acima do preço da narração, dizendo por quanto.
+- **A Narração avisa quando nenhuma checagem leu o que o roteiro afirma**
+  (#853): um vídeo sem entrada confirmada no dossiê não tem com o que ser
+  conferido. Anúncios e vídeos marcados só como ficção ficam de fora.
+  Nenhum dos dois avisos trava nada, e quem adianta um vídeo vê os dois na
+  lista do que não foi visto.
 
 ### Cenas
 
@@ -329,6 +338,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
   volume e um mudo para todos. A música abaixa para eles, o loudness do
   render os conta, e o registro diz quais são ouvidos. Trechos que já
   estavam em um corte continuam em silêncio até você ligar o som deles.
+- **A linha do tempo inteira à vista** (#877): as faixas de legendas,
+  vídeo, narração, música e efeitos dividem a altura da linha do tempo,
+  então nenhuma fica cortada em uma janela pequena. Arraste a borda de
+  cima para faixas mais altas; um clique duplo desfaz. As ferramentas
+  ficam em uma linha só, com as últimas em **⋯** quando a janela é
+  estreita, e o zoom mantém o cursor de reprodução no lugar. Uma cena
+  ainda sem imagem diz **A compor** ou **Sem clipe**. Sem nada
+  selecionado, o painel trata do corte inteiro: a duração, o acabamento e
+  o estilo das legendas. A aba **Estilos de legenda**, que nunca abria,
+  saiu. Uma gravação posta antes de outros clipes avisa que só a faixa de
+  vídeo andou.
+- **O tour do editor fica com o teclado** (#877): depois do primeiro
+  passo, ← → e Enter mexiam no cursor de reprodução em vez do tour.
 
 ### Anúncios
 

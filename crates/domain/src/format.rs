@@ -12,7 +12,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::Duration;
 
-use crate::AspectRatio;
+use crate::{AspectRatio, TargetRange};
 
 /// What kind of video a project makes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -91,6 +91,16 @@ impl VideoFormat {
             VideoFormat::Long => {
                 "about 1,200 to 1,495 words (8 minutes to 9 minutes 58 seconds spoken)"
             }
+        }
+    }
+
+    /// The seconds `target_length` says, or `ad_target_length` for an ad.
+    pub fn target_range(self, ad: bool) -> TargetRange {
+        match (self, ad) {
+            (VideoFormat::Short, false) => TargetRange::seconds(45, 60),
+            (VideoFormat::Short, true) => TargetRange::seconds(42, 58),
+            (VideoFormat::Long, false) => TargetRange::seconds(480, 600),
+            (VideoFormat::Long, true) => TargetRange::seconds(480, 598),
         }
     }
 
@@ -201,6 +211,22 @@ impl VideoLength {
     }
 }
 
+impl VideoLength {
+    /// The seconds `target_length` says, or `ad_target_length` for an ad.
+    pub fn target_range(self, ad: bool) -> TargetRange {
+        match (self, ad) {
+            (VideoLength::Seconds15, false) => TargetRange::seconds(12, 15),
+            (VideoLength::Seconds15, true) => TargetRange::seconds(10, 13),
+            (VideoLength::Seconds30, false) => TargetRange::seconds(25, 30),
+            (VideoLength::Seconds30, true) => TargetRange::seconds(23, 28),
+            (VideoLength::Minute1, false) => TargetRange::seconds(50, 60),
+            (VideoLength::Minute1, true) => TargetRange::seconds(50, 58),
+            (VideoLength::Minutes3, false) => TargetRange::seconds(145, 160),
+            (VideoLength::Minutes3, true) => TargetRange::seconds(142, 158),
+        }
+    }
+}
+
 impl fmt::Display for VideoLength {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.code())
@@ -225,6 +251,29 @@ impl FromStr for VideoLength {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_target_range_is_the_one_its_text_asks_the_writer_for() {
+        let mut targets = Vec::new();
+        for format in VideoFormat::ALL {
+            targets.push((format.target_length(), format.target_range(false)));
+            targets.push((format.ad_target_length(), format.target_range(true)));
+        }
+        for length in VideoLength::ALL {
+            targets.push((length.target_length(), length.target_range(false)));
+            targets.push((length.ad_target_length(), length.target_range(true)));
+        }
+        for (text, range) in targets {
+            let words = text.trim_start_matches("about ").replace(',', "");
+            let least: u64 = words.split(' ').next().unwrap().parse().unwrap();
+            // At 150 words a minute, within the two seconds the texts
+            // round by.
+            for (words, says) in [(least, range.from), (most_words(text), range.to)] {
+                let says = says.as_secs();
+                assert!((words * 60 / 150).abs_diff(says) <= 2, "{text}: {says} s");
+            }
+        }
+    }
 
     #[test]
     fn codes_round_trip() {

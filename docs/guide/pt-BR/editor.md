@@ -32,9 +32,13 @@ O corte corre da esquerda para a direita em cinco faixas:
 | A2 | A música |
 | A3 | Os efeitos sonoros |
 
-Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas.
+Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas: o cursor de reprodução fica no mesmo lugar da tela.
 
-O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)). A filmagem que você comenta tem **Escolher um trecho citado…** no lugar ([Trechos citados](#excerpts)).
+As cinco faixas dividem a altura da linha do tempo, então todas ficam à vista. Para faixas mais altas, arraste para cima a borda de cima da linha do tempo; um clique duplo nela volta à altura de sempre. Em uma janela estreita, as últimas ferramentas da barra ficam em **⋯**.
+
+Sem nada selecionado, o painel da direita trata do corte inteiro: a duração, os trechos citados e outras verificações quando há, o [acabamento](#finish) e o estilo das [legendas](#captions).
+
+O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela; uma cena ainda sem imagem diz **A compor** ou **Sem clipe**) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)). A filmagem que você comenta tem **Escolher um trecho citado…** no lugar ([Trechos citados](#excerpts)).
 
 <a id="cuts"></a>
 ## Cortar
@@ -103,7 +107,7 @@ A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em p
 - Arraste sobre as palavras, para pegar só elas. Clicar em uma palavra reproduz a partir dela.
 - Reproduza o arquivo e clique em **O trecho começa aqui** e **O trecho termina aqui**, ao lado do tempo, ou aperte **I** e **O**. Funciona sem nada lido.
 
-**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer [clipe que você adiciona](#timeline), a duração do corte segue a faixa de vídeo.
+**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer clipe que você adiciona, os clipes depois dele tocam mais tarde e a duração do corte segue a faixa de vídeo, enquanto a narração, as legendas e a música ficam onde estavam; um aviso acima da linha do tempo diz isso.
 
 O mapa não muda nada no que pode entrar num vídeo: ele lê os seus arquivos e as importações que você declarou. Mídia [encontrada](scenes.md#found) num acervo e clipes feitos por um modelo não têm mapa.
 
@@ -186,7 +190,7 @@ As legendas são feitas das palavras da narração e ficam na faixa CC. Selecion
 
 - **Texto**: Enter aplica; o tempo de exibição não muda.
 - **Entrada** e **Saída**: arraste a legenda, ou qualquer ponta dela, na faixa; as bordas encaixam nas palavras.
-- **Estilo**: escolha um dos estilos de legenda. O estilo vale para todas as legendas do projeto. Num vídeo 9:16, todos os estilos ficam a cerca de um quarto da altura, acima do que TikTok, Reels e Shorts escrevem embaixo; em 16:9, só as maiúsculas grandes não ficam perto da borda de baixo.
+- **Estilo**: escolha um dos estilos de legenda. O estilo vale para todas as legendas do projeto, então você também pode escolhê-lo sem nada selecionado. Num vídeo 9:16, todos os estilos ficam a cerca de um quarto da altura, acima do que TikTok, Reels e Shorts escrevem embaixo; em 16:9, só as maiúsculas grandes não ficam perto da borda de baixo.
 - **Palavra falada**: a cor em que acende a palavra sendo dita, enquanto o resto da linha fica branco, como na maioria dos Shorts; **Desligado** mostra cada linha na cor do próprio estilo. Só a cor muda, então a linha nunca se mexe nem quebra diferente. Cada palavra acende quando o narrador começa a dizê-la. Se você reescrever uma legenda com mais ou menos palavras do que as faladas, o tempo dela é dividido entre as novas palavras pelo tamanho de cada uma; corrigir uma palavra mantém o tempo. Vale para todas as legendas do projeto.
 
 Um corte com [legendas em outro idioma](highlight.md#languages) tem um segundo campo, o da tradução, e a escolha do que aparece. Corrigir o que é dito não muda a tradução, até você traduzir aquela frase de novo. Enquanto a frase de abertura aparece no outro idioma, a aba **Texto e ritmo** também tem um campo para ela.

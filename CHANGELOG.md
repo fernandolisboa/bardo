@@ -239,6 +239,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - A script template you never changed moves on to the new default. One you
   edited stays, and can place `{{script_shape}}` and `{{past_openings}}`
   (#852).
+- **How long a script will run shows before its narration is paid for**
+  (#853): beside the word count, about how long it runs and what the video
+  aims at, as you type. A script a quarter or more outside that gets a
+  warning on Script and above the narration's price that says by how much.
+- **Narration says when no check read what the script states** (#853): a
+  video with no confirmed entry in its dossier has nothing to be checked
+  against. Ads and videos marked only as fiction are left out. Neither
+  line holds anything back, and a run ahead lists both with what is unseen.
 
 ### Scenes
 
@@ -320,6 +328,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   for all of them. The music ducks under them, the render's loudness
   counts them, and the record says which are heard. Excerpts already on
   a cut stay silent until you turn theirs on.
+- **The whole timeline in view** (#877): the captions, video, narration,
+  music and effects tracks share the timeline's height, so none is cut
+  off in a small window. Drag the timeline's top edge for taller tracks;
+  a double-click takes it back. The tools stay on one line, with the last
+  ones under **⋯** when the window is narrow, and zooming keeps the
+  playhead in place. A scene with no picture yet says **To compose** or
+  **No clip**. With nothing selected, the panel is about the whole cut:
+  its length, its finish and its captions' style. The **Caption styles**
+  tab, which never opened, is gone. Footage added before other clips says
+  that only the video track moved.
+- **The editor's tour keeps the keyboard** (#877): after its first step,
+  ← → and Enter moved the playhead instead of the tour.
 
 ### Ads
 

@@ -19,7 +19,7 @@ Um ⓘ continua ao lado do que custa dinheiro (**Gerar roteiro** e escrever de n
 
 Um [anúncio](brief.md) é escrito a partir do **modelo de roteiro de anúncio**, com o que o briefing dele guarda: o produto, com quem o anúncio fala, o ângulo e o formato dele, as afirmações numeradas do briefing, a oferta, a chamada para ação e o que precisa e o que nunca pode ser dito. O modelo pede o gancho nos dois primeiros segundos, o produto citado no máximo até a metade, frases curtas, de cerca de quatro a nove palavras, e a chamada para ação por último, com as suas palavras, numa frase só dela. O roteiro de um anúncio mira 2 segundos a menos que a duração do projeto, para o vídeo terminar no tempo: cerca de 26 a 32 palavras em 15 segundos, cerca de 58 a 70 em 30. Ele só pode dizer o que as afirmações do briefing dizem, e a [checagem de afirmações](#claims) lê o roteiro assim que ele é escrito. Num produto do tipo *ideia*, o Claude é avisado de que se trata de um conceito: o roteiro fala do que ele faria e nunca diz que dá para comprar ou usar hoje.
 
-Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres, e a contagem de palavras ao lado do título dá uma ideia da duração do vídeo.
+Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres. Ao lado do título, uma linha que acompanha o que você digita diz quantas palavras ele tem, [cerca de quanto ele dura](#runs) e a duração que o vídeo busca.
 
 Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** ao lado do título, com **Marcar como visto**. Editar também marca como visto.
 
@@ -34,6 +34,13 @@ Um Short e um vídeo longo são construídos de jeitos diferentes, e o modelo do
 Um projeto com [duração](projects.md#length) própria é construído como um Short, seja qual for o formato. Onde o [estilo aprendido](styles.md#in-use) do vídeo diz outra coisa sobre como o roteiro é construído, vale o estilo.
 
 O modelo também pede frases fáceis de dizer e de acompanhar de ouvido, e nada do texto que soa artificial, que a [revisão do roteiro](#script-check) procura depois. E mostra a quem escreve as primeiras palavras dos últimos vídeos do canal, os mesmos com que o [aviso de variedade](uploading.md#variety) compara, para o novo roteiro abrir de outro jeito.
+
+<a id="runs"></a>
+## Cerca de quanto ele dura
+
+**48 palavras · cerca de 0:20 · alvo de 0:45 a 1:00**: a duração é calculada pelo texto, a umas 150 palavras por minuto, o ritmo que o modelo pede. A **Velocidade** do narrador ([Personas](personas.md#presets)) entra na conta quando uma voz da ElevenLabs lê com o Multilingual v2; o Eleven v4 e as vozes do Google não aceitam uma velocidade exata. O alvo é a duração do [formato](projects.md#format) do vídeo, ou a [duração](projects.md#length) própria quando ele tem uma; um anúncio busca 2 segundos a menos.
+
+Um roteiro que fica um quarto ou mais abaixo do mínimo, ou acima do máximo, que o vídeo busca ganha um aviso sob o texto e acima do preço da [narração](narration.md#generate), dizendo por quanto. A narração, as cenas e as imagens delas são pagas sobre essa duração, então este é o momento mais barato para mudar. Isso não trava nada: um roteiro que você quer curto pode continuar curto.
 
 <a id="review"></a>
 ## Uma nova versão para revisar

@@ -46,3 +46,41 @@ place = "Script"
 route = "live-judgment"
 ticket = 540
 evidence = ["file"]
+
+[[line]]
+id = "Q853"
+title = "A script's length, and what nobody checked, before the narration is paid"
+built = true
+issues = [853]
+
+[[check]]
+id = "Q853.01"
+text = "A Short whose script is replaced by 48 words: beside **Script**, *48 words · about 0:20 · aims at 0:45 to 1:00*, changing as words are typed and before **Save**. A warning under the text says 0:25 under. Typed up to 130 words it goes; past 190 words it says over, and by how much. Set to long, and to each length of its own from 15 seconds to 3 minutes, the line aims at that length. An ad aims 2 seconds under."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q853.02"
+text = "The same scripts saved, on Narration: the same warning stands above the price for the short and the long one, none for the one on target, and **Generate narration** works with each, on recordings. Once narrated, the warning goes by the recorded length; the script changed, by the text again. A narrator at speed 120 with Multilingual v2 shortens the length on both stages; with Eleven v4 selected it does not."
+place = "Script, Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q853.03"
+text = "Above the narration's price, *No check read what this script states* on a video with no dossier and on one whose entries all wait; its link opens the Dossier stage. Not on a video with a confirmed entry, on one marked only as fiction, or on an ad. A run ahead through Narration on a script of 48 words with no dossier goes on to its end, and **Unseen** lists both at the top until the script and the narration are seen."
+place = "Narration, Dossier, Run ahead"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q853.04"
+text = "The line and both notices, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, the link included."
+place = "Script, Narration, Run ahead"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

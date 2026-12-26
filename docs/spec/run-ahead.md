@@ -139,7 +139,7 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 
 The state belongs to the thing: a version copies it with what it copies, a project package and a backup carry it, and it goes when the thing goes. *Mark all seen* on the list asks first. Marking something seen changes nothing else.
 
-The **unseen list** shows, by stage, each thing with when it was made, what its job cost, *Open* (where it is shown) and *Mark seen*; then what the runs ahead went past: open flags of the dossier check and the claims check, quality-gate warnings, the reuse notice, licence conditions and custom banks' licence claims, a cut rendered without being opened in the editor; and the posts with their links. When the user later posts the video by hand, the upload review and the export say how many things are unseen, with a link to the list; they never block.
+The **unseen list** shows, by stage, each thing with when it was made, what its job cost, *Open* (where it is shown) and *Mark seen*; then what the runs ahead went past: open flags of the dossier check and the claims check, a script well outside the length the video aims at, that no check read what it states, quality-gate warnings, the reuse notice, licence conditions and custom banks' licence claims, a cut rendered without being opened in the editor; and the posts with their links. When the user later posts the video by hand, the upload review and the export say how many things are unseen, with a link to the list; they never block.
 
 ### What halts it
 

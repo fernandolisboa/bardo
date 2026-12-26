@@ -131,6 +131,7 @@ mod scenes;
 mod scheduler;
 mod schedules;
 mod screen_help;
+mod script_length;
 mod scripts;
 mod selection;
 mod settings_file;
@@ -302,8 +303,8 @@ pub use dossiers::{
 pub use editor::{
     BinRecording, BinScene, ClipDepth, ClipMedia, ClipPerformance, ClipProblem, ClipShows,
     ClipView, ComposedInCut, EditAction, Editor, EditorError, EditorView, NarrationTrack,
-    PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT, ShotInHand, SlowedClip, TwoInHand, WindowInHand, WordMark,
-    media_framing, preview_size,
+    PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT, SceneWaits, ShotInHand, SlowedClip, TwoInHand,
+    WindowInHand, WordMark, media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use excerpts::{
@@ -315,9 +316,10 @@ pub use export::{
     export_job_networks,
 };
 pub use fit::{
-    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST, ToolbarFit,
-    ToolbarForm, ToolbarNeeds, fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar,
-    fit_toolbar_lines, form_columns, form_rows, stage_names_fit, strip_least, title_floor,
+    FORM_TWO_FROM, HeaderFit, LaneHeights, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST,
+    ToolbarFit, ToolbarForm, ToolbarNeeds, fit_header, fit_lanes, fit_strip, fit_strip_row,
+    fit_tabs, fit_toolbar, fit_toolbar_lines, fit_tools, form_columns, form_rows, stage_names_fit,
+    strip_least, title_floor,
 };
 pub use flow::flow_lines;
 pub use folders::{
@@ -473,6 +475,7 @@ pub use scenes::{ReplanLoss, SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};
 pub use screen_help::{DossierHelp, DossierPage, DossierShown, MetricsHelp, PerformanceHelp};
+pub use script_length::{ScriptLength, ScriptPace};
 pub use scripts::{ScriptError, ScriptView};
 pub use selection::{Step, step_selection};
 pub use settings_file::{

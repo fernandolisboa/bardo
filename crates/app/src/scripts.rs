@@ -170,6 +170,8 @@ pub struct ScriptView {
     /// The AI reviews of the video's scripts (#790); `None` before one is
     /// written.
     pub reviews: Option<crate::ScriptReviews>,
+    /// What says how long the script runs as it is typed (#853).
+    pub pace: crate::ScriptPace,
 }
 
 /// The script job's payload: the rendered prompt and where it came from.
@@ -725,6 +727,7 @@ impl Bardo {
             brief: self.brief_standing(&project, script.as_ref())?,
             dossier: self.dossier_standing(&project)?,
             reviews: self.script_reviews(&project, script.as_ref())?,
+            pace: self.script_pace(&project)?,
             script,
             job: self.latest_script_job(project.id),
             estimate,

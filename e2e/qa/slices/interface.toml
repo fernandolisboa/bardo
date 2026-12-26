@@ -186,6 +186,52 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q877"
+title = "The editor's whole timeline in view"
+issues = [877]
+built = true
+
+[[check]]
+id = "Q877.01"
+text = "A cut with captions, narration, music and effects, with the window at 1260 x 780, 1000 x 700 and 640 x 600, in each interface style, in Paper, in Black gold and in High contrast light: the five tracks are in view without scrolling, with each name, level and button whole, and the tools stay on one line with the zoom at its end. Where they do not fit, **⋯** lists the last ones, each with its state, and choosing one there does what its button does."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q877.02"
+text = "The timeline's top edge dragged up makes the video, narration, music and effects tracks taller and leaves the preview in sight; dragged down, all five tracks are still there; a double-click on it brings the usual height back. Leaving the editor and coming back keeps the height. With the playhead in view, **+** and **−** zoom and the playhead stays where it was on the screen."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q877.03"
+text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes** and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q877.04"
+text = "With the playhead at the start, **+ Video** on a file in **Media** puts it on the video track and a note above the timeline says that the clips after it play later while the narration, the captions and the music stayed. **Ctrl+Z** takes the clip off and the note goes."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q877.05"
+text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Retention over the cut**, whose tool waits in the menu at that width, **⋯** is lit."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q873"
 title = "Budgets that add up"
 issues = [873]

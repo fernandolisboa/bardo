@@ -972,7 +972,11 @@ save = "Salvar"
 revert = "Descartar alterações"
 saved = "Roteiro salvo."
 edited = "Editado"
-words = "{n} palavras"
+runs = "{n} palavras · cerca de {length} · alvo de {from} a {to}"
+runs_short = "Lido em voz alta, este roteiro dura cerca de {length}, ou seja, {by} abaixo do mínimo que este vídeo busca ({from} a {to}). A narração, as cenas e as imagens são pagas sobre essa duração."
+runs_long = "Lido em voz alta, este roteiro dura cerca de {length}, ou seja, {by} acima do máximo que este vídeo busca ({from} a {to}). A narração, as cenas e as imagens são pagas sobre essa duração."
+states_unread = "Nenhuma checagem leu o que este roteiro afirma: o dossiê do vídeo não tem entrada confirmada para comparar."
+states_unread_open = "Abrir a etapa Dossiê"
 current = "Roteiro atual"
 brief_changed = "O briefing mudou depois que este roteiro foi escrito. Leia o roteiro com o briefing ao lado e mantenha ou escreva de novo."
 keep_after_brief = "O roteiro continua valendo"
@@ -2163,14 +2167,18 @@ keep_editing = "Você pode continuar editando enquanto isso roda"
 stale = "A narração mudou depois que as cenas foram planejadas. Na etapa Cenas, ajuste as cenas a ela, ou planeje de novo quando ela lê outro texto (numa versão, posicione as cenas)."
 
 cut_reset = "As cenas ou a narração mudaram desde a sua última edição, então o corte recomeça do corte bruto."
+footage_pushed = "Os clipes depois do que você pôs agora tocam mais tarde. A narração, as legendas e a música ficaram onde estavam."
+
 [editor.bin]
 scenes = "Cenas"
 media = "Mídia"
-caption_styles = "Estilos de legenda"
+to_compose = "A compor"
+no_clip = "Sem clipe"
 
 [editor.inspector]
 caption = "Legenda"
-empty = "Selecione um clipe para editar as propriedades"
+cut = "O corte"
+empty = "Selecione um clipe, uma legenda ou uma faixa para editar."
 clip = "Clipe"
 source_image = "Imagem {provider} · {model}"
 source_clip = "Animada com {provider} · {model}"
@@ -2331,6 +2339,8 @@ depth_retry = "Tentar de novo"
 depth_jobs = "Profundidade das imagens: {ready} de {total}"
 
 [editor.tool]
+more = "Mais ferramentas"
+resize = "Arraste para deixar a linha do tempo mais alta ou mais baixa. Um clique duplo volta à altura de sempre."
 select = "Selecionar (V)"
 split = "Dividir (S)"
 transition = "Transição (T)"
@@ -4116,7 +4126,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Ao lado do título, uma linha diz quanto ele dura e o que o vídeo busca. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
@@ -4143,7 +4153,7 @@ name = "Tour da Narração"
 
 [tour.narration.generate]
 title = "Gere a narração"
-body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa."
+body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa. Acima dela, o Bardo avisa quando o roteiro é bem mais curto ou longo do que o vídeo busca, e quando nenhuma checagem leu o que ele afirma."
 
 [tour.narration.play]
 title = "Ouça"
@@ -4375,7 +4385,7 @@ body = "A prévia toca o corte a partir de cópias leves das suas mídias, entã
 
 [tour.editor.tracks]
 title = "A linha do tempo"
-body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
+body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
 
 [tour.editor.tools]
 title = "Cortar"

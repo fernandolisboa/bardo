@@ -1011,13 +1011,16 @@ impl Shell {
     /// which closes first.
     fn show_tour_place(&mut self, place: TourPlace, window: &mut Window, cx: &mut Context<Self>) {
         if place == TourPlace::Stage(Stage::Edit) {
-            self.guide_over_editor = false;
+            let from_guide = std::mem::take(&mut self.guide_over_editor);
             match &self.editor {
                 Some((editor, _)) => editor.update(cx, |editor, cx| {
                     editor.hold_for_tour(cx);
                     // From the guide over it, the keyboard was in the
-                    // guide's search box: the card gives it back here.
-                    editor.focus(window, cx);
+                    // guide's search box: the card gives it back here. On a
+                    // later step the card has it, and keeps it.
+                    if from_guide {
+                        editor.focus(window, cx);
+                    }
                 }),
                 None => {
                     self.pick(Destination::Videos, window, cx);
