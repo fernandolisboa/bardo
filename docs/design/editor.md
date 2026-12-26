@@ -23,21 +23,23 @@ Top to bottom, filling the window:
 
 1. **Top bar** (44 px), under the window's title bar (which carries the app name, in the editor's palette): back to projects, breadcrumb `Channel › Video title`, save state and duration (`Saved · 01:04 · 30 fps`), jobs indicator (opens the jobs panel, #8), undo/redo, primary button **Review & render** (opens the review screen, #27; disabled when the timeline is empty).
 2. **Middle row**: three columns `260 px | 1fr | 320 px`, separated by 1 px hairlines.
-   - **Bin** (left): tabs Scenes · Media · Caption styles; search; scene rows (thumbnail, `Scene N`, duration, prompt summary). Dragging a scene or media item onto a track inserts it.
+   - **Bin** (left): tabs Scenes · Media; scene rows (thumbnail, `Scene N`, duration, prompt summary). A scene with no picture shows a film icon in the thumbnail's place, with *To compose* or *No clip* when that is what it waits for. Dragging a scene or media item onto a track inserts it.
    - **Preview** (center): header with aspect switch `16:9 | 9:16`, fit menu and a `Proxy` quality badge; the frame; transport row (previous frame, play/pause, next frame, loop, volume, full screen) with timecode `HH:MM:SS:FF / duration`.
-   - **Inspector** (right): properties of the current selection, or a placeholder ("Select a clip to edit its properties").
-3. **Timeline** (bottom, about 40% of the height):
-   - Toolbar: playhead timecode (in the 200 px header column), Select (V) and Split (S) tools, toggles **Snap to words**, **AI cut suggestions** (with pending count) and **Duck music under narration**, zoom out / slider / zoom in.
+   - **Inspector** (right): properties of the current selection, or, with nothing selected, *The cut*: length, excerpts and checks, finish, and the captions' style.
+3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back. Where notices leave no room to give either way, the edge offers no drag. Above it, notices about the cut:
+   - Toolbar: playhead timecode (in the 200 px header column), Select (V) and Split (S) tools, toggles **Snap to words**, **AI cut suggestions** (with pending count) and **Duck music under narration**, zoom out and in at the end. One line at every width: the tools that do not fit go, last first, into a **⋯** menu before the zoom. Zooming keeps the playhead where it is on the screen (the pointer with Ctrl and the wheel, or the middle, when the playhead is out of view).
    - Ruler with timecodes and AI suggestion pins.
    - Tracks, each with a 200 px header (type chip, name, gain readout, **M**/**S**). On audio tracks, M and S toggle mute and solo; a track that will not play (muted, or not soloed while another is) dims its name and, on A1, its pieces. Clicking an audio header picks the track for the inspector (raised fill, 2 px accent bar on its left edge); picking a track and selecting an item exclude each other.
 
-     | Chip | Track | Height | Content |
+     The tracks share the height the timeline has (`fit_lanes` in `crates/app/src/fit.rs`): each has a least, an ease it reaches first and a most it grows to. At 1000 × 700 all five are in view without scrolling.
+
+     | Chip | Track | Least / ease / most | Content |
      | --- | --- | --- | --- |
-     | CC | Captions | 30 px | caption chips with text |
-     | V1 | Video | 64 px | clips with thumbnail strip and `N · scene name` |
-     | A1 | Narration | 82 px | waveform plus word markers (labels on two alternating rows; hidden when zoomed out) |
-     | A2 | Music | 54 px | waveform plus ducking envelope dipping under narration; header shows the level and, below it while ducking is on, `Duck −12.0 dB` |
-     | A3 | SFX | 34 px | short clips |
+     | CC | Captions | 24 / 30 / 30 px | caption chips with text |
+     | V1 | Video | 36 / 64 / 140 px | clips with thumbnail strip and `N · scene name` |
+     | A1 | Narration | 37 / 82 / 160 px | waveform plus word markers (labels on two alternating rows, on the piece's own color and inside it at every height; hidden when zoomed out) |
+     | A2 | Music | 40 / 54 / 130 px | waveform plus ducking envelope dipping under narration; header shows the level and, below it while ducking is on, `Duck −12.0 dB` |
+     | A3 | SFX | 28 / 34 / 80 px | short clips |
 
    - Playhead: one accent line across ruler and all tracks.
 
@@ -75,7 +77,7 @@ Track colors differ in lightness as well as hue, so they stay distinguishable fo
 
 | State | Timeline | Preview | Other |
 | --- | --- | --- | --- |
-| Empty | "Nothing to cut yet. The rough cut is built from your scenes and narration. Generate narration to start." with **Go to narration** and **Import media** | neutral empty frame, timecode `00:00:00:00` | render disabled, inspector placeholder |
+| Empty | "Nothing to cut yet. The rough cut is built from your scenes and narration. Generate narration to start." with **Go to narration** and **Import media** | neutral empty frame, timecode `00:00:00:00` | render disabled, inspector shows *The cut* |
 | Proxies building | fully editable; clips without proxy hatched with a spinner | "Building preview proxies… 7 of 18 clips", progress bar, "You can keep editing while this runs" | jobs indicator `Proxies 7/18`, preview badge `Proxy 7/18` |
 | Error | banner: "2 clips need attention" naming each file and cause, with **Relink…**, **Retry proxy**, **Show details**; missing clip: solid red outline, darker fill, "Media missing"; failed proxy: dashed red outline, hatched, "Proxy failed" | "Media offline" with path and **Relink…** / **Regenerate** | jobs indicator "1 job failed" |
 
@@ -94,7 +96,7 @@ Editing never waits on proxies or jobs (story 69).
 ## Interactions
 
 - Snapping (on by default) snaps cuts, trims and caption edges to narration word boundaries within 8 px at the current zoom; Alt while dragging disables it. While dragging, a ghost outline shows where the item lands and a thin line marks the word it snapped to.
-- Split, trim, reorder and delete on V1 and audio tracks; every edit is undoable (#21). V1 is magnetic: trimming, removing or reordering a clip moves the clips after it, and trimming a clip's start cuts into it while it stays in place. Audio pieces move freely and stop at their neighbours; removing one leaves silence.
+- Split, trim, reorder and delete on V1 and audio tracks; every edit is undoable (#21). V1 is magnetic: trimming, removing or reordering a clip moves the clips after it, and trimming a clip's start cuts into it while it stays in place. Audio pieces move freely and stop at their neighbours; removing one leaves silence. Footage added before other clips moves the video track only, and a notice above the timeline says so.
 - Mouse: drag an item's end (6 px grab zone, resize cursor) to trim it; drag a clip to drop it between two others (an accent bar marks the slot); drag a narration piece to move it. Clicking an item selects it and moves the playhead there.
 - The Split button splits at the playhead (the selected item if the playhead is inside it, else the clip under it). The inspector of a selected item has **Remove from the cut** and lists the editing shortcuts.
 - The aspect switch is the project's frame shape (an undoable edit) and changes the preview. In 9:16, the selected clip's crop window shows over its dimmed 16:9 picture while the playhead is on it; dragging the window moves the crop, made as one edit when the drag ends.

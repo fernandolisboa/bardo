@@ -322,8 +322,13 @@ impl EditorPalette {
                 text: p.text,
                 text2: p.text2,
                 text3: p.text3,
-                accent: p.accent,
-                accent_ink: p.on_accent,
+                // The theme's amber is a fill, for dark ink: as the editor's
+                // lines and figures it would fade on a white ground.
+                accent: match mode {
+                    ThemeMode::Dark => p.accent,
+                    ThemeMode::Light => p.accent_text,
+                },
+                accent_ink: p.app,
                 warning: p.warning,
                 error: p.danger,
                 error_fill: p.danger_bg,
@@ -593,6 +598,10 @@ mod tests {
             for (what, ink) in [("text2", editor.text2), ("text3", editor.text3)] {
                 assert_contrast(theme, &format!("editor {what}"), ink, editor.panel, 7.0);
             }
+            // The timecode and the playhead on the ground, and the main
+            // buttons, whose ink is the ground's color.
+            assert_contrast(theme, "editor accent", editor.accent, editor.panel, 7.0);
+            assert_contrast(theme, "editor button", editor.app, editor.accent, 7.0);
         }
     }
 

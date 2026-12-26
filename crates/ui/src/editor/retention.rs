@@ -210,6 +210,11 @@ impl EditorScreen {
         }
     }
 
+    /// Why there is no curve to show; `None` while there is one.
+    pub(super) fn retention_unavailable(&self, bardo: &Bardo) -> Option<gpui_kit::SharedString> {
+        (self.retention.posted.is_none()).then(|| tr(bardo, Text::RetentionUnavailable))
+    }
+
     /// The toolbar's toggle; on, it lights while a curve lines up.
     pub(super) fn render_retention_toggle(
         &self,
@@ -219,8 +224,8 @@ impl EditorScreen {
         let bardo = self.bardo.read(cx);
         let on = self.retention.on;
         let lined = self.retention.lined_up();
-        let enabled = editing && self.retention.posted.is_some();
-        let unavailable = (editing && !enabled).then(|| bardo.text(Text::RetentionUnavailable));
+        let unavailable = self.retention_unavailable(bardo).filter(|_| editing);
+        let enabled = editing && unavailable.is_none();
         tool_button("toggle-retention", enabled, on)
             .relative()
             .when(!on, |button| {
@@ -238,8 +243,7 @@ impl EditorScreen {
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_retention(cx)))
             })
             .when_some(unavailable, |button, hint| {
-                let hint = gpui_kit::SharedString::from(hint.into_owned());
-                button.tooltip(crate::kit::tip(hint.clone()))
+                button.tooltip(crate::kit::tip(hint))
             })
             .tour_anchor(
                 TourAnchor::Control(Control::EditorRetention),

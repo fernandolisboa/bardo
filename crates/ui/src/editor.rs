@@ -43,8 +43,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BinRecording, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control,
-    EditAction, Editor, EditorView, Side, Stage, Text, TourAnchor, VideoFrame, caption_look,
-    highlight_colour,
+    EditAction, Editor, EditorView, SceneWaits, Side, Stage, Text, TourAnchor, VideoFrame,
+    caption_look, highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -167,6 +167,9 @@ pub struct EditorScreen {
     /// The room there is for a picture and the frame made of it (#717).
     framing_stage: Rc<Cell<Bounds<Pixels>>>,
     bin_tab: BinTab,
+    /// The last edit put footage before other clips: they play later now,
+    /// and what is on the other tracks does not.
+    footage_pushed: bool,
     /// Files chosen for import and not done yet.
     importing: usize,
     /// The file dialog and the imports it started.
@@ -262,6 +265,7 @@ impl EditorScreen {
             framing_box: Rc::default(),
             framing_stage: Rc::default(),
             bin_tab: BinTab::Scenes,
+            footage_pushed: false,
             importing: 0,
             import_task: None,
             import_errors: Vec::new(),
@@ -570,6 +574,14 @@ impl EditorScreen {
         }
         let back = (self.map.as_mut().zip(self.editor.as_ref()))
             .and_then(|(map, editor)| map.cut_edited(&action, editor.playhead()));
+        let adds_footage = matches!(
+            action,
+            EditAction::PlaceStretch { .. }
+                | EditAction::Place {
+                    track: Track::Video,
+                    ..
+                }
+        );
         let Self { bardo, editor, .. } = self;
         if let Some(editor) = editor.as_mut() {
             self.error = bardo
@@ -577,6 +589,8 @@ impl EditorScreen {
                 .edit(editor, action)
                 .err()
                 .map(|error| error.message());
+            self.footage_pushed =
+                adds_footage && self.error.is_none() && editor.selected_clip_pushes();
             cx.notify();
         }
         if let Some(back) = back.filter(|_| self.error.is_none()) {
@@ -939,6 +953,35 @@ fn icon(name: IconName, ink: EditorColor) -> Icon {
     Icon::new(name).size_4().text_color(color(ink))
 }
 
+/// What stands for the picture of a scene that has none: a film mark,
+/// over what the scene waits for while it has nothing to show.
+fn no_picture(bardo: &Bardo, waits: Option<SceneWaits>) -> gpui_kit::Div {
+    let word = waits.map(|waits| match waits {
+        SceneWaits::Composing => Text::EditorSceneToCompose,
+        SceneWaits::Clip => Text::EditorSceneNoClip,
+    });
+    v_flex()
+        .flex_none()
+        .w(px(64.))
+        .h(px(36.))
+        .items_center()
+        .justify_center()
+        .rounded(px(3.))
+        .bg(color(APP))
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(
+            Icon::new(Lucide::Film)
+                .size(px(14.))
+                .text_color(color(TEXT_3)),
+        )
+        .children(word.map(|word| {
+            label(tr(bardo, word), TEXT_2)
+                .text_size(px(10.))
+                .line_height(px(13.))
+        }))
+}
+
 /// `m:ss` for scene and clip lengths.
 fn short_duration(duration: Duration) -> String {
     let tenths = duration.as_millis() / 100;
@@ -1189,12 +1232,7 @@ impl EditorScreen {
                         ),
                 )
             })
-            .child(tab("bin-media", Text::EditorBinMedia, BinTab::Media).flex_none())
-            .child(
-                tool_button("bin-styles", false, false)
-                    .flex_none()
-                    .child(tr(bardo, Text::EditorBinCaptionStyles)),
-            );
+            .child(tab("bin-media", Text::EditorBinMedia, BinTab::Media).flex_none());
         if let (BinTab::Touches, Some(view)) = (open, view) {
             return self.render_touches(tabs, view, cx);
         }
@@ -1219,12 +1257,7 @@ impl EditorScreen {
                             .rounded(px(3.))
                             .object_fit(ObjectFit::Cover)
                             .into_any_element(),
-                        None => div()
-                            .w(px(64.))
-                            .h(px(36.))
-                            .rounded(px(3.))
-                            .bg(color(RAISED))
-                            .into_any_element(),
+                        None => no_picture(bardo, scene.waits).into_any_element(),
                     };
                     h_flex()
                         .id(("bin-scene", index))
@@ -2083,32 +2116,34 @@ impl EditorScreen {
                 .into_any_element(),
             (None, None, None, None) => v_flex()
                 .flex_1()
+                .gap_4()
+                .p_3()
+                .children(
+                    self.cut_length()
+                        .map(|length| field(Text::EditorLength, short_duration(length))),
+                )
                 .children({
                     let mut checks = [self.render_pacing_list(cx), self.render_excerpts_list(cx)];
                     if self.excerpts_form.first {
                         checks.reverse();
                     }
-                    (checks.into_iter().flatten()).map(|list| div().p_3().pb_0().child(list))
+                    checks.into_iter().flatten()
                 })
-                .children(
-                    self.render_finish_controls(cx)
-                        .map(|finish| div().p_3().child(finish)),
-                )
+                .children(self.render_finish_controls(cx))
+                .children(self.render_captions_look(cx).map(|look| {
+                    v_flex()
+                        .gap_1p5()
+                        .child(label(tr(bardo, Text::EditorTrackCaptions), TEXT))
+                        .child(look)
+                }))
                 .child(
                     div()
-                        .flex_1()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .p_6()
-                        .child(
-                            div()
-                                .w_full()
-                                .text_size(px(12.))
-                                .text_color(color(TEXT_3))
-                                .text_center()
-                                .child(tr(bardo, Text::EditorInspectorEmpty)),
-                        ),
+                        .pt_3()
+                        .border_t_1()
+                        .border_color(color(HAIRLINE))
+                        .text_size(px(11.))
+                        .text_color(color(TEXT_3))
+                        .child(tr(bardo, Text::EditorInspectorEmpty)),
                 )
                 .into_any_element(),
             (None, Some(clip), _, _) => {
@@ -2272,8 +2307,10 @@ impl EditorScreen {
                                 Text::EditorInspectorCaption
                             } else if selection.is_some_and(|item| item.track.is_audio()) {
                                 Text::EditorInspectorAudio
-                            } else {
+                            } else if selection.is_some() {
                                 Text::EditorInspectorClip
+                            } else {
+                                Text::EditorInspectorCut
                             },
                         ),
                         TEXT_2,
@@ -2373,6 +2410,58 @@ impl EditorScreen {
                 ),
             )
         });
+        let remove = tool_button("inspector-remove", true, false)
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(icon(IconName::Delete, TEXT_2))
+            .child(tr(bardo, Text::EditorRemove))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.edit(EditAction::DeleteSelection, cx);
+            }));
+        v_flex()
+            .p_3()
+            .gap_3()
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_color(color(TEXT))
+                    .child(tr(bardo, Text::EditorInspectorCaption)),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(section(said))
+                    .child(typed(CaptionText::Said))
+                    .child(hint(Text::EditorCaptionTextHint)),
+            )
+            .children(target)
+            .children(span.map(|(at, duration)| {
+                v_flex()
+                    .gap_1p5()
+                    .child(field(Text::EditorIn, timecode(at)))
+                    .child(field(Text::EditorOut, timecode(at + duration)))
+                    .child(field(Text::EditorLength, short_duration(duration)))
+            }))
+            .children(shows)
+            .children(self.render_captions_look(cx))
+            .child(remove)
+            .into_any_element()
+    }
+
+    /// How every caption of the cut looks: its style, the color of the
+    /// spoken word and whether they show at all. In a caption's inspector
+    /// and, with nothing selected, in the cut's.
+    fn render_captions_look(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let captions = self.editor.as_ref()?.view().timeline.as_ref()?.captions();
+        let section = |text: Text| label(tr(bardo, text), TEXT_3);
+        let hint = |text: Text| {
+            div()
+                .text_size(px(11.))
+                .text_color(color(TEXT_3))
+                .child(tr(bardo, text))
+        };
         let highlight = captions.highlight();
         let swatches = h_flex().gap_2().children(CaptionStyle::ALL.map(|style| {
             let look = caption_look(style);
@@ -2451,63 +2540,38 @@ impl EditorScreen {
                         this.edit(EditAction::SetCaptionHighlight(choice), cx);
                     }))
             }));
-        let remove = tool_button("inspector-remove", true, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(icon(IconName::Delete, TEXT_2))
-            .child(tr(bardo, Text::EditorRemove))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::DeleteSelection, cx);
-            }));
-        v_flex()
-            .p_3()
-            .gap_3()
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .text_color(color(TEXT))
-                    .child(tr(bardo, Text::EditorInspectorCaption)),
-            )
-            .child(
-                v_flex()
-                    .gap_1()
-                    .child(section(said))
-                    .child(typed(CaptionText::Said))
-                    .child(hint(Text::EditorCaptionTextHint)),
-            )
-            .children(target)
-            .children(span.map(|(at, duration)| {
-                v_flex()
-                    .gap_1p5()
-                    .child(field(Text::EditorIn, timecode(at)))
-                    .child(field(Text::EditorOut, timecode(at + duration)))
-                    .child(field(Text::EditorLength, short_duration(duration)))
-            }))
-            .children(shows)
-            .child(
-                v_flex()
-                    .gap_1p5()
-                    .child(section(Text::EditorCaptionStyle))
-                    .child(swatches)
-                    .child(hint(Text::EditorCaptionStyleHint)),
-            )
-            .child(
-                v_flex()
-                    .gap_1p5()
-                    .child(section(Text::EditorCaptionHighlight))
-                    .child(highlights)
-                    .child(hint(Text::EditorCaptionHighlightHint)),
-            )
-            .child(self.switch_row(
-                "captions-shown-row",
-                tr(bardo, Text::EditorShowCaptions),
-                captions.shown(),
-                EditAction::ShowCaptions(!captions.shown()),
-                cx,
-            ))
-            .child(remove)
-            .into_any_element()
+        Some(
+            v_flex()
+                .gap_3()
+                .child(
+                    v_flex()
+                        .gap_1p5()
+                        .child(section(Text::EditorCaptionStyle))
+                        .child(swatches)
+                        .child(hint(Text::EditorCaptionStyleHint)),
+                )
+                .child(
+                    v_flex()
+                        .gap_1p5()
+                        .child(section(Text::EditorCaptionHighlight))
+                        .child(highlights)
+                        .child(hint(Text::EditorCaptionHighlightHint)),
+                )
+                .child(self.switch_row(
+                    "captions-shown-row",
+                    tr(bardo, Text::EditorShowCaptions),
+                    captions.shown(),
+                    EditAction::ShowCaptions(!captions.shown()),
+                    cx,
+                ))
+                .into_any_element(),
+        )
+    }
+
+    /// How long the cut is; `None` with no cut.
+    fn cut_length(&self) -> Option<Duration> {
+        let view = self.editor.as_ref()?.view();
+        view.timeline.as_ref().map(|_| view.duration())
     }
 
     /// A labelled value with − and + buttons that make `less` and `more`;
@@ -3281,6 +3345,7 @@ impl EditorScreen {
             && !view.stale
             && error.is_none()
             && !cut_reset
+            && !self.footage_pushed
             && reuse.is_none()
             && pacing.is_none()
             && excerpts.is_none()
@@ -3335,6 +3400,7 @@ impl EditorScreen {
             .then_some(Text::EditorStale)
             .into_iter()
             .chain(cut_reset.then_some(Text::EditorCutReset))
+            .chain(self.footage_pushed.then_some(Text::EditorFootagePushed))
             .chain(error)
             .map(|text| {
                 h_flex()
@@ -3620,6 +3686,7 @@ impl Render for EditorScreen {
                     cx.listener(|this, _, window, cx| window.focus(&this.focus, cx)),
                 )
                 .child(top_bar);
+        let root = Self::follow_timeline_edge(root, cx);
         let Some(view) = view else {
             let bardo = self.bardo.read(cx);
             return root
@@ -3654,7 +3721,20 @@ impl Render for EditorScreen {
                     self.render_inspector(cx)
                 }),
         };
-        let banners = self.render_banners(&view, cx);
+        let banners = self.render_banners(&view, cx).map(|banners| {
+            div()
+                .relative()
+                .flex_none()
+                .child(timeline::keep_bounds(self.timeline.banners.clone()))
+                .child(banners)
+        });
+        if banners.is_none() {
+            self.timeline.banners.take();
+        }
+        let height = self.timeline_height(window, cx);
+        // With no cut there are no tracks to make room for.
+        let edge = (view.timeline.is_some() && self.timeline_resizes(window))
+            .then(|| self.render_timeline_edge(cx));
         let lower = if view.timeline.is_none() {
             self.render_empty(&view, cx)
         } else {
@@ -3664,13 +3744,15 @@ impl Render for EditorScreen {
             .children(banners)
             .child(
                 div()
-                    .h(gpui_kit::relative(0.4))
+                    .relative()
+                    .h(px(height))
                     .flex_none()
                     .flex()
                     .flex_col()
                     .border_t_1()
                     .border_color(color(HAIRLINE))
-                    .child(lower),
+                    .child(lower)
+                    .children(edge),
             )
             .into_any_element()
     }

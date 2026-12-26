@@ -2167,14 +2167,18 @@ keep_editing = "You can keep editing while this runs"
 stale = "The narration changed after the scenes were planned. On the Scenes stage, fit the scenes to it, or plan them again when it reads other text (on a version, place them)."
 
 cut_reset = "The scenes or the narration changed since your last edit, so the cut starts over from the rough cut."
+footage_pushed = "The clips after the one you added now play later. The narration, the captions and the music stayed where they were."
+
 [editor.bin]
 scenes = "Scenes"
 media = "Media"
-caption_styles = "Caption styles"
+to_compose = "To compose"
+no_clip = "No clip"
 
 [editor.inspector]
 caption = "Caption"
-empty = "Select a clip to edit its properties"
+cut = "The cut"
+empty = "Select a clip, a caption or a track to edit it."
 clip = "Clip"
 source_image = "{provider} image · {model}"
 source_clip = "Animated with {provider} · {model}"
@@ -2335,6 +2339,8 @@ depth_retry = "Try again"
 depth_jobs = "Depth of stills: {ready} of {total}"
 
 [editor.tool]
+more = "More tools"
+resize = "Drag to make the timeline taller or shorter. Double-click for its usual height."
 select = "Select (V)"
 split = "Split (S)"
 transition = "Transition (T)"
@@ -4380,7 +4386,7 @@ body = "The preview plays the cut from light copies of your media, so it starts 
 
 [tour.editor.tracks]
 title = "The timeline"
-body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. Ctrl and the scroll wheel zoom. Open the map, under a video file in Media, finds a stretch of it by reading."
+body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. Drag the top edge up for taller tracks; Ctrl and the scroll wheel zoom. Open the map, under a video file in Media, finds a stretch of it by reading."
 
 [tour.editor.tools]
 title = "Cutting"

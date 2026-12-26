@@ -2167,14 +2167,18 @@ keep_editing = "Você pode continuar editando enquanto isso roda"
 stale = "A narração mudou depois que as cenas foram planejadas. Na etapa Cenas, ajuste as cenas a ela, ou planeje de novo quando ela lê outro texto (numa versão, posicione as cenas)."
 
 cut_reset = "As cenas ou a narração mudaram desde a sua última edição, então o corte recomeça do corte bruto."
+footage_pushed = "Os clipes depois do que você pôs agora tocam mais tarde. A narração, as legendas e a música ficaram onde estavam."
+
 [editor.bin]
 scenes = "Cenas"
 media = "Mídia"
-caption_styles = "Estilos de legenda"
+to_compose = "A compor"
+no_clip = "Sem clipe"
 
 [editor.inspector]
 caption = "Legenda"
-empty = "Selecione um clipe para editar as propriedades"
+cut = "O corte"
+empty = "Selecione um clipe, uma legenda ou uma faixa para editar."
 clip = "Clipe"
 source_image = "Imagem {provider} · {model}"
 source_clip = "Animada com {provider} · {model}"
@@ -2335,6 +2339,8 @@ depth_retry = "Tentar de novo"
 depth_jobs = "Profundidade das imagens: {ready} de {total}"
 
 [editor.tool]
+more = "Mais ferramentas"
+resize = "Arraste para deixar a linha do tempo mais alta ou mais baixa. Um clique duplo volta à altura de sempre."
 select = "Selecionar (V)"
 split = "Dividir (S)"
 transition = "Transição (T)"
@@ -4379,7 +4385,7 @@ body = "A prévia toca o corte a partir de cópias leves das suas mídias, entã
 
 [tour.editor.tracks]
 title = "A linha do tempo"
-body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
+body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
 
 [tour.editor.tools]
 title = "Cortar"
