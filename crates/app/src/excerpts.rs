@@ -908,17 +908,6 @@ impl Bardo {
         });
         long.into_iter().chain(much).collect()
     }
-
-    /// A limit as Settings says it, or that there is none.
-    pub fn excerpt_limit_text(&self, limit: ExcerptLimit) -> String {
-        match (self.excerpt_limits().get(limit), limit) {
-            (None, _) => self.text(Text::SettingsExcerptsNoLimit).into_owned(),
-            (Some(value), ExcerptLimit::Length) => {
-                self.text_with(Text::SettingsPacingValue, &[("n", &value.to_string())])
-            }
-            (Some(value), _) => format!("{value}%"),
-        }
-    }
 }
 
 #[cfg(test)]

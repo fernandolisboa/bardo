@@ -48,9 +48,16 @@ impl PointerTarget {
     }
 
     /// The target `place#anchor` names (as `bardo:show/` writes it), when
-    /// both exist and the anchor is the place's.
+    /// both exist and the anchor is the place's. A control that moved to
+    /// Settings › Checks (#878) is found there from its old place too.
     pub fn parse(target: &str) -> Option<Self> {
         let (place, anchor) = target.split_once('#')?;
+        let place = match (place, anchor) {
+            ("settings/dossier", "settings-excerpts" | "settings-variety" | "settings-pacing") => {
+                "settings/checks"
+            }
+            _ => place,
+        };
         let place = CatalogPlace::parse(place)?;
         let anchor = place.anchor(anchor)?.anchor;
         Some(Self { place, anchor })
@@ -408,6 +415,24 @@ mod tests {
         ] {
             assert_eq!(PointerTarget::parse(broken), None, "{broken}");
         }
+    }
+
+    /// Help answers keep the pointers they were written with.
+    #[test]
+    fn a_pointer_to_a_check_that_was_in_the_dossier_tab_lands_on_checks() {
+        for anchor in ["settings-excerpts", "settings-variety", "settings-pacing"] {
+            let moved = target(&format!("settings/dossier#{anchor}"));
+            assert_eq!(moved.code(), format!("settings/checks#{anchor}"));
+        }
+        assert_eq!(
+            target("settings/checks#settings-reuse").anchor,
+            TourAnchor::Control(Control::SettingsReuse)
+        );
+        // What stayed is where it was.
+        assert_eq!(
+            target("settings/dossier#settings-licences").code(),
+            "settings/dossier#settings-licences"
+        );
     }
 
     #[test]

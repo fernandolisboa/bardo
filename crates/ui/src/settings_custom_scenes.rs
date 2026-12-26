@@ -38,12 +38,8 @@ impl SettingsScreen {
         let testing = room.is_testing();
         let tested = room.tested();
         let group = FormGroup::new(tr(bardo, Text::BrowsersFound))
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::BrowsersNote),
-                guide::refs::CUSTOM_BROWSERS,
-                true,
-            ))
+            .more(guide::more(bardo, guide::refs::CUSTOM_BROWSERS))
+            .note(FieldHint::always(tr(bardo, Text::BrowsersNote)))
             .anchor(TourAnchor::Control(Control::SettingsBrowserFound));
         let test = kit::anchor(
             TourAnchor::Control(Control::SettingsBrowserTest),
@@ -157,6 +153,7 @@ impl SettingsScreen {
             this.choose_other_browser(window, cx);
         }));
         FormGroup::new(tr(bardo, Text::BrowsersTitle))
+            .more(guide::more(bardo, guide::refs::CUSTOM_BROWSER_CHOICE))
             .anchor(TourAnchor::Control(Control::SettingsBrowserChoice))
             .field(
                 FormField::new(
@@ -169,12 +166,7 @@ impl SettingsScreen {
                         .child(other),
                 )
                 .failed(self.browser_said.map(|said| tr(bardo, said)))
-                .hint(guide::hint(
-                    bardo,
-                    tr(bardo, hint),
-                    guide::refs::CUSTOM_BROWSER_CHOICE,
-                    true,
-                ))
+                .hint(FieldHint::always(tr(bardo, hint)))
                 .wide(),
             )
     }
