@@ -6159,7 +6159,7 @@ model = "Who checks pictures and clips"
 model_hint = "Which model of the provider that does your AI checks looks at the scenes' pictures and at the frames of the clips. Each check shows its price before it starts."
 
 [scenes.picture_check.model_description]
-quick = "That provider's quick model: cheaper, and it misses more."
+quick = "The quick model of the provider that does your AI checks: cheaper, and it misses more."
 main = "The model that does your AI checks: it sees small faults better, and costs more."
 
 [dossier.review]
@@ -8471,7 +8471,7 @@ quick = "Quick model"
 main = "Main model"
 
 [review_model.description]
-quick = "That provider's quick model: twelve thumbnails a call, for a cent or two."
+quick = "The quick model of the provider that does your AI checks: twelve thumbnails a call, for a cent or two."
 main = "The model that does your AI checks: reads more closely, for many times the price."
 
 [pool.failure]

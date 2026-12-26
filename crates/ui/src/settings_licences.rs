@@ -5,21 +5,23 @@ use bardo_app::bardo_domain::{Attribution, LicenceCode};
 use bardo_app::{Control, Text, TourAnchor};
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, Context, SharedString, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Context, SharedString, div};
 
 use super::SettingsScreen;
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, TextRoles as _};
+use crate::layout;
 use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
 
 /// The columns after the licence's name, which takes the rest, in px at
-/// 100%: whether it is offered, whether it asks for credit, and the
-/// button that opens its terms.
+/// 100%: whether it is offered (wider on a page with room for two columns
+/// of fields) and whether it asks for credit. The button that opens its
+/// terms takes a control's width.
 const OFFERED: f32 = 180.;
+const OFFERED_WITH_ROOM: f32 = 240.;
 const CREDIT: f32 = 100.;
-const TERMS: f32 = 32.;
 
 /// One licence per row: the CC versions share theirs.
 fn families() -> Vec<LicenceCode> {
@@ -64,18 +66,29 @@ fn cells(
     offered: AnyElement,
     credit: AnyElement,
     end: Option<AnyElement>,
+    cx: &App,
 ) -> gpui_kit::Div {
+    let offered_wide = if layout::page_form_columns(cx) > 1 {
+        OFFERED_WITH_ROOM
+    } else {
+        OFFERED
+    };
     h_flex()
         .min_w_0()
         .gap_3()
         .items_center()
         .child(div().flex_1().min_w_0().child(name))
-        .child(div().flex_none().w(kit::scaled(OFFERED)).child(offered))
+        .child(
+            div()
+                .flex_none()
+                .w(kit::scaled(offered_wide))
+                .child(offered),
+        )
         .child(div().flex_none().w(kit::scaled(CREDIT)).child(credit))
         .child(
             h_flex()
                 .flex_none()
-                .w(kit::scaled(TERMS))
+                .w(look(cx).tokens.control)
                 .justify_end()
                 .children(end),
         )
@@ -111,6 +124,7 @@ impl SettingsScreen {
                 head(Text::LicenceColumnOffered),
                 head(Text::LicenceColumnCredit),
                 None,
+                cx,
             ))
             .children(
                 families()
@@ -191,15 +205,23 @@ impl SettingsScreen {
                     value(offered),
                     value(credit),
                     toggle,
+                    cx,
                 )
                 // As tall with no button as with one.
-                .min_h(kit::scaled(TERMS)),
+                .min_h(t.control),
             )
             .children(open.then(|| {
                 v_flex().min_w_0().gap_1().pb_2().children(
                     terms
                         .into_iter()
-                        .map(|term| kit::field_note(format!("• {}", bardo.text(term)), cx)),
+                        // A second line stands under the words, not the dot.
+                        .map(|term| {
+                            h_flex()
+                                .items_start()
+                                .gap_1()
+                                .child(kit::field_note("•", cx).flex_none())
+                                .child(kit::field_note(bardo.text(term), cx).flex_1().min_w_0())
+                        }),
                 )
             }))
             .into_any_element()

@@ -2827,9 +2827,14 @@ impl SettingsScreen {
             tr(bardo, Text::ResearchProviderLabel),
             h_flex().child(picker),
         )
-        .tip(tr(bardo, Text::ResearchGoogleNotOffered))
         .failed(Self::choice_message(self.research_said, bardo))
-        .hint(FieldHint::always(tr(bardo, Text::ResearchProviderHint)))
+        // Why Gemini is never offered stays in sight: a tooltip would hide
+        // the reason of a choice that is always gray.
+        .hint(FieldHint::always(format!(
+            "{} {}",
+            bardo.text(Text::ResearchProviderHint),
+            bardo.text(Text::ResearchGoogleNotOffered)
+        )))
         .anchor(TourAnchor::Control(Control::ResearchProvider))
     }
 

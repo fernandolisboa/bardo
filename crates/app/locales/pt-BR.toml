@@ -6158,7 +6158,7 @@ model = "Quem revisa imagens e clipes"
 model_hint = "Qual modelo do provedor da revisão por IA olha as imagens das cenas e os quadros dos clipes. Cada revisão mostra o preço antes de começar."
 
 [scenes.picture_check.model_description]
-quick = "O modelo rápido desse provedor: mais barato, e deixa passar mais coisa."
+quick = "O modelo rápido do provedor da revisão por IA: mais barato, e deixa passar mais coisa."
 main = "O modelo da revisão por IA: vê melhor os defeitos pequenos e custa mais."
 
 [dossier.review]
@@ -8470,7 +8470,7 @@ quick = "Modelo rápido"
 main = "Modelo principal"
 
 [review_model.description]
-quick = "O modelo rápido desse provedor: doze miniaturas por chamada, por um ou dois centavos de dólar."
+quick = "O modelo rápido do provedor da sua revisão por IA: doze miniaturas por chamada, por um ou dois centavos de dólar."
 main = "O modelo da sua revisão por IA: lê com mais atenção, por muitas vezes o preço."
 
 [pool.failure]
