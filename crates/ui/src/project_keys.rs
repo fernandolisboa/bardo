@@ -718,12 +718,8 @@ impl Render for ProjectKeysPanel {
         // What the keys are for stays under the title, as it was, now
         // with the guide's link the mark beside the title had.
         let group = FormGroup::new(title)
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::ProjectKeysHint),
-                guide::refs::PROJECT_KEYS,
-                true,
-            ))
+            .more(guide::more(bardo, guide::refs::PROJECT_KEYS))
+            .note(FieldHint::always(tr(bardo, Text::ProjectKeysHint)))
             .fields(keys)
             .head_anchor(TourAnchor::Control(Control::ProjectKeysKept));
         kit::form(

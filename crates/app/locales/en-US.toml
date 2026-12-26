@@ -9,7 +9,7 @@ details = "Details"
 motion_guides_tab = "Motion guides"
 media_banks_tab = "Media banks"
 dossier_channels_title = "Channels with their own depth"
-dossier_channels_hint = "These channels research their videos at another depth. Change one under Channels."
+dossier_channels_hint = "These channels research their videos at another depth; change one under Channels."
 dossier_channels_none = "No channel has a depth of its own: every channel follows this one."
 dossier_channel_line = "{channel}: {depth}"
 dossier_channels_open = "Open Channels"
@@ -17,12 +17,13 @@ dossier_sent_title = "What a research sends"
 dossier_sent_body = "Each pass sends Claude, with the Claude key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; Claude searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
 dossier_sent_read = "Read the privacy policy"
 share_alike_not_saved = "The setting could not be saved. Try again."
-share_alike_hint = "CC BY-SA pictures and footage are offered only with this on. A changed picture is then shared under the same license, and the whole video may have to be."
+share_alike_hint = "A changed CC BY-SA picture is shared under the same license, and the whole video may have to be."
 share_alike = "Allow ShareAlike licenses"
-licences_refused = "Never offered: any NonCommercial or NoDerivatives license (a monetized channel is commercial use, and Bardo always crops, scales and grades), and any license Bardo does not know."
-licences_hint = "Pictures and footage from media banks come in only under these licenses. Bardo credits every one, whether its license asks for it or not, and never assumes fair use."
+licences_refused = "Never offered: NonCommercial and NoDerivatives licenses, and any license Bardo does not know."
+licences_hint = "Pictures and footage from media banks come in only under these licenses, and Bardo credits every one."
 licences_title = "Licenses of found media"
 dossier_tab = "Dossier"
+checks_tab = "Checks"
 research_depth = "Research depth"
 research_depth_hint = "How far a dossier's research goes, unless a channel or a run says otherwise. More passes find more and cost more."
 research_depth_not_saved = "The research depth could not be saved. Try again."
@@ -37,15 +38,17 @@ publishing_tab = "Publishing"
 backup_tab = "Backup"
 project_tab = "This project"
 analysis_limit = "Analysis limit"
-analysis_limit_hint = "The most minutes of one reference video Bardo analyses when a style is learned, from 1 to 60. A longer video is cut there; the price of an analysis grows with its length. Reference videos already added keep their excerpts."
+analysis_limit_hint = "The most of one reference video a learned style analyses, from 1 to 60; a longer video is cut there."
 analysis_limit_minutes = "minutes"
 analysis_limit_not_saved = "Could not save the analysis limit."
-analysis_limit_caption = "From 1 to 60. Used when a reference video is added to a learned style."
-reuse_threshold = "Reuse notice above"
-reuse_threshold_hint = "Edit, the render review and the upload and export reviews show how much of a cut is someone else's material, with a notice above this share. 40% is Bardo's rule of thumb, not a network's number. The notice never blocks."
+reuse_threshold = "Notice above"
+reuse_threshold_hint = "How much of a cut may be someone else's material before Edit and the reviews say so."
 reuse_threshold_not_saved = "Could not save the reuse threshold."
-reuse_threshold_less = "Lower the threshold"
-reuse_threshold_more = "Raise the threshold"
+checks_note = "The numbers here are Bardo's rules of thumb, not a network's. Passing one shows a notice and never blocks."
+reuse = "Reuse notice"
+checks_seconds = "seconds"
+analysis_limit_about = "The price of an analysis grows with its length. Reference videos already added keep their excerpts."
+research_depth_says = "More passes find more and cost more."
 
 [language]
 en-US = "English (US)"
@@ -660,8 +663,7 @@ remove = "Remove"
 
 [decision_engine]
 label = "Decision engine"
-hint = "The engine that ranks video ideas and scores cut suggestions."
-caption = "It calls with its provider's key, saved below, and its costs count under that provider."
+hint = "Ranks video ideas and scores cut suggestions, with its provider's key and under that provider's costs."
 not_saved = "Couldn't save the decision engine. Try again."
 
 [decision_engine.name]
@@ -2583,12 +2585,14 @@ dark = "Windows is in dark mode now."
 
 [appearance.accent]
 title = "Accent"
-hint = "The color of a screen's main action and of what is chosen. Automatic leaves it to the interface style (the theme's own in Bancada, the open project's color in Palco); The open project's takes the color of the project you have open."
+hint = "The color of a screen's main action and of what is chosen."
 automatic = "Automatic"
 project = "The open project's"
 of_theme = "This theme brings its own accent. Your choice is kept for the other themes."
 no_project = "No project is open, so the theme's own accent shows."
 not_saved = "Could not save the accent. Try again."
+automatic_says = "The interface style picks it: the theme's own in Bancada, the open project's color in Palco."
+project_says = "Follows the color of the project you have open."
 
 [appearance.density]
 title = "Density"
@@ -2597,16 +2601,20 @@ compact = "Compact"
 comfortable = "Comfortable"
 spacious = "Spacious"
 not_saved = "Could not save the density. Try again."
+compact_says = "Low rows and little room around them: the most on screen."
+comfortable_says = "Rows with some room around them: easy to read and to point at."
+spacious_says = "Tall rows and wide room around them: less on screen."
 
 [appearance.size]
 title = "Interface size"
-hint = "How large text and spacing are drawn, together. Pictures shown for review and the editor keep their size. A size above 100% needs a larger window: a small one shows the largest size that fits."
+hint = "Text and spacing are drawn together at this size; pictures under review and the editor keep theirs."
 p90 = "90%"
 p100 = "100%"
 p110 = "110%"
 p125 = "125%"
 gives_way = "This window is too small for {chosen}: it shows {shown} until you make it larger."
 not_saved = "Could not save the interface size. Try again."
+about = "A size above 100% needs a larger window: a small one shows the largest size that fits."
 
 [appearance.sidebar]
 title = "Sidebar"
@@ -3252,8 +3260,9 @@ owner_reconnect = "This channel's YouTube account needs to reconnect in Accounts
 [metrics.settings]
 tab = "Metrics"
 label = "Sync on start"
-hint = "When Bardo opens, it syncs metrics if the oldest check is older than this. Sync now always works."
+hint = "When Bardo opens, it syncs metrics if the oldest check is older than this."
 not_saved = "Couldn't save the setting. Try again."
+off_hint = "Metrics sync only when you select Sync now."
 
 [publication.link]
 empty = "Paste the post's link."
@@ -3600,7 +3609,7 @@ over_mode = "Animated scenes use {model}, picked for this video, instead of the 
 
 [checker]
 label = "AI checks"
-hint = "Reads scripts, scene plans and post texts, checks scripts against the dossier, the entries of a research against its notes and ads against their claims, and looks at scene pictures and clips, found media, motion guides and the frames of custom scenes."
+hint = "Reads and looks at what Bardo makes, and points things out before you use it."
 about = "The model that checks what another wrote. Same as the writer has the text model check its own work. A model from another company may catch what the writer missed. A check points things out; it never rewrites. A motion guide it finds wrong goes back once to the model that wrote it, and a custom scene twice at most. Settings has the default, a channel can pick its own, and a video too. It also does the checks that run by themselves, where you turn them on."
 writer = "Same as the writer"
 per_check = "about {price} to check a script"
@@ -3621,28 +3630,31 @@ google = "The Gemini model picked for the AI checks is no longer offered. Pick a
 [ai_providers]
 title = "Who does the AI work"
 text_label = "Text"
-text_hint = "Who writes scripts, scene plans, prompts and titles. Templates were tuned on Claude: read what another provider writes."
+text_hint = "Writes scripts, scene plans, prompts and titles."
 model_label = "Main model"
-model_hint = "The model every text task is written with. The estimate before each job shows its price."
+model_hint = "Writes every text; the estimate before each job shows its price."
 research_label = "Research on the web"
-research_hint = "Who searches the web for dossiers and product sheets. Choosing who writes doesn't change it."
+research_hint = "Searches the web for dossiers and product sheets; choosing who writes doesn't change it."
 research_google_not_offered = "Gemini can't be picked: its research would have no cost ceiling."
 needs_key = "Save a {provider} key under API keys below first."
 not_saved = "Couldn't keep this choice. Try again."
 picture_label = "Picture model"
-picture_hint = "The model that draws every picture: scenes, portraits, world pictures, thumbnails, products. A channel can pick its own."
+picture_hint = "Draws every picture, from scenes to thumbnails; a channel can pick its own."
 picture_per_picture = "about {price} a picture"
 picture_needs_key = "Needs your {provider} key (Settings › API keys)"
 transcription_label = "Transcription"
-transcription_hint = "Who writes down what a capture says, to check it follows the script, and what is said in a source video."
+transcription_hint = "Writes down what a capture or a source video says."
 narration_label = "ElevenLabs narration"
-narration_hint = "The model your ElevenLabs voices read with. Eleven v4 is more expressive, at the same price, and ignores a narrator's Style exaggeration and Speed."
+narration_hint = "Steady over long texts, and follows a narrator's Style exaggeration and Speed."
 video_analysis_label = "Video analysis"
-video_analysis_hint = "Who analyses the video files a style is learned from. YouTube links always go to Google."
+video_analysis_hint = "Analyses the video files a style is learned from; YouTube links always go to Google."
 per_video_label = "AI models of each video"
-per_video_hint = "Each video can pick its own text, picture and video models, who does its AI checks and its motion guide renderer, in its settings. With Always the channel's, what videos already picked is kept but not used."
+per_video_hint = "A video's settings can pick its own models, AI checks and motion guide renderer."
 per_video_on = "Each video can pick"
 per_video_off = "Always the channel's"
+text_other_hint = "Writes scripts, scene plans, prompts and titles, with templates tuned on Claude: read what it writes."
+narration_v4_hint = "More expressive at the same price, and ignores a narrator's Style exaggeration and Speed."
+per_video_off_hint = "What videos already picked is kept but not used."
 
 [ai_providers.narration]
 eleven_multilingual_v2 = "Multilingual v2"
@@ -3665,7 +3677,7 @@ google = "Gemini"
 
 [claude_route]
 label = "Claude route"
-hint = "How Bardo writes its text with Claude. API key: the Claude API, paid in dollars from your key. Claude plan: your own Claude plan's usage, through your Claude Code, at no charge in Bardo. Research on the web still uses the API key."
+hint = "How Bardo writes its text with Claude. Research on the web always uses the API key."
 api_key = "API key"
 plan = "Claude plan"
 plan_needs_check = "Check the Claude plan above first: it can be chosen once a check passes."
@@ -3674,27 +3686,34 @@ costs_plan_runs = "Claude plan: {runs} runs this month, at no charge. At the API
 switches_label = "When a route can't pay"
 switch_to_plan = "When the API credits run out, use the Claude plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
-switches_hint = "Both are off until you turn them on; with both off Bardo never changes route by itself, and a job a limit stops offers the other route for that job. A switch moves only a request that was refused (nothing written, nothing billed) and the rest of its job. Moving to the key is paid in dollars, after the usual price estimate and budget check."
+switches_hint = "Moving to the key is paid in dollars, after the usual estimate and budget check; with both off, Bardo never changes route by itself."
+key_hint = "Paid in dollars from your Claude key."
+plan_hint = "Uses your own Claude plan, through your Claude Code, at no charge in Bardo."
+switches_about = "A switch moves only a request that was refused (nothing written, nothing billed) and the rest of its job. With both off, a job a limit stops offers the other route for that job."
 
 [openai_route]
 label = "OpenAI route"
-hint = "How Bardo writes its text with OpenAI. API key: the OpenAI API, paid in dollars from your key. ChatGPT plan: your own ChatGPT plan's usage, at no charge in Bardo. Research on the web still uses the API key."
+hint = "How Bardo writes its text with OpenAI. Research on the web always uses the API key."
 api_key = "API key"
 chatgpt_plan = "ChatGPT plan"
 plan_needs_sign_in = "Sign in with ChatGPT above first: the plan can be chosen once it is connected."
 switch_to_plan = "When the API credits run out, use the ChatGPT plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
 costs_plan_runs = "ChatGPT plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
+key_hint = "Paid in dollars from your OpenAI key."
+plan_hint = "Uses your own ChatGPT plan, at no charge in Bardo."
 
 [google_route]
 label = "Google route"
-hint = "How Bardo writes its text with Gemini. Gemini key: the Gemini API, paid in dollars from your key. Google AI plan: your own plan's quota, through your Antigravity command line, at no charge in Bardo. Pictures, voices, transcription and music by Google always use the Gemini key."
+hint = "How Bardo writes its text with Gemini. Pictures, voices, transcription and music by Google always use the Gemini key."
 gemini_key = "Gemini key"
 google_plan = "Google AI plan"
 plan_not_ready = "Tick the terms on the Google AI plan card above and check it first: the plan can be chosen once a check passes."
 switch_to_plan = "When the Gemini key's credit runs out, use the Google AI plan"
 switch_to_key = "When the plan's limit is reached, use the Gemini key"
 costs_plan_runs = "Google AI plan: {runs} runs this month, at no charge. At the Gemini API's rates they would cost {value}, the program's own prompt included."
+key_hint = "Paid in dollars from your Gemini key."
+plan_hint = "Uses your own Google AI plan's quota, through your Antigravity command line, at no charge in Bardo."
 
 [claude_plan.limit]
 used_resets = "Plan limit: {percent}% used, resets at {time}."
@@ -5020,8 +5039,10 @@ facts_more = "{n} more: {facts}"
 [tours_setting]
 title = "Hints"
 offer = "Offer tours on new screens"
-hint = "The help button of a screen reads “Tour this screen” until you take or skip its tour. Tours never start on their own."
+hint = "The help button of a screen reads “Tour this screen” until you take or skip its tour."
 not_saved = "Couldn't save the setting. Try again."
+off_hint = "No screen points out its tour; each one is still in the help menu."
+about = "Tours never start on their own."
 
 [shortcuts]
 title = "Keyboard shortcuts"
@@ -5078,18 +5099,16 @@ ask_send = "Ask Bardo the question typed (paid; Enter alone never asks)"
 
 [agent]
 title = "Background agent"
-question = "Publish even when Bardo is closed?"
-explanation = "Installs a lightweight agent that sends scheduled posts in the background while you are signed in to Windows. You can turn it off here at any time, which removes it."
+explanation = "Installs a lightweight agent that sends scheduled posts while you are signed in to Windows; turning it off removes it."
 switch = "Publish while Bardo is closed"
-sends = "It sends what Bardo posts at a due time: Instagram Reels. YouTube publishes scheduled videos by itself, and TikTok drafts are posted from the TikTok app."
-limits = "The computer must be on and you signed in to Windows; the agent does not wake a sleeping computer. While Bardo is open, Bardo sends them itself."
-hint = "Windows starts it when you sign in and checks on it every 15 minutes. It uses Bardo's own data, accounts and keys."
+sends = "Only Instagram needs it: YouTube publishes scheduled videos by itself, and TikTok drafts are posted from the TikTok app."
+limits = "The computer must be on: the agent does not wake a sleeping one."
 start_now = "Start now"
 working = "Setting up the agent…"
 
 [agent.status]
-off = "Off. Scheduled Reels go out only while Bardo is open."
-running = "Running. Scheduled Reels go out even when Bardo is closed."
+off = "Off. Scheduled Reels wait until Bardo is open."
+running = "Running. Scheduled Reels go out on time."
 not_running = "On, but not running right now. Windows starts it the next time you sign in, or start it now."
 
 [agent.error]
@@ -6157,7 +6176,7 @@ model = "Who checks pictures and clips"
 model_hint = "Which model of the provider that does your AI checks looks at the scenes' pictures and at the frames of the clips. Each check shows its price before it starts."
 
 [scenes.picture_check.model_description]
-quick = "That provider's quick model: cheaper, and it misses more."
+quick = "The quick model of the provider that does your AI checks: cheaper, and it misses more."
 main = "The model that does your AI checks: it sees small faults better, and costs more."
 
 [dossier.review]
@@ -8141,13 +8160,28 @@ body = "With a Firecrawl key saved, each research pass starts from records of re
 title = "Licenses of found media"
 body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
 
-[tour.dossier-settings.variety]
-title = "Variety notice and pacing check"
-body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Under it, the pacing check: how long one picture may stay the same before the editor and the render review list it. Both are Bardo's rule of thumb and never block."
-
 [tour.dossier-settings.review-model]
 title = "Media review model"
 body = "Which model reads the candidates' thumbnails: the quick model of the provider that does your AI checks, which costs little, or the model of those checks, which reads more closely and costs more. Each review shows its price first."
+
+[tour.checks-settings]
+name = "Checks tour"
+
+[tour.checks-settings.reuse]
+title = "Reuse notice"
+body = "Edit and the reviews before a video goes out show how much of a cut is someone else's material. Above this share, they say so."
+
+[tour.checks-settings.excerpts]
+title = "Excerpts"
+body = "How long an excerpt may be, how much of a file you may show and how much you should comment before the editor and the reviews say so. Leave a number blank for no limit."
+
+[tour.checks-settings.variety]
+title = "Variety notice"
+body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare."
+
+[tour.checks-settings.pacing]
+title = "Pacing check"
+body = "How long one picture may stay the same, in a Short and in a long video, before the editor and the render review list it."
 
 [tour.dossier-media]
 name = "Dossier media tour"
@@ -8250,11 +8284,18 @@ commentary = "Footage of someone else's work that your narration comments on, cr
 other = "Any other basis. Type what it is."
 
 [licence]
-credit_required = "Credit required, with the license's address and that it was changed"
-credited_anyway = "Credit not required; Bardo credits it anyway"
-offered = "Offered"
-offered_reviewed = "Offered once the media review has looked at it and found no logo or trademark"
-share_alike_off = "Offered only with ShareAlike allowed"
+credit_required = "Credit required, with the license's address and that it was changed."
+offered_reviewed = "Offered once the media review has looked at it and found no logo or trademark."
+column_name = "License"
+column_offered = "Offered"
+column_credit = "Credit"
+offered_yes = "Yes"
+offered_after_review = "After the media review"
+offered_share_alike = "Only with ShareAlike"
+credit_asked = "Required"
+credit_not_asked = "Not required"
+terms_show = "Show the terms of {license}"
+terms_hide = "Hide the terms of {license}"
 
 [licence.name]
 "public-domain" = "Public domain"
@@ -8424,7 +8465,7 @@ restriction = "Bank restriction"
 
 [index_leads]
 title = "Index leads"
-hint = "Before each research pass, Bardo looks the pass's focus up in these indexes of primary sources, on your Firecrawl key, and hands the pass up to five records from each as leads to open, cite or ignore. The lookups use no Firecrawl credits."
+hint = "Before each research pass, Bardo looks its focus up in these indexes, with your Firecrawl key and none of its credits, and hands the pass what they found as leads."
 no_key = "Off until a Firecrawl key is saved. Without one, research works as it always has."
 open_keys = "Open API keys"
 not_saved = "The setting could not be saved. Try again."
@@ -8447,7 +8488,7 @@ quick = "Quick model"
 main = "Main model"
 
 [review_model.description]
-quick = "That provider's quick model: twelve thumbnails a call, for a cent or two."
+quick = "The quick model of the provider that does your AI checks: twelve thumbnails a call, for a cent or two."
 main = "The model that does your AI checks: reads more closely, for many times the price."
 
 [pool.failure]
@@ -8621,7 +8662,7 @@ warnings_one = "{n} warning"
 warnings_many = "{n} warnings"
 show = "Show them"
 title = "Excerpts"
-hint = "Stretches of someone else's work that your narration comments on. Commentary is the time your narration speaks over them or within 10 seconds of them. The limits are Bardo's rule of thumb, in Settings › Dossier. Nothing is blocked."
+hint = "Stretches of someone else's work that your narration comments on. Commentary is the time your narration speaks over them or within 10 seconds of them. The limits are Bardo's rule of thumb, in Settings › Checks. Nothing is blocked."
 review_hint = "Excerpts of other works, from what you declared. The limits are Bardo's rule of thumb, not a network's number, and nothing is blocked."
 on_networks = "On {networks}:"
 off_title = "Not on the cut"
@@ -8699,7 +8740,7 @@ low_commentary = "Commentary is {percent} of the excerpts' time; your limit is {
 
 [excerpts.settings]
 title = "Excerpts"
-hint = "What the excerpts you comment on are compared with, in the editor and in the reviews. The numbers are Bardo's rule of thumb: no network and no law gives one. Passing a limit is only shown. Nothing is blocked."
+hint = "What the excerpts you comment on are compared with; a blank number is no limit."
 no_limit = "No limit"
 not_saved = "Could not save the limits of the excerpts."
 
@@ -8745,16 +8786,6 @@ length = "Say when one is longer than"
 share = "Say when a file is shown for more than"
 commentary = "Say when commentary is under this share of the excerpts' time"
 
-[excerpts.settings.less]
-length = "Lower the longest excerpt"
-share = "Lower the share of a file"
-commentary = "Lower the commentary limit"
-
-[excerpts.settings.more]
-length = "Raise the longest excerpt"
-share = "Raise the share of a file"
-commentary = "Raise the commentary limit"
-
 [variety]
 over = "This video is much like the channel's last ones: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
 over_video = "\"{video}\" is much like the last videos of {channel}: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
@@ -8781,15 +8812,11 @@ music = "Music prompt"
 
 [variety.settings]
 title = "Variety notice"
-hint = "The Overview and the upload and export reviews say when a video repeats most of what its channel's last videos do. The percentage is how many of the things compared must repeat. Both numbers are Bardo's rule of thumb, not a network's. The notice never blocks."
+hint = "How much a video may repeat of its channel's last videos before the Overview and the reviews say so."
 threshold = "Notice above"
-threshold_less = "Lower the variety threshold"
-threshold_more = "Raise the variety threshold"
 look_back = "Compared with"
-look_back_value = "the last {n} videos"
-look_back_less = "Compare with fewer videos"
-look_back_more = "Compare with more videos"
 not_saved = "Could not save the variety notice's settings."
+look_back_unit = "of the channel's last videos"
 
 [pacing]
 title = "Long still stretches"
@@ -8797,8 +8824,8 @@ show = "Show them"
 show_all = "Show all ({n})"
 show_fewer = "Show fewer"
 hint = "The picture changes at a cut, while a clip plays or a still moves, in a transition and when an element of a composed scene comes in. Nothing is blocked."
-basis_short = "The limit is {limit}, the one for Shorts in Settings › Dossier."
-basis_long = "The limit is {limit}, the one for long videos in Settings › Dossier."
+basis_short = "The limit is {limit}, the one for Shorts in Settings › Checks."
+basis_long = "The limit is {limit}, the one for long videos in Settings › Checks."
 basis_style = "The limit is {limit}, the median shot measured in the references of the style \"{style}\"."
 stretch = "At {at}, for {length}"
 go_to = "Move the playhead here"
@@ -8806,13 +8833,9 @@ open = "Open the editor here"
 
 [pacing.settings]
 title = "Pacing check"
-hint = "The editor and the render review list where the picture stays the same for longer than this. A video with a learned style goes by the median shot measured in the style's references instead. Both numbers are Bardo's rule of thumb. The check never blocks."
+hint = "How long the picture may stay the same before the editor and the render review list it; a learned style goes by its own references."
 short = "In a Short, list above"
-short_less = "Lower the limit for Shorts"
-short_more = "Raise the limit for Shorts"
 long = "In a long video, list above"
-long_less = "Lower the limit for long videos"
-long_more = "Raise the limit for long videos"
 value = "{n} s"
 not_saved = "Could not save the pacing check's limits."
 
@@ -10494,7 +10517,7 @@ filming_stopped = "Filming the custom scenes stopped:"
 
 [scene_writing]
 label = "Scene writing"
-hint = "Writes and corrects custom scenes. How often one comes out right depends on the model. Who checks its frames is chosen in AI checks."
+hint = "Writes and corrects custom scenes; how often one comes out right depends on the model."
 same = "Same as text: {model}"
 per = "about {price} a scene"
 

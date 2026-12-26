@@ -418,6 +418,7 @@ pub enum Text {
     VideoModelsOverMode,
     ModelsPerVideoLabel,
     ModelsPerVideoHint,
+    ModelsPerVideoOffHint,
     ModelsPerVideoOn,
     ModelsPerVideoOff,
     CheckerLabel,
@@ -3730,6 +3731,7 @@ pub enum Text {
     TranscriptionProviderOption(bardo_domain::TranscriptionProvider),
     NarrationModelLabel,
     NarrationModelHint,
+    NarrationModelV4Hint,
     NarrationModelOption(bardo_domain::NarrationModel),
     VideoAnalysisProviderLabel,
     VideoAnalysisProviderHint,
@@ -3753,6 +3755,8 @@ pub enum Text {
     ModeOfSystem(ThemeMode),
     AppearanceAccent,
     AppearanceAccentHint,
+    AppearanceAccentAutomaticSays,
+    AppearanceAccentProjectSays,
     /// A color of the accent is a project color's name, never a theme's.
     AccentName(Accent),
     /// Under a terminal or high contrast theme.
@@ -3762,11 +3766,15 @@ pub enum Text {
     AccentNotSaved,
     AppearanceDensity,
     AppearanceDensityHint,
+    DensityCompactSays,
+    DensityComfortableSays,
+    DensitySpaciousSays,
     DensityName(Density),
     DensityNotSaved,
     /// Settings › Appearance: the interface size (#408).
     AppearanceSize,
     AppearanceSizeHint,
+    AppearanceSizeAbout,
     /// A size as its percentage: "125%".
     InterfaceSizeName(InterfaceSize),
     /// Under the field while the window is too small for the chosen
@@ -3978,6 +3986,7 @@ pub enum Text {
     AiProvidersTitle,
     TextProviderLabel,
     TextProviderHint,
+    TextProviderOtherHint,
     TextProviderOption(bardo_domain::TextProvider),
     TextModelLabel,
     TextModelHint,
@@ -4002,6 +4011,8 @@ pub enum Text {
     /// The Claude route (#548, ADR-0060): which way Claude text goes.
     ClaudeRouteLabel,
     ClaudeRouteHint,
+    ClaudeRoutePlanHint,
+    ClaudeRouteKeyHint,
     ClaudeRouteOption(bardo_domain::ClaudeRoute),
     /// Why the plan cannot be picked yet.
     ClaudeRoutePlanNeedsCheck,
@@ -4016,6 +4027,7 @@ pub enum Text {
     ClaudeSwitchToPlan,
     ClaudeSwitchToKey,
     ClaudeSwitchesHint,
+    ClaudeSwitchesAbout,
     /// Placeholders: `{percent}`, `{time}`.
     ClaudePlanLimitUsedResets,
     /// Placeholder: `{percent}`.
@@ -4040,6 +4052,8 @@ pub enum Text {
     /// route is on.
     OpenAiRouteLabel,
     OpenAiRouteHint,
+    OpenAiRoutePlanHint,
+    OpenAiRouteKeyHint,
     OpenAiRouteOption(bardo_domain::ClaudeRoute),
     /// Why the ChatGPT plan cannot be picked yet.
     OpenAiRoutePlanNeedsSignIn,
@@ -4055,6 +4069,8 @@ pub enum Text {
     /// stopped offers (#578).
     GoogleRouteLabel,
     GoogleRouteHint,
+    GoogleRoutePlanHint,
+    GoogleRouteKeyHint,
     GoogleRouteOption(bardo_domain::ClaudeRoute),
     /// Why the Google AI plan cannot be picked yet.
     GoogleRoutePlanNotReady,
@@ -4578,12 +4594,12 @@ pub enum Text {
     PerformanceOwnerReconnect,
     DecisionEngineLabel,
     DecisionEngineHint,
-    DecisionEngineCaption,
     DecisionEngineNotSaved,
     DecisionEngineName(DecisionEngineId),
     MetricsSettingsTab,
     MetricsSettingLabel,
     MetricsSettingHint,
+    MetricsSettingOffHint,
     MetricsSettingNotSaved,
     PostLinkProblem(PostLinkError),
     MetricsSyncOption(MetricsSyncOnStart),
@@ -4767,12 +4783,10 @@ pub enum Text {
     JobOverBudget,
     SettingsPublishingTab,
     AgentTitle,
-    AgentQuestion,
     AgentExplanation,
     AgentSwitch,
     AgentSends,
     AgentLimits,
-    AgentHint,
     AgentStatusOff,
     AgentStatusRunning,
     AgentStatusNotRunning,
@@ -5120,6 +5134,8 @@ pub enum Text {
     ToursSettingTitle,
     ToursSettingOffer,
     ToursSettingHint,
+    ToursSettingOffHint,
+    ToursSettingAbout,
     ToursSettingNotSaved,
     /// Ask Bardo in the Guide (#422): the field's paid row.
     AskRow,
@@ -6051,8 +6067,6 @@ pub enum Text {
     ExcerptsRecordDeclared,
     ExcerptPurposeName(bardo_domain::PurposeKind),
     SettingsExcerptLimit(bardo_domain::ExcerptLimit),
-    SettingsExcerptLimitLess(bardo_domain::ExcerptLimit),
-    SettingsExcerptLimitMore(bardo_domain::ExcerptLimit),
     /// The variety notice (#476), in the upload and export reviews.
     /// Placeholders: `{repeated}`, `{compared}`, `{videos}`.
     VarietyNoticeOver,
@@ -6077,17 +6091,12 @@ pub enum Text {
     VarietyRepeatedLater,
     /// The script template: changing it reaches the scripts still to come.
     VarietyRepeatedTemplate,
-    /// Settings › Dossier (#476).
+    /// Settings › Checks (#476).
     SettingsVariety,
     SettingsVarietyHint,
     SettingsVarietyThreshold,
-    SettingsVarietyThresholdLess,
-    SettingsVarietyThresholdMore,
     SettingsVarietyLookBack,
-    /// How many videos the notice looks back on; placeholder: `{n}`.
-    SettingsVarietyLookBackValue,
-    SettingsVarietyLookBackLess,
-    SettingsVarietyLookBackMore,
+    SettingsVarietyLookBackUnit,
     SettingsVarietyNotSaved,
     /// Placeholder: `{n}` (#480).
     GateDepthLeftOut,
@@ -6132,28 +6141,20 @@ pub enum Text {
     PacingGoTo,
     /// What a stretch's row does in the render review.
     PacingOpen,
-    /// Settings › Dossier (#475).
+    /// Settings › Checks (#475).
     SettingsPacing,
     SettingsPacingHint,
     SettingsPacingShort,
-    SettingsPacingShortLess,
-    SettingsPacingShortMore,
     SettingsPacingLong,
-    SettingsPacingLongLess,
-    SettingsPacingLongMore,
     /// Placeholder: `{n}`, whole seconds.
     SettingsPacingValue,
     SettingsPacingNotSaved,
     /// Why the synthetic-content disclosure starts on (#444).
     SyntheticReasonsTitle,
-    /// Settings › Dossier (#444).
+    /// Settings › Checks (#444).
     SettingsReuseThreshold,
     SettingsReuseThresholdHint,
     SettingsReuseThresholdNotSaved,
-    /// The name of the button that lowers the reuse threshold.
-    SettingsReuseThresholdLess,
-    /// The name of the button that raises the reuse threshold.
-    SettingsReuseThresholdMore,
     /// The Dossier stage, Real facts with a photographic look (#444).
     DossierDrawnLookSuggestion,
     /// A finish's name and what it does (#445).
@@ -6904,7 +6905,6 @@ pub enum Text {
     LearnedStyleUseVideo,
     LearnedStyleUseLooseVideo,
     LearnedStyleDeleteUsed,
-    SettingsAnalysisLimitCaption,
     ReferenceVideoMoment,
     ReferenceVideosHint,
     ReferenceVideosEmpty,
@@ -6991,6 +6991,7 @@ pub enum Text {
     ReferenceVideoLinkTwice,
     SettingsAnalysisLimit,
     SettingsAnalysisLimitHint,
+    SettingsAnalysisLimitAbout,
     SettingsAnalysisLimitMinutes,
     SettingsAnalysisLimitNotSaved,
     /// Where a switched-on section of a style in use goes (#383).
@@ -7266,8 +7267,13 @@ pub enum Text {
     DossierSavedToWorld,
     DossierSavedToWorldNotPicked,
     SettingsDossierTab,
+    SettingsChecksTab,
+    SettingsChecksNote,
+    SettingsReuse,
+    SettingsChecksSeconds,
     SettingsResearchDepth,
     SettingsResearchDepthHint,
+    SettingsResearchDepthSays,
     SettingsResearchDepthNotSaved,
     ChannelResearchDepth,
     ChannelResearchDepthHint,
@@ -7342,10 +7348,19 @@ pub enum Text {
     SettingsIndexLeadsOpenKeys,
     SettingsIndexLeadNotSaved,
     LicenceCreditRequired,
-    LicenceCreditedAnyway,
-    LicenceOffered,
+    LicenceColumnName,
+    LicenceColumnOffered,
+    LicenceColumnCredit,
+    LicenceOfferedYes,
+    LicenceOfferedAfterReview,
+    LicenceOfferedShareAlike,
+    LicenceCreditAsked,
+    LicenceCreditNotAsked,
+    /// Placeholder: `{license}`.
+    LicenceTermsShow,
+    /// Placeholder: `{license}`.
+    LicenceTermsHide,
     LicenceOfferedReviewed,
-    LicenceShareAlikeOff,
     /// A declared import's basis and what it asks (#439).
     DeclaredBasisName(bardo_domain::BasisKind),
     DeclaredBasisHint(bardo_domain::BasisKind),
@@ -7661,7 +7676,6 @@ impl Text {
             Text::LearnedStyleUseVideo => "styles.use_video",
             Text::LearnedStyleUseLooseVideo => "styles.use_loose_video",
             Text::LearnedStyleDeleteUsed => "styles.delete_used",
-            Text::SettingsAnalysisLimitCaption => "settings.analysis_limit_caption",
             Text::ReferenceVideoMoment => "styles.reference.moment",
             Text::ReferenceVideosHint => "styles.reference.hint",
             Text::ReferenceVideosEmpty => "styles.reference.empty",
@@ -7748,6 +7762,7 @@ impl Text {
             Text::ReferenceVideoLinkTwice => "styles.reference.error.link_twice",
             Text::SettingsAnalysisLimit => "settings.analysis_limit",
             Text::SettingsAnalysisLimitHint => "settings.analysis_limit_hint",
+            Text::SettingsAnalysisLimitAbout => "settings.analysis_limit_about",
             Text::SettingsAnalysisLimitMinutes => "settings.analysis_limit_minutes",
             Text::SettingsAnalysisLimitNotSaved => "settings.analysis_limit_not_saved",
             Text::DossierInfo => "dossier.info",
@@ -8036,8 +8051,13 @@ impl Text {
             Text::DossierSavedToWorld => "dossier.world.saved",
             Text::DossierSavedToWorldNotPicked => "dossier.world.saved_not_picked",
             Text::SettingsDossierTab => "settings.dossier_tab",
+            Text::SettingsChecksTab => "settings.checks_tab",
+            Text::SettingsChecksNote => "settings.checks_note",
+            Text::SettingsReuse => "settings.reuse",
+            Text::SettingsChecksSeconds => "settings.checks_seconds",
             Text::SettingsResearchDepth => "settings.research_depth",
             Text::SettingsResearchDepthHint => "settings.research_depth_hint",
+            Text::SettingsResearchDepthSays => "settings.research_depth_says",
             Text::SettingsResearchDepthNotSaved => "settings.research_depth_not_saved",
             Text::ChannelResearchDepth => "channels.research_depth",
             Text::ChannelResearchDepthHint => "channels.research_depth_hint",
@@ -8106,10 +8126,17 @@ impl Text {
             Text::SettingsShareAlikeHint => "settings.share_alike_hint",
             Text::SettingsShareAlikeNotSaved => "settings.share_alike_not_saved",
             Text::LicenceCreditRequired => "licence.credit_required",
-            Text::LicenceCreditedAnyway => "licence.credited_anyway",
-            Text::LicenceOffered => "licence.offered",
+            Text::LicenceColumnName => "licence.column_name",
+            Text::LicenceColumnOffered => "licence.column_offered",
+            Text::LicenceColumnCredit => "licence.column_credit",
+            Text::LicenceOfferedYes => "licence.offered_yes",
+            Text::LicenceOfferedAfterReview => "licence.offered_after_review",
+            Text::LicenceOfferedShareAlike => "licence.offered_share_alike",
+            Text::LicenceCreditAsked => "licence.credit_asked",
+            Text::LicenceCreditNotAsked => "licence.credit_not_asked",
+            Text::LicenceTermsShow => "licence.terms_show",
+            Text::LicenceTermsHide => "licence.terms_hide",
             Text::LicenceOfferedReviewed => "licence.offered_reviewed",
-            Text::LicenceShareAlikeOff => "licence.share_alike_off",
             Text::DossierStartTitle => "dossier.start_title",
             Text::DossierStartHint => "dossier.start_hint",
             Text::DossierStart => "dossier.start",
@@ -9914,6 +9941,8 @@ impl Text {
             Text::ToursSettingTitle => "tours_setting.title",
             Text::ToursSettingOffer => "tours_setting.offer",
             Text::ToursSettingHint => "tours_setting.hint",
+            Text::ToursSettingOffHint => "tours_setting.off_hint",
+            Text::ToursSettingAbout => "tours_setting.about",
             Text::ToursSettingNotSaved => "tours_setting.not_saved",
             Text::AskRow => "ask.row",
             Text::AskUpTo => "ask.up_to",
@@ -10062,6 +10091,7 @@ impl Text {
             Text::VideoModelsOverMode => "video_models.over_mode",
             Text::ModelsPerVideoLabel => "ai_providers.per_video_label",
             Text::ModelsPerVideoHint => "ai_providers.per_video_hint",
+            Text::ModelsPerVideoOffHint => "ai_providers.per_video_off_hint",
             Text::ModelsPerVideoOn => "ai_providers.per_video_on",
             Text::ModelsPerVideoOff => "ai_providers.per_video_off",
             Text::CheckerLabel => "checker.label",
@@ -10819,6 +10849,7 @@ impl Text {
             Text::AiProvidersTitle => "ai_providers.title",
             Text::TextProviderLabel => "ai_providers.text_label",
             Text::TextProviderHint => "ai_providers.text_hint",
+            Text::TextProviderOtherHint => "ai_providers.text_other_hint",
             Text::TextProviderOption(provider) => {
                 return format!("ai_providers.text.{}", provider.code()).into();
             }
@@ -10840,6 +10871,8 @@ impl Text {
             Text::PictureModelNotOffered => "pictures.not_offered",
             Text::ClaudeRouteLabel => "claude_route.label",
             Text::ClaudeRouteHint => "claude_route.hint",
+            Text::ClaudeRoutePlanHint => "claude_route.plan_hint",
+            Text::ClaudeRouteKeyHint => "claude_route.key_hint",
             Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "claude_route.api_key",
             Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::Plan) => "claude_route.plan",
             Text::ClaudeRoutePlanNeedsCheck => "claude_route.plan_needs_check",
@@ -10851,6 +10884,7 @@ impl Text {
             Text::ClaudeSwitchToPlan => "claude_route.switch_to_plan",
             Text::ClaudeSwitchToKey => "claude_route.switch_to_key",
             Text::ClaudeSwitchesHint => "claude_route.switches_hint",
+            Text::ClaudeSwitchesAbout => "claude_route.switches_about",
             Text::ClaudePlanLimitUsedResets => "claude_plan.limit.used_resets",
             Text::ClaudePlanLimitUsed => "claude_plan.limit.used",
             Text::ClaudePlanLimitResets => "claude_plan.limit.resets",
@@ -10867,6 +10901,8 @@ impl Text {
             Text::JobRanOnPlan => "job.ran_on_plan",
             Text::OpenAiRouteLabel => "openai_route.label",
             Text::OpenAiRouteHint => "openai_route.hint",
+            Text::OpenAiRoutePlanHint => "openai_route.plan_hint",
+            Text::OpenAiRouteKeyHint => "openai_route.key_hint",
             Text::OpenAiRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "openai_route.api_key",
             Text::OpenAiRouteOption(bardo_domain::ClaudeRoute::Plan) => "openai_route.chatgpt_plan",
             Text::OpenAiRoutePlanNeedsSignIn => "openai_route.plan_needs_sign_in",
@@ -10879,6 +10915,8 @@ impl Text {
             Text::JobOpenChatGptUsage => "job.open_chatgpt_usage",
             Text::GoogleRouteLabel => "google_route.label",
             Text::GoogleRouteHint => "google_route.hint",
+            Text::GoogleRoutePlanHint => "google_route.plan_hint",
+            Text::GoogleRouteKeyHint => "google_route.key_hint",
             Text::GoogleRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "google_route.gemini_key",
             Text::GoogleRouteOption(bardo_domain::ClaudeRoute::Plan) => "google_route.google_plan",
             Text::GoogleRoutePlanNotReady => "google_route.plan_not_ready",
@@ -12403,6 +12441,7 @@ impl Text {
             }
             Text::NarrationModelLabel => "ai_providers.narration_label",
             Text::NarrationModelHint => "ai_providers.narration_hint",
+            Text::NarrationModelV4Hint => "ai_providers.narration_v4_hint",
             Text::NarrationModelOption(model) => {
                 return format!("ai_providers.narration.{}", model.code()).into();
             }
@@ -12437,6 +12476,8 @@ impl Text {
             },
             Text::AppearanceAccent => "appearance.accent.title",
             Text::AppearanceAccentHint => "appearance.accent.hint",
+            Text::AppearanceAccentAutomaticSays => "appearance.accent.automatic_says",
+            Text::AppearanceAccentProjectSays => "appearance.accent.project_says",
             Text::AccentName(accent) => match accent {
                 Accent::Automatic => "appearance.accent.automatic",
                 Accent::Project => "appearance.accent.project",
@@ -12449,6 +12490,9 @@ impl Text {
             Text::AccentNotSaved => "appearance.accent.not_saved",
             Text::AppearanceDensity => "appearance.density.title",
             Text::AppearanceDensityHint => "appearance.density.hint",
+            Text::DensityCompactSays => "appearance.density.compact_says",
+            Text::DensityComfortableSays => "appearance.density.comfortable_says",
+            Text::DensitySpaciousSays => "appearance.density.spacious_says",
             Text::DensityName(density) => match density {
                 Density::Compact => "appearance.density.compact",
                 Density::Comfortable => "appearance.density.comfortable",
@@ -12457,6 +12501,7 @@ impl Text {
             Text::DensityNotSaved => "appearance.density.not_saved",
             Text::AppearanceSize => "appearance.size.title",
             Text::AppearanceSizeHint => "appearance.size.hint",
+            Text::AppearanceSizeAbout => "appearance.size.about",
             Text::InterfaceSizeName(size) => match size {
                 InterfaceSize::Smaller => "appearance.size.p90",
                 InterfaceSize::Standard => "appearance.size.p100",
@@ -13110,7 +13155,6 @@ impl Text {
             Text::PerformanceChartHelp => "performance.chart_help",
             Text::DecisionEngineLabel => "decision_engine.label",
             Text::DecisionEngineHint => "decision_engine.hint",
-            Text::DecisionEngineCaption => "decision_engine.caption",
             Text::DecisionEngineNotSaved => "decision_engine.not_saved",
             Text::DecisionEngineName(engine) => {
                 return format!("decision_engine.name.{}", engine.code()).into();
@@ -13118,6 +13162,7 @@ impl Text {
             Text::MetricsSettingsTab => "metrics.settings.tab",
             Text::MetricsSettingLabel => "metrics.settings.label",
             Text::MetricsSettingHint => "metrics.settings.hint",
+            Text::MetricsSettingOffHint => "metrics.settings.off_hint",
             Text::MetricsSettingNotSaved => "metrics.settings.not_saved",
             Text::PostLinkProblem(error) => match error {
                 PostLinkError::Empty => "publication.link.empty",
@@ -13276,12 +13321,10 @@ impl Text {
             Text::JobOverBudget => "job.error.over_budget",
             Text::SettingsPublishingTab => "settings.publishing_tab",
             Text::AgentTitle => "agent.title",
-            Text::AgentQuestion => "agent.question",
             Text::AgentExplanation => "agent.explanation",
             Text::AgentSwitch => "agent.switch",
             Text::AgentSends => "agent.sends",
             Text::AgentLimits => "agent.limits",
-            Text::AgentHint => "agent.hint",
             Text::AgentStatusOff => "agent.status.off",
             Text::AgentStatusRunning => "agent.status.running",
             Text::AgentStatusNotRunning => "agent.status.not_running",
@@ -14439,12 +14482,6 @@ impl Text {
             Text::SettingsExcerptLimit(value) => {
                 return format!("excerpts.settings.label.{}", value.code()).into();
             }
-            Text::SettingsExcerptLimitLess(value) => {
-                return format!("excerpts.settings.less.{}", value.code()).into();
-            }
-            Text::SettingsExcerptLimitMore(value) => {
-                return format!("excerpts.settings.more.{}", value.code()).into();
-            }
             Text::VarietyNoticeOver => "variety.over",
             Text::VarietyNoticeAll => "variety.all",
             Text::VarietyNoticeVideoAll => "variety.all_video",
@@ -14459,12 +14496,8 @@ impl Text {
             Text::SettingsVariety => "variety.settings.title",
             Text::SettingsVarietyHint => "variety.settings.hint",
             Text::SettingsVarietyThreshold => "variety.settings.threshold",
-            Text::SettingsVarietyThresholdLess => "variety.settings.threshold_less",
-            Text::SettingsVarietyThresholdMore => "variety.settings.threshold_more",
             Text::SettingsVarietyLookBack => "variety.settings.look_back",
-            Text::SettingsVarietyLookBackValue => "variety.settings.look_back_value",
-            Text::SettingsVarietyLookBackLess => "variety.settings.look_back_less",
-            Text::SettingsVarietyLookBackMore => "variety.settings.look_back_more",
+            Text::SettingsVarietyLookBackUnit => "variety.settings.look_back_unit",
             Text::SettingsVarietyNotSaved => "variety.settings.not_saved",
             Text::GateDepthLeftOut => "render.gate.depth_left_out",
             Text::ChannelMotionDepth => "channel.motion_depth",
@@ -14496,19 +14529,13 @@ impl Text {
             Text::SettingsPacing => "pacing.settings.title",
             Text::SettingsPacingHint => "pacing.settings.hint",
             Text::SettingsPacingShort => "pacing.settings.short",
-            Text::SettingsPacingShortLess => "pacing.settings.short_less",
-            Text::SettingsPacingShortMore => "pacing.settings.short_more",
             Text::SettingsPacingLong => "pacing.settings.long",
-            Text::SettingsPacingLongLess => "pacing.settings.long_less",
-            Text::SettingsPacingLongMore => "pacing.settings.long_more",
             Text::SettingsPacingValue => "pacing.settings.value",
             Text::SettingsPacingNotSaved => "pacing.settings.not_saved",
             Text::SyntheticReasonsTitle => "synthetic.reasons_title",
             Text::SettingsReuseThreshold => "settings.reuse_threshold",
             Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
             Text::SettingsReuseThresholdNotSaved => "settings.reuse_threshold_not_saved",
-            Text::SettingsReuseThresholdLess => "settings.reuse_threshold_less",
-            Text::SettingsReuseThresholdMore => "settings.reuse_threshold_more",
             Text::DossierDrawnLookSuggestion => "dossier.drawn_look",
             Text::FinishName(value) => return format!("finish.name.{}", value.code()).into(),
             Text::FinishHint(value) => return format!("finish.hint.{}", value.code()).into(),
@@ -17098,6 +17125,7 @@ mod tests {
             Text::VideoModelsOverMode,
             Text::ModelsPerVideoLabel,
             Text::ModelsPerVideoHint,
+            Text::ModelsPerVideoOffHint,
             Text::ModelsPerVideoOn,
             Text::ModelsPerVideoOff,
             Text::CheckerLabel,
@@ -18530,6 +18558,7 @@ mod tests {
             Text::TranscriptionProviderHint,
             Text::NarrationModelLabel,
             Text::NarrationModelHint,
+            Text::NarrationModelV4Hint,
             Text::VideoAnalysisProviderLabel,
             Text::VideoAnalysisProviderHint,
             Text::ReferenceVideoSentOpenAi,
@@ -18923,14 +18952,20 @@ mod tests {
             Text::AppearanceModeHint,
             Text::AppearanceAccent,
             Text::AppearanceAccentHint,
+            Text::AppearanceAccentAutomaticSays,
+            Text::AppearanceAccentProjectSays,
             Text::AppearanceAccentOfTheme,
             Text::AppearanceAccentNoProject,
             Text::AccentNotSaved,
             Text::AppearanceDensity,
             Text::AppearanceDensityHint,
+            Text::DensityCompactSays,
+            Text::DensityComfortableSays,
+            Text::DensitySpaciousSays,
             Text::DensityNotSaved,
             Text::AppearanceSize,
             Text::AppearanceSizeHint,
+            Text::AppearanceSizeAbout,
             Text::AppearanceSizeGivesWay,
             Text::InterfaceSizeNotSaved,
             Text::AppearanceSidebar,
@@ -19141,6 +19176,7 @@ mod tests {
             Text::AiProvidersTitle,
             Text::TextProviderLabel,
             Text::TextProviderHint,
+            Text::TextProviderOtherHint,
             Text::TextModelLabel,
             Text::TextModelHint,
             Text::ResearchProviderLabel,
@@ -19156,6 +19192,8 @@ mod tests {
             Text::PictureModelNotOffered,
             Text::ClaudeRouteLabel,
             Text::ClaudeRouteHint,
+            Text::ClaudeRoutePlanHint,
+            Text::ClaudeRouteKeyHint,
             Text::ClaudeRoutePlanNeedsCheck,
             Text::ClaudePlanResearchOnKey,
             Text::ClaudePlanResearchNeedsKey,
@@ -19165,6 +19203,7 @@ mod tests {
             Text::ClaudeSwitchToPlan,
             Text::ClaudeSwitchToKey,
             Text::ClaudeSwitchesHint,
+            Text::ClaudeSwitchesAbout,
             Text::ClaudePlanLimitUsedResets,
             Text::ClaudePlanLimitUsed,
             Text::ClaudePlanLimitResets,
@@ -19181,6 +19220,8 @@ mod tests {
             Text::JobRanOnPlan,
             Text::OpenAiRouteLabel,
             Text::OpenAiRouteHint,
+            Text::OpenAiRoutePlanHint,
+            Text::OpenAiRouteKeyHint,
             Text::OpenAiRouteOption(bardo_domain::ClaudeRoute::ApiKey),
             Text::OpenAiRouteOption(bardo_domain::ClaudeRoute::Plan),
             Text::OpenAiRoutePlanNeedsSignIn,
@@ -19193,6 +19234,8 @@ mod tests {
             Text::JobOpenChatGptUsage,
             Text::GoogleRouteLabel,
             Text::GoogleRouteHint,
+            Text::GoogleRoutePlanHint,
+            Text::GoogleRouteKeyHint,
             Text::GoogleRouteOption(bardo_domain::ClaudeRoute::ApiKey),
             Text::GoogleRouteOption(bardo_domain::ClaudeRoute::Plan),
             Text::GoogleRoutePlanNotReady,
@@ -20098,12 +20141,8 @@ mod tests {
             Text::SettingsVariety,
             Text::SettingsVarietyHint,
             Text::SettingsVarietyThreshold,
-            Text::SettingsVarietyThresholdLess,
-            Text::SettingsVarietyThresholdMore,
             Text::SettingsVarietyLookBack,
-            Text::SettingsVarietyLookBackValue,
-            Text::SettingsVarietyLookBackLess,
-            Text::SettingsVarietyLookBackMore,
+            Text::SettingsVarietyLookBackUnit,
             Text::SettingsVarietyNotSaved,
             Text::GateDepthLeftOut,
             Text::ChannelMotionDepth,
@@ -20131,11 +20170,7 @@ mod tests {
             Text::SettingsPacing,
             Text::SettingsPacingHint,
             Text::SettingsPacingShort,
-            Text::SettingsPacingShortLess,
-            Text::SettingsPacingShortMore,
             Text::SettingsPacingLong,
-            Text::SettingsPacingLongLess,
-            Text::SettingsPacingLongMore,
             Text::SettingsPacingValue,
             Text::SettingsPacingNotSaved,
         ]);
@@ -20144,8 +20179,6 @@ mod tests {
         texts.push(Text::SettingsReuseThreshold);
         texts.push(Text::SettingsReuseThresholdHint);
         texts.push(Text::SettingsReuseThresholdNotSaved);
-        texts.push(Text::SettingsReuseThresholdLess);
-        texts.push(Text::SettingsReuseThresholdMore);
         texts.push(Text::DossierDrawnLookSuggestion);
         texts.extend(bardo_domain::Finish::ALL.map(Text::FinishName));
         texts.extend(bardo_domain::Finish::ALL.map(Text::FinishHint));
@@ -21078,12 +21111,12 @@ mod tests {
         texts.push(Text::PerformanceChartHelp);
         texts.push(Text::DecisionEngineLabel);
         texts.push(Text::DecisionEngineHint);
-        texts.push(Text::DecisionEngineCaption);
         texts.push(Text::DecisionEngineNotSaved);
         texts.extend(DecisionEngineId::ALL.map(Text::DecisionEngineName));
         texts.push(Text::MetricsSettingsTab);
         texts.push(Text::MetricsSettingLabel);
         texts.push(Text::MetricsSettingHint);
+        texts.push(Text::MetricsSettingOffHint);
         texts.push(Text::MetricsSettingNotSaved);
         texts.extend(
             [
@@ -21246,12 +21279,10 @@ mod tests {
             Text::JobOverBudget,
             Text::SettingsPublishingTab,
             Text::AgentTitle,
-            Text::AgentQuestion,
             Text::AgentExplanation,
             Text::AgentSwitch,
             Text::AgentSends,
             Text::AgentLimits,
-            Text::AgentHint,
             Text::AgentStatusOff,
             Text::AgentStatusRunning,
             Text::AgentStatusNotRunning,
@@ -21553,6 +21584,8 @@ mod tests {
             Text::ToursSettingTitle,
             Text::ToursSettingOffer,
             Text::ToursSettingHint,
+            Text::ToursSettingOffHint,
+            Text::ToursSettingAbout,
             Text::ToursSettingNotSaved,
             Text::AskRow,
             Text::AskUpTo,
@@ -21794,7 +21827,6 @@ mod tests {
             Text::LearnedStyleUseVideo,
             Text::LearnedStyleUseLooseVideo,
             Text::LearnedStyleDeleteUsed,
-            Text::SettingsAnalysisLimitCaption,
             Text::ReferenceVideoMoment,
             Text::ReferenceVideosHint,
             Text::ReferenceVideosEmpty,
@@ -21881,6 +21913,7 @@ mod tests {
             Text::ReferenceVideoLinkTwice,
             Text::SettingsAnalysisLimit,
             Text::SettingsAnalysisLimitHint,
+            Text::SettingsAnalysisLimitAbout,
             Text::SettingsAnalysisLimitMinutes,
             Text::SettingsAnalysisLimitNotSaved,
         ]);
@@ -22154,8 +22187,13 @@ mod tests {
             Text::DossierSavedToWorld,
             Text::DossierSavedToWorldNotPicked,
             Text::SettingsDossierTab,
+            Text::SettingsChecksTab,
+            Text::SettingsChecksNote,
+            Text::SettingsReuse,
+            Text::SettingsChecksSeconds,
             Text::SettingsResearchDepth,
             Text::SettingsResearchDepthHint,
+            Text::SettingsResearchDepthSays,
             Text::SettingsResearchDepthNotSaved,
             Text::ChannelResearchDepth,
             Text::ChannelResearchDepthHint,
@@ -22351,10 +22389,17 @@ mod tests {
             Text::SettingsShareAlikeHint,
             Text::SettingsShareAlikeNotSaved,
             Text::LicenceCreditRequired,
-            Text::LicenceCreditedAnyway,
-            Text::LicenceOffered,
+            Text::LicenceColumnName,
+            Text::LicenceColumnOffered,
+            Text::LicenceColumnCredit,
+            Text::LicenceOfferedYes,
+            Text::LicenceOfferedAfterReview,
+            Text::LicenceOfferedShareAlike,
+            Text::LicenceCreditAsked,
+            Text::LicenceCreditNotAsked,
+            Text::LicenceTermsShow,
+            Text::LicenceTermsHide,
             Text::LicenceOfferedReviewed,
-            Text::LicenceShareAlikeOff,
             Text::DossierStartTitle,
             Text::DossierStartHint,
             Text::DossierStart,
@@ -22432,8 +22477,6 @@ mod tests {
         texts.extend(bardo_domain::BasisKind::ALL.map(Text::DeclaredBasisName));
         texts.extend(bardo_domain::PurposeKind::ALL.map(Text::ExcerptPurposeName));
         texts.extend(bardo_domain::ExcerptLimit::ALL.map(Text::SettingsExcerptLimit));
-        texts.extend(bardo_domain::ExcerptLimit::ALL.map(Text::SettingsExcerptLimitLess));
-        texts.extend(bardo_domain::ExcerptLimit::ALL.map(Text::SettingsExcerptLimitMore));
         texts.extend(bardo_domain::BasisKind::ALL.map(Text::DeclaredBasisHint));
         texts.extend(bardo_domain::LicenceCode::ALL.map(Text::LicenceName));
         texts.extend(bardo_domain::BankFailure::ALL.map(Text::PoolBankFailed));

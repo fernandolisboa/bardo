@@ -70,13 +70,13 @@ impl VarietyPlace {
 
 impl Bardo {
     /// The share of what is compared that may repeat before the notice
-    /// shows (75% unless changed in Settings › Dossier).
+    /// shows (75% unless changed in Settings › Checks).
     pub fn variety_threshold(&self) -> VarietyThreshold {
         self.profile.variety_threshold
     }
 
     /// How many of the channel's last videos a video is compared with (5
-    /// unless changed in Settings › Dossier).
+    /// unless changed in Settings › Checks).
     pub fn variety_look_back(&self) -> LookBack {
         self.profile.variety_look_back
     }
