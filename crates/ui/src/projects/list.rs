@@ -338,25 +338,29 @@ impl ProjectsScreen {
         if layout::window_class(cx) != bardo_app::WindowClass::Wide {
             return kit::anchor(
                 TourAnchor::Control(Control::VideoList),
-                kit::icon_button(
-                    "videos-back",
-                    IconName::ChevronLeft,
-                    tr(bardo, Text::VideoListAll),
-                    kit::Rank::Quiet,
-                )
-                .on_click(back),
+                kit::icon_line_start(
+                    kit::icon_button(
+                        "videos-back",
+                        IconName::ChevronLeft,
+                        tr(bardo, Text::VideoListAll),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(back),
+                ),
             )
             .into_any_element();
         }
         kit::anchor(
             TourAnchor::Control(Control::VideoList),
-            kit::button_with_icon(
-                "videos-back",
-                IconName::ChevronLeft,
-                label,
-                kit::Rank::Quiet,
+            kit::line_start(
+                kit::button_with_icon(
+                    "videos-back",
+                    IconName::ChevronLeft,
+                    label,
+                    kit::Rank::Quiet,
+                )
+                .on_click(back),
             )
-            .on_click(back)
             .tip(tr(bardo, Text::VideoListAll)),
         )
         .into_any_element()

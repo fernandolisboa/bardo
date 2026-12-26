@@ -163,7 +163,7 @@ fn strip(stages: Stages, tools: Option<Toolbar>, cx: &App) -> AnyElement {
         .flex_none()
         .w_full()
         .min_h(height)
-        .px_4()
+        .px(kit::scaled(common::PAGE_PAD))
         .overflow_hidden();
     match tools {
         Some(tools) => common::bar_end(row.child(kit::strip_row(stages, tools, height))),
@@ -177,7 +177,7 @@ fn strip(stages: Stages, tools: Option<Toolbar>, cx: &App) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::super::Room;
-    use super::super::common::{Fit, Frame, GUTTER, LIST_WIDTH, PAGE_WIDTH, RECORD_PAD};
+    use super::super::common::{Fit, Frame, GUTTER, LIST_WIDTH, PAGE_PAD, PAGE_WIDTH, RECORD_PAD};
     use bardo_app::Columns;
 
     /// Palco's widths (the spec's table).
@@ -220,13 +220,16 @@ mod tests {
         let wide = fit(1260., false);
         assert!(!wide.inspector_over());
         assert_eq!(wide.inspector(), 330.);
-        assert_eq!(wide.main(true), wide.screen - 2. * GUTTER - 330. - GUTTER);
-        assert_eq!(wide.main(false), wide.screen - 2. * GUTTER);
+        assert_eq!(
+            wide.main(true),
+            wide.screen - PAGE_PAD - GUTTER - 330. - GUTTER
+        );
+        assert_eq!(wide.main(false), wide.screen - PAGE_PAD - GUTTER);
         // Under an inspector that lies over, the column keeps its room.
         let narrow = fit(640., false);
         assert!(narrow.inspector_over());
         assert_eq!(narrow.inspector(), 300.);
-        assert_eq!(narrow.main(true), narrow.screen - 2. * GUTTER);
+        assert_eq!(narrow.main(true), narrow.screen - PAGE_PAD - GUTTER);
     }
 
     #[test]
@@ -244,7 +247,7 @@ mod tests {
         let wide = fit(1260., false);
         assert_eq!(
             wide.record(),
-            wide.screen - LIST_WIDTH - GUTTER - 2. * RECORD_PAD
+            wide.screen - LIST_WIDTH - PAGE_PAD - 2. * RECORD_PAD
         );
         assert_eq!(bardo_app::form_columns(wide.record()), 2);
         assert_eq!(wide.page(), PAGE_WIDTH);

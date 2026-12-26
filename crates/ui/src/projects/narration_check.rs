@@ -260,8 +260,6 @@ impl ProjectsScreen {
             .map(|(_, why)| check_refusal(bardo, why, cx));
         kit::well(cx)
             .py_2()
-            .flex()
-            .flex_col()
             .gap_1()
             .child(note_head(
                 bardo,

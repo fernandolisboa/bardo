@@ -723,9 +723,20 @@ pub fn chosen_mark(cx: &App) -> Icon {
         .flex_none()
 }
 
+/// [`action`] where it starts a line: a quiet one is pulled left by its
+/// padding ([`super::line_start`]).
+pub fn action_at_start(action: &Action, cx: &App) -> Div {
+    let quiet = action.asked == Asked::Rank(Rank::Quiet);
+    drawn_action(action, quiet, cx)
+}
+
 /// An action, drawn: a button of its rank, its estimate beside it in the
 /// quieter ink, and why it cannot run as its tooltip while it cannot.
 pub fn action(action: &Action, cx: &App) -> Div {
+    drawn_action(action, false, cx)
+}
+
+fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
     let t = &look(cx).tokens;
     // An action that cannot run never leads the screen.
     let asked = match action.asked {
@@ -739,7 +750,8 @@ pub fn action(action: &Action, cx: &App) -> Div {
     let on_click = action.on_click.clone();
     let button = button
         .disabled(action.disabled.is_some() || action.held)
-        .on_click(move |event, window, cx| on_click(event, window, cx));
+        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .when(pulled, |button| button.px(scaled(super::START_PAD)));
     // Never wider than what holds it: where the estimate does not fit
     // beside the button it goes under it (#636).
     let row = h_flex()
@@ -754,6 +766,15 @@ pub fn action(action: &Action, cx: &App) -> Div {
             .tip_as((action.id.clone(), "why"), reason)
             .into_any_element(),
         None => button.into_any_element(),
+    };
+    // The estimate under it, if it goes there, starts where its words do.
+    let button = if pulled {
+        h_flex()
+            .ml(-scaled(super::START_PAD))
+            .child(button)
+            .into_any_element()
+    } else {
+        button
     };
     // What a tour or a pointer lights is the button, not its estimate.
     let row = match action.anchor {

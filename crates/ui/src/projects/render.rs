@@ -421,7 +421,7 @@ impl ProjectsScreen {
         let checkable =
             self.render_checking.is_none() && (review.is_checked() || self.render_check_failed);
         if checkable {
-            row = row.child(
+            row = row.child(kit::line_start(
                 kit::button(
                     "render-check-again",
                     tr(bardo, Text::RenderCheckAgain),
@@ -430,7 +430,7 @@ impl ProjectsScreen {
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.check_render_again(window, cx);
                 })),
-            );
+            ));
         }
         if stopped && !exporting {
             row = row.child(

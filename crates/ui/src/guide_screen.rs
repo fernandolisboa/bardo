@@ -2087,24 +2087,29 @@ impl GuideScreen {
             // What the Guide shows in the header and beside the page, so
             // the keyboard's order reaches nothing unseen.
             let actions = answer.actions();
+            // Whichever comes first starts the line, as `kit::line_start`.
+            let start = kit::scaled(kit::START_PAD);
             let delete = actions.contains(&AnswerAction::Delete).then(|| {
                 let button = kit::button_with_icon(
                     "help-delete",
                     IconName::Delete,
                     tr(self.bardo.read(cx), Text::HelpAnswerDelete),
                     kit::Rank::Quiet,
-                );
+                )
+                .px(start);
                 self.action_button(AnswerAction::Delete, &actions, button, cx)
             });
             let clear = kit::button(
                 "help-clear-questions",
                 tr(self.bardo.read(cx), Text::HelpAnswerClear),
                 kit::Rank::Quiet,
-            );
+            )
+            .px(start);
             let clear = self.action_button(AnswerAction::Clear, &actions, clear, cx);
             body.push(
                 h_flex()
                     .pt_3()
+                    .ml(-start)
                     .gap_2()
                     .flex_wrap()
                     .children(delete)

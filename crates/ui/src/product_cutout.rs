@@ -672,7 +672,7 @@ impl CutoutPanel {
                 )
                 .children(bar)
                 .child(
-                    h_flex().child(
+                    h_flex().child(kit::line_start(
                         kit::button(
                             "cancel-cut-out",
                             tr(bardo, Text::CancelJob),
@@ -681,7 +681,7 @@ impl CutoutPanel {
                         .on_click(
                             cx.listener(move |this, _: &ClickEvent, _, cx| this.cancel(id, cx)),
                         ),
-                    ),
+                    )),
                 )
                 .into_any_element(),
         )
@@ -915,7 +915,7 @@ impl Render for CutoutPanel {
                         .gap_1()
                         // While another waits, the large view is that one's.
                         .when(view.pending.is_none(), |row| {
-                            row.child(
+                            row.child(kit::line_start(
                                 kit::button(
                                     "see-cutout",
                                     tr(bardo, Text::CutoutSee),
@@ -926,10 +926,11 @@ impl Render for CutoutPanel {
                                         this.open_close_up(window, cx);
                                     },
                                 )),
-                            )
+                            ))
                         })
                         .when(view.removable, |row| {
-                            row.child(
+                            row.child(kit::line_start_if(
+                                view.pending.is_some(),
                                 kit::button(
                                     "remove-cutout",
                                     tr(bardo, Text::RemoveCutout),
@@ -938,7 +939,7 @@ impl Render for CutoutPanel {
                                 .on_click(
                                     cx.listener(|this, _: &ClickEvent, _, cx| this.remove(cx)),
                                 ),
-                            )
+                            ))
                         }),
                 )
                 .into_any_element()

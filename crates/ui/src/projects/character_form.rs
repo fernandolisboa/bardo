@@ -725,7 +725,7 @@ impl ProjectsScreen {
         if !all {
             let n = choices.backdrops.len().to_string();
             group = group.body(
-                h_flex().child(
+                h_flex().child(kit::line_start(
                     kit::button(
                         "scene-behind-all",
                         SharedString::from(
@@ -736,7 +736,7 @@ impl ProjectsScreen {
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.edit_composed_form(cx, |form| form.character.all_places = true);
                     })),
-                ),
+                )),
             );
         }
         group

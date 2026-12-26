@@ -791,8 +791,6 @@ impl Render for JobsPanel {
         let theme = cx.theme();
 
         let test_jobs = kit::well(cx)
-            .flex()
-            .flex_col()
             .gap_2()
             .p_3()
             .child(

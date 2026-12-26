@@ -41,6 +41,7 @@ mod line;
 mod miniature;
 mod sections;
 mod stock;
+mod typed;
 
 use std::rc::Rc;
 
@@ -55,9 +56,9 @@ pub use bars::{
 #[cfg(feature = "showcase")]
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
-    RowLook, Segment, action, action_icon, chip, chip_with, choice, choice_row, chosen_mark, fact,
-    facts, facts_line, focus_ring, focus_ring_while, in_group, labelled, segmented, segmented_menu,
-    target_choice,
+    RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
+    chosen_mark, fact, facts, facts_line, focus_ring, focus_ring_while, in_group, labelled,
+    segmented, segmented_menu, target_choice,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -69,7 +70,6 @@ use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{
     Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
 };
-use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::searchable_list::{
@@ -89,9 +89,8 @@ pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
-pub use stock::{
-    Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, text_area, tip,
-};
+pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
+pub use typed::{LineInput, input, text_area};
 
 use crate::appearance::{look, medium_controls, tokens};
 use crate::tour::Anchored as _;
@@ -241,6 +240,40 @@ fn control_class() -> Size {
         Size::Medium
     } else {
         Size::Small
+    }
+}
+
+/// The padding of a quiet button that starts a line, in px at 100%: no
+/// more than the least a card or a well keeps at its sides, so what the
+/// pointer lights stays inside it.
+pub const START_PAD: f32 = 8.;
+
+/// `button`, a quiet one, where it starts a line: pulled left by its
+/// padding, so its words start where the line over it does (#867). Not for
+/// one that follows another control or stands at a row's end.
+pub fn line_start(button: Button) -> Div {
+    h_flex()
+        .ml(-scaled(START_PAD))
+        .child(button.px(scaled(START_PAD)))
+}
+
+/// A frameless icon button where it starts a line: the icon itself stands
+/// where the lines under it start.
+pub fn icon_line_start(button: impl IntoElement) -> Div {
+    let around = (tokens().control - scaled(ICON)) * 0.5;
+    h_flex().ml(-around).child(button)
+}
+
+/// The side of a control's icon, in px at 100%.
+const ICON: f32 = 16.;
+
+/// [`line_start`] for a button that starts its line only while `starts`:
+/// what may come before it is not there.
+pub fn line_start_if(starts: bool, button: Button) -> AnyElement {
+    if starts {
+        line_start(button).into_any_element()
+    } else {
+        button.into_any_element()
     }
 }
 
@@ -503,18 +536,6 @@ impl RenderOnce for MenuButton {
             .child(menu)
             .when(!is_open, |boxed| boxed.tooltip(tip(self.tip)))
     }
-}
-
-/// A stock one-line input over `state`, at the style's sizes.
-pub fn input(state: &Entity<InputState>) -> Input {
-    let t = tokens();
-    // `Input::h` is the library's own method for a text area's height and
-    // does nothing on a one-line input: the height goes through `Styled`,
-    // named in full (#394).
-    Styled::h(Input::new(state).with_size(control_class()), t.control)
-        .px(t.control_pad)
-        .text_size(t.body)
-        .rounded(t.radius)
 }
 
 /// A stock select over `state`, at the style's sizes. Its trigger takes
@@ -826,10 +847,12 @@ pub fn overlay(cx: &App) -> Div {
         .shadow(overlay_shadow())
 }
 
-/// A well: read-only text or a prompt, a step below its card.
+/// A well: read-only text or a prompt, a step below its card. What it
+/// holds stands in a column, so a gap set on it shows (#867); one that
+/// holds a row says so (`flex_row`).
 pub fn well(cx: &App) -> Div {
     let t = &look(cx).tokens;
-    div()
+    v_flex()
         .bg(t.sunken)
         .border(t.border_width)
         .border_color(t.border)
@@ -1146,6 +1169,8 @@ pub(crate) mod tests {
     use bardo_app::bardo_domain::{Density, ThemeFamily, UiStyle, UiTheme, UiThemePreference};
     use gpui_kit::{Bounds, Context, Render, TestAppContext, canvas};
 
+    use gpui_kit::component::input::InputState;
+
     use super::stock::TIP_WIDEST;
     use super::*;
     use crate::appearance;
@@ -1208,7 +1233,7 @@ pub(crate) mod tests {
         });
     }
 
-    fn read(key: &str) -> f32 {
+    pub(super) fn read(key: &str) -> f32 {
         SHEET.with_borrow(|sheet| {
             *sheet
                 .get(key)
@@ -1236,6 +1261,7 @@ pub(crate) mod tests {
             canvas(
                 move |bounds: Bounds<Pixels>, _, _| {
                     note(key, f32::from(bounds.size.height));
+                    note(&format!("{key}.top"), f32::from(bounds.top()));
                     note(&format!("{key}.left"), f32::from(bounds.left()));
                     note(&format!("{key}.right"), f32::from(bounds.right()));
                 },
@@ -1384,7 +1410,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn init(cx: &mut TestAppContext) {
+    pub(super) fn init(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             appearance::init(
@@ -1520,6 +1546,54 @@ pub(crate) mod tests {
         assert!((rem_of_the_floor(14.4) * LIBRARY_SMALL_TEXT - 11.).abs() < 1e-4);
         for rem in [16., 17.6, 20.] {
             assert_eq!(rem_of_the_floor(rem), rem);
+        }
+    }
+
+    /// A well with a gap, over a quiet button that starts a line and an
+    /// action that does.
+    struct Edges;
+
+    impl Render for Edges {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let quiet = |id: &'static str, inside: &'static str| {
+                button_holding(id, "Continue", Rank::Quiet).child(measured(inside, "Continue"))
+            };
+            v_flex()
+                .items_start()
+                .pl(scaled(40.))
+                .child(
+                    well(cx)
+                        .gap_2()
+                        .child(measured("well.first", "A field"))
+                        .child(measured("well.second", "A button")),
+                )
+                .child(measured("words", "A paragraph"))
+                .child(line_start(quiet("starts", "starts.words")))
+                .child(line_start_if(false, quiet("follows", "follows.words")))
+        }
+    }
+
+    /// Issue #867: a gap set on a well shows, and a quiet button that
+    /// starts a line has its words where the lines over it start.
+    #[gpui_kit::test]
+    fn a_well_keeps_its_gap_and_a_quiet_button_starts_its_line(cx: &mut TestAppContext) {
+        init(cx);
+        let (_, cx) = cx.add_window_view(|_, _| Edges);
+        for style in UiStyle::ALL {
+            for density in Density::ALL {
+                cx.update(|window, cx| {
+                    appearance::restyle(*style, cx);
+                    appearance::set_density(density, cx);
+                    window.draw(cx).clear(cx);
+                });
+                let said = format!("{style:?}, {density:?}");
+                let first = read("well.first.top") + read("well.first");
+                assert_eq!(read("well.second.top") - first, 8., "{said}");
+                assert_eq!(read("words.left"), 40., "{said}");
+                assert_eq!(read("starts.words.left"), 40., "{said}");
+                let pad = f32::from(tokens().control_pad.to_pixels(tokens().rem));
+                assert_eq!(read("follows.words.left"), 40. + pad, "{said}");
+            }
         }
     }
 

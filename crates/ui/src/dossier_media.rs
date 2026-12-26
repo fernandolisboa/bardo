@@ -248,7 +248,7 @@ impl DossierMediaPanel {
             .flex_wrap()
             .gap_1()
             .items_center()
-            .child(
+            .child(kit::line_start(
                 kit::button_with_icon(
                     ("media-section", section as usize),
                     if open {
@@ -265,7 +265,7 @@ impl DossierMediaPanel {
                     }
                     cx.notify();
                 })),
-            )
+            ))
             .child(
                 div()
                     .text_body()

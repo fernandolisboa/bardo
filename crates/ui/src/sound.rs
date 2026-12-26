@@ -813,8 +813,6 @@ impl SoundtrackPicker {
         kit::well(cx)
             .p_3()
             .gap_3()
-            .flex()
-            .flex_col()
             .child(kit::field(
                 tr(bardo, Text::SoundtrackPrompt),
                 None,

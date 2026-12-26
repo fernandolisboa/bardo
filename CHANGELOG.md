@@ -559,6 +559,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and in Palco a check's title was smaller than what it holds. A list of
   names alone, such as the kinds of **Templates**, is also tighter,
   so more of it fits on screen.
+- **A page's title, tabs, text and cards start at one left edge** (#867):
+  what a page holds stood 8 px to the right of its title, and a quiet
+  button under a paragraph, such as **Continue**, a few more. Text typed
+  in a field of several lines now starts where it does in a field of one
+  line, and its example text wraps instead of being cut at the edge. On
+  **Narrators** the sliders of a voice all end at the same place. Fields
+  and buttons no longer touch inside a sunken box, such as **Export to
+  another project** in World.
+- **A press at a field's edge types in it** (#867): it lit the field, but
+  no key reached the text.
+- **Tour this list fits its card** (#867): in the list of scheduled posts
+  that did not go out, the button goes under the title where the two do
+  not fit on one line.
 - **Costs' budgets add up** (#873): a provider's row now shows what the
   app's key spent, the same amount its bar and percentage measure, where
   it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).
