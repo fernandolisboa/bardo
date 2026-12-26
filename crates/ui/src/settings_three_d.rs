@@ -162,12 +162,8 @@ impl SettingsScreen {
             field = field.info(kit::chip(tone, tr(bardo, said), cx));
         }
         group
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::BlenderNote),
-                guide::refs::THREE_D_BLENDER,
-                true,
-            ))
+            .more(guide::more(bardo, guide::refs::THREE_D_BLENDER))
+            .note(FieldHint::always(tr(bardo, Text::BlenderNote)))
             .field(field)
             .body(
                 v_flex()

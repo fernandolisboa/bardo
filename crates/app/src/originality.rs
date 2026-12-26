@@ -36,7 +36,7 @@ impl ReuseNotice {
 }
 
 impl Bardo {
-    /// The reuse threshold Settings › Dossier keeps (40% unless changed).
+    /// The reuse threshold Settings › Checks keeps (40% unless changed).
     pub fn reuse_threshold(&self) -> ReuseThreshold {
         self.profile.reuse_threshold
     }

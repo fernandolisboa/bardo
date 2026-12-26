@@ -159,12 +159,15 @@ pub enum Control {
     /// Settings › Dossier: the model the media review reads thumbnails
     /// with (#441).
     SettingsReviewModel,
-    /// Settings › Dossier: the variety notice (#476).
-    SettingsVariety,
-    /// Settings › Dossier: the pacing check's limits (#475).
-    SettingsPacing,
-    /// Settings › Dossier: the limits of excerpts for commentary (#479).
+    /// Settings › Checks: the share of someone else's material above which
+    /// the reuse notice shows.
+    SettingsReuse,
+    /// Settings › Checks: the limits of excerpts for commentary (#479).
     SettingsExcerpts,
+    /// Settings › Checks: the variety notice (#476).
+    SettingsVariety,
+    /// Settings › Checks: the pacing check's limits (#475).
+    SettingsPacing,
     /// Settings › Media banks: each bank, its switch and *Test search*
     /// (#440).
     SettingsMediaBanks,
@@ -2233,8 +2236,7 @@ pub const DOSSIER_RESEARCH: Tour = {
 
 /// Settings › Dossier: the default research depth, the channels with a
 /// depth of their own, what a research sends, the licences of found media
-/// (#439), the media review model (#441), the variety notice (#476),
-/// whose step also points to the pacing check under it (#475).
+/// (#439) and the media review model (#441).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
@@ -2268,10 +2270,37 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "media-review"),
+        ],
+    }
+};
+
+/// Settings › Checks: the reuse notice, the limits of excerpts (#479), the
+/// variety notice (#476) and the pacing check (#475).
+pub const CHECKS_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::Checks);
+    const PAGE: &str = "checks-settings";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::ChecksSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("reuse", control(Control::SettingsReuse))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "reuse-threshold"),
+            TourStep::at("excerpts", control(Control::SettingsExcerpts))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "excerpts"),
             TourStep::at("variety", control(Control::SettingsVariety))
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "variety"),
+            TourStep::at("pacing", control(Control::SettingsPacing))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "pacing"),
         ],
     }
 };
@@ -2456,7 +2485,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 48] = [
+    pub const ALL: [&'static Tour; 49] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2500,6 +2529,7 @@ impl Tour {
         &STORAGE,
         &PROJECT_KEYS,
         &DOSSIER_SETTINGS,
+        &CHECKS_SETTINGS,
         &DOSSIER_MEDIA,
         &MEDIA_BANKS,
         &MOTION_GUIDE_SETTINGS,
@@ -2551,6 +2581,7 @@ impl Tour {
             TourId::Storage => &STORAGE,
             TourId::ProjectKeys => &PROJECT_KEYS,
             TourId::DossierSettings => &DOSSIER_SETTINGS,
+            TourId::ChecksSettings => &CHECKS_SETTINGS,
             TourId::DossierResearch => &DOSSIER_RESEARCH,
             TourId::DossierMedia => &DOSSIER_MEDIA,
             TourId::MediaBanks => &MEDIA_BANKS,
@@ -3672,6 +3703,7 @@ mod tests {
             (SettingsTab::Storage, TourId::Storage),
             (SettingsTab::Project, TourId::ProjectKeys),
             (SettingsTab::Dossier, TourId::DossierSettings),
+            (SettingsTab::Checks, TourId::ChecksSettings),
             (SettingsTab::MediaBanks, TourId::MediaBanks),
             (SettingsTab::MotionGuides, TourId::MotionGuideSettings),
             (SettingsTab::CustomScenes, TourId::CustomSceneSettings),

@@ -73,7 +73,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q479.09"
-text = "**Excerpts** in Settings › Dossier: each limit steps to its ends and to **No limit**, the warnings follow, and the choice is kept after closing and opening Bardo and in the settings file. The video exported as a package and imported on a clean profile has its excerpts on the cut with their sentences and purposes."
+text = "**Excerpts** in Settings › Checks: each limit is typed, a number past its ends becomes the end and a blank one is **No limit**, the warnings follow, and the choice is kept after closing and opening Bardo and in the settings file. The video exported as a package and imported on a clean profile has its excerpts on the cut with their sentences and purposes."
 place = "Settings, Editor, Projects"
 route = "journey"
 ticket = 535

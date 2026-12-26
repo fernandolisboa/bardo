@@ -58,7 +58,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q475.07"
-text = "**Pacing check** in Settings › Dossier: each limit goes from 2 to 30 seconds and its buttons stop at the ends, a Short follows the first and a long video the second the next time each is opened, and both are kept after closing and opening Bardo, in a backup and in the settings file."
+text = "**Pacing check** in Settings › Checks: each limit goes from 2 to 30 seconds and a number typed past an end becomes the end, a Short follows the first and a long video the second the next time each is opened, and both are kept after closing and opening Bardo, in a backup and in the settings file."
 place = "Settings, Editor"
 route = "journey"
 ticket = 535

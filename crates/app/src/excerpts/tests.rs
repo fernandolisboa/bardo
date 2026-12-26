@@ -382,10 +382,7 @@ fn the_limits_are_the_users_and_none_is_a_limit_too() {
         .unwrap();
     let marked = app.marked_excerpt(stretch(0, 20), secs(100));
     assert_eq!((marked.too_long, marked.too_much), (None, None));
-    assert_eq!(
-        app.excerpt_limit_text(ExcerptLimit::Length),
-        app.text(Text::SettingsExcerptsNoLimit)
-    );
+    assert_eq!(app.excerpt_limits().get(ExcerptLimit::Length), None);
 }
 
 #[test]

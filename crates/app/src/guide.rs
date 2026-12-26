@@ -180,6 +180,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("about"),
     page!("storage"),
     page!("dossier-settings"),
+    page!("checks-settings"),
     page!("media-banks"),
     page!("motion-guide-settings"),
     page!("custom-scene-settings"),
@@ -353,6 +354,15 @@ impl GuideLink {
                 None => (target, None),
             };
             let page = if page.is_empty() { from } else { page };
+            let page = match (page, section) {
+                // Settings › Checks took these from Settings › Dossier
+                // (#878); a help answer may still link to them there.
+                (
+                    "dossier-settings",
+                    Some("reuse-threshold" | "excerpts" | "variety" | "pacing"),
+                ) => "checks-settings",
+                _ => page,
+            };
             let valid = |part: &str| {
                 !part.is_empty()
                     && part
@@ -1413,6 +1423,15 @@ Text of the **first** part.
         assert_eq!(
             GuideLink::parse("bardo:guide/glossary#editing", "here"),
             page("glossary", Some("editing"))
+        );
+        // Sections that moved to a page of their own.
+        assert_eq!(
+            GuideLink::parse("bardo:guide/dossier-settings#variety", "here"),
+            page("checks-settings", Some("variety"))
+        );
+        assert_eq!(
+            GuideLink::parse("dossier-settings.md#licences", "here"),
+            page("dossier-settings", Some("licences"))
         );
         assert_eq!(
             GuideLink::parse("bardo:tour/welcome", "here"),

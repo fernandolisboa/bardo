@@ -157,7 +157,7 @@ built = true
 
 [[check]]
 id = "Q849.01"
-text = "At 640 x 600, in each interface style and both languages, in Paper and in Black gold: on Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings › Appearance and Settings › Dossier, and in a video's Clips, Scenes and Render, no text or button runs past its card or the window. A long button takes a second line with its words whole, and buttons side by side go one under the other."
+text = "At 640 x 600, in each interface style and both languages, in Paper and in Black gold: on Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings › Appearance, Settings › Dossier and Settings › Checks, and in a video's Clips, Scenes and Render, no text or button runs past its card or the window. A long button takes a second line with its words whole, and buttons side by side go one under the other."
 place = "Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings, Clips, Scenes, Render"
 route = "journey"
 ticket = 535
@@ -171,7 +171,7 @@ built = true
 
 [[check]]
 id = "Q866.01"
-text = "In each interface style, at 1260 x 780 and at 640 x 600: on World, Styles, Narrators, Products, Channels and accounts and Templates, the names in the list are the size of the text of the page and smaller than the title of the record beside them, the chosen one included. On a video's Script, Narration, Scenes and Clips, the title of each AI check (**Script check**, **Narration check**, **Scene plan check**, **Picture check**, **Clip check**) is larger than what its card holds and no larger than the headings of the stage. In **Settings › Dossier** the values between **−** and **+** are the size of the labels."
+text = "In each interface style, at 1260 x 780 and at 640 x 600: on World, Styles, Narrators, Products, Channels and accounts and Templates, the names in the list are the size of the text of the page and smaller than the title of the record beside them, the chosen one included. On a video's Script, Narration, Scenes and Clips, the title of each AI check (**Script check**, **Narration check**, **Scene plan check**, **Picture check**, **Clip check**) is larger than what its card holds and no larger than the headings of the stage. In **Settings › Checks** the typed numbers and what they count are the size of the labels."
 place = "World, Styles, Narrators, Products, Channels and accounts, Templates, Script, Narration, Scenes, Clips, Settings"
 route = "journey"
 ticket = 535
@@ -267,4 +267,42 @@ text = "Overview's spending card names the budget closest to its limit with its 
 place = "Overview, Costs"
 route = "journey"
 ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q878"
+title = "Settings: a tab of checks, a table of licenses and each hint once"
+issues = [878]
+built = true
+
+[[check]]
+id = "Q878.01"
+text = "**Settings › Checks** (**Configurações › Checagens**) holds **Reuse notice**, **Excerpts**, **Variety notice** and **Pacing check**, and Settings › Dossier holds none of them. Each number is typed: Enter, or leaving the field, saves the nearest one the check takes (42% becomes 40%, 300% becomes 90%), a word shows the saved number again, and an excerpt's blank field reads **No limit** (**Sem limite**). The reuse notice in Edit, the pacing check in the editor and the variety notice on Overview follow the new number."
+place = "Settings, Editor, Overview"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q878.02"
+text = "**Licenses of found media** in Settings › Dossier is a table: every row says whether the license is offered and whether credit is required, and its arrow opens and closes its terms with the mouse and the keyboard; Public domain and CC0 have no arrow when they have no terms. **Allow ShareAlike licenses** changes the CC BY-SA row from **Only with ShareAlike** to **Yes** at once."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q878.03"
+text = "On each tab of Settings, each group has **More in the guide** at most once and the link opens the section about that group. On Appearance the line under a choice changes with the choice (density, sidebar, start screen, scenes view, scene chat, hints), and pointing at a setting's name says what the setting is. On Publishing, with the agent off, the tab says once that Reels wait for Bardo to be open."
+place = "Settings, Guide"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q878.04"
+text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, API keys, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
+place = "Settings"
+route = "journey"
+ticket = 535
 evidence = ["screen"]

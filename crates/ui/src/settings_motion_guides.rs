@@ -29,12 +29,8 @@ impl SettingsScreen {
             .collect();
         let bardo = self.bardo.read(cx);
         FormGroup::new(tr(bardo, Text::GuideRenderersTitle))
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::GuideRenderersNote),
-                guide::refs::GUIDE_RENDERERS,
-                true,
-            ))
+            .more(guide::more(bardo, guide::refs::GUIDE_RENDERERS))
+            .note(FieldHint::always(tr(bardo, Text::GuideRenderersNote)))
             .fields(fields)
     }
 

@@ -405,6 +405,7 @@ impl CatalogPlace {
                 | SettingsTab::Appearance
                 | SettingsTab::Metrics
                 | SettingsTab::Dossier
+                | SettingsTab::Checks
                 | SettingsTab::MediaBanks
                 | SettingsTab::MotionGuides
                 | SettingsTab::CustomScenes
@@ -515,6 +516,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Appearance => Text::SettingsAppearanceTab,
         SettingsTab::Metrics => Text::MetricsSettingsTab,
         SettingsTab::Dossier => Text::SettingsDossierTab,
+        SettingsTab::Checks => Text::SettingsChecksTab,
         SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
         SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
         SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
@@ -527,7 +529,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 308] = [
+    pub const ALL: [Control; 309] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -569,9 +571,10 @@ impl Control {
         Control::SettingsIndexLeads,
         Control::SettingsLicences,
         Control::SettingsReviewModel,
+        Control::SettingsReuse,
+        Control::SettingsExcerpts,
         Control::SettingsVariety,
         Control::SettingsPacing,
-        Control::SettingsExcerpts,
         Control::SettingsMediaBanks,
         Control::SettingsBankKey,
         Control::SettingsCustomBanks,
@@ -884,6 +887,7 @@ impl Control {
             Control::SettingsIndexLeads => "settings-index-leads",
             Control::SettingsLicences => "settings-licences",
             Control::SettingsReviewModel => "settings-review-model",
+            Control::SettingsReuse => "settings-reuse",
             Control::SettingsVariety => "settings-variety",
             Control::SettingsPacing => "settings-pacing",
             Control::SettingsExcerpts => "settings-excerpts",
@@ -1345,6 +1349,7 @@ mod tests {
             ("settings/appearance", Nothing),
             ("settings/metrics", Nothing),
             ("settings/dossier", Nothing),
+            ("settings/checks", Nothing),
             ("settings/media-banks", Nothing),
             ("settings/motion-guides", Nothing),
             ("settings/custom-scenes", Nothing),

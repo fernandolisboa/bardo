@@ -9,7 +9,7 @@ details = "Detalhes"
 motion_guides_tab = "Guias de movimento"
 media_banks_tab = "Acervos de mídia"
 dossier_channels_title = "Canais com profundidade própria"
-dossier_channels_hint = "Estes canais pesquisam os vídeos deles em outra profundidade. Mude um em Canais."
+dossier_channels_hint = "Estes canais pesquisam os vídeos deles em outra profundidade; mude um em Canais."
 dossier_channels_none = "Nenhum canal tem profundidade própria: todos seguem esta."
 dossier_channel_line = "{channel}: {depth}"
 dossier_channels_open = "Abrir Canais"
@@ -17,12 +17,13 @@ dossier_sent_title = "O que uma pesquisa envia"
 dossier_sent_body = "Cada passada envia ao Claude, com a chave do Claude (a do próprio projeto, quando ele tem uma), o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o Claude busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
 dossier_sent_read = "Ler a política de privacidade"
 share_alike_not_saved = "Não foi possível salvar a configuração. Tente de novo."
-share_alike_hint = "Imagens e filmagens CC BY-SA só são oferecidas com isto ligado. Uma imagem alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
+share_alike_hint = "Uma imagem CC BY-SA alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
 share_alike = "Permitir licenças CompartilhaIgual"
-licences_refused = "Nunca oferecidas: qualquer licença NãoComercial ou SemDerivações (um canal monetizado é uso comercial, e o Bardo sempre recorta, redimensiona e ajusta as cores), e qualquer licença que o Bardo não conheça."
-licences_hint = "Imagens e filmagens dos acervos entram só sob estas licenças. O Bardo dá crédito a todas, peça a licença ou não, e nunca presume uso aceitável (fair use)."
+licences_refused = "Nunca oferecidas: licenças NãoComercial e SemDerivações, e qualquer licença que o Bardo não conheça."
+licences_hint = "Imagens e filmagens dos acervos entram só sob estas licenças, e o Bardo dá crédito a todas."
 licences_title = "Licenças da mídia encontrada"
 dossier_tab = "Dossiê"
+checks_tab = "Checagens"
 research_depth = "Profundidade da pesquisa"
 research_depth_hint = "Até onde vai a pesquisa de um dossiê, a menos que um canal ou uma execução diga outra coisa. Mais passadas encontram mais e custam mais."
 research_depth_not_saved = "A profundidade da pesquisa não pôde ser salva. Tente de novo."
@@ -37,15 +38,17 @@ publishing_tab = "Publicação"
 backup_tab = "Backup"
 project_tab = "Este projeto"
 analysis_limit = "Limite de análise"
-analysis_limit_hint = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo, de 1 a 60. Um vídeo mais longo é cortado ali; o preço de uma análise cresce com a duração. Vídeos de referência já adicionados mantêm seus trechos."
+analysis_limit_hint = "O máximo de um vídeo de referência que um estilo aprendido analisa, de 1 a 60; um vídeo mais longo é cortado ali."
 analysis_limit_minutes = "minutos"
 analysis_limit_not_saved = "Não foi possível salvar o limite de análise."
-analysis_limit_caption = "De 1 a 60. Vale quando um vídeo de referência é adicionado a um estilo aprendido."
-reuse_threshold = "Aviso de reúso acima de"
-reuse_threshold_hint = "A Edição, a revisão do render e as revisões do envio e da exportação mostram quanto do corte é material de terceiros, com um aviso acima deste percentual. 40% é a regra prática do Bardo, não um número das redes. O aviso nunca bloqueia."
+reuse_threshold = "Avisar acima de"
+reuse_threshold_hint = "Quanto do corte pode ser material de terceiros antes de a Edição e as revisões avisarem."
 reuse_threshold_not_saved = "Não foi possível salvar o limite de reúso."
-reuse_threshold_less = "Diminuir o limite"
-reuse_threshold_more = "Aumentar o limite"
+checks_note = "Os números daqui são regras práticas do Bardo, não das redes. Passar de um mostra um aviso e nunca bloqueia."
+reuse = "Aviso de reúso"
+checks_seconds = "segundos"
+analysis_limit_about = "O preço de uma análise cresce com a duração. Vídeos de referência já adicionados mantêm seus trechos."
+research_depth_says = "Mais passadas encontram mais e custam mais."
 
 [language]
 en-US = "English (US)"
@@ -660,8 +663,7 @@ remove = "Remover"
 
 [decision_engine]
 label = "Motor de decisão"
-hint = "O motor que ranqueia as ideias de vídeo e pontua as sugestões de corte."
-caption = "Ele chama com a chave do provedor dele, salva abaixo, e os custos contam para esse provedor."
+hint = "Ranqueia as ideias de vídeo e pontua as sugestões de corte, com a chave do provedor dele e nos custos desse provedor."
 not_saved = "Não foi possível salvar o motor de decisão. Tente de novo."
 
 [decision_engine.name]
@@ -2570,12 +2572,14 @@ dark = "O Windows está no modo escuro agora."
 
 [appearance.accent]
 title = "Destaque"
-hint = "A cor da ação principal de uma tela e do que está escolhido. Automático deixa com o estilo da interface (a do tema na Bancada, a do projeto aberto no Palco); Do projeto usa a cor do projeto que você tem aberto."
+hint = "A cor da ação principal de uma tela e do que está escolhido."
 automatic = "Automático"
 project = "Do projeto"
 of_theme = "Este tema traz o próprio destaque. Sua escolha fica guardada para os outros temas."
 no_project = "Nenhum projeto está aberto, então aparece o destaque do tema."
 not_saved = "Não foi possível salvar o destaque. Tente de novo."
+automatic_says = "O estilo da interface escolhe: a cor do tema na Bancada, a do projeto aberto no Palco."
+project_says = "Segue a cor do projeto que você tem aberto."
 
 [appearance.density]
 title = "Densidade"
@@ -2584,16 +2588,20 @@ compact = "Compacta"
 comfortable = "Confortável"
 spacious = "Espaçosa"
 not_saved = "Não foi possível salvar a densidade. Tente de novo."
+compact_says = "Linhas baixas e pouco espaço em volta: cabe o máximo na tela."
+comfortable_says = "Linhas com algum espaço em volta: fáceis de ler e de acertar."
+spacious_says = "Linhas altas e bastante espaço em volta: cabe menos na tela."
 
 [appearance.size]
 title = "Tamanho da interface"
-hint = "O tamanho em que o texto e os espaços são desenhados, juntos. As imagens mostradas para revisão e o editor mantêm o tamanho. Um tamanho acima de 100% precisa de uma janela maior: numa pequena aparece o maior tamanho que cabe."
+hint = "O texto e os espaços são desenhados juntos neste tamanho; as imagens em revisão e o editor mantêm o deles."
 p90 = "90%"
 p100 = "100%"
 p110 = "110%"
 p125 = "125%"
 gives_way = "Esta janela é pequena demais para {chosen}: ela mostra {shown} até você aumentá-la."
 not_saved = "Não foi possível salvar o tamanho da interface. Tente de novo."
+about = "Um tamanho acima de 100% precisa de uma janela maior: numa pequena aparece o maior tamanho que cabe."
 
 [appearance.sidebar]
 title = "Barra lateral"
@@ -3238,8 +3246,9 @@ owner_reconnect = "A conta do YouTube deste canal precisa ser reconectada em Con
 [metrics.settings]
 tab = "Métricas"
 label = "Sincronizar ao abrir"
-hint = "Quando o Bardo abre, ele sincroniza as métricas se a verificação mais antiga passou deste tempo. Sincronizar agora sempre funciona."
+hint = "Quando o Bardo abre, ele sincroniza as métricas se a verificação mais antiga passou deste tempo."
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
+off_hint = "As métricas só sincronizam quando você seleciona Sincronizar agora."
 
 [publication.link]
 empty = "Cole o link da publicação."
@@ -3586,7 +3595,7 @@ over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no luga
 
 [checker]
 label = "Revisão por IA"
-hint = "Lê roteiros, planos de cenas e textos de post, confere roteiros com o dossiê, as entradas de uma pesquisa com as notas dela e anúncios com as afirmações deles, e olha as imagens e os clipes das cenas, a mídia encontrada, os guias de movimento e os quadros das cenas livres."
+hint = "Lê e olha o que o Bardo faz e aponta problemas antes de você usar."
 about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. Um guia de movimento que ela acha errado volta uma vez para o modelo que o escreveu, e uma cena livre, no máximo duas vezes. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também. Ele também faz as revisões que começam sozinhas, onde você liga."
 writer = "O mesmo que escreve"
 per_check = "cerca de {price} para conferir um roteiro"
@@ -3607,28 +3616,31 @@ google = "O modelo do Gemini escolhido para a revisão por IA não é mais ofere
 [ai_providers]
 title = "Quem faz o trabalho de IA"
 text_label = "Texto"
-text_hint = "Quem escreve roteiros, planos de cenas, prompts e títulos. Os modelos de texto foram afinados no Claude: confira o que outro provedor escreve."
+text_hint = "Escreve roteiros, planos de cenas, prompts e títulos."
 model_label = "Modelo principal"
-model_hint = "O modelo com que toda tarefa de texto é escrita. A estimativa antes de cada tarefa mostra o preço."
+model_hint = "Escreve todos os textos; a estimativa antes de cada tarefa mostra o preço."
 research_label = "Pesquisa na web"
-research_hint = "Quem pesquisa na web para dossiês e fichas de produto. Escolher quem escreve não muda isso."
+research_hint = "Pesquisa na web para dossiês e fichas de produto; escolher quem escreve não muda isso."
 research_google_not_offered = "O Gemini não pode ser escolhido: a pesquisa dele não teria teto de custo."
 needs_key = "Salve primeiro uma chave para {provider} em Chaves de API, abaixo."
 not_saved = "Não deu para guardar essa escolha. Tente de novo."
 picture_label = "Modelo de imagem"
-picture_hint = "O modelo que desenha todas as imagens: cenas, retratos, imagens do mundo, miniaturas, produtos. Cada canal pode escolher o seu."
+picture_hint = "Desenha todas as imagens, das cenas às miniaturas; cada canal pode escolher o seu."
 picture_per_picture = "cerca de {price} por imagem"
 picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves de API)"
 transcription_label = "Transcrição"
-transcription_hint = "Quem escreve o que uma captura diz, para conferir se ela segue o roteiro, e o que é dito em um vídeo de origem."
+transcription_hint = "Escreve o que uma captura ou um vídeo de origem diz."
 narration_label = "Narração da ElevenLabs"
-narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é mais expressivo, pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
+narration_hint = "Constante em textos longos, e segue o Exagero de estilo e a Velocidade do narrador."
 video_analysis_label = "Análise de vídeo"
-video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
+video_analysis_hint = "Analisa os arquivos de vídeo de onde um estilo é aprendido; links do YouTube sempre vão para o Google."
 per_video_label = "Modelos de IA de cada vídeo"
-per_video_hint = "Nas configurações de cada vídeo, dá para escolher os modelos de texto, imagem e vídeo, quem faz a revisão por IA e o renderizador dos guias de movimento. Com Sempre os do canal, o que os vídeos já escolheram fica guardado, sem uso."
+per_video_hint = "As configurações de um vídeo podem escolher os modelos, a revisão por IA e o renderizador dos guias de movimento dele."
 per_video_on = "Cada vídeo pode escolher"
 per_video_off = "Sempre os do canal"
+text_other_hint = "Escreve roteiros, planos de cenas, prompts e títulos, com modelos de texto afinados no Claude: confira o que ele escreve."
+narration_v4_hint = "Mais expressivo pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
+per_video_off_hint = "O que os vídeos já escolheram fica guardado, sem uso."
 
 [ai_providers.narration]
 eleven_multilingual_v2 = "Multilingual v2"
@@ -3651,7 +3663,7 @@ google = "Gemini"
 
 [claude_route]
 label = "Rota do Claude"
-hint = "Como o Bardo escreve os textos com o Claude. Chave de API: a API do Claude, paga em dólares pela sua chave. Plano Claude: o uso do seu próprio plano Claude, pelo seu Claude Code, sem cobrança no Bardo. A pesquisa na web continua usando a chave de API."
+hint = "Como o Bardo escreve os textos com o Claude. A pesquisa na web sempre usa a chave de API."
 api_key = "Chave de API"
 plan = "Plano Claude"
 plan_needs_check = "Confira o plano Claude acima primeiro: ele pode ser escolhido depois que uma conferência passar."
@@ -3660,27 +3672,34 @@ costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. P
 switches_label = "Quando uma rota não puder pagar"
 switch_to_plan = "Quando os créditos da API acabarem, usar o plano Claude"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
-switches_hint = "As duas ficam desligadas até você ligar; com as duas desligadas o Bardo nunca troca de rota sozinho, e uma tarefa parada por um limite oferece a outra rota para aquela tarefa. A troca só move um pedido que foi recusado (nada escrito, nada cobrado) e o resto da tarefa dele. Ir para a chave é pago em dólares, depois da estimativa de preço e da checagem de orçamento de sempre."
+switches_hint = "Ir para a chave é pago em dólares, depois da estimativa e da checagem de orçamento de sempre; com as duas desligadas, o Bardo nunca troca de rota sozinho."
+key_hint = "Pago em dólares pela sua chave do Claude."
+plan_hint = "Usa o seu próprio plano Claude, pelo seu Claude Code, sem cobrança no Bardo."
+switches_about = "A troca só move um pedido que foi recusado (nada escrito, nada cobrado) e o resto da tarefa dele. Com as duas desligadas, uma tarefa parada por um limite oferece a outra rota para aquela tarefa."
 
 [openai_route]
 label = "Rota da OpenAI"
-hint = "Como o Bardo escreve os textos com a OpenAI. Chave de API: a API da OpenAI, paga em dólares pela sua chave. Plano do ChatGPT: o uso do seu próprio plano do ChatGPT, sem cobrança no Bardo. A pesquisa na web continua usando a chave de API."
+hint = "Como o Bardo escreve os textos com a OpenAI. A pesquisa na web sempre usa a chave de API."
 api_key = "Chave de API"
 chatgpt_plan = "Plano do ChatGPT"
 plan_needs_sign_in = "Entre com o ChatGPT acima primeiro: o plano pode ser escolhido depois de conectado."
 switch_to_plan = "Quando os créditos da API acabarem, usar o plano do ChatGPT"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
 costs_plan_runs = "Plano do ChatGPT: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+key_hint = "Pago em dólares pela sua chave da OpenAI."
+plan_hint = "Usa o seu próprio plano do ChatGPT, sem cobrança no Bardo."
 
 [google_route]
 label = "Rota do Google"
-hint = "Como o Bardo escreve os textos com o Gemini. Chave do Gemini: a API do Gemini, paga em dólares pela sua chave. Plano Google AI: a cota do seu próprio plano, pela sua linha de comando do Antigravity, sem cobrança no Bardo. Imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini."
+hint = "Como o Bardo escreve os textos com o Gemini. Imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini."
 gemini_key = "Chave do Gemini"
 google_plan = "Plano Google AI"
 plan_not_ready = "Marque os termos no cartão do plano Google AI acima e confira-o primeiro: o plano pode ser escolhido depois que uma conferência passar."
 switch_to_plan = "Quando o crédito da chave do Gemini acabar, usar o plano Google AI"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave do Gemini"
 costs_plan_runs = "Plano Google AI: {runs} execuções neste mês, sem cobrança. Pelos preços da API do Gemini, custariam {value}, contando o prompt do próprio programa."
+key_hint = "Pago em dólares pela sua chave do Gemini."
+plan_hint = "Usa a cota do seu próprio plano Google AI, pela sua linha de comando do Antigravity, sem cobrança no Bardo."
 
 [claude_plan.limit]
 used_resets = "Limite do plano: {percent}% usado, renova às {time}."
@@ -5002,8 +5021,10 @@ facts_more = "Mais {n}: {facts}"
 [tours_setting]
 title = "Dicas"
 offer = "Oferecer tours em telas novas"
-hint = "O botão de ajuda de uma tela mostra “Tour desta tela” até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
+hint = "O botão de ajuda de uma tela mostra “Tour desta tela” até você fazer ou pular o tour dela."
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
+off_hint = "Nenhuma tela destaca o tour dela; cada um continua no menu de ajuda."
+about = "Os tours nunca começam sozinhos."
 
 [shortcuts]
 title = "Atalhos de teclado"
@@ -5060,18 +5081,16 @@ ask_send = "Perguntar ao Bardo o que foi escrito (pago; Enter sozinho nunca perg
 
 [agent]
 title = "Agente em segundo plano"
-question = "Publicar mesmo com o Bardo fechado?"
-explanation = "Instala um agente leve que envia os posts agendados em segundo plano enquanto você estiver conectado ao Windows. Dá para desligar aqui a qualquer momento, e desligar remove o agente."
+explanation = "Instala um agente leve que envia os posts agendados enquanto você estiver conectado ao Windows; desligar remove o agente."
 switch = "Publicar com o Bardo fechado"
-sends = "Ele envia o que o Bardo posta num horário marcado: Reels do Instagram. O YouTube publica sozinho os vídeos agendados, e os rascunhos do TikTok são postados pelo app do TikTok."
-limits = "O computador precisa estar ligado e você conectado ao Windows; o agente não acorda um computador em suspensão. Com o Bardo aberto, o próprio Bardo envia."
-hint = "O Windows inicia o agente quando você se conecta e confere a cada 15 minutos. Ele usa os mesmos dados, contas e chaves do Bardo."
+sends = "Só o Instagram precisa dele: o YouTube publica sozinho os vídeos agendados, e os rascunhos do TikTok são postados pelo app do TikTok."
+limits = "O computador precisa estar ligado: o agente não acorda um em suspensão."
 start_now = "Iniciar agora"
 working = "Configurando o agente…"
 
 [agent.status]
-off = "Desligado. Os Reels agendados só saem com o Bardo aberto."
-running = "Rodando. Os Reels agendados saem mesmo com o Bardo fechado."
+off = "Desligado. Os Reels agendados esperam o Bardo abrir."
+running = "Rodando. Os Reels agendados saem na hora."
 not_running = "Ligado, mas não está rodando agora. O Windows inicia o agente na próxima vez que você se conectar, ou inicie agora."
 
 [agent.error]
@@ -8123,13 +8142,28 @@ body = "Com uma chave do Firecrawl salva, cada passada de pesquisa parte de regi
 title = "Licenças da mídia encontrada"
 body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
 
-[tour.dossier-settings.variety]
-title = "Aviso de variedade e checagem de ritmo"
-body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão geral e as revisões do envio e da exportação avisarem, e com quantos vídeos comparar. Embaixo, a checagem de ritmo: por quanto tempo uma imagem pode ficar igual antes de o editor e a revisão do render listarem o trecho. Os dois são a regra prática do Bardo e nunca bloqueiam."
-
 [tour.dossier-settings.review-model]
 title = "Modelo da revisão de mídia"
 body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido do provedor da revisão por IA, barato, ou o próprio modelo dessa revisão, mais atento e mais caro. Cada revisão mostra o preço antes."
+
+[tour.checks-settings]
+name = "Tour das checagens"
+
+[tour.checks-settings.reuse]
+title = "Aviso de reúso"
+body = "A Edição e as revisões antes de um vídeo sair mostram quanto do corte é material de terceiros. Acima deste percentual, elas avisam."
+
+[tour.checks-settings.excerpts]
+title = "Trechos citados"
+body = "Quanto um trecho pode durar, quanto de um arquivo você pode mostrar e quanto precisa comentar antes de o editor e as revisões avisarem. Deixe um número em branco para não ter limite."
+
+[tour.checks-settings.variety]
+title = "Aviso de variedade"
+body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão geral e as revisões do envio e da exportação avisarem, e com quantos vídeos comparar."
+
+[tour.checks-settings.pacing]
+title = "Checagem de ritmo"
+body = "Por quanto tempo uma imagem pode ficar igual, em um Short e em um vídeo longo, antes de o editor e a revisão do render listarem o trecho."
 
 [tour.dossier-media]
 name = "Tour da mídia do dossiê"
@@ -8232,11 +8266,18 @@ commentary = "Um vídeo de obra de outra pessoa que a sua narração comenta, cr
 other = "Qualquer outra base. Digite qual é."
 
 [licence]
-credit_required = "Crédito exigido, com o endereço da licença e que houve alteração"
-credited_anyway = "Crédito não exigido; o Bardo dá crédito mesmo assim"
-offered = "Oferecida"
-offered_reviewed = "Oferecida depois que a revisão de mídia a examinar e não achar logo nem marca"
-share_alike_off = "Oferecida só com CompartilhaIgual permitido"
+credit_required = "Crédito exigido, com o endereço da licença e que houve alteração."
+offered_reviewed = "Oferecida depois que a revisão de mídia a examinar e não achar logo nem marca."
+column_name = "Licença"
+column_offered = "Oferecida"
+column_credit = "Crédito"
+offered_yes = "Sim"
+offered_after_review = "Depois da revisão de mídia"
+offered_share_alike = "Só com CompartilhaIgual"
+credit_asked = "Exigido"
+credit_not_asked = "Não exigido"
+terms_show = "Mostrar os termos de {license}"
+terms_hide = "Esconder os termos de {license}"
 
 [licence.name]
 "public-domain" = "Domínio público"
@@ -8406,7 +8447,7 @@ restriction = "Restrição do acervo"
 
 [index_leads]
 title = "Pistas de índices"
-hint = "Antes de cada passada de pesquisa, o Bardo consulta o foco da passada nestes índices de fontes primárias, com a sua chave do Firecrawl, e entrega à passada até cinco registros de cada um como pistas para abrir, citar ou ignorar. As consultas não gastam créditos do Firecrawl."
+hint = "Antes de cada passada de pesquisa, o Bardo consulta o foco dela nestes índices, com a sua chave do Firecrawl e sem gastar créditos, e entrega à passada o que achou como pistas."
 no_key = "Desligadas até você salvar uma chave do Firecrawl. Sem ela, a pesquisa funciona como sempre funcionou."
 open_keys = "Abrir Chaves de API"
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
@@ -8603,7 +8644,7 @@ warnings_one = "{n} aviso"
 warnings_many = "{n} avisos"
 show = "Ver a lista"
 title = "Trechos citados"
-hint = "Trechos de obras de outras pessoas que a sua narração comenta. Comentário é o tempo em que a narração fala sobre eles ou a até 10 segundos deles. Os limites são a regra prática do Bardo, em Configurações › Dossiê. Nada é bloqueado."
+hint = "Trechos de obras de outras pessoas que a sua narração comenta. Comentário é o tempo em que a narração fala sobre eles ou a até 10 segundos deles. Os limites são a regra prática do Bardo, em Configurações › Checagens. Nada é bloqueado."
 review_hint = "Trechos de outras obras, conforme o que você declarou. Os limites são a regra prática do Bardo, não um número das redes, e nada é bloqueado."
 on_networks = "Em {networks}:"
 off_title = "Fora do corte"
@@ -8681,7 +8722,7 @@ low_commentary = "O comentário é {percent} do tempo dos trechos citados; o seu
 
 [excerpts.settings]
 title = "Trechos citados"
-hint = "Com o que os trechos que você comenta são comparados, no editor e nas revisões. Os números são a regra prática do Bardo: nenhuma rede e nenhuma lei dá um. Passar de um limite só aparece na tela. Nada é bloqueado."
+hint = "Com o que os trechos que você comenta são comparados; um número em branco é sem limite."
 no_limit = "Sem limite"
 not_saved = "Não foi possível salvar os limites dos trechos citados."
 
@@ -8727,16 +8768,6 @@ length = "Avisar quando um for mais longo que"
 share = "Avisar quando for mostrado de um arquivo mais de"
 commentary = "Avisar quando o comentário for menos que esta parte do tempo dos trechos"
 
-[excerpts.settings.less]
-length = "Diminuir a duração máxima"
-share = "Diminuir a parte do arquivo"
-commentary = "Diminuir o limite de comentário"
-
-[excerpts.settings.more]
-length = "Aumentar a duração máxima"
-share = "Aumentar a parte do arquivo"
-commentary = "Aumentar o limite de comentário"
-
 [variety]
 over = "Este vídeo é muito parecido com os últimos do canal: {repeated} das {compared} coisas que o Bardo compara são iguais na maioria dos últimos {videos} vídeos."
 over_video = "\"{video}\" é muito parecido com os últimos vídeos de {channel}: {repeated} das {compared} coisas que o Bardo compara são iguais na maioria dos últimos {videos} vídeos."
@@ -8763,15 +8794,11 @@ music = "Prompt da música"
 
 [variety.settings]
 title = "Aviso de variedade"
-hint = "A Visão geral e as revisões do envio e da exportação avisam quando um vídeo repete a maior parte do que os últimos vídeos do canal fazem. A porcentagem é quantas das coisas comparadas precisam se repetir. Os dois números são a regra prática do Bardo, não das redes. O aviso nunca bloqueia."
+hint = "Quanto um vídeo pode repetir dos últimos do canal antes de a Visão geral e as revisões avisarem."
 threshold = "Avisar acima de"
-threshold_less = "Diminuir o limite de variedade"
-threshold_more = "Aumentar o limite de variedade"
 look_back = "Comparar com"
-look_back_value = "os últimos {n} vídeos"
-look_back_less = "Comparar com menos vídeos"
-look_back_more = "Comparar com mais vídeos"
 not_saved = "Não foi possível salvar as configurações do aviso de variedade."
+look_back_unit = "dos últimos vídeos do canal"
 
 [pacing]
 title = "Trechos longos parados"
@@ -8779,8 +8806,8 @@ show = "Ver quais"
 show_all = "Mostrar todos ({n})"
 show_fewer = "Mostrar menos"
 hint = "A imagem muda em um corte, enquanto um clipe toca ou uma imagem parada se move, em uma transição e quando um elemento de uma cena composta entra. Nada é bloqueado."
-basis_short = "O limite é {limit}, o dos Shorts em Configurações › Dossiê."
-basis_long = "O limite é {limit}, o dos vídeos longos em Configurações › Dossiê."
+basis_short = "O limite é {limit}, o dos Shorts em Configurações › Checagens."
+basis_long = "O limite é {limit}, o dos vídeos longos em Configurações › Checagens."
 basis_style = "O limite é {limit}, a mediana dos planos medidos nas referências do estilo \"{style}\"."
 stretch = "Em {at}, por {length}"
 go_to = "Levar o cursor de reprodução até aqui"
@@ -8788,13 +8815,9 @@ open = "Abrir o editor aqui"
 
 [pacing.settings]
 title = "Checagem de ritmo"
-hint = "O editor e a revisão do render listam onde a imagem fica igual por mais tempo do que isto. Um vídeo com estilo aprendido segue a mediana dos planos medidos nas referências do estilo. Os dois números são a regra prática do Bardo. A checagem nunca bloqueia."
+hint = "Por quanto tempo a imagem pode ficar igual antes de o editor e a revisão do render listarem o trecho; um estilo aprendido segue as próprias referências."
 short = "Em um Short, listar acima de"
-short_less = "Diminuir o limite dos Shorts"
-short_more = "Aumentar o limite dos Shorts"
 long = "Em um vídeo longo, listar acima de"
-long_less = "Diminuir o limite dos vídeos longos"
-long_more = "Aumentar o limite dos vídeos longos"
 value = "{n} s"
 not_saved = "Não foi possível salvar os limites da checagem de ritmo."
 
@@ -10476,7 +10499,7 @@ filming_stopped = "A filmagem das cenas livres parou:"
 
 [scene_writing]
 label = "Escrita de cenas"
-hint = "Escreve e corrige as cenas livres. Quantas saem certas depende do modelo. Quem confere os quadros é escolhido em Revisão por IA."
+hint = "Escreve e corrige as cenas livres; quantas saem certas depende do modelo."
 same = "O mesmo do texto: {model}"
 per = "cerca de {price} por cena"
 

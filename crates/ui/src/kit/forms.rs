@@ -98,16 +98,23 @@ pub fn form_group(
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
+    #[cfg(test)]
+    super::tests::note_group(&group);
     let FormGroup {
         name,
         beside,
+        more,
         note,
         fields,
         body,
         anchor,
         head_anchor,
     } = group;
-    let named = name.is_some() || !beside.is_empty();
+    let more = more.map(|(label, section)| {
+        super::link(("form-group-more", index), label)
+            .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx))
+    });
+    let named = name.is_some() || !beside.is_empty() || more.is_some();
     let name_line = named.then(|| {
         // A long state beside the name goes under it.
         h_flex()
@@ -123,6 +130,7 @@ pub fn form_group(
                     .child(SharedString::from(name.to_uppercase()))
             }))
             .children(beside)
+            .children(more)
     });
     let wide: Vec<bool> = fields.iter().map(|field| field.wide).collect();
     let rows = form_rows(&wide, columns);
@@ -196,6 +204,7 @@ pub fn form_field(
     let t = &look(cx).tokens;
     let FormField {
         label,
+        tip,
         info,
         control,
         failed,
@@ -215,11 +224,13 @@ pub fn form_field(
             .items_center()
             .children(label.map(|label| {
                 div()
+                    .id(SharedString::from(format!("form-field-{label}-{id:?}")))
                     .min_w_0()
                     .text_body()
                     .font_semibold()
                     .text_color(t.text)
                     .child(label)
+                    .when_some(tip, |label, tip| label.tooltip(super::tip(tip)))
             }))
             .children(info)
     });
