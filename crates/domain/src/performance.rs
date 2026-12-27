@@ -452,6 +452,7 @@ mod tests {
                 format: None,
                 production: None,
                 hook_model: crate::HookModel::default(),
+                opening_text: true,
                 spend_cap: crate::SpendCap::Default,
                 style: None,
                 length: None,

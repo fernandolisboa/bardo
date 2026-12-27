@@ -26,7 +26,7 @@ pub(crate) const SELECT_PROJECT: &str = "SELECT id, profile_id, channel_id, nich
      video_format, production_mode, spend_cap_micros, video_length, visual_style, \
      spend_cap_kind, product_id, \
      EXISTS (SELECT 1 FROM highlight_video h WHERE h.project_id = video_project.id), \
-     hook_model \
+     hook_model, opening_text \
      FROM video_project";
 
 #[derive(Debug, thiserror::Error)]
@@ -294,6 +294,7 @@ pub(crate) struct ProjectRow {
     product: Option<String>,
     highlight: bool,
     hook_model: String,
+    opening_text: bool,
 }
 
 impl ProjectRow {
@@ -316,6 +317,7 @@ impl ProjectRow {
             product: row.get(14)?,
             highlight: row.get(15)?,
             hook_model: row.get(16)?,
+            opening_text: row.get(17)?,
         })
     }
 
@@ -347,6 +349,7 @@ impl ProjectRow {
                 .map(|code| code.parse::<ProductionMode>().map_err(boxed))
                 .transpose()?,
             hook_model: self.hook_model.parse().map_err(boxed)?,
+            opening_text: self.opening_text,
             spend_cap: SpendCap::restore(
                 &self.spend_cap_kind,
                 self.spend_cap
@@ -389,8 +392,10 @@ pub(crate) fn insert_project_row(
         "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
                                     created_at, persona_id, video_format, production_mode,
                                     spend_cap_micros, video_length, visual_style,
-                                    spend_cap_kind, product_id, hook_model)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                                    spend_cap_kind, product_id, hook_model,
+                                    opening_text)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                 ?17)",
         params![
             project.id.to_string(),
             project.owner.to_string(),
@@ -408,6 +413,7 @@ pub(crate) fn insert_project_row(
             project.spend_cap.code(),
             project.product.map(|id| id.to_string()),
             project.hook_model.code(),
+            project.opening_text,
         ],
     )
     .map_err(boxed)?;
@@ -443,9 +449,9 @@ pub(crate) fn insert_loose(
                                     created_at, persona_id, video_format, production_mode,
                                     spend_cap_micros, video_length, visual_style,
                                     spend_cap_kind, product_id, folder_name, loose_folder,
-                                    hook_model)
+                                    hook_model, opening_text)
          VALUES (?1, ?2, NULL, ?3, NULL, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-                 ?15, ?16)",
+                 ?15, ?16, ?17)",
         params![
             project.id.to_string(),
             project.owner.to_string(),
@@ -463,6 +469,7 @@ pub(crate) fn insert_loose(
             bardo_domain::video_folder_name(&project.title, project.id),
             crate::folders::path_text(folder),
             project.hook_model.code(),
+            project.opening_text,
         ],
     )
     .map_err(boxed)?;
@@ -1374,6 +1381,7 @@ mod tests {
         db.set_project_production(project.id, Some(ProductionMode::Economy))
             .unwrap();
         assert_eq!(stored().hook_model, HookModel::Kling30, "a new video's");
+        assert!(stored().opening_text, "a new video's");
         for model in HookModel::ALL {
             db.set_project_hook_model(project.id, model).unwrap();
             assert_eq!(stored().hook_model, model);

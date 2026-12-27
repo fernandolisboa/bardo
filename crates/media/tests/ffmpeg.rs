@@ -1087,6 +1087,95 @@ fn captions_clear_the_bottom_of_a_vertical_video_in_the_preview_and_the_file() {
     }
 }
 
+/// The first and the last row of a frame with bright letters, as shares of
+/// its height, and how far right they reach, as a share of its width.
+fn letters(bgra: &[u8], size: FrameSize) -> (f64, f64, f64) {
+    let width = size.width as usize;
+    let bright: Vec<usize> = bgra
+        .chunks(4)
+        .enumerate()
+        .filter(|(_, pixel)| pixel[..3].iter().any(|channel| *channel > 160))
+        .map(|(at, _)| at)
+        .collect();
+    let row = |at: usize| (at / width) as f64 / f64::from(size.height);
+    let right = bright.iter().map(|at| at % width).max().expect("letters");
+    (
+        row(bright[0]),
+        row(bright[bright.len() - 1]),
+        right as f64 / width as f64,
+    )
+}
+
+/// The opening line of a narrated video (#863) at its longest, over captions
+/// of two lines in every style: neither is drawn over the other, and in 9:16
+/// it stays under what the networks write at the top and above the column of
+/// buttons on their right.
+#[test]
+fn an_opening_line_keeps_clear_of_the_captions_in_every_style() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("opening-line");
+    // Capitals, the widest it gets: 90 letters.
+    let line = "NOBODY IN THE CONTROL ROOM HEARD THE PROBE CALL HOME \
+                AGAIN AFTER THAT MARCH NIGHT OF 1969";
+    assert!((85..=90).contains(&line.chars().count()));
+    let opening = CreditText {
+        lines: vec![line.into()],
+        at: Duration::ZERO,
+        duration: secs(2.0),
+        place: CreditPlace::OpeningAlone,
+    };
+    let upright = vertical(VideoEncoder::OpenH264);
+    let wide = Output {
+        size: FrameSize::new(640, 360),
+        ..upright
+    };
+    for style in [
+        CaptionStyle::Clean,
+        CaptionStyle::Boxed,
+        CaptionStyle::Punch,
+    ] {
+        for output in [&upright, &wide] {
+            let size = output.size;
+            let frame = |name: &str, captions: bool, opens: bool| {
+                let mut plan = captioned_plan(style);
+                if captions {
+                    let lines = &mut plan.captions.as_mut().unwrap().lines;
+                    lines[0].text = "The keeper went up to light the lamp at dusk".into();
+                } else {
+                    plan.captions = None;
+                }
+                plan.credits.extend(opens.then(|| opening.clone()));
+                let file = dir.join(format!("{style}-{}-{name}.mp4", size.width));
+                ffmpeg.render(&plan, output, None, &file, &()).unwrap();
+                ffmpeg.frame_at(&file, secs(1.0), size).unwrap().bgra
+            };
+            let captions = frame("captions", true, false);
+            let alone = frame("opening", false, true);
+            let both = frame("both", true, true);
+            let (caption_top, _, _) = letters(&captions, size);
+            let (top, bottom, _) = letters(&alone, size);
+            println!("{style} {size:?}: {top:.3} to {bottom:.3}, captions from {caption_top:.3}");
+            assert!(
+                bottom + 0.02 < caption_top,
+                "{style} {size:?}: ends at {bottom}, captions from {caption_top}"
+            );
+            if size == upright.size {
+                assert!(top > 0.13, "{style}: starts at {top}");
+                assert!(bottom < 0.45, "{style}: ends at {bottom}");
+            }
+            // Together, each is whole.
+            let (sum, shown) = (
+                bright_pixels(&captions) + bright_pixels(&alone),
+                bright_pixels(&both),
+            );
+            assert!(
+                shown.abs_diff(sum) < sum / 50,
+                "{style} {size:?}: {shown} of {sum}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_caption_can_sit_on_the_line_between_two_pictures() {
     let ffmpeg = ffmpeg();

@@ -510,7 +510,7 @@ pub use licence::{
     NotOffered, Refusal, pick_licence, read_licence,
 };
 pub use localization::{
-    Adaptation, AdaptationError, CarriedAudio, CarriedCut, Gap, Localization,
+    Adaptation, AdaptationError, AdaptedOpening, CarriedAudio, CarriedCut, Gap, Localization,
     LocalizationRepository, NewVersion, PlacedScene, STRETCH_FLAG, SceneLook, SourceSentence,
     TimeMap, adaptation_gaps, join_adapted, localized_cut, place_scenes, placed_scene_notes,
     scene_sentences, sentence_times, sentence_words, source_gaps,
@@ -876,7 +876,7 @@ pub use timeline::{
 };
 pub use touches::{
     ChannelMarkRepository, CutTracks, END_CARD_TIME, OPENING_LINE_START, OpeningLine, ShownCaption,
-    TouchChoice, Touches, covered,
+    TouchChoice, Touches, covered, opening_text,
 };
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};

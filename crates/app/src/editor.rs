@@ -59,9 +59,9 @@ use bardo_domain::{
     NarrationRepository, Pane, PaneView, PartPlace, PerformedClip, PerformedPlace, PerformedSync,
     Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region, RepositoryError,
     SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository,
-    Timeline, TimelineRepository, Track, Transition, TranslationShown, TwoKind, TwoWindows,
-    VideoFormat, VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint,
-    WindowWay, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
+    Timeline, TimelineRepository, Touches, Track, Transition, TranslationShown, TwoKind,
+    TwoWindows, VideoFormat, VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS,
+    WindowPoint, WindowWay, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
     source_on_end_card, window_centred, window_region, window_share,
 };
 use bardo_media::ffmpeg::{
@@ -432,6 +432,8 @@ pub struct EditorView {
     /// Where the narration's words start and end on the timeline: what
     /// cuts snap to.
     pub word_boundaries: Vec<Duration>,
+    /// When the first scene that writes text of its own starts.
+    pub first_text_at: Option<Duration>,
     /// How the music ducks under the narration, while ducking is on.
     pub ducking: Option<DuckEnvelope>,
     /// Where the captions show on the timeline, in order.
@@ -494,6 +496,20 @@ impl EditorView {
     /// away.
     pub fn is_empty(&self) -> bool {
         self.timeline.as_ref().is_none_or(Timeline::is_empty)
+    }
+
+    /// Whether the cut takes an opening line on screen: a highlight's, with the
+    /// rest of its text and rhythm, and a narrated video's (#863), but not an
+    /// ad's, whose texts on screen are its own.
+    pub fn takes_an_opening_line(&self) -> bool {
+        self.timeline.is_some()
+            && (self.voice_is_tied() || crate::touches::takes_an_opening(&self.project))
+    }
+
+    /// Whether the opening line shows over a scene with text of its own.
+    pub fn opening_meets_text(&self) -> bool {
+        let shown = (self.timeline.as_ref()).and_then(Timeline::opening_line_span);
+        matches!((shown, self.first_text_at), (Some((_, until)), Some(at)) if at < until)
     }
 
     /// Whether the narration track is a highlight's own voice: it goes where
@@ -2295,7 +2311,8 @@ fn between_windows(video: &[VideoClip], at: Duration) -> Option<f32> {
     }
 }
 
-/// A highlight's opening line over its cut, while it shows.
+/// The opening line over a highlight's cut or a narrated video's, while it
+/// shows.
 fn opening_line(view: &EditorView, timeline: &Timeline) -> Option<CreditText> {
     let (at, duration) = timeline.opening_line_span()?;
     // It keeps clear of a source shown at any time, and does not move when
@@ -2419,7 +2436,8 @@ fn preview_failure(finished: Option<Result<(), MediaError>>) -> Text {
 /// The cut `project` plays now, and whether it is the one the user saved:
 /// the saved cut while it still fits the plan, narration and media, else
 /// the rough cut as the channel starts one (its captions, motion and frame
-/// shape, the shape the left-behind cut had, and the track in use).
+/// shape, the shape the left-behind cut had, the track in use, and
+/// `opening` as [`Bardo::starting_opening`] says it).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn project_cut(
     project: &VideoProject,
@@ -2430,6 +2448,7 @@ pub(crate) fn project_cut(
     assets: &[MediaAsset],
     music: Option<&MediaAsset>,
     performed: &PerformedCut,
+    opening: Touches,
 ) -> (Timeline, bool) {
     let new = NewCut::of(project, channel, saved);
     let restored = saved.and_then(|saved| {
@@ -2453,7 +2472,9 @@ pub(crate) fn project_cut(
                 Timeline::rough_cut(plan, narration, new.aspect).with_motion(new.motion, plan),
                 music,
             );
-            let cut = cut.with_performed(performed.places.clone());
+            let cut = cut
+                .with_performed(performed.places.clone())
+                .with_touches(opening);
             if performed.in_rough_cut {
                 cut.with_performed_takes(&performed.rough)
             } else {
@@ -2764,6 +2785,8 @@ impl Bardo {
                 (Some(timeline), Some(basis), saved.is_some() && !restored)
             }
             (None, Some(plan), Some(narration)) => {
+                let opening =
+                    self.starting_opening(&project, channel.as_ref(), plan, saved.as_ref())?;
                 let (timeline, restored) = project_cut(
                     &project,
                     channel.as_ref(),
@@ -2773,6 +2796,7 @@ impl Bardo {
                     &assets,
                     music.as_ref(),
                     &performed,
+                    opening,
                 );
                 let basis = CutBasis::Plan {
                     scene_plan: plan.id,
@@ -3140,6 +3164,9 @@ impl Bardo {
                 .as_ref()
                 .is_some_and(|plan| plan.is_stale(narration.as_ref())),
             has_narration: voice.is_some(),
+            first_text_at: plan
+                .as_ref()
+                .and_then(bardo_domain::ScenePlan::first_text_at),
             timeline,
             basis,
             cut_outdated,
