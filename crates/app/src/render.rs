@@ -226,6 +226,8 @@ pub struct RenderReview {
     /// The custom scenes that wait for their page, their words or their
     /// clip (#741): no render starts until none does.
     pub custom_holds: crate::CustomHolds,
+    /// Which those are (from 0).
+    pub custom_scenes: Vec<usize>,
     /// How many values of its composed and custom scenes the value check flags
     /// (#473): a warning gate, never a lock.
     pub values_flagged: usize,
@@ -235,8 +237,12 @@ pub struct RenderReview {
     /// The scenes (from 0) that wait for their clip and cannot get one: a
     /// picture of their character is gone (#826).
     pub scenes_missing_pictures: Vec<usize>,
-    /// Composed scenes wait for a clip that Bardo can make.
-    pub scenes_can_compose: bool,
+    /// How many of the composed scenes that wait get their clip from
+    /// *Compose now*.
+    pub scenes_can_compose: usize,
+    /// A job of the video's scenes is at work, or one cancelled has not let
+    /// go yet: *Compose now* waits for it.
+    pub composing: bool,
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
@@ -294,15 +300,42 @@ impl RenderReview {
         self.encoders.is_some() && self.cut.mix.is_some()
     }
 
-    /// The targets the user may pick: checked, with nothing blocking.
+    /// How many scenes the whole render waits for: products to check, the
+    /// end card and scenes to compose, custom scenes to finish.
+    pub fn scenes_waited_for(&self) -> usize {
+        self.unchecked_products.len()
+            + self.composable()
+            + self.scenes_missing_pictures.len()
+            + self.custom_holds.all()
+    }
+
+    /// How many of [`Self::scenes_waited_for`] *Compose now* makes: free,
+    /// on the computer.
+    pub fn composable(&self) -> usize {
+        self.scenes_can_compose + usize::from(self.end_card_waits)
+    }
+
+    /// The networks ticked: as the user left each box in `choices`, else as
+    /// it starts. One that something blocks has no box, so it is not ticked
+    /// whatever `choices` says; what holds the whole render leaves the
+    /// ticks as they are.
+    pub fn ticked(&self, choices: &[(NetworkAccountId, bool)]) -> Vec<NetworkAccountId> {
+        self.targets
+            .iter()
+            .filter(|target| target.can_render())
+            .filter(|target| {
+                (choices.iter())
+                    .find(|(account, _)| *account == target.account)
+                    .map_or(target.preselected, |(_, ticked)| *ticked)
+            })
+            .map(|target| target.account)
+            .collect()
+    }
+
+    /// The targets the user may render now: checked, with nothing blocking.
     pub fn renderable(&self) -> Vec<NetworkAccountId> {
-        // Nothing while the product in use waits for its check (#279).
-        if !self.is_checked()
-            || !self.unchecked_products.is_empty()
-            || self.end_card_waits
-            || self.scenes_to_compose
-            || self.custom_holds.all() > 0
-        {
+        // Nothing while a scene waits (#279, #281, #472, #741).
+        if !self.is_checked() || self.scenes_to_compose || self.scenes_waited_for() > 0 {
             return Vec::new();
         }
         self.targets
@@ -907,7 +940,8 @@ impl Bardo {
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
-        let custom_holds = self.custom_holds(project)?;
+        let custom_scenes = self.custom_scenes_holding(project)?;
+        let custom_holds = crate::CustomHolds::of(custom_scenes.iter().map(|(_, hold)| *hold));
         let values_flagged = self.flagged_values(project)?;
         // Of the scenes that wait, those whose picture is gone wait in vain.
         let waiting = match (&scene_plan, scenes_to_compose) {
@@ -922,7 +956,8 @@ impl Bardo {
                 scenes_missing_pictures.push(*index);
             }
         }
-        let scenes_can_compose = waiting.len() > scenes_missing_pictures.len();
+        let scenes_can_compose = waiting.len() - scenes_missing_pictures.len();
+        let composing = self.scenes_busy(project);
         // Counted where there is a clip to see: a scene that waits for one
         // and cannot get it shows nothing.
         let mouths_apart = (view.clips.iter())
@@ -945,10 +980,12 @@ impl Bardo {
             end_card_waits,
             scenes_to_compose,
             custom_holds,
+            custom_scenes: custom_scenes.into_iter().map(|(index, _)| index).collect(),
             values_flagged,
             mouths_apart,
             scenes_missing_pictures,
             scenes_can_compose,
+            composing,
             encoders: None,
             end_card: timeline
                 .end_card_span()
@@ -1694,6 +1731,39 @@ pub(crate) mod tests {
             Some(VideoEncoder::OpenH264)
         );
         assert!(review.gates.is_empty());
+    }
+
+    #[test]
+    fn the_ticks_count_what_has_a_box_and_stay_while_the_render_waits() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let [youtube, tiktok, kick] = [Network::YouTube, Network::TikTok, Network::Kick]
+            .map(|network| account(&app, &project, network, NetworkAccountDraft::default()).id);
+        let mut review = checked(&app, project.id);
+        // Free: every account starts ticked, and each tick renders.
+        assert_eq!(review.ticked(&[]), [youtube, tiktok, kick]);
+        assert_eq!(review.scenes_waited_for(), 0);
+        let unticked = [(tiktok, false)];
+        assert_eq!(review.ticked(&unticked), [youtube, kick]);
+
+        // What waits holds the render, not the ticks.
+        review.scenes_to_compose = true;
+        review.scenes_can_compose = 2;
+        review.end_card_waits = true;
+        review.scenes_missing_pictures = vec![4];
+        review.unchecked_products = vec![1];
+        assert_eq!(review.ticked(&unticked), [youtube, kick]);
+        assert!(review.renderable().is_empty());
+        assert_eq!((review.scenes_waited_for(), review.composable()), (5, 3));
+
+        // A network with something in its way has no box: not ticked, even
+        // where it was before.
+        let kick_target = (review.targets.iter_mut())
+            .find(|target| target.account == kick)
+            .unwrap();
+        kick_target.gates = vec![Gate::NoEncoder(VideoCodec::H264)];
+        assert_eq!(review.ticked(&[(kick, true)]), [youtube, tiktok]);
     }
 
     #[test]

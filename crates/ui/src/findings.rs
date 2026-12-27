@@ -69,12 +69,19 @@ pub(crate) fn note_head(
         FindingWeight::Minor => (Tone::Neutral, Text::ScriptReviewMinor),
     };
     h_flex()
-        .gap_2()
+        .flex_wrap()
+        .gap_x_2()
+        .gap_y_1()
         .items_center()
         .child(
+            // With less than this left beside them, `acts` go to a line of
+            // their own rather than break the kind's words.
             h_flex()
-                .flex_1()
+                .flex_grow(1.)
+                .flex_shrink(1.)
+                .flex_basis(kit::scaled(180.))
                 .min_w_0()
+                .max_w_full()
                 .flex_wrap()
                 .gap_2()
                 .items_center()
@@ -93,6 +100,7 @@ pub(crate) fn note_head(
                                 .max_w_full()
                                 .font_semibold()
                                 .child(tr(bardo, Text::FindingKindName(kind)))
+                                .debug_selector(|| "note-kind".into())
                         }))
                         .children(
                             when.map(|when| {
@@ -101,7 +109,14 @@ pub(crate) fn note_head(
                         ),
                 ),
         )
-        .child(acts)
+        .child(
+            div()
+                .flex_none()
+                .max_w_full()
+                .ml_auto()
+                .child(acts)
+                .debug_selector(|| "note-acts".into()),
+        )
 }
 
 /// A line that shows and hides the notes behind it, in line with the notes'

@@ -15,14 +15,16 @@ O que explica uma parte da etapa (o que Publicar prepara, os capítulos, a minia
 <a id="networks"></a>
 ## Um post por rede
 
-Cada [conta de rede](network-accounts.md) do canal é uma linha, com o @, o título ou a legenda do post, o estado e a última exportação. Escolha uma linha para ver o post dela no inspetor. Os números no topo contam as redes renderizadas e exportadas, dizem se os metadados estão escritos ou editados e quanto custou escrevê-los.
+Cada [conta de rede](network-accounts.md) do canal é uma linha, com o @, o título ou a legenda do post, o estado e a última exportação. Escolha uma linha para ver o post dela no inspetor. A linha acima da lista conta as redes renderizadas, exportadas e publicadas, e diz se os textos estão escritos ou editados e quanto custou escrevê-los. Marque ali as redes a exportar; o título do inspetor diz **Incluída** numa rede marcada.
+
+O post começa pelo que as pessoas veem primeiro: a miniatura (uma cena do vídeo até você salvar uma, e em toda rede que não recebe miniatura), o título ou a legenda cortados mais ou menos onde um celular corta, e a conta. Ele acompanha o que você digita. Nenhuma rede publica onde corta, e isso muda com a tela, então use como guia: ponha o que importa nas primeiras palavras.
 
 Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**.
 
 <a id="metadata"></a>
 ## Metadados e seus limites
 
-**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever de novo** substitui o texto de todas as redes, então pergunta antes quando você editou algum.
+**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever todos de novo** substitui o texto de todas as redes, e **Escrever este de novo**, sob os campos de uma rede, substitui só o dela. Os dois perguntam antes quando vão substituir algo que você escreveu, salvo ou não. Com uma rede só, há apenas **Escrever de novo**.
 
 Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#titles) para escolher. Cada campo conta contra o limite da rede, e um post acima de um limite não pode ser exportado nem enviado até você corrigir:
 
@@ -41,7 +43,7 @@ O YouTube também não aceita < nem > no título nem na descrição. O rodapé d
 
 Para o YouTube, o Claude escreve três títulos, cada um por um caminho: o que está em jogo, a pergunta que o vídeo responde e o fato mais forte dito de forma direta. Ele sabe se o vídeo é um Short ou um vídeo longo, porque o título de um Short é lido sobre um vídeo que já está tocando, e o de um vídeo longo precisa fazer alguém escolhê-lo.
 
-O [motor de decisão](ai-providers.md#decision-engine) lê o roteiro e escolhe o título que o seu público mais provavelmente escolheria, entre os que o vídeo cumpre. Esse vai para o campo **Título**, que continua seu para digitar. Os outros ficam embaixo, em **Outros títulos**: **Usar** põe um deles no campo, e **Salvar** o guarda. Escolher um título ou digitar o seu nunca perde os três; **Escrever de novo** os substitui. O [Adiantar](run-ahead.md) usa o título que o motor escolheu.
+O [motor de decisão](ai-providers.md#decision-engine) lê o roteiro e escolhe o título que o seu público mais provavelmente escolheria, entre os que o vídeo cumpre. Esse vai para o campo **Título**, que continua seu para digitar. Os outros ficam embaixo, em **Outros títulos**: **Usar** põe um deles no campo, e **Salvar** o guarda. Escolher um título ou digitar o seu nunca perde os três; escrever os textos de novo os substitui. O [Adiantar](run-ahead.md) usa o título que o motor escolheu.
 
 Sem a chave da TypeSafe, ou quando o motor não responde, o primeiro título escrito vai para o campo e nada para. A escolha faz parte do preço no botão **Escrever metadados** e custa bem menos de um centavo de dólar. [Anúncios](brief.md) e [cortes](highlights.md) recebem um título só, assim como um vídeo escrito antes disso existir.
 
@@ -68,7 +70,7 @@ Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` 
 
 **Incluir capítulos na descrição** os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. Créditos no texto ocupam o espaço primeiro: capítulos que não cabem mais depois deles ficam fora do post. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
 
-Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve capítulos para ele. Para ter capítulos, [escreva os metadados](#metadata) e depois digite os tempos na descrição do YouTube, um por linha, como `0:00 Abertura`, seguindo as mesmas regras. O Bardo não os confere, então releia-os depois de mudar a edição, e **Escrever de novo** nos metadados os substitui.
+Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve capítulos para ele. Para ter capítulos, [escreva os metadados](#metadata) e depois digite os tempos na descrição do YouTube, um por linha, como `0:00 Abertura`, seguindo as mesmas regras. O Bardo não os confere, então releia-os depois de mudar a edição, e escrever os textos do YouTube de novo os substitui.
 
 <a id="texts-check"></a>
 ## Uma segunda opinião sobre os textos

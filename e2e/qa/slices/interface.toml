@@ -649,7 +649,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q880.05"
-text = "At 640 px in pt-BR, in the three interface styles and in a high contrast theme: no label or number of a figure's card on Performance, Costs, Render and Publish breaks inside a word, a budget's pencil and bin are side by side, X's callback address on Settings › Networks is whole, and *Move to another project…* on a channel that cannot be moved lists its reasons under its sentence."
+text = "At 640 px in pt-BR, in the three interface styles and in a high contrast theme: no label or number of a figure's card on Performance, Costs and Render, and no word of the networks' line on Publish, breaks in the middle, a budget's pencil and bin are side by side, X's callback address on Settings › Networks is whole, and *Move to another project…* on a channel that cannot be moved lists its reasons under its sentence."
 place = "Performance, Costs, Render, Publish, Settings › Networks, Channels"
 route = "journey"
 ticket = 533
@@ -662,6 +662,58 @@ place = "Settings › Appearance, Ask Bardo"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q874"
+title = "Render and Publish count what is ticked and say it once"
+issues = [874]
+built = true
+
+[[check]]
+id = "Q874.01"
+text = "On Render, **n of N chosen** is the number of ticked boxes after each tick and untick, and **Render (n)** says the same number. With a composed scene and the end card to compose, the ticks and the count stay, the line adds *waiting for 2 scenes*, **Compose now (2)** stands in place of **Render (n)**, and once they are composed **Render (n)** is back. While a render runs there are no boxes, no count and no **Included**."
+place = "Render"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q874.02"
+text = "On Render and on Publish each network has one checkbox, in the list. Ticked, the panel's heading says **Included**; unticked, blocked or running, it does not. A scene whose product is not checked, or whose picture is gone, has a line with **See scene n**, which opens that scene."
+place = "Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q874.03"
+text = "On Publish, on recordings, with texts on two networks: **Write this one again** under TikTok's fields shows a price, writes TikTok's alone and leaves YouTube's as they were, an edit included. With words typed and not saved it asks first. The line over the networks then has the cost of both writings. With a single network there is only **Write again**."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q874.04"
+text = "A network's panel on Publish starts with the thumbnail, the title and the account. The title follows what is typed and is cut with … on YouTube; on TikTok it is the caption; on X nothing is cut. A saved thumbnail of a long video shows on YouTube only, and a scene of the video on the others."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q874.05"
+text = "At 640 px, in the three interface styles, in both languages and in a high contrast theme: on Publish the networks' line and the title of an AI check's note break only between words, the note's weight (*Serious*, *Minor*) is whole, and **Edit** and **Dismiss** stand under the title where there is no room beside it."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q886"
+title = "Tab scrolls to what has the focus"
+issues = [886]
+built = true
 
 [[check]]
 id = "Q886.01"

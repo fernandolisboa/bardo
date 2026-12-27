@@ -1084,6 +1084,26 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - Ads and highlights still get one title. A metadata template you edited
   keeps its text, and one that brings a single title works as before.
 
+### Render and Publish
+
+- **Render's count is what you ticked** (#874), whatever holds the render.
+  The line says what it waits for ("4 of 5 chosen · waiting for 2 scenes")
+  and has the button that settles it: **Compose now (2)** composes the
+  scenes and the end card, for free. A scene that needs you has a line of
+  its own, with a button that opens it.
+- **One checkbox for each network** (#874), in the list, on Render and on
+  Publish. The panel beside it says **Included** in its heading.
+- **Write all again and Write this one again** (#874): Publish can now
+  write one network's title, description and tags again and leave the other
+  networks as they are, with the price in the button. Both ask first when
+  they would replace words of yours, also the ones not saved yet.
+- **A network's panel starts with its post** (#874): the thumbnail, the
+  title or caption cut about where a phone cuts it, and the account. The
+  networks do not publish where they cut, so it is an approximation.
+- **Publish says its figures in one line** (#874), over the networks. In a
+  narrow window it wraps between words, and so does the title of an AI
+  check's note, whose buttons go under it when there is no room beside it.
+
 
 ## 0.9.0
 

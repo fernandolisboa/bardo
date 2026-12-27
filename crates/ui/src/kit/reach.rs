@@ -411,10 +411,6 @@ impl Checkbox {
     pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
         self.with(|checkbox| checkbox.accessibility_label(label))
     }
-
-    pub fn label(self, label: impl Into<SharedString>) -> Self {
-        self.with(|checkbox| checkbox.label(label.into()))
-    }
 }
 
 /// What the library's select takes by methods of its own.

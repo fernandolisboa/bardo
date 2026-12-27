@@ -717,7 +717,8 @@ fn the_render_names_the_scenes_with_a_picture_missing() {
     assert_eq!(review.scenes_missing_pictures, vec![0]);
     assert!(review.scenes_to_compose);
     // No other scene waits, so there is nothing to compose now.
-    assert!(!review.scenes_can_compose);
+    assert_eq!(review.scenes_can_compose, 0);
+    assert_eq!((review.scenes_waited_for(), review.composable()), (1, 0));
     // A clip that shows nothing has no mouth to be out of step.
     let mut editor: Editor = app.open_editor(video.id).unwrap();
     app.edit(&mut editor, EditAction::Reorder { from: 0, to: 1 })
