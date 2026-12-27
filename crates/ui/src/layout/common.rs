@@ -22,6 +22,7 @@ use gpui_kit::{
 use super::Room;
 use crate::appearance::look;
 use crate::icons;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
     Attention, Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem,
@@ -686,7 +687,8 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .id("screen-record")
                                 .flex_1()
                                 .min_h_0()
-                                .when(fill.is_none(), |record| record.overflow_y_scroll())
+                                .scrolls_y()
+                                .when(fill.is_some(), |record| record.still())
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .child(
                                     v_flex()
@@ -744,7 +746,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                             .w(kit::scaled(fit.columns.aside))
                             .h_full()
                             .flex_none()
-                            .overflow_y_scroll()
+                            .scrolls_y()
                             .p_4()
                             .gap_3()
                             .bg(t.surface)
@@ -765,7 +767,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             .id("screen-page")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
+            .scrolls_y()
             .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
             .px(kit::scaled(PAGE_PAD))
             .pb_6()
@@ -1054,7 +1056,7 @@ fn attention_bar(attention: Attention, frame: Frame, cx: &App) -> Option<AnyElem
             .debug_selector(|| "attention-all".into())
             .w_full()
             .max_h(gpui_kit::Pixels::from(at_most))
-            .overflow_y_scroll()
+            .scrolls_y()
             .track_scroll(&scroll)
             .px(kit::scaled(if floating { 14. } else { PAGE_PAD }))
             .py_3()
@@ -1201,7 +1203,7 @@ fn main_with_inspector(
                             .id("screen-lead")
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
-                            .overflow_y_scroll()
+                            .scrolls_y()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px(kit::scaled(PAGE_PAD))
                             .py_3()
@@ -1255,7 +1257,7 @@ fn main_with_inspector(
                             .id("screen-lead")
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
-                            .overflow_y_scroll()
+                            .scrolls_y()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px(kit::scaled(PAGE_PAD))
                             .py_3()
@@ -1307,7 +1309,7 @@ fn main_with_inspector(
                         .id("screen-main-scroll")
                         .flex_1()
                         .min_h_0()
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
                         .px(kit::scaled(PAGE_PAD))
                         .pb_4()
@@ -1419,12 +1421,13 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 .id("inspector")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .when_some(scroll.clone(), |inspector, scroll| {
                     inspector.track_scroll(&scroll)
                 })
                 .p_4()
-                .when(over, |inspector| inspector.pt_0())
+                // Under its close button: room for the ring of what leads.
+                .when(over, |inspector| inspector.pt_1())
                 .gap_3()
                 .child(first)
                 .children(
@@ -1596,7 +1599,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .when_some(scroll, |list, scroll| list.track_scroll(&scroll))
                 .p_2()
                 .when(!floating, |list| list.pl(start))

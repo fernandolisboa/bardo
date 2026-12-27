@@ -23,6 +23,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     Project, ProjectColor, ProjectDraft, ProjectId, TemplateKind, package_file_name,
 };
@@ -31,7 +32,6 @@ use bardo_app::{
     TourAnchor,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{Disableable as _, Icon, IconName, h_flex, v_flex};
@@ -42,6 +42,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _};
 use crate::parts::{More, MoreItem};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -1240,7 +1241,7 @@ impl ProjectSwitcher {
                 v_flex()
                     .id("project-switcher-list")
                     .max_h(kit::scaled(380.))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .gap_2()
                     .children(self.group(Text::SwitcherFavorites, favorites, cx))
                     .children(self.group(Text::SwitcherRecent, recent, cx))
@@ -1348,7 +1349,7 @@ impl ProjectSwitcher {
                 v_flex()
                     .id("project-archived-list")
                     .max_h(kit::scaled(380.))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .gap_1()
                     .children(rows)
                     .children(empty),
@@ -1639,7 +1640,7 @@ impl ProjectSwitcher {
             .id("project-import")
             .gap_3()
             .max_h(kit::scaled(520.))
-            .overflow_y_scroll()
+            .scrolls_y()
             .child(kit::section_heading(title))
             .child(
                 v_flex()

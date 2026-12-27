@@ -558,7 +558,7 @@ fn move_hint(bardo: &bardo_app::Bardo, ad: bool) -> SharedString {
 fn new_ad_card(
     title: SharedString,
     body: Vec<AnyElement>,
-    buttons: Vec<gpui_kit::component::button::Button>,
+    buttons: Vec<crate::kit::Button>,
     cx: &gpui_kit::App,
 ) -> AnyElement {
     kit::card(cx)

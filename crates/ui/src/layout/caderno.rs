@@ -21,6 +21,7 @@ use gpui_kit::{AnyElement, App, KeyDownEvent, MouseButton, Window, div};
 use crate::appearance::look;
 use crate::icons;
 use crate::kit;
+use crate::kit::Scrolls as _;
 use crate::parts::{Header, Navigation, ScreenParts, Stages};
 use crate::tour::Anchored as _;
 
@@ -186,7 +187,7 @@ fn column(nav: Navigation, width: f32, over: bool, cx: &App) -> AnyElement {
                 .id("nav-groups")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .track_scroll(&nav.scroll)
                 .px_3()
                 .pb_3()

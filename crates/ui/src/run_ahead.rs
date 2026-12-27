@@ -23,6 +23,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{Action, Attention, Notice};
@@ -848,7 +849,7 @@ impl RunAheadPanel {
                     .id("run-ahead-dialog-body")
                     .flex_shrink_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .gap_4()
                     // At their own height: the body scrolls, its parts
                     // do not shrink.

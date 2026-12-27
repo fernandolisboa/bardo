@@ -43,6 +43,7 @@ use super::retention::RETENTION_ROW;
 use super::tokens::*;
 use super::{EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
+use crate::kit::Scrolls as _;
 use crate::kit::{Piece, line, more_menu_inked, needs};
 use crate::narrated::place_name;
 use crate::parts::{More, MoreItem};
@@ -668,7 +669,7 @@ impl EditorScreen {
                     div()
                         .id("timeline-scroll")
                         .size_full()
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .child(body),
                 ),
             )

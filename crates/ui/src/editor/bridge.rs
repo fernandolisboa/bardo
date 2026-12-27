@@ -21,6 +21,7 @@ use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
 use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
 use crate::icons::Lucide;
+use crate::kit;
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -545,11 +546,14 @@ impl EditorScreen {
             .child(label(tr(bardo, Text::EditorBridgeNote), TEXT_3))
             .child(
                 // In the editor's dark look, not the app's.
-                Input::new(&self.bridge_note)
-                    .small()
-                    .bg(color(APP))
-                    .text_color(color(TEXT))
-                    .border_color(color(OUTLINE)),
+                kit::reached(
+                    Input::new(&self.bridge_note)
+                        .small()
+                        .bg(color(APP))
+                        .text_color(color(TEXT))
+                        .border_color(color(OUTLINE)),
+                    &self.bridge_note,
+                ),
             )
             .children(real_person.map(|text| {
                 div()

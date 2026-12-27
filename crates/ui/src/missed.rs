@@ -7,9 +7,9 @@
 
 use std::collections::HashSet;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{JobKind, JobState, PublicationId};
 use bardo_app::{Bardo, Control, MissedPost, MissedPostError, Side, Text, TourAnchor};
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -19,6 +19,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -445,7 +446,7 @@ impl Render for MissedPosts {
                     .id("missed-posts")
                     .flex_shrink_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .children(rows),
             )
             .child(

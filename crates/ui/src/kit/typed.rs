@@ -19,7 +19,7 @@ use gpui_kit::{
     div,
 };
 
-use super::{control_class, fixed};
+use super::{control_class, fixed, reached};
 use crate::appearance::tokens;
 
 /// What the library keeps free after the words of a text area, for the caret.
@@ -81,11 +81,12 @@ impl LineInput {
 
 impl RenderOnce for LineInput {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let state = self.state;
-        pressed_anywhere(self.disabled, move |window, cx| {
+        let state = self.state.clone();
+        let field = pressed_anywhere(self.disabled, move |window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         })
-        .child(self.input.disabled(self.disabled))
+        .child(self.input.disabled(self.disabled));
+        reached(field, &self.state)
     }
 }
 
@@ -141,8 +142,8 @@ impl RenderOnce for AreaInput {
             .rounded(t.radius)
             .aria_label(placeholder)
             .disabled(self.disabled);
-        let (pressed, wrapped) = (self.state.clone(), self.state);
-        pressed_anywhere(self.disabled, move |window, cx| {
+        let (pressed, wrapped) = (self.state.clone(), self.state.clone());
+        let field = pressed_anywhere(self.disabled, move |window, cx| {
             pressed.update(cx, |state, cx| state.focus(window, cx));
         })
         .relative()
@@ -160,7 +161,8 @@ impl RenderOnce for AreaInput {
             .absolute()
             .size_full(),
         )
-        .child(area)
+        .child(area);
+        reached(field, &self.state)
     }
 }
 

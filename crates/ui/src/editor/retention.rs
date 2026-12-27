@@ -22,6 +22,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
+use crate::kit::Scrolls as _;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -526,7 +527,7 @@ impl EditorScreen {
                     .id("retention-list")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .p_3()
                     .gap_2()
                     .children(body),

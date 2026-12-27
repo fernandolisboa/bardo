@@ -25,6 +25,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
@@ -341,7 +342,7 @@ impl UpdateCard {
                         })
                         .when(popup, |notes| notes.flex_shrink_1().min_h_0())
                         .max_h(kit::scaled(if popup { 480. } else { 240. }))
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .p_3()
                         .bg(t.sunken)
                         .rounded(t.radius)

@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     HelpConversationId, HelpConversationSummary, HelpModel, JobId, Money, TourId, UiLanguage,
     VideoProjectId,
@@ -28,7 +29,6 @@ use bardo_app::{
     PendingState, PointerTarget, SettingsTab, SpendEstimate, Step, Text, TurnView,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Escape, InputEvent, InputState, MoveDown, MoveUp};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
@@ -42,6 +42,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::parts::{
@@ -2194,7 +2195,7 @@ impl GuideScreen {
                     .id("ask-panel-body")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .track_scroll(&self.panel_scroll)
                     // Rows keep their height and the body scrolls.
                     .child(v_flex().gap_1().children(body)),

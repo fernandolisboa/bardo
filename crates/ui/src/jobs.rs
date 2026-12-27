@@ -27,6 +27,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::shell::tr;
@@ -888,7 +889,7 @@ impl Render for JobsPanel {
                     .id("jobs-panel")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .track_scroll(&self.scroll)
                     .px_3()
                     .pb_3()

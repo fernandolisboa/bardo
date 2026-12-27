@@ -17,6 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     Accent, AntigravityFailureKind, AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION,
     BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
@@ -31,7 +32,6 @@ use bardo_app::{
     KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget,
     TestJob, Text, TourAnchor,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};

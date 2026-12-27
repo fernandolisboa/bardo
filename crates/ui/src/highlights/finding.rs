@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     EndMove, EndStep, FoundIn, Highlight, HighlightEnd, HighlightId, HighlightLength,
     HighlightOrigin, HighlightState, Job, JobFailureKind, JobState, MOST_HIGHLIGHTS, ReadingState,
@@ -17,7 +18,6 @@ use bardo_app::{
     HighlightError, HighlightsView, JobActionError, MakingPlan, SourceReadingState, SpendEstimate,
     Stage, Text, TourAnchor, highlight_length, keeps_answers, reading_failure,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};

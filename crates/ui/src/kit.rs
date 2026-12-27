@@ -44,6 +44,9 @@ mod line;
 mod miniature;
 #[cfg(test)]
 mod price_tests;
+pub mod reach;
+#[cfg(test)]
+mod reach_tests;
 mod sections;
 mod sought;
 mod stock;
@@ -75,9 +78,7 @@ pub use forms::{
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{
-    Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
-};
+use gpui_kit::component::button::{ButtonCustomVariant, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
@@ -97,6 +98,7 @@ pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
+pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sought::{seek, sought, stop_seeking};
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
@@ -609,14 +611,17 @@ const LIBRARY_TEXT_OF_A_SIZE: f32 = 0.875;
 /// the body role, and so do the options it opens and the box that
 /// searches them (#868): the library draws those by a size class, which
 /// is 14 px in every style, unless it is given a size of its own.
-pub fn select<D: SearchableListDelegate + 'static>(state: &Entity<SelectState<D>>) -> Select<D> {
+pub fn select<D: SearchableListDelegate + 'static>(
+    state: &Entity<SelectState<D>>,
+) -> Reached<Select<D>> {
     let t = tokens();
-    Select::new(state)
+    let select = Select::new(state)
         .with_size(Size::Size(t.body.to_pixels(t.rem) / LIBRARY_TEXT_OF_A_SIZE))
         .h(t.control)
         .px(t.control_pad)
         .text_size(t.body)
-        .rounded(t.radius)
+        .rounded(t.radius);
+    reached(select, state)
 }
 
 /// A project's color (#333) as the theme on screen shows it: the values

@@ -1964,6 +1964,8 @@ impl Render for Shell {
         crate::tour::begin_frame(window, cx);
         // Who may be the primary action is settled a frame at a time (#397).
         kit::lead::begin_frame(window, cx);
+        // Where the keyboard just moved the focus is brought in sight (#886).
+        kit::reach::begin_frame(window, cx);
         // The screen about to be drawn offers its actions to the command
         // palette (#407).
         crate::command_palette::begin_frame();

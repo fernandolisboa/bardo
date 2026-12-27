@@ -7,6 +7,7 @@
 //! The tour's moves go to the shell as [`GuideEvent`]s, since some of them
 //! open a place; what the tour is and where it stands is `bardo_app`'s.
 
+use crate::kit::Scrolls as _;
 use crate::kit::Tipped as _;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -1316,7 +1317,7 @@ impl Guide {
                     .debug_selector(|| "guide-card-text".to_owned())
                     .min_h_0()
                     .pr_4()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .track_scroll(&self.text_scroll)
                     .child(body),
             )
@@ -1631,7 +1632,7 @@ impl Guide {
                         .id("guide-menu-said")
                         .gap(kit::scaled(2.))
                         .max_h(kit::scaled(SAID_HEIGHT))
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .track_scroll(&self.said_scroll)
                         .children(said),
                 )

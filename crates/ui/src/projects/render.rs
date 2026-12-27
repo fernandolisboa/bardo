@@ -11,6 +11,7 @@
 
 use std::rc::Rc;
 
+use crate::kit::Checkbox;
 use bardo_app::bardo_domain::{
     AspectRatio, Gate, GateLevel, Job, JobState, NetworkAccountFieldError, NetworkAccountId,
     PresetOverrides, RenderId, RenderSettingsDraft, Resolution, UnseenThing, VideoCodec,
@@ -20,7 +21,6 @@ use bardo_app::{
     Bardo, Control, PacingNotice, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
     render_job_files,
 };
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};

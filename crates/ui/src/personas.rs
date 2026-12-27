@@ -9,6 +9,7 @@
 //! Rules, storage and the voice listing live in `bardo_app`; this file maps
 //! the form to a `PersonaDraft` and results back to the screen.
 
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
@@ -1302,7 +1303,7 @@ impl PersonasScreen {
                 v_flex()
                     .id("voice-list")
                     .max_h(kit::scaled(280.))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .p_1()
                     .gap(kit::scaled(2.))
                     .children(rows),

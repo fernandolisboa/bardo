@@ -1,0 +1,613 @@
+//! What the keyboard's focus moves to is in sight (issue #886): a press of
+//! Tab scrolls whatever holds the focus's new place just enough to show it
+//! whole, with its ring. A click never scrolls, and the user's own
+//! scrolling is left alone until the focus moves again.
+//!
+//! It takes two sides, and the kit builds both, so a screen has it without
+//! asking:
+//!
+//! - **What takes the focus says where it is** as it is laid out: a
+//!   [`Reached`] control (every [`Button`], select and checkbox of the kit,
+//!   and its fields), and whatever draws its ring with
+//!   [`focus_ring_while`](super::focus_ring_while).
+//! - **What scrolls answers** ([`Scrolls::scrolls_y`]): the innermost scroll
+//!   around it moves first, and one around that moves for what is left. A
+//!   long list that draws only its rows in sight answers through
+//!   [`follows`].
+//!
+//! GPUI's own `overflow_y_scroll()` answers nothing: a test of the kit
+//! fails on one anywhere else.
+
+use std::cell::RefCell;
+
+use gpui_kit::component::button::{
+    Button as LibraryButton, ButtonRounded, ButtonVariant, ButtonVariants,
+};
+use gpui_kit::component::checkbox::Checkbox as LibraryCheckbox;
+use gpui_kit::component::menu::DropdownMenu;
+use gpui_kit::component::searchable_list::SearchableListDelegate;
+use gpui_kit::component::select::Select;
+use gpui_kit::component::{Disableable, Icon, Selectable, Sizable, Size};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, Bounds, ClickEvent, Div, Element, ElementId, FocusHandle, GlobalElementId,
+    InspectorElementId, Interactivity, LayoutId, Length, List, ListState, Pixels, ScrollHandle,
+    SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
+};
+
+use super::fixed;
+
+/// How far the library draws a control's ring past its edge.
+const LIBRARY_RING: f32 = 3.;
+
+#[derive(Default)]
+struct Following {
+    /// What held the focus in the last frame.
+    last: Option<WeakFocusHandle>,
+    /// The keyboard moved the focus, and what holds it did not say where
+    /// it is yet.
+    moved: bool,
+    /// Where it is, for the scrolls around it.
+    asked: Option<Bounds<Pixels>>,
+    /// How many times something asked, so a scroll knows whether what it
+    /// holds did.
+    asks: usize,
+}
+
+thread_local! {
+    /// Bardo has one window, drawn on this thread.
+    static FOLLOWING: RefCell<Following> = RefCell::default();
+}
+
+/// Starts a frame of the window. The window's root calls it as it renders,
+/// before anything is laid out.
+pub fn begin_frame(window: &Window, cx: &App) {
+    let focused = window.focused(cx).map(|focus| focus.downgrade());
+    let by_key = window.last_input_was_keyboard();
+    FOLLOWING.with_borrow_mut(|following| {
+        following.asked = None;
+        if following.last == focused {
+            following.moved &= by_key;
+        } else {
+            following.moved = by_key && focused.is_some();
+            following.last = focused;
+        }
+    });
+}
+
+/// Says that `focus` is at `bounds`, its ring included: when the keyboard
+/// just moved there, the scrolls around it bring it into view.
+pub(super) fn ask(focus: &FocusHandle, bounds: Bounds<Pixels>, window: &Window) {
+    if !focus.is_focused(window) {
+        return;
+    }
+    #[cfg(test)]
+    seen::note(focus, bounds, window);
+    FOLLOWING.with_borrow_mut(|following| {
+        if std::mem::take(&mut following.moved) {
+            following.asked = Some(bounds);
+            following.asks += 1;
+        }
+    });
+}
+
+fn asks() -> usize {
+    FOLLOWING.with_borrow(|following| following.asks)
+}
+
+/// Moves `scroll` for what asked inside it since `before`, and leaves where
+/// that is now for the scroll around this one.
+fn answer(scroll: &ScrollHandle, before: usize, window: &Window) {
+    if asks() == before {
+        return;
+    }
+    let Some(asked) = FOLLOWING.with_borrow_mut(|following| following.asked.take()) else {
+        return;
+    };
+    let from = scroll.offset();
+    if crate::tour::scroll_into_view(asked, scroll) {
+        // A refresh asked for while a frame is drawn is dropped.
+        window.on_next_frame(|window, _| window.refresh());
+    }
+    let moved = asked + (scroll.offset() - from);
+    let shown = moved.intersect(&scroll.bounds());
+    FOLLOWING.with_borrow_mut(|following| following.asked = Some(shown));
+}
+
+/// [`answer`] for a list of GPUI's own.
+fn answer_in_list(list: &ListState, before: usize, window: &Window) {
+    if asks() == before {
+        return;
+    }
+    let Some(asked) = FOLLOWING.with_borrow_mut(|following| following.asked.take()) else {
+        return;
+    };
+    let view = list.viewport_bounds();
+    let down = crate::tour::down_into_view(asked, view);
+    if down != fixed(0.) {
+        list.scroll_by(-down);
+        window.on_next_frame(|window, _| window.refresh());
+    }
+    let shown = (asked + point(fixed(0.), down)).intersect(&view);
+    FOLLOWING.with_borrow_mut(|following| following.asked = Some(shown));
+}
+
+/// `list`, GPUI's list over `state`, keeping what the keyboard reaches in
+/// sight. The keyboard reaches only what the list draws: rows with a part
+/// in sight.
+pub fn follows(list: List, state: &ListState) -> impl IntoElement {
+    Around {
+        child: list.into_any_element(),
+        what: What::List(state.clone()),
+    }
+}
+
+/// A box that scrolls. In place of GPUI's own `overflow_y_scroll()`.
+pub trait Scrolls {
+    /// Scrolls up and down, keeping what the keyboard reaches in sight.
+    fn scrolls_y(self) -> Scroll;
+    /// Scrolls sideways, keeping what the keyboard reaches in sight.
+    fn scrolls_x(self) -> Scroll;
+}
+
+impl Scrolls for Stateful<Div> {
+    fn scrolls_y(self) -> Scroll {
+        Scroll {
+            base: self.overflow_y_scroll(),
+            handle: None,
+        }
+    }
+
+    fn scrolls_x(self) -> Scroll {
+        Scroll {
+            base: self.overflow_x_scroll(),
+            handle: None,
+        }
+    }
+}
+
+/// See [`Scrolls`].
+#[derive(IntoElement)]
+pub struct Scroll {
+    base: Stateful<Div>,
+    handle: Option<ScrollHandle>,
+}
+
+impl Scroll {
+    /// Scrolled by `handle`, for a screen that moves it itself.
+    pub fn track_scroll(mut self, handle: &ScrollHandle) -> Self {
+        self.handle = Some(handle.clone());
+        self
+    }
+
+    /// Does not scroll: what fills it does so by itself.
+    pub fn still(mut self) -> Self {
+        self.base.style().overflow.y = Some(gpui_kit::Overflow::Visible);
+        self
+    }
+}
+
+impl Styled for Scroll {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.base.style()
+    }
+}
+
+impl ParentElement for Scroll {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.base.extend(elements);
+    }
+}
+
+impl InteractiveElement for Scroll {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.base.interactivity()
+    }
+}
+
+impl RenderOnce for Scroll {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let handle = self.handle.unwrap_or_else(|| {
+            let id = self.base.interactivity().element_id.clone();
+            window
+                .use_keyed_state((id.expect("it has an id"), "scroll"), cx, |_, _| {
+                    ScrollHandle::new()
+                })
+                .read(cx)
+                .clone()
+        });
+        Around {
+            child: self.base.track_scroll(&handle).into_any_element(),
+            what: What::Scroll(handle),
+        }
+    }
+}
+
+/// How a control's own focus is found.
+enum Held {
+    /// The library makes it as it draws the control, under the control's id.
+    Drawn {
+        component: &'static str,
+        id: ElementId,
+    },
+    /// The state behind the control has it.
+    State(Box<dyn FnOnce(&App) -> FocusHandle>),
+}
+
+/// A stock control that says where it is when the keyboard reaches it.
+#[derive(IntoElement)]
+pub struct Reached<T: IntoElement + 'static> {
+    control: T,
+    held: Held,
+}
+
+/// The kit's button: the library's, [`Reached`].
+pub type Button = Reached<LibraryButton>;
+
+/// The kit's checkbox: the library's, [`Reached`].
+pub type Checkbox = Reached<LibraryCheckbox>;
+
+/// `control`, whose focus is `state`'s, [`Reached`].
+pub fn reached<T: IntoElement + 'static>(
+    control: T,
+    state: &(impl gpui_kit::Focusable + Clone),
+) -> Reached<T> {
+    let state = state.clone();
+    Reached {
+        control,
+        held: Held::State(Box::new(move |cx| state.focus_handle(cx))),
+    }
+}
+
+impl<T: IntoElement + 'static> Reached<T> {
+    fn drawn(id: ElementId, control: T) -> Self {
+        Self {
+            control,
+            held: Held::Drawn {
+                component: std::any::type_name::<T>(),
+                id,
+            },
+        }
+    }
+
+    /// The library's control changed by `change`.
+    pub fn with(mut self, change: impl FnOnce(T) -> T) -> Self {
+        self.control = change(self.control);
+        self
+    }
+}
+
+impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = match self.held {
+            // The one the library finds as it draws the control: a pin of
+            // it that keeps the focus elsewhere fails the kit's test.
+            Held::Drawn { component, id } => window
+                .with_id(component, |window| {
+                    window.use_keyed_state(id, cx, |_, cx| cx.focus_handle())
+                })
+                .read(cx)
+                .clone(),
+            Held::State(focus) => focus(cx),
+        };
+        Around {
+            child: self.control.into_any_element(),
+            what: What::Control(focus),
+        }
+    }
+}
+
+impl<T: IntoElement + Styled + 'static> Styled for Reached<T> {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.control.style()
+    }
+}
+
+impl<T: IntoElement + ParentElement + 'static> ParentElement for Reached<T> {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.control.extend(elements);
+    }
+}
+
+impl<T: IntoElement + InteractiveElement + 'static> InteractiveElement for Reached<T> {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.control.interactivity()
+    }
+}
+
+impl<T: IntoElement + Disableable + 'static> Disableable for Reached<T> {
+    fn disabled(self, disabled: bool) -> Self {
+        self.with(|control| control.disabled(disabled))
+    }
+}
+
+impl<T: IntoElement + Sizable + 'static> Sizable for Reached<T> {
+    fn with_size(self, size: impl Into<Size>) -> Self {
+        self.with(|control| control.with_size(size))
+    }
+}
+
+impl<T: IntoElement + Selectable + 'static> Selectable for Reached<T> {
+    fn selected(self, selected: bool) -> Self {
+        self.with(|control| control.selected(selected))
+    }
+
+    fn is_selected(&self) -> bool {
+        self.control.is_selected()
+    }
+
+    fn open(self, open: bool) -> Self {
+        self.with(|control| control.open(open))
+    }
+
+    fn is_open(&self) -> bool {
+        self.control.is_open()
+    }
+}
+
+impl<T: IntoElement + ButtonVariants + 'static> ButtonVariants for Reached<T> {
+    fn with_variant(self, variant: ButtonVariant) -> Self {
+        self.with(|control| control.with_variant(variant))
+    }
+}
+
+impl DropdownMenu for Button {}
+
+/// What the library's button takes by methods of its own.
+impl Button {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        let id = id.into();
+        Self::drawn(id.clone(), LibraryButton::new(id))
+    }
+
+    pub fn on_click(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+        self.with(|button| button.on_click(handler))
+    }
+
+    pub fn loading(self, loading: bool) -> Self {
+        self.with(|button| button.loading(loading))
+    }
+
+    pub fn icon(self, icon: impl Into<Icon>) -> Self {
+        self.with(|button| button.icon(icon.into()))
+    }
+
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.with(|button| button.accessibility_label(label))
+    }
+
+    pub fn rounded(self, rounded: impl Into<ButtonRounded>) -> Self {
+        self.with(|button| button.rounded(rounded))
+    }
+
+    pub fn outline(self) -> Self {
+        self.with(LibraryButton::outline)
+    }
+
+    pub fn toggled(self, toggled: bool) -> Self {
+        self.with(|button| button.toggled(toggled))
+    }
+
+    pub fn tooltip(self, tooltip: impl Into<SharedString>) -> Self {
+        self.with(|button| button.tooltip(tooltip))
+    }
+
+    pub fn dropdown_caret(self, caret: bool) -> Self {
+        self.with(|button| button.dropdown_caret(caret))
+    }
+}
+
+/// What the library's checkbox takes by methods of its own.
+impl Checkbox {
+    pub(super) fn new(id: impl Into<ElementId>) -> Self {
+        let id = id.into();
+        Self::drawn(id.clone(), LibraryCheckbox::new(id))
+    }
+
+    pub fn on_click(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.with(|checkbox| checkbox.on_click(handler))
+    }
+
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.with(|checkbox| checkbox.accessibility_label(label))
+    }
+}
+
+/// What the library's select takes by methods of its own.
+impl<D: SearchableListDelegate + 'static> Reached<Select<D>> {
+    pub fn placeholder(self, placeholder: impl Into<SharedString>) -> Self {
+        self.with(|select| select.placeholder(placeholder))
+    }
+
+    pub fn search_placeholder(self, placeholder: impl Into<SharedString>) -> Self {
+        self.with(|select| select.search_placeholder(placeholder))
+    }
+
+    pub fn menu_width(self, width: impl Into<Length>) -> Self {
+        self.with(|select| select.menu_width(width))
+    }
+
+    pub fn disabled(self, disabled: bool) -> Self {
+        self.with(|select| select.disabled(disabled))
+    }
+}
+
+enum What {
+    Scroll(ScrollHandle),
+    List(ListState),
+    Control(FocusHandle),
+}
+
+/// `child` as it is, with no box of its own.
+struct Around {
+    child: AnyElement,
+    what: What,
+}
+
+impl IntoElement for Around {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for Around {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.child.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let before = asks();
+        #[cfg(test)]
+        let _inside = (!matches!(self.what, What::Control(_))).then(seen::enter);
+        self.child.prepaint(window, cx);
+        match &self.what {
+            What::Scroll(scroll) => answer(scroll, before, window),
+            What::List(list) => answer_in_list(list, before, window),
+            What::Control(focus) => {
+                let ring = fixed(LIBRARY_RING);
+                let ringed = Bounds::from_corners(
+                    bounds.origin - point(ring, ring),
+                    bounds.bottom_right() + point(ring, ring),
+                );
+                ask(focus, ringed, window);
+            }
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.paint(window, cx);
+    }
+}
+
+/// Where the focus was last drawn, for the tests that walk a screen.
+#[cfg(test)]
+pub(crate) mod seen {
+    use std::cell::Cell;
+
+    use super::*;
+
+    #[derive(Clone, Debug)]
+    pub(crate) struct Seen {
+        focus: WeakFocusHandle,
+        /// With its ring.
+        pub(crate) bounds: Bounds<Pixels>,
+        /// What the boxes around it leave in sight.
+        pub(crate) mask: Bounds<Pixels>,
+        /// Whether something around it scrolls.
+        pub(crate) scrolls: bool,
+    }
+
+    thread_local! {
+        static SEEN: RefCell<Option<Seen>> = const { RefCell::new(None) };
+        /// The scrolls being laid out, one inside another.
+        static INSIDE: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub(super) struct Inside;
+
+    pub(super) fn enter() -> Inside {
+        INSIDE.set(INSIDE.get() + 1);
+        Inside
+    }
+
+    impl Drop for Inside {
+        fn drop(&mut self) {
+            INSIDE.set(INSIDE.get() - 1);
+        }
+    }
+
+    pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, window: &Window) {
+        let mask = window.content_mask().bounds;
+        SEEN.set(Some(Seen {
+            focus: focus.downgrade(),
+            bounds,
+            mask,
+            scrolls: INSIDE.get() > 0,
+        }));
+    }
+
+    impl Seen {
+        /// Whether all of it is in sight or, taller than what shows it, its
+        /// start.
+        pub(crate) fn in_sight(&self) -> bool {
+            let (it, view) = (self.bounds, self.mask);
+            let slack = fixed(1.);
+            it.top() >= view.top() - slack
+                && (it.bottom() <= view.bottom() + slack
+                    || (it.size.height > view.size.height && it.top() < view.bottom()))
+        }
+    }
+
+    /// Where what holds the focus now was drawn, if it said.
+    pub(crate) fn focused(window: &Window, cx: &App) -> Option<Seen> {
+        let focus = window.focused(cx)?;
+        SEEN.with_borrow(|seen| seen.clone())
+            .filter(|seen| seen.focus == focus)
+    }
+
+    /// Moves the focus as Tab does, or Shift+Tab for `back`, and says where
+    /// it is once the window settled.
+    pub(crate) fn tab(back: bool, cx: &mut gpui_kit::VisualTestContext) -> Option<Seen> {
+        cx.update(|window, cx| {
+            // The key itself: a ring, and a scroll, are for the keyboard.
+            window.dispatch_event(
+                gpui_kit::PlatformInput::KeyDown(gpui_kit::KeyDownEvent {
+                    keystroke: gpui_kit::Keystroke::parse("tab").unwrap(),
+                    is_held: false,
+                    prefer_character_input: false,
+                }),
+                cx,
+            );
+            match back {
+                true => window.focus_prev(cx),
+                false => window.focus_next(cx),
+            }
+        });
+        let seen = cx.update(|window, cx| focused(window, cx));
+        if seen.as_ref().is_none_or(Seen::in_sight) {
+            return seen;
+        }
+        // A scroll moves for the frame after.
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+            focused(window, cx)
+        })
+    }
+}

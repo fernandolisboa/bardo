@@ -18,6 +18,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{Click, EditorScreen, bin_width, color, icon, label, short_duration, tool_button};
+use crate::kit::{self, Scrolls as _};
 use crate::shell::tr;
 use crate::touches::WordField;
 
@@ -342,7 +343,7 @@ impl EditorScreen {
                         .id("touches")
                         .flex_1()
                         .min_h_0()
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .child(v_flex().p_3().child(text)),
                 )
                 .into_any_element();
@@ -487,19 +488,14 @@ impl EditorScreen {
 
         column
             .child(
-                v_flex()
-                    .id("touches")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(
-                        v_flex()
-                            .p_3()
-                            .gap_4()
-                            .child(text)
-                            .child(rhythm)
-                            .child(framing),
-                    ),
+                v_flex().id("touches").flex_1().min_h_0().scrolls_y().child(
+                    v_flex()
+                        .p_3()
+                        .gap_4()
+                        .child(text)
+                        .child(rhythm)
+                        .child(framing),
+                ),
             )
             .into_any_element()
     }
@@ -645,13 +641,14 @@ fn field(input: &Entity<InputState>) -> Div {
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
         })
-        .child(
+        .child(kit::reached(
             Input::new(input)
                 .small()
                 .bg(color(APP))
                 .text_color(color(TEXT))
                 .border_color(color(OUTLINE)),
-        )
+            input,
+        ))
 }
 
 fn section(title: SharedString) -> Div {

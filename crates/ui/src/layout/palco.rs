@@ -16,6 +16,7 @@ use gpui_kit::{AnyElement, App, Window, div};
 
 use crate::appearance::look;
 use crate::kit;
+use crate::kit::Scrolls as _;
 use crate::parts::{Header, Navigation, ScreenParts, Stages};
 
 pub(super) use videos::{featured_video, video_table};
@@ -88,7 +89,7 @@ fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .id("nav-groups")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .track_scroll(&nav.scroll)
                 .px_2()
                 .pb_2()

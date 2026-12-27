@@ -39,6 +39,7 @@ use super::{
 use crate::guide;
 use crate::highlights::{Player, how_it_goes, in_sight, reveal};
 use crate::icons::Lucide;
+use crate::kit::{self, Scrolls as _};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 
@@ -937,7 +938,7 @@ impl EditorScreen {
                 None => div()
                     .flex_1()
                     .min_h_0()
-                    .child(items.size_full())
+                    .child(crate::kit::follows(items.size_full(), &map.list))
                     .into_any_element(),
             });
         let body = if narrow {
@@ -1277,7 +1278,7 @@ impl EditorScreen {
                         .id("map-excerpt")
                         .flex_1()
                         .min_h_0()
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .p_3()
                         .child(
                             v_flex()
@@ -1346,12 +1347,15 @@ impl EditorScreen {
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(
                         // In the editor's dark look, not the app's.
-                        Input::new(&map.search)
-                            .aria_label(hint.clone())
-                            .small()
-                            .bg(color(APP))
-                            .text_color(color(TEXT))
-                            .border_color(color(OUTLINE)),
+                        kit::reached(
+                            Input::new(&map.search)
+                                .aria_label(hint.clone())
+                                .small()
+                                .bg(color(APP))
+                                .text_color(color(TEXT))
+                                .border_color(color(OUTLINE)),
+                            &map.search,
+                        ),
                     )
                     // The field would write its own in the app's ink.
                     .children(empty.then(|| {

@@ -13,11 +13,12 @@ use crate::kit::TextRoles as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     CopyKind, LibraryItem, LibraryKind, ProjectId, ProjectState, ShareableItem,
 };
 use bardo_app::{Bardo, ItemSharing, PictureFollowing, SharingError, Text, persona_package_folder};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;

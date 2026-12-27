@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     ChangeOf, CodeAuthor, CodeFinding, CustomScene, CustomState, Job, JobId, JobState,
     NotFilmedWhy, NumberOrigin, PageVersion, Scene, SceneKind, ScenePlanId, SceneSubject,
@@ -18,7 +19,6 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, CustomHold, CustomOrder, CustomSceneError, CustomSceneView,
     GuidePlace, SettingsTab, Stage, Text, TourAnchor, WritingEstimate, model_name, scene_states,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
@@ -31,6 +31,7 @@ use gpui_kit::{
 use super::scenes::{Frame, SceneAction, framed, framed_picture};
 use super::{ProjectsScreen, composed_scenes};
 use crate::guide;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{Action, InspectorSection, Notice, Price, State};
@@ -1458,7 +1459,7 @@ impl ProjectsScreen {
                 kit::well(cx)
                     .id(("custom-page-text", index))
                     .max_h(kit::fixed(PAGE_TEXT))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .text_caption()
                     .child(page),
             );
