@@ -41,7 +41,7 @@ use gpui_kit::{
 
 use super::retention::RETENTION_ROW;
 use super::tokens::*;
-use super::{EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
+use super::{EditorEvent, EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
 use crate::kit::Scrolls as _;
 use crate::kit::{Piece, line, more_menu_inked, needs};
@@ -1170,12 +1170,28 @@ impl EditorScreen {
         // Music scrolled out of view is still music.
         if (view.timeline.as_ref()).is_some_and(|timeline| timeline.music().is_empty()) {
             let bardo = self.bardo.read(cx);
+            // Where the video would do with some, the way to it (#856).
+            let go = view.lacks_music().then(|| {
+                label(tr(bardo, Text::MusicGo), ACCENT)
+                    .id("editor-go-to-music")
+                    .debug_selector(|| "editor-go-to-music".into())
+                    .text_size(px(11.))
+                    .cursor_pointer()
+                    .hover(|link| link.text_color(color(TEXT)))
+                    // The lanes under it would move the playhead.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_click(
+                        cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::OpenMusic)),
+                    )
+            });
             elements.push(
-                div()
+                h_flex()
+                    .gap_2()
                     .absolute()
                     .left(px(8.))
                     .bottom(px(4.))
                     .child(label(tr(bardo, Text::EditorNoMusic), TEXT_3).text_size(px(11.)))
+                    .children(go)
                     .into_any_element(),
             );
         }

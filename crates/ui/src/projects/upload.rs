@@ -975,6 +975,12 @@ impl ProjectsScreen {
                 card = card.child(row(Text::MetadataFieldTags, text(post.tags.join(", "))));
             }
         }
+        // What a long video's post goes without (#856).
+        card = card.children(
+            self.lacks_notices("upload", &review.lacks, cx)
+                .into_iter()
+                .map(|notice| kit::standing(notice, cx)),
+        );
         // What the AI review left open on these texts (#796): said, and
         // held against nothing.
         card = card.children(

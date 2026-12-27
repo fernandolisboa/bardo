@@ -403,6 +403,40 @@ impl ExportTarget {
     }
 }
 
+/// What a long video's YouTube post could have and does not (#856). It
+/// holds nothing back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PostLack {
+    Thumbnail,
+    Chapters,
+}
+
+impl PostLack {
+    /// What the post goes without, as a sentence.
+    pub fn text(self) -> Text {
+        match self {
+            PostLack::Thumbnail => Text::PostLacksThumbnail,
+            PostLack::Chapters => Text::PostLacksChapters,
+        }
+    }
+
+    /// The same in the few words of the attention line (#899).
+    pub fn short(self) -> Text {
+        match self {
+            PostLack::Thumbnail => Text::AttentionNoThumbnail,
+            PostLack::Chapters => Text::AttentionNoChapters,
+        }
+    }
+
+    /// What leads to its card.
+    pub fn go(self) -> Text {
+        match self {
+            PostLack::Thumbnail => Text::PostGoToThumbnail,
+            PostLack::Chapters => Text::PostGoToChapters,
+        }
+    }
+}
+
 /// The project's Publishing stage: every network account and where its
 /// metadata and export stand.
 #[derive(Debug, Clone, PartialEq)]
@@ -441,6 +475,8 @@ pub struct ExportView {
     /// The video is a long one, whose titles YouTube Studio can test
     /// against each other (#861).
     pub long: bool,
+    /// What its YouTube post still lacks (#856), posted or not.
+    pub lacks: Vec<PostLack>,
     /// What generating the metadata would cost.
     pub estimate: SpendEstimate,
     /// What writing the texts of one network again would cost (*Write this
@@ -479,6 +515,16 @@ impl ExportView {
             }
         }
         notices
+    }
+
+    /// What the stage says YouTube's post lacks (#856): nothing once it is
+    /// up, where the user may have given it both.
+    pub fn lacks_to_say(&self) -> &[PostLack] {
+        let up = (self.targets.iter())
+            .filter(|target| target.network == Network::YouTube)
+            .filter_map(|target| target.posted.as_ref())
+            .any(|post| post.publication.is_posted());
+        if up { &[] } else { &self.lacks }
     }
 
     /// The networks the user may pick: those with nothing in the way.
@@ -1671,6 +1717,10 @@ impl Bardo {
         } else {
             (None, None)
         };
+        let lacks = match youtube {
+            true => self.lacks_of(&project, thumbnail.is_some(), chapters.is_some())?,
+            false => Vec::new(),
+        };
         let mut posted = self.published_posts(project.id)?;
         let metrics = self.metrics_status(
             &posted
@@ -1828,6 +1878,7 @@ impl Bardo {
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             long: self.video_format(&project)? == VideoFormat::Long,
+            lacks,
             estimate: self.estimate(&order.calls)?,
             template: order.template,
             one_estimates: Vec::new(),
@@ -1837,6 +1888,48 @@ impl Bardo {
             metrics,
             ad,
         })
+    }
+
+    /// What `project`'s YouTube post lacks, given what it has.
+    fn lacks_of(
+        &self,
+        project: &VideoProject,
+        thumbnail: bool,
+        chapters: bool,
+    ) -> Result<Vec<PostLack>, RepositoryError> {
+        let mut lacks = Vec::new();
+        if self.video_format(project)? != VideoFormat::Long {
+            return Ok(lacks);
+        }
+        if !thumbnail {
+            lacks.push(PostLack::Thumbnail);
+        }
+        if !chapters && self.wants_chapters(project)? {
+            lacks.push(PostLack::Chapters);
+        }
+        Ok(lacks)
+    }
+
+    /// What `project`'s YouTube post lacks (#856); nothing where no YouTube
+    /// post is made of it.
+    pub(crate) fn post_lacks(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Vec<PostLack>, RepositoryError> {
+        let accounts = self.export_accounts(project)?;
+        if !(accounts.iter()).any(|account| account.network == Network::YouTube) {
+            return Ok(Vec::new());
+        }
+        let chapters = match self.chapter_text(project.id) {
+            Ok(chapters) => chapters.is_some(),
+            Err(crate::ChaptersError::Repository(error)) => return Err(error),
+            Err(_) => false,
+        };
+        self.lacks_of(
+            project,
+            self.thumbnail_picture(project)?.is_some(),
+            chapters,
+        )
     }
 
     /// Where the project's exports stand: how many networks have a render,
@@ -2606,6 +2699,34 @@ pub(crate) mod tests {
             s.app.start_export(&view, &[Network::YouTube]).unwrap(),
         );
         assert!(!s.exports.exists(package, Network::YouTube, THUMBNAIL_FILE));
+    }
+
+    #[test]
+    fn a_long_videos_youtube_post_says_what_it_lacks() {
+        let s = rendered();
+        let view = generated(&s);
+        let both = [PostLack::Thumbnail, PostLack::Chapters];
+        assert_eq!(view.lacks, both);
+        assert_eq!(view.lacks_to_say(), both);
+        // It holds nothing back.
+        assert!(view.exportable().contains(&Network::YouTube));
+        assert_eq!(s.app.post_lacks(&s.project).unwrap(), both);
+        let lacks = |network| s.app.upload_review(s.project.id, network).unwrap().lacks;
+        assert_eq!(lacks(Network::YouTube), both);
+        assert!(lacks(Network::TikTok).is_empty());
+
+        crate::thumbnails::tests::saved_thumbnail(&s.app, s.project.id);
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert_eq!(view.lacks, [PostLack::Chapters]);
+
+        // A Short's post takes neither.
+        let short = s
+            .app
+            .set_project_format(s.project.id, Some(VideoFormat::Short))
+            .unwrap();
+        assert!(s.app.export_view(short.id).unwrap().lacks.is_empty());
+        assert!(s.app.post_lacks(&short).unwrap().is_empty());
+        assert!(lacks(Network::YouTube).is_empty());
     }
 
     #[test]

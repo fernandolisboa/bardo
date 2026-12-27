@@ -26,6 +26,8 @@ O botão espera até haver um roteiro e um narrador cuja voz o provedor ainda li
 
 Uma narração feita enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo traz **Não visto** ao lado do título, com **Marcar como visto**.
 
+Enquanto o vídeo não tem música, uma linha sob as etapas diz que já dá para compor uma faixa com a duração da narração, com **Ir para a música** até o cartão dela na etapa [Roteiro](script.md#generated-music).
+
 <a id="check"></a>
 ## Comparar com o roteiro
 

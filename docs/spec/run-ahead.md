@@ -139,7 +139,7 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 
 The state belongs to the thing: a version copies it with what it copies, a project package and a backup carry it, and it goes when the thing goes. *Mark all seen* on the list asks first. Marking something seen changes nothing else.
 
-The **unseen list** shows, by stage, each thing with when it was made, what its job cost, *Open* (where it is shown) and *Mark seen*; then what the runs ahead went past: open flags of the dossier check and the claims check, a script well outside the length the video aims at, that no check read what it states, quality-gate warnings, the reuse notice, licence conditions and custom banks' licence claims, a cut rendered without being opened in the editor; and the posts with their links. When the user later posts the video by hand, the upload review and the export say how many things are unseen, with a link to the list; they never block.
+The **unseen list** shows, by stage, each thing with when it was made, what its job cost, *Open* (where it is shown) and *Mark seen*; then what the runs ahead went past: open flags of the dossier check and the claims check, a script well outside the length the video aims at, that no check read what it states, quality-gate warnings, the reuse notice, licence conditions and custom banks' licence claims, a cut rendered without being opened in the editor, and what a long video's YouTube post goes without (a thumbnail, chapters); and the posts with their links. When the user later posts the video by hand, the upload review and the export say how many things are unseen, with a link to the list; they never block.
 
 ### What halts it
 
@@ -168,7 +168,7 @@ The user can work on the video while a run ahead goes. The run ahead waits while
 
 ### Rendering
 
-A run ahead renders, in their presets, every network account of the channel (every file target of a loose video), as the render review lists them, replacing the last file of each as a render from the stage does: a rendered file is made from the cut and is free to make again. A target a quality gate blocks (over the network's length, no working encoder) is left out and listed; when every target is blocked, or the cut has missing media (which renders black), the run ahead halts (*Blocked*). The other gates' warnings (reframed output, captions off, a silent mix, loudness, peaks, a long video for an unverified YouTube account) are listed with the render and do not halt.
+A run ahead renders, in their presets, every network account of the channel (every file target of a loose video), as the render review lists them, replacing the last file of each as a render from the stage does: a rendered file is made from the cut and is free to make again. A target a quality gate blocks (over the network's length, no working encoder) is left out and listed; when every target is blocked, or the cut has missing media (which renders black), the run ahead halts (*Blocked*). The other gates' warnings (reframed output, captions off, no music under the narration, a silent mix, loudness, peaks, a long video for an unverified YouTube account) are listed with the render and do not halt.
 
 ### Writing the posts and exporting
 

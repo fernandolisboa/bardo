@@ -1850,6 +1850,14 @@ impl Shell {
                             projects.show_scene(scene, window, cx)
                         });
                     }
+                    EditorEvent::OpenMusic => {
+                        this.close_editor(window, cx);
+                        this.pick(Destination::Videos, window, cx);
+                        this.projects.update(cx, |projects, cx| {
+                            projects.show_project(project, window, cx);
+                            projects.show_music(window, cx)
+                        });
+                    }
                     EditorEvent::ToggleJobs => {
                         this.jobs_open = !this.jobs_open;
                         cx.notify();

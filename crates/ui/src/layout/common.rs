@@ -1969,7 +1969,11 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                                     title.overflow_hidden().whitespace_nowrap().text_ellipsis()
                                 })
                                 .when(chosen.marked, |title| title.font_semibold())
-                                .child(title)
+                                .map(|holds| match title.contains('?') && !one_line {
+                                    // Its last word keeps its mark.
+                                    true => holds.child(kit::dotted(title)),
+                                    false => holds.child(title),
+                                })
                         }))
                         .children(by_title.map(|says| kit::unseen_eye(says, cx))),
                 )

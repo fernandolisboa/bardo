@@ -1103,6 +1103,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Publish says its figures in one line** (#874), over the networks. In a
   narrow window it wraps between words, and so does the title of an AI
   check's note, whose buttons go under it when there is no room beside it.
+- **Bardo says when a video has no music, thumbnail or chapters** (#856).
+  The render review warns of a narration with no music under it, the
+  editor's empty music track has **Go to the music**, and the Narration
+  stage offers the music once there is a narration. On Publish and in the
+  upload review, a long video's YouTube post says which of thumbnail and
+  chapters it goes without, with a button to each card. A run ahead goes
+  past them and lists them with what you have not seen. Nothing waits for
+  any of them; muting the empty music track, or leaving the chapters out,
+  says it is on purpose.
+- Chapter names wrap in a narrow window, where they were cut to a few
+  letters, a network's row has no blank line in the monospace themes, a "?"
+  no longer stands alone on a line of a list, and the question past a
+  video's cap says when the step adds nothing to it (#856).
 
 
 ## 0.9.0

@@ -123,6 +123,7 @@ fn a_run_ahead_goes_from_the_script_to_the_render() {
     assert!(files.iter().all(|file| file.picture.is_some()));
     assert!(files.iter().all(|file| file.cost.is_none()));
     assert!(list.cut_unopened, "nobody opened the editor");
+    assert_eq!(list.cut_warnings, [app.gate_text(&Gate::NoMusic)]);
     assert!(list.left_out.is_empty());
     app.open_editor(video.id).unwrap();
     assert!(!app.unseen_list(video.id).unwrap().cut_unopened);
@@ -215,8 +216,7 @@ fn a_file_out_of_date_that_a_gate_blocks_does_not_keep_it_rendering() {
     let list = app.unseen_list(video.id).unwrap();
     assert_eq!(
         list.cut_warnings,
-        [app.gate_text(&Gate::CaptionsOff)],
-        "captions are off"
+        [Gate::CaptionsOff, Gate::NoMusic].map(|gate| app.gate_text(&gate)),
     );
     assert!(!list.cut_unopened);
     assert_eq!(list.at(Stage::Render).count(), 1);
@@ -240,7 +240,10 @@ fn what_a_files_gates_warned_of_is_said_with_it() {
     );
     let list = app.unseen_list(video.id).unwrap();
     let file = list.at(Stage::Render).next().unwrap();
-    assert_eq!(file.warnings.len(), render.warnings.len());
+    let (cut, of_the_file): (Vec<&Gate>, Vec<&Gate>) =
+        (render.warnings.iter()).partition(|gate| gate.of_the_cut());
+    assert_eq!(file.warnings.len(), of_the_file.len());
+    assert_eq!(list.cut_warnings.len(), cut.len());
 }
 
 #[test]

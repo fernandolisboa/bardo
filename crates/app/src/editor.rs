@@ -498,6 +498,14 @@ impl EditorView {
         self.timeline.as_ref().is_none_or(Timeline::is_empty)
     }
 
+    /// Whether the cut narrates with no music under it and nobody chose so
+    /// (#856). A highlight's form asks about its soundtrack.
+    pub fn lacks_music(&self) -> bool {
+        !self.project.is_highlight()
+            && !self.voice_is_tied()
+            && self.timeline.as_ref().is_some_and(Timeline::lacks_music)
+    }
+
     /// Whether the cut takes an opening line on screen: a highlight's, with the
     /// rest of its text and rhythm, and a narrated video's (#863), but not an
     /// ad's, whose texts on screen are its own.
