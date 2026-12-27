@@ -2917,6 +2917,43 @@ pub(crate) mod testing {
         }
     }
 
+    /// Holds a fake provider's answers back while a test looks at the job
+    /// that waits for them: a pause in their place can be over before the
+    /// test looks.
+    #[derive(Default)]
+    pub(crate) struct Gate(Mutex<Option<usize>>);
+
+    impl Gate {
+        /// Holds answers back from now on, until `let_go`.
+        pub(crate) fn hold(&self) {
+            self.hold_after(0);
+        }
+
+        /// Lets `answers` more through, then holds.
+        pub(crate) fn hold_after(&self, answers: usize) {
+            *self.0.lock().unwrap() = Some(answers);
+        }
+
+        pub(crate) fn let_go(&self) {
+            *self.0.lock().unwrap() = None;
+        }
+
+        /// Where the fake waits before it answers.
+        pub(crate) fn pass(&self) {
+            loop {
+                match &mut *self.0.lock().unwrap() {
+                    None => return,
+                    Some(0) => {}
+                    Some(left) => {
+                        *left -= 1;
+                        return;
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        }
+    }
+
     /// One market data call, as the fake saw it.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub(crate) struct MarketCall {
@@ -2934,8 +2971,8 @@ pub(crate) mod testing {
         pub(crate) calls: Mutex<Vec<MarketCall>>,
         pub(crate) samples: Mutex<HashMap<String, MarketSample>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
-        /// How long each call takes, to catch a job mid-run.
-        pub(crate) delay: Mutex<Duration>,
+        /// Holds its answers, to look at a job mid-run.
+        pub(crate) gate: Gate,
     }
 
     impl FakeMarketData {
@@ -2977,8 +3014,7 @@ pub(crate) mod testing {
                 key: key.expose().to_owned(),
                 since,
             });
-            let delay = *self.delay.lock().unwrap();
-            std::thread::sleep(delay);
+            self.gate.pass();
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
@@ -3491,6 +3527,8 @@ pub(crate) mod testing {
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// How long each call takes, to catch a job mid-run.
         pub(crate) delay: Mutex<Duration>,
+        /// Holds its answers, to look at a job mid-run.
+        pub(crate) gate: Gate,
     }
 
     impl Default for FakeDecisionEngine {
@@ -3502,6 +3540,7 @@ pub(crate) mod testing {
                 confidence: Mutex::new(0.8),
                 failure: Mutex::default(),
                 delay: Mutex::default(),
+                gate: Gate::default(),
             }
         }
     }
@@ -3543,6 +3582,7 @@ pub(crate) mod testing {
                 .push((state.to_owned(), questions.clone()));
             let delay = *self.delay.lock().unwrap();
             std::thread::sleep(delay);
+            self.gate.pass();
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
@@ -3714,6 +3754,8 @@ pub(crate) mod testing {
         pub(crate) fail_at: Mutex<Option<usize>>,
         /// How long each call takes, to catch a job mid-run.
         pub(crate) delay: Mutex<Duration>,
+        /// Holds its answers, to look at a job mid-run.
+        pub(crate) gate: Gate,
         /// How long each request reads, its characters evenly spread.
         pub(crate) length: Mutex<Duration>,
     }
@@ -3726,6 +3768,7 @@ pub(crate) mod testing {
                 max_chars: Mutex::new(5_000),
                 fail_at: Mutex::default(),
                 delay: Mutex::default(),
+                gate: Gate::default(),
                 length: Mutex::new(Duration::from_secs(1)),
             }
         }
@@ -3753,6 +3796,7 @@ pub(crate) mod testing {
         ) -> Result<Speech, ProviderFailure> {
             let delay = *self.delay.lock().unwrap();
             std::thread::sleep(delay);
+            self.gate.pass();
             let mut requests = self.requests.lock().unwrap();
             requests.push(request.clone());
             if let Some(failure) = self.failure.lock().unwrap().clone() {
@@ -3799,8 +3843,8 @@ pub(crate) mod testing {
     pub(crate) struct FakeMusic {
         pub(crate) requests: Mutex<Vec<MusicRequest>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
-        /// How long each call takes, to catch a job mid-run.
-        pub(crate) delay: Mutex<Duration>,
+        /// Holds its answers, to look at a job mid-run.
+        pub(crate) gate: Gate,
         /// Stands in for Lyria in place of ElevenLabs Music: a shorter
         /// longest track, and the text it sends beside the track.
         pub(crate) google: bool,
@@ -3855,8 +3899,7 @@ pub(crate) mod testing {
             _key: &ApiKey,
             request: &MusicRequest,
         ) -> Result<ComposedMusic, ProviderFailure> {
-            let delay = *self.delay.lock().unwrap();
-            std::thread::sleep(delay);
+            self.gate.pass();
             self.requests.lock().unwrap().push(request.clone());
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
@@ -3896,6 +3939,8 @@ pub(crate) mod testing {
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// How long each call takes, to catch a job mid-run.
         pub(crate) delay: Mutex<Duration>,
+        /// Holds its answers, to look at a job mid-run.
+        pub(crate) gate: Gate,
         /// Portraits come back over the look's file limit.
         pub(crate) oversized: std::sync::atomic::AtomicBool,
         /// What every drawing comes back as instead, when set.
@@ -3969,6 +4014,7 @@ pub(crate) mod testing {
             self.keys.lock().unwrap().push(key.expose().to_owned());
             let delay = *self.delay.lock().unwrap();
             std::thread::sleep(delay);
+            self.gate.pass();
             self.requests.lock().unwrap().push(request.clone());
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);

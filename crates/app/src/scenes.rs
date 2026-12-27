@@ -6554,7 +6554,7 @@ pub(crate) mod tests {
         // A scene written somewhere else leaves the place.
         app.edit_scene_prompt(project.id, 1, "Close on the rocket above the clouds")
             .unwrap();
-        *h.images.delay.lock().unwrap() = Duration::from_millis(150);
+        h.images.gate.hold();
         let job = app
             .generate_scene_images(project.id, BudgetConsent::Ask)
             .unwrap();
@@ -6565,6 +6565,7 @@ pub(crate) mod tests {
             ),
             "a place does not change while its scenes are drawn"
         );
+        h.images.gate.let_go();
         done(&app, job);
         let prompts = h.images.prompts();
         assert!(prompts[0].contains("the launch pad: A pad in a desert at noon, harsh light"));
@@ -6649,7 +6650,7 @@ pub(crate) mod tests {
         let h = Harness::new();
         let app = h.start();
         let project = cast_project(&h, &app);
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         let id = app
             .generate_scene_images(project.id, BudgetConsent::Ask)
             .unwrap();
@@ -6657,7 +6658,7 @@ pub(crate) mod tests {
             app.edit_cast_description(project.id, 0, "A woman, red hair"),
             Err(SceneError::Busy)
         ));
-        *h.images.delay.lock().unwrap() = Duration::ZERO;
+        h.images.gate.let_go();
         done(&app, id);
         let view = app.scenes(project.id).unwrap();
         let plan = view.plan.unwrap();
@@ -6996,7 +6997,7 @@ pub(crate) mod tests {
 
         // The declined scene is being drawn by another job: retried now,
         // the first would not see that image yet and would pay for another.
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         let other = app
             .regenerate_scene_image(project.id, 2, BudgetConsent::Ask)
             .unwrap();
@@ -7004,7 +7005,7 @@ pub(crate) mod tests {
         assert!(matches!(refused, crate::jobs::JobActionError::ScenesTaken));
         assert_eq!(refused.message(), crate::Text::JobScenesTaken);
 
-        *h.images.delay.lock().unwrap() = Duration::ZERO;
+        h.images.gate.let_go();
         done(&app, other);
         let asked = h.images.prompts().len();
         app.retry_job(id).unwrap();
@@ -7032,14 +7033,14 @@ pub(crate) mod tests {
 
         // The first job, retried, is drawing: the newer job being over
         // does not free the video for another.
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         app.retry_job(id).unwrap();
         assert!(app.scenes(project.id).unwrap().is_busy());
         assert!(matches!(
             app.regenerate_scene_image(project.id, 2, BudgetConsent::Ask),
             Err(SceneError::Busy)
         ));
-        *h.images.delay.lock().unwrap() = Duration::ZERO;
+        h.images.gate.let_go();
         done(&app, id);
     }
 
@@ -7220,7 +7221,7 @@ pub(crate) mod tests {
         let h = Harness::new();
         let app = h.start();
         let (project, _) = h.planned_project(&app);
-        *h.images.delay.lock().unwrap() = Duration::from_millis(100);
+        h.images.gate.hold();
 
         let id = app
             .generate_scene_images(project.id, BudgetConsent::Ask)
@@ -7235,6 +7236,7 @@ pub(crate) mod tests {
             Err(SceneError::Busy)
         ));
         app.cancel_job(id).unwrap();
+        h.images.gate.let_go();
         wait_done(&app, id);
     }
 
@@ -7389,14 +7391,14 @@ pub(crate) mod tests {
         };
 
         // Images being drawn.
-        *h.images.delay.lock().unwrap() = Duration::from_millis(200);
+        h.images.gate.hold();
         let images = app
             .generate_scene_images(project.id, BudgetConsent::Ask)
             .unwrap();
         let held = again(&app).unwrap_err();
         assert!(matches!(held, NarrationError::ScenesBusy), "{held:?}");
         assert_eq!(held.message(), Text::NarrationScenesBusy);
-        *h.images.delay.lock().unwrap() = Duration::ZERO;
+        h.images.gate.let_go();
         done(&app, images);
 
         // A clip being made.
@@ -7409,13 +7411,13 @@ pub(crate) mod tests {
         done(&app, clip);
 
         // The scenes being planned.
-        *h.text.delay.lock().unwrap() = Duration::from_millis(200);
+        h.text.hold();
         h.answer(plan_answer());
         let plan = app
             .plan_scenes(project.id, true, BudgetConsent::Ask)
             .unwrap();
         assert!(matches!(again(&app), Err(NarrationError::ScenesBusy)));
-        *h.text.delay.lock().unwrap() = Duration::ZERO;
+        h.text.let_go();
         done(&app, plan);
 
         // Nothing under way: the narration is read again.
@@ -7427,7 +7429,7 @@ pub(crate) mod tests {
         let h = Harness::new();
         let app = h.start();
         let (project, _) = h.drawn_project(&app);
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(300);
+        h.speech.gate.hold();
         let narration = app
             .generate_narration(project.id, agreed(&app, &project), BudgetConsent::Ask)
             .unwrap();
@@ -7449,6 +7451,7 @@ pub(crate) mod tests {
             app.fit_scenes(project.id),
             Ok(plan) if !plan.is_stale(app.narrations.narration(project.id).unwrap().as_ref())
         ));
+        h.speech.gate.let_go();
         done(&app, narration);
         assert_eq!(h.images.prompts().len(), drawn);
         assert_eq!(h.clips.submissions().len(), sent);
@@ -7789,12 +7792,12 @@ pub(crate) mod tests {
         h.images.accept_all();
 
         // The image job runs again: the narration job waits for it.
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         app.retry_job(images).unwrap();
         let held = app.retry_job(narration).unwrap_err();
         assert!(matches!(held, JobActionError::ScenesBusy), "{held:?}");
         assert_eq!(held.message(), Text::JobScenesBusy);
-        *h.images.delay.lock().unwrap() = Duration::ZERO;
+        h.images.gate.let_go();
         done(&app, images);
 
         // The scenes hold images now. The narration job was started before
@@ -7807,13 +7810,14 @@ pub(crate) mod tests {
         assert_eq!(h.speech.requests().len(), read);
 
         // A narration being made: scene jobs wait for it.
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(300);
+        h.speech.gate.hold();
         let narration = app
             .generate_narration(project.id, agreed(&app, &project), BudgetConsent::Ask)
             .unwrap();
         let held = app.retry_job(images).unwrap_err();
         assert!(matches!(held, JobActionError::NarrationBusy), "{held:?}");
         assert_eq!(held.message(), Text::JobNarrationBusy);
+        h.speech.gate.let_go();
         done(&app, narration);
     }
 
@@ -7837,14 +7841,14 @@ pub(crate) mod tests {
 
         // The older one run again is a narration being made, though the
         // latest narration job is done.
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(300);
+        h.speech.gate.hold();
         app.retry_job(old_narration).unwrap();
         assert!(matches!(
             app.generate_scene_images(project.id, BudgetConsent::Ask),
             Err(SceneError::NarrationBusy)
         ));
+        h.speech.gate.let_go();
         done(&app, old_narration);
-        *h.speech.delay.lock().unwrap() = Duration::ZERO;
         app.fit_scenes(project.id).unwrap();
 
         // An older image job that failed, and a newer one that is done.
@@ -7861,12 +7865,13 @@ pub(crate) mod tests {
         );
 
         // The older one run again is scenes being drawn.
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         app.retry_job(old_images).unwrap();
         assert!(matches!(
             app.generate_narration(project.id, agreed(&app, &project), BudgetConsent::Ask),
             Err(NarrationError::ScenesBusy)
         ));
+        h.images.gate.let_go();
         done(&app, old_images);
     }
 
@@ -7876,7 +7881,7 @@ pub(crate) mod tests {
         let app = h.start();
         let (project, _) = h.drawn_project(&app);
         narrate_again(&h, &app, &project, Duration::from_secs(2));
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(300);
+        h.speech.gate.hold();
         let narration = app
             .generate_narration(project.id, agreed(&app, &project), BudgetConsent::Ask)
             .unwrap();
@@ -7885,6 +7890,7 @@ pub(crate) mod tests {
             app.fit_scenes(project.id),
             Err(SceneError::NarrationBusy)
         ));
+        h.speech.gate.let_go();
         done(&app, narration);
         assert!(!app.fit_scenes(project.id).unwrap().scenes().is_empty());
     }

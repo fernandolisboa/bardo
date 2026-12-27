@@ -2060,10 +2060,11 @@ mod tests {
                 .put(&app.video_folder(video), &["script.json"]);
         }
         let sea = app.create_project(draft("Sea")).unwrap();
+        app.jobs.hold_test_jobs(Some(0));
         let long = app
             .start_test_job(crate::jobs::TestJob {
                 steps: 1,
-                step: Duration::from_millis(400),
+                step: Duration::from_millis(1),
                 fail_at_step: None,
             })
             .unwrap();
@@ -2084,6 +2085,7 @@ mod tests {
                 .count()
                 == 2
         });
+        app.jobs.hold_test_jobs(None);
         wait_for(&app, "both moves end", |app| {
             app.jobs()
                 .iter()

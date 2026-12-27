@@ -4250,7 +4250,7 @@ pub(crate) mod tests {
         let target = Harness::new();
         let mut other = target.start();
         let here = other.create_product(caderno()).unwrap();
-        *target.text.delay.lock().unwrap() = Duration::from_millis(400);
+        target.text.hold();
         target.answer("not a sheet".to_owned());
         let job = other
             .write_sheet_from_brief(here.id, crate::BudgetConsent::Ask)
@@ -4263,6 +4263,7 @@ pub(crate) mod tests {
             other.products().unwrap()[0].brief.description(),
             "Um caderno recarregável."
         );
+        target.text.let_go();
         crate::scenes::tests::wait_done(&other, job);
     }
 

@@ -468,6 +468,7 @@ mod tests {
     use bardo_storage::{Database, MemorySecretStore};
 
     use super::*;
+    use crate::testing::arriving::wait_until;
     use crate::testing::{FakeMarketData, providers_with};
     use crate::{JobSettings, Repositories};
 
@@ -478,6 +479,7 @@ mod tests {
         db: Arc<Database>,
         market: Arc<FakeMarketData>,
         secrets: Arc<MemorySecretStore>,
+        closing_wait: Duration,
     }
 
     impl Harness {
@@ -486,6 +488,7 @@ mod tests {
                 db: Arc::new(Database::open_in_memory().unwrap()),
                 market: Arc::new(FakeMarketData::default()),
                 secrets: Arc::new(MemorySecretStore::default()),
+                closing_wait: JobSettings::default().closing_wait,
             }
         }
 
@@ -498,6 +501,7 @@ mod tests {
                 db: Arc::new(Database::open(path).unwrap()),
                 market,
                 secrets,
+                closing_wait: Duration::from_secs(60),
             }
         }
 
@@ -596,6 +600,7 @@ mod tests {
                         first_delay: Duration::from_millis(20),
                         max_delay: Duration::from_millis(20),
                     },
+                    closing_wait: self.closing_wait,
                     ..JobSettings::default()
                 },
             )
@@ -1103,7 +1108,7 @@ mod tests {
     #[test]
     fn progress_moves_one_niche_at_a_time() {
         let h = Harness::new();
-        *h.market.delay.lock().unwrap() = Duration::from_millis(30);
+        h.market.gate.hold_after(1);
         let app = h.start_with_key();
         let channel = channel(&app, "space history");
 
@@ -1113,6 +1118,7 @@ mod tests {
         let midway = wait_for(&app, id, |job| job.progress() > Progress::ZERO);
         assert!(midway.progress() < Progress::DONE);
         assert_eq!(midway.state(), JobState::Running);
+        h.market.gate.let_go();
         wait_done(&app, id);
     }
 
@@ -1121,7 +1127,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("bardo.db");
         let market = Arc::new(FakeMarketData::default());
-        *market.delay.lock().unwrap() = Duration::from_millis(40);
+        market.gate.hold_after(2);
         let secrets = Arc::new(MemorySecretStore::default());
 
         let first = Harness::on_disk(&path, Arc::clone(&market), Arc::clone(&secrets));
@@ -1131,7 +1137,17 @@ mod tests {
             .run_niche_research(channel.id, None, &["a", "b", "c", "d", "e", "f"], true)
             .unwrap();
         wait_for(&app, id, |job| job.checkpoint() == Some("2"));
+        // The third niche's answer comes once the app has begun to close.
+        let closing = app.jobs.probe();
+        let answer = {
+            let market = Arc::clone(&market);
+            std::thread::spawn(move || {
+                wait_until("the app is closing", || closing.closing());
+                market.gate.let_go();
+            })
+        };
         drop(app);
+        answer.join().unwrap();
         drop(first);
         let fetched_before = market.calls().len();
         assert!(fetched_before < 6);

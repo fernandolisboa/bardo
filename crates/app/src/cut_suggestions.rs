@@ -817,6 +817,7 @@ mod tests {
 
     use super::*;
     use crate::scenes::tests::{Harness, done, wait_done};
+    use crate::testing::arriving::wait_until;
 
     const TYPESAFE_KEY: &str = "ts_secret_typesafe_key_0001";
 
@@ -1106,7 +1107,7 @@ mod tests {
         let chunks = cut_chunks(&narration, &points, &CHUNK_LIMITS).len();
         assert!(chunks > 2, "{chunks}");
 
-        *h.decisions.delay.lock().unwrap() = Duration::from_millis(250);
+        h.decisions.gate.hold_after(1);
         let job = app.suggest_cuts(&mut editor, BudgetConsent::Ask).unwrap();
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
         while app
@@ -1117,7 +1118,11 @@ mod tests {
             assert!(std::time::Instant::now() < deadline, "no stretch scored");
             std::thread::sleep(Duration::from_millis(2));
         }
+        wait_until("the second stretch asked", || {
+            h.decisions.calls().len() == 2
+        });
         app.cancel_job(job).unwrap();
+        h.decisions.gate.let_go();
         assert_eq!(wait_done(&app, job).state(), JobState::Cancelled);
         // The call in flight when it stopped still ends, and is paid for:
         // its stretch is kept too, so the retry does not score it again.
@@ -1135,7 +1140,6 @@ mod tests {
             None
         );
 
-        *h.decisions.delay.lock().unwrap() = Duration::ZERO;
         app.retry_job(job).unwrap();
         assert_eq!(wait_done(&app, job).state(), JobState::Done);
 
@@ -1154,17 +1158,19 @@ mod tests {
         let h = Harness::new();
         let (app, project) = drawn(&h);
         let mut editor = app.open_editor(project.id).unwrap();
-        *h.decisions.delay.lock().unwrap() = Duration::from_millis(300);
+        h.decisions.gate.hold();
         let older = app.suggest_cuts(&mut editor, BudgetConsent::Ask).unwrap();
         assert!(matches!(
             app.suggest_cuts(&mut editor, BudgetConsent::Ask),
             Err(CutSuggestionError::Busy)
         ));
+        wait_until("the older job asked", || !h.decisions.calls().is_empty());
         app.cancel_job(older).unwrap();
         assert_eq!(wait_done(&app, older).state(), JobState::Cancelled);
-        std::thread::sleep(Duration::from_millis(350));
+        h.decisions.gate.let_go();
+        // It reads cancelled at once; its handler returns a moment later.
+        wait_until("the older job stopped", || !app.jobs.runs_here(older));
 
-        *h.decisions.delay.lock().unwrap() = Duration::ZERO;
         let newer = app.suggest_cuts(&mut editor, BudgetConsent::Ask).unwrap();
         done(&app, newer);
         app.refresh_editor(&mut editor).unwrap();

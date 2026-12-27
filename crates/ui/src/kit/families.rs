@@ -314,7 +314,10 @@ pub fn choices<S: Into<Segment>>(
 }
 
 /// [`choices`] in `columns` of one width: places that lie as they do in a
-/// frame, or with one column a list of long names.
+/// frame, or with one column a list of long names. Several columns give
+/// the width to the names, so a narrow one still holds a word whole
+/// (#915): a name keeps only a small padding, and high contrast tells the
+/// chosen one by an outline rather than by a check beside it.
 pub fn choices_in_columns<S: Into<Segment>>(
     id: impl Into<SharedString>,
     segments: impl IntoIterator<Item = S>,
@@ -415,6 +418,9 @@ fn in_a_well(
     let outer = super::control_radius(&t);
     let corner = (outer - fixed(2.)).max(fixed(0.));
     let count = segments.len();
+    // Columns share a width that may be narrow: a control's padding on
+    // each side, or a check, would leave less than a word.
+    let narrow = matches!(lie, Lie::Grid(columns) if columns > 1);
     let buttons = segments.into_iter().enumerate().map(|(ix, segment)| {
         let chosen = selected == Some(ix);
         let held = segment.disabled;
@@ -422,7 +428,12 @@ fn in_a_well(
         let button = Button::new(gpui_kit::ElementId::NamedInteger(id.clone(), ix as u64))
             .with_size(control_class())
             .custom(if chosen { raised } else { resting })
-            .px(t.control_pad)
+            // The outline of high contrast stands inside the same inset.
+            .map(|button| match (narrow, chosen && high_contrast) {
+                (true, true) => button.px(fixed(2.)),
+                (true, false) => button.px(fixed(4.)),
+                (false, _) => button.px(t.control_pad),
+            })
             .rounded(ButtonRounded::Size(corner))
             .selected(chosen)
             // The one in force is never drawn as if it were off.
@@ -430,11 +441,15 @@ fn in_a_well(
             .accessibility_label(segment.label.clone())
             // High contrast tells the choice by a check too, never by its
             // ground alone.
-            // A segment that is an icon has no room for it: an outline in
-            // the text's ink tells the chosen one there.
-            .when(chosen && high_contrast, |button| match segment.icon {
-                Some(_) => button.border_2().border_color(t.text),
-                None => button.icon(Icon::new(IconName::Check)),
+            // A segment that is an icon, or one of several columns, has no
+            // room for it: an outline in the text's ink tells the chosen
+            // one there.
+            .when(chosen && high_contrast, |button| {
+                if narrow || segment.icon.is_some() {
+                    button.border_2().border_color(t.text)
+                } else {
+                    button.icon(Icon::new(IconName::Check))
+                }
             })
             .when(!held, |button| {
                 button.on_click(move |_, window, cx| on_pick(&ix, window, cx))

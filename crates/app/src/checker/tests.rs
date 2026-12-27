@@ -405,7 +405,11 @@ fn a_run_ahead_halts_at_a_checker_that_cannot_check_before_the_script_is_sent() 
         .unwrap();
     s.app.switch_project(other.id).unwrap();
     s.answer(TextProvider::Claude, SCRIPT);
+    // The script is not written before the run ahead has stopped looking:
+    // it would go on to the next stage.
+    s.app.jobs.pause(true);
     s.app.continue_run_ahead(video.id).unwrap();
+    s.app.jobs.pause(false);
     until(|| s.app.jobs().iter().any(|job| job.state() == JobState::Done));
     assert_eq!(s.asked(TextProvider::Claude), 1);
     assert_eq!(s.asked(TextProvider::OpenAi), 1);
