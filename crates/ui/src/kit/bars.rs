@@ -960,8 +960,6 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                 // The end on the line under the controls.
                 pieces.push(Piece::next_line());
                 pieces.push(space(room - end_needs - info_needs));
-            } else if own_line {
-                pieces.push(space(room - start_needs - end_needs - info_needs));
             } else if joint > px(0.) {
                 // A gap of its own: a held piece takes no more than it
                 // holds.

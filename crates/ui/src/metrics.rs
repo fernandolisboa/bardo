@@ -30,6 +30,7 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 use crate::views_chart::ViewsPlot;
@@ -509,51 +510,29 @@ pub fn sync_state(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> 
 
 /// What keeps metrics from syncing: no key for YouTube posts, or the last
 /// sync stopped (with its reason behind "Details").
-pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> Vec<AnyElement> {
-    let mut notices = Vec::new();
+pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &'static str) -> Vec<Notice> {
     if status.tracked == 0 {
-        return notices;
+        return Vec::new();
     }
-    if !status.key_saved && status.with_key > 0 {
-        notices.push(
-            kit::notice(Tone::Warning, tr(bardo, Text::MetricsMissingKey), cx).into_any_element(),
-        );
-    }
-    if let Some(job) = status
-        .job
-        .as_ref()
+    let no_key = (!status.key_saved && status.with_key > 0).then(|| {
+        Notice::new(
+            "metrics-key",
+            Tone::Warning,
+            tr(bardo, Text::AttentionMetricsKey),
+            tr(bardo, Text::MetricsMissingKey),
+        )
+    });
+    let stopped = (status.job.as_ref())
         .filter(|job| job.state() == JobState::Failed)
-    {
-        let detail = job
-            .failure()
-            .map(|failure| SharedString::from(failure.detail.clone()));
-        notices.push(
-            h_flex()
-                .gap_2()
-                .items_center()
-                .flex_wrap()
-                .child(kit::notice(
-                    Tone::Danger,
-                    tr(bardo, Text::MetricsSyncStopped),
-                    cx,
-                ))
-                .children(job.failure().map(|failure| {
-                    div()
-                        .min_w_0()
-                        .text_caption()
-                        .child(tr(bardo, Text::JobFailureKindName(failure.kind)))
-                }))
-                .children(detail.map(|detail| {
-                    kit::details(
-                        ElementId::Name(format!("{id}-failure").into()),
-                        tr(bardo, Text::Details),
-                        vec![detail],
-                    )
-                }))
-                .into_any_element(),
-        );
-    }
-    notices
+        .map(|job| {
+            Notice::failed(
+                id,
+                tr(bardo, Text::MetricsSyncStopped),
+                job.failure(),
+                bardo,
+            )
+        });
+    no_key.into_iter().chain(stopped).collect()
 }
 
 /// The post's state (posted, or not found on the last sync) and when it

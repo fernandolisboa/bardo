@@ -30,6 +30,7 @@
 //!
 //! `cargo xtask lint-sizes` holds the rest of the interface to it.
 
+mod attention;
 mod bars;
 #[cfg(test)]
 mod choice_tests;
@@ -47,6 +48,7 @@ mod typed;
 
 use std::rc::Rc;
 
+pub use attention::{attention, standing};
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
@@ -59,9 +61,9 @@ pub use bars::{
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
-    choice_select, choices, choices_in_columns, chosen_mark, fact, facts, facts_line, focus_ring,
-    focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu, target_choice,
-    toggle_chip,
+    choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
+    focus_ring, focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu,
+    target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -307,6 +309,19 @@ pub fn button_with_icon(
         .icon(icon.into())
         .accessibility_label(label.clone())
         .child(button_label(label))
+}
+
+/// [`button_with_icon`] with its name in the tooltip only, for what the
+/// caller puts beside the icon (a count).
+pub fn unnamed_button_with_icon(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    name: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> Button {
+    stock_button(id, rank)
+        .icon(icon.into())
+        .accessibility_label(name.into())
 }
 
 /// [`button`] for a label a narrow card may not hold on one line (*Accept

@@ -94,4 +94,4 @@ Once saved, a key never shows again: the state beside its provider's name says *
 
 Every generation records what it cost, as the provider reported it, or estimated from the provider's published rate. [Costs](bardo:go/costs) shows what you spent this month, by provider, by channel and by video.
 
-Set a monthly **budget** per provider on the Costs screen. From 80% the screens where you generate say so once, and once a budget is reached, each new job for that provider asks before it starts. Nothing is ever cut off midway. See [Costs and budgets](costs.md#budgets).
+Set a monthly **budget** per provider on the Costs screen. From 80% the navigation, Costs and each video say so, and once a budget is reached, each new job for that provider asks before it starts. Nothing is ever cut off midway. See [Costs and budgets](costs.md#budgets).

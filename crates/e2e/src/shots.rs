@@ -58,6 +58,10 @@ struct Shot {
     /// Where the collection starts once no notice is over it: under the
     /// last of the screen's bars.
     start: Option<u32>,
+    /// The height of the attention line, one of those bars, and of what
+    /// stands over the collection under them (#899).
+    attention: u32,
+    notices: u32,
     /// The width the header's title was given and the one it needs.
     header_title: Option<(u32, u32)>,
     /// How short the shot's interface style lets the title be cut in
@@ -94,10 +98,12 @@ impl Bar {
 
 /// The narrowest window (by its measure, in px at 100% interface size)
 /// the scenes' collection is held to its start in, and
-/// how far from the window's top it may start once no notice is
-/// over it (issue #399).
+/// how far from the window's top it may start (issue #399), the height of
+/// the attention line aside, which has a most of its own (#899): whatever
+/// a video warns of takes one line.
 const SCENES_WINDOW: u32 = 1000;
 const SCENES_START_AT_MOST: u32 = 180;
+const ATTENTION_AT_MOST: u32 = 40;
 /// The shortest a header's title may be cut to
 /// (`bardo_app::TITLE_AT_LEAST`), where a shot does not say (a style may
 /// let it be cut shorter in a narrow window).
@@ -144,6 +150,8 @@ impl Shot {
             start: value["start"]
                 .as_u64()
                 .and_then(|top| u32::try_from(top).ok()),
+            attention: number("attention")?,
+            notices: number("notices")?,
             header_title: (|| {
                 let title = value.get("header_title")?;
                 Some((
@@ -178,15 +186,19 @@ impl Shot {
         (shown + 1 < needs.min(self.title_at_least)).then_some(shown)
     }
 
-    /// Where a video's scenes start with no notice over them, when that
-    /// is lower than the bars should leave them in a window this wide,
-    /// or unknown: the scenes always have their bars.
+    /// Where a video's scenes start, when that is lower than the bars and
+    /// one attention line should leave them in a window this wide, or
+    /// unknown: the scenes always have their bars. The seed's video has
+    /// every kind of notice and no question open, so nothing else stands
+    /// over its scenes.
     fn low_collection(&self) -> Option<Option<u32>> {
         // By the window's measure: at 125% a window 1000 px wide has the
         // room of one of 800, and at 90% more than its own.
         let scenes = self.place.starts_with("videos-scenes") && self.measure >= SCENES_WINDOW;
-        let low = self.start.is_none_or(|start| start > SCENES_START_AT_MOST);
-        (scenes && low).then_some(self.start)
+        let start = self.start.map(|start| start + self.notices);
+        let low = self.attention > ATTENTION_AT_MOST
+            || start.is_none_or(|start| start > SCENES_START_AT_MOST + self.attention);
+        (scenes && low).then_some(start)
     }
 
     /// The shots that should look alike but for their place. The shots
@@ -360,7 +372,8 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
             low_collection.push(json!({
                 "shot": shot.name,
                 "starts": start,
-                "at_most": SCENES_START_AT_MOST,
+                "attention": shot.attention,
+                "at_most": SCENES_START_AT_MOST + shot.attention.min(ATTENTION_AT_MOST),
             }));
         }
     }
@@ -460,6 +473,8 @@ mod tests {
                 line: 44,
             }),
             start: Some(168),
+            attention: 0,
+            notices: 0,
             header_title: Some((160, 312)),
             title_at_least: TITLE_AT_LEAST,
             toolbar_cut: false,
@@ -594,6 +609,21 @@ mod tests {
         assert_eq!(seen.low_collection(), None);
         seen.start = Some(214);
         assert_eq!(seen.low_collection(), Some(Some(214)));
+        // One attention line pushes them down by its height, no more.
+        seen.start = Some(216);
+        seen.attention = 36;
+        assert_eq!(seen.low_collection(), None);
+        seen.start = Some(217);
+        assert_eq!(seen.low_collection(), Some(Some(217)));
+        // Two lines of it are no line, and a notice left standing over
+        // the scenes is not in it.
+        seen.start = Some(216);
+        seen.attention = 72;
+        assert_eq!(seen.low_collection(), Some(Some(216)));
+        seen.attention = 36;
+        seen.notices = 40;
+        assert_eq!(seen.low_collection(), Some(Some(256)));
+        (seen.attention, seen.notices) = (0, 0);
         // The scenes with no bar over them were not measured: that fails.
         seen.start = None;
         assert_eq!(seen.low_collection(), Some(None));

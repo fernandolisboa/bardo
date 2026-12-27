@@ -52,7 +52,7 @@ use crate::dossier_media::PickExcerpt;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _, Tone};
-use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
+use crate::parts::{Action, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages};
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
@@ -2926,17 +2926,24 @@ impl ProjectsScreen {
         header
     }
 
-    /// What the cap and the month's budgets have to say, over every
-    /// stage: the cap's offer and warning (#248), and the budgets past
-    /// 80% (#462).
-    fn spend_notices(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut notices = self.cap_notices(cx);
+    /// What the cap and the month's budgets warn of on every stage: the
+    /// video over its cap (#248), and the budgets past 80% (#462).
+    fn spend_warnings(&self, cx: &App) -> Vec<Notice> {
         let bardo = self.bardo.read(cx);
-        notices.extend(
-            self.project
-                .and_then(|_| crate::spend::budget_notice(bardo, cx)),
-        );
-        notices
+        let over = (self.production.as_ref())
+            .filter(|production| production.over_cap())
+            .map(|production| {
+                let cap = bardo.money(production.cap.unwrap_or_default());
+                Notice::brief(
+                    "over-cap",
+                    Tone::Warning,
+                    bardo.text_with(Text::SpendCapOver, &[("cap", &cap)]),
+                )
+            });
+        let budgets = self
+            .project
+            .and_then(|_| crate::spend::budget_notice(bardo, cx));
+        over.into_iter().chain(budgets).collect()
     }
 
     /// Opens the run form over `video`, the one on screen (#511).
@@ -2976,7 +2983,7 @@ impl ProjectsScreen {
         id: &'static str,
         notice: Option<&VarietyNotice>,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Notice> {
         let screen = cx.entity().downgrade();
         Some(variety::notice(
             self.bardo.read(cx),
@@ -3093,15 +3100,27 @@ impl ProjectsScreen {
                     .warns(production.over_cap()),
             );
         }
+        // Who appears (#337), which opens the settings where it is chosen.
+        let who = self.who_appears.read(cx);
+        let names = who.names();
+        let names: SharedString = if names.is_empty() {
+            tr(bardo, Text::WhoAppearsNobody)
+        } else {
+            names.join(", ").into()
+        };
+        facts.push(
+            Fact::new(names)
+                .tip(tr(bardo, Text::WhoAppearsTitle))
+                .warns(who.changed_after_plan())
+                .anchor(TourAnchor::Control(Control::WhoAppears)),
+        );
         // After the spend, which must not lose its place to these names.
         facts.extend(self.models_fact(bardo));
         facts
     }
 
-    /// What the cap has to say that needs the user, each on a line the
-    /// header's width: the default cap offered to a video from before
-    /// default caps, and a video whose whole cost is over its cap (#248).
-    /// They show with the summary collapsed too (#366).
+    /// The default cap offered to a video from before default caps (#248),
+    /// and what answering said.
     fn cap_notices(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(production) = self.production.as_ref() else {
             return Vec::new();
@@ -3165,18 +3184,6 @@ impl ProjectsScreen {
                 )
                 .into_any_element()
         });
-        let over = production.over_cap().then(|| {
-            kit::notice(
-                Tone::Warning,
-                SharedString::from(bardo.text_with(
-                    Text::SpendCapOver,
-                    &[("cap", &bardo.money(production.cap.unwrap_or_default()))],
-                )),
-                cx,
-            )
-            .text_caption()
-            .into_any_element()
-        });
         // What answering the offer said shows here; the popup shows its
         // own saves.
         let note = self
@@ -3187,7 +3194,7 @@ impl ProjectsScreen {
                     .text_caption()
                     .into_any_element()
             });
-        offer.into_iter().chain(over).chain(note).collect()
+        offer.into_iter().chain(note).collect()
     }
 
     /// The video's settings in a popup over the screen (#366): what the
@@ -3327,6 +3334,7 @@ impl ProjectsScreen {
                     .gap_4()
                     .children(error)
                     .child(video)
+                    .child(self.who_appears.clone())
                     .children(models)
                     .children(reviews)
                     .child(self.learned_style.clone())
@@ -4673,12 +4681,14 @@ impl Render for ProjectsScreen {
         self.drawn.clear();
         self.follow_cutouts(window, cx);
         let mut parts = ScreenParts::new(self.header(cx));
-        parts.banner = self.run_ahead.update(cx, |panel, cx| panel.strip(cx));
+        parts.attention = self.run_ahead.update(cx, |panel, cx| panel.attention(cx));
+        parts.notices.extend(self.run_ahead.read(cx).refusal(cx));
         // The cap and the budgets speak over every stage (#366, #462),
         // and while the stages load.
-        let spend = self.spend_notices(cx);
+        parts.attention.notices.extend(self.spend_warnings(cx));
+        let spend = self.cap_notices(cx);
         let Some(stages) = self.stages() else {
-            parts.notices = spend;
+            parts.notices.extend(spend);
             let bardo = self.bardo.read(cx);
             match self.error {
                 Some(error) => parts
@@ -4705,6 +4715,29 @@ impl Render for ProjectsScreen {
             return layout::screen(parts, cx);
         };
         let current = self.shown_stage(&stages);
+        parts.attention.about = SharedString::from(format!(
+            "{}-{current:?}",
+            self.project.map(|id| id.to_string()).unwrap_or_default()
+        ));
+        // An archived video says it is read-only (#336), and a loose one
+        // that it exports files and is never published (#341).
+        let bardo = self.bardo.read(cx);
+        if self.project.is_some_and(|id| self.archived.contains(&id)) {
+            parts.attention.notices.push(Notice::new(
+                "archived",
+                Tone::Info,
+                tr(bardo, Text::AttentionArchived),
+                tr(bardo, Text::VideoArchivedNotice),
+            ));
+        }
+        if self.loose && current == Stage::Publish {
+            parts.attention.notices.push(Notice::new(
+                "loose",
+                Tone::Info,
+                tr(bardo, Text::AttentionLoose),
+                tr(bardo, Text::LooseExportOnly),
+            ));
+        }
         match current {
             Stage::Dossier => {
                 parts.content = vec![self.dossier.clone().into_any_element()];
@@ -4782,20 +4815,6 @@ impl Render for ProjectsScreen {
         // table scrolls past half the window's height.
         if current == Stage::Clips {
             parts.notices.splice(0..0, self.paid_clips_question(cx));
-        }
-        // An archived video says it is read-only; the dialog leads (#336).
-        if self.project.is_some_and(|id| self.archived.contains(&id)) {
-            parts.notices.insert(
-                0,
-                kit::notice(Tone::Info, tr(bardo, Text::VideoArchivedNotice), cx)
-                    .into_any_element(),
-            );
-        }
-        // A loose video exports files and is never published (#341).
-        if self.loose && current == Stage::Publish {
-            parts.notices.push(
-                kit::notice(Tone::Info, tr(bardo, Text::LooseExportOnly), cx).into_any_element(),
-            );
         }
         if let Some((panel, _)) = &self.removal {
             parts.notices.insert(

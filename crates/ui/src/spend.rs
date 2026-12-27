@@ -1,5 +1,5 @@
 //! What a generation will cost, shown in one line beside the button that
-//! starts it; the month's budgets, said once per screen; and the question
+//! starts it; the month's budgets, said in a video's line; and the question
 //! asked when a generation would reach a provider's monthly budget. The
 //! estimate, the budget rules and the lines' texts live in `bardo_app`.
 
@@ -11,6 +11,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Win
 
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 
 /// The budgets past 80% or reached this month, kept by the shell as the
@@ -150,22 +151,18 @@ pub(crate) fn crossing_notes(bardo: &Bardo, line: &CostLine, cx: &App) -> Vec<An
         .collect()
 }
 
-/// The month's budgets past 80% or reached, once per screen (#462): with
-/// the video header's cap line on a stage, at the top of a screen
-/// elsewhere. Nothing while every budget is under 80%.
-pub(crate) fn budget_notice(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
+/// The month's budgets past 80% or reached (#462), for a video's
+/// attention line (#899). Nothing while every budget is under 80%.
+pub(crate) fn budget_notice(bardo: &Bardo, cx: &App) -> Option<Notice> {
     let alerts = &cx.try_global::<MonthBudgets>()?.0;
     let line = bardo.budget_alerts_text(alerts)?;
+    let short = bardo.budget_alerts_short(alerts)?;
     // The reached ones come first: the line takes the worst one's tone.
     let tone = match alerts.first().map(|alert| alert.level) {
         Some(BudgetLevel::Reached) => Tone::Danger,
         _ => Tone::Warning,
     };
-    Some(
-        kit::notice(tone, SharedString::from(line), cx)
-            .text_caption()
-            .into_any_element(),
-    )
+    Some(Notice::new("month-budgets", tone, short, line))
 }
 
 pub(crate) fn over_line(bardo: &Bardo, provider: &ProviderEstimate) -> SharedString {

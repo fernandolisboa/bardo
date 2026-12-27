@@ -33,7 +33,7 @@ The price and the model that will check are under the button. The check reads th
 <a id="scene-plan"></a>
 ## The scene plan check
 
-**Check the plan**, on the **Scene plan check** line over the scenes ([show me](bardo:show/videos/scenes#scene-plan-check)), reads the image prompts before anything is drawn, while a mistake costs a sentence and not a picture. Each goes with what its scene says and for how long, its place, who appears and how it is shot; with them go the video's [style](scenes.md#style), the descriptions of the people and places that come back, and the names your [dossier](dossier.md) confirmed. The model looks for:
+**Check the plan**, behind the **AI** button of the bar over the scenes ([show me](bardo:show/videos/scenes#scene-plan-check)), reads the image prompts before anything is drawn, while a mistake costs a sentence and not a picture. Each goes with what its scene says and for how long, its place, who appears and how it is shot; with them go the video's [style](scenes.md#style), the descriptions of the people and places that come back, and the names your [dossier](dossier.md) confirmed. The model looks for:
 
 - a prompt that does not show what the scene says;
 - two scenes in a row that would look the same;
@@ -52,7 +52,7 @@ A long plan goes 40 scenes at a time, and each answer is kept before the next is
 <a id="pictures"></a>
 ## The picture check
 
-**Check the pictures**, on the **Picture check** line over the scenes ([show me](bardo:show/videos/scenes#picture-check)), sends the drawn pictures, six at a time and made smaller (1,024 pixels on the long side), each with what its scene says, the prompt it was drawn from, its place and who appears, and the portraits it was drawn with. A picture in use and a new one waiting for you are read alike. The model looks for:
+**Check the pictures**, behind the same button once there are pictures ([show me](bardo:show/videos/scenes#picture-check)), sends the drawn pictures, six at a time and made smaller (1,024 pixels on the long side), each with what its scene says, the prompt it was drawn from, its place and who appears, and the portraits it was drawn with. A picture in use and a new one waiting for you are read alike. The model looks for:
 
 - a picture that does not show what the scene says;
 - the wrong number of people, limbs, fingers or things;
@@ -64,7 +64,7 @@ A long plan goes 40 scenes at a time, and each answer is kept before the next is
 
 Composed scenes, found media and what you import are not sent. Nothing is said of how an ad's product looks: [that check is yours](scenes.md#product-check).
 
-**The notes stand with their scene.** Its row and its card say **To look at**, with how many notes and how many are serious, and the line over the scenes counts them. Pick the scene to read the notes under its picture. A new picture that waits for you still says **Review**: that choice is yours. A note on the picture in use has **Change this picture**, which opens the [scene's chat](scenes.md#chat) with the note written in it: change the words, and send it if you agree. Press it on a second note to ask for both in one change. [Draw again](scenes.md#redraw) is where it always was. Neither starts by itself.
+**The notes stand with their scene.** Its row and its card say **To look at**, with how many notes and how many are serious, and the **AI** button over the scenes counts those still open. Pick the scene to read the notes under its picture. A new picture that waits for you still says **Review**: that choice is yours. A note on the picture in use has **Change this picture**, which opens the [scene's chat](scenes.md#chat) with the note written in it: change the words, and send it if you agree. Press it on a second note to ask for both in one change. [Draw again](scenes.md#redraw) is where it always was. Neither starts by itself.
 
 **Each picture is paid for once.** The notes belong to that picture: one drawn again starts with none, and is the only one **Check the new pictures** sends. A check that stops midway keeps the notes it made, and running it again reads only what is left. **Check them all again**, once every picture was read, sends all of them.
 
@@ -75,7 +75,7 @@ On [Clips](clips.md#animate), the scenes whose picture has a serious note open a
 <a id="clips"></a>
 ## The clip check
 
-**Check the clips**, on the **Clip check** line over the scenes of the Clips stage ([show me](bardo:show/videos/clips#clip-check)), looks at **five frames of each clip**, spread over what plays of it, beside the picture the clip started from and the motion you asked for. Clips go up to four at a time. The model looks for:
+**Check the clips**, behind the **AI** button of the bar on the Clips stage ([show me](bardo:show/videos/clips#clip-check)), looks at **five frames of each clip**, spread over what plays of it, beside the picture the clip started from and the motion you asked for. Clips go up to four at a time. The model looks for:
 
 - a face, a body or a thing that changes from one frame to the next;
 - people or things that appear, vanish or merge;

@@ -14,9 +14,10 @@ pub mod scenes;
 
 use std::rc::Rc;
 
+use bardo_app::bardo_domain::JobFailure;
 use bardo_app::{
-    Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection, Stage,
-    StageStatus, Step, Text, TourAnchor,
+    Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection,
+    NoticeWeight, Stage, StageStatus, Step, Text, TourAnchor,
 };
 use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
@@ -200,15 +201,17 @@ pub struct ScreenParts {
     pub header: Header,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
-    /// A line across the stages, under them and out of the scroll: what a
-    /// run ahead of the video does (#506).
-    pub banner: Option<AnyElement>,
+    /// What the screen warns of, as one line under the stages (under the
+    /// header where there are none) that opens the full texts (#899).
+    pub attention: Attention,
     /// Actions over the collection or the page: filters, the primary action.
     pub toolbar: Option<AnyElement>,
     /// The toolbar as data (#401), in place of `toolbar`: a style shapes
     /// it and decides what yields in a short bar.
     pub tools: Option<Toolbar>,
-    /// Messages about the whole screen: saved, failed, a budget question.
+    /// What stands over the collection until it is dealt with: a question
+    /// that waits for an answer, the error of what the user just did, why
+    /// a button is off. What only warns goes in `attention`.
     pub notices: Vec<AnyElement>,
     pub collection: Option<Collection>,
     /// The selected item's properties, or the form that drives the
@@ -242,7 +245,7 @@ impl ScreenParts {
         Self {
             header,
             stages: None,
-            banner: None,
+            attention: Attention::default(),
             toolbar: None,
             tools: None,
             notices: Vec::new(),
@@ -324,16 +327,11 @@ impl State {
     }
 }
 
-/// A notice as one line (#401): what it says, what says more behind an
-/// info mark, what it costs and its action at the end. What does not fit
-/// is cut with an ellipsis and stays in the line's tooltip.
+/// A notice as one line (#401). What does not fit is cut with an ellipsis
+/// and stays in the line's tooltip.
 pub struct NoticeLine {
     pub tone: crate::kit::Tone,
     pub text: SharedString,
-    /// An info mark after the text.
-    pub info: Option<AnyElement>,
-    /// Quiet actions at the line's end, each with its estimate.
-    pub actions: Vec<Action>,
 }
 
 impl NoticeLine {
@@ -341,9 +339,112 @@ impl NoticeLine {
         Self {
             tone,
             text: text.into(),
-            info: None,
-            actions: Vec::new(),
         }
+    }
+}
+
+/// What a screen warns of, as data (#899): the line counts the notices,
+/// names the first two and opens them whole. The order and what the line
+/// names are `bardo_app::attention_line`'s.
+#[derive(Default)]
+pub struct Attention {
+    /// What the notices are about (a video on a stage): opened there,
+    /// they are folded again anywhere else.
+    pub about: SharedString,
+    pub notices: Vec<Notice>,
+    /// *Unseen: 3*, always whole on the line.
+    pub unseen: Option<Action>,
+}
+
+/// A notice, as data: a few words for the line, and all it says and
+/// offers for the list *See all* opens.
+pub struct Notice {
+    pub id: SharedString,
+    pub tone: crate::kit::Tone,
+    pub weight: NoticeWeight,
+    /// It is at work: a spinner in place of its tone's mark.
+    pub working: bool,
+    pub short: SharedString,
+    pub text: SharedString,
+    /// An info mark after the text.
+    pub info: Option<AnyElement>,
+    /// What says more under the text: a failure's reason, a list.
+    pub body: Vec<AnyElement>,
+    pub actions: Vec<Action>,
+    /// An action the line keeps whole even beside other notices: what
+    /// stops something at work.
+    pub at_hand: Option<Action>,
+}
+
+impl Notice {
+    pub fn new(
+        id: impl Into<SharedString>,
+        tone: crate::kit::Tone,
+        short: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+    ) -> Self {
+        use crate::kit::Tone;
+        Self {
+            id: id.into(),
+            tone,
+            weight: match tone {
+                Tone::Danger => NoticeWeight::Danger,
+                Tone::Warning => NoticeWeight::Warning,
+                Tone::Success | Tone::Info | Tone::Neutral => NoticeWeight::Info,
+            },
+            working: false,
+            short: short.into(),
+            text: text.into(),
+            info: None,
+            body: Vec::new(),
+            actions: Vec::new(),
+            at_hand: None,
+        }
+    }
+
+    /// A notice short enough to be the line as it is.
+    pub fn brief(
+        id: impl Into<SharedString>,
+        tone: crate::kit::Tone,
+        text: impl Into<SharedString>,
+    ) -> Self {
+        let text = text.into();
+        Self::new(id, tone, text.clone(), text)
+    }
+
+    /// A job that failed, as `text` says it: why under it, with the
+    /// technical detail behind *Details*.
+    pub fn failed(
+        id: &'static str,
+        text: SharedString,
+        failure: Option<&JobFailure>,
+        bardo: &Bardo,
+    ) -> Self {
+        // A text that leads to its reason ends in a colon, which the line
+        // has nothing after.
+        let short = SharedString::from(text.trim_end_matches([':', '.']).to_owned());
+        let notice = Self::new(id, crate::kit::Tone::Danger, short, text);
+        match failure {
+            Some(failure) => notice.body(crate::kit::failure(
+                (gpui_kit::ElementId::from(id), "details"),
+                tr(bardo, Text::JobFailureKindName(failure.kind)),
+                tr(bardo, Text::Details),
+                failure.detail.clone(),
+            )),
+            None => notice,
+        }
+    }
+
+    /// It is news: said, never counted.
+    pub fn news(mut self) -> Self {
+        self.weight = NoticeWeight::News;
+        self
+    }
+
+    /// News of something at work.
+    pub fn working(mut self) -> Self {
+        self.working = true;
+        self.news()
     }
 
     pub fn info(mut self, info: impl IntoElement) -> Self {
@@ -351,9 +452,28 @@ impl NoticeLine {
         self
     }
 
+    pub fn body(mut self, part: impl IntoElement) -> Self {
+        self.body.push(part.into_any_element());
+        self
+    }
+
     pub fn action(mut self, action: Action) -> Self {
         self.actions.push(action);
         self
+    }
+
+    pub fn at_hand(mut self, action: Action) -> Self {
+        self.at_hand = Some(action);
+        self
+    }
+
+    /// Whether the list says or offers more than the line does when this
+    /// is the only notice.
+    pub fn says_more(&self) -> bool {
+        self.short != self.text
+            || self.info.is_some()
+            || !self.body.is_empty()
+            || self.actions.len() > 1
     }
 }
 

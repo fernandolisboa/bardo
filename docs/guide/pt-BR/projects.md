@@ -40,7 +40,7 @@ Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o 
 <a id="settings"></a>
 ## As configurações do vídeo
 
-Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo e quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele). Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem numa janela estreita esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
+Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo, quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele) e [quem aparece](scenes.md#who-appears). Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem numa janela estreita esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
 
 **Editar**, o lápis depois dos fatos, abre as configurações numa janela por cima da tela, e um clique em qualquer fato também. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois vêm os [modelos](#models) e o [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima; o que explica o narrador, o formato, a duração ou o estilo visual aparece embaixo dos quatro enquanto você está nesse campo, com **Mais no guia**, e o modo mantém o seu ⓘ, porque define quanto o vídeo custa. Os fatos acompanham cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
 
@@ -160,6 +160,13 @@ Cada etapa trabalha sobre o que a anterior lhe deu, então ela fica bloqueada at
 - **Render** e **Publicação** se abrem depois da edição e do render.
 
 Nada é jogado fora quando uma etapa anterior muda. O que foi feito a partir dela aparece como **Desatualizada**, para você saber o que refazer: uma narração depois que o roteiro mudou, as cenas depois que a narração foi refeita. O roteiro de um anúncio escrito antes de o briefing mudar mostra **O briefing mudou** até você [manter ou escrever de novo](brief.md#changes).
+
+<a id="attention"></a>
+## O que pede a sua atenção
+
+Embaixo das etapas, uma linha diz o que este vídeo quer que você saiba, na cor do mais grave: quantos avisos há, os dois primeiros em poucas palavras e, quando o Bardo [adiantou](run-ahead.md#unseen) o vídeo, quanto você ainda não viu. Com um aviso só, a linha é o próprio aviso; sem nenhum, não há linha.
+
+**Ver todos** abre os textos completos, do mais grave para o menos, cada um com os seus botões; **Recolher** fecha de novo. O que espera uma resposta sua, o erro do que você acabou de fazer e o motivo de um botão estar desligado não entram na linha: ficam onde você está trabalhando.
 
 <a id="cost"></a>
 ## Quanto já custou

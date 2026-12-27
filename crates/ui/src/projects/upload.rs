@@ -890,7 +890,8 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let unseen = self
             .run_ahead
-            .update(cx, |panel, cx| panel.unseen_notice("upload-unseen", cx));
+            .update(cx, |panel, cx| panel.unseen_notice("upload-unseen", cx))
+            .map(|notice| kit::standing(notice, cx));
         let bardo = self.bardo.read(cx);
         let reel = review.is_reel();
         let draft = review.is_draft();
@@ -1219,24 +1220,30 @@ impl ProjectsScreen {
                 .when(review.voice_disclosure, |column| {
                     column.child(muted(cx, tr(bardo, Text::UploadSyntheticOn)))
                 })
-                .children(super::found_scenes::synthetic_reasons(
-                    bardo,
-                    &review.synthetic_reasons,
-                ))
-                .children(super::found_scenes::reuse_notice(
-                    bardo,
-                    review.reuse.as_ref(),
-                    cx,
-                )),
+                .children(
+                    super::found_scenes::synthetic_reasons(bardo, &review.synthetic_reasons)
+                        .into_iter()
+                        .chain(super::found_scenes::reuse_notice(
+                            bardo,
+                            review.reuse.as_ref(),
+                        ))
+                        .map(|notice| kit::standing(notice, cx)),
+                ),
         );
-        card = card.children(self.excerpts_notice(
+        let excerpts = self.excerpts_notice(
             "upload-excerpts",
             review.project,
             None,
             review.excerpts.as_ref(),
             cx,
-        ));
-        card = card.children(self.variety_notice("upload-variety", review.variety.as_ref(), cx));
+        );
+        let alike = self.variety_notice("upload-variety", review.variety.as_ref(), cx);
+        card = card.children(
+            excerpts
+                .into_iter()
+                .chain(alike)
+                .map(|notice| kit::standing(notice, cx)),
+        );
 
         if let Some(replaced) = &review.replaces {
             let text = if replaced.upload().is_some() {

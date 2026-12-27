@@ -6,13 +6,14 @@
 use std::rc::Rc;
 
 use bardo_app::{Bardo, Text, VarietyNotice, VarietyPlace};
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::h_flex;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, SharedString, Window, div};
+use gpui_kit::{App, Div, SharedString, Window, div};
 
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 
 /// Takes the user to where something that repeats is changed.
@@ -35,7 +36,7 @@ fn line(words: impl IntoElement) -> Div {
     h_flex().min_h_5().min_w_0().text_caption().child(words)
 }
 
-pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &App) -> AnyElement {
+pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &App) -> Notice {
     let t = look(cx).tokens;
     let variety = &notice.variety;
     let repeated = variety.repeated.len().to_string();
@@ -95,36 +96,34 @@ pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &A
     } else {
         SharedString::from(bardo.text_with(Text::VarietyNoticeWhy, &[("threshold", &threshold)]))
     };
-    v_flex()
-        .min_w_0()
-        .gap_1()
-        .child(
-            kit::notice(
-                Tone::Warning,
-                SharedString::from(bardo.text_with(text, &values)),
-                cx,
-            )
-            .text_caption(),
-        )
-        .child(
-            h_flex()
-                .flex_wrap()
-                .items_center()
-                .gap_x_3()
-                .gap_y_1()
-                .child(line(
-                    div()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::VarietyRepeats)),
-                ))
-                .children(links),
-        )
-        .child(guide::note(
-            bardo,
-            SharedString::from(format!("{}-more", shown.id)),
-            why,
-            guide::refs::UPLOADING_VARIETY,
-            cx,
-        ))
-        .into_any_element()
+    let short = bardo.text_with(
+        Text::AttentionVariety,
+        &[("repeated", &repeated), ("compared", &compared)],
+    );
+    Notice::new(
+        shown.id.clone(),
+        Tone::Warning,
+        short,
+        bardo.text_with(text, &values),
+    )
+    .body(
+        h_flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x_3()
+            .gap_y_1()
+            .child(line(
+                div()
+                    .text_color(t.text2)
+                    .child(tr(bardo, Text::VarietyRepeats)),
+            ))
+            .children(links),
+    )
+    .body(guide::note(
+        bardo,
+        SharedString::from(format!("{}-more", shown.id)),
+        why,
+        guide::refs::UPLOADING_VARIETY,
+        cx,
+    ))
 }

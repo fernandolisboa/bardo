@@ -4,7 +4,6 @@
 
 use bardo_app::bardo_domain::{CommentaryExcerptId, VideoProjectId};
 use bardo_app::{Bardo, ExcerptsNotice, ExportView, KeptRecord, Text};
-use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, SharedString, Task, div};
@@ -14,6 +13,7 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 
 /// The excerpt record of a video being saved.
@@ -38,7 +38,7 @@ impl ProjectsScreen {
         heading: Option<String>,
         notice: Option<&ExcerptsNotice>,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Notice> {
         let notice = notice?;
         let bardo = self.bardo.read(cx);
         let open = |key: String, name: String, excerpt: Option<CommentaryExcerptId>| {
@@ -77,45 +77,40 @@ impl ProjectsScreen {
                     )
             })
             .collect::<Vec<_>>();
+        let line = bardo.excerpts_line(notice);
+        let line = match heading {
+            Some(heading) => format!("{heading} · {line}"),
+            None => line,
+        };
+        let count = bardo.excerpt_warnings_count(notice);
+        // Worth no warning until an excerpt has one.
+        let (tone, short) = match &count {
+            Some(count) => (
+                Tone::Warning,
+                format!("{}: {count}", bardo.text(Text::ExcerptsTitle)),
+            ),
+            None => (Tone::Neutral, line.clone()),
+        };
+        let body = v_flex()
+            .gap_1()
+            .children(count.map(|count| h_flex().child(kit::chip(Tone::Warning, count, cx))))
+            .children(warnings)
+            .children(more);
         Some(
-            v_flex()
-                .gap_1()
-                .children(heading.map(|heading| {
-                    div()
-                        .text_caption()
-                        .font_semibold()
-                        .child(SharedString::from(heading))
-                }))
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            div()
-                                .min_w_0()
-                                .text_caption()
-                                .child(SharedString::from(bardo.excerpts_line(notice))),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            SharedString::from(format!("{id}-info")),
-                            tr(bardo, Text::ExcerptsReviewHint),
-                            guide::refs::EDITOR_EXCERPTS,
-                        )),
-                )
-                .children(
-                    (bardo.excerpt_warnings_count(notice))
-                        .map(|count| h_flex().child(kit::chip(Tone::Warning, count, cx))),
-                )
-                .children(warnings)
-                .children(more)
-                .into_any_element(),
+            Notice::new(id, tone, short, line)
+                .info(guide::info(
+                    bardo,
+                    SharedString::from(format!("{id}-info")),
+                    tr(bardo, Text::ExcerptsReviewHint),
+                    guide::refs::EDITOR_EXCERPTS,
+                ))
+                .body(body),
         )
     }
 
     /// The same for the files of an export, once for the networks whose
     /// files show the same.
-    pub(super) fn export_excerpts(&self, view: &ExportView, cx: &Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn export_excerpts(&self, view: &ExportView, cx: &Context<Self>) -> Vec<Notice> {
         let bardo = self.bardo.read(cx);
         const IDS: [&str; 5] = [
             "export-excerpts-1",

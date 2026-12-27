@@ -40,7 +40,7 @@ Neither is possible while something is pending, and the dialog lists what to cle
 <a id="settings"></a>
 ## The video's settings
 
-Beside the project's name, the header's facts sum up what the video is and how it is made: who narrates it, its format, length and visual style, its mode, and what the whole video will cost against its cap (with a warning mark and color when it goes over). Point at a fact to see which setting it is. The facts a narrow window has no room for wait behind **+N**: point at it to read them. Each value is the video's own or, when it chose none, its channel's.
+Beside the project's name, the header's facts sum up what the video is and how it is made: who narrates it, its format, length and visual style, its mode, what the whole video will cost against its cap (with a warning mark and color when it goes over) and [who appears](scenes.md#who-appears). Point at a fact to see which setting it is. The facts a narrow window has no room for wait behind **+N**: point at it to read them. Each value is the video's own or, when it chose none, its channel's.
 
 **Edit**, the pencil after the facts, opens the settings in a popup over the screen, and so does a click on any fact. **Video** has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style), then come its [models](#models) and [Style for this video](#learned-style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it; what explains the narrator, the format, the length or the visual style shows under the four of them while you are in that field, with **More in the guide**, and the mode keeps its ⓘ, since it sets what the video costs. The facts follow every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
 
@@ -160,6 +160,13 @@ Each stage works on what the one before gave it, so a stage is locked until then
 - **Render** and **Publish** open after the edit and the render.
 
 Nothing is thrown away when an earlier stage changes. What was made from it shows as **Out of date**, so you know what to make again: a narration after the script changed, scenes after the narration was made again. An ad's script written before its brief changed shows **The brief changed** until you [keep it or write it again](brief.md#changes).
+
+<a id="attention"></a>
+## What needs your attention
+
+Under the stages, one line says what this video wants you to know, in the color of the most serious: how many notices there are, the first two in a few words and, when Bardo [ran ahead](run-ahead.md#unseen), how much of it you have not seen. With a single notice the line is that notice, and with none there is no line.
+
+**See all** opens the full texts, the most serious first, each with its buttons; **Collapse** folds them again. What waits for an answer from you, an error of what you just did and the reason a button is off are not in the line: they stay where you are working.
 
 <a id="cost"></a>
 ## What it has cost

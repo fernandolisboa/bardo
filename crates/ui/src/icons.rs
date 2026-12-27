@@ -43,6 +43,7 @@ icon_assets!(
         Pencil,
         TrendingUp,
         Users,
+        ScanEye,
         Scissors,
         Send,
         Share2,

@@ -94,4 +94,4 @@ Depois de salva, uma chave nunca mais aparece: o estado ao lado do nome do prove
 
 Cada geração registra quanto custou, pelo valor que o provedor informou ou estimado pela tabela de preços dele. Em [Custos](bardo:go/costs) você vê quanto gastou no mês, por provedor, por canal e por vídeo.
 
-Defina um **orçamento** mensal para cada provedor na tela Custos. A partir de 80% as telas onde você gera avisam uma vez, e quando um orçamento é atingido, cada tarefa nova desse provedor pergunta antes de começar. Nada é interrompido no meio. Veja [Custos e orçamentos](costs.md#budgets).
+Defina um **orçamento** mensal para cada provedor na tela Custos. A partir de 80% a navegação, Custos e cada vídeo avisam, e quando um orçamento é atingido, cada tarefa nova desse provedor pergunta antes de começar. Nada é interrompido no meio. Veja [Custos e orçamentos](costs.md#budgets).

@@ -1248,6 +1248,20 @@ impl Bardo {
         }
     }
 
+    /// A gate in the few words of the attention line (#899): what is wrong,
+    /// without what to do about it.
+    pub fn gate_short(&self, gate: &Gate) -> String {
+        let counted = |text: Text, n: usize| self.text_with(text, &[("n", &n.to_string())]);
+        match gate {
+            Gate::StillStretches { count, .. } => counted(Text::AttentionStill, *count),
+            Gate::DepthLeftOut(n) => counted(Text::AttentionDepth, *n),
+            Gate::MouthsApart(n) => counted(Text::AttentionMouths, *n),
+            Gate::ValuesFlagged(n) => counted(Text::AttentionValues, *n),
+            // Short already, or a file's own, which no line names.
+            _ => self.gate_text(gate),
+        }
+    }
+
     /// A measured loudness: `−14.2 LUFS`, or silent.
     pub fn loudness_text(&self, loudness: &MeasuredLoudness) -> String {
         if loudness.is_silent() {
