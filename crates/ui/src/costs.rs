@@ -24,6 +24,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
@@ -772,7 +773,7 @@ impl CostsScreen {
         let heading = |text: Text| tr(bardo, text);
         // In a narrow window the table scrolls sideways rather than cut its
         // last columns (issue #153).
-        let table = kit::card(cx).id("costs-budgets").overflow_x_scroll().child(
+        let table = kit::card(cx).id("costs-budgets").scrolls_x().child(
             v_flex()
                 .min_w(columns.table)
                 .child(
@@ -1148,30 +1149,27 @@ impl CostsScreen {
                 .child(line)
                 .children(state.map(|state| columns.under_usage(state)))
         });
-        let card = kit::card(cx)
-            .id("costs-project-keys")
-            .overflow_x_scroll()
-            .child(
-                v_flex()
-                    .min_w(columns.table)
-                    .child(
-                        h_flex()
-                            .px_4()
-                            .py_2()
-                            .gap_2()
-                            .items_center()
-                            .text_body()
-                            .font_semibold()
-                            .child(tr(bardo, Text::CostsProjectKeysTitle))
-                            .child(guide::info(
-                                bardo,
-                                "costs-project-keys-info",
-                                tr(bardo, Text::CostsProjectKeysHint),
-                                guide::refs::COSTS_PROJECT_KEYS,
-                            )),
-                    )
-                    .children(rows),
-            );
+        let card = kit::card(cx).id("costs-project-keys").scrolls_x().child(
+            v_flex()
+                .min_w(columns.table)
+                .child(
+                    h_flex()
+                        .px_4()
+                        .py_2()
+                        .gap_2()
+                        .items_center()
+                        .text_body()
+                        .font_semibold()
+                        .child(tr(bardo, Text::CostsProjectKeysTitle))
+                        .child(guide::info(
+                            bardo,
+                            "costs-project-keys-info",
+                            tr(bardo, Text::CostsProjectKeysHint),
+                            guide::refs::COSTS_PROJECT_KEYS,
+                        )),
+                )
+                .children(rows),
+        );
         Some(card.into_any_element())
     }
 

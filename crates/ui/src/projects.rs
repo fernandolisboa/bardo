@@ -50,6 +50,7 @@ use crate::dossier::{DossierChanged, DossierPanel};
 use crate::dossier_media::PickExcerpt;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::Lucide;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages};
 use crate::product_cutout::CutoutPanel;
@@ -3341,7 +3342,7 @@ impl ProjectsScreen {
                     .id("video-settings-body")
                     .flex_shrink_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .gap_4()
                     .children(error)
                     .child(video)
@@ -3890,7 +3891,7 @@ impl ProjectsScreen {
                 kit::well(cx)
                     .id("pending-script")
                     .max_h(kit::scaled(260.))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .child(SharedString::from(text.to_owned())),
             )
             // What the new script states is read before choosing.
@@ -4515,7 +4516,7 @@ impl ProjectsScreen {
                 kit::well(cx)
                     .id("narration-words")
                     .max_h(kit::scaled(260.))
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .flex_row()
                     .flex_wrap()
                     // Each word's own padding is the space between two

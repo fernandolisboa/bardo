@@ -8,6 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     BatchOptions, CaptionLanguage, ContentLanguage, HighlightFrame, HighlightState, MakingGoal,
     MakingHalt, MakingStep, OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider,
@@ -18,7 +19,6 @@ use bardo_app::{
     Bardo, BatchPlan, BudgetConsent, Control, HighlightError, HighlightHome, MadeState, MadeVideo,
     Played, ResultPlayer, SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{SelectEvent, SelectState};

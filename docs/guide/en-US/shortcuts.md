@@ -8,6 +8,8 @@ group: reference
 
 Keys are named as they are printed on the keyboard. The help menu, behind the **?** in every screen's header, lists them too, under **Keyboard shortcuts**.
 
+Tab and Shift+Tab go to the next and the previous control on every screen, and the screen scrolls just enough to keep the one with the ring in sight. A click never scrolls it.
+
 <a id="search"></a>
 ## Search or go to
 

@@ -9,6 +9,7 @@
 //! floating next to the picked scene. Docked and floating, it follows the
 //! picked scene; in a narrow window it stays beside the scene.
 
+use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -567,7 +568,7 @@ impl ProjectsScreen {
                                 .flex_1()
                                 .min_w_0()
                                 .h_full()
-                                .overflow_y_scroll()
+                                .scrolls_y()
                                 .gap_2()
                                 .children(body),
                         ),
@@ -705,7 +706,7 @@ impl ProjectsScreen {
                         .id("scene-chat-float-scroll")
                         .w_full()
                         .max_h(kit::scaled(FLOAT_MAX_HEIGHT - 14.))
-                        .overflow_y_scroll()
+                        .scrolls_y()
                         .px_3()
                         .pb_3()
                         .gap_2()

@@ -29,6 +29,7 @@ use super::timeline::PIN_ROW;
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
 use crate::appearance::EditorColor;
+use crate::kit::Scrolls as _;
 use crate::shell::tr;
 use crate::spend::{MonthBudgets, budget_question, usual_price};
 use crate::tour::Anchored as _;
@@ -854,7 +855,7 @@ impl EditorScreen {
                     .id("cuts-list")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .p_3()
                     .gap_3()
                     .children(job)

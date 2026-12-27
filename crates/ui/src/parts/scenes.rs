@@ -17,6 +17,7 @@ use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, Pixels, Sh
 use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
 use crate::icons;
+use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _};
 use crate::tour::Anchored as _;
 
@@ -129,7 +130,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .id("table-empty")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
+            .scrolls_y()
             .px_4()
             .py_2()
             .gap_2()
@@ -362,7 +363,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                 .id("table-rows")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .when_some(scroll, |rows, scroll| rows.track_scroll(&scroll))
                 .children(rows)
                 .children(after),
@@ -563,7 +564,7 @@ pub fn reading(
                 .id("reading-rows")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .scrolls_y()
                 .when_some(scroll, |rows, scroll| rows.track_scroll(&scroll))
                 .px_4()
                 .pb_4()

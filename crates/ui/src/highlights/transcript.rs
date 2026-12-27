@@ -9,6 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::kit::Button;
 use bardo_app::bardo_domain::{
     HighlightEnd, HighlightId, Job, JobState, Person, Piece, ReadStretches, ReadText, SourceRange,
     SourceVideoId, may_be_highlight,
@@ -18,7 +19,6 @@ use bardo_app::{
     ReadingPlan, ReadingStatus, SettingsTab, SourceReadingState, SourceTranscript, SpendEstimate,
     Text, TourAnchor, reading_failure, sound_name,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::spinner::Spinner;
@@ -1062,7 +1062,8 @@ impl HighlightsScreen {
                     ix => this.passage(ix - 1, cx),
                 }),
             );
-            inspector.fill = Some(items.size_full().into_any_element());
+            inspector.fill =
+                Some(kit::follows(items.size_full(), &self.transcript.list).into_any_element());
         } else {
             inspector.body.push(self.transcript_head(window, cx));
         }

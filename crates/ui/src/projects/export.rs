@@ -12,6 +12,7 @@
 use crate::kit::Leading as _;
 use std::rc::Rc;
 
+use crate::kit::Checkbox;
 use bardo_app::bardo_domain::{
     Cost, Job, JobState, Network, Placement, PostField, PublicationId, TagPlacement, TemplateKind,
     UnseenKind, VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
@@ -22,7 +23,6 @@ use bardo_app::{
 };
 use bardo_app::{GuideRef, MetricsHelp};
 use gpui_kit::component::button::ButtonVariants as _;
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;

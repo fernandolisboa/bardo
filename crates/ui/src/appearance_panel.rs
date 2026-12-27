@@ -181,7 +181,7 @@ impl AppearanceButton {
 
     /// The button: a half-filled circle, the word and a chevron; the
     /// icon alone in a window too narrow for the word.
-    fn trigger(&self, narrow: bool, cx: &gpui_kit::App) -> gpui_kit::component::button::Button {
+    fn trigger(&self, narrow: bool, cx: &gpui_kit::App) -> crate::kit::Button {
         let name = tr(self.bardo.read(cx), Text::AppearanceButton);
         // Over the editor the title bar wears the editor's palette.
         let ink = if self.over_editor {

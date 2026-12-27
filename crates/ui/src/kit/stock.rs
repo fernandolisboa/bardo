@@ -14,7 +14,6 @@
 //!   are drawn here. A rem scope around a menu's trigger would shrink the
 //!   trigger with it, so the kit draws the rows instead ([`menu_item`]).
 
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::tooltip::Tooltip;
@@ -25,7 +24,7 @@ use gpui_kit::{
     LayoutId, Pixels, SharedString, Stateful, Window, div,
 };
 
-use super::{TextRoles as _, Tone, control_class};
+use super::{Checkbox, TextRoles as _, Tone, control_class};
 use crate::appearance::look;
 
 /// A stock checkbox with `label`, its text at the body role.
@@ -36,8 +35,7 @@ pub fn checkbox(
 ) -> Checkbox {
     Checkbox::new(id)
         .with_size(control_class())
-        .label(label.into())
-        .checked(checked)
+        .with(|checkbox| checkbox.label(label.into()).checked(checked))
         .text_body()
 }
 
@@ -46,7 +44,7 @@ pub fn checkbox(
 pub fn checkbox_alone(id: impl Into<ElementId>, checked: bool) -> Checkbox {
     Checkbox::new(id)
         .with_size(control_class())
-        .checked(checked)
+        .with(|checkbox| checkbox.checked(checked))
         .text_body()
 }
 

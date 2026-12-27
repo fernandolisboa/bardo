@@ -8,6 +8,8 @@ group: reference
 
 As teclas têm o nome que aparece impresso no teclado. O menu de ajuda, atrás do **?** no cabeçalho de toda tela, também lista os atalhos, em **Atalhos de teclado**.
 
+Tab e Shift+Tab vão para o próximo controle e para o anterior em toda tela, e a tela rola só o bastante para manter à vista o que tem o anel. Um clique nunca rola a tela.
+
 <a id="search"></a>
 ## Buscar ou ir para
 

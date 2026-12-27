@@ -58,6 +58,7 @@ use gpui_kit::{
 use crate::appearance::{self, EditorColor};
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::{self, Scrolls as _};
 use crate::narrated::place_name;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
@@ -1325,7 +1326,7 @@ impl EditorScreen {
                     .id("bin-scroll")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .p_2()
                     .gap_1()
                     .children(rows),
@@ -1592,7 +1593,7 @@ impl EditorScreen {
                     .id("media-scroll")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .p_2()
                     .gap_1()
                     .children(performed_switch)
@@ -2326,7 +2327,7 @@ impl EditorScreen {
                     .min_h_0()
                     .flex()
                     .flex_col()
-                    .overflow_y_scroll()
+                    .scrolls_y()
                     .track_scroll(&self.inspector_scroll)
                     .child(body),
             )
@@ -2374,11 +2375,14 @@ impl EditorScreen {
                 })
                 .child(
                     // In the editor's dark look, not the app's.
-                    Input::new(&self.caption_fields[text as usize].input)
-                        .small()
-                        .bg(color(APP))
-                        .text_color(color(TEXT))
-                        .border_color(color(OUTLINE)),
+                    kit::reached(
+                        Input::new(&self.caption_fields[text as usize].input)
+                            .small()
+                            .bg(color(APP))
+                            .text_color(color(TEXT))
+                            .border_color(color(OUTLINE)),
+                        &self.caption_fields[text as usize].input,
+                    ),
                 )
         };
         // The other language they were translated into (#718): this line's

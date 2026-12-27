@@ -1092,14 +1092,15 @@ impl EditorScreen {
             .relative()
             // The field keeps the focus a click gives it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(
+            .child(kit::reached(
                 Textarea::new(&self.excerpts_form.words)
                     .aria_label(words_label.clone())
                     .small()
                     .bg(color(APP))
                     .text_color(color(TEXT))
                     .border_color(color(OUTLINE)),
-            )
+                &self.excerpts_form.words,
+            ))
             // The field would write its own in the app's ink.
             .children(typed.is_empty().then(|| {
                 div()

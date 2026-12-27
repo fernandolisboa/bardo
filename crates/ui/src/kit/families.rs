@@ -22,9 +22,7 @@ use std::rc::Rc;
 
 use bardo_app::TourAnchor;
 use bardo_app::bardo_domain::ThemeFamily;
-use gpui_kit::component::button::{
-    Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
-};
+use gpui_kit::component::button::{ButtonCustomVariant, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -35,7 +33,7 @@ use gpui_kit::{
     Window, div,
 };
 
-use super::{Asked, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
+use super::{Asked, Button, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
 use crate::appearance::{Tokens, look, tokens};
 use crate::parts::{Action, Fact, Price};
 
@@ -963,6 +961,7 @@ pub fn focus_ring(color: Hsla) -> Div {
 /// drawn while `focus` (the collection's) holds the window's focus and
 /// the keyboard was used last, so a click never leaves a ring behind. It
 /// asks the window as it paints, so no screen tracks focus to show it.
+/// Where it is drawn is what [`reach`](super::reach) keeps in sight.
 ///
 /// `outside` is how the ring sits: outside the row's edge, or just
 /// inside it for a row that fills a scrolling table from side to side,
@@ -976,8 +975,9 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
     } else {
         (fixed(0.), fixed(0.))
     };
+    let reached = focus.clone();
     gpui_kit::canvas(
-        |_, _, _| (),
+        move |bounds, window, _| super::reach::ask(&reached, bounds, window),
         move |bounds, (), window, _| {
             if focus.is_focused(window) && window.last_input_was_keyboard() {
                 window.paint_quad(gpui_kit::quad(

@@ -738,6 +738,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Toda amostra fica dentro da moldura** (#880): o desenho do Palco não
   cobre mais o nome dele no painel **Aparência**, e as amostras dos temas
   e dos estilos seguem os cantos arredondados dos cartões.
+- **O Tab nunca deixa você olhando para a parte errada da tela** (#886):
+  quando **Tab** ou **Shift+Tab** vai para um controle fora da vista, o que
+  rola em volta dele anda só o bastante para mostrá-lo inteiro, com o anel,
+  em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
+  ponto até onde você rolou fica até o próximo **Tab**.
 
 ### Cenas compostas
 

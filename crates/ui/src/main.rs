@@ -65,6 +65,8 @@ mod products;
 mod project_keys;
 mod project_switcher;
 mod projects;
+#[cfg(test)]
+mod reach_tests;
 mod removal;
 mod research;
 mod run_ahead;

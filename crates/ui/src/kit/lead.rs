@@ -80,7 +80,7 @@ pub trait Leading {
     fn leading(self, id: impl Into<ElementId>, asked: impl Into<Asked>) -> Self;
 }
 
-impl Leading for gpui_kit::component::button::Button {
+impl Leading for super::Button {
     fn leading(self, id: impl Into<ElementId>, asked: impl Into<Asked>) -> Self {
         use gpui_kit::component::button::ButtonVariants as _;
         match rank(asked.into(), &id.into()) {

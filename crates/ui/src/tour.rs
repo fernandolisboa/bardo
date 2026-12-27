@@ -217,12 +217,7 @@ pub(crate) fn scroll_into_view(bounds: Bounds<Pixels>, scroll: &ScrollHandle) ->
             viewport.left(),
             viewport.right(),
         ),
-        into_view(
-            bounds.top(),
-            bounds.bottom(),
-            viewport.top(),
-            viewport.bottom(),
-        ),
+        down_into_view(bounds, viewport),
     );
     let max = scroll.max_offset();
     let current = scroll.offset();
@@ -236,6 +231,17 @@ pub(crate) fn scroll_into_view(bounds: Bounds<Pixels>, scroll: &ScrollHandle) ->
     }
     scroll.set_offset(offset);
     true
+}
+
+/// How far what is at `bounds` moves down (up, below zero) to show in
+/// `viewport`.
+pub(crate) fn down_into_view(bounds: Bounds<Pixels>, viewport: Bounds<Pixels>) -> Pixels {
+    into_view(
+        bounds.top(),
+        bounds.bottom(),
+        viewport.top(),
+        viewport.bottom(),
+    )
 }
 
 /// How far to scroll along one axis so `start..end` shows in

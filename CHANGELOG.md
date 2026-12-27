@@ -707,6 +707,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every sample stays in its frame** (#880): Palco's drawing no longer
   covers its name in the **Appearance** panel, and the samples of themes
   and styles follow the round corners of their cards.
+- **Tab never leaves you looking at the wrong part of the screen** (#886):
+  when **Tab** or **Shift+Tab** goes to a control out of sight, what
+  scrolls around it moves just enough to show it whole, with its ring, on
+  every screen, in the panels and in the editor. A click never scrolls the
+  screen, and where you scroll to stays until the next **Tab**.
 
 ### Composed scenes
 
