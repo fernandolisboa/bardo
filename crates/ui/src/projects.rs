@@ -13,6 +13,7 @@
 //! The editor keeps the user's typing: it is refilled only when the stored
 //! text changes (first generation, accepting a new script).
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -27,10 +28,10 @@ use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
     GuidePlace, HighlightStage, MusicPromptView, MusicTrackPlayer, MusicTracksView,
     NarrationClaims, NarrationDossier, NarrationError, NarrationPlayer, NarrationView,
-    PicturesConsent, ProductionView, Recording, Removable, RenderReview, RenderSummary, ScenesView,
-    ScriptError, ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text, ThumbnailView,
-    TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace, highlight_stages,
-    opening_stage, project_stages, voice_provider_name,
+    PicturesConsent, PostLack, ProductionView, Recording, Removable, RenderReview, RenderSummary,
+    ScenesView, ScriptError, ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text,
+    ThumbnailView, TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace,
+    highlight_stages, opening_stage, project_stages, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -100,6 +101,8 @@ pub(crate) use scenes::{Frame, framed_picture};
 pub(crate) use upload::credits_line;
 #[cfg(test)]
 mod header_tests;
+#[cfg(test)]
+mod lacks_tests;
 #[cfg(test)]
 mod publish_tests;
 mod stage_help;
@@ -260,6 +263,32 @@ impl EventEmitter<OpenWorld> for ProjectsScreen {}
 
 impl EventEmitter<crate::performance::OpenRetention> for ProjectsScreen {}
 
+/// The cards that something elsewhere led to (#856): each is set until the
+/// first frame draws it, which scrolls it into view.
+#[derive(Default)]
+struct LedTo {
+    music: Rc<Cell<bool>>,
+    thumbnail: Rc<Cell<bool>>,
+    chapters: Rc<Cell<bool>>,
+}
+
+impl LedTo {
+    /// The card of what YouTube's post lacks.
+    fn of(&self, lack: PostLack) -> Rc<Cell<bool>> {
+        match lack {
+            PostLack::Thumbnail => self.thumbnail.clone(),
+            PostLack::Chapters => self.chapters.clone(),
+        }
+    }
+
+    /// One never drawn does not wait for another visit.
+    fn forget(&self) {
+        self.music.set(false);
+        self.thumbnail.set(false);
+        self.chapters.set(false);
+    }
+}
+
 pub struct ProjectsScreen {
     bardo: Entity<Bardo>,
     /// The video whose render review lists every still stretch (#475).
@@ -348,6 +377,12 @@ pub struct ProjectsScreen {
     inspector_scroll: ScrollHandle,
     /// The Publish stage's post beside the networks, for its tour.
     publish_scroll: ScrollHandle,
+    /// The cards a click elsewhere led to (#856), each scrolled into view
+    /// the first frame it is drawn.
+    led_to: LedTo,
+    /// The narrated video has no music, nor any on its way: its Narration
+    /// stage offers it.
+    offers_music: bool,
     /// Whether the scene grid shows only the scenes with something left.
     pending_only: bool,
     /// What the stage on screen drew that its help explains (#558).
@@ -978,6 +1013,8 @@ impl ProjectsScreen {
             page_scroll: ScrollHandle::new(),
             inspector_scroll: ScrollHandle::new(),
             publish_scroll: ScrollHandle::new(),
+            led_to: LedTo::default(),
+            offers_music: false,
             pending_only: false,
             drawn: stage_help::DrawnCell::default(),
             on_field: stage_help::FieldFocus::default(),
@@ -1455,6 +1492,7 @@ impl ProjectsScreen {
                 self.post_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
+            self.led_to.forget();
             self.stage = stage;
             if opened {
                 self.refresh_placements(cx);
@@ -1582,6 +1620,23 @@ impl ProjectsScreen {
         self.selected_scene = Some(index);
         self.show_scene_details(cx);
         cx.notify();
+    }
+
+    /// Shows the open video's music: its prompt and tracks, under the script.
+    pub fn show_music(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_stage(Stage::Script, window, cx);
+        self.led_to.music.set(true);
+        cx.notify();
+    }
+
+    /// *Go to the music*, as a notice offers it.
+    fn music_action(&self, id: &'static str, cx: &Context<Self>) -> Action {
+        Action::on(
+            id,
+            tr(self.bardo.read(cx), Text::MusicGo),
+            kit::Rank::Quiet,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.show_music(window, cx)),
+        )
     }
 
     fn open_project_is(&self, kind: fn(&VideoProject) -> bool) -> bool {
@@ -2152,6 +2207,8 @@ impl ProjectsScreen {
     }
 
     fn load_narration(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
+        // What fails to read is said by the parts it belongs to.
+        self.offers_music = self.bardo.read(cx).offers_music(id).unwrap_or(false);
         match self.bardo.read(cx).narration(id) {
             Ok(view) => {
                 // A new narration replaced the one loaded for playback.
@@ -3597,9 +3654,12 @@ impl ProjectsScreen {
                 )
             })
             .map(|details| tagged(TourAnchor::Control(Control::ScriptDetails), details));
-        let music = self
-            .render_music(cx)
-            .map(|music| tagged(TourAnchor::Control(Control::MusicPrompt), music));
+        let music = self.render_music(cx).map(|music| {
+            kit::anchor_in(TourAnchor::Control(Control::MusicPrompt), music, scroll)
+                .debug_selector(|| "music-card".into())
+                .child(kit::reveal_once(self.led_to.music.clone(), scroll))
+                .into_any_element()
+        });
         let claims = self
             .render_claims(cx)
             .map(|claims| tagged(TourAnchor::Control(Control::ScriptClaims), claims));
@@ -4803,6 +4863,18 @@ impl Render for ProjectsScreen {
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Narration => {
+                if self.offers_music {
+                    let bardo = self.bardo.read(cx);
+                    parts.attention.notices.push(
+                        Notice::new(
+                            "narration-no-music",
+                            Tone::Info,
+                            tr(bardo, Text::AttentionNoMusic),
+                            tr(bardo, Text::NarrationNoMusic),
+                        )
+                        .action(self.music_action("narration-music", cx)),
+                    );
+                }
                 parts.content.extend(self.render_narration(cx));
                 parts.scroll = Some(self.page_scroll.clone());
             }

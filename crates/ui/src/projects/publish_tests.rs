@@ -11,9 +11,9 @@ use super::export::Rewrite;
 use super::{ProjectsScreen, Stage};
 use crate::{appearance, kit, layout};
 
-const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
+pub(super) const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
 
-fn render_ready(bardo: &Bardo) -> VideoProject {
+pub(super) fn render_ready(bardo: &Bardo) -> VideoProject {
     bardo
         .channels()
         .unwrap()
@@ -23,7 +23,7 @@ fn render_ready(bardo: &Bardo) -> VideoProject {
         .unwrap()
 }
 
-fn on_stage<'a>(
+pub(super) fn on_stage<'a>(
     folder: &std::path::Path,
     stage: Stage,
     cx: &'a mut TestAppContext,
@@ -46,7 +46,7 @@ fn on_stage<'a>(
 }
 
 /// Whether `id` is on screen, a price in its label or not.
-fn shows(id: &'static str, cx: &mut VisualTestContext) -> bool {
+pub(super) fn shows(id: &'static str, cx: &mut VisualTestContext) -> bool {
     cx.run_until_parked();
     cx.debug_bounds(id).is_some()
 }

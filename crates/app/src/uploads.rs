@@ -202,6 +202,9 @@ pub struct UploadReview {
     /// The saved thumbnail picture that can go with a long video's YouTube
     /// upload, and where it is.
     pub thumbnail: Option<(String, std::path::PathBuf)>,
+    /// What a long video's YouTube post goes without (#856); it holds nothing
+    /// back. Empty on any other network.
+    pub lacks: Vec<crate::PostLack>,
     /// The narration was read with a realistic voice, or the cut of a
     /// *Real facts* video shows realistic synthetic pictures: the
     /// disclosure starts on.
@@ -2571,6 +2574,10 @@ impl Bardo {
             problems: target.problems,
             visibility: target.visibility,
             thumbnail,
+            lacks: match network {
+                Network::YouTube => view.lacks.clone(),
+                _ => Vec::new(),
+            },
             synthetic,
             voice_disclosure: view.voice_disclosure,
             synthetic_reasons: view.synthetic_reasons.clone(),

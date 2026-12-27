@@ -612,6 +612,26 @@ impl Bardo {
         })
     }
 
+    /// Whether the narrated video has no music and nothing on its way to be
+    /// one: what the Narration stage offers it for (#856). A cut that has
+    /// music of the user's, or its music track muted on purpose, wants none.
+    pub fn offers_music(&self, project: VideoProjectId) -> Result<bool, MusicTrackError> {
+        let project = self.music_project(project)?;
+        if project.is_highlight() || self.narrations.narration(project.id)?.is_none() {
+            return Ok(false);
+        }
+        let (tracks, _) = self.generated_tracks(project.id)?;
+        let composing = self
+            .latest_music_job(project.id)
+            .is_some_and(|job| job.state().is_active());
+        if composing || tracks.in_use().is_some() || tracks.in_review().is_some() {
+            return Ok(false);
+        }
+        let view = self.editor_view(project.id)?;
+        // Before the scenes are planned there is no cut to have any.
+        Ok(view.timeline.is_none() || view.lacks_music())
+    }
+
     /// Why `music` cannot compose a track of `length` now, if it cannot.
     fn music_unavailable(
         &self,
@@ -931,6 +951,29 @@ mod tests {
             music_files(&app, project.id),
             std::slice::from_ref(&second.asset.file)
         );
+    }
+
+    #[test]
+    fn music_is_offered_once_narrated_until_there_is_a_track() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = crate::scenes::tests::project(&app);
+        assert!(!app.offers_music(project.id).unwrap(), "not narrated yet");
+        let project = ready(&h, &app, false);
+        assert!(app.offers_music(project.id).unwrap());
+        // One that waits for a yes is no longer missing.
+        let track = compose(&app, project.id);
+        assert!(!app.offers_music(project.id).unwrap());
+        app.use_music_track(project.id, track.asset.id).unwrap();
+        assert!(!app.offers_music(project.id).unwrap());
+
+        let project = ready(&h, &app, true);
+        assert!(app.editor_view(project.id).unwrap().lacks_music());
+        let track = compose(&app, project.id);
+        // The cut has none until it is used.
+        assert!(app.editor_view(project.id).unwrap().lacks_music());
+        app.use_music_track(project.id, track.asset.id).unwrap();
+        assert!(!app.editor_view(project.id).unwrap().lacks_music());
     }
 
     #[test]

@@ -11,11 +11,15 @@
 //! that end up on the same line. Where the lines break is
 //! [`bardo_app::flow_lines`], tested without a window.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use bardo_app::flow_lines;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ElementId, GlobalElementId, InspectorElementId,
-    LayoutId, Pixels, SharedString, Size, Style, Window, div, point, px, size,
+    LayoutId, Pixels, SharedString, Size, Style, TextStyle, Window, WrappedLine, div, point, px,
+    size,
 };
 
 use super::scaled_px;
@@ -41,6 +45,9 @@ pub struct Flow {
     /// asks for its layout.
     item_sizes: Vec<Size<Pixels>>,
     separator_sizes: Vec<Size<Pixels>>,
+    /// The widths the layout measured it in, in px: the one it settled on
+    /// is where its lines were counted.
+    rooms: Rc<RefCell<Vec<f32>>>,
     /// What prepaint placed, painted in that order.
     placed: Vec<usize>,
     placed_separators: Vec<usize>,
@@ -57,6 +64,7 @@ pub fn flow(items: Vec<AnyElement>, separator: impl Fn() -> AnyElement) -> Flow 
         separators,
         item_sizes: Vec::new(),
         separator_sizes: Vec::new(),
+        rooms: Rc::default(),
         placed: Vec::new(),
         placed_separators: Vec::new(),
     }
@@ -84,6 +92,76 @@ fn dotted_parts(parts: impl IntoIterator<Item = impl Into<SharedString>>) -> Flo
     let mut flow = flow(items, || div().flex_none().child("·").into_any_element());
     flow.texts = parts.into_iter().map(Some).collect();
     flow
+}
+
+/// `text` as it wraps in `room`: its lines, each with its own breaks.
+fn shaped(
+    text: &SharedString,
+    style: &TextStyle,
+    room: Pixels,
+    window: &Window,
+) -> Vec<WrappedLine> {
+    let font_size = style.font_size.to_pixels(window.rem_size());
+    let run = style.to_run(text.len());
+    window
+        .text_system()
+        .shape_text(
+            text.clone(),
+            font_size,
+            &[run],
+            Some(room),
+            style.line_clamp,
+        )
+        .map(|lines| lines.into_iter().collect())
+        .unwrap_or_default()
+}
+
+/// `text`, which wraps in `room`, with no "?" alone at the start of a line.
+/// GPUI breaks before one, as an address may break there: the word before
+/// it goes with it to the next line.
+fn marks_kept(
+    text: &SharedString,
+    style: &TextStyle,
+    room: Pixels,
+    window: &Window,
+) -> SharedString {
+    if !text.contains('?') {
+        return text.clone();
+    }
+    let mut kept = text.clone();
+    // Each word moved may move the breaks after it.
+    for _ in 0..text.matches('?').count() {
+        let mut start = 0;
+        let mut breaks = Vec::new();
+        for line in shaped(&kept, style, room, window) {
+            breaks.extend(
+                line.wrap_boundaries().iter().map(|at| {
+                    start + line.unwrapped_layout.runs[at.run_ix].glyphs[at.glyph_ix].index
+                }),
+            );
+            start += line.text.len() + 1;
+        }
+        let Some(space) = lone_mark(&kept, &breaks) else {
+            break;
+        };
+        let mut text = kept.to_string();
+        text.replace_range(space..=space, "\n");
+        kept = text.into();
+    }
+    kept
+}
+
+/// The space before the word that a line's end parts from its "?": one of
+/// `breaks`, where the lines after the first start. `None` where the word
+/// has its line to itself, so moving it gains nothing.
+fn lone_mark(text: &str, breaks: &[usize]) -> Option<usize> {
+    breaks.iter().enumerate().find_map(|(ix, &at)| {
+        let line = text.get(at..)?;
+        let parted = line.starts_with('?') && !text[..at].ends_with(char::is_whitespace);
+        let space = text[..at].rfind([' ', '\n']).filter(|_| parted)?;
+        let from = ix.checked_sub(1).map_or(0, |before| breaks[before]);
+        (space > from && text[space..].starts_with(' ')).then_some(space)
+    })
 }
 
 fn widths(sizes: &[Size<Pixels>]) -> Vec<f32> {
@@ -162,6 +240,8 @@ impl Element for Flow {
             window.pixel_snap(text_style.line_height.to_pixels(font_size.into(), rem));
         let wraps = text_style.white_space == gpui_kit::WhiteSpace::Normal;
         let texts = self.texts.clone();
+        let rooms = self.rooms.clone();
+        rooms.borrow_mut().clear();
         let item_widths = widths(&item_sizes);
         let separator_widths = widths(&self.separator_sizes);
         let gap_x = f32::from(scaled_px(GAP_X));
@@ -179,6 +259,7 @@ impl Element for Flow {
                 AvailableSpace::MaxContent => None,
             });
             let room = room.map_or(f32::INFINITY, f32::from);
+            rooms.borrow_mut().push(room);
             let lines = flow_lines(&item_widths, &separator_widths, gap_x, room);
             let mut heights = item_sizes.clone();
             for (ix, height) in heights.iter_mut().enumerate() {
@@ -186,19 +267,11 @@ impl Element for Flow {
                     continue;
                 }
                 if let Some(text) = &texts[ix] {
-                    let run = text_style.to_run(text.len());
-                    if let Ok(wrapped) = window.text_system().shape_text(
-                        text.clone(),
-                        font_size,
-                        &[run],
-                        Some(Pixels::from(room)),
-                        text_style.line_clamp,
-                    ) {
-                        height.height = wrapped
-                            .iter()
-                            .map(|line| line.size(text_line_height).height)
-                            .fold(px(0.), |sum, line| sum + line);
-                    }
+                    let text = marks_kept(text, &text_style, Pixels::from(room), window);
+                    height.height = shaped(&text, &text_style, Pixels::from(room), window)
+                        .iter()
+                        .map(|line| line.size(text_line_height).height)
+                        .fold(px(0.), |sum, line| sum + line);
                 }
             }
             let width = lines
@@ -229,15 +302,20 @@ impl Element for Flow {
     ) {
         let gap_x = scaled_px(GAP_X);
         let gap_y = scaled_px(GAP_Y);
-        let room = bounds.size.width;
-        // The bounds are snapped to the screen's pixels and may be a
-        // fraction narrower than the room the layout measured the lines
-        // in: the same lines, so the height it said holds.
+        // The bounds are snapped to the screen's pixels, a fraction off the
+        // room the layout counted the lines in. The same room again gives
+        // the same lines, so the height it said holds.
+        let snapped = f32::from(bounds.size.width);
+        let off = |room: f32| (room - snapped).abs();
+        let room = (self.rooms.borrow().iter().copied())
+            .filter(|room| off(*room) < 1.)
+            .min_by(|one, other| off(*one).total_cmp(&off(*other)))
+            .map_or(bounds.size.width, Pixels::from);
         let lines = flow_lines(
             &widths(&self.item_sizes),
             &widths(&self.separator_sizes),
             f32::from(gap_x),
-            f32::from(room + super::fixed(1.)),
+            f32::from(room),
         );
         self.placed.clear();
         self.placed_separators.clear();
@@ -250,6 +328,12 @@ impl Element for Flow {
                 let mut needed = self.item_sizes[ix];
                 if needed.width > room {
                     let held = size(AvailableSpace::Definite(room), AvailableSpace::MaxContent);
+                    if let Some(text) = &self.texts[ix] {
+                        let kept = marks_kept(text, &window.text_style(), room, window);
+                        if kept != *text {
+                            self.items[ix] = div().child(kept).into_any_element();
+                        }
+                    }
                     needed = self.items[ix].layout_as_root(held, window, cx);
                 }
                 sizes.push(needed);
@@ -293,6 +377,59 @@ impl Element for Flow {
         }
         for &ix in &self.placed {
             self.items[ix].paint(window, cx);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{TestAppContext, point, size};
+
+    use super::*;
+    use crate::kit::fixed;
+
+    #[test]
+    fn a_word_goes_with_the_mark_a_line_would_part_it_from() {
+        let text = "home, and why so late?";
+        assert_eq!(lone_mark(text, &[21]), Some(16), "late?");
+        assert_eq!(lone_mark(text, &[17]), None, "whole already");
+        assert_eq!(lone_mark(text, &[6, 21]), Some(16));
+        // Alone on its line, the word has nowhere better to be.
+        assert_eq!(lone_mark(text, &[17, 21]), None);
+        assert_eq!(lone_mark("late?", &[4]), None);
+        assert_eq!(lone_mark("why ? now", &[4]), None, "apart as written");
+    }
+
+    /// A line counted where none was drawn left a blank one under the
+    /// parts, in the themes whose letters are all as wide.
+    #[gpui_kit::test]
+    fn the_height_is_that_of_the_lines_it_draws_at_any_width(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        for step in 0..80 {
+            let width = 180. + step as f32 * 0.25;
+            let part = |ix: usize| {
+                div()
+                    .w(fixed(50.))
+                    .h(fixed(10.))
+                    .debug_selector(move || format!("part-{ix}"))
+                    .into_any_element()
+            };
+            cx.draw(
+                point(fixed(0.3), fixed(0.)),
+                size(fixed(400.), fixed(400.)),
+                |_, _| {
+                    div()
+                        .w(fixed(width))
+                        .debug_selector(|| "flow".into())
+                        .child(flow((0..5).map(part).collect(), || {
+                            div().w(fixed(4.)).h(fixed(10.)).into_any_element()
+                        }))
+                },
+            );
+            let whole = cx.debug_bounds("flow").unwrap();
+            let last = cx.debug_bounds("part-4").unwrap();
+            let blank = f32::from(whole.bottom() - last.bottom());
+            assert!(blank.abs() < 1., "{blank} px under it at {width}");
         }
     }
 }

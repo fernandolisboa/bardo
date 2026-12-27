@@ -346,6 +346,8 @@ pub struct UnseenList {
     pub narration_findings: usize,
     /// Those the review of its post texts left open (#796).
     pub post_findings: usize,
+    /// What the YouTube post among them goes without (#856).
+    pub post_lacks: Vec<crate::PostLack>,
     /// How long the video runs, when that is well outside what it aims at
     /// and nobody looked at its script or its narration (#853).
     pub length: Option<crate::ScriptLength>,
@@ -2715,6 +2717,14 @@ impl Bardo {
         } else {
             0
         };
+        let on_youtube = |item: &UnseenItem| {
+            item.thing.kind == UnseenKind::PostText(Network::YouTube)
+                || item.network == Some(Network::YouTube)
+        };
+        let post_lacks = match items.iter().any(on_youtube) {
+            true => self.post_lacks(&project)?,
+            false => Vec::new(),
+        };
         let (mut length, mut states_unread) = (None, false);
         if items
             .iter()
@@ -2762,6 +2772,7 @@ impl Bardo {
             entry_findings,
             narration_findings,
             post_findings,
+            post_lacks,
             length,
             states_unread,
             format: self.video_format(&project)?,

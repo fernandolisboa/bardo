@@ -85,6 +85,9 @@ pub enum Gate {
     },
     /// Captions are turned off in the cut.
     CaptionsOff,
+    /// Nothing plays under the narration, and nobody muted the music track
+    /// to say so on purpose (#856, ADR-0015).
+    NoMusic,
     /// Clips whose media is missing render black.
     MissingMedia(usize),
     /// The mix has no sound to speak of; it renders as it is.
@@ -147,6 +150,7 @@ impl Gate {
         matches!(
             self,
             Gate::CaptionsOff
+                | Gate::NoMusic
                 | Gate::MissingMedia(_)
                 | Gate::Silent
                 | Gate::ValuesFlagged(_)
@@ -167,6 +171,7 @@ enum StoredWarning {
         output: String,
     },
     CaptionsOff,
+    NoMusic,
     MissingMedia {
         clips: usize,
     },
@@ -205,6 +210,7 @@ pub fn warnings_json(gates: &[Gate]) -> String {
                     output: output.code().to_owned(),
                 },
                 Gate::CaptionsOff => StoredWarning::CaptionsOff,
+                Gate::NoMusic => StoredWarning::NoMusic,
                 Gate::MissingMedia(clips) => StoredWarning::MissingMedia { clips },
                 Gate::Silent => StoredWarning::Silent,
                 Gate::LoudnessFar { gain } => StoredWarning::LoudnessFar { gain },
@@ -240,6 +246,7 @@ pub fn warnings_from_json(json: &str) -> Vec<Gate> {
                     output: output.parse().ok()?,
                 },
                 StoredWarning::CaptionsOff => Gate::CaptionsOff,
+                StoredWarning::NoMusic => Gate::NoMusic,
                 StoredWarning::MissingMedia { clips } => Gate::MissingMedia(clips),
                 StoredWarning::Silent => Gate::Silent,
                 StoredWarning::LoudnessFar { gain } => Gate::LoudnessFar { gain },
@@ -267,6 +274,10 @@ pub struct CutFacts {
     pub duration: Duration,
     pub aspect: AspectRatio,
     pub captions_shown: bool,
+    /// Its narration plays with no music under it, and not on purpose
+    /// ([`Timeline::lacks_music`](crate::Timeline::lacks_music)); never of a
+    /// highlight, whose form asks about a soundtrack.
+    pub lacks_music: bool,
     /// Video clips whose file is not in the project folder.
     pub missing_media: usize,
     /// The mix's loudness before normalization, once measured.
@@ -278,6 +289,9 @@ pub fn cut_gates(cut: &CutFacts) -> Vec<Gate> {
     let mut gates = Vec::new();
     if !cut.captions_shown {
         gates.push(Gate::CaptionsOff);
+    }
+    if cut.lacks_music {
+        gates.push(Gate::NoMusic);
     }
     if cut.missing_media > 0 {
         gates.push(Gate::MissingMedia(cut.missing_media));
@@ -484,6 +498,7 @@ mod tests {
             duration: Duration::from_secs(58),
             aspect: AspectRatio::Vertical,
             captions_shown: true,
+            lacks_music: false,
             missing_media: 0,
             mix: Some(MeasuredLoudness {
                 integrated: -16.0,
@@ -645,6 +660,19 @@ mod tests {
             vec![Gate::CaptionsOff, Gate::MissingMedia(2)]
         );
         assert!(cut_gates(&cut).iter().all(|gate| !gate.blocks()));
+    }
+
+    #[test]
+    fn no_music_under_the_narration_is_a_warning_about_the_cut() {
+        let cut = CutFacts {
+            lacks_music: true,
+            ..cut()
+        };
+        assert_eq!(cut_gates(&cut), vec![Gate::NoMusic]);
+        assert!(!Gate::NoMusic.blocks());
+        assert!(Gate::NoMusic.of_the_cut());
+        let kept = warnings_json(&[Gate::NoMusic]);
+        assert_eq!(warnings_from_json(&kept), [Gate::NoMusic]);
     }
 
     #[test]

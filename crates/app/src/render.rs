@@ -852,6 +852,7 @@ impl Bardo {
             duration: view.duration(),
             aspect,
             captions_shown: timeline.captions().shown(),
+            lacks_music: view.lacks_music(),
             missing_media: view
                 .clips
                 .iter()
@@ -1253,6 +1254,7 @@ impl Bardo {
                 &[("cut", cut.code()), ("output", output.code())],
             ),
             Gate::CaptionsOff => self.text(Text::GateCaptionsOff).into_owned(),
+            Gate::NoMusic => self.text(Text::GateNoMusic).into_owned(),
             Gate::MissingMedia(n) => {
                 self.text_with(Text::GateMissingMedia, &[("n", &n.to_string())])
             }
@@ -1294,6 +1296,7 @@ impl Bardo {
             Gate::DepthLeftOut(n) => counted(Text::AttentionDepth, *n),
             Gate::MouthsApart(n) => counted(Text::AttentionMouths, *n),
             Gate::ValuesFlagged(n) => counted(Text::AttentionValues, *n),
+            Gate::NoMusic => self.text(Text::AttentionNoMusic).into_owned(),
             // Short already, or a file's own, which no line names.
             _ => self.gate_text(gate),
         }
@@ -1730,7 +1733,33 @@ pub(crate) mod tests {
             target(&review, kick.id).encoder,
             Some(VideoEncoder::OpenH264)
         );
-        assert!(review.gates.is_empty());
+        assert_eq!(review.gates, [Gate::NoMusic]);
+    }
+
+    #[test]
+    fn a_music_track_muted_while_it_is_empty_wants_no_music() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        assert_eq!(checked(&app, project.id).gates, [Gate::NoMusic]);
+        assert!(app.offers_music(project.id).unwrap());
+
+        let mut editor = app.open_editor(project.id).unwrap();
+        assert!(editor.view().lacks_music());
+        app.edit(
+            &mut editor,
+            EditAction::SetLane {
+                lane: bardo_domain::AudioLane::Music,
+                mix: bardo_domain::LaneMix {
+                    muted: true,
+                    ..Default::default()
+                },
+            },
+        )
+        .unwrap();
+        assert!(!editor.view().lacks_music());
+        assert!(checked(&app, project.id).gates.is_empty());
+        assert!(!app.offers_music(project.id).unwrap());
     }
 
     #[test]
@@ -1982,7 +2011,10 @@ pub(crate) mod tests {
 
         let review = checked(&app, project.id);
         assert!(!review.cut.captions_shown);
-        assert_eq!(review.gates, [Gate::CaptionsOff, Gate::Silent]);
+        assert_eq!(
+            review.gates,
+            [Gate::CaptionsOff, Gate::NoMusic, Gate::Silent]
+        );
         assert_eq!(
             review.renderable().len(),
             Network::ALL.len(),

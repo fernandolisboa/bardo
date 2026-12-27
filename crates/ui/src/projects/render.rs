@@ -635,6 +635,7 @@ impl ProjectsScreen {
                 (Gate::StillStretches { .. }, Some(pacing)) => {
                     notice.body(self.render_stretches(review.project, pacing, cx))
                 }
+                (Gate::NoMusic, _) => notice.action(self.music_action("render-music", cx)),
                 _ => notice,
             });
         }

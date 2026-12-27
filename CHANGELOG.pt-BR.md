@@ -1162,6 +1162,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **A Publicação diz os números em uma linha** (#874), acima das redes. Numa
   janela estreita ela quebra entre palavras, e o título de uma nota da
   revisão por IA também: os botões dela descem quando não cabem ao lado.
+- **O Bardo avisa quando um vídeo está sem música, miniatura ou capítulos**
+  (#856). A revisão do render avisa de uma narração sem música embaixo, a
+  faixa de música vazia do editor tem **Ir para a música**, e a etapa
+  Narração oferece a música quando já há narração. Na Publicação e na
+  revisão do envio, o post do YouTube de um vídeo longo diz o que falta
+  entre miniatura e capítulos, com um botão até cada cartão. Adiantar um
+  vídeo passa por eles e os lista com o que você não viu. Nada espera por
+  nenhum deles; deixar muda a faixa de música vazia, ou tirar os capítulos
+  da descrição, diz que é de propósito.
+- Nomes de capítulos quebram em linhas numa janela estreita, onde eram
+  cortados em poucas letras, a linha de uma rede não tem mais um espaço
+  vazio nos temas monoespaçados, um "?" não fica mais sozinho numa linha de
+  uma lista, e a pergunta acima do teto de um vídeo diz quando o passo não
+  soma nada a ele (#856).
 
 
 ## 0.9.0

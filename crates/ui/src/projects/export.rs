@@ -20,8 +20,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
-    ExportTarget, ExportView, PublicationError, SpendEstimate, Text, TourAnchor, UploadState,
-    export_job_networks,
+    ExportTarget, ExportView, PostLack, PublicationError, SpendEstimate, Text, TourAnchor,
+    UploadState, export_job_networks,
 };
 use bardo_app::{GuideRef, MetricsHelp};
 use gpui_kit::component::button::ButtonVariants as _;
@@ -34,7 +34,9 @@ use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Fact, Inspector, Notice, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, Fact, Inspector, Notice, ScreenParts, Tile,
+};
 use crate::shell::tr;
 use crate::spend::budget_question;
 use crate::{guide, metrics};
@@ -317,6 +319,52 @@ impl ProjectsScreen {
     ) {
         self.publish_scroll.set_offset(point(px(0.), px(0.)));
         self.pick_network(network, window, cx);
+    }
+
+    /// Shows the card of what YouTube's post lacks (#856): over the networks
+    /// where a narrow window lays the post there.
+    pub(super) fn show_lacking(
+        &mut self,
+        lack: PostLack,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.pick_network(Network::YouTube, window, cx);
+        self.led_to.forget();
+        self.led_to.of(lack).set(true);
+        crate::layout::show_in_inspector(bardo_app::Destination::Videos, cx);
+        crate::layout::fold_attention(cx);
+        cx.notify();
+    }
+
+    /// What a long video's YouTube post goes without, each with the way to
+    /// its card. `at` tells the screen's own from the upload review's.
+    pub(super) fn lacks_notices(
+        &self,
+        at: &'static str,
+        lacks: &[PostLack],
+        cx: &Context<Self>,
+    ) -> Vec<Notice> {
+        let bardo = self.bardo.read(cx);
+        (lacks.iter().copied())
+            .map(|lack| {
+                let id = SharedString::from(format!("{at}-lacks-{lack:?}").to_lowercase());
+                Notice::new(
+                    id.clone(),
+                    Tone::Warning,
+                    tr(bardo, lack.short()),
+                    tr(bardo, lack.text()),
+                )
+                .action(Action::on(
+                    id,
+                    tr(bardo, lack.go()),
+                    kit::Rank::Quiet,
+                    cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.show_lacking(lack, window, cx);
+                    }),
+                ))
+            })
+            .collect()
     }
 
     pub(super) fn pick_network(
@@ -933,6 +981,7 @@ impl ProjectsScreen {
             )),
             _ => {}
         }
+        notices.extend(self.lacks_notices("export", view.lacks_to_say(), cx));
         if view.voice_disclosure {
             notices.push(Notice::new(
                 "voice-disclosure",

@@ -1383,6 +1383,16 @@ impl RunAheadPanel {
                             .into_iter()
                             .flatten(),
                     )
+                    .children(
+                        (stage == Stage::Publish)
+                            .then_some(&self.unseen.post_lacks)
+                            .into_iter()
+                            .flatten()
+                            .map(|lack| {
+                                kit::notice(Tone::Warning, tr(bardo, lack.text()), cx)
+                                    .text_caption()
+                            }),
+                    )
                     // Over the rows, which may be forty.
                     .children(
                         open_notes(bardo, stage, &self.unseen)

@@ -393,6 +393,13 @@ pub(crate) fn toggle_attention(about: SharedString, cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// Folds the open notices into their line: one of them led to something on
+/// the same screen, which they would cover half of.
+pub(crate) fn fold_attention(cx: &mut App) {
+    cx.set_global(OpenAttention::default());
+    cx.refresh_windows();
+}
+
 /// The navigation of a style that collapses it to a menu button
 /// (Caderno, in a narrow window): whether its column is open over the
 /// screen, and the names of the button that opens and closes it.
