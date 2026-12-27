@@ -3065,7 +3065,7 @@ notice = "The narrator's voice is flagged as a clone or a realistic synthetic vo
 
 [export]
 file_only = "This channel has no account on this network: export the file and post it yourself, or add an account under Channels and accounts to upload it from Bardo."
-info = "Publishing prepares each network's post. Claude writes the title, description and tags from the script and the account's defaults; you edit them within each network's limits. Export writes one folder per network with the rendered file and a metadata.txt to post by hand; a connected YouTube, Instagram or TikTok account uploads from here after you review it."
+info = "Publishing prepares each network's post. Claude writes the title, description and tags from what the video says and the account's defaults; you edit them within each network's limits. Export writes one folder per network with the rendered file and a metadata.txt to post by hand; a connected YouTube, Instagram or TikTok account uploads from here after you review it."
 chosen = "{n} of {total} chosen"
 targets = "Networks"
 include = "Export for this network"
@@ -3102,7 +3102,7 @@ outdated_hint = "The render or the metadata changed after this export. Export ag
 [metadata]
 generate = "Write metadata"
 regenerate = "Write again"
-generate_hint = "Claude writes every network's title, description and tags from the script and each account's defaults (language, default tags, footer), using version {n} of the metadata template."
+generate_hint = "Claude writes every network's title, description and tags from what the video says and each account's defaults (language, default tags, footer), using version {n} of the metadata template."
 regenerate_hint = "Writing again replaces every network's metadata, edits included."
 running = "Claude is writing the metadata…"
 stopped = "Writing the metadata stopped."
@@ -4603,11 +4603,11 @@ body = "Each network account of the channel gets its own post from its rendered 
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "Write metadata has Claude write each network's title, description and tags from the script and the account's defaults. Edit them here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, with its price under the button."
+body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. Edit them here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, with its price under the button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt from the script; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
+body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar."
 
 [tour.publish.credits]
 title = "What every post must say"
@@ -5379,6 +5379,8 @@ look = "Look"
 background = "Background"
 background_hint = "Pick a scene image, or draw one from the prompt below."
 backgrounds_empty = "No pictures yet: draw a background, or make the scene images first."
+background_hint_highlight = "Pick a background drawn before, or draw one from the prompt below."
+backgrounds_empty_highlight = "No pictures yet: draw one from the prompt below."
 background_drawn = "Drawn background"
 background_scene = "Scene image"
 prompt = "Background prompt"
@@ -5407,8 +5409,9 @@ text_too_long = "Keep the text to at most 40 characters."
 
 [chapters]
 title = "Chapters"
-hint = "Named parts of the progress bar, from timestamps Bardo adds to the description."
+hint = "Named parts of the progress bar, from timestamps in the description."
 short_note = "Shorts have no chapters."
+highlight_note = "Bardo writes chapters from the narration of a script, which a highlight does not have. To have them, write the metadata, then type the times in the description, one per line, such as \"0:00 Opening\". YouTube needs at least three, the first at 0:00, each at least 10 seconds long."
 write = "Write chapters"
 write_hint = "Claude splits the narration into chapters from the chapters template."
 rewrite = "Write again"
