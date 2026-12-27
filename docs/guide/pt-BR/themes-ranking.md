@@ -28,6 +28,11 @@ Os números da pesquisa são os do formato escolhido, ou de vídeos de qualquer 
 
 Um ranqueamento é feito com dados do YouTube, então vai embora junto com eles 30 dias depois de feito: a ideia fica, esperando ser ranqueada de novo ([Política de privacidade](privacy.md#kept)).
 
+<a id="learning"></a>
+## Ideias que aprendem com os seus resultados
+
+As ideias aprendem com os resultados do próprio canal. Quando um vídeo publicado tem dois dias e os números dele foram sincronizados, o pedido conta ao Claude como foram os seus últimos vídeos, 40 no máximo: o título de cada um, o nicho, as visualizações da primeira semana e onde isso fica em relação ao normal do canal. O Claude procura o que os melhores têm em comum e propõe mais disso, sem copiar nenhum. Uma linha abaixo de **Sugerir temas** diz quantos vídeos contam. **Sugerir na linha de um estilo** também aprende com eles, dentro do território do estilo. Sem nenhum, nada disso é enviado, e as ideias saem só do canal, do nicho e da pesquisa dele. É a mesma lista que o ranqueamento lê para o [desempenho passado](#reasons).
+
 <a id="in-line"></a>
 ## Sugerir na linha de um estilo
 
@@ -85,4 +90,4 @@ A lista **Projetos**, abaixo dos controles, mostra os projetos começados a part
 <a id="next"></a>
 ## Próximo passo
 
-Depois de publicar, vincule cada publicação na etapa Publicação do projeto. Os números dela aparecem então em [Desempenho](performance-metrics.md) e alimentam o desempenho passado dos próximos ranqueamentos.
+Depois de publicar, vincule cada publicação na etapa Publicação do projeto. Os números dela aparecem então em [Desempenho](performance-metrics.md) e alimentam as próximas ideias e o desempenho passado no ranqueamento delas.

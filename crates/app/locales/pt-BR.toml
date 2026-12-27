@@ -885,7 +885,9 @@ running = "Propondo e ranqueando ideias…"
 stopped = "A última execução parou:"
 list = "Ideias"
 ranking_hint = "A prioridade pesa o quanto a primeira frase prenderia o espectador (30%), encaixe (30%), tendência (20%) e o espaço que a concorrência deixa (20%). Uma ideia sem primeira frase é julgada pelos outros três, nas mesmas proporções. Quando o canal tem vídeos publicados com métricas, o desempenho passado entra junto: 5% por vídeo, até 25% a partir de cinco vídeos, e os outros dividem o resto. A confiança é o quanto o motor de decisão teve certeza da sua resposta menos segura."
-no_history = "Entra no ranqueamento quando um vídeo publicado no YouTube tiver dois dias e suas métricas forem sincronizadas."
+no_history = "Entra nas novas ideias e no ranqueamento quando um vídeo publicado no YouTube tiver dois dias e suas métricas forem sincronizadas."
+learn_from = "As novas ideias levam em conta como foram os {n} vídeos mais novos deste canal com resultados."
+learn_from_one = "As novas ideias levam em conta como foi o único vídeo deste canal com resultados."
 before_history = "Ranqueadas antes de o desempenho passado contar: {n}. Ranqueie de novo para incluí-lo."
 empty = "Ainda não há ideias para este nicho."
 discarded = "{n} descartadas"
@@ -4116,7 +4118,7 @@ body = "As ideias são escritas para um canal, um dos nichos dele e um formato: 
 
 [tour.themes.suggest]
 title = "Sugerir temas"
-body = "O Claude propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
+body = "O Claude propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. Quando seus vídeos publicados têm métricas, as ideias levam em conta como eles foram, e uma linha aqui diz quantos contam. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
 
 [tour.themes.idea]
 title = "Uma ideia e sua prioridade"

@@ -885,7 +885,9 @@ running = "Proposing and ranking ideas…"
 stopped = "The last run stopped:"
 list = "Ideas"
 ranking_hint = "Priority weighs whether the first line would hold a viewer (30%), fit (30%), trend (20%) and room left by competition (20%). An idea with no first line is judged by the other three, in the same proportions. Once the channel has published videos with metrics, past performance joins them: 5% per video, up to 25% from five videos, with the others sharing the rest. Confidence is how sure the decision engine was of its least certain answer."
-no_history = "Joins the ranking once a published YouTube video is two days old and its metrics are synced."
+no_history = "Joins new ideas and the ranking once a published YouTube video is two days old and its metrics are synced."
+learn_from = "New ideas take into account how this channel's {n} newest videos with results did."
+learn_from_one = "New ideas take into account how this channel's only video with results did."
 before_history = "Ranked before past performance counted: {n}. Rank again to add it."
 empty = "No ideas for this niche yet."
 discarded = "{n} discarded"
@@ -4117,7 +4119,7 @@ body = "Ideas are written for one channel, one of its niches and one format: the
 
 [tour.themes.suggest]
 title = "Suggest themes"
-body = "Claude proposes ideas for videos of the picked format, each with the first line of its video, then the decision engine ranks them. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
+body = "Claude proposes ideas for videos of the picked format, each with the first line of its video, then the decision engine ranks them. Once your published videos have metrics, the ideas take into account how they did, and a line here says how many count. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
 
 [tour.themes.idea]
 title = "An idea and its priority"

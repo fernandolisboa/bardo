@@ -149,7 +149,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 49: the policy says what of an idea the decision engine reads,
 /// its first line among it, and that writing a script sends that line
 /// (#859).
-pub const PRIVACY_POLICY_VERSION: u32 = 49;
+/// Version 50: the policy says that suggesting ideas sends the provider
+/// that writes them the titles, niches and first-week views of the
+/// channel's own published videos (#860).
+pub const PRIVACY_POLICY_VERSION: u32 = 50;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -63,3 +63,41 @@ place = "Themes"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
+
+[[line]]
+id = "Q860"
+title = "Ideas that learn from the channel's own results"
+issues = [860]
+built = true
+
+[[check]]
+id = "Q860.01"
+text = "On a channel with videos that have a first week of numbers, on recordings: the request of **Suggest themes** holds the same list of videos as the ranking's (title, niche, standing against the usual, views), once, and asks for more of what the best share and for a copy of none. So does **Suggest in the line of a style**. With 42 such videos the list has the 40 newest and says two are older. An answer with the title of one of them adds no idea with it."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["state"]
+
+[[check]]
+id = "Q860.02"
+text = "On a channel with no post, with one posted yesterday and with one never synced, on recordings: the request of **Suggest themes** says nothing of published videos, and Themes shows no line about them under the button. Once a post is two days old and synced, the line shows and says one video; with more, how many, and never more than 40."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q860.03"
+text = "A profile that accepted version 49 of the privacy policy is asked to accept it again, and the policy says that the titles, niches and first-week views of the channel's videos go to the provider that writes ideas. With OpenAI picked for text, on recordings, they go to OpenAI and not to Claude."
+place = "Settings, Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q860.04"
+text = "The line under **Suggest themes** with one video and with several, and the text of **Past performance** with none, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen"]

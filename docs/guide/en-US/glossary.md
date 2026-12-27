@@ -31,7 +31,7 @@ The words Bardo uses, in plain terms.
 
 **Product**: something you advertise: a digital or physical product, a service or an idea, described once in a brief with the facts you stand behind, up to three images and a logo ([Products](products.md)).
 
-**Past performance**: how the channel's own videos did, as the ranking reads it: each video's first week next to the channel's usual.
+**Past performance**: how the channel's own videos did, as the ranking and the request for new ideas read it: each video's first week next to the channel's usual.
 
 **First week**: a video's views seven days after it went live.
 
