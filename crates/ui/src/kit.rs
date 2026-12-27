@@ -55,8 +55,8 @@ use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 pub use bars::stage_mark;
 pub use bars::{
-    FactsMore, StripStage, Tabs, header_line, more_menu, more_menu_inked, stage_strip, strip_row,
-    tab_row, tab_row_with, toolbar_line,
+    FactsMore, StripStage, Tabs, header_line, more_menu, more_menu_inked, stage_strip, tab_row,
+    tab_row_with, toolbar_line,
 };
 #[cfg(feature = "showcase")]
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
@@ -91,7 +91,7 @@ use gpui_kit::{
 };
 pub use held::{buttons, text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
-pub use line::{Piece, line, needs};
+pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
@@ -512,7 +512,11 @@ pub fn menu_button(
         id: id.into(),
         tip: tip.into(),
         anchor: Anchor::TopLeft,
-        build: Box::new(build),
+        // The library stops a menu at 500 px, less than its rows' text may
+        // take before it wraps: a longer row ran past the menu's edge.
+        build: Box::new(move |menu, window, cx| {
+            build(menu.max_w(scaled_px(stock::MENU_WIDEST)), window, cx)
+        }),
     }
 }
 

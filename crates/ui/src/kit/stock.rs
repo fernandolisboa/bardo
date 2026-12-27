@@ -14,11 +14,11 @@
 //!   are drawn here. A rem scope around a menu's trigger would shrink the
 //!   trigger with it, so the kit draws the rows instead ([`menu_item`]).
 
-use gpui_kit::component::Sizable as _;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::component::{ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, AnyView, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId,
@@ -131,19 +131,30 @@ impl<E: IntoElement> Tipped for E {}
 /// disabled are set on it as on any item.
 pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
     let label = label.into();
-    PopupMenuItem::element(move |_, _| menu_label(&label))
+    PopupMenuItem::element(move |window, cx| menu_label(&label, window, cx))
 }
 
-/// The widest a menu's row goes, in px at 100% interface size: what the
-/// widest menu (600 px) leaves beside its padding and the check.
-const MENU_ROW: f32 = 544.;
+/// The widest a menu goes, in px at 100% interface size.
+pub(super) const MENU_WIDEST: f32 = 600.;
 
-/// A menu row's text: one longer than the widest menu holds wraps rather
-/// than run past its edge.
-fn menu_label(label: &SharedString) -> gpui_kit::Div {
+/// The widest a menu's row goes: what the widest menu leaves beside its
+/// padding and the check.
+const MENU_ROW: f32 = MENU_WIDEST - 56.;
+
+/// What a menu keeps of the window beside its rows' text, in px at 100%
+/// interface size: its padding, the check and the window's edges.
+const MENU_AROUND: f32 = 80.;
+
+/// A menu row's text: one longer than the widest menu, or the window,
+/// holds wraps rather than run past its edge. It is the theme's body text
+/// whatever the menu opens from (a title's face is not its rows').
+fn menu_label(label: &SharedString, window: &Window, cx: &App) -> gpui_kit::Div {
+    let room = window.viewport_size().width - super::scaled_px(MENU_AROUND);
     div()
-        .max_w(super::scaled_px(MENU_ROW))
+        .max_w(super::scaled_px(MENU_ROW).min(room))
         .whitespace_normal()
+        .font_family(cx.theme().font_family.clone())
+        .font_weight(gpui_kit::FontWeight::NORMAL)
         .text_body()
         .child(label.clone())
 }
@@ -155,10 +166,10 @@ pub fn menu_item_held(
     reason: impl Into<SharedString>,
 ) -> PopupMenuItem {
     let (label, reason) = (label.into(), reason.into());
-    PopupMenuItem::element(move |_, _| {
+    PopupMenuItem::element(move |window, cx| {
         gpui_kit::component::v_flex()
-            .child(menu_label(&label))
-            .child(menu_label(&reason).text_caption())
+            .child(menu_label(&label, window, cx))
+            .child(menu_label(&reason, window, cx).text_caption())
     })
     .disabled(true)
 }

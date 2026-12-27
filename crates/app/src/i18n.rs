@@ -4268,6 +4268,11 @@ pub enum Text {
     SceneCurrentImage,
     SceneNewImage,
     ProjectSwitch,
+    /// The channel a video is in, one of its header's facts (#900).
+    ProjectChannel,
+    ProjectChannelHint,
+    /// A row of the menu beside the title: another channel's videos.
+    ProjectSwitchChannel,
     GenerationDetails,
     CostsOverview,
     CostsAcrossProviders,
@@ -12909,6 +12914,9 @@ impl Text {
             Text::SceneCurrentImage => "scenes.inspector.current",
             Text::SceneNewImage => "scenes.inspector.new",
             Text::ProjectSwitch => "projects.switch",
+            Text::ProjectChannel => "projects.channel",
+            Text::ProjectChannelHint => "projects.channel_hint",
+            Text::ProjectSwitchChannel => "projects.switch_channel",
             Text::GenerationDetails => "scenes.inspector.generation_details",
             Text::CostsOverview => "costs.overview",
             Text::CostsAcrossProviders => "costs.across_providers",
@@ -19666,6 +19674,9 @@ mod tests {
         texts.push(Text::SceneCurrentImage);
         texts.push(Text::SceneNewImage);
         texts.push(Text::ProjectSwitch);
+        texts.push(Text::ProjectChannel);
+        texts.push(Text::ProjectChannelHint);
+        texts.push(Text::ProjectSwitchChannel);
         texts.push(Text::GenerationDetails);
         texts.push(Text::CostsOverview);
         texts.push(Text::CostsAcrossProviders);

@@ -8,11 +8,11 @@
 //! arrangement places them; which one shows is not a screen's to ask.
 
 use bardo_app::bardo_domain::ThemeFamily;
-use bardo_app::{MiniatureSlots, Side, TourAnchor};
+use bardo_app::{MiniatureSlots, Side, TourAnchor, gallery_card};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, SharedString, div};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, Pixels, SharedString, div};
 
 use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
@@ -733,21 +733,34 @@ fn selection_bar(color: Hsla) -> Div {
         .bg(color)
 }
 
+/// What stands between two cards of the gallery, in px at 100%.
+const GALLERY_GAP: f32 = 12.;
+
 /// The gallery: one picture per item in the video's shape (`upright` or
 /// wide), at the style's size for a picture under review, wrapping into
 /// rows; under each its number, its time (or its state, while it waits
-/// on the user) and its text.
+/// on the user) and its text. With a `room`, the cards of a row share all
+/// of it instead (`gallery_card`).
 pub fn gallery(
     tiles: Vec<Tile>,
     upright: bool,
+    room: Option<Pixels>,
     focus: Option<&FocusHandle>,
     cx: &App,
 ) -> AnyElement {
+    let slots = look(cx).tokens.miniatures;
+    let height = slots.gallery(upright);
+    let whole = MiniatureSlots::shaped(height, upright);
+    let gap = kit::scaled_px(GALLERY_GAP);
+    let size = room.map_or((whole, height), |room| {
+        let width = gallery_card(room.into(), whole, gap.into());
+        (width, (width * height / whole).round())
+    });
     h_flex()
         .flex_wrap()
         .items_start()
-        .gap_3()
-        .children(tiles.into_iter().map(|tile| card(tile, upright, focus, cx)))
+        .gap(gap)
+        .children((tiles.into_iter()).map(|tile| card(tile, upright, size, focus, cx)))
         .into_any_element()
 }
 
@@ -756,11 +769,15 @@ pub fn gallery(
 /// selection's ring around the picture; one with something left says so
 /// in place of its time, after the dot of its tone when it waits on the
 /// user.
-fn card(tile: Tile, upright: bool, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
+fn card(
+    tile: Tile,
+    upright: bool,
+    (width, height): (f32, f32),
+    focus: Option<&FocusHandle>,
+    cx: &App,
+) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
-    let height = t.miniatures.gallery(upright);
-    let width = MiniatureSlots::shaped(height, upright);
     let edge = if tile.selected {
         t.accent
     } else if tile.failed {
