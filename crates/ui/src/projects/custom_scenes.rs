@@ -33,9 +33,9 @@ use super::{ProjectsScreen, composed_scenes};
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
-use crate::parts::{Action, InspectorSection, Notice, State};
+use crate::parts::{Action, InspectorSection, Notice, Price, State};
 use crate::shell::tr;
-use crate::spend::written_and_checked_note;
+use crate::spend::written_and_checked_price;
 
 /// How high the page's text stands before it scrolls, in px at 100%.
 const PAGE_TEXT: f32 = 320.;
@@ -472,16 +472,14 @@ impl ProjectsScreen {
     }
 
     /// The usual and the most a writing costs, and who checks it.
-    fn writing_cost(&self, estimate: Option<&WritingEstimate>, cx: &App) -> Option<AnyElement> {
+    fn writing_price(&self, estimate: Option<&WritingEstimate>, cx: &App) -> Option<Price> {
         let checker = self.scenes.as_ref()?.custom.checker.as_ref();
         let estimate = estimate?;
-        written_and_checked_note(
+        written_and_checked_price(
             self.bardo.read(cx),
             &estimate.most,
             Some(estimate.usual.total()),
-            Text::EstimateCost,
             checker.map(|checker| model_name(checker.model()).to_owned()),
-            cx,
         )
     }
 
@@ -780,19 +778,9 @@ impl ProjectsScreen {
             section = section.body(kit::field_note(asked, cx));
         }
         // With every answer in, what is left is free.
-        let paid = state
-            .estimate
-            .as_ref()
-            .filter(|estimate| !estimate.most.providers.is_empty());
-        let left = match paid {
-            Some(estimate) => estimate
-                .most
-                .ceiling_line(Text::CustomLeft, Some(estimate.usual.total()))
-                .map(|line| crate::spend::cost_note(bardo, &line, cx)),
-            None => {
-                Some(kit::field_note(tr(bardo, Text::CustomLeftNothing), cx).into_any_element())
-            }
-        };
+        let price = self.writing_price(state.estimate.as_ref(), cx);
+        let left = (price.is_none())
+            .then(|| kit::field_note(tr(bardo, Text::CustomLeftNothing), cx).into_any_element());
         let go_on = Action::on(
             ("custom-go-on", index),
             tr(bardo, Text::CustomGoOn),
@@ -806,6 +794,7 @@ impl ProjectsScreen {
                 );
             }),
         )
+        .price(price)
         .disabled(self.writing_held(cx))
         .held(busy);
         let discard = match custom.has_page() {
@@ -823,7 +812,7 @@ impl ProjectsScreen {
         }));
         section
             .children_body(left)
-            .body(kit::buttons().child(kit::action(&go_on, cx)).child(discard))
+            .body(kit::buttons().child(kit::paid_action(go_on)).child(discard))
             .children_body(
                 self.no_browser(cx)
                     .map(|why| self.browser_note(index, why, cx)),
@@ -1155,6 +1144,7 @@ impl ProjectsScreen {
             kit::Lead::Decision,
             cx.listener(|this, _: &ClickEvent, window, cx| this.send_change(window, cx)),
         )
+        .price(self.writing_price(estimate, cx))
         .disabled(self.writing_held(cx))
         .held(busy);
         let body = v_flex()
@@ -1163,10 +1153,9 @@ impl ProjectsScreen {
             .child(kit::text_area(note))
             .children((form.wrong).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
-            .children(self.writing_cost(estimate, cx))
             .child(
                 kit::buttons()
-                    .child(kit::action(&send, cx))
+                    .child(kit::paid_action(send))
                     .child(self.cancel_button(index, cx)),
             )
             .children(
@@ -1251,9 +1240,10 @@ impl ProjectsScreen {
             kit::Lead::Decision,
             cx.listener(|this, _: &ClickEvent, window, cx| this.keep_subject(true, window, cx)),
         )
+        .price(self.writing_price(view.custom.whole.as_ref(), cx))
         .disabled(self.writing_held(cx))
         .held(busy);
-        let mut buttons = kit::buttons().child(kit::action(&write, cx));
+        let mut buttons = kit::buttons().child(kit::paid_action(write));
         // One saved as it reads has nothing left to save.
         let saves = !started && (form.is_new() || form.touched(cx));
         if saves {
@@ -1283,7 +1273,6 @@ impl ProjectsScreen {
             .child(kit::text_area(&form.subject))
             .children(wrong.map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomSubjectHint), cx))
-            .children(self.writing_cost(view.custom.whole.as_ref(), cx))
             .child(buttons)
             .children(after.map(|after| kit::field_note(tr(bardo, after), cx)))
             .children(
@@ -1524,8 +1513,7 @@ impl ProjectsScreen {
     }
 
     /// *Write custom scenes (n)* and *Film now (n)*, for the stage's bar.
-    /// The first leads where `leads`; what it costs stands in full right
-    /// under the bar, which a narrow one would leave to a tooltip.
+    /// The first leads where `leads`, and says its price.
     pub(super) fn custom_tools(&self, leads: bool, cx: &Context<Self>) -> Vec<Action> {
         let Some(view) = self.scenes.as_ref().filter(|view| !view.is_busy()) else {
             return Vec::new();
@@ -1554,6 +1542,7 @@ impl ProjectsScreen {
                     this.run_scene(SceneAction::WriteCustom, BudgetConsent::Ask, window, cx);
                 }),
             )
+            .price(self.writing_price(view.custom.estimate.as_ref(), cx))
             .anchor(TourAnchor::Control(Control::ScenesWriteCustom))
             .disabled(self.writing_held(cx))
         });
@@ -1610,30 +1599,6 @@ impl ProjectsScreen {
             ));
         }
         notices
-    }
-
-    /// What *Write custom scenes* costs, over the scenes: the price of a
-    /// button of the toolbar, which has no room for it.
-    pub(super) fn custom_write_cost(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let view = self.scenes.as_ref()?;
-        let custom = &view.custom;
-        if custom.to_write.is_empty() || view.is_busy() {
-            return None;
-        }
-        let cost = self.writing_cost(custom.estimate.as_ref(), cx)?;
-        let what = self.bardo.read(cx).text_with(
-            Text::CustomWriteAll,
-            &[("n", &custom.to_write.len().to_string())],
-        );
-        Some(
-            h_flex()
-                .flex_wrap()
-                .gap_x_2()
-                .items_baseline()
-                .child(super::scenes::field_label(what.into()))
-                .child(cost)
-                .into_any_element(),
-        )
     }
 
     fn custom_job(

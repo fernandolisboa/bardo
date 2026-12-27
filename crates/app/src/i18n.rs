@@ -2613,8 +2613,6 @@ pub enum Text {
     TakeMakingTest,
     /// Placeholder: `{spent}`, `{to_come}`, `{total}`, `{cap}`.
     TakeSpendLine,
-    /// A cost line's label.
-    TakeSpendSkipDraft,
     /// Placeholder: `{capture}`, `{look}`.
     PreflightFramingFailed,
     PreflightCheckName(bardo_domain::PreflightCheck),
@@ -2725,7 +2723,6 @@ pub enum Text {
     SceneChatOptionNewClip,
     SceneChatOptionEditThenClip,
     SceneChatTwoStepNote,
-    SceneChatApplyUnpriced,
     SceneChatAnimating,
     SceneChatClipReview,
     SceneChatClipUsed,
@@ -2758,7 +2755,6 @@ pub enum Text {
     SceneClipPlanDraft,
     SceneClipDraftTag,
     MakeFinal,
-    MakeFinalUnpriced,
     FinalFinishesHint,
     FinalUpscaleHint,
     DraftExpired,
@@ -2776,9 +2772,6 @@ pub enum Text {
     ClipsChannelModelReplaced,
     /// Placeholders: `{seconds}`, `{price}`.
     SceneClipPlan,
-    /// The most the next clip may cost, when its provider does not say what
-    /// it bills (#494): `{seconds}`, `{price}`.
-    SceneClipPlanUpTo,
     /// `{price}`, the most it may be.
     SceneClipPriceUpTo,
     /// Placeholder: `{seconds}`.
@@ -2802,7 +2795,6 @@ pub enum Text {
     MotionGuideHint,
     MotionGuideMake,
     MotionGuideMakeAgain,
-    MotionGuideCost,
     MotionGuideDrawWith,
     MotionGuideCppTall,
     MotionGuideMaking,
@@ -2824,7 +2816,6 @@ pub enum Text {
     MotionGuideShotsHint,
     MotionGuideShotLine,
     MotionGuideFixShot,
-    MotionGuideFixShotUnpriced,
     MotionGuideShotNotFixable,
     MotionGuideShotOneShot,
     MotionGuideShotNotApproved,
@@ -2846,7 +2837,6 @@ pub enum Text {
     CastSheetDraw,
     CastSheetRedraw,
     CastSheetRemove,
-    EstimateSheet,
     ClipReferenceWhyNotTaken,
     ClipReferenceWhyExactFrames,
     ClipReferenceWhyOverLimit,
@@ -3259,9 +3249,15 @@ pub enum Text {
     /// A cost line whose action asks before it starts. Placeholder:
     /// `{line}`.
     EstimateAsks,
+    /// "asks first", beside a paid button.
+    EstimateAsksFirst,
+    /// "at most {most}", beside a button that says the usual cost.
+    EstimateCeiling,
+    /// Some call of a priced step has no rate, beside its button.
+    EstimateUnpricedRest,
+    /// No call of the step has a rate, beside its button.
+    EstimateUnpricedAll,
     EstimateUnknown,
-    /// The cost line's label for drawing one scene again.
-    EstimateRedraw,
     /// Beside an action that takes a provider past its budget.
     /// Placeholders: `{provider}`, `{spent}`, `{budget}`.
     BudgetCrossing,
@@ -5549,7 +5545,6 @@ pub enum Text {
     SuggestAdAnglesHint,
     RankAdAngles,
     AdAnglesUnranked,
-    AdAnglesRankCost,
     AdAnglesRunning,
     AdAnglesStopped,
     AdAnglesEmpty,
@@ -6527,7 +6522,6 @@ pub enum Text {
     CustomStoppedNoAnswer,
     CustomStoppedBrowser,
     CustomGoOn,
-    CustomLeft,
     CustomLeftNothing,
     CustomDiscardChange,
     CustomDiscardWriting,
@@ -11486,7 +11480,6 @@ impl Text {
             Text::TestTakeReady => "capture.test.ready",
             Text::TakeMakingTest => "capture.performed.making_test",
             Text::TakeSpendLine => "capture.spend.line",
-            Text::TakeSpendSkipDraft => "capture.performed.skip_draft_cost",
             Text::PreflightFramingFailed => "capture.preflight.framing_failed",
             Text::PreflightCheckName(check) => {
                 return format!("capture.preflight.check.{}", check.code()).into();
@@ -11600,7 +11593,6 @@ impl Text {
             Text::SceneChatOptionNewClip => "scenes.chat.option.new_clip",
             Text::SceneChatOptionEditThenClip => "scenes.chat.option.edit_image_then_clip",
             Text::SceneChatTwoStepNote => "scenes.chat.two_step_note",
-            Text::SceneChatApplyUnpriced => "scenes.chat.apply_unpriced",
             Text::SceneChatAnimating => "scenes.chat.animating",
             Text::SceneChatClipReview => "scenes.chat.clip_review",
             Text::SceneChatClipUsed => "scenes.chat.clip_used",
@@ -11631,7 +11623,6 @@ impl Text {
             Text::SceneClipPlanDraft => "scenes.clip.plan_draft",
             Text::SceneClipDraftTag => "scenes.clip.draft_tag",
             Text::MakeFinal => "scenes.clip.make_final",
-            Text::MakeFinalUnpriced => "scenes.clip.make_final_unpriced",
             Text::FinalFinishesHint => "scenes.clip.final_finishes_hint",
             Text::FinalUpscaleHint => "scenes.clip.final_upscale_hint",
             Text::DraftExpired => "scenes.clip.draft_expired",
@@ -11645,7 +11636,6 @@ impl Text {
             Text::SceneClipModelReplaced => "scenes.clip.model_replaced",
             Text::ClipsChannelModelReplaced => "scenes.clip.channel_model_replaced",
             Text::SceneClipPlan => "scenes.clip.plan",
-            Text::SceneClipPlanUpTo => "scenes.clip.plan_up_to",
             Text::SceneClipPriceUpTo => "scenes.clip.price_up_to",
             Text::SceneClipPlanUnpriced => "scenes.clip.plan_unpriced",
             Text::SceneMotionPrompt => "scenes.clip.motion_prompt",
@@ -11665,7 +11655,6 @@ impl Text {
             Text::MotionGuideHint => "scenes.clip.guide_hint",
             Text::MotionGuideMake => "scenes.clip.guide_make",
             Text::MotionGuideMakeAgain => "scenes.clip.guide_make_again",
-            Text::MotionGuideCost => "scenes.clip.guide_cost",
             Text::MotionGuideDrawWith => "scenes.clip.guide_draw_with",
             Text::MotionGuideCppTall => "scenes.clip.guide_cpp_tall",
             Text::MotionGuideMaking => "scenes.clip.guide_making",
@@ -11686,7 +11675,6 @@ impl Text {
             Text::MotionGuideShotsHint => "scenes.clip.guide_shots_hint",
             Text::MotionGuideShotLine => "scenes.clip.guide_shot_line",
             Text::MotionGuideFixShot => "scenes.clip.guide_fix_shot",
-            Text::MotionGuideFixShotUnpriced => "scenes.clip.guide_fix_shot_unpriced",
             Text::MotionGuideShotNotFixable => "scenes.clip.guide_shot_not_fixable",
             Text::MotionGuideShotOneShot => "scenes.clip.guide_shot_one_shot",
             Text::MotionGuideShotNotApproved => "scenes.clip.guide_shot_not_approved",
@@ -11708,7 +11696,6 @@ impl Text {
             Text::CastSheetDraw => "scenes.cast.sheet_draw",
             Text::CastSheetRedraw => "scenes.cast.sheet_redraw",
             Text::CastSheetRemove => "scenes.cast.sheet_remove",
-            Text::EstimateSheet => "estimate.sheet",
             Text::ClipReferenceWhyNotTaken => "scenes.clip.reference_why_not_taken",
             Text::ClipReferenceWhyExactFrames => "scenes.clip.reference_why_exact_frames",
             Text::ClipReferenceWhyOverLimit => "scenes.clip.reference_why_over_limit",
@@ -12110,12 +12097,15 @@ impl Text {
             Text::EstimateMost => "estimate.most",
             Text::EstimateUnpriced => "estimate.unpriced",
             Text::EstimateAsks => "estimate.asks",
+            Text::EstimateAsksFirst => "estimate.asks_first",
+            Text::EstimateCeiling => "estimate.ceiling",
+            Text::EstimateUnpricedRest => "estimate.unpriced_rest",
+            Text::EstimateUnpricedAll => "estimate.unpriced_all",
             Text::EstimateUnknown => "estimate.unknown",
             Text::BudgetCrossing => "budget.crossing",
             Text::BudgetNotice => "budget.notice",
             Text::BudgetNoticeNear => "budget.notice_near",
             Text::BudgetNoticeOver => "budget.notice_over",
-            Text::EstimateRedraw => "estimate.redraw",
             Text::ProjectSpent => "estimate.project_spent",
             Text::BudgetReachedTitle => "budget.reached_title",
             Text::BudgetReachedLine => "budget.reached_line",
@@ -14144,7 +14134,6 @@ impl Text {
             Text::SuggestAdAnglesHint => "ad_angles.suggest_hint",
             Text::RankAdAngles => "ad_angles.rank",
             Text::AdAnglesUnranked => "ad_angles.unranked",
-            Text::AdAnglesRankCost => "ad_angles.rank_cost",
             Text::AdAnglesRunning => "ad_angles.running",
             Text::AdAnglesStopped => "ad_angles.stopped",
             Text::AdAnglesEmpty => "ad_angles.empty",
@@ -14989,7 +14978,6 @@ impl Text {
             Text::CustomStoppedNoAnswer => "scenes.custom.stopped.no_answer",
             Text::CustomStoppedBrowser => "scenes.custom.stopped.browser",
             Text::CustomGoOn => "scenes.custom.go_on",
-            Text::CustomLeft => "scenes.custom.left",
             Text::CustomLeftNothing => "scenes.custom.left_nothing",
             Text::CustomDiscardChange => "scenes.custom.discard_change",
             Text::CustomDiscardWriting => "scenes.custom.discard_writing",
@@ -17956,7 +17944,6 @@ mod tests {
             Text::SceneChatOptionNewClip,
             Text::SceneChatOptionEditThenClip,
             Text::SceneChatTwoStepNote,
-            Text::SceneChatApplyUnpriced,
             Text::SceneChatAnimating,
             Text::SceneChatClipReview,
             Text::SceneChatClipUsed,
@@ -17989,7 +17976,6 @@ mod tests {
             Text::SceneClipModelReplaced,
             Text::ClipsChannelModelReplaced,
             Text::SceneClipPlan,
-            Text::SceneClipPlanUpTo,
             Text::SceneClipPriceUpTo,
             Text::SceneClipPlanUnpriced,
             Text::SceneMotionPrompt,
@@ -18009,7 +17995,6 @@ mod tests {
             Text::MotionGuideHint,
             Text::MotionGuideMake,
             Text::MotionGuideMakeAgain,
-            Text::MotionGuideCost,
             Text::MotionGuideDrawWith,
             Text::MotionGuideCppTall,
             Text::MotionGuideMaking,
@@ -18030,7 +18015,6 @@ mod tests {
             Text::MotionGuideShotsHint,
             Text::MotionGuideShotLine,
             Text::MotionGuideFixShot,
-            Text::MotionGuideFixShotUnpriced,
             Text::MotionGuideShotNotFixable,
             Text::MotionGuideShotOneShot,
             Text::MotionGuideShotNotApproved,
@@ -18052,7 +18036,6 @@ mod tests {
             Text::CastSheetDraw,
             Text::CastSheetRedraw,
             Text::CastSheetRemove,
-            Text::EstimateSheet,
             Text::ClipReferenceWhyNotTaken,
             Text::ClipReferenceWhyExactFrames,
             Text::ClipReferenceWhyOverLimit,
@@ -18297,12 +18280,15 @@ mod tests {
             Text::EstimateMost,
             Text::EstimateUnpriced,
             Text::EstimateAsks,
+            Text::EstimateAsksFirst,
+            Text::EstimateCeiling,
+            Text::EstimateUnpricedRest,
+            Text::EstimateUnpricedAll,
             Text::EstimateUnknown,
             Text::BudgetCrossing,
             Text::BudgetNotice,
             Text::BudgetNoticeNear,
             Text::BudgetNoticeOver,
-            Text::EstimateRedraw,
             Text::ProjectSpent,
             Text::BudgetReachedTitle,
             Text::BudgetReachedLine,
@@ -18822,7 +18808,6 @@ mod tests {
             Text::SceneClipPlanDraft,
             Text::SceneClipDraftTag,
             Text::MakeFinal,
-            Text::MakeFinalUnpriced,
             Text::FinalFinishesHint,
             Text::FinalUpscaleHint,
             Text::DraftExpired,
@@ -18919,7 +18904,6 @@ mod tests {
             Text::TestTakeReady,
             Text::TakeMakingTest,
             Text::TakeSpendLine,
-            Text::TakeSpendSkipDraft,
             Text::PreflightFramingFailed,
         ]);
         texts.extend(bardo_domain::PreflightCheck::ALL.map(Text::PreflightCheckName));
@@ -19998,7 +19982,6 @@ mod tests {
         texts.push(Text::SuggestAdAnglesHint);
         texts.push(Text::RankAdAngles);
         texts.push(Text::AdAnglesUnranked);
-        texts.push(Text::AdAnglesRankCost);
         texts.push(Text::AdAnglesRunning);
         texts.push(Text::AdAnglesStopped);
         texts.push(Text::AdAnglesEmpty);
@@ -20653,7 +20636,6 @@ mod tests {
             Text::CustomStoppedNoAnswer,
             Text::CustomStoppedBrowser,
             Text::CustomGoOn,
-            Text::CustomLeft,
             Text::CustomLeftNothing,
             Text::CustomDiscardChange,
             Text::CustomDiscardWriting,
@@ -23123,6 +23105,7 @@ mod tests {
                     &[("amount", "$0.12"), ("most", "$0.40")][..],
                 ),
                 (Text::EstimateMost, &[("most", "$0.40")][..]),
+                (Text::EstimateCeiling, &[("most", "$0.40")][..]),
                 (Text::EstimateUnpriced, &[("line", "about $0.12")][..]),
                 (Text::EstimateAsks, &[("line", "about $0.12")][..]),
                 (Text::ProjectSpent, &[("amount", "$0.12")][..]),

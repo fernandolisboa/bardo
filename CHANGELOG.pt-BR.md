@@ -486,6 +486,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   barra de ferramentas tem uma linha própria, embaixo dos avisos: as
   etapas mantêm os nomes, e as imagens da galeria enchem a linha ao lado
   do inspetor.
+- **O preço fica com o botão** (#875): todo botão que começa algo pago
+  diz quanto custa depois do nome (**Gerar roteiro · cerca de
+  US$ 0,21**), em Roteiro, Música, Temas, Narração, Cenas, Clipes,
+  Mundo, Estilos, no dossiê, nas revisões da IA e no editor. O máximo que
+  pode custar e quem confere ficam ao lado. **Planejar cenas** tem o
+  preço mesmo quando não é o próximo passo, e uma barra estreita não tira
+  mais o preço de **Animar**: os nomes das ações menores saem primeiro.
+  *Custo estimado* agora só aparece na revisão antes de um passo grande.
 
 ### Tarefas
 

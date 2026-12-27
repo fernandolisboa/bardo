@@ -63,7 +63,7 @@ Os mesmos passos estão em [Como obter cada chave de API](get-api-keys.md).
 <a id="where-kept"></a>
 ## Onde as chaves ficam
 
-As chaves ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca no banco de dados do Bardo. Veja [Onde ficam seus dados e chaves](data-and-keys.md#credentials).
+As chaves ficam salvas no Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca no banco de dados do Bardo. Veja [Onde ficam seus dados e chaves](data-and-keys.md#credentials).
 
 Remover uma chave nas Configurações apaga ela do Gerenciador de Credenciais. Para desativar a chave de vez, revogue também no painel do próprio provedor.
 

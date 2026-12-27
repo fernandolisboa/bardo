@@ -39,7 +39,7 @@ use crate::overview::OpenVideo;
 use crate::parts::{Form, FormField, FormGroup, FormHeading};
 use crate::projects::{credits_line, open_notes, synthetic_reasons};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal, estimate_note};
+use crate::spend::{budget_question, check_price, check_refusal, review_cost, usual_price};
 
 /// How wide a field for a time of day is, and one for a date.
 const TIME_FIELD: f32 = 116.;
@@ -1055,15 +1055,16 @@ impl HighlightsScreen {
         } else {
             Text::PostReviewBatch
         };
-        let button = kit::button(
+        let checkers = Some(texts.checkers.join(", ")).filter(|names| !names.is_empty());
+        let button = kit::paid(
             "check-posting-texts",
             SharedString::from(bardo.text_with(label, &[("n", &count.to_string())])),
             kit::Rank::Secondary,
+            check_price(bardo, &texts.estimate, checkers),
         )
         .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.check_texts(BudgetConsent::Ask, cx)),
         );
-        let checkers = Some(texts.checkers.join(", ")).filter(|names| !names.is_empty());
         let ask = self.posting.texts_ask.as_ref().map(|estimate| {
             budget_question(
                 "posting-texts-budget",
@@ -1095,7 +1096,6 @@ impl HighlightsScreen {
                             guide::refs::AI_REVIEWS_POST_TEXTS,
                         )),
                 )
-                .children(check_note(bardo, &texts.estimate, checkers, cx))
                 .child(kit::field_note(tr(bardo, Text::PostReviewBatchReads), cx))
                 .children(
                     self.posting
@@ -1436,7 +1436,7 @@ impl HighlightsScreen {
         if let Some(cost) = review
             .cost
             .as_ref()
-            .and_then(|cost| estimate_note(bardo, cost, Text::PostingCost, cx))
+            .and_then(|cost| review_cost(bardo, cost, Text::PostingCost, cx))
         {
             any = true;
             group = group.body(cost);
@@ -1515,7 +1515,7 @@ impl HighlightsScreen {
         });
         let ready = count > 0 && !asks && !self.posting.is_starting();
         let confirm = (count > 0).then(|| {
-            kit::button(
+            kit::paid(
                 "confirm-posts",
                 if count == 1 {
                     tr(bardo, Text::PostingConfirmOne)
@@ -1525,6 +1525,10 @@ impl HighlightsScreen {
                         .into()
                 },
                 kit::lead_if(ready, kit::Lead::Decision),
+                review
+                    .cost
+                    .as_ref()
+                    .and_then(|cost| usual_price(bardo, cost)),
             )
             .disabled(!ready)
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {

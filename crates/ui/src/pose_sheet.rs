@@ -36,7 +36,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, review_cost, usual_price};
 
 /// How often the drawing under way is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1084,7 +1084,7 @@ impl PoseSheetPanel {
         Some(self.opened(question))
     }
 
-    /// A paid button with its price under it and, past the budget, the
+    /// A paid button and, past the budget, the
     /// question it raised.
     #[allow(clippy::too_many_arguments)]
     fn paid(
@@ -1099,7 +1099,8 @@ impl PoseSheetPanel {
     ) -> Div {
         let budget = self.budget(draw.place, cx);
         let bardo = self.bardo.read(cx);
-        let button = kit::button(id, tr(bardo, label), kit::Rank::Secondary)
+        let priced = price.and_then(|price| usual_price(bardo, price));
+        let button = kit::paid(id, tr(bardo, label), kit::Rank::Secondary, priced)
             .disabled(held || draw.slots.is_empty() || price.is_none())
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.draw(draw.clone(), BudgetConsent::Ask, window, cx)
@@ -1107,7 +1108,6 @@ impl PoseSheetPanel {
         v_flex()
             .gap_1()
             .child(kit::buttons().child(button).children(beside))
-            .children(price.and_then(|price| estimate_note(bardo, price, Text::EstimateCost, cx)))
             .children(budget)
     }
 
@@ -1822,7 +1822,7 @@ impl PoseSheetPanel {
         };
         let stake = |this: &Self, cx: &App| {
             let price = this.prices.at_stake.as_ref()?;
-            estimate_note(this.bardo.read(cx), price, Text::EstimateCost, cx)
+            review_cost(this.bardo.read(cx), price, Text::EstimateCost, cx)
         };
         let body: Vec<AnyElement> = match ask {
             Ask::Again(slot) => {

@@ -16,7 +16,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 impl ProjectsScreen {
     pub(super) fn load_versions(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
@@ -194,10 +194,11 @@ impl ProjectsScreen {
                         .gap_1()
                         .items_center()
                         .child(
-                            kit::button(
+                            kit::paid(
                                 SharedString::from(format!("make-version-{channel}")),
                                 tr(bardo, Text::MakeVersion),
                                 kit::Rank::Secondary,
+                                usual_price(bardo, &target.estimate),
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
@@ -231,13 +232,7 @@ impl ProjectsScreen {
                                     .font_semibold()
                                     .child(SharedString::from(target.name.clone())),
                             )
-                            .child(muted(cx, SharedString::from(line)))
-                            .children(estimate_note(
-                                bardo,
-                                &target.estimate,
-                                Text::EstimateCost,
-                                cx,
-                            )),
+                            .child(muted(cx, SharedString::from(line))),
                     )
                     .children(make)
                     .into_any_element()

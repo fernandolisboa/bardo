@@ -48,6 +48,18 @@ pub struct CostLine {
     pub crossings: Vec<Crossing>,
 }
 
+/// A cost line in the parts a paid button shows it in (#875): the amount
+/// that goes into the button's label, and what stands beside the button.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CostParts {
+    /// What the step usually costs, or the most when that is all Bardo
+    /// knows; `None` when no rate covers it.
+    pub amount: Option<String>,
+    /// The ceiling, what no rate covers and that pressing asks, in that
+    /// order.
+    pub rest: Vec<String>,
+}
+
 impl CostLine {
     /// The same line without a label.
     #[must_use]
@@ -183,6 +195,32 @@ impl Catalog {
         self.asking(line, text)
     }
 
+    /// A cost line as a paid button shows it (#875).
+    pub fn cost_parts(&self, line: &CostLine) -> CostParts {
+        let mut rest = Vec::new();
+        let amount = match line.amount {
+            CostAmount::Unknown => {
+                rest.push(self.get(Text::EstimateUnpricedAll).into_owned());
+                None
+            }
+            CostAmount::About(amount) => Some(self.about(amount)),
+            CostAmount::AtMost(most) => {
+                Some(self.format(Text::EstimateMost, &[("most", &self.money(most))]))
+            }
+            CostAmount::AboutAtMost { usual, most } => {
+                rest.push(self.format(Text::EstimateCeiling, &[("most", &self.money(most))]));
+                Some(self.about(usual))
+            }
+        };
+        if line.unpriced {
+            rest.push(self.get(Text::EstimateUnpricedRest).into_owned());
+        }
+        if line.says_it_asks() {
+            rest.push(self.get(Text::EstimateAsksFirst).into_owned());
+        }
+        CostParts { amount, rest }
+    }
+
     /// "about $1.40"; one that rounds to nothing reads "under $0.01", which
     /// says it is no exact amount already.
     fn about(&self, amount: Money) -> String {
@@ -251,7 +289,7 @@ impl Catalog {
 
 impl Bardo {
     /// "about $1.40", or "up to" it for the most a step may cost (#494).
-    pub(crate) fn amount_text(&self, amount: Money, at_most: bool) -> String {
+    pub fn amount_text(&self, amount: Money, at_most: bool) -> String {
         match at_most {
             true => self.text_with(Text::EstimateMost, &[("most", &self.money(amount))]),
             false => self.catalog.about(amount),
@@ -301,6 +339,11 @@ impl Bardo {
     /// A cost line in the interface language.
     pub fn cost_line_text(&self, line: &CostLine) -> String {
         self.catalog.cost_line(line)
+    }
+
+    /// A cost line as a paid button shows it, in the interface language.
+    pub fn cost_parts(&self, line: &CostLine) -> CostParts {
+        self.catalog.cost_parts(line)
     }
 
     /// A crossing in the interface language.
@@ -410,12 +453,60 @@ mod tests {
             let line = run.ceiling_line(Text::EstimateCost, usual).unwrap();
             assert_eq!(en(&line), "Estimated cost: up to $7.41", "{usual:?}");
         }
-        let line = run.cost_line(Text::EstimateRedraw).unwrap();
-        assert_eq!(en(&line), "Drawing one scene again: about $7.41");
+        let line = run.cost_line(Text::EstimateCost).unwrap();
+        assert_eq!(en(&line), "Estimated cost: about $7.41");
         assert!(!line.asks);
 
         // An action that calls nobody has no line.
         assert_eq!(estimate(Vec::new()).cost_line(Text::EstimateCost), None);
+    }
+
+    #[test]
+    fn a_paid_button_takes_the_amount_and_the_rest_stands_beside_it() {
+        let parts = |line: Option<CostLine>, language| {
+            let parts = Catalog::load(language).cost_parts(&line.unwrap());
+            (parts.amount.unwrap_or_default(), parts.rest.join(" · "))
+        };
+        let run = estimate(vec![claude(Some(741), 0, None)]);
+        let en = UiLanguage::EnUs;
+        assert_eq!(
+            parts(run.cost_line(Text::EstimateCost), en),
+            ("about $7.41".to_owned(), String::new())
+        );
+        assert_eq!(
+            parts(run.ceiling_line(Text::EstimateCost, None), en),
+            ("up to $7.41".to_owned(), String::new())
+        );
+        let both = run.ceiling_line(Text::EstimateCost, Some(cents(163)));
+        assert_eq!(
+            parts(both.clone(), en),
+            ("about $1.63".to_owned(), "at most $7.41".to_owned())
+        );
+        assert_eq!(
+            parts(both, UiLanguage::PtBr),
+            (
+                "cerca de US$\u{a0}1,63".to_owned(),
+                "no máximo US$\u{a0}7,41".to_owned()
+            )
+        );
+        // A part no rate covers, and one with no rate at all: both ask.
+        let mut partial = estimate(vec![claude(Some(12), 0, None), claude(None, 0, None)]);
+        partial.providers[1].provider = Provider::Gemini;
+        assert_eq!(
+            parts(partial.cost_line(Text::EstimateCost), en),
+            (
+                "about $0.12".to_owned(),
+                "plus calls without a rate · asks first".to_owned()
+            )
+        );
+        let unknown = estimate(vec![claude(None, 0, None)]);
+        assert_eq!(
+            parts(unknown.cost_line(Text::EstimateCost), en),
+            (
+                String::new(),
+                "price unknown: no rate covers this model · asks first".to_owned()
+            )
+        );
     }
 
     #[test]

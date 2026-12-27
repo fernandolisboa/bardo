@@ -13,7 +13,6 @@
 //! The editor keeps the user's typing: it is refilled only when the stored
 //! text changes (first generation, accepting a new script).
 
-use crate::kit::Leading as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -3546,14 +3545,9 @@ impl ProjectsScreen {
             .as_ref()
             .filter(|_| !note.is_empty())
             .unwrap_or(&view.estimate);
-        let estimate = self.script_estimate(price, cx).map(|estimate| {
-            tagged(
-                TourAnchor::Control(Control::ScriptEstimate),
-                estimate.into_any_element(),
-            )
-        });
+        let price = self.script_price(price, cx);
         let running = self.running();
-        let rewrite = (!running).then(|| self.render_rewrite(&note, cx));
+        let rewrite = (!running).then(|| self.render_rewrite(&note, price.clone(), cx));
         let script = view.script.as_ref();
         // Of the text as it is typed, saved or not (#853).
         let length = script.map(|_| view.pace.of(&self.editor.read(cx).value()));
@@ -3584,23 +3578,23 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_2()
                     .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
-                    .children(estimate)
                     .when(!running, |body| {
                         body.child(
                             h_flex()
                                 .gap_1()
-                                .child(
-                                    kit::button(
+                                .child(tagged(
+                                    TourAnchor::Control(Control::ScriptEstimate),
+                                    kit::paid(
                                         "generate-script",
                                         tr(bardo, Text::GenerateScript),
                                         kit::Lead::NextStep,
+                                        price,
                                     )
-                                    .on_click(cx.listener(
-                                        |this, _: &ClickEvent, window, cx| {
-                                            this.generate(BudgetConsent::Ask, window, cx)
-                                        },
-                                    )),
-                                )
+                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                        this.generate(BudgetConsent::Ask, window, cx)
+                                    }))
+                                    .into_any_element(),
+                                ))
                                 .child(guide::info(
                                     bardo,
                                     "generate-script-info",
@@ -3672,7 +3666,6 @@ impl ProjectsScreen {
                         .children(rewrite)
                         .into_any_element(),
                 ))
-                .children(estimate)
                 .into_any_element(),
         };
 
@@ -4086,7 +4079,7 @@ impl ProjectsScreen {
         };
         let can_generate =
             !running && view.script.is_some() && view.persona.is_some() && flag.is_none();
-        let generate = kit::button(
+        let generate = kit::paid(
             "generate-narration",
             tr(
                 bardo,
@@ -4096,17 +4089,15 @@ impl ProjectsScreen {
                     Text::GenerateNarration
                 },
             ),
-            kit::Rank::Secondary,
+            kit::lead_if(narration.is_none() || view.stale, kit::Lead::NextStep),
+            view.estimate
+                .as_ref()
+                .and_then(|estimate| self.narration_price(estimate, cx)),
         )
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.generate_narration(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
         }));
-        let generate = generate
-            .leading(
-                "generate-narration",
-                kit::lead_if(narration.is_none() || view.stale, kit::Lead::NextStep),
-            )
-            .small();
+
         let choosing = self.choosing_recording.is_some()
             || self.recording.is_some()
             || self.capture.choosing.is_some()
@@ -4243,11 +4234,6 @@ impl ProjectsScreen {
                                 .when(view.states_unread, |panel| {
                                     panel.child(self.states_unread_note(cx))
                                 })
-                                .children(
-                                    view.estimate
-                                        .as_ref()
-                                        .and_then(|estimate| self.narration_estimate(estimate, cx)),
-                                )
                         })
                         .child(
                             h_flex()
@@ -4586,14 +4572,14 @@ impl ProjectsScreen {
                         .child(tr(bardo, Text::RecordingReplaces)),
                 )
             })
-            .children(self.checked_estimate(estimate, true, cx))
             .child(
                 kit::buttons()
                     .child(
-                        kit::button(
+                        kit::paid(
                             "use-recording",
                             tr(bardo, Text::UseRecording),
                             kit::Lead::Decision,
+                            self.checked_price(estimate, true, cx),
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {

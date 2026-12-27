@@ -43,7 +43,7 @@ use crate::parts::{
 use crate::pose_sheet::PoseSheetPanel;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::{guide, layout};
 
 const NAME_ERRORS: &[WorldItemFieldError] = &[
@@ -1384,10 +1384,13 @@ impl WorldScreen {
                         None,
                     )))
                     .child(
-                        kit::button(
+                        kit::paid(
                             "draw-world-picture",
                             tr(bardo, Text::WorldPictureDraw),
                             kit::Rank::Secondary,
+                            self.estimate
+                                .as_ref()
+                                .and_then(|estimate| usual_price(bardo, estimate)),
                         )
                         .loading(drawing)
                         .disabled(drawing || dirty || self.ask.is_some() || self.looks.is_empty())
@@ -1422,11 +1425,6 @@ impl WorldScreen {
                         .child(Self::muted(tr(bardo, Text::WorldPictureDrawing), cx)),
                 )
             })
-            .children(
-                self.estimate
-                    .as_ref()
-                    .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
-            )
             .children(ask)
             .children(import)
             .into_any_element()

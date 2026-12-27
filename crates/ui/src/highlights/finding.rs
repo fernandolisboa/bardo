@@ -41,7 +41,7 @@ use crate::miniatures::MiniatureLoader;
 use crate::overview::OpenVideo;
 use crate::parts::{Fact, Form, FormField, FormGroup, Inspector};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 /// How high a highlight's picture is.
 const PICTURE: f32 = 44.;
@@ -1366,19 +1366,18 @@ impl HighlightsScreen {
             )
         });
         let ready = plan.is_some() && missing.is_none() && tab.ask.is_none();
-        let start = kit::button(
+        let start = kit::paid(
             "find-highlights",
             tr(bardo, Text::HighlightFindStart),
             kit::lead_if(ready, kit::Lead::Decision),
+            plan.and_then(|plan| usual_price(bardo, &plan.estimate)),
         )
         .disabled(!ready)
         .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.find_highlights(BudgetConsent::Ask, cx)),
         );
         let close = self.close_find(cx);
-        let bardo = self.bardo.read(cx);
-        let cost =
-            plan.and_then(|plan| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx));
+
         let start = h_flex()
             .flex_wrap()
             .gap_2()
@@ -1386,7 +1385,6 @@ impl HighlightsScreen {
             .children(keys)
             .child(start)
             .children(close)
-            .children(cost)
             .into_any_element();
         // In a narrow window the button stays by the fields, in sight.
         if is_narrow(window) {
@@ -1788,15 +1786,14 @@ impl HighlightsScreen {
             .missing_key
             .then(|| open_keys("open-keys-to-make", kit::Rank::Secondary, bardo));
         let make = |name: &'static str, text: Text, rank: kit::Rank, hear: bool| {
-            kit::button(name, tr(bardo, text), rank)
+            let price = hear.then(|| usual_price(bardo, &plan.estimate)).flatten();
+            kit::paid(name, tr(bardo, text), rank, price)
                 .disabled(away || asked || (hear && plan.missing_key))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.make_video(id, hear, BudgetConsent::Ask, cx)
                 }))
         };
-        let cost = unread
-            .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
-            .flatten();
+
         let failed = (self.finding.not_made)
             .filter(|(of, _)| *of == id)
             .map(|(_, text)| kit::notice(Tone::Danger, tr(bardo, text), cx));
@@ -1821,9 +1818,7 @@ impl HighlightsScreen {
                 }))
                 .children(keys)
         });
-        let cost = cost
-            .filter(|_| ask.is_none())
-            .map(|cost| div().w_full().min_w_0().child(cost));
+
         kit::well(cx)
             .relative()
             .p_3()
@@ -1850,7 +1845,6 @@ impl HighlightsScreen {
             .children(failed)
             .children(ask)
             .children(buttons)
-            .children(cost)
             .child(kit::reveal_once(
                 Rc::clone(&self.finding.reveal_make),
                 Some(&self.form_scroll),

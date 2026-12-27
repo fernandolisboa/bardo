@@ -6,7 +6,6 @@
 //! splits the narration into chapters; the user renames, removes or moves
 //! them and decides whether they go in the description.
 
-use crate::kit::Leading as _;
 use bardo_app::bardo_domain::{
     BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
     ThumbnailLook, ThumbnailOutcome, VideoProjectId, timestamp,
@@ -27,7 +26,7 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 /// How sending the thumbnail with a YouTube upload went, under the post's
 /// state; nothing before it was sent.
@@ -407,7 +406,7 @@ impl ProjectsScreen {
         });
 
         let write = (!running).then(|| {
-            let button = kit::button(
+            let button = kit::paid(
                 "write-thumbnail",
                 tr(
                     bardo,
@@ -417,15 +416,13 @@ impl ProjectsScreen {
                         Text::ThumbnailWrite
                     },
                 ),
-                kit::Rank::Secondary,
+                kit::lead_if(thumbnail.generation.is_none(), kit::Lead::NextStep),
+                usual_price(bardo, &view.write_estimate),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.thumbnail_call(ThumbnailCall::Write, BudgetConsent::Ask, window, cx)
             }));
-            let button = button.leading(
-                "thumbnail-write",
-                kit::lead_if(thumbnail.generation.is_none(), kit::Lead::NextStep),
-            );
+
             h_flex()
                 .gap_1()
                 .items_center()
@@ -512,10 +509,11 @@ impl ProjectsScreen {
                 .into_any_element()
         };
         let draw = (!running).then(|| {
-            kit::button(
+            kit::paid(
                 "draw-thumbnail-background",
                 tr(bardo, Text::ThumbnailDraw),
                 kit::Rank::Secondary,
+                usual_price(bardo, &view.draw_estimate),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.thumbnail_call(ThumbnailCall::Draw, BudgetConsent::Ask, window, cx)
@@ -634,19 +632,7 @@ impl ProjectsScreen {
                     .children(write_job)
                     .children(draw_job)
                     .children(ask)
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .flex_wrap()
-                            .children(write)
-                            .children(estimate_note(
-                                bardo,
-                                &view.write_estimate,
-                                Text::EstimateCost,
-                                cx,
-                            )),
-                    )
+                    .child(h_flex().gap_2().items_center().flex_wrap().children(write))
                     .child(field(
                         Text::ThumbnailText,
                         Some(Text::ThumbnailTextHint),
@@ -674,19 +660,7 @@ impl ProjectsScreen {
                         kit::text_area(&self.thumbnail_prompt).into_any_element(),
                     ))
                     .children(real_person)
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .flex_wrap()
-                            .children(draw)
-                            .children(estimate_note(
-                                bardo,
-                                &view.draw_estimate,
-                                Text::EstimateCost,
-                                cx,
-                            )),
-                    )
+                    .child(h_flex().gap_2().items_center().flex_wrap().children(draw))
                     .children(edits)
                     .child(save),
                 Some(&self.publish_scroll),
@@ -729,7 +703,7 @@ impl ProjectsScreen {
             Some(muted(cx, tr(bardo, why)).into_any_element())
         } else {
             (!running).then(|| {
-                let button = kit::button(
+                let button = kit::paid(
                     "write-chapters",
                     tr(
                         bardo,
@@ -739,15 +713,15 @@ impl ProjectsScreen {
                             Text::ChaptersWrite
                         },
                     ),
-                    kit::Rank::Secondary,
+                    kit::lead_if(!view.has_chapters(), kit::Lead::NextStep),
+                    view.estimate
+                        .as_ref()
+                        .and_then(|estimate| usual_price(bardo, estimate)),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.write_chapters(BudgetConsent::Ask, window, cx)
                 }));
-                let button = button.leading(
-                    "chapters-write",
-                    kit::lead_if(!view.has_chapters(), kit::Lead::NextStep),
-                );
+
                 h_flex()
                     .gap_2()
                     .items_center()
@@ -759,9 +733,6 @@ impl ProjectsScreen {
                         tr(bardo, Text::ChaptersWriteHint),
                         guide::refs::UPLOADING_CHAPTERS,
                     ))
-                    .children(view.estimate.as_ref().and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::EstimateCost, cx)
-                    }))
                     .into_any_element()
             })
         };

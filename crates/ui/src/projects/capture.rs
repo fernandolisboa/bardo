@@ -5,7 +5,6 @@
 //! word that the recording shows only them. The takes and their cuts come
 //! from `bardo_app`; this view lays them out the same in every style.
 
-use crate::kit::Leading as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -38,7 +37,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, cap_line, estimate_note, over_line, unknown_lines};
+use crate::spend::{budget_question, cap_line, over_line, unknown_lines, usual_price};
 
 /// Importing a capture: the file being chosen or read, the one read with
 /// what it would cost, and the user's answers on its card.
@@ -977,16 +976,16 @@ impl ProjectsScreen {
                     )
                 },
             )
-            .children(self.checked_estimate(estimate, true, cx))
             .child(
                 h_flex()
                     .gap_2()
                     .flex_wrap()
                     .child(
-                        kit::button(
+                        kit::paid(
                             "use-capture",
                             tr(bardo, Text::UseCapture),
                             kit::lead_if(ready, kit::Lead::Decision),
+                            self.checked_price(estimate, true, cx),
                         )
                         .disabled(!ready)
                         .on_click(cx.listener(
@@ -1951,10 +1950,13 @@ impl ProjectsScreen {
                             )),
                         ))
                         .child(
-                            kit::button(
+                            kit::paid(
                                 ("rewrite-take-prompt", index),
                                 tr(bardo, Text::WriteTakePromptAgain),
                                 kit::Rank::Quiet,
+                                view.price_of(PerformedStep::Prompt)
+                                    .filter(|_| !busy)
+                                    .and_then(|estimate| usual_price(bardo, estimate)),
                             )
                             .disabled(busy || blocked)
                             .on_click(cx.listener(
@@ -1973,10 +1975,13 @@ impl ProjectsScreen {
         } else if writing.is_none() {
             section = section.child(
                 h_flex().gap_2().items_center().child(
-                    kit::button(
+                    kit::paid(
                         ("write-take-prompt", index),
                         tr(bardo, Text::WriteTakePrompt),
                         kit::Rank::Secondary,
+                        view.price_of(PerformedStep::Prompt)
+                            .filter(|_| !busy)
+                            .and_then(|estimate| usual_price(bardo, estimate)),
                     )
                     .disabled(busy || blocked)
                     .on_click(cx.listener(
@@ -2165,7 +2170,11 @@ impl ProjectsScreen {
                 true => kit::Rank::Secondary,
                 false => kit::Rank::Quiet,
             };
-            let button = kit::button((id, index), tr(bardo, label), rank).disabled(!can_make);
+            let price = view
+                .price_of(PerformedStep::Make(step))
+                .filter(|_| !busy)
+                .and_then(|estimate| usual_price(bardo, estimate));
+            let button = kit::paid((id, index), tr(bardo, label), rank, price).disabled(!can_make);
             button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.performed_step(
                     index,
@@ -2301,22 +2310,13 @@ impl ProjectsScreen {
         }
 
         // An optional draft can be skipped: the final straight away.
-        if let Some(skip) = view.skip_draft.as_ref().filter(|_| view.prompt.is_some()) {
-            section = section.child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(make(
-                        "make-final-skip-draft",
-                        Text::MakeTakeFinalSkipDraft,
-                        TakeStep::Final,
-                        false,
-                    ))
-                    .children(
-                        estimate_note(bardo, skip, Text::TakeSpendSkipDraft, cx).filter(|_| !busy),
-                    ),
-            );
+        if view.skip_draft.is_some() && view.prompt.is_some() {
+            section = section.child(make(
+                "make-final-skip-draft",
+                Text::MakeTakeFinalSkipDraft,
+                TakeStep::Final,
+                false,
+            ));
         }
         let final_due = view.next == PerformedStep::Make(TakeStep::Final);
         match &view.final_take {
@@ -2375,29 +2375,17 @@ impl ProjectsScreen {
             }
             None => {}
         }
-        let estimate = view
-            .estimate
-            .as_ref()
-            .filter(|_| !busy)
-            .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx));
-        section = section.child(
-            h_flex()
-                .gap_1()
-                .items_start()
-                .children(estimate)
-                .children(info(
-                    "capture-draft-final-info",
-                    Text::TakeMakeHint,
-                    // What ModelArk and Kling change has its own section.
-                    match view.model.as_ref() {
-                        Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
-                        Some(model) if model.id.provider() == Provider::Kling => {
-                            guide::refs::CAPTURE_KLING
-                        }
-                        _ => guide::refs::CAPTURE_DRAFT_FINAL,
-                    },
-                )),
-        );
+
+        section = section.child(h_flex().gap_1().items_start().children(info(
+            "capture-draft-final-info",
+            Text::TakeMakeHint,
+            // What ModelArk and Kling change has its own section.
+            match view.model.as_ref() {
+                Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
+                Some(model) if model.id.provider() == Provider::Kling => guide::refs::CAPTURE_KLING,
+                _ => guide::refs::CAPTURE_DRAFT_FINAL,
+            },
+        )));
         if let Some((_, step, ask)) =
             self.capture
                 .performed_ask
@@ -2857,12 +2845,13 @@ impl ProjectsScreen {
             && self.capture.editing_prompt.is_none();
         let make = |label: SharedString, primary: bool| {
             let index = take.unwrap_or_default();
-            let button = kit::button("make-take-test", label, kit::Rank::Secondary)
-                .disabled(!can_make)
-                .leading(
-                    "make-take-test",
-                    kit::lead_if(primary && can_make, kit::Lead::NextStep),
-                );
+            let price = performed
+                .test_estimate
+                .as_ref()
+                .filter(|_| !busy)
+                .and_then(|estimate| usual_price(bardo, estimate));
+            let asked = kit::lead_if(primary && can_make, kit::Lead::NextStep);
+            let button = kit::paid("make-take-test", label, asked, price).disabled(!can_make);
             button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.performed_step(
                     index,
@@ -2980,9 +2969,7 @@ impl ProjectsScreen {
                 }
             },
         }
-        if let Some(estimate) = performed.test_estimate.as_ref().filter(|_| !busy) {
-            card = card.children(estimate_note(bardo, estimate, Text::EstimateCost, cx));
-        }
+
         if take
             .and_then(|index| performed.takes.get(index))
             .is_some_and(PerformedTakeView::preflight_holds)

@@ -3,9 +3,7 @@
 //! scenes' paid images and clips out of date, then whether to go past a
 //! budget.
 
-use crate::kit::Leading as _;
 use bardo_app::{BudgetConsent, PicturesAtStake, PicturesConsent, SpendEstimate, Text};
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, ElementId, SharedString, Window, div};
@@ -13,6 +11,7 @@ use gpui_kit::{AnyElement, ClickEvent, ElementId, SharedString, Window, div};
 use super::ProjectsScreen;
 use crate::kit;
 use crate::kit::TextRoles as _;
+use crate::parts::Price;
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -72,6 +71,18 @@ impl ProjectsScreen {
         }
     }
 
+    /// What making a narration `way` costs, for the button that goes on.
+    fn way_price(&self, way: NarrationWay, cx: &Context<Self>) -> Option<Price> {
+        match way {
+            NarrationWay::Generate => {
+                let estimate = self.narration.as_ref()?.estimate.as_ref()?;
+                self.narration_price(estimate, cx)
+            }
+            NarrationWay::Recording => self.checked_price(&self.recording.as_ref()?.1, true, cx),
+            NarrationWay::Capture => self.checked_price(&self.capture.chosen.as_ref()?.1, true, cx),
+        }
+    }
+
     /// The card that asks `ask` about a narration made `way`.
     pub(super) fn narration_question(
         &self,
@@ -113,10 +124,15 @@ impl ProjectsScreen {
                 );
                 // Fitting keeps the pictures; planning again loses them.
                 let seen = *stake;
-                let confirm = kit::button(
+                let asked: kit::Asked = match stake.can_fit {
+                    true => kit::Lead::Decision.into(),
+                    false => kit::Rank::Danger.into(),
+                };
+                let confirm = kit::paid(
                     ElementId::Name(format!("{id}-pictures-confirm").into()),
                     tr(bardo, Text::NarrationOutdatesConfirm),
-                    kit::Rank::Secondary,
+                    asked,
+                    self.way_price(way, cx),
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.start_narration(
@@ -127,11 +143,7 @@ impl ProjectsScreen {
                         cx,
                     )
                 }));
-                let confirm = if stake.can_fit {
-                    confirm.leading("narration-ask-confirm", kit::Lead::Decision)
-                } else {
-                    confirm.danger()
-                };
+
                 kit::card(cx)
                     .p_3()
                     .gap_2()

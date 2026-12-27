@@ -469,6 +469,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   mode, its length and its look, so a wide window always shows it. In Palco the
   toolbar has a line of its own, under the notices: the stages keep their
   names, and the gallery's pictures fill the row beside the inspector.
+- **A price sits with its button** (#875): every button that starts
+  something paid says what it costs after its name (**Generate script ·
+  about $0.21**), in Script, Music, Themes, Narration, Scenes, Clips,
+  World, Styles, the dossier, the AI checks and the editor. The most it
+  can cost and who checks stand beside it. **Plan scenes** has its price
+  even when it is not the next step, and a narrow bar no longer drops the
+  price of **Animate**: the names of the smaller actions leave first.
+  *Estimated cost* is now only in the review before a large step.
 
 ### Jobs
 

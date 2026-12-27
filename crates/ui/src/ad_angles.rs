@@ -33,7 +33,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::themes::reason;
 
 /// How often a run in progress is checked.
@@ -693,10 +693,13 @@ impl AnglesSection {
             .flex_wrap()
             .items_center()
             .child(
-                kit::button(
+                kit::paid(
                     "suggest-ad-angles",
                     tr(bardo, Text::SuggestAdAngles),
                     kit::lead_if(!(held || !ready), kit::Lead::NextStep),
+                    (ready && !running)
+                        .then(|| usual_price(bardo, &view.suggest_estimate))
+                        .flatten(),
                 )
                 .loading(running)
                 .disabled(held || !ready)
@@ -706,10 +709,14 @@ impl AnglesSection {
             )
             .when(view.unranked > 0, |row| {
                 row.child(
-                    kit::button(
+                    kit::paid(
                         "rank-ad-angles",
                         tr(bardo, Text::RankAdAngles),
                         kit::Rank::Secondary,
+                        view.rank_estimate
+                            .as_ref()
+                            .filter(|_| !running)
+                            .and_then(|estimate| usual_price(bardo, estimate)),
                     )
                     .disabled(held)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -786,11 +793,6 @@ impl AnglesSection {
             .children(picker)
             .children(missing)
             .child(buttons)
-            .children(
-                (ready && !running)
-                    .then_some(&view.suggest_estimate)
-                    .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
-            )
             .when(view.unranked > 0, |card| {
                 card.child(
                     div()
@@ -802,14 +804,6 @@ impl AnglesSection {
                         ))),
                 )
             })
-            .children(
-                view.rank_estimate
-                    .as_ref()
-                    .filter(|_| !running)
-                    .and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::AdAnglesRankCost, cx)
-                    }),
-            )
             .children(ask)
             .children(
                 self.error

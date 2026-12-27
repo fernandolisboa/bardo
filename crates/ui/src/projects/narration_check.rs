@@ -22,8 +22,9 @@ use crate::findings::{dismissed_said, fold, folded, folded_said, note_head};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Price;
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note_with, check_note, check_refusal};
+use crate::spend::{budget_question, ceiling_price, check_price, check_refusal, including};
 
 /// What the panel holds besides the review itself.
 #[derive(Default)]
@@ -422,7 +423,15 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let button = kit::button(
+        let price = match &check.hearing {
+            Some(hearing) => check_price(
+                bardo,
+                &hearing.estimate,
+                Some(voice_provider_name(hearing.provider).to_owned()),
+            ),
+            None => Some(Price::said(tr(bardo, Text::NarrationCheckFree))),
+        };
+        let button = kit::paid(
             "check-narration",
             tr(
                 bardo,
@@ -433,19 +442,11 @@ impl ProjectsScreen {
                 },
             ),
             kit::Rank::Secondary,
+            price,
         )
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.check_narration(BudgetConsent::Ask, window, cx)
         }));
-        let note = match &check.hearing {
-            Some(hearing) => check_note(
-                bardo,
-                &hearing.estimate,
-                Some(voice_provider_name(hearing.provider).to_owned()),
-                cx,
-            ),
-            None => Some(faint(cx, tr(bardo, Text::NarrationCheckFree)).into_any_element()),
-        };
         let panel = &self.narration_check;
         let ask = panel.ask.as_ref().map(|estimate| {
             budget_question(
@@ -465,8 +466,7 @@ impl ProjectsScreen {
         Some(
             v_flex()
                 .gap_1()
-                .child(h_flex().child(button))
-                .children(note)
+                .child(button)
                 .children(panel.refused.map(|why| check_refusal(bardo, why, cx)))
                 .children(ask)
                 .into_any_element(),
@@ -475,40 +475,35 @@ impl ProjectsScreen {
 
     /// What generating the narration would cost. A Google voice's review is
     /// free: nothing of it is in the price.
-    pub(super) fn narration_estimate(
+    pub(super) fn narration_price(
         &self,
         estimate: &SpendEstimate,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Price> {
         let google = self
             .narration
             .as_ref()
             .and_then(|view| view.persona.as_ref())
             .is_some_and(|persona| persona.details.voice().provider() == Provider::Gemini);
-        self.checked_estimate(estimate, !google, cx)
+        self.checked_price(estimate, !google, cx)
     }
 
     /// `estimate`, saying that the review that follows by itself is in it,
     /// for a narration that review pays to hear (`paid`).
-    pub(super) fn checked_estimate(
+    pub(super) fn checked_price(
         &self,
         estimate: &SpendEstimate,
         paid: bool,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Price> {
         let bardo = self.bardo.read(cx);
         let follows = paid
             && self
                 .narration
                 .as_ref()
                 .is_some_and(|view| view.check_follows);
-        ceiling_note_with(
-            bardo,
-            estimate,
-            None,
-            follows.then_some(Text::NarrationCheckIncluded),
-            cx,
-        )
+        let price = ceiling_price(bardo, estimate, None);
+        including(bardo, price, follows, Text::NarrationCheckIncluded)
     }
 
     /// The review of the narration; nothing before there is one.

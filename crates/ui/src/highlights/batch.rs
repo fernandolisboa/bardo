@@ -42,13 +42,13 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::narrated::{PartOptions, PartsAsked};
-use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading};
+use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading, Price};
 use crate::projects::on_screen_name;
 use crate::shell::tr;
 use crate::sound::{
     SoundtrackChosen, SoundtrackDeleted, SoundtrackPicker, Under, VoiceAsked, VoiceFields,
 };
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, review_cost, usual_price};
 use crate::touches::{WordField, mark_picture};
 
 /// What the form keeps outside its options.
@@ -1499,16 +1499,17 @@ impl HighlightsScreen {
         let ask = self.batch_ask(cx, |what| what == AskedFor::Start);
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
-        let start = |count: usize, ready: bool| {
+        let start = |count: usize, ready: bool, price: Option<Price>| {
             let says = if count == 1 {
                 Text::BatchStartOne
             } else {
                 Text::BatchStartMany
             };
-            kit::button(
+            kit::paid(
                 "start-batch",
                 bardo.text_with(says, &[("count", &count.to_string())]),
                 kit::lead_if(ready, kit::Lead::Decision),
+                price,
             )
             .disabled(!ready)
         };
@@ -1524,7 +1525,7 @@ impl HighlightsScreen {
                             h_flex()
                                 .flex_wrap()
                                 .gap_2()
-                                .child(start(self.batch_count(), false))
+                                .child(start(self.batch_count(), false, None))
                                 .child(self.batch_close(cx)),
                         )
                         .into_any_element(),
@@ -1666,10 +1667,15 @@ impl HighlightsScreen {
         let unsettled = batch.soundtrack.read(cx).unsettled(cx);
         let ready = !held && unsettled.is_none() && ask.is_none() && !self.is_missing();
         let unsettled = unsettled.map(|why| kit::notice(Tone::Warning, tr(bardo, why.says()), cx));
-        let start = start(plan.highlights.len(), ready).on_click(
+        let start = start(
+            plan.highlights.len(),
+            ready,
+            usual_price(bardo, &plan.estimate),
+        )
+        .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.start_batch(BudgetConsent::Ask, cx)),
         );
-        let cost = estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)
+        let cost = review_cost(bardo, &plan.estimate, Text::EstimateCost, cx)
             .unwrap_or_else(|| kit::field_note(tr(bardo, Text::BatchFree), cx).into_any_element());
         // A question has its own two buttons.
         let start = ask.is_none().then(|| {

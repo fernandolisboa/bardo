@@ -9,7 +9,6 @@
 //! floating next to the picked scene. Docked and floating, it follows the
 //! picked scene; in a narrow window it stays beside the scene.
 
-use crate::kit::Leading as _;
 use crate::kit::TextRoles as _;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -25,7 +24,7 @@ use bardo_app::{
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Edges, Entity, MouseButton,
@@ -36,12 +35,11 @@ use gpui_kit::{
 use super::ProjectsScreen;
 use crate::appearance::look;
 use crate::guide;
-use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::parts::ScreenParts;
 use crate::shell::tr;
-use crate::spend::budget_question;
+use crate::spend::{budget_question, usual_price, written_and_checked_price};
 
 /// The dock's height when it first opens, and the least and most it takes
 /// (the most as a share of the window's height).
@@ -899,11 +897,7 @@ impl ProjectsScreen {
         });
         let open = availability == ChatAvailability::Open;
         let composer = self.scene_chat.input.as_ref().map(|input| {
-            let price = view.map(|view| bardo.money(view.send_estimate.total()));
-            let label = match &price {
-                Some(price) => bardo.text_with(Text::SceneChatSend, &[("price", price)]),
-                None => bardo.text(Text::SceneChatSend).to_string(),
-            };
+            let price = view.and_then(|view| usual_price(bardo, &view.send_estimate));
             v_flex()
                 .w_full()
                 .min_w_0()
@@ -916,24 +910,17 @@ impl ProjectsScreen {
                 )
                 .child(
                     h_flex().child(
-                        // Disabled before `paid`, which may disable it too.
-                        self.paid(
-                            kit::button(
-                                ("send-scene-chat", index),
-                                SharedString::from(label),
-                                kit::Rank::Secondary,
-                            )
-                            .disabled(!open || answering),
-                            cx,
+                        kit::paid(
+                            ("send-scene-chat", index),
+                            tr(bardo, Text::SceneChatSend),
+                            kit::Lead::Decision,
+                            price,
                         )
-                        .leading(("send-scene-chat", index), kit::Lead::Decision)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.send_scene_chat(window, cx)
-                        }))
-                        .tip_if(
-                            gpui_kit::ElementId::from(("send-scene-chat", index)),
-                            self.held(cx),
-                        ),
+                        .disabled(!open || answering)
+                        .held(self.held(cx))
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.send_scene_chat(window, cx),
+                        )),
                     ),
                 )
                 .into_any_element()
@@ -1050,15 +1037,9 @@ impl ProjectsScreen {
                             // A guide checked by a model apart from the
                             // writer has a usual price and a most (#788).
                             let usual = view.option_usual(choice.kind);
-                            let price = view.option_estimate(choice.kind).map(|estimate| {
-                                usual
-                                    .and_then(|usual| {
-                                        estimate.ceiling_line(Text::EstimateCost, Some(usual))
-                                    })
-                                    .map_or_else(
-                                        || bardo.money(estimate.total()),
-                                        |line| bardo.cost_line_text(&line.bare()),
-                                    )
+                            let estimate = view.option_estimate(choice.kind);
+                            let price = estimate.and_then(|estimate| {
+                                written_and_checked_price(bardo, estimate, usual, None)
                             });
                             // The checks that follow a drawing or a clip by
                             // themselves are in the price, and said (#791,
@@ -1079,16 +1060,9 @@ impl ProjectsScreen {
                                     .then_some(Text::ClipReviewIncluded),
                             ];
                             let price = price.map(|price| {
-                                checks.into_iter().flatten().fold(price, |price, with| {
-                                    format!("{price} · {}", bardo.text(with))
-                                })
+                                (checks.into_iter().flatten())
+                                    .fold(price, |price, with| price.with(bardo.text(with)))
                             });
-                            let label = match &price {
-                                Some(price) => {
-                                    bardo.text_with(Text::SceneChatApply, &[("price", price)])
-                                }
-                                None => bardo.text(Text::SceneChatApplyUnpriced).to_string(),
-                            };
                             // What it sends: the edit's instruction (of the
                             // image or of the clip), else the new clip's
                             // motion.
@@ -1151,34 +1125,26 @@ impl ProjectsScreen {
                                 })
                                 .child(
                                     h_flex().child(
-                                        self.paid(
-                                            kit::button(
-                                                ("apply-scene-chat", n * 10 + option),
-                                                SharedString::from(label),
-                                                kit::Rank::Secondary,
-                                            )
-                                            .disabled(!line.applies || blocked || price.is_none()),
-                                            cx,
+                                        kit::paid(
+                                            ("apply-scene-chat", n * 10 + option),
+                                            tr(bardo, Text::SceneChatApply),
+                                            kit::Rank::Secondary,
+                                            price,
                                         )
+                                        .disabled(!line.applies || blocked || estimate.is_none())
+                                        .held(self.held(cx))
                                         // One per option of every reply:
                                         // none leads the screen. The chip
                                         // says which is recommended.
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, window, cx| {
+                                        .on_click(
+                                            cx.listener(move |this, _: &ClickEvent, window, cx| {
                                                 this.run_scene_chat(
                                                     ChatAsk::Apply(id, option),
                                                     BudgetConsent::Ask,
                                                     window,
                                                     cx,
                                                 )
-                                            },
-                                        ))
-                                        .tip_if(
-                                            gpui_kit::ElementId::from((
-                                                "apply-scene-chat",
-                                                n * 10 + option,
-                                            )),
-                                            self.held(cx),
+                                            }),
                                         ),
                                     ),
                                 )

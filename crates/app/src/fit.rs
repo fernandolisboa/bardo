@@ -192,11 +192,11 @@ pub enum ToolbarForm {
     /// Not even the bare actions fit: they show from the first and the
     /// bar cuts the rest (a window narrower than Bardo's smallest).
     Cut,
-    /// The actions as icons where they have one, the leading one whole
-    /// without its estimate.
+    /// The actions as icons where they have one, the leading one with its
+    /// name and amount alone. Each keeps its amount (#875).
     Icons,
     /// The actions that do not lead as icons, the leading one whole with
-    /// its estimate.
+    /// all of its price.
     Lead,
     /// Every action whole; the facts have left.
     Actions,
@@ -216,8 +216,9 @@ pub struct ToolbarNeeds {
 /// Fits a toolbar's line into `room`: `start` is what its controls need
 /// (the filter, the view switch), which never yield, and `end` what its
 /// facts and actions need in each form. The facts leave first, then the
-/// actions that do not lead shrink to icons, then the leading action's
-/// estimate leaves (it stays in its tooltip).
+/// actions that do not lead shrink to icons, then what stands
+/// beside the leading action's amount leaves for its tooltip. No amount
+/// leaves before its button (#875).
 pub fn fit_toolbar(room: f32, start: f32, end: ToolbarNeeds, gap: f32) -> ToolbarForm {
     let left = room - start - if start > 0. { gap } else { 0. };
     [
@@ -678,7 +679,7 @@ mod tests {
     }
 
     #[test]
-    fn a_toolbars_facts_leave_first_then_actions_shrink_then_the_estimate_leaves() {
+    fn a_toolbars_facts_leave_first_then_actions_shrink_then_the_rest_of_the_price() {
         assert_eq!(fit_toolbar(607., 200., END, GAP), ToolbarForm::Actions);
         assert_eq!(fit_toolbar(507., 200., END, GAP), ToolbarForm::Lead);
         assert_eq!(fit_toolbar(427., 200., END, GAP), ToolbarForm::Icons);

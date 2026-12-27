@@ -600,7 +600,7 @@ why = "The notes are the only thing the model may hold an entry against, and the
 
 [[check]]
 id = "Q794.01"
-text = "A Quick research on recordings, then *Check the entries*: the price and the model stand under the button before anything is sent, one request goes, and each waiting entry shows *Matches the research* or its AI notes under it. No entry is confirmed, rejected or changed."
+text = "A Quick research on recordings, then *Check the entries*: the button says the price, with the model beside it, before anything is sent, one request goes, and each waiting entry shows *Matches the research* or its AI notes under it. No entry is confirmed, rejected or changed."
 place = "Dossier, Entries"
 route = "journey"
 ticket = 535
@@ -702,7 +702,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q795.03"
-text = "An imported recording of forty minutes, on recordings: the price under the button is its length at the transcriber's rate. Bardo is closed after the first part was heard and opened again: the check goes on with the part missing, and Costs has one line for each part. Cancelled in Jobs and asked for again, the price is only for what is left."
+text = "An imported recording of forty minutes, on recordings: the price in the button is its length at the transcriber's rate. Bardo is closed after the first part was heard and opened again: the check goes on with the part missing, and Costs has one line for each part. Cancelled in Jobs and asked for again, the price is only for what is left."
 place = "Narration, Jobs, Costs"
 route = "journey"
 ticket = 535
