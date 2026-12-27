@@ -536,12 +536,17 @@ pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
     // The line places a gap on each side of what fills its middle, one
     // more than the rule counts.
     let fit = move |room: Pixels, parts: &Counts| {
-        fit_toolbar_lines(
-            (room - gap).into(),
-            parts.start_needs.into(),
-            parts.shorter_needs.into(),
-            parts.needs,
-            gap.into(),
+        parts.fewest_lines(
+            |shorter| {
+                fit_toolbar_lines(
+                    (room - gap).into(),
+                    parts.start_needs.into(),
+                    shorter.into(),
+                    parts.needs,
+                    gap.into(),
+                )
+            },
+            |fitted| fitted.lines,
         )
     };
     lines(
@@ -551,20 +556,20 @@ pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
             let measured = ToolbarParts::measure(tools, gap, false, window, cx);
             let count = measured.counts();
             *planned.borrow_mut() = Some(measured);
-            Box::new(move |room| fit(room, &count).lines)
+            Box::new(move |room| fit(room, &count).0.lines)
         },
         move |room, window, cx| {
             let Some(mut parts) = parts.borrow_mut().take() else {
                 return Vec::new();
             };
-            let fitted = fit(room + laid_slack(), &parts.counts());
+            let (fitted, barest) = fit(room + laid_slack(), &parts.counts());
             seen_cut(fitted.form);
             // What the bar cuts is cut in its barest form.
             let mut end = parts
                 .end(fitted.form.max(ToolbarForm::Icons), cx)
                 .into_any_element();
             let end_needs = needs(&mut end, window, cx);
-            let (start, start_needs) = parts.take_start(fitted.shorter, None);
+            let (start, start_needs) = parts.take_start(fitted.shorter, barest, None);
             let info_needs = parts.info_needs;
             let has_start = !start.is_empty();
             let mut pieces = start;
@@ -597,9 +602,12 @@ struct ToolbarParts {
     control_needs: Vec<Pixels>,
     /// The shorter form of a control, at its index, with what it needs.
     shorter: Vec<Option<(AnyElement, Pixels)>>,
+    /// The barest form of a control, the same way.
+    barest: Vec<Option<(AnyElement, Pixels)>>,
     gap: Pixels,
     start_needs: Pixels,
     shorter_needs: Pixels,
+    barest_needs: Pixels,
     info: Option<AnyElement>,
     /// What the info mark takes after the end, its gap included.
     info_needs: Pixels,
@@ -615,7 +623,25 @@ type RowParts = (ToolbarParts, Vec<StageNeeds>);
 struct Counts {
     start_needs: Pixels,
     shorter_needs: Pixels,
+    barest_needs: Pixels,
     needs: ToolbarNeeds,
+}
+
+impl Counts {
+    /// What `fit` gives with the controls' shorter forms, or with their
+    /// barest where that saves a line, and whether it took those.
+    fn fewest_lines<T>(&self, fit: impl Fn(Pixels) -> T, lines: impl Fn(&T) -> usize) -> (T, bool) {
+        let shorter = fit(self.shorter_needs);
+        if self.barest_needs >= self.shorter_needs || lines(&shorter) == 1 {
+            return (shorter, false);
+        }
+        let barest = fit(self.barest_needs);
+        if lines(&barest) < lines(&shorter) {
+            (barest, true)
+        } else {
+            (shorter, false)
+        }
+    }
 }
 
 impl ToolbarParts {
@@ -632,6 +658,7 @@ impl ToolbarParts {
         let Toolbar {
             controls,
             shorter,
+            barest,
             facts,
             actions,
             info,
@@ -642,14 +669,20 @@ impl ToolbarParts {
             .iter_mut()
             .map(|control| needs(control, window, cx))
             .collect();
-        let mut short: Vec<Option<(AnyElement, Pixels)>> = controls.iter().map(|_| None).collect();
-        for (ix, control) in shorter {
-            if let Some(place) = short.get_mut(ix) {
-                let mut control = held(control);
-                let width = needs(&mut control, window, cx);
-                *place = Some((control, width));
+        let mut in_form = |given: Vec<(usize, AnyElement)>| {
+            let mut placed: Vec<Option<(AnyElement, Pixels)>> =
+                control_needs.iter().map(|_| None).collect();
+            for (ix, control) in given {
+                if let Some(place) = placed.get_mut(ix) {
+                    let mut control = held(control);
+                    let width = needs(&mut control, window, cx);
+                    *place = Some((control, width));
+                }
             }
-        }
+            placed
+        };
+        let short = in_form(shorter);
+        let bare = in_form(barest);
         let joined = |widths: &mut dyn Iterator<Item = Pixels>| {
             let (sum, count) = widths.fold((px(0.), 0usize), |(sum, n), w| (sum + w, n + 1));
             sum + gap * count.saturating_sub(1) as f32
@@ -661,6 +694,11 @@ impl ToolbarParts {
                 .zip(&short)
                 .map(|(whole, short)| short.as_ref().map_or(*whole, |(_, width)| *width)),
         );
+        let barest_needs = joined(&mut control_needs.iter().zip(short.iter().zip(&bare)).map(
+            |(whole, (short, bare))| {
+                (bare.as_ref().or(short.as_ref())).map_or(*whole, |(_, width)| *width)
+            },
+        ));
         let mut info = info.map(|info| {
             div()
                 .flex_none()
@@ -675,9 +713,11 @@ impl ToolbarParts {
             controls,
             control_needs,
             shorter: short,
+            barest: bare,
             gap,
             start_needs,
             shorter_needs,
+            barest_needs,
             info,
             info_needs,
             facts,
@@ -707,20 +747,30 @@ impl ToolbarParts {
         Counts {
             start_needs: self.start_needs,
             shorter_needs: self.shorter_needs,
+            barest_needs: self.barest_needs,
             needs: self.needs,
         }
     }
 
-    /// The controls as pieces, each in its shorter form when `shorter`,
+    /// The controls as pieces, each in its shorter form when `shorter` (the
+    /// barest it has when `barest` too),
     /// and what they need together. With `spaced`, a row whose pieces
     /// bring their own gaps, a space that wide goes between two.
-    fn take_start(&mut self, shorter: bool, spaced: Option<Pixels>) -> (Vec<Piece>, Pixels) {
+    fn take_start(
+        &mut self,
+        shorter: bool,
+        barest: bool,
+        spaced: Option<Pixels>,
+    ) -> (Vec<Piece>, Pixels) {
         let controls = std::mem::take(&mut self.controls);
         let mut pieces = Vec::new();
         let mut width = px(0.);
         for (ix, control) in controls.into_iter().enumerate() {
             let short = if shorter {
-                self.shorter.get_mut(ix).and_then(Option::take)
+                let bare = (self.barest.get_mut(ix))
+                    .filter(|_| barest)
+                    .and_then(Option::take);
+                bare.or_else(|| self.shorter.get_mut(ix).and_then(Option::take))
             } else {
                 None
             };
@@ -860,16 +910,21 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
     };
     let current = stages.iter().position(|stage| stage.current).unwrap_or(0);
     let fit = move |room: Pixels, stages: &[StageNeeds], counts: &Counts| {
-        fit_strip_row(
-            room.into(),
-            stages,
-            current,
-            strip_gap.into(),
-            counts.start_needs.into(),
-            counts.shorter_needs.into(),
-            counts.needs,
-            gap.into(),
-            between.into(),
+        counts.fewest_lines(
+            |shorter| {
+                fit_strip_row(
+                    room.into(),
+                    stages,
+                    current,
+                    strip_gap.into(),
+                    counts.start_needs.into(),
+                    shorter.into(),
+                    counts.needs,
+                    gap.into(),
+                    between.into(),
+                )
+            },
+            |row| row.lines,
         )
     };
     let parts: Rc<RefCell<Option<RowParts>>> = Rc::default();
@@ -886,14 +941,14 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                 let counts = measured.counts();
                 let kept = needed.clone();
                 *planned.borrow_mut() = Some((measured, needed));
-                Box::new(move |room| fit(room, &kept, &counts).lines)
+                Box::new(move |room| fit(room, &kept, &counts).0.lines)
             }
         },
         move |room, window, cx| {
             let Some((mut parts, needed)) = parts.borrow_mut().take() else {
                 return Vec::new();
             };
-            let row = fit(room + laid_slack(), &needed, &parts.counts());
+            let (row, barest) = fit(room + laid_slack(), &needed, &parts.counts());
             seen_cut(row.tools);
             let mut strip = h_flex()
                 .relative()
@@ -915,7 +970,7 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                 .end(row.tools.max(ToolbarForm::Icons), cx)
                 .into_any_element();
             let end_needs = needs(&mut end, window, cx);
-            let (start, start_needs) = parts.take_start(row.shorter, Some(gap));
+            let (start, start_needs) = parts.take_start(row.shorter, barest, Some(gap));
             let info_needs = parts.info_needs;
             let joint = if !start.is_empty() && end_needs > px(0.) {
                 gap

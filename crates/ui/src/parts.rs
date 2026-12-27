@@ -277,6 +277,10 @@ pub struct Toolbar {
     /// place before it takes a second line (#637), such as a view switch
     /// as one button with a menu.
     pub shorter: Vec<(usize, AnyElement)>,
+    /// The barest form of a control, by its index too, for where the
+    /// shorter ones still take a line more: a filter as one button with a
+    /// menu.
+    pub barest: Vec<(usize, AnyElement)>,
     pub facts: Vec<Fact>,
     pub actions: Vec<Action>,
     /// What the actions do, behind an info mark after them.

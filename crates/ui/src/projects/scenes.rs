@@ -601,7 +601,15 @@ impl ProjectsScreen {
         if !states.is_empty() {
             // Where the toolbar is too short for all it holds, how many
             // scenes there are is left to the list itself.
-            let filter = |id: &'static str, counted: bool| {
+            // Shorter still, the filter is one button with a menu.
+            let pick = || {
+                cx.listener(|this, index: &usize, _, cx| {
+                    this.pending_only = *index == 1;
+                    cx.notify();
+                })
+            };
+            let picked = Some(usize::from(self.pending_only));
+            let filter = |id: &'static str, counted: bool, menu: bool| {
                 let all = bardo.text(Text::FilterAll);
                 let all = if counted {
                     format!("{all} {}", states.len())
@@ -609,25 +617,22 @@ impl ProjectsScreen {
                     all.into_owned()
                 };
                 let waiting = format!("{} {pending}", bardo.text(Text::FilterPending));
-                kit::anchor(
-                    TourAnchor::Control(Control::ScenesFilter),
-                    kit::segmented(
-                        id,
-                        [SharedString::from(all), SharedString::from(waiting)],
-                        Some(usize::from(self.pending_only)),
-                        cx.listener(|this, index: &usize, _, cx| {
-                            this.pending_only = *index == 1;
-                            cx.notify();
-                        }),
-                        cx,
-                    ),
-                )
-                .into_any_element()
+                let names = [SharedString::from(all), SharedString::from(waiting)];
+                let filter = if menu {
+                    kit::choice_select(id, names, picked, false, pick())
+                } else {
+                    kit::segmented(id, names, picked, pick(), cx).into_any_element()
+                };
+                kit::anchor(TourAnchor::Control(Control::ScenesFilter), filter).into_any_element()
             };
+            let place = tools.controls.len();
             tools
                 .shorter
-                .push((tools.controls.len(), filter("scene-filter-short", false)));
-            tools.controls.push(filter("scene-filter", true));
+                .push((place, filter("scene-filter-short", false, false)));
+            tools
+                .barest
+                .push((place, filter("scene-filter-menu", true, true)));
+            tools.controls.push(filter("scene-filter", true, false));
             // The scenes as a table or a gallery, for every video: the
             // same choice as Settings › Appearance. In a window too
             // narrow for the gallery the table shows, and the gallery's
