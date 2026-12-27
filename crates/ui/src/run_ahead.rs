@@ -610,7 +610,7 @@ impl RunAheadPanel {
         let bardo = self.bardo.read(cx);
         let away = refusal == RunRefusal::FolderAway;
         let tone = if away { Tone::Warning } else { Tone::Info };
-        let notice = Notice::brief("run-ahead-off", tone, tr(bardo, refusal.message()));
+        let notice = Notice::brief("run-ahead-off", tone, tr(bardo, refusal.message())).leading();
         // A loose video is in no project's folder: nothing to locate.
         let project = bardo.open_project().ok().flatten();
         Some(match project.filter(|_| away) {

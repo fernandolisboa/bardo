@@ -387,6 +387,8 @@ pub struct Notice {
     pub id: SharedString,
     pub tone: crate::kit::Tone,
     pub weight: NoticeWeight,
+    /// It says why a button in sight is off: the line names it first.
+    pub leads: bool,
     /// It is at work: a spinner in place of its tone's mark.
     pub working: bool,
     pub short: SharedString,
@@ -417,6 +419,7 @@ impl Notice {
                 Tone::Warning => NoticeWeight::Warning,
                 Tone::Success | Tone::Info | Tone::Neutral => NoticeWeight::Info,
             },
+            leads: false,
             working: false,
             short: short.into(),
             text: text.into(),
@@ -458,6 +461,12 @@ impl Notice {
             )),
             None => notice,
         }
+    }
+
+    /// It says why a button in sight is off.
+    pub fn leading(mut self) -> Self {
+        self.leads = true;
+        self
     }
 
     /// It is news: said, never counted.

@@ -565,7 +565,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q880.04"
-text = "On an archived video, and on one whose project folder was renamed outside Bardo, **Run ahead…** is off, its tooltip says why, and a line under the stages says it too, with **Unarchive** or **Locate…**, which turns the button on."
+text = "On an archived video, and on one whose project folder was renamed outside Bardo, **Run ahead…** is off, its tooltip says why, and the line under the stages names it before any other notice, with **Unarchive** or **Locate…** beside it, or under **See all** when there are others. Either one turns the button on, and the video stays open."
 place = "Videos"
 route = "journey"
 ticket = 533

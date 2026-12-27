@@ -2081,38 +2081,56 @@ fn wider(a: Rems, b: Rems) -> Rems {
 fn figure_least(figure: &Figure, cx: &App) -> Rems {
     let t = look(cx).tokens;
     let theme = cx.theme();
-    let widest = |text: &str, family: &SharedString, weight| {
+    let widest = |text: &str, role, family: &SharedString, weight| {
         text.split_whitespace()
-            .map(|word| word_width(word, family.clone(), weight, cx))
+            .map(|word| word_width(word, role, family.clone(), weight, cx))
             .fold(Rems::ZERO, wider)
     };
+    let semibold = gpui_kit::FontWeight::SEMIBOLD;
     let label = widest(
         &figure.label,
+        TextRole::Body,
         &theme.font_family,
         gpui_kit::FontWeight::NORMAL,
     );
     let value = if said_in_words(&figure.value) {
-        Rems::ZERO
+        widest(
+            &figure.value,
+            TextRole::Heading,
+            &theme.font_family,
+            semibold,
+        )
     } else {
         widest(
             &figure.value,
+            TextRole::Body,
             &theme.mono_font_family,
-            gpui_kit::FontWeight::SEMIBOLD,
+            semibold,
         )
     };
-    let around = t.panel * 2. + kit::scaled(FIGURE_EDGE);
-    wider(kit::scaled(FIGURE_AT_LEAST), wider(label, value) + around)
+    let beside = figure.beside.as_ref().map_or(Rems::ZERO, |beside| {
+        widest(beside, TextRole::Body, &theme.font_family, semibold)
+    });
+    // Both sides' padding and outline, which high contrast draws thicker,
+    // and a pixel for rounding.
+    let outline = Rems((t.border_width * 2. + kit::fixed(1.)) / t.rem);
+    let around = t.panel * 2. + outline;
+    let words = wider(label, wider(value, beside));
+    wider(kit::scaled(FIGURE_AT_LEAST), words + around)
 }
 
-/// The card's outline at both sides and a pixel for rounding.
-const FIGURE_EDGE: f32 = 3.;
-
-/// How wide `word` is at the body role: its letters one after the other,
+/// How wide `word` is at `role`: its letters one after the other,
 /// which is as wide as it is drawn or a little more.
-fn word_width(word: &str, family: SharedString, weight: gpui_kit::FontWeight, cx: &App) -> Rems {
+fn word_width(
+    word: &str,
+    role: TextRole,
+    family: SharedString,
+    weight: gpui_kit::FontWeight,
+    cx: &App,
+) -> Rems {
     // Everything here is in proportion, so any size of a rem does.
     let rem = kit::fixed(16.);
-    let size = look(cx).tokens.text(TextRole::Body).to_pixels(rem);
+    let size = look(cx).tokens.text(role).to_pixels(rem);
     let system = cx.text_system();
     let font = system.resolve_font(&gpui_kit::Font {
         weight,
@@ -2169,7 +2187,8 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
     if said_in_words(&value) {
         return h_flex()
             .min_w_0()
-            .gap_2()
+            .flex_wrap()
+            .gap_x_2()
             .items_baseline()
             .child(div().min_w_0().text_heading().font_semibold().child(value))
             .children(beside_part())

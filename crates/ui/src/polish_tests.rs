@@ -2,14 +2,14 @@
 //! hold: figures whose words stay whole, a row's buttons side by side, and
 //! a notice that keeps its width beside what it lists.
 
-use bardo_app::bardo_domain::{ScenesForm, UiLanguage, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, UiLanguage, UiStyle, UiTheme};
 use bardo_app::{Destination, GuidePlace, ShowcasePlace, TextRole};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, SharedString, TestAppContext, Window, div, size};
 
 use crate::appearance::look;
 use crate::attention_tests::shell_on;
-use crate::{kit, layout};
+use crate::{appearance, kit, layout};
 
 const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
 
@@ -30,28 +30,46 @@ fn a_figures_card_holds_the_longest_word_of_its_label(cx: &mut TestAppContext) {
     shell.update_in(cx, |shell, window, cx| {
         shell.show_place(screen(Destination::Performance), window, cx)
     });
-    for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Gallery, cx));
-        for width in [640., 700., 1000., 1260.] {
-            cx.simulate_resize(size(kit::fixed(width), kit::fixed(900.)));
-            cx.run_until_parked();
-            for (selector, word) in [
-                ("figure-Visualizações", "Visualizações"),
-                ("figure-Comentários", "Comentários"),
-                ("figure-Publicações", "Publicações"),
-            ] {
-                let said = format!("{word} in {style:?} at {width}");
-                // Bancada and Caderno may say the figures in a line.
-                let Some(card) = cx.debug_bounds(selector) else {
-                    assert!(style != UiStyle::Palco, "no {said}");
-                    continue;
-                };
-                let word = cx.update(|window, cx| {
-                    let role = TextRole::Body;
-                    let pad = look(cx).tokens.panel.to_pixels(window.rem_size());
-                    kit::text_width(word, role, FontWeight::NORMAL, None, window, cx) + pad * 2.
-                });
-                assert!(card.size.width >= word, "{card:?} breaks {said}: {word:?}");
+    let (normal, semibold) = (FontWeight::NORMAL, FontWeight::SEMIBOLD);
+    // High contrast draws outlines twice as thick, in a font of its own.
+    for theme in [UiTheme::Graphite, UiTheme::HighContrastDark] {
+        for style in STYLES {
+            cx.update(|_, cx| {
+                layout::show(style, ScenesForm::Gallery, cx);
+                appearance::show(theme, cx);
+            });
+            for width in [640., 700., 1000., 1260.] {
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(900.)));
+                cx.run_until_parked();
+                for (selector, word, weight) in [
+                    ("figure-Visualizações", "Visualizações", normal),
+                    ("figure-Comentários", "Comentários", normal),
+                    ("figure-Publicações", "Publicações", normal),
+                    // What stands beside the value.
+                    ("figure-Publicações", "sincronizadas", semibold),
+                ] {
+                    let said = format!("{word} in {style:?}, {theme:?} at {width}");
+                    // Bancada and Caderno may say the figures in a line.
+                    let Some(card) = cx.debug_bounds(selector) else {
+                        assert!(style != UiStyle::Palco, "no {said}");
+                        continue;
+                    };
+                    let least = cx.update(|window, cx| {
+                        let t = look(cx).tokens;
+                        let pad = t.panel.to_pixels(window.rem_size()) + t.border_width;
+                        let word = kit::text_width(word, TextRole::Body, weight, None, window, cx);
+                        // Caderno's figures have no box around them.
+                        if style == UiStyle::Caderno {
+                            word
+                        } else {
+                            word + pad * 2.
+                        }
+                    });
+                    assert!(
+                        card.size.width >= least,
+                        "{card:?} breaks {said}: {least:?}"
+                    );
+                }
             }
         }
     }

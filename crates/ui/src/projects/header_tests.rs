@@ -68,3 +68,30 @@ fn a_videos_channel_leads_and_its_cost_outlasts_its_length_and_look(cx: &mut Tes
     });
     assert!(capped > 0, "no video of the showcase says what it costs");
 }
+
+/// Issue #880: *Unarchive* on the notice left the video for the list of
+/// the archived ones, empty by then.
+#[gpui_kit::test]
+fn an_unarchived_video_stays_open(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = crate::headless::showcase(folder.path());
+    let video = (bardo.channels().unwrap().iter())
+        .flat_map(|channel| bardo.video_projects(channel.id).unwrap())
+        .find(|video| bardo.archive_video(video.id).is_ok())
+        .expect("a video with nothing pending")
+        .id;
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
+        layout::follow(&bardo, cx);
+    });
+    let bardo = cx.new(|_| bardo);
+    let (screen, cx) = cx.add_window_view(|window, cx| ProjectsScreen::new(bardo, window, cx));
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_project(video, window, cx);
+        assert!(screen.archived.contains(&video));
+        screen.unarchive(window, cx);
+        assert_eq!(screen.project, Some(video));
+        assert!(!screen.archived.contains(&video) && !screen.show_archived);
+    });
+}

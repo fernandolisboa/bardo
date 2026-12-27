@@ -2518,9 +2518,12 @@ impl ProjectsScreen {
         });
         match unarchived {
             Ok(()) => {
+                // It is among the others now: the list goes back to them,
+                // and the video stays open (#880).
+                self.show_archived = false;
                 self.load_projects(cx);
-                let first = self.projects.first().map(|project| project.id);
-                self.select_project(first, window, cx);
+                self.select_project(Some(id), window, cx);
+                self.load_list(cx);
             }
             Err(error) => {
                 self.error = Some(error.message());
@@ -4765,6 +4768,7 @@ impl Render for ProjectsScreen {
                     tr(bardo, Text::AttentionArchived),
                     tr(bardo, Text::VideoArchivedNotice),
                 )
+                .leading()
                 .action(Action::on(
                     "video-unarchive",
                     tr(bardo, Text::Unarchive),

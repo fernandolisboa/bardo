@@ -249,7 +249,14 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
         // A floating navigation, a strip of round stages, pictures in
         // front and the inspector as a card.
         UiStyle::Palco => {
-            let card = |color: Hsla| div().rounded(t.radius_lg).bg(color);
+            // Outlined: in high contrast a card has the ground's color.
+            let card = |color: Hsla| {
+                div()
+                    .rounded(t.radius_lg)
+                    .bg(color)
+                    .border(t.border_width)
+                    .border_color(t.border)
+            };
             h_flex()
                 .size_full()
                 .gap(kit::scaled(6.))
@@ -347,7 +354,8 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                         .child(row())
                         .child(
                             div()
-                                .my_1()
+                                .flex_none()
+                                .my(kit::scaled(2.))
                                 .rounded(t.radius)
                                 .bg(panel)
                                 .border(t.border_width)
@@ -356,14 +364,13 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                                 } else {
                                     t.frame
                                 })
-                                .p_1()
+                                .p(kit::scaled(3.))
                                 .flex()
                                 .flex_col()
-                                .gap_1()
+                                .gap(kit::scaled(3.))
                                 .child(line(t.accent, 30.))
                                 .child(line(t.border_strong, 70.)),
                         )
-                        .child(row())
                         .child(row()),
                 )
                 .into_any_element()
