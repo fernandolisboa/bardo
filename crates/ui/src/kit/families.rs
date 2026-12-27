@@ -1010,35 +1010,40 @@ pub fn chosen_mark(cx: &App) -> Icon {
 /// padding ([`super::line_start`]).
 pub fn action_at_start(action: &Action, cx: &App) -> Div {
     let quiet = action.asked == Asked::Rank(Rank::Quiet);
-    drawn_action(action, quiet, cx)
+    drawn_action(action, quiet, false, cx)
 }
 
 /// An action, drawn: a button of its rank with what it costs in its
 /// label (#875), the rest of its price beside it in the quieter ink, and
 /// why it cannot run as its tooltip while it cannot.
 pub fn action(action: &Action, cx: &App) -> Div {
-    drawn_action(action, false, cx)
+    drawn_action(action, false, false, cx)
 }
 
-fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
+/// `shortens`: the name of a button without an amount shortens ("…") in a
+/// column too narrow for it; elsewhere its row gives it the room it needs.
+fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div {
     // Never wider than what holds it: where the rest of the price does
     // not fit beside the button it goes under it (#636), and where the
     // button does not hold the amount either, that goes under it too.
-    let button = match action.price.as_ref().and_then(|price| price.amount.clone()) {
-        None => action_button(action, None, false, pulled).into_any_element(),
-        Some(amount) => super::first_fitting(vec![
-            action_button(action, Some(&amount), false, pulled).into_any_element(),
-            // The button fills the room it is held to: it shortens there,
-            // and an info mark after it stays at its side.
-            v_flex()
-                .w_full()
-                .gap_1()
-                .child(action_button(action, None, false, pulled))
-                .child(beside_a_button(amount, cx))
-                .into_any_element(),
-        ])
-        .last_wraps()
-        .into_any_element(),
+    let amount = action.price.as_ref().and_then(|price| price.amount.clone());
+    let button = if amount.is_none() && !shortens {
+        action_button(action, None, false, pulled).into_any_element()
+    } else {
+        let priced = amount
+            .as_ref()
+            .map(|amount| action_button(action, Some(amount), false, pulled).into_any_element());
+        // The button fills the room it is held to: it shortens there, and
+        // an info mark after it stays at its side.
+        let held = v_flex()
+            .w_full()
+            .gap_1()
+            .child(action_button(action, None, false, pulled))
+            .children(amount.map(|amount| beside_a_button(amount, cx)))
+            .into_any_element();
+        super::first_fitting(priced.into_iter().chain([held]).collect())
+            .last_wraps()
+            .into_any_element()
     };
     let rest = action.price.as_ref().and_then(|price| price.rest.clone());
     h_flex()
@@ -1056,8 +1061,13 @@ fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
 /// name goes to the tooltip), and always with its amount, since a price
 /// leaves a bar no sooner than its button (#875). The rest of the price
 /// is in the tooltip too.
-pub(super) fn action_on_bar(action: &Action, bare: bool) -> AnyElement {
-    let amount = action.price.as_ref().and_then(|price| price.amount.clone());
+///
+/// `brief`: the amount in its fewer letters, when it has them.
+pub(super) fn action_on_bar(action: &Action, bare: bool, brief: bool) -> AnyElement {
+    let amount = action
+        .price
+        .as_ref()
+        .and_then(|price| (price.brief.clone().filter(|_| brief)).or_else(|| price.amount.clone()));
     lit(
         action,
         action_button(action, amount.as_ref(), bare, false).into_any_element(),
@@ -1119,8 +1129,6 @@ fn action_button(
             true => format!("priced-{id}"),
             false => id.to_string(),
         })
-        // Where not even its name fits, the name shortens ("…").
-        .max_w_full()
         .loading(action.loading)
         .disabled(action.disabled.is_some() || action.held)
         .on_click(move |event, window, cx| on_click(event, window, cx))
@@ -1142,7 +1150,6 @@ fn action_button(
     // What goes under it starts where its words do.
     if pulled {
         h_flex()
-            .max_w_full()
             .ml(-scaled(super::START_PAD))
             .child(button)
             .into_any_element()
@@ -1215,7 +1222,7 @@ impl RenderOnce for Paid {
             .max_w_full()
             .items_start()
             .gap_1()
-            .child(action(&self.action, cx))
+            .child(drawn_action(&self.action, false, true, cx))
             .children(crossings)
     }
 }

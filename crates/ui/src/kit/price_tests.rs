@@ -137,6 +137,7 @@ fn a_button_that_spends_is_built_with_its_price() {
 fn price() -> Price {
     Price {
         amount: Some("about $0.21".into()),
+        brief: Some("~$0.21".into()),
         ..Price::default()
     }
     .with("at most $0.40")

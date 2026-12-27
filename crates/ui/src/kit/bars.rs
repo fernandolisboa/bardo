@@ -763,7 +763,8 @@ impl ToolbarParts {
 /// An action on a toolbar in `form`: whole; as its icon when it does not
 /// lead and the bar is short; and, when the bar is shorter still, the
 /// leading one with its amount alone. An amount never leaves before its
-/// button does (#875): only what stands beside it goes to the tooltip.
+/// button does (#875): only what stands beside it goes to the tooltip, and
+/// the words around the amount of an action that does not lead.
 fn toolbar_action(action: &Action, form: ToolbarForm, cx: &App) -> AnyElement {
     let leads = matches!(action.asked, Asked::Lead(_));
     let priced = (action.price.as_ref()).is_some_and(|price| price.amount.is_some());
@@ -773,7 +774,7 @@ fn toolbar_action(action: &Action, form: ToolbarForm, cx: &App) -> AnyElement {
         ToolbarForm::Lead | ToolbarForm::Icons | ToolbarForm::Cut => {
             if !leads && action.icon.is_some() {
                 return match priced {
-                    true => action_on_bar(action, true),
+                    true => action_on_bar(action, true, form != ToolbarForm::Lead),
                     false => super::action_icon(action, cx),
                 };
             }
@@ -783,7 +784,7 @@ fn toolbar_action(action: &Action, form: ToolbarForm, cx: &App) -> AnyElement {
             div()
                 .id((action.id.clone(), "estimate"))
                 .flex_none()
-                .child(action_on_bar(action, false))
+                .child(action_on_bar(action, false, false))
                 // An action that cannot run says why in its own tooltip.
                 .when(action.disabled.is_none(), |boxed| boxed.tooltip(tip(rest)))
                 .into_any_element()

@@ -55,6 +55,9 @@ pub struct CostParts {
     /// What the step usually costs, or the most when that is all Bardo
     /// knows; `None` when no rate covers it.
     pub amount: Option<String>,
+    /// The amount in fewer letters ("~$1.40"), for a bar that has no room
+    /// for the words; `None` when it has no shorter form.
+    pub brief: Option<String>,
     /// The ceiling, what no rate covers and that pressing asks, in that
     /// order.
     pub rest: Vec<String>,
@@ -218,14 +221,26 @@ impl Catalog {
         if line.says_it_asks() {
             rest.push(self.get(Text::EstimateAsksFirst).into_owned());
         }
-        CostParts { amount, rest }
+        let brief = match line.amount {
+            CostAmount::About(usual) | CostAmount::AboutAtMost { usual, .. }
+                if !rounds_to_nothing(usual) =>
+            {
+                Some(self.format(Text::EstimateAboutBrief, &[("amount", &self.money(usual))]))
+            }
+            _ => None,
+        };
+        CostParts {
+            amount,
+            brief,
+            rest,
+        }
     }
 
     /// "about $1.40"; one that rounds to nothing reads "under $0.01", which
     /// says it is no exact amount already.
     fn about(&self, amount: Money) -> String {
         let money = self.money(amount);
-        if !amount.is_zero() && amount < Money::from_micros(5_000) {
+        if rounds_to_nothing(amount) {
             return money;
         }
         self.format(Text::EstimateAbout, &[("amount", &money)])
@@ -285,6 +300,11 @@ impl Catalog {
             ],
         )
     }
+}
+
+/// Less than half a cent, which reads "under $0.01".
+fn rounds_to_nothing(amount: Money) -> bool {
+    !amount.is_zero() && amount < Money::from_micros(5_000)
 }
 
 impl Bardo {
@@ -489,6 +509,16 @@ mod tests {
                 "no máximo US$\u{a0}7,41".to_owned()
             )
         );
+        // In fewer letters for a bar, where it has them.
+        let brief = |line: Option<CostLine>| {
+            let catalog = Catalog::load(UiLanguage::PtBr);
+            catalog.cost_parts(&line.unwrap()).brief
+        };
+        assert_eq!(
+            brief(run.cost_line(Text::EstimateCost)).as_deref(),
+            Some("~US$\u{a0}7,41")
+        );
+        assert_eq!(brief(run.ceiling_line(Text::EstimateCost, None)), None);
         // A part no rate covers, and one with no rate at all: both ask.
         let mut partial = estimate(vec![claude(Some(12), 0, None), claude(None, 0, None)]);
         partial.providers[1].provider = Provider::Gemini;

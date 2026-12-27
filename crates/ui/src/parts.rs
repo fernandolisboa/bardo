@@ -48,6 +48,9 @@ pub struct Price {
     /// "about $0.21", in the label; `None` while no rate says it, and for
     /// a step that costs nothing.
     pub amount: Option<SharedString>,
+    /// The amount in fewer letters ("~$0.21"), for a bar whose words have
+    /// no room.
+    pub brief: Option<SharedString>,
     /// The most it can cost, what is in the price and that pressing asks,
     /// beside the button.
     pub rest: Option<SharedString>,

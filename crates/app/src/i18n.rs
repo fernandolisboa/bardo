@@ -3243,6 +3243,7 @@ pub enum Text {
     EstimateAboutMost,
     /// A ceiling alone. Placeholder: `{most}`.
     EstimateMost,
+    EstimateAboutBrief,
     /// A cost line that leaves out calls no rate covers. Placeholder:
     /// `{line}`.
     EstimateUnpriced,
@@ -12095,6 +12096,7 @@ impl Text {
             Text::EstimateAbout => "estimate.about",
             Text::EstimateAboutMost => "estimate.about_most",
             Text::EstimateMost => "estimate.most",
+            Text::EstimateAboutBrief => "estimate.about_brief",
             Text::EstimateUnpriced => "estimate.unpriced",
             Text::EstimateAsks => "estimate.asks",
             Text::EstimateAsksFirst => "estimate.asks_first",
@@ -18278,6 +18280,7 @@ mod tests {
             Text::EstimateAbout,
             Text::EstimateAboutMost,
             Text::EstimateMost,
+            Text::EstimateAboutBrief,
             Text::EstimateUnpriced,
             Text::EstimateAsks,
             Text::EstimateAsksFirst,
@@ -23104,6 +23107,7 @@ mod tests {
                     Text::EstimateAboutMost,
                     &[("amount", "$0.12"), ("most", "$0.40")][..],
                 ),
+                (Text::EstimateAboutBrief, &[("amount", "$0.12")][..]),
                 (Text::EstimateMost, &[("most", "$0.40")][..]),
                 (Text::EstimateCeiling, &[("most", "$0.40")][..]),
                 (Text::EstimateUnpriced, &[("line", "about $0.12")][..]),

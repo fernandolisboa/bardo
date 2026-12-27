@@ -35,6 +35,7 @@ pub(crate) fn line_price(bardo: &Bardo, line: &CostLine) -> Price {
     let parts = bardo.cost_parts(line);
     let price = Price {
         amount: parts.amount.map(SharedString::from),
+        brief: parts.brief.map(SharedString::from),
         rest: None,
         crossings: (line.crossings.iter())
             .map(|crossing| SharedString::from(bardo.crossing_text(crossing)))
