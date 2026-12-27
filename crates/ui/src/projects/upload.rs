@@ -1179,6 +1179,12 @@ impl ProjectsScreen {
                     ),
             );
         }
+        // What a long video's post goes without (#856).
+        card = card.children(
+            self.lacks_notices("upload", &review.lacks, cx)
+                .into_iter()
+                .map(|notice| kit::standing(notice, cx)),
+        );
         let (synthetic_label, synthetic_hint) = if reel {
             (Text::UploadAiLabel, Text::UploadAiLabelHint)
         } else if post_only {

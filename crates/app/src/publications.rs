@@ -1343,6 +1343,9 @@ mod tests {
             "https://www.youtube.com/shorts/dQw4w9WgXcQ"
         );
         let view = s.app.export_view(s.project.id).unwrap();
+        // What it went up without is no longer asked for (#856).
+        assert!(!before.lacks_to_say().is_empty());
+        assert!(view.lacks_to_say().is_empty());
         let youtube = target(&view, Network::YouTube);
         assert_eq!(youtube.posted.as_ref().unwrap().publication, publication);
         assert_eq!(

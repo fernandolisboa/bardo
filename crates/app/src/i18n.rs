@@ -2366,6 +2366,7 @@ pub enum Text {
     NarrationRunning,
     NarrationStopped,
     NarrationStale,
+    NarrationNoMusic,
     NarrationStaleTag,
     NarrationPlay,
     NarrationPause,
@@ -3715,6 +3716,7 @@ pub enum Text {
     ThumbnailLookName(ThumbnailLook),
     MusicPromptFieldError(MusicPromptFieldError),
     MusicTrackHeading,
+    MusicGo,
     MusicTrackEmpty,
     MusicTrackGenerate,
     /// Placeholder: `{length}`, the narration's length.
@@ -4354,6 +4356,7 @@ pub enum Text {
     /// A 16:9 file of a 9:16 cut: tall pictures show whole, with bars.
     GateReframedWide,
     GateCaptionsOff,
+    GateNoMusic,
     GateMissingMedia,
     GateSilent,
     GateLoudnessFar,
@@ -4492,6 +4495,10 @@ pub enum Text {
     ExportChosen,
     ExportWaitsRender,
     ExportWaitsSave,
+    PostLacksThumbnail,
+    PostLacksChapters,
+    PostGoToThumbnail,
+    PostGoToChapters,
     ExportTargets,
     ExportStart,
     ExportRunning,
@@ -5234,6 +5241,9 @@ pub enum Text {
     AttentionMouths,
     AttentionValues,
     AttentionVoice,
+    AttentionNoMusic,
+    AttentionNoThumbnail,
+    AttentionNoChapters,
     AttentionSynthetic,
     AttentionVariety,
     AttentionPostNotes,
@@ -10084,6 +10094,9 @@ impl Text {
             Text::AttentionMouths => "attention.mouths",
             Text::AttentionValues => "attention.values",
             Text::AttentionVoice => "attention.voice",
+            Text::AttentionNoMusic => "attention.no_music",
+            Text::AttentionNoThumbnail => "attention.no_thumbnail",
+            Text::AttentionNoChapters => "attention.no_chapters",
             Text::AttentionSynthetic => "attention.synthetic",
             Text::AttentionVariety => "attention.variety",
             Text::AttentionPostNotes => "attention.post_notes",
@@ -11281,6 +11294,7 @@ impl Text {
             Text::NarrationRunning => "narration.running",
             Text::NarrationStopped => "narration.stopped",
             Text::NarrationStale => "narration.stale",
+            Text::NarrationNoMusic => "narration.no_music",
             Text::NarrationStaleTag => "narration.stale_tag",
             Text::NarrationPlay => "narration.play",
             Text::NarrationPause => "narration.pause",
@@ -12575,6 +12589,7 @@ impl Text {
                 MusicPromptFieldError::TextTooLong => "music.error.text_too_long",
             },
             Text::MusicTrackHeading => "music.track.heading",
+            Text::MusicGo => "music.go_to",
             Text::MusicTrackEmpty => "music.track.empty",
             Text::MusicTrackGenerate => "music.track.generate",
             Text::MusicTrackGenerateHint => "music.track.generate_hint",
@@ -13051,6 +13066,7 @@ impl Text {
             Text::GateReframed => "render.gate.reframed",
             Text::GateReframedWide => "render.gate.reframed_wide",
             Text::GateCaptionsOff => "render.gate.captions_off",
+            Text::GateNoMusic => "render.gate.no_music",
             Text::GateMissingMedia => "render.gate.missing_media",
             Text::GateSilent => "render.gate.silent",
             Text::GateLoudnessFar => "render.gate.loudness_far",
@@ -13203,6 +13219,10 @@ impl Text {
             Text::ExportChosen => "export.chosen",
             Text::ExportWaitsRender => "export.waits_render",
             Text::ExportWaitsSave => "export.waits_save",
+            Text::PostLacksThumbnail => "export.lacks_thumbnail",
+            Text::PostLacksChapters => "export.lacks_chapters",
+            Text::PostGoToThumbnail => "export.go_to_thumbnail",
+            Text::PostGoToChapters => "export.go_to_chapters",
             Text::ExportTargets => "export.targets",
             Text::ExportStart => "export.start",
             Text::ExportRunning => "export.running",
@@ -17744,6 +17764,7 @@ mod tests {
             Text::NarrationRunning,
             Text::NarrationStopped,
             Text::NarrationStale,
+            Text::NarrationNoMusic,
             Text::NarrationStaleTag,
             Text::NarrationPlay,
             Text::NarrationPause,
@@ -18764,6 +18785,7 @@ mod tests {
             Text::ChannelThumbnailLook,
             Text::ChannelThumbnailLookHint,
             Text::MusicTrackHeading,
+            Text::MusicGo,
             Text::MusicTrackEmpty,
             Text::MusicTrackGenerate,
             Text::MusicTrackGenerateHint,
@@ -21049,6 +21071,7 @@ mod tests {
         texts.push(Text::GateReframed);
         texts.push(Text::GateReframedWide);
         texts.push(Text::GateCaptionsOff);
+        texts.push(Text::GateNoMusic);
         texts.push(Text::GateMissingMedia);
         texts.push(Text::GateSilent);
         texts.push(Text::GateLoudnessFar);
@@ -21223,6 +21246,10 @@ mod tests {
         texts.push(Text::ExportChosen);
         texts.push(Text::ExportWaitsRender);
         texts.push(Text::ExportWaitsSave);
+        texts.push(Text::PostLacksThumbnail);
+        texts.push(Text::PostLacksChapters);
+        texts.push(Text::PostGoToThumbnail);
+        texts.push(Text::PostGoToChapters);
         texts.push(Text::ExportTargets);
         texts.push(Text::ExportStart);
         texts.push(Text::ExportRunning);
@@ -21889,6 +21916,9 @@ mod tests {
             Text::AttentionMouths,
             Text::AttentionValues,
             Text::AttentionVoice,
+            Text::AttentionNoMusic,
+            Text::AttentionNoThumbnail,
+            Text::AttentionNoChapters,
             Text::AttentionSynthetic,
             Text::AttentionVariety,
             Text::AttentionPostNotes,

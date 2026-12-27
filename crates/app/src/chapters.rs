@@ -595,6 +595,15 @@ impl Bardo {
         Ok(self.placed_lines(&project, &chapters, stale)?.lines)
     }
 
+    /// Whether chapters could go in the video's description and nobody left
+    /// them out: they are written from a narration, which a highlight never
+    /// has (#909).
+    pub(crate) fn wants_chapters(&self, project: &VideoProject) -> Result<bool, RepositoryError> {
+        Ok(!project.is_highlight()
+            && self.narrations.narration(project.id)?.is_some()
+            && (self.chapters.chapters(project.id)?).is_none_or(|chapters| chapters.include))
+    }
+
     /// Starts a job in which Claude splits the narration into chapters from
     /// the current chapters template. They replace the current ones, edits
     /// included. Past Claude's budget it needs `consent`.
@@ -928,11 +937,15 @@ mod tests {
             format!("In 1969 a probe went silent.\n\n{lines}\n\nSources.")
         );
         assert!(!text(Network::TikTok).contains("0:00"));
+        let lacks = || app.export_view(project.id).unwrap().lacks;
+        assert_eq!(lacks(), [crate::PostLack::Thumbnail]);
         let review = app.upload_review(project.id, Network::YouTube).unwrap();
         assert!(review.post.unwrap().text.unwrap().contains(&lines));
 
+        // Left out on purpose, they are not missing.
         app.include_chapters(project.id, false).unwrap();
         assert!(!text(Network::YouTube).contains("0:00"));
+        assert_eq!(lacks(), [crate::PostLack::Thumbnail]);
     }
 
     #[test]
@@ -987,6 +1000,8 @@ mod tests {
         let export = app.export_view(project.id).unwrap();
         let target = crate::export::tests::target(&export, Network::YouTube);
         assert_eq!(target.problems, []);
+        // Written but not in the post: still what it goes without.
+        assert!(export.lacks.contains(&crate::PostLack::Chapters));
         assert_eq!(target.post().unwrap().text.unwrap(), long);
         assert_eq!(
             app.metadata_draft_problems(

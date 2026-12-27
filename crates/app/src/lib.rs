@@ -316,7 +316,7 @@ pub use excerpts::{
     MarkedExcerpt, OffExcerpt, RecordError,
 };
 pub use export::{
-    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
+    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim, PostLack,
     export_job_networks,
 };
 pub use fit::{

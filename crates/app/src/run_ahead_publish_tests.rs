@@ -12,6 +12,7 @@ use bardo_storage::MemoryExportFiles;
 
 use super::tests::{check, halt, halted_at, of_run, order, priced, ready, to_the_end, wait_until};
 use super::*;
+use crate::PostLack;
 use crate::ad_angles::testing::TYPESAFE_KEY;
 use crate::ad_scenes::ad_tests::{A_SCREEN_AND_A_PHOTO, answer, narrated_ad, plan_with};
 use crate::export::tests::{
@@ -140,6 +141,9 @@ fn a_text_the_stage_does_not_show_is_not_listed() {
         app.text(Text::RunAheadReachedPublishHint)
     );
     assert_eq!(posts_unseen(app, video).len(), 2);
+    // It went past what the YouTube post lacks, and says so.
+    let list = app.unseen_list(video).unwrap();
+    assert_eq!(list.post_lacks, [PostLack::Thumbnail, PostLack::Chapters]);
 
     let gone = app
         .network_accounts(s.project.channel.unwrap())
@@ -436,4 +440,8 @@ fn a_highlight_runs_ahead_to_its_export() {
     assert_eq!(to_the_end(&s.app, video), RunState::Reached);
     assert!(!exported(&s.app, video).is_empty());
     assert!(!posts_unseen(&s.app, video).is_empty());
+    // Its form asks about its soundtrack, and it takes no chapters (#909).
+    let list = s.app.unseen_list(video).unwrap();
+    assert!(list.cut_warnings.is_empty(), "{:?}", list.cut_warnings);
+    assert!(!list.post_lacks.contains(&PostLack::Chapters));
 }

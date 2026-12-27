@@ -146,6 +146,8 @@ pub enum EditorEvent {
     Render,
     /// Back to the projects screen, at scene `n` on Scenes (#473).
     OpenScene(usize),
+    /// Back to the projects screen, at the video's music (#856).
+    OpenMusic,
 }
 
 pub struct EditorScreen {

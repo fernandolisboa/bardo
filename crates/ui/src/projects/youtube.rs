@@ -11,7 +11,8 @@ use bardo_app::bardo_domain::{
     ThumbnailLook, ThumbnailOutcome, VideoProjectId, timestamp,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, ChaptersError, Control, Text, ThumbnailEdit, ThumbnailError, TourAnchor,
+    Bardo, BudgetConsent, ChaptersError, Control, PostLack, Text, ThumbnailEdit, ThumbnailError,
+    TourAnchor,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -661,6 +662,11 @@ impl ProjectsScreen {
                     .child(save),
                 Some(&self.publish_scroll),
             )
+            .debug_selector(|| "thumbnail-card".into())
+            .child(kit::reveal_once(
+                self.led_to.of(PostLack::Thumbnail),
+                Some(&self.publish_scroll),
+            ))
             .into_any_element(),
         )
     }
@@ -951,6 +957,11 @@ impl ProjectsScreen {
                     .children(write),
                 Some(&self.publish_scroll),
             )
+            .debug_selector(|| "chapters-card".into())
+            .child(kit::reveal_once(
+                self.led_to.of(PostLack::Chapters),
+                Some(&self.publish_scroll),
+            ))
             .into_any_element(),
         )
     }

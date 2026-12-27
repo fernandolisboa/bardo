@@ -1114,6 +1114,14 @@ impl Timeline {
         &self.music
     }
 
+    /// Whether the narration plays with no music under it. A music track
+    /// muted while it is empty says that none is wanted.
+    pub fn lacks_music(&self) -> bool {
+        !self.narration.is_empty()
+            && self.music.is_empty()
+            && !self.mix.lane(AudioLane::Music).muted
+    }
+
     /// The SFX track (A3).
     pub fn sfx(&self) -> &[AudioItem] {
         &self.sfx
