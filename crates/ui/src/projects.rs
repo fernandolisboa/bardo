@@ -3458,16 +3458,14 @@ impl ProjectsScreen {
                             bardo.text_with(Text::HookModelBefore, &[("total", &total)]),
                         )),
                 )
-                .child(
-                    h_flex().child(
-                        kit::button(
-                            "use-new-hook",
-                            tr(bardo, Text::HookModelMove),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(use_new_hook),
-                    ),
-                )
+                .child(kit::line_start(
+                    kit::button(
+                        "use-new-hook",
+                        tr(bardo, Text::HookModelMove),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(use_new_hook),
+                ))
         });
         let over = production.over_cap().then(|| {
             kit::notice(
