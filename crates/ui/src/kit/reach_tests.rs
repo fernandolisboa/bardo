@@ -321,3 +321,11 @@ fn a_ring_closes_inside_what_would_cut_it() {
     // Scrolled halfway out.
     assert_eq!(within(at(10., 14., 50., 60.)), None);
 }
+
+/// The kit draws a control's ring in the library's place: two would show
+/// beside each other where one closes inside an edge (#931).
+#[gpui_kit::test]
+fn the_library_draws_no_ring_of_its_own(cx: &mut TestAppContext) {
+    init(cx);
+    assert!(!cx.read(|cx| gpui_kit::component::Theme::global(cx).focus_ring));
+}

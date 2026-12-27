@@ -739,7 +739,7 @@ built = true
 
 [[check]]
 id = "Q931.01"
-text = "At 640 x 600, in the three interface styles, on Scenes with a scene's details open: Tab and Shift+Tab go through the details and what the panel leaves in sight, and never to **Panel**, **Compose now** or **Plan again** under it. Esc closes the panel, and Tab then reaches **Plan again**. The same on Clips, on Themes and on Research, and with the jobs panel open."
+text = "At 640 x 600, in the three interface styles, on Scenes with a scene's details open: Tab and Shift+Tab go through the details and what the panel leaves in sight, and never to **Panel**, **Compose now** or **Plan again** under it. Esc closes the panel, and Tab then reaches **Plan again**. The same on Clips, on Themes and on Research, and with the jobs panel open: a button whose price the panel hides takes no ring. In Caderno, with the navigation's menu open, Tab comes round to the button that closes it, and Esc closes it from the title bar too."
 place = "Scenes, Clips, Themes, Research"
 route = "journey"
 ticket = 533

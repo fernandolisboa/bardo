@@ -30,17 +30,18 @@ use gpui_kit::component::select::Select;
 use gpui_kit::component::{ActiveTheme as _, Disableable, Icon, Selectable, Sizable, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, ContentMask, Corners, Div, Element, ElementId,
-    FocusHandle, GlobalElementId, InspectorElementId, Interactivity, LayoutId, Length, List,
-    ListState, Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement,
-    WeakFocusHandle, Window, point,
+    AnyElement, App, Bounds, ClickEvent, Corners, Div, Element, ElementId, FocusHandle,
+    GlobalElementId, InspectorElementId, Interactivity, LayoutId, Length, List, ListState, Pixels,
+    Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
 };
 
+use super::stops::Kind;
 use super::{fixed, scaled_px, tokens};
 
-/// How far the library draws a control's ring past its edge.
+/// How far the ring of a stock control goes past its edge, as the library
+/// draws it: the kit does in its place (`Theme::focus_ring` is off).
 const LIBRARY_RING: f32 = 3.;
-/// How strong the library draws it.
+/// How strong it is.
 const LIBRARY_RING_ALPHA: f32 = 0.5;
 /// How far a control may stand out of the fixed bar that holds it, in px
 /// at 100%.
@@ -107,11 +108,11 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
 /// Says that `focus` is at `bounds`, its ring included: when the keyboard
 /// just moved there, the scrolls around it bring it into view.
 pub(super) fn ask(focus: &FocusHandle, bounds: Bounds<Pixels>, window: &Window) {
-    ask_for(focus, bounds, false, window);
+    ask_for(focus, bounds, Kind::Other, window);
 }
 
-fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, link: bool, window: &Window) {
-    super::stops::note(focus, bounds, link);
+fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind, window: &Window) {
+    super::stops::note(focus, bounds, kind);
     if !focus.is_focused(window) {
         return;
     }
@@ -273,7 +274,7 @@ enum Held {
 pub struct Reached<T: IntoElement + 'static> {
     control: T,
     held: Held,
-    link: bool,
+    kind: Kind,
     /// Its corners, where they are not a field's.
     corner: Option<Pixels>,
 }
@@ -293,7 +294,7 @@ pub fn reached<T: IntoElement + 'static>(
     Reached {
         control,
         held: Held::State(Box::new(move |cx| state.focus_handle(cx))),
-        link: false,
+        kind: Kind::Other,
         corner: None,
     }
 }
@@ -306,7 +307,7 @@ impl<T: IntoElement + 'static> Reached<T> {
                 component: std::any::type_name::<T>(),
                 id,
             },
-            link: false,
+            kind: Kind::Other,
             corner: None,
         }
     }
@@ -335,7 +336,7 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
             child: self.control.into_any_element(),
             what: What::Control {
                 focus,
-                link: self.link,
+                kind: self.kind,
                 corner: self.corner.unwrap_or_else(|| tokens().radius),
             },
         }
@@ -402,7 +403,10 @@ impl DropdownMenu for Button {}
 impl Button {
     pub fn new(id: impl Into<ElementId>) -> Self {
         let id = id.into();
-        Self::drawn(id.clone(), LibraryButton::new(id))
+        Self {
+            kind: Kind::Button,
+            ..Self::drawn(id.clone(), LibraryButton::new(id))
+        }
     }
 
     pub fn on_click(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
@@ -412,7 +416,7 @@ impl Button {
     /// A link in a line of text: a field it was reached from keeps its hint
     /// ([`super::holds_focus`]).
     pub(super) fn linked(mut self) -> Self {
-        self.link = true;
+        self.kind = Kind::Link;
         self
     }
 
@@ -493,7 +497,7 @@ enum What {
     List(ListState),
     Control {
         focus: FocusHandle,
-        link: bool,
+        kind: Kind,
         corner: Pixels,
     },
     /// Something over the screen, which holds what is focused in it, and
@@ -581,8 +585,8 @@ impl Element for Around {
             What::Over(..) => {}
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
-            What::Control { focus, link, .. } => {
-                ask_for(focus, ringed(bounds), *link, window);
+            What::Control { focus, kind, .. } => {
+                ask_for(focus, ringed(bounds), *kind, window);
             }
         }
     }
@@ -597,23 +601,27 @@ impl Element for Around {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let ring = match &self.what {
-            What::Control { focus, corner, .. } if focus.is_focused(window) => {
-                let mask = window.content_mask().bounds;
-                ring_within(ringed(bounds), LIBRARY_RING, mask).map(|ring| (ring, *corner))
-            }
-            _ => None,
-        };
-        let Some((ring, corner)) = ring else {
-            self.child.paint(window, cx);
+        self.child.paint(window, cx);
+        let What::Control {
+            focus,
+            kind,
+            corner,
+        } = &self.what
+        else {
             return;
         };
-        // The library's own ring is all outside the control: what is left
-        // of it goes, for one that closes.
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
-            self.child.paint(window, cx);
-        });
+        let ringed_now = match kind {
+            Kind::Button | Kind::Link => focus.is_focused(window),
+            // An open select keeps it: its menu has the focus.
+            Kind::Other => focus.contains_focused(window, cx),
+        };
+        if !ringed_now {
+            return;
+        }
+        let corner = *corner;
         let outside = ringed(bounds);
+        let mask = window.content_mask().bounds;
+        let ring = ring_within(outside, LIBRARY_RING, mask).unwrap_or(outside);
         // Round as the control where an edge holds it in, and as the
         // library's where it stands clear.
         let round = |at: Point<Pixels>, whole: Point<Pixels>| {

@@ -2113,9 +2113,11 @@ impl Render for Shell {
                 if event.keystroke.key.as_str() == "escape"
                     && !event.keystroke.modifiers.modified()
                     && this.editor.is_none()
-                    && this.focus.is_focused(window)
+                    // The title bar's buttons are reached with the menu open.
                     && (layout::close_navigation_menu(cx)
-                        || (layout::inspector_lies_over(cx) && layout::close_inspector(cx)))
+                        || (this.focus.is_focused(window)
+                            && layout::inspector_lies_over(cx)
+                            && layout::close_inspector(cx)))
                 {
                     cx.stop_propagation();
                 }

@@ -42,8 +42,8 @@ pub fn init(cx: &mut App) {
 /// and what rounding takes, at both ends.
 const RING_AT_MOST: f32 = 8.;
 /// What must show of something a panel covers in part (a list, a wide
-/// field) for it to be of use, in px at 100%. Anything smaller must show
-/// whole.
+/// field) for it to be of use, in px at 100%. Anything smaller, and a
+/// button of any size, must show whole.
 const OF_USE: (f32, f32) = (160., 48.);
 
 /// A control the keyboard reaches.
@@ -52,9 +52,19 @@ struct Stop {
     /// Where it shows once the scrolls around it brought it in sight.
     at: Bounds<Pixels>,
     order: usize,
-    /// A link: one in a field's hint shows only while the field has the
-    /// focus.
-    link: bool,
+    kind: Kind,
+}
+
+/// What a control is, where it matters to Tab.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// Shows whole or takes no focus: what a cover hides of it may be its
+    /// price.
+    Button,
+    /// A button in a line of text. One in a field's hint shows only while
+    /// the field has the focus.
+    Link,
+    Other,
 }
 
 /// What lies over the screen.
@@ -136,10 +146,16 @@ fn left_by(bounds: Bounds<Pixels>, cover: Bounds<Pixels>) -> Bounds<Pixels> {
     .unwrap_or(bounds)
 }
 
-/// Whether `left` is enough of `whole` to work with.
-fn of_use(left: Bounds<Pixels>, whole: Bounds<Pixels>) -> bool {
+/// Whether `left` is enough of `stop` to work with.
+fn of_use(left: Bounds<Pixels>, stop: &Stop) -> bool {
+    let whole = stop.at;
     let enough = |left: Pixels, whole: Pixels, least: f32| {
-        left >= (whole - fixed(RING_AT_MOST)).min(scaled_px(least))
+        let whole = whole - fixed(RING_AT_MOST);
+        let least = match stop.kind {
+            Kind::Button => whole,
+            Kind::Link | Kind::Other => whole.min(scaled_px(least)),
+        };
+        left >= least
     };
     enough(left.size.width, whole.size.width, OF_USE.0)
         && enough(left.size.height, whole.size.height, OF_USE.1)
@@ -176,7 +192,7 @@ impl Drawn {
     fn cover_leaving(
         &self,
         focus: &FocusHandle,
-        enough: impl Fn(Bounds<Pixels>, Bounds<Pixels>) -> bool,
+        enough: impl Fn(Bounds<Pixels>, &Stop) -> bool,
     ) -> Option<FocusHandle> {
         let stop = self.stop(focus)?;
         let mut left = stop.at;
@@ -188,7 +204,7 @@ impl Drawn {
             }
         }
         cover
-            .filter(|_| !enough(left, stop.at))
+            .filter(|_| !enough(left, stop))
             .and_then(|over| over.focus.upgrade())
     }
 
@@ -205,7 +221,10 @@ pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     let focused = window.focused(cx);
     STOPS.with_borrow_mut(|stops| {
         if let Some(focused) = &focused {
-            let on_link = stops.drawn.stop(focused).is_some_and(|stop| stop.link);
+            let on_link = stops
+                .drawn
+                .stop(focused)
+                .is_some_and(|stop| stop.kind == Kind::Link);
             if stops.held.as_ref().is_none_or(|held| held != focused) {
                 stops.before = stops.held.replace(focused.downgrade());
                 stops.before_link = stops.before.clone().filter(|_| on_link);
@@ -227,7 +246,7 @@ pub(super) fn reached_from(field: &FocusHandle, window: &Window) -> bool {
     })
 }
 
-pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, link: bool) {
+pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
     STOPS.with_borrow_mut(|stops| {
         let drawn = &mut stops.drawn;
         let at = drawn
@@ -240,7 +259,7 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, link: bool) {
             focus: focus.downgrade(),
             at,
             order,
-            link,
+            kind,
         });
     });
 }

@@ -76,6 +76,12 @@ impl Render for Page {
             .ml(fixed(WIDE - PANEL - 100.))
             .w(fixed(250.))
             .child(input(&self.half));
+        // Wide enough to be of use in part, but its end is its price.
+        let spends = div().flex_none().w(fixed(WIDE - 40.)).child(
+            button("spends", "Make it", Rank::Secondary)
+                .debug_selector(|| "spends".to_owned())
+                .w_full(),
+        );
         let rows = v_flex()
             .id("rows")
             .flex_1()
@@ -132,6 +138,7 @@ impl Render for Page {
                     .min_h_0()
                     .child(bar)
                     .child(half)
+                    .child(spends)
                     .child(list)
                     .child(rows)
                     .children(panel)
@@ -164,7 +171,7 @@ fn on(cx: &mut VisualTestContext) -> String {
     };
     let at: Bounds<Pixels> = seen.bounds;
     let names = [
-        "title", "near", "opener", "low", "far", "in-panel", "yes", "no", "list", "half",
+        "title", "near", "opener", "spends", "low", "far", "in-panel", "yes", "no", "list", "half",
     ];
     names
         .into_iter()
@@ -195,7 +202,7 @@ fn round(key: &str, cx: &mut VisualTestContext) -> Vec<String> {
 fn tab_passes_over_what_the_panel_covers(cx: &mut TestAppContext) {
     let (page, cx) = page(cx);
     let all = round("tab", cx);
-    for name in ["near", "opener", "half", "list", "low", "far"] {
+    for name in ["near", "opener", "half", "spends", "list", "low", "far"] {
         assert!(all.iter().any(|it| it == name), "{name} in {all:?}");
     }
     page.update(cx, |page, cx| {
@@ -213,7 +220,7 @@ fn tab_passes_over_what_the_panel_covers(cx: &mut TestAppContext) {
                 "{key}: {name} in {stops:?}"
             );
         }
-        for name in ["opener", "half", "far"] {
+        for name in ["opener", "half", "spends", "far"] {
             assert!(
                 !stops.iter().any(|it| it == name),
                 "{key}: {name} in {stops:?}"

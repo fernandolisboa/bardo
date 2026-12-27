@@ -76,7 +76,11 @@ pub(super) fn shell(
                 div()
                     .id("nav-menu-away")
                     .absolute()
-                    .inset_0()
+                    .top_0()
+                    .right_0()
+                    .bottom_0()
+                    // Beside the strip, whose button puts it away too.
+                    .left(kit::scaled(fit.nav))
                     .occlude()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| {
                         super::close_navigation_menu(cx);
@@ -139,12 +143,26 @@ fn menu_strip(fit: Fit, open: bool, cx: &App) -> AnyElement {
         .items_center()
         // In line with the header's row.
         .child(
-            h_flex().h(kit::scaled(t.bars.header)).items_center().child(
-                kit::icon_button("nav-menu", Icon::new(icon), name, kit::Rank::Quiet)
-                    .with_button(move |button| button.selected(open))
-                    .on_click(|_, window, cx| super::toggle_navigation_menu(window, cx)),
-            ),
+            h_flex()
+                .debug_selector(|| "nav-menu".into())
+                .h(kit::scaled(t.bars.header))
+                .items_center()
+                .child(
+                    kit::icon_button("nav-menu", Icon::new(icon), name, kit::Rank::Quiet)
+                        .with_button(move |button| button.selected(open))
+                        .on_click(|_, window, cx| super::toggle_navigation_menu(window, cx)),
+                ),
         )
+        .when(open, |strip| {
+            strip.child(
+                div()
+                    .flex_1()
+                    .w_full()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                        super::close_navigation_menu(cx);
+                    }),
+            )
+        })
         .into_any_element()
 }
 

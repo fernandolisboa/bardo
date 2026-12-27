@@ -135,7 +135,39 @@ impl Screen<'_> {
     }
 }
 
-/// One test for the three: the showcase's data take longer to make than
+/// Caderno's navigation folded to a button, open over the screen: Tab
+/// comes round to the button, and Esc closes it from the title bar.
+fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
+    let said = "the menu";
+    let overview = GuidePlace::Screen(Destination::Overview);
+    let button = |screen: &mut Screen| {
+        let at = screen.cx.debug_bounds("nav-menu");
+        Some(at.expect("the menu's button"))
+    };
+    let open = |screen: &mut Screen| screen.cx.update(|_, cx| layout::navigation_menu_open(cx));
+    screen.open(
+        UiStyle::Caderno,
+        overview,
+        crate::MIN_WIDTH,
+        crate::MIN_HEIGHT,
+    );
+    screen.reach(said, button);
+    screen.enter();
+    assert!(open(screen));
+    screen.reach(said, button);
+    screen.enter();
+    assert!(!open(screen), "its button closes it");
+
+    screen.enter();
+    assert!(open(screen));
+    let (_, seen) = screen.key("tab", said);
+    assert!(seen.bounds.top() < crate::title_bar::height());
+    screen.cx.simulate_keystrokes("escape");
+    screen.cx.run_until_parked();
+    assert!(!open(screen), "Esc closes it");
+}
+
+/// One test for them all: the showcase's data take longer to make than
 /// each takes to walk.
 #[gpui_kit::test]
 fn tab_stays_with_what_is_in_sight(cx: &mut TestAppContext) {
@@ -144,6 +176,7 @@ fn tab_stays_with_what_is_in_sight(cx: &mut TestAppContext) {
     let mut screen = Screen { shell, cx };
     tab_never_reaches_what_the_open_details_cover(&mut screen);
     tab_goes_through_every_field_of_a_sources_details(&mut screen);
+    the_open_navigation_menu_can_be_left(&mut screen);
     the_unseen_dialog_keeps_the_focus_and_gives_it_back(&mut screen, folder.path());
 }
 
