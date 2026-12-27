@@ -796,13 +796,14 @@ impl ProjectsScreen {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .truncate()
                     .text_body()
                     .child(SharedString::from(row.title.clone()))
                     .into_any_element()
             };
             let actions = (!editing).then(|| {
                 h_flex()
+                    .flex_none()
+                    .ml_auto()
                     .gap(kit::scaled(2.))
                     .child(
                         kit::icon_button(
@@ -871,19 +872,28 @@ impl ProjectsScreen {
                         )),
                     )
             });
+            // The buttons go under a name with too little room beside them,
+            // which is said whole.
             h_flex()
                 .id(("chapter-row", index))
-                .gap_2()
+                .flex_wrap()
+                .gap_x_2()
                 .items_center()
                 .child(
-                    div()
-                        .w(kit::scaled(52.))
-                        .flex_none()
-                        .text_body()
-                        .font_family(cx.theme().mono_font_family.clone())
-                        .child(time),
+                    h_flex()
+                        .flex_1()
+                        .min_w(kit::scaled(200.))
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(kit::scaled(52.))
+                                .flex_none()
+                                .text_body()
+                                .font_family(cx.theme().mono_font_family.clone())
+                                .child(time),
+                        )
+                        .child(title),
                 )
-                .child(title)
                 .when(row.at.is_none() && !view.stale, |row| {
                     row.child(kit::chip(
                         Tone::Warning,
