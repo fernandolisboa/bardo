@@ -14,6 +14,8 @@ mod caderno;
 mod common;
 mod palco;
 
+use std::collections::HashSet;
+
 use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
 use gpui_kit::component::v_flex;
@@ -234,19 +236,19 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
 }
 
 /// The inspector that lies over the collection in a narrow window
-/// (docs/spec/interface-styles.md, "Narrower windows"): it shows while an
-/// item is picked, and its own button or Esc puts it away until the next
-/// pick.
+/// (docs/spec/interface-styles.md, "Narrower windows"): put away until the
+/// user opens it from the toolbar or picks an item, so a place opens on
+/// its list (#876); its own button or Esc puts it away again.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct InspectorOver {
-    /// The place whose inspector the user closed; another place starts
-    /// with its inspector open.
-    closed_on: Option<Destination>,
-    /// A tour or a pointer is on screen: what it lights may be in the
-    /// inspector, which stays open whatever the user closed.
-    held_open: bool,
+    /// The places whose inspector the user opened last, kept while Bardo
+    /// is open.
+    opened: HashSet<Destination>,
+    /// What a tour or a pointer on screen needs of it, whatever the user
+    /// did: open (`true`) for what is in it, put away for anything else.
+    held: Option<bool>,
     /// The names of the button that puts it away and of the one that
-    /// shows it again.
+    /// opens it on a screen that names none.
     close: SharedString,
     open: SharedString,
 }
@@ -254,8 +256,9 @@ struct InspectorOver {
 impl Global for InspectorOver {}
 
 impl InspectorOver {
-    fn closed(&self, place: Option<Destination>) -> bool {
-        !self.held_open && place.is_some() && self.closed_on == place
+    fn is_open(&self, place: Option<Destination>) -> bool {
+        self.held
+            .unwrap_or_else(|| place.is_some_and(|place| self.opened.contains(&place)))
     }
 }
 
@@ -269,53 +272,89 @@ fn inspector_over(cx: &App) -> InspectorOver {
         .unwrap_or_default()
 }
 
-/// Whether the user put away the inspector that lies over the collection
-/// on the place on screen.
+/// Whether the inspector that lies over the collection is put away on the
+/// place on screen.
 pub(crate) fn inspector_closed(cx: &App) -> bool {
-    inspector_over(cx).closed(shown_place(cx))
+    !inspector_over(cx).is_open(shown_place(cx))
 }
 
 /// The names of the button that closes the inspector over the collection
-/// and of the one that shows it again.
+/// and of the one that opens it where the screen names none.
 pub(crate) fn inspector_labels(cx: &App) -> (SharedString, SharedString) {
     let state = inspector_over(cx);
     (state.close, state.open)
 }
 
 /// What the shell tells the inspector over the collection as it draws:
-/// the names of its two buttons (close, show again), and whether a tour
-/// or a pointer holds it open.
-pub fn set_inspector_over(close: SharedString, open: SharedString, held_open: bool, cx: &mut App) {
+/// the names of its two buttons (close, open), and whether a tour or a
+/// pointer holds it open or put away.
+pub fn set_inspector_over(
+    close: SharedString,
+    open: SharedString,
+    held: Option<bool>,
+    cx: &mut App,
+) {
     let mut wanted = inspector_over(cx);
     wanted.close = close;
     wanted.open = open;
-    wanted.held_open = held_open;
+    wanted.held = held;
     if cx.try_global::<InspectorOver>() != Some(&wanted) {
         cx.set_global(wanted);
     }
 }
 
-/// Puts away the inspector over the collection on the place on screen,
-/// until an item is picked there. Says whether anything changed.
-pub fn close_inspector(cx: &mut App) -> bool {
-    let place = shown_place(cx);
+fn keep_inspector(place: Destination, open: bool, cx: &mut App) {
     let mut state = inspector_over(cx);
-    if place.is_none() || state.closed(place) || state.held_open {
-        return false;
-    }
-    state.closed_on = place;
-    cx.set_global(state);
-    cx.refresh_windows();
-    true
-}
-
-/// Shows the inspector over the collection again: an item was picked, or
-/// its button pressed.
-pub(crate) fn open_inspector(cx: &mut App) {
-    let mut state = inspector_over(cx);
-    if state.closed_on.take().is_some() {
+    let changed = if open {
+        state.opened.insert(place)
+    } else {
+        state.opened.remove(&place)
+    };
+    if changed {
         cx.set_global(state);
         cx.refresh_windows();
+    }
+}
+
+/// Puts away the inspector over the collection on the place on screen,
+/// until it is opened or an item is picked there. Says whether anything
+/// changed.
+pub fn close_inspector(cx: &mut App) -> bool {
+    let state = inspector_over(cx);
+    let Some(place) = shown_place(cx).filter(|_| state.held.is_none()) else {
+        return false;
+    };
+    let open = state.is_open(Some(place));
+    keep_inspector(place, false, cx);
+    open
+}
+
+/// Opens the inspector over the collection on the place on screen: its
+/// button was pressed.
+pub(crate) fn open_inspector(cx: &mut App) {
+    if let Some(place) = shown_place(cx) {
+        keep_inspector(place, true, cx);
+    }
+}
+
+/// Opens the inspector of `place` where it lies over the collection: an
+/// item was picked, or what was asked for is in it. Where it stands beside
+/// the collection nothing is kept, so a window made narrow later still
+/// starts on its list.
+pub(crate) fn show_in_inspector(place: Destination, cx: &mut App) {
+    if inspector_lies_over(cx) {
+        keep_inspector(place, true, cx);
+    }
+}
+
+/// A press on the screen while a pointer holds the inspector: the pointer
+/// goes, and the inspector stays as it was held, so what was pressed is
+/// still there for the click.
+pub(crate) fn settle_inspector(open: bool, cx: &mut App) {
+    if inspector_over(cx).held.is_some()
+        && let Some(place) = shown_place(cx)
+    {
+        keep_inspector(place, open, cx);
     }
 }
 
@@ -462,10 +501,15 @@ pub(crate) fn close_navigation_menu(cx: &mut App) -> bool {
     true
 }
 
-/// Whether the window on screen is one where the inspector lies over the
-/// collection, so Esc may close it.
+/// Whether the inspector lies over the collection on screen instead of
+/// standing beside it: by the room the window and the jobs panel leave.
 pub fn inspector_lies_over(cx: &App) -> bool {
-    room(cx).class().inspector_over()
+    let fit = match current(cx) {
+        UiStyle::Bancada => bancada::fit(cx),
+        UiStyle::Palco => palco::fit(cx),
+        UiStyle::Caderno => caderno::fit(cx),
+    };
+    fit.inspector_over()
 }
 
 /// The screen's area, with the jobs panel over its right side when `over`;
@@ -799,16 +843,21 @@ mod tests {
     }
 
     #[test]
-    fn the_inspector_over_the_collection_closes_per_place_and_a_tour_holds_it_open() {
+    fn the_inspector_over_the_collection_opens_per_place_and_a_tour_holds_it() {
         let mut state = InspectorOver::default();
-        assert!(!state.closed(Some(Destination::Videos)));
-        state.closed_on = Some(Destination::Videos);
-        assert!(state.closed(Some(Destination::Videos)));
-        // Another place starts open, and so does no place at all.
-        assert!(!state.closed(Some(Destination::Themes)));
-        assert!(!state.closed(None));
-        state.held_open = true;
-        assert!(!state.closed(Some(Destination::Videos)));
+        assert!(!state.is_open(Some(Destination::Videos)));
+        state.opened.insert(Destination::Videos);
+        assert!(state.is_open(Some(Destination::Videos)));
+        assert!(!state.is_open(Some(Destination::Themes)));
+        assert!(!state.is_open(None));
+        // A tour has it as its step needs it, and leaves it as it was.
+        state.held = Some(false);
+        assert!(!state.is_open(Some(Destination::Videos)));
+        state.held = Some(true);
+        assert!(state.is_open(Some(Destination::Themes)));
+        state.held = None;
+        assert!(state.is_open(Some(Destination::Videos)));
+        assert!(!state.is_open(Some(Destination::Themes)));
     }
 
     #[test]

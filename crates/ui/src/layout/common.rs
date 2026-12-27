@@ -16,8 +16,7 @@ use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
-    KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, ScrollHandle, SharedString, TextRun,
-    Window, div, relative,
+    KeyDownEvent, Pixels, Rems, ScrollHandle, SharedString, TextRun, Window, div, relative,
 };
 
 use super::Room;
@@ -581,6 +580,33 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             collection.kind != CollectionKind::List
         });
     let mut toolbar = toolbar;
+    let mut tools = tools;
+    // Where the inspector lies over the collection, the toolbar opens it.
+    if barred
+        && fit.inspector_over()
+        && !opens_in_place(collection.as_ref(), cx)
+        && let Some(inspector) = &inspector
+    {
+        let named = inspector.opener.clone();
+        let (whole, short) = inspector_opener(named, cx);
+        match toolbar.take() {
+            Some(given) if tools.is_none() => {
+                toolbar = Some(
+                    h_flex()
+                        .gap_2()
+                        .child(div().flex_1().min_w_0().child(given))
+                        .child(short)
+                        .into_any_element(),
+                );
+            }
+            given => {
+                toolbar = given;
+                let tools = tools.get_or_insert_default();
+                tools.shorter.push((tools.controls.len(), short));
+                tools.controls.push(whole);
+            }
+        }
+    }
     // A toolbar given as data is a line the kit fits to the bar's room.
     let bar = match tools {
         Some(tools) => {
@@ -1070,6 +1096,51 @@ pub(super) fn bar_end(bar: impl ParentElement + IntoElement) -> AnyElement {
     bar.into_any_element()
 }
 
+/// Whether the picked item opens in the collection itself (a video's
+/// scenes in the reading view), with no inspector beside it.
+fn opens_in_place(collection: Option<&Collection>, cx: &App) -> bool {
+    collection.is_some_and(|collection| collection.kind == CollectionKind::Grid)
+        && super::scenes_form(cx).opens_in_place()
+}
+
+/// The toolbar's button that opens the inspector over the collection, and
+/// puts it away again: by name, and as its icon for a bar too short for
+/// the name.
+fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyElement) {
+    let name = name.unwrap_or_else(|| super::inspector_labels(cx).1);
+    let closed = super::inspector_closed(cx);
+    let press = move |_: &gpui_kit::ClickEvent, _: &mut Window, cx: &mut App| {
+        if closed {
+            super::open_inspector(cx);
+        } else {
+            super::close_inspector(cx);
+        }
+    };
+    let icon = || {
+        Icon::new(if closed {
+            icons::Lucide::PanelRightOpen
+        } else {
+            icons::Lucide::PanelRightClose
+        })
+    };
+    let whole = div()
+        .debug_selector(|| "inspector-open".into())
+        .child(
+            kit::button("inspector-open", name.clone(), kit::Rank::Secondary)
+                .icon(icon())
+                .on_click(press),
+        )
+        .into_any_element();
+    let short = div()
+        .debug_selector(|| "inspector-open".into())
+        .child(
+            kit::icon_button("inspector-open-short", icon(), name, kit::Rank::Secondary)
+                .on_click(press),
+        )
+        .into_any_element();
+    (whole, short)
+}
+
 /// The main column, with the inspector on the right when there is one.
 #[expect(
     clippy::too_many_arguments,
@@ -1098,10 +1169,7 @@ fn main_with_inspector(
         && super::scenes_form(cx) == ScenesForm::Table;
     // As the reading view: the picked scene opens in the list and holds
     // what the inspector holds, so no inspector shows beside it.
-    let reading = collection
-        .as_ref()
-        .is_some_and(|collection| collection.kind == CollectionKind::Grid)
-        && super::scenes_form(cx).opens_in_place();
+    let reading = opens_in_place(collection.as_ref(), cx);
     let mut inspector = inspector;
     // A docked bar has a rule under it, where a table starts; with none,
     // a table's card stands clear of the bar as a grid does.
@@ -1220,6 +1288,7 @@ fn main_with_inspector(
                 .map(|collection| collection_body(collection, fit, inspector.is_some(), cx));
             #[cfg(feature = "showcase")]
             BEFORE_COLLECTION.set(under_bar.unwrap_or(UNDER_BAR));
+            let [first, last] = crate::tour::scrolls(scroll.as_ref());
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1237,16 +1306,18 @@ fn main_with_inspector(
                         .pb_4()
                         .pt(kit::scaled(under_bar.unwrap_or(UNDER_BAR)))
                         .gap_3()
+                        .child(first)
                         .children(lead)
                         .children(noticed(notices, false))
                         .children(items)
-                        .children(content),
+                        .children(content)
+                        .child(last),
                 )
         }
     };
     // In a narrow window the inspector lies over the collection's right
-    // side: it shows while an item is picked, and its own button or Esc
-    // puts it away until the next pick.
+    // side, put away until its button in the toolbar opens it or an item is
+    // picked; its own button or Esc puts it away again.
     let over = fit.inspector_over() && inspector.is_some();
     if !over {
         return h_flex()
@@ -1258,25 +1329,8 @@ fn main_with_inspector(
             .into_any_element();
     }
     let closed = super::inspector_closed(cx);
-    // A pick shows it again: a click on the collection, or the keys that
-    // move the selection.
-    let main = main.when(closed, |main| {
-        main.on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, cx| {
-            let picked = crate::tour::find(TourAnchor::Collection, window, cx)
-                .is_some_and(|collection| collection.visible.contains(&event.position));
-            if picked {
-                super::open_inspector(cx);
-            }
-        })
-        .on_key_down(|event: &KeyDownEvent, _, cx| {
-            if matches!(
-                event.keystroke.key.as_str(),
-                "up" | "down" | "left" | "right" | "home" | "end" | "pageup" | "pagedown"
-            ) {
-                super::open_inspector(cx);
-            }
-        })
-    });
+    // Pressed while a pointer holds it, the inspector stays as it is held.
+    let main = main.capture_any_mouse_down(move |_, _, cx| super::settle_inspector(!closed, cx));
     div()
         .id("screen-body")
         .relative()
@@ -1295,31 +1349,6 @@ fn main_with_inspector(
             })
         })
         .child(main)
-        // Put away, it leaves a button at the corner it came from: a
-        // screen whose inspector is a form, with nothing to pick yet,
-        // still has a way back to it.
-        .when(closed, |body| {
-            body.child(
-                div()
-                    .absolute()
-                    .top_2()
-                    .right_2()
-                    .rounded(kit::control_radius(t))
-                    .bg(t.surface)
-                    .border(t.border_width)
-                    .border_color(t.border)
-                    .occlude()
-                    .child(
-                        kit::icon_button(
-                            "inspector-open",
-                            Icon::new(icons::Lucide::PanelRightOpen),
-                            super::inspector_labels(cx).1,
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(|_, _, cx| super::open_inspector(cx)),
-                    ),
-            )
-        })
         .children(
             inspector
                 .filter(|_| !closed)
@@ -1353,6 +1382,7 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
             }),
         )
     });
+    let [first, last] = crate::tour::scrolls(scroll.as_ref());
     let floating = fit.frame == Frame::Floating;
     let gutter = kit::scaled(fit.frame.gutter());
     let column = if floating {
@@ -1370,7 +1400,11 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
         // Over the collection it is an overlay's shadow that sets it
         // apart; it takes the clicks that land on it.
         .when(over, |column| {
-            column.occlude().shadow(kit::overlay_shadow())
+            column
+                .debug_selector(|| "inspector-over".into())
+                .occlude()
+                .shadow(kit::overlay_shadow())
+                .capture_any_mouse_down(|_, _, cx| super::settle_inspector(true, cx))
         })
         .children(close)
         .child(
@@ -1385,6 +1419,7 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 .p_4()
                 .when(over, |inspector| inspector.pt_0())
                 .gap_3()
+                .child(first)
                 .children(
                     inspector
                         .heading
@@ -1401,7 +1436,8 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 // Sections stand farther apart than what one holds.
                 .children(
                     (!sections.is_empty()).then(|| v_flex().flex_none().gap_4().children(sections)),
-                ),
+                )
+                .child(last),
         )
         .children(footer.map(|footer| {
             div()

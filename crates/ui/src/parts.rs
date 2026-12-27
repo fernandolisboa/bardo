@@ -1259,6 +1259,9 @@ pub struct Inspector {
     /// What takes the room left under all of the above and scrolls on its
     /// own (#706): a transcript too long to draw whole. Only beside a list.
     pub fill: Option<AnyElement>,
+    /// What the toolbar's button that opens it is called, where a narrow
+    /// window lays it over the collection (#876): what the user does there.
+    pub opener: Option<SharedString>,
 }
 
 /// The line that names the item in the inspector: "Scene 4", its time
@@ -1354,7 +1357,14 @@ impl Inspector {
             sections: Vec::new(),
             form: None,
             fill: None,
+            opener: None,
         }
+    }
+
+    /// Names the button that opens it in a narrow window.
+    pub fn opened_by(mut self, name: impl Into<SharedString>) -> Self {
+        self.opener = Some(name.into());
+        self
     }
 
     /// An inspector that is a form, with what follows its groups (the

@@ -4150,6 +4150,11 @@ pub enum Text {
     InspectorClose,
     /// The button that shows it again.
     InspectorOpen,
+    /// The toolbar's buttons that open it in a narrow window (#876), by
+    /// what the user does there: on Themes, on Research, on a scene.
+    InspectorThemes,
+    InspectorResearch,
+    InspectorScene,
     /// Settings › Appearance: the interface style. On screen always
     /// "Interface style", never "Style" alone (a visual style is a video's).
     AppearanceStyle,
@@ -12750,6 +12755,9 @@ impl Text {
             Text::NavVideosCount => "nav.videos_count",
             Text::InspectorClose => "nav.close_details",
             Text::InspectorOpen => "nav.show_details",
+            Text::InspectorThemes => "nav.open_themes",
+            Text::InspectorResearch => "nav.open_research",
+            Text::InspectorScene => "nav.open_scene",
             Text::AppearanceStyle => "appearance.style.title",
             Text::AppearanceStyleHint => "appearance.style.hint",
             Text::UiStyleName(style) => match style {
@@ -19528,6 +19536,9 @@ mod tests {
             Text::NavVideosCount,
             Text::InspectorClose,
             Text::InspectorOpen,
+            Text::InspectorThemes,
+            Text::InspectorResearch,
+            Text::InspectorScene,
         ]);
         texts.extend([
             Text::AppearanceStyle,

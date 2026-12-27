@@ -836,7 +836,10 @@ impl ProjectsScreen {
                 }
                 RunAheadEvent::Open(stage, pick) => {
                     match *pick {
-                        Some(UnseenPick::Scene(scene)) => this.selected_scene = Some(scene),
+                        Some(UnseenPick::Scene(scene)) => {
+                            this.selected_scene = Some(scene);
+                            this.show_scene_details(cx);
+                        }
                         Some(UnseenPick::File(render)) => this.pick_render(render, window, cx),
                         Some(UnseenPick::Post(network)) => this.pick_post(network, window, cx),
                         Some(UnseenPick::Entry(entry)) => {
@@ -1562,6 +1565,7 @@ impl ProjectsScreen {
     pub fn show_scene(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.show_stage(Stage::Scenes, window, cx);
         self.selected_scene = Some(index);
+        self.show_scene_details(cx);
         cx.notify();
     }
 

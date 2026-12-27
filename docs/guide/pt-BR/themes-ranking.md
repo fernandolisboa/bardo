@@ -13,7 +13,7 @@ tour: themes
 <a id="pick"></a>
 ## Canal, nicho e formato
 
-As ideias são escritas para um canal e um nicho. Os nichos disponíveis são os da última pesquisa do canal em [Pesquisa](niche-research.md); antes de qualquer pesquisa, é o próprio nicho do canal. Quando o nicho tem resultados de pesquisa, a oportunidade, a concorrência e a tendência dele aparecem abaixo dos seletores, com a [duração dos vídeos](niche-research.md#format) que elas medem. Uma linha diz como foram os vídeos publicados do canal, quando já têm números.
+As ideias são escritas para um canal e um nicho. Os nichos disponíveis são os da última pesquisa do canal em [Pesquisa](niche-research.md); antes de qualquer pesquisa, é o próprio nicho do canal. Quando o nicho tem resultados de pesquisa, a oportunidade, a concorrência e a tendência dele aparecem abaixo dos seletores, com a [duração dos vídeos](niche-research.md#format) que elas medem. Uma linha diz como foram os vídeos publicados do canal, quando já têm números. Numa janela estreita os seletores e os botões ficam atrás de **Sugerir ideias…**, acima da lista ([Estilo da interface](settings.md#interface-style)).
 
 **Formato** é para o que as ideias servem, um **Short** ou um vídeo **Longo**. Ele começa no [formato](channels.md#format) do próprio canal; escolher o outro aqui não muda nada no canal. Uma ideia guarda o formato para o qual foi feita, mostrado ao lado da prioridade, e o vídeo dela começa nele. A lista mostra as ideias dos dois.
 

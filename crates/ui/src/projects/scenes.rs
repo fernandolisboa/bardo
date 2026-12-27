@@ -509,7 +509,17 @@ impl ProjectsScreen {
         if let Some(row) = shown.and_then(|shown| shown.iter().position(|shown| *shown == index)) {
             self.scene_scroll.scroll_to_item(row);
         }
+        self.show_scene_details(cx);
         cx.notify();
+    }
+
+    /// The scene was picked, or what was asked for is in its details:
+    /// where they lie over the scenes they open. In the reading view the
+    /// scene opens in its place instead.
+    pub(super) fn show_scene_details(&self, cx: &mut Context<Self>) {
+        if !crate::layout::scenes_form(cx).opens_in_place() {
+            crate::layout::show_in_inspector(bardo_app::Destination::Videos, cx);
+        }
     }
 
     /// ↑/↓ over the scenes: the inspector follows the selection.
@@ -525,6 +535,7 @@ impl ProjectsScreen {
             if let Some(row) = shown.iter().position(|shown| *shown == index) {
                 self.scene_scroll.scroll_to_item(row);
             }
+            self.show_scene_details(cx);
             cx.notify();
         }
     }
@@ -1647,6 +1658,7 @@ impl ProjectsScreen {
                     Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.selected_scene = Some(index);
                         this.follow_scene_chat(index, cx);
+                        this.show_scene_details(cx);
                         cx.notify();
                     })),
                 );
@@ -2027,7 +2039,7 @@ impl ProjectsScreen {
         let mut inspector = Inspector::of_sections(heading, sections);
         inspector.footer = footer;
         inspector.scroll = Some(self.inspector_scroll.clone());
-        inspector
+        inspector.opened_by(tr(self.bardo.read(cx), Text::InspectorScene))
     }
 
     /// What the other stage has of the scene, as a fact, with the quiet

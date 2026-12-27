@@ -494,6 +494,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   preço mesmo quando não é o próximo passo, e uma barra estreita não tira
   mais o preço de **Animar**: os nomes das ações menores saem primeiro.
   *Custo estimado* agora só aparece na revisão antes de um passo grande.
+- **Uma janela estreita abre na lista** (#876): com menos de 960 px,
+  Temas, Pesquisa, Cenas e Clipes não começam mais com o painel lateral
+  por cima de metade da lista. Um botão na barra o abre (**Sugerir
+  ideias…**, **Pesquisar…**, **Detalhes da cena**), e escolher uma cena
+  também; cada lugar fica como você o deixou enquanto o Bardo está aberto.
+  Um passo de tour e um *mostrar* só abrem o painel para o que está nele,
+  então o que eles destacam nunca fica atrás dele, e o cartão deles sai de
+  cima do que destaca quando a janela é pequena.
 
 ### Tarefas
 

@@ -18,8 +18,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::kit::TextRoles as _;
@@ -90,6 +90,9 @@ pub fn measured(bardo: &Bardo, format: Option<VideoFormat>, wanted: VideoFormat)
 
 pub struct ResearchScreen {
     bardo: Entity<Bardo>,
+    /// How far the inspector is scrolled, so a tour brings what it lights
+    /// into view.
+    panel_scroll: ScrollHandle,
     channels: Vec<Channel>,
     channel_select: ChannelSelect,
     selected: Option<ChannelId>,
@@ -148,6 +151,7 @@ impl ResearchScreen {
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
             bardo,
+            panel_scroll: ScrollHandle::new(),
             channels: Vec::new(),
             channel_select,
             selected: None,
@@ -269,6 +273,8 @@ impl ResearchScreen {
             self.select(channel, window, cx);
         }
         self.pick_format(format, cx);
+        // Its run is in the inspector.
+        layout::show_in_inspector(Destination::Research, cx);
     }
 
     /// The results of `format`, and what a run for it would cost. The
@@ -806,9 +812,12 @@ impl Render for ResearchScreen {
         }
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(self.collection(cx));
-        parts.inspector = Some(Inspector::new(vec![
-            self.render_editor(on_seeds, cx).into_any_element(),
-        ]));
+        let opener = tr(self.bardo.read(cx), Text::InspectorResearch);
+        let mut inspector =
+            Inspector::new(vec![self.render_editor(on_seeds, cx).into_any_element()])
+                .opened_by(opener);
+        inspector.scroll = Some(self.panel_scroll.clone());
+        parts.inspector = Some(inspector);
         layout::screen(parts, cx)
     }
 }
