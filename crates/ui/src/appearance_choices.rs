@@ -405,7 +405,7 @@ const PANEL_CARD: f32 = 124.;
 pub(crate) fn sample_corner(chosen: bool, cx: &App) -> Pixels {
     let t = look(cx).tokens;
     let outline = if chosen {
-        CHOSEN_OUTLINE
+        kit::fixed(CHOSEN_OUTLINE)
     } else {
         t.border_width
     };
@@ -413,7 +413,7 @@ pub(crate) fn sample_corner(chosen: bool, cx: &App) -> Pixels {
 }
 
 /// The outline of the chosen card (`border_2`).
-const CHOSEN_OUTLINE: Pixels = crate::kit::fixed(2.);
+const CHOSEN_OUTLINE: f32 = 2.;
 
 /// One card per interface style, however many there are, each a sketch of
 /// its arrangement and its name; the chosen one has the selection's edge
