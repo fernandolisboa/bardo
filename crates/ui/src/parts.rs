@@ -56,6 +56,8 @@ pub struct Action {
     pub estimate: Option<SharedString>,
     /// Why it cannot run now; `None` while it can. Shown as its tooltip.
     pub disabled: Option<SharedString>,
+    /// What it does beyond its name, as its tooltip while it can run.
+    pub tip: Option<SharedString>,
     /// It cannot run now and what is on screen already says why (a
     /// dialog is open).
     pub held: bool,
@@ -78,6 +80,7 @@ impl Action {
             asked: asked.into(),
             estimate: None,
             disabled: None,
+            tip: None,
             held: false,
             anchor: None,
             on_click,
@@ -96,6 +99,11 @@ impl Action {
 
     pub fn held(mut self, held: bool) -> Self {
         self.held = held;
+        self
+    }
+
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
         self
     }
 
@@ -134,6 +142,8 @@ pub struct Fact {
     pub figure: bool,
     /// What the value is, where no label shows: its tooltip ("Narrator").
     pub tip: Option<SharedString>,
+    /// The value whole, where the line has it short ("Ana +2").
+    pub in_full: Option<SharedString>,
     /// It needs the user (spending over the video's cap): drawn in the
     /// warning tone, with the warning's mark before it.
     pub warns: bool,
@@ -150,6 +160,7 @@ impl Fact {
             value: value.into(),
             figure: false,
             tip: None,
+            in_full: None,
             warns: false,
             anchor: None,
         }
@@ -158,6 +169,16 @@ impl Fact {
     pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
         self.tip = Some(tip.into());
         self
+    }
+
+    pub fn in_full(mut self, whole: Option<impl Into<SharedString>>) -> Self {
+        self.in_full = whole.map(Into::into);
+        self
+    }
+
+    /// All the fact says.
+    pub fn whole(&self) -> &SharedString {
+        self.in_full.as_ref().unwrap_or(&self.value)
     }
 
     pub fn warns(mut self, warns: bool) -> Self {

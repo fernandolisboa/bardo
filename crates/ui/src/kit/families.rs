@@ -1025,9 +1025,10 @@ fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
         .gap_x_2()
         .gap_y_1()
         .items_center();
-    let button = match action.disabled.clone() {
-        Some(reason) => button
-            .tip_as((action.id.clone(), "why"), reason)
+    let says = action.disabled.clone().or_else(|| action.tip.clone());
+    let button = match says {
+        Some(says) => button
+            .tip_as((action.id.clone(), "why"), says)
             .into_any_element(),
         None => button.into_any_element(),
     };

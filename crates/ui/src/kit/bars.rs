@@ -243,7 +243,13 @@ fn header_fact(ix: usize, fact: &Fact, on_facts: Option<OnClick>, cx: &App) -> A
                 })
                 .child(fact.value.clone()),
         )
-        .when_some(fact.tip.clone(), |value, text| value.tooltip(tip(text)))
+        .when_some(fact.tip.clone(), |value, text| {
+            // What the line shortens is whole in the tooltip.
+            value.tooltip(tip(match &fact.in_full {
+                Some(whole) => format!("{text}: {whole}").into(),
+                None => text,
+            }))
+        })
         .when_some(on_facts, |value, on_facts| {
             value
                 .cursor_pointer()
@@ -273,8 +279,8 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
     let values = facts
         .iter()
         .map(|fact| match (&fact.label, &fact.tip) {
-            (Some(label), _) | (None, Some(label)) => format!("{label}: {}", fact.value),
-            (None, None) => fact.value.to_string(),
+            (Some(label), _) | (None, Some(label)) => format!("{label}: {}", fact.whole()),
+            (None, None) => fact.whole().to_string(),
         })
         .collect::<Vec<_>>()
         .join(" · ");

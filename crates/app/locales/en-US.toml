@@ -4251,7 +4251,7 @@ name = "Scenes tour"
 
 [tour.scenes.who]
 title = "Who appears"
-body = "Beside the video's title, who this video shows; press it and choose in the video's settings: the world's characters, each with an instruction for this video. The plan gets them as the fixed cast; changing them after planning marks the plan for review."
+body = "Beside the video's title, or behind the **+N** there when the window is narrow, who this video shows; press it and choose in the video's settings: the world's characters, each with an instruction for this video. The plan gets them as the fixed cast; changing them after planning marks the plan for review."
 
 [tour.scenes.plan]
 title = "Plan and draw"

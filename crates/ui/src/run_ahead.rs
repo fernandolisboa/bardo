@@ -661,7 +661,6 @@ impl RunAheadPanel {
             .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
             .chain(bardo.run_left_out(&view.run))
             .chain(bardo.run_posts_left_out(&view.run))
-            .chain(going.then(|| bardo.text(Text::RunAheadStopHint).into_owned()))
             .filter(|line| !line.is_empty())
             .map(|line| {
                 div()
@@ -671,12 +670,17 @@ impl RunAheadPanel {
             });
         let mut notice = notice.body(v_flex().min_w_0().children(lines));
         if going {
-            return Some(notice.at_hand(Action::on(
-                "run-ahead-stop",
-                tr(bardo, Text::RunAheadStop),
-                kit::Rank::Secondary,
-                stop,
-            )));
+            return Some(
+                notice.at_hand(
+                    Action::on(
+                        "run-ahead-stop",
+                        tr(bardo, Text::RunAheadStop),
+                        kit::Rank::Secondary,
+                        stop,
+                    )
+                    .tip(tr(bardo, Text::RunAheadStopHint)),
+                ),
+            );
         }
         if view.run.can_continue() {
             notice = notice.action(Action::on(

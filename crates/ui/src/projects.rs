@@ -2926,11 +2926,10 @@ impl ProjectsScreen {
         header
     }
 
-    /// What the cap and the month's budgets warn of on every stage: the
-    /// video over its cap (#248), and the budgets past 80% (#462).
-    fn spend_warnings(&self, cx: &App) -> Vec<Notice> {
+    /// The video over its cap (#248), said on every stage.
+    fn cap_warning(&self, cx: &App) -> Option<Notice> {
         let bardo = self.bardo.read(cx);
-        let over = (self.production.as_ref())
+        (self.production.as_ref())
             .filter(|production| production.over_cap())
             .map(|production| {
                 let cap = bardo.money(production.cap.unwrap_or_default());
@@ -2939,11 +2938,13 @@ impl ProjectsScreen {
                     Tone::Warning,
                     bardo.text_with(Text::SpendCapOver, &[("cap", &cap)]),
                 )
-            });
-        let budgets = self
-            .project
-            .and_then(|_| crate::spend::budget_notice(bardo, cx));
-        over.into_iter().chain(budgets).collect()
+            })
+    }
+
+    /// The month's budgets past 80% (#462), said on every stage.
+    fn budgets_warning(&self, cx: &App) -> Option<Notice> {
+        self.project
+            .and_then(|_| crate::spend::budget_notice(self.bardo.read(cx), cx))
     }
 
     /// Opens the run form over `video`, the one on screen (#511).
@@ -3048,7 +3049,7 @@ impl ProjectsScreen {
     }
 
     /// The video's settings as the header's facts (#366, #399): who
-    /// narrates it, its format, length and look, its mode and what the
+    /// narrates it, who appears in it, its format, length and look, its mode and what the
     /// whole video costs against its cap. Each names its setting on
     /// hover, and a click on any opens every setting in a popup.
     fn summary_facts(&self, cx: &App) -> Vec<Fact> {
@@ -3071,10 +3072,24 @@ impl ProjectsScreen {
             Some(style) => crate::style_in_use::learned_look_name(bardo, Some(style)).into(),
             None => tr(bardo, Text::VisualStyleName(summary.style)),
         };
+        // Who appears (#337), which opens the settings where it is chosen:
+        // the first name and how many more, so it stays near the title.
+        let who = self.who_appears.read(cx);
+        let names = who.names();
+        let shown: SharedString = match names.as_slice() {
+            [] => tr(bardo, Text::WhoAppearsNobody),
+            [one] => SharedString::from((*one).to_owned()),
+            [first, rest @ ..] => format!("{first} +{}", rest.len()).into(),
+        };
         let mut facts = vec![
             Fact::new(narrator)
                 .tip(tr(bardo, Text::ProjectNarrator))
                 .anchor(TourAnchor::Control(Control::ProjectNarrator)),
+            Fact::new(shown)
+                .tip(tr(bardo, Text::WhoAppearsTitle))
+                .in_full((names.len() > 1).then(|| names.join(", ")))
+                .warns(who.changed_after_plan())
+                .anchor(TourAnchor::Control(Control::WhoAppears)),
             Fact::new(tr(bardo, Text::VideoFormatBrief(summary.format)))
                 .tip(tr(bardo, Text::ProjectFormat))
                 .anchor(TourAnchor::Control(Control::ProjectFormat)),
@@ -3100,21 +3115,7 @@ impl ProjectsScreen {
                     .warns(production.over_cap()),
             );
         }
-        // Who appears (#337), which opens the settings where it is chosen.
-        let who = self.who_appears.read(cx);
-        let names = who.names();
-        let names: SharedString = if names.is_empty() {
-            tr(bardo, Text::WhoAppearsNobody)
-        } else {
-            names.join(", ").into()
-        };
-        facts.push(
-            Fact::new(names)
-                .tip(tr(bardo, Text::WhoAppearsTitle))
-                .warns(who.changed_after_plan())
-                .anchor(TourAnchor::Control(Control::WhoAppears)),
-        );
-        // After the spend, which must not lose its place to these names.
+        // Last: the header puts its last facts away first.
         facts.extend(self.models_fact(bardo));
         facts
     }
@@ -4685,9 +4686,10 @@ impl Render for ProjectsScreen {
         parts.notices.extend(self.run_ahead.read(cx).refusal(cx));
         // The cap and the budgets speak over every stage (#366, #462),
         // and while the stages load.
-        parts.attention.notices.extend(self.spend_warnings(cx));
+        parts.attention.notices.extend(self.cap_warning(cx));
         let spend = self.cap_notices(cx);
         let Some(stages) = self.stages() else {
+            parts.attention.notices.extend(self.budgets_warning(cx));
             parts.notices.extend(spend);
             let bardo = self.bardo.read(cx);
             match self.error {
@@ -4773,6 +4775,9 @@ impl Render for ProjectsScreen {
             Stage::Publish => self.export_parts(&mut parts, cx),
             Stage::Edit => {}
         }
+        // After what the stage itself warns of: the budgets are the same
+        // on every stage, so they never take a name on the line from it.
+        parts.attention.notices.extend(self.budgets_warning(cx));
         // What the stage on screen says of itself, where its titles and
         // figures had info marks (#555, #558): the dossier's own
         // sentences, or those of the parts this frame drew, then what

@@ -405,7 +405,7 @@ built = true
 
 [[check]]
 id = "Q899.01"
-text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, worst first, each with its buttons, and each button does what it says; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
+text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, worst first, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
 place = "Scenes, Clips, Render, Publish"
 route = "journey"
 ticket = 533
@@ -421,7 +421,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q899.03"
-text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the names picked, or says that nobody is. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
+text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; in a narrow window it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
 place = "Scenes, World, Styles, Narrators, Products, Themes, Costs"
 route = "journey"
 ticket = 533

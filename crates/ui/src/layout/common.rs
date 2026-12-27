@@ -959,21 +959,33 @@ fn attention_bar(attention: Attention, frame: Frame, cx: &App) -> Option<AnyElem
         .size_full(),
     );
     let all = shown.all.map(|all| {
-        div()
+        let scroll = crate::layout::attention_scroll(cx);
+        let list = div()
             .id("attention-all")
             .debug_selector(|| "attention-all".into())
-            .flex_none()
             .w_full()
             .max_h(gpui_kit::Pixels::from(at_most))
             .overflow_y_scroll()
+            .track_scroll(&scroll)
             .px(kit::scaled(if floating { 14. } else { PAGE_PAD }))
             .py_3()
+            .child(all);
+        div()
+            .relative()
+            .flex_none()
+            .w_full()
             .bg(t.surface)
             .when(floating, |all| all.rounded_b(t.radius_lg))
+            // Framed where the style's cards are.
+            .when(floating && t.lines, |all| {
+                all.border(t.border_width).border_color(t.frame)
+            })
             .when(!floating, |all| {
                 all.border_b(t.border_width).border_color(t.border)
             })
-            .child(all)
+            .child(list)
+            // Always there while there is more than the list shows.
+            .child(kit::scroll_mark(&scroll))
     });
     let bar = v_flex().relative().flex_none();
     // On the ground of floating cards the line is one of them.

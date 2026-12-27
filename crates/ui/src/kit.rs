@@ -77,6 +77,7 @@ use gpui_kit::component::button::{
 };
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::searchable_list::{
     SearchableListDelegate, SearchableListItem, SearchableVec,
 };
@@ -835,6 +836,25 @@ pub fn floating(cx: &App) -> Div {
             panel.border(t.border_width).border_color(t.frame)
         })
         .shadow(crate::appearance::card_shadow())
+}
+
+/// The bar that says a list of `scroll` holds more than it shows, laid
+/// over the `relative` box around the list: always there while the list
+/// scrolls, for where nothing else would say so.
+pub fn scroll_mark(scroll: &ScrollHandle) -> Div {
+    div().absolute().inset_0().child(
+        Scrollbar::vertical(scroll)
+            .mode(ScrollbarMode::Always)
+            // The thumb alone: a filled track would touch the end of the
+            // longest lines.
+            .styles(|styles| {
+                let clear = gpui_kit::transparent_black();
+                styles
+                    .track(|track| track.bg(clear).border_color(clear))
+                    .track_hover(|track| track.bg(clear).border_color(clear))
+                    .track_active(|track| track.bg(clear).border_color(clear))
+            }),
+    )
 }
 
 /// A [`card`] that pads itself and spaces what it holds by the density on

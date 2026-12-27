@@ -322,20 +322,35 @@ pub(crate) fn open_inspector(cx: &mut App) {
 /// What the open attention line is about (#899), if one is open: a line
 /// about anything else shows folded.
 #[derive(Clone, Default)]
-struct OpenAttention(Option<SharedString>);
+struct OpenAttention {
+    about: Option<SharedString>,
+    /// How far its list is scrolled.
+    scroll: gpui_kit::ScrollHandle,
+}
 
 impl Global for OpenAttention {}
 
 /// Whether the notices about `about` show whole under their line.
 pub(crate) fn attention_open(about: &SharedString, cx: &App) -> bool {
     cx.try_global::<OpenAttention>()
-        .is_some_and(|open| open.0.as_ref() == Some(about))
+        .is_some_and(|open| open.about.as_ref() == Some(about))
+}
+
+/// How far the open notices are scrolled.
+fn attention_scroll(cx: &App) -> gpui_kit::ScrollHandle {
+    cx.try_global::<OpenAttention>()
+        .map(|open| open.scroll.clone())
+        .unwrap_or_default()
 }
 
 /// Shows the notices about `about` whole, or folds them into their line.
 pub(crate) fn toggle_attention(about: SharedString, cx: &mut App) {
     let open = attention_open(&about, cx);
-    cx.set_global(OpenAttention((!open).then_some(about)));
+    // A list opens at its top.
+    cx.set_global(OpenAttention {
+        about: (!open).then_some(about),
+        scroll: gpui_kit::ScrollHandle::new(),
+    });
     cx.refresh_windows();
 }
 

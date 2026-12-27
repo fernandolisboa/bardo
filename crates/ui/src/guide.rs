@@ -17,7 +17,6 @@ use bardo_app::{
     SHORTCUTS, ScreenTour, SetupTarget, Side, Spot, Text, TourAnchor, TourPlace, TourStepView,
 };
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -1314,21 +1313,7 @@ impl Guide {
                     .track_scroll(&self.text_scroll)
                     .child(body),
             )
-            .child(
-                div().absolute().inset_0().child(
-                    Scrollbar::vertical(&self.text_scroll)
-                        .mode(ScrollbarMode::Always)
-                        // The thumb alone: a filled track would
-                        // touch the end of the longest lines.
-                        .styles(|styles| {
-                            let clear = gpui_kit::transparent_black();
-                            styles
-                                .track(|track| track.bg(clear).border_color(clear))
-                                .track_hover(|track| track.bg(clear).border_color(clear))
-                                .track_active(|track| track.bg(clear).border_color(clear))
-                        }),
-                ),
-            )
+            .child(kit::scroll_mark(&self.text_scroll))
     }
 
     /// The card of a tour's step or a pointer: `body` scrolls between the
