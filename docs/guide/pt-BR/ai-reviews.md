@@ -28,7 +28,7 @@ Ela revisa sete coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script
 
 Uma [versão em outro idioma](script.md#versions) é lida ao lado do roteiro de onde foi adaptada, e o modelo procura também sentido perdido ou trocado, expressões traduzidas ao pé da letra, e unidades, datas ou nomes que ficaram como estavam.
 
-O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro como está salvo, então salve as edições antes. Ela roda como uma tarefa própria ([Tarefas](jobs.md)), uma por vez em cada vídeo: se falhar ou se você cancelar, o roteiro e a tarefa dele ficam como estavam.
+O botão diz o preço, com o modelo que vai revisar ao lado. A revisão lê o roteiro como está salvo, então salve as edições antes. Ela roda como uma tarefa própria ([Tarefas](jobs.md)), uma por vez em cada vídeo: se falhar ou se você cancelar, o roteiro e a tarefa dele ficam como estavam.
 
 <a id="scene-plan"></a>
 ## A revisão do plano de cenas
@@ -103,7 +103,7 @@ Uma nota do roteiro cita a frase de que trata, uma nota de prompt fica acima del
 Com mais de cinco abertas, as notas leves ficam recolhidas em uma linha sob as graves; selecione a linha para ler.
 
 - **Dispensar** tira a nota da frente. A linha com quantas foram dispensadas, sob a lista, abre todas, e **Trazer de volta** desfaz.
-- **Escrever de novo com estas notas** envia o roteiro e as notas ainda abertas, as recolhidas também, ao modelo que escreve, e ele escreve o roteiro inteiro de novo. Valem as mesmas regras de qualquer escrita do roteiro: o dossiê, ou o briefing de um anúncio. O roteiro novo espera [a sua revisão](script.md#review) ao lado do atual, e o preço fica sob o botão.
+- **Escrever de novo com estas notas** envia o roteiro e as notas ainda abertas, as recolhidas também, ao modelo que escreve, e ele escreve o roteiro inteiro de novo. Valem as mesmas regras de qualquer escrita do roteiro: o dossiê, ou o briefing de um anúncio. O roteiro novo espera [a sua revisão](script.md#review) ao lado do atual, e o botão diz o preço.
 
 A revisão pertence ao texto que ela leu. Mude o roteiro e o cartão diz **Desatualizada**: as notas ficam para você ler, nada é enviado sozinho, e **Pedir outra revisão da IA** lê o roteiro como ele está agora. Mudar quem faz a sua revisão por IA não deixa nenhuma desatualizada; o cartão diz qual modelo a fez e quando.
 
@@ -142,7 +142,7 @@ O cartão **Revisão da narração**, sob o player da etapa [Narração](bardo:g
 
 Cada nota traz o tempo, o que o roteiro diz e o que se ouviu. **Tocar daqui** começa um segundo antes, e o mesmo botão pausa, para você julgar de ouvido: quem transcreve também ouve errado. Um número, uma abreviação ou uma palavra com hífen escritos de um jeito e falados de outro ("1943", "US$ 5", "Dr.") não viram nota, e um nome escrito de outra forma é só **Leve**.
 
-**Quanto custa.** Uma narração lida por uma voz do Google já foi ouvida, quando o tempo das palavras foi marcado: nada é enviado. Uma feita antes de esta revisão existir, uma lida pela ElevenLabs, uma importada ou uma captura é ouvida uma vez, cobrada pela duração, com o preço e o provedor sob o botão. Uma narração longa vai em partes, e cada parte ouvida fica guardada: uma revisão que para no meio continua dali, e nada é pago duas vezes.
+**Quanto custa.** Uma narração lida por uma voz do Google já foi ouvida, quando o tempo das palavras foi marcado: nada é enviado. Uma feita antes de esta revisão existir, uma lida pela ElevenLabs, uma importada ou uma captura é ouvida uma vez, cobrada pela duração, com o preço no botão e o provedor ao lado. Uma narração longa vai em partes, e cada parte ouvida fica guardada: uma revisão que para no meio continua dali, e nada é pago duas vezes.
 
 A revisão pertence àquela narração. Gere ou importe outra e o cartão diz **Desatualizada**. Se só o roteiro mudou, a narração continua comparada com o texto que ela leu, e o cartão diz isso.
 

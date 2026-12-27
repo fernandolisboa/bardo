@@ -45,7 +45,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::media_pool::UnseenDecided;
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note, ceiling_note_with, check_note, check_refusal};
+use crate::spend::{budget_question, ceiling_price, check_price, check_refusal, including};
 
 /// How often the panel looks at its research run while one is shown.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1323,7 +1323,7 @@ impl DossierPanel {
             .flex_wrap()
             .gap_2()
             .child(
-                kit::button(
+                kit::paid(
                     "dossier-research",
                     tr(
                         bardo,
@@ -1334,6 +1334,15 @@ impl DossierPanel {
                         },
                     ),
                     kit::lead_if(!held, kit::Lead::NextStep),
+                    self.estimate.as_ref().and_then(|(estimate, usual)| {
+                        let price = ceiling_price(bardo, estimate, *usual);
+                        including(
+                            bardo,
+                            price,
+                            view.review_follows,
+                            Text::DossierReviewIncluded,
+                        )
+                    }),
                 )
                 .loading(active)
                 .disabled(held)
@@ -1375,10 +1384,6 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
-            .children(self.estimate.as_ref().and_then(|(estimate, usual)| {
-                let with = view.review_follows.then_some(Text::DossierReviewIncluded);
-                ceiling_note_with(bardo, estimate, *usual, with, cx)
-            }))
             // The index lookups a run makes cost nothing: said beside
             // what the run can cost.
             .children((!leads.is_empty()).then(|| {
@@ -1434,7 +1439,7 @@ impl DossierPanel {
             .flex_wrap()
             .gap_2()
             .child(
-                kit::button(
+                kit::paid(
                     "dossier-bible",
                     tr(
                         bardo,
@@ -1445,6 +1450,9 @@ impl DossierPanel {
                         },
                     ),
                     kit::Rank::Secondary,
+                    self.bible_estimate
+                        .as_ref()
+                        .and_then(|(estimate, usual)| ceiling_price(bardo, estimate, *usual)),
                 )
                 .loading(active)
                 .disabled(held)
@@ -1489,11 +1497,6 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
-            .children(
-                self.bible_estimate
-                    .as_ref()
-                    .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
-            )
             .children(self.render_run_status(view, true, cx));
         kit::anchor(TourAnchor::Control(Control::DossierBible), card).into_any_element()
     }
@@ -2531,14 +2534,19 @@ impl DossierPanel {
                 };
                 v_flex()
                     .gap_1()
-                    .child(h_flex().child(
-                        kit::button("dossier-review", label, kit::Rank::Secondary).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.check(BudgetConsent::Ask, cx)
-                            }),
+                    .child(
+                        h_flex().child(
+                            kit::paid(
+                                "dossier-review",
+                                label,
+                                kit::Rank::Secondary,
+                                check_price(bardo, estimate, self.checker.clone()),
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.check(BudgetConsent::Ask, cx),
+                            )),
                         ),
-                    ))
-                    .children(check_note(bardo, estimate, self.checker.clone(), cx))
+                    )
                     .children(self.review_refused.map(|why| check_refusal(bardo, why, cx)))
                     .children(self.review_ask.as_ref().map(|estimate| {
                         budget_question(

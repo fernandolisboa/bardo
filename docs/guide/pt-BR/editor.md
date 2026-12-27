@@ -96,7 +96,7 @@ Uma narração tirada da sua própria [gravação](capture.md) mostra essa grava
 
 **Quanto custa.** Abrir o mapa, reproduzir o arquivo e marcar um trecho não custam nada e não enviam nada. A leitura tem duas opções:
 
-- **Ler falas e cortes de câmera** envia o som do arquivo ao provedor escolhido em [Transcrição](ai-providers.md#transcription) e acha os cortes de câmera no seu computador. O preço aparece acima do botão antes de você clicar, e acima de um orçamento o Bardo pergunta antes. A imagem nunca é enviada.
+- **Ler falas e cortes de câmera** envia o som do arquivo ao provedor escolhido em [Transcrição](ai-providers.md#transcription) e acha os cortes de câmera no seu computador. O botão diz o preço, e acima de um orçamento o Bardo pergunta antes. A imagem nunca é enviada.
 - **Só achar os cortes de câmera, grátis** roda no seu computador e não envia nada. Um arquivo sem som só tem esta. Dá para ler as falas depois.
 
 A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em partes, guardadas assim que ficam prontas, então parar, fechar o Bardo ou uma falha nunca paga a mesma parte duas vezes. O que foi lido fica guardado com o arquivo: está lá quando você abre o Bardo de novo, serve ao mesmo arquivo em outro vídeo ou em [Cortes](highlights.md#reading), vai junto no pacote do vídeo e sai quando nada mais usa o arquivo. Se você colocar outro arquivo no lugar dele, o mapa percebe ao abrir e começa sem leitura.
@@ -340,7 +340,7 @@ Num corte 9:16, um clipe cujo modelo mantém o seu enquadramento começa com a j
 <a id="suggestions"></a>
 ## Sugestões de corte
 
-**Sugestões de corte da IA** mostra onde um corte cairia bem. **Sugerir cortes** manda os pontos onde uma frase termina, o narrador pausa ou a cena muda para o motor de decisão (TypeSafe, com a sua chave), que pontua cada um; a estimativa ao lado do botão diz quanto custa. Nada muda até você aceitar.
+**Sugestões de corte da IA** mostra onde um corte cairia bem. **Sugerir cortes** manda os pontos onde uma frase termina, o narrador pausa ou a cena muda para o motor de decisão (TypeSafe, com a sua chave), que pontua cada um; o botão diz quanto custa. Nada muda até você aceitar.
 
 Cada sugestão é um marcador na régua com a nota. Clique num marcador para ver o motivo (**Fim de frase**, uma pausa, **Troca de cena**, **Mudança de assunto**), e então **Aceitar (A)** para dividir ali ou **Rejeitar (R)** para descartar; **Tab** vai para a próxima. Enquanto as sugestões aparecem, a lista toma o lugar do inspetor: **Aceitar todas acima de** uma nota, **Mostrar a partir de** para esconder as fracas, e **Desfazer** em qualquer linha já decidida. **Sugerir de novo** dá nota de novo aos pontos sem corte e substitui a lista.
 

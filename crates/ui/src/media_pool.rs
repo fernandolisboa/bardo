@@ -39,7 +39,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, crossing_notes};
+use crate::spend::{budget_question, ceiling_price};
 
 /// How often the panel looks for a search or a download that moved.
 const POLL_EVERY: Duration = Duration::from_millis(400);
@@ -805,28 +805,19 @@ impl MediaPoolPanel {
             count => bardo.text_with(Text::ReviewRun, &[("count", &count.to_string())]),
         };
         // Reviewing leads once there are candidates.
-        let button = kit::button(
+        let button = kit::paid(
             "pool-review",
             label,
             kit::lead_if(self.review_leads(), kit::Lead::NextStep),
+            plan.filter(|_| !reviewing)
+                .and_then(|plan| ceiling_price(bardo, &plan.estimate, None)),
         )
         .loading(reviewing)
         .disabled(plan.is_none() || reviewing || self.review_ask.is_some())
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)));
-        // The most the run can cost, in the button's own row: the button
-        // says what it is the cost of.
-        let cost = plan
-            .filter(|_| !reviewing)
-            .and_then(|plan| plan.estimate.ceiling_line(Text::EstimateCost, None))
-            .map(|line| bardo.cost_line_text(&line.bare()));
-        h_flex()
-            .flex_wrap()
-            .gap(kit::scaled(6.))
-            .items_center()
-            .child(button)
-            .children(cost.map(|cost| Self::small(cost, cx)))
-            // The review spends money: its ⓘ stays.
-            .child(guide::info(
+
+        button
+            .mark(guide::info(
                 bardo,
                 "pool-review-info",
                 tr(bardo, Text::ReviewHint),
@@ -926,14 +917,7 @@ impl MediaPoolPanel {
                 .into_any_element(),
             );
         }
-        // A budget the review would pass for the first time;
-        // the budgets already past 80% are in the video's header.
-        if let Some(line) = plan
-            .filter(|_| pool.reviewing.is_none())
-            .and_then(|plan| plan.estimate.ceiling_line(Text::EstimateCost, None))
-        {
-            lines.extend(crossing_notes(bardo, &line, cx));
-        }
+
         let any_reviewed = pool
             .shown
             .iter()

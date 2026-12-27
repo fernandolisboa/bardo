@@ -64,7 +64,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="cost"></a>
 ## Quanto custa
 
-Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pelas tarifas do provedor; com algo em **O que deve mudar**, ela conta também o seu roteiro e a nota. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro; num vídeo cujo [dossiê](dossier.md) tem uma entrada confirmada, a checagem do dossiê que vem depois dele. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
+Antes de gerar, o botão diz quanto a chamada vai custar pelas tarifas do provedor; com algo em **O que deve mudar**, ela conta também o seu roteiro e a nota. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro; num vídeo cujo [dossiê](dossier.md) tem uma entrada confirmada, a checagem do dossiê que vem depois dele. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
 
 <a id="claims"></a>
 ## A checagem de afirmações
@@ -74,9 +74,9 @@ Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossi
 - **Tudo o que o roteiro diz tem base**, ou quantos pontos estão sem base. Cada um deles aparece com a frase que o diz e, embaixo, o que ela diz. Um roteiro que não diz nada sobre o produto mostra **Não diz nada sobre o produto**.
 - **Afirmações que este roteiro usa**, e, separadas, as **Afirmações sensíveis que este roteiro usa**: as marcadas como [sensíveis](products.md#claims) no produto, que pedem cuidado.
 
-Um ponto sem base não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração avisa, acima da estimativa, quando o roteiro que ela vai ler tem pontos sem base ou não foi conferido como está agora ([Narração](narration.md#generate)).
+Um ponto sem base não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração avisa, acima do botão, quando o roteiro que ela vai ler tem pontos sem base ou não foi conferido como está agora ([Narração](narration.md#generate)).
 
-A checagem vale para o roteiro e o briefing que ela leu. Salve uma edição, mude o briefing ou mude o que o próprio produto diz que precisa ser dito, e o cartão mostra **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga pequena, com a estimativa sob o botão. A checagem lê o roteiro como está salvo: enquanto o editor tiver edições que você não salvou, o botão espera e uma linha pede para salvar antes. Um roteiro que ainda não tem checagem (um anúncio escrito antes de a checagem existir, ou uma checagem que falhou) mostra **Este roteiro ainda não foi conferido**, e o botão é **Conferir afirmações**.
+A checagem vale para o roteiro e o briefing que ela leu. Salve uma edição, mude o briefing ou mude o que o próprio produto diz que precisa ser dito, e o cartão mostra **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga pequena, pelo preço que está no botão. A checagem lê o roteiro como está salvo: enquanto o editor tiver edições que você não salvou, o botão espera e uma linha pede para salvar antes. Um roteiro que ainda não tem checagem (um anúncio escrito antes de a checagem existir, ou uma checagem que falhou) mostra **Este roteiro ainda não foi conferido**, e o botão é **Conferir afirmações**.
 
 Um roteiro novo à espera de revisão mostra a própria checagem dentro do cartão dele, acima de **Aceitar o novo roteiro**, e aceitar o roteiro mantém essa checagem com ele. A checagem acompanha o texto que ela leu: ao aceitar um roteiro novo, a checagem do roteiro atual vai embora com o roteiro a que pertencia.
 
@@ -94,9 +94,9 @@ Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma 
 
 Um ponto que um fato sustenta está certo do jeito que a frase contar, e um que a [ficção](dossier.md#story-bible) sustenta é a história que se conta. O selo diz **Tudo o que o roteiro diz tem base**, quantos pontos olhar, ou **Não diz nada sobre o mundo**. Cada ponto apontado aparece com a frase que o diz e, abaixo, o que ele afirma.
 
-Um apontamento não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração diz, acima da estimativa, quantos pontos foram apontados, ou que o roteiro não foi conferido como está agora ([Narração](narration.md#generate)).
+Um apontamento não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração diz, acima do botão, quantos pontos foram apontados, ou que o roteiro não foi conferido como está agora ([Narração](narration.md#generate)).
 
-Uma checagem pertence ao roteiro e às entradas confirmadas que ela leu. Salve uma edição, ou confirme, edite, remarque, rejeite ou exclua uma entrada confirmada, ou adicione uma já confirmada, e o cartão diz **Desatualizada** (uma entrada que aguarda não muda nada); **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga, com a estimativa sob o botão, e fica registrada em Custos como **Checagem do dossiê**. Enquanto o editor tem edições não salvas, o botão espera. Um dossiê sem entrada confirmada não tem com o que conferir, e o cartão diz isso.
+Uma checagem pertence ao roteiro e às entradas confirmadas que ela leu. Salve uma edição, ou confirme, edite, remarque, rejeite ou exclua uma entrada confirmada, ou adicione uma já confirmada, e o cartão diz **Desatualizada** (uma entrada que aguarda não muda nada); **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga, pelo preço que está no botão, e fica registrada em Custos como **Checagem do dossiê**. Enquanto o editor tem edições não salvas, o botão espera. Um dossiê sem entrada confirmada não tem com o que conferir, e o cartão diz isso.
 
 Um roteiro novo esperando revisão mostra a própria checagem dentro do cartão dele, e aceitar o roteiro leva essa checagem junto. Se a tarefa escreveu o roteiro e depois falhou na checagem, a etapa diz **O roteiro foi escrito, mas a checagem do dossiê parou**; rodar a tarefa de novo em [Tarefas](jobs.md) paga só a checagem. Uma [versão em outro idioma](#versions) não é conferida quando é adaptada: confira à mão.
 
@@ -115,7 +115,7 @@ O cartão **Revisão do roteiro** faz o modelo da sua revisão por IA ler como o
 <a id="music"></a>
 ## O prompt de música
 
-Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço ao lado do botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
+Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço no botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
 
 <a id="generated-music"></a>
 ## Música a partir do prompt

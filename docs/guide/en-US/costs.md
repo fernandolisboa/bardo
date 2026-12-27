@@ -35,11 +35,11 @@ The **style writing** that follows is paid to Claude by its tokens: one call per
 A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, never a project's, and recorded under no project and no channel, so a video's spend cap does not count it. Its row shows the most the question can cost before you ask, the app's Claude budget is checked against that, and the answer shows what was billed.
 
 <a id="cost-line"></a>
-## The cost beside a paid step
+## The price on a paid button
 
-On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider has one line beside it, of the same shape everywhere: what the step usually costs, then the most it can cost when Bardo knows a ceiling for it (*Estimated cost: about $1.63, at most $7.41*). A step with no ceiling shows the estimate alone, and one whose ceiling is all Bardo knows shows *up to* alone. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
+On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider says what the step usually costs, after its name (**Generate script · about $0.21**). What else there is to know stands beside it: the most the step can cost when Bardo knows a ceiling for it (*at most $7.41*), the check that is in the price, who checks. A step whose ceiling is all Bardo knows says *up to* in the button. Where the button has no room for the price, the price goes right under it. In a bar over the scenes or the clips, a narrow window takes the name of the smaller actions before any price; what stood beside the button is then in its tooltip. *Estimated cost* appears only in the review before a large step, such as a batch or a post, as the total of what is about to happen. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
 
-A budget is not repeated under every button. The month's budgets from 80% on are said here, in the navigation, and on a video in its [attention line](projects.md#attention) with the cap's warning; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, the cost line of each step it pays ends in *asks first*.
+A budget is not repeated under every button. The month's budgets from 80% on are said here, in the navigation, and on a video in its [attention line](projects.md#attention) with the cap's warning; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, each step it pays says *asks first* beside its button.
 
 Writing a [custom scene](scenes.md#custom) counts what it usually takes, then the most: three checks of its frames and two corrections. It shows here as **Custom scenes**, with a line for each provider when another model checks. A correction that is not needed is not paid, and filming is free.
 
@@ -50,7 +50,7 @@ Writing a [custom scene](scenes.md#custom) counts what it usually takes, then th
 
 In every amount field (budgets, rates and a video's cap), the cents come after a point or a comma, and thousands take no separator: 12.50 or 12,50, 1250. Bardo refuses an amount that reads two ways, like 1,000 (a thousand or one), instead of guessing.
 
-- **From 80%**: the provider shows **Near budget** here, and a video names it once ([The cost beside a paid step](#cost-line)).
+- **From 80%**: the provider shows **Near budget** here, and a video names it once ([The price on a paid button](#cost-line)).
 - **At 100%**: a paid step that would reach the budget, or any one after it was reached, says so beside its button and asks **Continue anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
 
 Free providers, like the YouTube Data API, have a daily quota instead of a price, so they take no budget. A budget is per month; the next month starts from zero.

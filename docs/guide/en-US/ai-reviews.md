@@ -28,7 +28,7 @@ It checks seven things: the **script**, on the [Script](bardo:go/videos/script) 
 
 A [version in another language](script.md#versions) is read beside the script it was adapted from, and the model also looks for meaning lost or changed, idioms carried over word by word, and units, dates or names left as they were.
 
-The price and the model that will check are under the button. The check reads the script as saved, so save your edits first. It runs as a job of its own ([Jobs](jobs.md)), one at a time for each video: if it fails or you cancel it, the script and its job stay as they were.
+The button says the price, with the model that will check beside it. The check reads the script as saved, so save your edits first. It runs as a job of its own ([Jobs](jobs.md)), one at a time for each video: if it fails or you cancel it, the script and its job stay as they were.
 
 <a id="scene-plan"></a>
 ## The scene plan check
@@ -103,7 +103,7 @@ A note on a script quotes the sentence it is about, one on a prompt stands over 
 With more than five open, the minor notes fold behind one line under the serious ones; select it to read them.
 
 - **Dismiss** puts a note aside. The line with how many are dismissed, under the list, opens them, and **Bring back** undoes it.
-- **Write again with these notes** sends the script and the notes still open, the folded ones too, to the model that writes, which writes the whole script again. It follows the same rules as any writing of the script: the dossier, or the brief of an ad. The new script waits [for your review](script.md#review) beside the current one, and the price is under the button.
+- **Write again with these notes** sends the script and the notes still open, the folded ones too, to the model that writes, which writes the whole script again. It follows the same rules as any writing of the script: the dossier, or the brief of an ad. The new script waits [for your review](script.md#review) beside the current one, and the button says the price.
 
 The check belongs to the text it read. Change the script and the card says **Out of date**: the notes stay for you to read, nothing is sent by itself, and **Check again** reads the script as it is now. Changing who does your AI checks puts none out of date; the card says which model made it and when.
 
@@ -142,7 +142,7 @@ The **Narration check** card, under the player of the [Narration](bardo:go/video
 
 Each note has its time, what the script says and what was heard. **Play from here** starts a second before, and the same button pauses it, so you can judge by ear: a transcriber mishears too. A number, an abbreviation or a hyphenated word written in another way than it is said ("1943", "US$ 5", "Dr.") gives no note, and a name written otherwise is only **Minor**.
 
-**What it costs.** A narration read by a Google voice was already heard, when its words were timed: nothing is sent. One made before this check existed, one read by ElevenLabs, an import or a capture is heard once, billed by its length, with the price and the provider under the button. A long one goes in parts, and each part heard is kept, so a check that stops half way goes on from there, and nothing is paid for twice.
+**What it costs.** A narration read by a Google voice was already heard, when its words were timed: nothing is sent. One made before this check existed, one read by ElevenLabs, an import or a capture is heard once, billed by its length, with the price in the button and the provider beside it. A long one goes in parts, and each part heard is kept, so a check that stops half way goes on from there, and nothing is paid for twice.
 
 The check belongs to that narration. Make or import another and the card says **Out of date**. If only the script changed, the narration was still compared with the text it read, and the card says so.
 

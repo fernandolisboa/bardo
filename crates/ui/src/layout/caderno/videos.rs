@@ -221,7 +221,7 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                 // which reads as "add" (#652).
                 // An action that keeps its whole form (an estimate, a
                 // reason it cannot run) keeps it as wide rows draw it.
-                if action.disabled.is_none() && action.estimate.is_none() {
+                if action.disabled.is_none() && action.price.is_none() {
                     action
                         .icon
                         .get_or_insert_with(|| IconName::ArrowRight.into());

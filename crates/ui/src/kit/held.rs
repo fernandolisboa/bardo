@@ -5,7 +5,6 @@
 //! other when the column does not hold them (#637).
 
 use bardo_app::TextRole;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Div, FontWeight, IntoElement, Pixels, SharedString, Window, div};
@@ -16,13 +15,13 @@ use crate::appearance::tokens;
 /// that wraps they go to the next line together, and where the column is
 /// narrower than both the control's label shortens ("…") while the mark
 /// stays beside it.
-pub fn with_mark(control: Button, mark: impl IntoElement) -> Div {
+pub fn with_mark(control: impl IntoElement, mark: impl IntoElement) -> Div {
     h_flex()
         .gap_1()
         .items_center()
         .min_w_0()
         .max_w_full()
-        .child(div().flex().min_w_0().child(control.max_w_full()))
+        .child(div().flex().min_w_0().child(control))
         .child(div().flex_none().child(mark))
 }
 

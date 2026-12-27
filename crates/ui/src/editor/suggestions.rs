@@ -30,7 +30,7 @@ use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
 use crate::appearance::EditorColor;
 use crate::shell::tr;
-use crate::spend::{MonthBudgets, budget_question};
+use crate::spend::{MonthBudgets, budget_question, usual_price};
 use crate::tour::Anchored as _;
 
 actions!(cut_suggestions, [NextCut]);
@@ -684,15 +684,23 @@ impl EditorScreen {
                 )
             };
             let can_ask = has_cut && view.open_points > 0;
+            let price = (view.estimate.as_ref())
+                .filter(|_| can_ask)
+                .and_then(|estimate| usual_price(bardo, estimate));
+            // The amount in the button, the rest under it (#875).
+            let named = |text: Text| match price.as_ref().and_then(|price| price.amount.as_ref()) {
+                Some(amount) => format!("{} · {amount}", bardo.text(text)).into(),
+                None => tr(bardo, text),
+            };
             let button = if asked_before {
                 tool_button("cuts-suggest", can_ask, false)
                     .border_1()
                     .border_color(color(OUTLINE))
-                    .child(tr(bardo, Text::CutsSuggestAgain))
+                    .child(named(Text::CutsSuggestAgain))
             } else {
                 primary_button("cuts-suggest")
                     .when(!can_ask, |button| button.opacity(0.5).cursor_default())
-                    .child(tr(bardo, Text::CutsSuggest))
+                    .child(named(Text::CutsSuggest))
             };
             v_flex()
                 .gap_1p5()
@@ -870,12 +878,12 @@ impl EditorScreen {
             .into_any_element()
     }
 
-    /// What asking costs, in the editor's look: the one cost line, then
-    /// a budget asking would pass for the first time. The editor has no
-    /// header for the month's budgets, so the ones past 80% show here,
-    /// once, under the only paid action of the panel.
+    /// What asking costs beyond the amount in its button, in the editor's
+    /// look, then a budget asking would pass for the first time. The
+    /// editor has no header for the month's budgets, so the ones past 80%
+    /// show here, once, under the only paid action of the panel.
     fn render_cut_estimate(&self, bardo: &Bardo, estimate: &SpendEstimate, cx: &App) -> AnyElement {
-        let warning = |text: String| {
+        let warning = |text: SharedString| {
             h_flex()
                 .gap_1()
                 .items_start()
@@ -884,15 +892,11 @@ impl EditorScreen {
                     div()
                         .text_size(px(11.))
                         .text_color(color(TEXT_2))
-                        .child(SharedString::from(text)),
+                        .child(text),
                 )
         };
-        let line = estimate.cost_line(Text::EstimateCost);
-        let crossings: Vec<_> = line
-            .iter()
-            .flat_map(|line| &line.crossings)
-            .map(|crossing| warning(bardo.crossing_text(crossing)))
-            .collect();
+        let price = usual_price(bardo, estimate).unwrap_or_default();
+        let crossings: Vec<_> = price.crossings.into_iter().map(warning).collect();
         // Only the budgets asking counts against.
         let budgets: Vec<_> = cx
             .try_global::<MonthBudgets>()
@@ -907,14 +911,16 @@ impl EditorScreen {
             })
             .copied()
             .collect();
-        let budgets = bardo.budget_alerts_text(&budgets).map(warning);
+        let budgets = bardo
+            .budget_alerts_text(&budgets)
+            .map(|text| warning(text.into()));
         v_flex()
             .gap_0p5()
-            .children(line.map(|line| {
+            .children(price.rest.map(|rest| {
                 div()
                     .text_size(px(11.))
                     .text_color(color(TEXT_3))
-                    .child(SharedString::from(bardo.cost_line_text(&line)))
+                    .child(rest)
             }))
             .children(crossings)
             .children(budgets)

@@ -10,9 +10,7 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{ImageFormat, JobId, JobState, ProductConcept, ProductId};
 use bardo_app::{Bardo, BudgetConsent, ConceptError, ConceptView, SpendEstimate, Text};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, Image, ObjectFit, Task, Window, div, img};
 
@@ -20,7 +18,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 /// How often a drawing in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -387,10 +385,9 @@ impl ConceptSection {
         Some(
             v_flex()
                 .gap_2()
-                .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
                 .child(
                     h_flex().child(
-                        kit::button(
+                        kit::paid(
                             "draw-concept",
                             tr(
                                 bardo,
@@ -401,6 +398,7 @@ impl ConceptSection {
                                 },
                             ),
                             kit::Rank::Secondary,
+                            usual_price(bardo, &view.estimate),
                         )
                         .loading(drawing)
                         .disabled(drawing || self.ask.is_some())

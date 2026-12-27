@@ -2381,7 +2381,13 @@ mod narrow_tests {
     }
 
     fn at(name: &'static str, cx: &mut VisualTestContext) -> Bounds<Pixels> {
-        cx.debug_bounds(name)
+        // A paid button is named apart while its label holds its price,
+        // which depends on the style and the language (#875).
+        let priced = (name == "sheet-from-brief")
+            .then(|| cx.debug_bounds("priced-sheet-from-brief"))
+            .flatten();
+        priced
+            .or_else(|| cx.debug_bounds(name))
             .unwrap_or_else(|| panic!("{name} is not on screen"))
     }
 

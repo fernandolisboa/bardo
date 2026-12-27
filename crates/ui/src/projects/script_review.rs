@@ -8,9 +8,7 @@ use bardo_app::{
     Bardo, BudgetConsent, FindingView, ReviewView, ScriptError, ScriptReview, SpendEstimate, Text,
 };
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
@@ -19,8 +17,9 @@ use crate::findings::{Note, checked_said, dismissed_said, fold, folded, folded_s
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Price;
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal, estimate_note};
+use crate::spend::{budget_question, check_price, check_refusal, including, usual_price};
 
 /// What the user asks for from the panel.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -395,7 +394,10 @@ impl ProjectsScreen {
         let faint = cx.theme().muted_foreground;
         let mut acts = Vec::new();
         if !self.reviewing() {
-            let button = kit::button(
+            let price = (!unsaved)
+                .then(|| check_price(bardo, &script.estimate, self.checker_name()))
+                .flatten();
+            let button = kit::paid(
                 SharedString::from(format!("check-script-{}", slot(of))),
                 tr(
                     bardo,
@@ -406,20 +408,15 @@ impl ProjectsScreen {
                     },
                 ),
                 kit::Rank::Secondary,
+                price,
             )
             .disabled(unsaved)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.act_on_review(of, Act::Check, BudgetConsent::Ask, window, cx)
             }));
-            let note = if unsaved {
-                Some(
-                    kit::notice(Tone::Info, tr(bardo, Text::ScriptReviewSaveFirst), cx)
-                        .text_caption()
-                        .into_any_element(),
-                )
-            } else {
-                check_note(bardo, &script.estimate, self.checker_name(), cx)
-            };
+            let note = unsaved.then(|| {
+                kit::notice(Tone::Info, tr(bardo, Text::ScriptReviewSaveFirst), cx).text_caption()
+            });
             acts.push(
                 v_flex()
                     .gap_1()
@@ -432,10 +429,11 @@ impl ProjectsScreen {
         // While the script is being written there is nothing to ask of its
         // writer.
         if let Some(estimate) = script.rewrite.as_ref().filter(|_| !self.running()) {
-            let button = kit::button(
+            let button = kit::paid(
                 SharedString::from(format!("rewrite-script-{}", slot(of))),
                 tr(bardo, Text::ScriptReviewRewrite),
                 kit::Rank::Secondary,
+                self.script_price(estimate, cx),
             )
             .disabled(unsaved)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -456,7 +454,6 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .child(h_flex().child(button))
-                    .children(self.script_estimate(estimate, cx))
                     .child(
                         div()
                             .text_caption()
@@ -480,33 +477,15 @@ impl ProjectsScreen {
 
     /// What writing the script again would cost, saying that the review
     /// that follows it by itself is in it.
-    pub(super) fn script_estimate(
-        &self,
-        estimate: &SpendEstimate,
-        cx: &Context<Self>,
-    ) -> Option<Div> {
+    pub(super) fn script_price(&self, estimate: &SpendEstimate, cx: &App) -> Option<Price> {
         let bardo = self.bardo.read(cx);
         let follows = self
             .view
             .as_ref()
             .and_then(|view| view.reviews.as_ref())
             .is_some_and(|reviews| reviews.follows);
-        Some(
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .items_center()
-                .child(estimate_note(bardo, estimate, Text::EstimateCost, cx)?)
-                .children(follows.then(|| {
-                    div()
-                        .text_caption()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(SharedString::from(format!(
-                            "· {}",
-                            bardo.text(Text::ScriptReviewIncluded)
-                        )))
-                })),
-        )
+        let price = usual_price(bardo, estimate);
+        including(bardo, price, follows, Text::ScriptReviewIncluded)
     }
 
     /// What became of the video's latest review, when it is one of script

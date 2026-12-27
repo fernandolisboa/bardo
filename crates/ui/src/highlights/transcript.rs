@@ -40,7 +40,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Inspector, More, MoreItem, ShownPlace};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::{guide, kit::Tabs};
 
 /// How many people are listed before the rest wait behind a link.
@@ -1397,32 +1397,24 @@ impl HighlightsScreen {
         } else {
             Text::ReadingStart
         };
-        let start = kit::button(
+        let start = kit::paid(
             "read-source",
             tr(bardo, label),
             kit::lead_if(
                 held.is_none() && self.transcript.ask.is_none() && !plan.silent,
                 kit::Lead::Decision,
             ),
+            (!plan.sound.is_zero() && !missing_file)
+                .then(|| usual_price(bardo, &plan.estimate))
+                .flatten(),
         )
         .disabled(held.is_some() || self.transcript.ask.is_some())
         .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.read_source(BudgetConsent::Ask, cx)),
         );
-        let cost = (!plan.sound.is_zero())
-            .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
-            .flatten();
+
         // Nothing can be sent of a file that is away.
-        let (said, cost) = if missing_file {
-            (Vec::new(), None)
-        } else {
-            (said, cost)
-        };
-        let (beside, under) = if plan.extends {
-            (cost, None)
-        } else {
-            (None, cost)
-        };
+        let said = if missing_file { Vec::new() } else { said };
         v_flex()
             .gap_2()
             .children(hint)
@@ -1434,10 +1426,8 @@ impl HighlightsScreen {
                     .gap_2()
                     .items_center()
                     .children(way_out)
-                    .child(start)
-                    .children(beside),
+                    .child(start),
             )
-            .children(under)
             .into_any_element()
     }
 

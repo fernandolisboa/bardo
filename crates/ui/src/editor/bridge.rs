@@ -478,14 +478,19 @@ impl EditorScreen {
         let more = at
             .and_then(|at| lengths.get(at + 1))
             .map(|length| length.seconds);
-        let price = at
-            .and_then(|at| lengths.get(at))
-            .map(|length| match length.price {
-                Some(price) => bardo
-                    .text_with(Text::EditorBridgePrice, &[("price", &bardo.price(price))])
-                    .into(),
-                None => tr(bardo, Text::EditorBridgeNoPrice),
-            });
+        let price = at.and_then(|at| lengths.get(at)).map(|length| length.price);
+        // The amount is in the button (#875).
+        let make_label = match price.flatten() {
+            Some(price) => {
+                let name = bardo.text(Text::EditorBridgeMake);
+                format!("{name} · {}", bardo.amount_text(price, false)).into()
+            }
+            None => tr(bardo, Text::EditorBridgeMake),
+        };
+        let price = price.map(|price| match price {
+            Some(_) => tr(bardo, Text::EditorBridgePrice),
+            None => tr(bardo, Text::EditorBridgeNoPrice),
+        });
         // The check that follows it by itself, paid for besides (#792).
         let check = options
             .check
@@ -503,7 +508,7 @@ impl EditorScreen {
                     .size_4()
                     .text_color(color(ACCENT)),
             )
-            .child(tr(bardo, Text::EditorBridgeMake))
+            .child(make_label)
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.make_bridge(BudgetConsent::Ask, cx);
             }));
@@ -556,7 +561,7 @@ impl EditorScreen {
             .children(check.map(hint))
             .child(hint(tr(bardo, Text::EditorBridgeHint)))
             .children(ask)
-            .child(h_flex().gap_1().child(make).child(cancel))
+            .child(h_flex().flex_wrap().gap_1().child(make).child(cancel))
             .into_any_element()
     }
 

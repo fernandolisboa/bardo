@@ -5,9 +5,7 @@
 use bardo_app::bardo_domain::{DossierFlag, JobKind};
 use bardo_app::{Bardo, BudgetConsent, DossierCheckView, ScriptError, Text};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
@@ -16,7 +14,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal};
+use crate::spend::{budget_question, check_price, check_refusal};
 
 /// Where a check stands: out of date, or how much it flags.
 fn check_status(bardo: &Bardo, check: &DossierCheckView, cx: &App) -> Div {
@@ -188,7 +186,7 @@ impl ProjectsScreen {
             .as_ref()
             .filter(|_| !self.running())
             .map(|estimate| {
-                let button = kit::button(
+                let button = kit::paid(
                     "check-dossier",
                     tr(
                         bardo,
@@ -199,21 +197,18 @@ impl ProjectsScreen {
                         },
                     ),
                     kit::Rank::Secondary,
+                    (!unsaved)
+                        .then(|| check_price(bardo, estimate, self.checker_name()))
+                        .flatten(),
                 )
                 .disabled(unsaved)
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.check_dossier(BudgetConsent::Ask, window, cx)
                 }));
-                let note = if unsaved {
-                    Some(
-                        kit::notice(Tone::Info, tr(bardo, Text::ScriptDossierSaveFirst), cx)
-                            .text_caption()
-                            .into_any_element(),
-                    )
-                } else {
-                    check_note(bardo, estimate, self.checker_name(), cx)
-                        .map(IntoElement::into_any_element)
-                };
+                let note = unsaved.then(|| {
+                    kit::notice(Tone::Info, tr(bardo, Text::ScriptDossierSaveFirst), cx)
+                        .text_caption()
+                });
                 v_flex()
                     .gap_1()
                     .child(h_flex().child(button))

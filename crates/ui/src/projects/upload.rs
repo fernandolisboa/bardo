@@ -55,7 +55,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, review_cost, usual_price};
 
 fn label(text: SharedString) -> gpui_kit::Div {
     div().text_caption().font_semibold().child(text)
@@ -1279,7 +1279,7 @@ impl ProjectsScreen {
         if let Some(note) = review
             .cost
             .as_ref()
-            .and_then(|estimate| estimate_note(bardo, estimate, Text::UploadPostCost, cx))
+            .and_then(|estimate| review_cost(bardo, estimate, Text::UploadPostCost, cx))
         {
             card = card.child(
                 h_flex()
@@ -1337,7 +1337,7 @@ impl ProjectsScreen {
                         })),
                 )
                 .child(
-                    kit::button(
+                    kit::paid(
                         "upload-confirm",
                         tr(
                             bardo,
@@ -1359,6 +1359,10 @@ impl ProjectsScreen {
                             !(!ready || ad_left > 0 || self.upload_budget_ask.is_some()),
                             kit::Lead::Decision,
                         ),
+                        review
+                            .cost
+                            .as_ref()
+                            .and_then(|estimate| usual_price(bardo, estimate)),
                     )
                     .disabled(!ready || ad_left > 0 || self.upload_budget_ask.is_some())
                     .on_click(cx.listener(

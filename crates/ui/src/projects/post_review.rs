@@ -13,9 +13,9 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, ExportError, FindingView, PostTextsReview, ReviewView,
     SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, Div, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::script_review::{
     checked_at, dismissed_line, folded_line, held_notice, note, running, status, stopped_notice,
@@ -26,9 +26,9 @@ use crate::findings::folded;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::Notice;
+use crate::parts::{Notice, Price};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal};
+use crate::spend::{budget_question, check_price, check_refusal, including, usual_price};
 
 /// What the panels hold besides the review itself.
 #[derive(Default)]
@@ -424,7 +424,7 @@ impl ProjectsScreen {
         let unsaved = self.metadata_dirty(cx)
             || (network == Network::YouTube
                 && (self.thumbnail_dirty(cx) || self.chapter_editing.is_some()));
-        let button = kit::button(
+        let button = kit::paid(
             "check-post-texts",
             tr(
                 bardo,
@@ -435,20 +435,17 @@ impl ProjectsScreen {
                 },
             ),
             kit::Rank::Secondary,
+            (!unsaved)
+                .then(|| check_price(bardo, &review.estimate, self.checker_name()))
+                .flatten(),
         )
         .disabled(unsaved)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.check_post_texts(BudgetConsent::Ask, window, cx)
         }));
-        let note = if unsaved {
-            Some(
-                kit::notice(Tone::Info, tr(bardo, Text::PostReviewSaveFirst), cx)
-                    .text_caption()
-                    .into_any_element(),
-            )
-        } else {
-            check_note(bardo, &review.estimate, self.checker_name(), cx)
-        };
+        let note = unsaved.then(|| {
+            kit::notice(Tone::Info, tr(bardo, Text::PostReviewSaveFirst), cx).text_caption()
+        });
         let ask = self.post_review.ask.as_ref().map(|estimate| {
             budget_question(
                 "post-review-budget",
@@ -540,37 +537,16 @@ impl ProjectsScreen {
         })
     }
 
-    /// The estimate of writing the post texts, saying that the check that
+    /// What writing the post texts costs, saying that the check that
     /// follows them by itself is in it.
-    pub(super) fn metadata_estimate(
-        &self,
-        estimate: &SpendEstimate,
-        cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    pub(super) fn metadata_price(&self, estimate: &SpendEstimate, cx: &App) -> Option<Price> {
         let bardo = self.bardo.read(cx);
         let follows = self
             .export_view
             .as_ref()
             .is_some_and(|view| view.review_follows);
-        Some(
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .items_center()
-                .child(crate::spend::estimate_note(
-                    bardo,
-                    estimate,
-                    Text::EstimateCost,
-                    cx,
-                )?)
-                .children(follows.then(|| {
-                    muted_line(
-                        SharedString::from(format!("· {}", bardo.text(Text::PostReviewIncluded))),
-                        cx,
-                    )
-                }))
-                .into_any_element(),
-        )
+        let price = usual_price(bardo, estimate);
+        including(bardo, price, follows, Text::PostReviewIncluded)
     }
 }
 

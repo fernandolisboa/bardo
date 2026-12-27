@@ -33,7 +33,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::themes::reason;
 
 /// How often a run in progress is checked.
@@ -688,47 +688,53 @@ impl AnglesSection {
         let on_card = self
             .error_on
             .is_some_and(|id| view.angles.iter().any(|row| row.angle.id == id));
-        let buttons = h_flex()
-            .gap_2()
-            .flex_wrap()
-            .items_center()
-            .child(
-                kit::button(
-                    "suggest-ad-angles",
-                    tr(bardo, Text::SuggestAdAngles),
-                    kit::lead_if(!(held || !ready), kit::Lead::NextStep),
+        let suggest = kit::paid(
+            "suggest-ad-angles",
+            tr(bardo, Text::SuggestAdAngles),
+            kit::lead_if(!(held || !ready), kit::Lead::NextStep),
+            (ready && !running)
+                .then(|| usual_price(bardo, &view.suggest_estimate))
+                .flatten(),
+        )
+        .loading(running)
+        .disabled(held || !ready)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.suggest(false, BudgetConsent::Ask, cx)),
+        );
+        let rank =
+            (view.unranked > 0).then(|| {
+                kit::paid(
+                    "rank-ad-angles",
+                    tr(bardo, Text::RankAdAngles),
+                    kit::Rank::Secondary,
+                    view.rank_estimate
+                        .as_ref()
+                        .filter(|_| !running)
+                        .and_then(|estimate| usual_price(bardo, estimate)),
                 )
-                .loading(running)
-                .disabled(held || !ready)
+                .disabled(held)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.suggest(false, BudgetConsent::Ask, cx)
-                })),
-            )
-            .when(view.unranked > 0, |row| {
-                row.child(
-                    kit::button(
-                        "rank-ad-angles",
-                        tr(bardo, Text::RankAdAngles),
-                        kit::Rank::Secondary,
-                    )
-                    .disabled(held)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.suggest(true, BudgetConsent::Ask, cx)
-                    })),
-                )
-            })
-            .child(guide::info(
-                bardo,
-                "suggest-ad-angles-info",
-                SharedString::from(bardo.text_with(
-                    Text::SuggestAdAnglesHint,
-                    &[
-                        ("n", &AD_ANGLES_PER_RUN.to_string()),
-                        ("version", &view.template.number.to_string()),
-                    ],
-                )),
-                guide::refs::PRODUCTS_ANGLES,
-            ));
+                    this.suggest(true, BudgetConsent::Ask, cx)
+                }))
+            });
+        let info = guide::info(
+            bardo,
+            "suggest-ad-angles-info",
+            SharedString::from(bardo.text_with(
+                Text::SuggestAdAnglesHint,
+                &[
+                    ("n", &AD_ANGLES_PER_RUN.to_string()),
+                    ("version", &view.template.number.to_string()),
+                ],
+            )),
+            guide::refs::PRODUCTS_ANGLES,
+        );
+        // The mark goes with the last button (#636).
+        let buttons = h_flex().gap_2().flex_wrap().items_center();
+        let buttons = match rank {
+            Some(rank) => buttons.child(suggest).child(rank.mark(info)),
+            None => buttons.child(suggest.mark(info)),
+        };
         let ask = self.ask.as_ref().map(|(rank_only, estimate)| {
             let rank_only = *rank_only;
             budget_question(
@@ -786,11 +792,6 @@ impl AnglesSection {
             .children(picker)
             .children(missing)
             .child(buttons)
-            .children(
-                (ready && !running)
-                    .then_some(&view.suggest_estimate)
-                    .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
-            )
             .when(view.unranked > 0, |card| {
                 card.child(
                     div()
@@ -802,14 +803,6 @@ impl AnglesSection {
                         ))),
                 )
             })
-            .children(
-                view.rank_estimate
-                    .as_ref()
-                    .filter(|_| !running)
-                    .and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::AdAnglesRankCost, cx)
-                    }),
-            )
             .children(ask)
             .children(
                 self.error

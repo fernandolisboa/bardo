@@ -45,7 +45,7 @@ A video already posted on a network is left out. A video whose post waits to go 
 
 The featured video says what moves it on: confirm a brief, write or review the script, record the narration, plan the scenes, draw or review images, animate clips, open the editor to build the cut, render, export, and finally upload it or link its post. Bardo picks the first stage, in order, that waits on you. Images or clips still missing stop counting once the video is rendered: a cut built with stills in their place has moved on.
 
-**Continue** opens the featured video at that stage; building the cut opens the [editor](editor.md). It is the one button of the screen in the accent color: Bardo gives that color to a single action on each screen, the one that moves the work on. When the step calls a paid provider, what it would cost stands beside the button ("about $1.40"), from the same estimate the stage shows before it starts. **Open video** beside it shows the video where you left it.
+**Continue** opens the featured video at that stage; building the cut opens the [editor](editor.md). It is the one button of the screen in the accent color: Bardo gives that color to a single action on each screen, the one that moves the work on. When the step calls a paid provider, what it would cost stands beside **Continue** ("about $1.40"), from the same estimate the stage shows before it starts. **Open video** beside it shows the video where you left it.
 
 A video under **Also in progress** has a plain **Continue** of its own, with its cost beside it; opening a video there makes it the featured one the next time you come back.
 

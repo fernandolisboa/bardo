@@ -35,11 +35,11 @@ A **escrita de estilo** que vem depois é paga ao Claude por tokens: uma chamada
 Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do Claude do app é conferido com esse valor, e a resposta mostra o que foi cobrado.
 
 <a id="cost-line"></a>
-## O custo ao lado de um passo pago
+## O preço em um botão pago
 
-Nas etapas de um vídeo e em Temas, Mundo, Estilos, Narradores e Produtos, um botão que paga um provedor tem uma linha ao lado, do mesmo formato em toda parte: quanto o passo costuma custar e, depois, o máximo que pode custar quando o Bardo sabe esse máximo (*Custo estimado: cerca de US$ 1,63, no máximo US$ 7,41*). Um passo sem máximo conhecido mostra só a estimativa, e um de que o Bardo só sabe o máximo mostra só *até*. O teto do vídeo é conferido quando você clica: um vídeo acima dele avisa no cabeçalho, e um passo que passaria dele pergunta antes.
+Nas etapas de um vídeo e em Temas, Mundo, Estilos, Narradores e Produtos, um botão que paga um provedor diz quanto o passo costuma custar, depois do nome (**Gerar roteiro · cerca de US$ 0,21**). O que mais há para saber fica ao lado: o máximo que o passo pode custar quando o Bardo sabe esse máximo (*no máximo US$ 7,41*), a revisão que já está no preço, quem confere. Um passo de que o Bardo só sabe o máximo diz *até* no botão. Quando o preço não cabe no botão, ele fica logo embaixo. Em uma barra acima das cenas ou dos clipes, uma janela estreita tira o nome das ações menores antes de qualquer preço; o que ficava ao lado do botão vai para a dica dele. *Custo estimado* só aparece na revisão antes de um passo grande, como um lote ou um post, como o total do que vai acontecer. O teto do vídeo é conferido quando você clica: um vídeo acima dele avisa no cabeçalho, e um passo que passaria dele pergunta antes.
 
-O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a partir de 80% são ditos aqui, na navegação e, em um vídeo, na [linha de avisos](projects.md#attention), junto do aviso do teto; no editor, embaixo de **Sugerir cortes**. Embaixo de um botão, o orçamento só aparece quando aquele passo seria o primeiro a passar dele, e a linha diz o que acontece ao clicar: o Bardo pergunta antes. Depois que um orçamento é atingido, a linha de custo de cada passo pago por ele termina em *pergunta antes*.
+O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a partir de 80% são ditos aqui, na navegação e, em um vídeo, na [linha de avisos](projects.md#attention), junto do aviso do teto; no editor, embaixo de **Sugerir cortes**. Embaixo de um botão, o orçamento só aparece quando aquele passo seria o primeiro a passar dele, e a linha diz o que acontece ao clicar: o Bardo pergunta antes. Depois que um orçamento é atingido, cada passo pago por ele diz *pergunta antes* ao lado do botão.
 
 Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o máximo: três conferências dos quadros e duas correções. Aparece aqui como **Cenas livres**, com uma linha para cada provedor quando outro modelo confere. Uma correção que não é necessária não é paga, e filmar é grátis.
 
@@ -50,7 +50,7 @@ Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o
 
 Em todo campo de valor (orçamentos, tarifas e o teto de um vídeo), os centavos vêm depois de uma vírgula ou de um ponto, e os milhares ficam sem separador: 12,50 ou 12.50, 1250. O Bardo recusa um valor que dá para ler de dois jeitos, como 1.000 (mil ou um), em vez de adivinhar.
 
-- **A partir de 80%**: o provedor aparece aqui como **Perto do orçamento**, e o vídeo o cita uma vez ([O custo ao lado de um passo pago](#cost-line)).
+- **A partir de 80%**: o provedor aparece aqui como **Perto do orçamento**, e o vídeo o cita uma vez ([O preço em um botão pago](#cost-line)).
 - **Em 100%**: um passo pago que atingiria o orçamento, ou qualquer um depois que ele foi atingido, avisa ao lado do botão e pergunta **Continuar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
 
 Provedores gratuitos, como a YouTube Data API, têm uma cota diária em vez de preço, então não têm orçamento. O orçamento é mensal; o mês seguinte começa do zero.
