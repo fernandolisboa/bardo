@@ -319,10 +319,10 @@ pub use export::{
     export_job_networks,
 };
 pub use fit::{
-    FORM_TWO_FROM, HeaderFit, LaneHeights, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST,
-    ToolbarFit, ToolbarForm, ToolbarNeeds, cards_in_row, fit_header, fit_lanes, fit_strip,
-    fit_strip_row, fit_tabs, fit_toolbar, fit_toolbar_lines, fit_tools, form_columns, form_rows,
-    stage_names_fit, strip_least, title_floor,
+    FORM_TWO_FROM, HeaderFit, LaneHeights, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarFit,
+    ToolbarForm, ToolbarNeeds, cards_in_row, fit_header, fit_lanes, fit_strip, fit_tabs,
+    fit_toolbar, fit_toolbar_lines, fit_tools, form_columns, form_rows, gallery_card,
+    stage_names_fit, title_floor,
 };
 pub use flow::flow_lines;
 pub use folders::{

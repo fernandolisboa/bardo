@@ -20,7 +20,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId,
-    InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
+    InspectorElementId, LayoutId, Pixels, SharedString, Style, Window, point, px, relative, size,
 };
 
 /// What shows on a line `room` wide (in px on screen), from its start.
@@ -47,9 +47,6 @@ pub struct Piece {
     /// The width it is held to; what it holds shortens to fit (see
     /// [`yielding`]).
     held_to: Option<Pixels>,
-    /// Laid where the next piece starts, and under it: it takes no room
-    /// on the line.
-    behind: bool,
     /// Starts the next line: what follows it starts at the start of the
     /// line under.
     breaks: bool,
@@ -61,7 +58,6 @@ impl Piece {
         Self {
             element: element.into_any_element(),
             held_to: None,
-            behind: false,
             breaks: false,
         }
     }
@@ -72,7 +68,6 @@ impl Piece {
         Self {
             element: gpui_kit::div().into_any_element(),
             held_to: None,
-            behind: false,
             breaks: true,
         }
     }
@@ -82,21 +77,6 @@ impl Piece {
         Self {
             element,
             held_to: Some(width),
-            behind: false,
-            breaks: false,
-        }
-    }
-
-    /// `element`, `width` wide, laid from where the next piece starts
-    /// and under the pieces that follow, taking no room of its own: a
-    /// frame around several pieces (what a tour lights), which cannot
-    /// hold them, since each piece is measured by itself. It is laid at
-    /// the top of its line, so it may be as high as the lines it frames.
-    pub fn behind(element: impl IntoElement, width: Pixels) -> Self {
-        Self {
-            element: element.into_any_element(),
-            held_to: Some(width),
-            behind: true,
             breaks: false,
         }
     }
@@ -175,6 +155,42 @@ pub fn yielding(piece: impl IntoElement) -> AnyElement {
         .overflow_hidden()
         .child(piece)
         .into_any_element()
+}
+
+/// A layer over a `relative` box that holds `text` on one line and may be
+/// narrower than it: while the text is cut, pointing at it says the whole
+/// of it.
+pub fn whole_when_cut(id: impl Into<ElementId>, text: SharedString) -> impl IntoElement {
+    let id = id.into();
+    gpui_kit::canvas(
+        move |bounds, window, cx| {
+            // In the box's own text style, which a layer inherits.
+            let mut whole = gpui_kit::div()
+                .whitespace_nowrap()
+                .child(text.clone())
+                .into_any_element();
+            let cut = needs(&mut whole, window, cx) > bounds.size.width + laid_slack();
+            cut.then(|| {
+                let mut layer = gpui_kit::div()
+                    .id(id)
+                    .debug_selector(|| "whole-when-cut".into())
+                    .size_full()
+                    .tooltip(super::tip(text))
+                    .into_any_element();
+                layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+                layer
+            })
+        },
+        |_, layer, window, cx| {
+            if let Some(mut layer) = layer {
+                layer.paint(window, cx);
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// What of a line shows: its bounds, and before them the room a button
@@ -278,17 +294,11 @@ impl Element for Line {
                     window,
                     cx,
                 );
-                let top = if piece.behind {
-                    line_top
-                } else {
-                    line_top + (self.height - needed.height) / 2.
-                };
+                let top = line_top + (self.height - needed.height) / 2.;
                 piece
                     .element
                     .prepaint_at(point(left.round(), top.round()), window, cx);
-                if !piece.behind {
-                    left += needed.width + self.gap;
-                }
+                left += needed.width + self.gap;
             }
         });
         self.placed = pieces

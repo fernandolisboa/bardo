@@ -1375,7 +1375,12 @@ mod tests {
             (212., 330.)
         );
         assert_eq!(look.columns.inspector_narrow, 300.);
-        assert_eq!((look.bars.header, look.bars.strip), (56., 48.));
+        // With a toolbar of its own under the stages (#900), taller bars
+        // would start the scenes under 180 px at 1000 × 700.
+        assert_eq!(
+            (look.bars.header, look.bars.strip, look.bars.toolbar),
+            (48., 44., 44.)
+        );
         assert_eq!(look.manner, SurfaceManner::TintedCards);
         // The gallery's pictures are the same in every style.
         assert_eq!(

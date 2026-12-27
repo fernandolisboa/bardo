@@ -26,7 +26,7 @@ use crate::icons;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
     Attention, Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem,
-    Navigation, ScreenParts, Sections, Stages, Tile, Toolbar, VideoTile, scenes,
+    Navigation, ScreenParts, Sections, Stages, Tile, VideoTile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -216,6 +216,12 @@ impl Fit {
         } else {
             room
         }
+    }
+
+    /// What a gallery has for its cards: the main column less the page's
+    /// padding at both sides.
+    fn gallery(self, inspector: bool) -> f32 {
+        self.main(inspector) + self.frame.start() + self.frame.gutter() - 2. * PAGE_PAD
     }
 }
 
@@ -510,10 +516,8 @@ fn nav_row(
 }
 
 /// What a style draws over a screen's body: the header and, for a video,
-/// its stages. It may take the toolbar given as data, to draw it in a
-/// row of its own bars; left there, the toolbar is a bar under them.
-pub(super) type Top =
-    fn(Header, Option<Stages>, &mut Option<Toolbar>, Fit, &App) -> Vec<AnyElement>;
+/// its stages.
+pub(super) type Top = fn(Header, Option<Stages>, Fit, &App) -> Vec<AnyElement>;
 
 /// A screen from its parts, its columns framed as `fit` says, under what
 /// `top` draws.
@@ -523,7 +527,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         stages,
         attention,
         toolbar,
-        mut tools,
+        tools,
         notices,
         collection,
         inspector,
@@ -556,7 +560,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     {
         header.help.explain(hint.text, Some(hint.section));
     }
-    let top = top(header, stages, &mut tools, fit, cx);
+    let top = top(header, stages, fit, cx);
     let attention = attention_bar(attention, fit.frame, cx);
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
@@ -783,8 +787,8 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
 pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let Header {
+        back,
         trail,
-        trail_at_least,
         title,
         facts,
         on_facts,
@@ -807,16 +811,16 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
     let height = kit::scaled_px(t.bars.header);
     // An action keeps its icon alone where the title needs the room: in a
     // narrow window beside the screen's own controls, and, on the line of a
-    // video (whose way here holds a picker), in any but a wide one.
+    // video (whose facts follow its title), in any but a wide one.
     let compact = match super::window_class(cx) {
-        WindowClass::Narrow => !controls.is_empty() || trail_at_least.is_some(),
-        WindowClass::Medium => trail_at_least.is_some(),
+        WindowClass::Narrow => !controls.is_empty() || !facts.is_empty(),
+        WindowClass::Medium => !facts.is_empty(),
         WindowClass::Wide => false,
     };
     let start = kit::header_line(
         height,
+        back,
         trail,
-        trail_at_least.map(kit::scaled_px),
         title,
         facts,
         on_facts,
@@ -924,6 +928,7 @@ fn aside_under(aside: Vec<AnyElement>, frame: Frame, cx: &App) -> AnyElement {
 fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let bar = h_flex()
+        .debug_selector(|| "toolbar-bar".into())
         .relative()
         .flex_none()
         .min_h(kit::scaled(t.bars.toolbar))
@@ -949,6 +954,17 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
 /// The most of the window's height the notices take when they are all
 /// shown; the rest of them scrolls.
 const ATTENTION_AT_MOST: f32 = 0.45;
+
+/// What stands between a bar and the grid under it, in px at 100%.
+const UNDER_BAR: f32 = 12.;
+
+/// [`UNDER_BAR`] on the ground of floating cards in a [`SHORT_WINDOW`]:
+/// the bars are higher there, and the scenes must still start high.
+const UNDER_BAR_SHORT: f32 = 2.;
+
+/// A window less high than this, in px at 100%, is short: the one Bardo
+/// opens in is not.
+const SHORT_WINDOW: f32 = 780.;
 
 /// The screen's notices as one line (#899), and under it, once opened,
 /// every one of them whole.
@@ -1087,12 +1103,17 @@ fn main_with_inspector(
         .is_some_and(|collection| collection.kind == CollectionKind::Grid)
         && super::scenes_form(cx).opens_in_place();
     let mut inspector = inspector;
+    // A docked bar has a rule under it, where a table starts; with none,
+    // a table's card stands clear of the bar as a grid does.
+    let short = crate::layout::room(cx).height < SHORT_WINDOW;
+    let under_bar =
+        (floating && bar.is_some()).then_some(if short { UNDER_BAR_SHORT } else { UNDER_BAR });
     let main = match collection {
         Some(collection) if reading => {
             let led = !lead.is_empty() || !notices.is_empty();
             let open = inspector.take();
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(0.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(0.));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1128,6 +1149,7 @@ fn main_with_inspector(
                         .pl(kit::scaled(fit.frame.start()))
                         .pr(gutter)
                         .pb(gutter)
+                        .pt(kit::scaled(under_bar.unwrap_or(0.)))
                         .child(
                             kit::floating(cx)
                                 .flex_1()
@@ -1145,7 +1167,7 @@ fn main_with_inspector(
             let led = !lead.is_empty() || !notices.is_empty();
             let width = fit.main(inspector.is_some());
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(0.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(0.));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1179,6 +1201,7 @@ fn main_with_inspector(
                         .pl(kit::scaled(fit.frame.start()))
                         .pr(gutter)
                         .pb(gutter)
+                        .pt(kit::scaled(under_bar.unwrap_or(0.)))
                         .child(
                             kit::floating(cx)
                                 .flex_1()
@@ -1193,9 +1216,10 @@ fn main_with_inspector(
                 })
         }
         collection => {
-            let items = collection.map(|collection| collection_body(collection, cx));
+            let items = collection
+                .map(|collection| collection_body(collection, fit, inspector.is_some(), cx));
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(12.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(UNDER_BAR));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1211,7 +1235,7 @@ fn main_with_inspector(
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
                         .px(kit::scaled(PAGE_PAD))
                         .pb_4()
-                        .pt_3()
+                        .pt(kit::scaled(under_bar.unwrap_or(UNDER_BAR)))
                         .gap_3()
                         .children(lead)
                         .children(noticed(notices, false))
@@ -1764,8 +1788,14 @@ pub(super) fn help_button(help: Help, fit: Fit, cx: &App) -> AnyElement {
     kit::anchor(TourAnchor::Help, button).into_any_element()
 }
 
-/// A grid or a feed, with its controls above.
-pub(super) fn collection_body(collection: Collection, cx: &App) -> AnyElement {
+/// A grid or a feed, with its controls above, beside an `inspector` or
+/// not.
+pub(super) fn collection_body(
+    collection: Collection,
+    fit: Fit,
+    inspector: bool,
+    cx: &App,
+) -> AnyElement {
     let empty = collection.is_empty();
     let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
     let controls = (!collection.controls.is_empty()).then(|| {
@@ -1778,7 +1808,16 @@ pub(super) fn collection_body(collection: Collection, cx: &App) -> AnyElement {
     let items: AnyElement = if empty {
         div().children(collection.empty).into_any_element()
     } else if collection.kind == CollectionKind::Grid {
-        scenes::gallery(collection.tiles, collection.upright, focus.as_ref(), cx)
+        // Floating cards share their row, so none is left empty beside the
+        // inspector (#900); between docked panels a picture keeps its size.
+        let room = (fit.frame == Frame::Floating).then(|| kit::scaled_px(fit.gallery(inspector)));
+        scenes::gallery(
+            collection.tiles,
+            collection.upright,
+            room,
+            focus.as_ref(),
+            cx,
+        )
     } else {
         v_flex()
             .gap_3()

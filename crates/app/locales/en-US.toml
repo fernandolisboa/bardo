@@ -958,6 +958,9 @@ first_line_too_long = "Keep the first line to at most 200 characters."
 [projects]
 more_actions = "More actions"
 settings_video = "Video"
+channel = "Channel"
+channel_hint = "A setting you do not choose here follows this channel. A video stays in its channel."
+switch_channel = "Videos of {channel}"
 settings_production = "Production and spend"
 switch = "Switch video"
 nav = "Videos"
@@ -4176,11 +4179,11 @@ name = "Videos tour"
 
 [tour.projects.switcher]
 title = "Your video"
-body = "The video you are working on, with the menu that switches to another video of the channel. Videos, before its name, brings back the list of every video of the project, each with its miniature. The channel picker beside Videos lists another channel's videos. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
+body = "The video you are working on, with the menu that switches to another video of the channel. The arrow before its name brings back the list of every video of the project, each with its miniature. Under the channel's videos, the menu has a way to the videos of each other channel. The first fact beside the title says which channel this one is in. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
 
 [tour.projects.narrator]
 title = "Who narrates it"
-body = "The narrator reads this video's narration and shapes its script. It is the channel's default persona unless you pick another one for this video only. The first fact beside the title says who it is."
+body = "The narrator reads this video's narration and shapes its script. It is the channel's default persona unless you pick another one for this video only. The facts beside the title say who it is, after the channel."
 
 [tour.projects.format]
 title = "Short or long, and how long"

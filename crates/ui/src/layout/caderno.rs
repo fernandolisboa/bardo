@@ -21,7 +21,7 @@ use gpui_kit::{AnyElement, App, KeyDownEvent, MouseButton, Window, div};
 use crate::appearance::look;
 use crate::icons;
 use crate::kit;
-use crate::parts::{Header, Navigation, ScreenParts, Stages, Toolbar};
+use crate::parts::{Header, Navigation, ScreenParts, Stages};
 use crate::tour::Anchored as _;
 
 pub(super) use videos::{featured_video, video_table};
@@ -225,13 +225,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
 
 /// The header on the ground, then a video's stages as names between two
 /// rules; a toolbar stays a bar under them.
-fn top(
-    header: Header,
-    stages: Option<Stages>,
-    _tools: &mut Option<Toolbar>,
-    fit: Fit,
-    cx: &App,
-) -> Vec<AnyElement> {
+fn top(header: Header, stages: Option<Stages>, fit: Fit, cx: &App) -> Vec<AnyElement> {
     std::iter::once(common::screen_header(header, fit, cx))
         .chain(stages.map(|stages| strip(stages, cx)))
         .collect()
@@ -244,6 +238,7 @@ fn strip(stages: Stages, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let height = kit::scaled_px(t.bars.strip);
     h_flex()
+        .debug_selector(|| "stage-strip".into())
         .flex_none()
         .w_full()
         .h(height)
