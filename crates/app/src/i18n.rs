@@ -899,8 +899,7 @@ pub enum Text {
     ThemeAngle,
     ThemeFirstLine,
     ThemeFirstLinePlaceholder,
-    ThemeNoFirstLine,
-    /// The same, for an idea that can still be edited.
+    /// Only for an idea that can still be edited.
     ThemeNoFirstLineYet,
     EditTheme,
     SaveTheme,
@@ -11033,7 +11032,6 @@ impl Text {
             Text::ThemeAngle => "theme.angle",
             Text::ThemeFirstLine => "theme.first_line",
             Text::ThemeFirstLinePlaceholder => "theme.first_line_placeholder",
-            Text::ThemeNoFirstLine => "theme.no_first_line",
             Text::ThemeNoFirstLineYet => "theme.no_first_line_yet",
             Text::EditTheme => "theme.edit",
             Text::SaveTheme => "theme.save",
@@ -17454,7 +17452,6 @@ mod tests {
             Text::ThemeAngle,
             Text::ThemeFirstLine,
             Text::ThemeFirstLinePlaceholder,
-            Text::ThemeNoFirstLine,
             Text::ThemeNoFirstLineYet,
             Text::EditTheme,
             Text::SaveTheme,

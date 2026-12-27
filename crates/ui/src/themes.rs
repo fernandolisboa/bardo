@@ -21,8 +21,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, MouseButton, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -38,6 +38,9 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 /// The narrowest an idea's title gets beside its tags; narrower, the tags go
 /// under it.
 const IDEA_TITLE_MIN_WIDTH: f32 = 200.;
+/// The least a reason of a ranking takes, so that those of two rows stand
+/// in the same columns.
+const REASON_MIN_WIDTH: f32 = 136.;
 
 /// *Approve and run ahead…* (#511) started this video: open it with its run
 /// form.
@@ -76,7 +79,7 @@ struct OwnIdea {
     title: Entity<InputState>,
     angle: Entity<InputState>,
     /// The first line of its video, which it may have or not (#859).
-    first_line: Entity<InputState>,
+    first_line: Entity<TextareaState>,
     /// Which channel the idea is for, when the project has more than one.
     channel: ChoiceSelect<ChannelId>,
     error: Option<Text>,
@@ -458,6 +461,10 @@ impl ThemesScreen {
             errors: Vec::new(),
         });
         self.error = None;
+        // Where the controls lie over the ideas they would cover the editor.
+        if layout::inspector_lies_over(cx) {
+            layout::close_inspector(cx);
+        }
         cx.notify();
     }
 
@@ -567,7 +574,11 @@ impl ThemesScreen {
         let selected = self.selected;
         let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_placeholder));
         let angle = cx.new(|cx| InputState::new(window, cx).placeholder(angle_placeholder));
-        let first_line = cx.new(|cx| InputState::new(window, cx).placeholder(line_placeholder));
+        let first_line = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, 6)
+                .placeholder(line_placeholder)
+        });
         let channel = cx.new(|cx| {
             let mut select = SelectState::new(choices, None, window, cx);
             if let Some(id) = selected {
@@ -668,7 +679,7 @@ impl ThemesScreen {
             ))
             .child(field(
                 tr(bardo, Text::ThemeFirstLine),
-                kit::input(&form.first_line).into_any_element(),
+                kit::text_area(&form.first_line).into_any_element(),
             ))
             .children(error)
             .child(
@@ -1265,49 +1276,46 @@ impl ThemesScreen {
         );
 
         let reasons: AnyElement = match idea.ranking() {
-            Some(ranking) => h_flex()
-                .flex_wrap()
-                .gap_x_6()
-                .gap_y_2()
-                .children(
+            Some(ranking) => {
+                let cell = |label, of| {
+                    div()
+                        .min_w(kit::scaled(REASON_MIN_WIDTH))
+                        .child(reason(bardo, cx, label, of))
+                };
+                let details = kit::details_line_start(
+                    ("theme-ranking-details", ix),
+                    tr(bardo, Text::Details),
+                    // The numbers past performance was judged on, as they
+                    // were then, and who ranked it when.
                     ranking
-                        .hook
-                        .map(|hook| reason(bardo, cx, Text::ThemeHook, hook)),
-                )
-                .child(reason(bardo, cx, Text::ThemeFit, ranking.fit))
-                .child(reason(bardo, cx, Text::ThemeTrend, ranking.trend))
-                .child(reason(
-                    bardo,
-                    cx,
-                    Text::ThemeCompetition,
-                    ranking.competition,
-                ))
-                .children(ranking.performance.map(|performance| {
-                    reason(bardo, cx, Text::ThemePerformance, performance.reason)
-                }))
-                .child(
-                    div().self_end().child(kit::details(
-                        ("theme-ranking-details", ix),
-                        tr(bardo, Text::Details),
-                        // The numbers past performance was judged on, as they
-                        // were then, and who ranked it when.
+                        .performance
+                        .map(|performance| {
+                            SharedString::from(bardo.performance_evidence(&performance.evidence))
+                        })
+                        .into_iter()
+                        .chain([SharedString::from(format!(
+                            "{} · {}",
+                            bardo.text_with(Text::ThemeRankedBy, &[("model", &ranking.model)]),
+                            bardo.time_ago(ranking.ranked_at)
+                        ))])
+                        .collect(),
+                );
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .gap_y_2()
+                    .children(ranking.hook.map(|hook| cell(Text::ThemeHook, hook)))
+                    .child(cell(Text::ThemeFit, ranking.fit))
+                    .child(cell(Text::ThemeTrend, ranking.trend))
+                    .child(cell(Text::ThemeCompetition, ranking.competition))
+                    .children(
                         ranking
                             .performance
-                            .map(|performance| {
-                                SharedString::from(
-                                    bardo.performance_evidence(&performance.evidence),
-                                )
-                            })
-                            .into_iter()
-                            .chain([SharedString::from(format!(
-                                "{} · {}",
-                                bardo.text_with(Text::ThemeRankedBy, &[("model", &ranking.model)]),
-                                bardo.time_ago(ranking.ranked_at)
-                            ))])
-                            .collect(),
-                    )),
-                )
-                .into_any_element(),
+                            .map(|past| cell(Text::ThemePerformance, past.reason)),
+                    )
+                    .child(details.self_end())
+                    .into_any_element()
+            }
             // A sentence, so a line that wraps and not a chip.
             None => {
                 kit::notice(Tone::Warning, tr(bardo, Text::ThemeNotRanked), cx).into_any_element()
@@ -1456,6 +1464,9 @@ impl ThemesScreen {
 
         v_flex()
             .gap_2()
+            // A click in here picks no idea: in a narrow window it would
+            // bring the controls back over what is being written.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 field(
                     tr(bardo, Text::ThemeTitle),
@@ -1596,7 +1607,7 @@ fn first_line(bardo: &Bardo, idea: &Theme, cx: &App) -> AnyElement {
         None if idea.status() == ThemeStatus::Suggested => {
             caption(tr(bardo, Text::ThemeNoFirstLineYet)).into_any_element()
         }
-        None => caption(tr(bardo, Text::ThemeNoFirstLine)).into_any_element(),
+        None => div().into_any_element(),
     }
 }
 

@@ -979,16 +979,38 @@ pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button 
 /// A "Details" button whose popover lists provenance: model, tokens,
 /// template version.
 pub fn details(id: impl Into<ElementId>, label: SharedString, lines: Vec<SharedString>) -> Popover {
-    let id = id.into();
+    details_behind(id.into(), label, lines, |button| button)
+}
+
+/// [`details`] where it stands in a column or starts a line: its words
+/// start at the edge, as those of [`line_start`] do.
+pub fn details_line_start(
+    id: impl Into<ElementId>,
+    label: SharedString,
+    lines: Vec<SharedString>,
+) -> Div {
+    h_flex()
+        .ml(-scaled(START_PAD))
+        .child(details_behind(id.into(), label, lines, |button| {
+            button.px(scaled(START_PAD))
+        }))
+}
+
+fn details_behind(
+    id: ElementId,
+    label: SharedString,
+    lines: Vec<SharedString>,
+    drawn: impl FnOnce(Button) -> Button,
+) -> Popover {
     Popover::new(id.clone())
-        .trigger(
+        .trigger(drawn(
             Button::new(id)
                 .ghost()
                 .xsmall()
                 .dropdown_caret(true)
                 .accessibility_label(label.clone())
                 .child(div().text_caption().child(label)),
-        )
+        ))
         .content(move |_, _, cx| {
             let t = &look(cx).tokens;
             v_flex()

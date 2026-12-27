@@ -1480,9 +1480,10 @@ impl Bardo {
     }
 
     /// Starts a job in which Claude proposes ideas for the niche, for
-    /// videos of `format` as `suggest_themes`, in the territory of `style`'s Themes section, never retelling one of its
-    /// reference videos' subjects, and the decision engine ranks them as
-    /// it ranks any. The ideas show the style's name; nothing is set on a
+    /// videos of `format` as `suggest_themes`, in the territory of
+    /// `style`'s Themes section, never retelling one of its reference
+    /// videos' subjects, and the decision engine ranks them as it ranks
+    /// any. The ideas show the style's name; nothing is set on a
     /// video made from one. Past Claude's or the engine's budget it needs
     /// `consent`.
     pub fn suggest_themes_in_line_of(
