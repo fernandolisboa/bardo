@@ -1426,7 +1426,8 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                     inspector.track_scroll(&scroll)
                 })
                 .p_4()
-                .when(over, |inspector| inspector.pt_0())
+                // Under its close button: room for the ring of what leads.
+                .when(over, |inspector| inspector.pt_1())
                 .gap_3()
                 .child(first)
                 .children(

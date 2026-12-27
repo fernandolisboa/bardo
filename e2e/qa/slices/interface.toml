@@ -665,7 +665,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q886.01"
-text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Themes and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start."
+text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Themes and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start. At 640 x 600 with a scene's details open, the buttons of the bar that the panel covers are left out (#931)."
 place = "Performance, Publish, Settings › Keys, Themes, Scenes"
 route = "journey"
 ticket = 533
