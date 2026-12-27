@@ -167,6 +167,7 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::NarrationSentences,
+                TemplateVariable::ScenePace,
                 TemplateVariable::FrameShape,
                 TemplateVariable::FixedCast,
                 TemplateVariable::FixedPlaces,
@@ -542,10 +543,13 @@ pub enum TemplateVariable {
     /// sentence per line with when it is spoken, or the script alone while
     /// there is no narration.
     TimedScript,
+    /// When the scene plan of the video's format changes the picture
+    /// (#862): faster in the first ten seconds of a Short.
+    ScenePace,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 70] = [
+    pub const ALL: [TemplateVariable; 71] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -616,6 +620,7 @@ impl TemplateVariable {
         TemplateVariable::PastOpenings,
         TemplateVariable::FirstLine,
         TemplateVariable::TimedScript,
+        TemplateVariable::ScenePace,
     ];
 
     /// The name written between the braces.
@@ -691,6 +696,7 @@ impl TemplateVariable {
             TemplateVariable::PastOpenings => "past_openings",
             TemplateVariable::FirstLine => "first_line",
             TemplateVariable::TimedScript => "timed_script",
+            TemplateVariable::ScenePace => "scene_pace",
         }
     }
 

@@ -672,9 +672,10 @@ pub use product_shot::{
     shot_room,
 };
 pub use production::{
-    AnimatedScenes, HOOK_LENGTH, NARRATION_CHARS_PER_SECOND, ProductionMode, TYPICAL_AD_SCENE,
-    TYPICAL_PRODUCT_SHOTS, TYPICAL_SCENE, UnknownProductionMode, ad_scenes_on, typical_ad_scenes,
-    typical_length, typical_scenes,
+    AnimatedScenes, HOOK_LENGTH, HookModel, NARRATION_CHARS_PER_SECOND, ProductionMode,
+    TYPICAL_AD_SCENE, TYPICAL_OPENING_SCENE, TYPICAL_PRODUCT_SHOTS, TYPICAL_SCENE,
+    UnknownHookModel, UnknownProductionMode, ad_scenes_on, typical_ad_scenes, typical_length,
+    typical_scenes,
 };
 pub use profile::{ProfileId, ProfileRepository, UiLanguage, UnsupportedLanguage, UserProfile};
 pub use project::{

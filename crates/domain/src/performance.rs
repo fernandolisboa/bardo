@@ -451,6 +451,7 @@ mod tests {
                 persona: None,
                 format: None,
                 production: None,
+                hook_model: crate::HookModel::default(),
                 spend_cap: crate::SpendCap::Default,
                 style: None,
                 length: None,

@@ -186,7 +186,7 @@ As built:
 
 Paid: research (per run, never per video), the sheet, angles and their ranking, the script and its claims check, the narration, drawn scenes and drawn backdrops, concept images, clips as the production mode says, music, metadata, and a post where the network bills one (X bills a post with a link at its link price). Free: products, images, plain backdrops, product shots, the end card, product checks, placement exports.
 
-For scale, a 30-second ad on the built-in rate table, about ten scenes of which two product shots and the end card are composed: about seven drawn images and a cast portrait at about US$ 0.10 each, a few cents of narration and music, and US$ 0.15 to 0.30 of text. That is about US$ 1.10 to 1.30 in Economy, and about US$ 0.60 more with the hook animated (three 5-second clips on Kling 2.6 at 720p). The whole-video estimate (#248) shows the real figure before anything is generated.
+For scale, a 30-second ad on the built-in rate table, about ten scenes of which two product shots and the end card are composed: about seven drawn images and a cast portrait at about US$ 0.10 each, a few cents of narration and music, and US$ 0.15 to 0.30 of text. That is about US$ 1.10 to 1.30 in Economy, and about US$ 1.10 to 1.40 more with the hook animated (three or four clips of 3 to 4 seconds on Kling 3.0 at 1080p). The whole-video estimate (#248) shows the real figure before anything is generated.
 
 ## Not in this feature
 

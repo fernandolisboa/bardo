@@ -1010,6 +1010,31 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mostram, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#827).
 
+### Os dez primeiros segundos de um Short
+
+- **Um Short abre mais rápido** (#862): até o segundo dez, o plano de cenas
+  troca a imagem a cada 2 a 4 segundos, mais ou menos, e a primeira cena
+  mostra o que as primeiras palavras dizem; depois disso, e em vídeos longos,
+  as cenas duram de 4 a 8 segundos, como antes. Um vídeo com duração própria
+  abre do mesmo jeito. Uma cena continua começando numa frase, então o
+  roteiro de um Short é pedido com frases curtas no começo. Vale para todo
+  plano feito de agora em diante; um plano que você já tem não muda. Um
+  modelo de prompts de imagem que você nunca editou passa ao novo padrão, e
+  um que você editou pode usar `{{scene_pace}}`.
+- **O gancho animado é feito com o Kling 3.0 em 1080p** (#862), em vídeos
+  novos: mais nítido, e na duração de cada cena, a partir de 3 segundos, onde
+  o Kling 2.6 em 720p fazia 5 ou 10. **Custa mais:** o gancho de um vídeo
+  novo sai por cerca de US$ 1,10 a 1,40, onde saía por 0,40 a 0,65, e um
+  Short desenha uma ou duas imagens a mais. Se você definiu um teto ou um
+  orçamento próximo do que um vídeo custava, um vídeo novo pode chegar nele,
+  e o Bardo pergunta antes de seguir. O preço ao lado de cada modo, e o de
+  adiantar um vídeo, já contam isso.
+- **Um vídeo já começado continua com o Kling 2.6** (#862), no gancho e no
+  preço. As configurações dele dizem isso, com quanto o vídeo inteiro
+  custaria no modelo novo e um botão que o passa para ele. Para usar o modelo
+  antigo num vídeo novo, escolha o Kling 2.6 em 720p em **Modelos**, ou um
+  modo mais barato.
+
 ## 0.9.0
 
 ### Clipes

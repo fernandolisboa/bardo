@@ -541,15 +541,16 @@ impl Bardo {
         let models = self.clip_models();
         let mode = self.production_mode(&project)?;
         let channel_clip = self.channel_clip_model(&models, &project)?;
-        let clip_followed = Self::mode_clip_model(mode, &models, channel_clip.as_ref())
-            .map(|model| model.id.clone());
+        let clip_followed =
+            Self::mode_clip_model(mode, project.hook_model, &models, channel_clip.as_ref())
+                .map(|model| model.id.clone());
         let (clip, clip_from) = match self.own_clip(&models, video)? {
             OwnClip::Is(model, _) => (Some(model.id.clone()), ModelFrom::Video),
             OwnClip::Gone => (None, ModelFrom::Video),
             OwnClip::Follows => (
                 clip_followed.clone(),
                 if mode
-                    .clip_model()
+                    .clip_model(project.hook_model)
                     .is_some_and(|wanted| Some(&wanted) == clip_followed.as_ref())
                 {
                     ModelFrom::Mode

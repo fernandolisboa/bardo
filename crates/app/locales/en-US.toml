@@ -427,10 +427,15 @@ channel_model = "All animated, channel's model"
 
 [production_mode.about]
 economy = "Still pictures that move slowly (Ken Burns), no AI clips. The cheapest."
-hook = "Stills with motion, and the scenes of the first 10 seconds animated by Kling 2.6 at 720p to hold the viewer."
+hook = "Stills with motion, and the scenes of the first 10 seconds animated by Kling 3.0 at 1080p to hold the viewer."
 animated = "Every scene animated by Kling 2.6 at 720p."
 premium = "Every scene animated by Kling 3.0 at 1080p. The most expensive."
 channel_model = "Every scene animated by the channel's video model, as before modes existed."
+
+[production_mode.hook_before]
+about = "Stills with motion, and the scenes of the first 10 seconds animated by Kling 2.6 at 720p, the model this video was started with."
+note = "This video was started with Kling 2.6 at 720p for its first 10 seconds, and keeps it. New videos use Kling 3.0 at 1080p, sharper and at each scene's own length: this whole video would cost about {total}. Clips made already stay."
+move = "Use Kling 3.0 at 1080p"
 
 [transition]
 cut = "Cut"
@@ -1778,9 +1783,10 @@ script = "The script as saved, or \"no script yet\" before there is one."
 timed_script = "What the video says, from start to end: the narration, one sentence per line with when it is spoken; the script alone before there is a narration; \"no script yet\" before there is a script."
 networks = "The channel's network accounts, one per line, with each network's fields and limits, the account's language, default tags and footer."
 target_length = "How long the script runs: the project's length when it picks one, else from the video's format: under a minute for a Short, 8 to 10 minutes for a long video. An ad's script runs 2 seconds under it, to leave room for the end card."
-script_shape = "How a script of the video's format is built. A Short opens inside the story, holds one idea, turns and ends on the line that lands. A long video makes a promise, opens each question before closing the last and pays it off. A project with its own length gets the Short's."
+script_shape = "How a script of the video's format is built. A Short opens inside the story in short sentences, holds one idea, turns and ends on the line that lands. A long video makes a promise, opens each question before closing the last and pays it off. A project with its own length gets the Short's."
 first_line = "The first line the idea was approved with: how the script opens. When a template does not place it, Bardo adds it at the end. \"not set\" for an idea without one."
 past_openings = "The first words of the scripts of the channel's last videos (rendered or posted, as many as the variety notice compares), so that the new one opens another way. \"none yet\" for a channel with none and for a video without a channel."
+scene_pace = "When the scene plan changes the picture, from the video's format. A Short changes it about every 2 to 4 seconds until second 10, with the first scene showing what the first words say, and about every 4 to 8 after that. A long video, about every 4 to 8 seconds. A project with its own length gets the Short's."
 frame_shape = "The shape of the pictures, from the video's format: tall (9:16) for a Short, wide (16:9) for a long video."
 video_title = "The video's title on YouTube once the metadata is written, else its working title."
 source_language = "The language the version is adapted from: the source channel's."

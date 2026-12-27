@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use crate::{
-    ChannelId, Confidence, JobId, Money, Niche, PerformanceReason, PersonaId, ProductId,
+    ChannelId, Confidence, HookModel, JobId, Money, Niche, PerformanceReason, PersonaId, ProductId,
     ProductionMode, ProfileId, RepositoryError, Score, StyleChoice, VideoFormat, VideoLength,
     VideoSettings,
 };
@@ -443,6 +443,7 @@ impl Theme {
             persona: None,
             format: self.format,
             production: None,
+            hook_model: HookModel::default(),
             spend_cap: SpendCap::Default,
             length: None,
             style: None,
@@ -489,6 +490,9 @@ pub struct VideoProject {
     /// How it is produced, instead of the channel's default mode; `None`
     /// follows the channel.
     pub production: Option<ProductionMode>,
+    /// The model *Animated hook* makes its clips with (#862): a new video
+    /// starts with today's, one from before keeps its own.
+    pub hook_model: HookModel,
     /// What it may cost before Bardo asks (#248, #268).
     pub spend_cap: SpendCap,
     /// How long its script runs instead of its format's length (#253);
@@ -603,6 +607,7 @@ impl VideoProject {
             persona: None,
             format: None,
             production: None,
+            hook_model: HookModel::default(),
             spend_cap: SpendCap::Default,
             length: None,
             style: None,
@@ -674,12 +679,20 @@ impl VideoProject {
         )
     }
 
-    /// How its script is built (#852): as its format's, or as a Short's
-    /// when it has a length of its own, which is never over three minutes.
+    /// The format its story is told as: its own, or a Short when it has a
+    /// length of its own, which is never over three minutes.
+    pub fn built_as(&self, format: VideoFormat) -> VideoFormat {
+        self.length.map_or(format, |_| VideoFormat::Short)
+    }
+
+    /// How its script is built (#852).
     pub fn script_shape(&self, format: VideoFormat) -> &'static str {
-        self.length
-            .map_or(format, |_| VideoFormat::Short)
-            .script_shape()
+        self.built_as(format).script_shape()
+    }
+
+    /// When its scene plan changes the picture (#862).
+    pub fn scene_pace(&self, format: VideoFormat) -> &'static str {
+        self.built_as(format).scene_pace()
     }
 }
 
@@ -724,6 +737,13 @@ pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
         &self,
         id: VideoProjectId,
         mode: Option<ProductionMode>,
+    ) -> Result<(), RepositoryError>;
+
+    /// Sets the model the project's animated hook is made with.
+    fn set_project_hook_model(
+        &self,
+        id: VideoProjectId,
+        model: HookModel,
     ) -> Result<(), RepositoryError>;
 
     /// Sets what the project may cost before Bardo asks.
@@ -950,6 +970,14 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
         mode: Option<ProductionMode>,
     ) -> Result<(), RepositoryError> {
         (**self).set_project_production(id, mode)
+    }
+
+    fn set_project_hook_model(
+        &self,
+        id: VideoProjectId,
+        model: HookModel,
+    ) -> Result<(), RepositoryError> {
+        (**self).set_project_hook_model(id, model)
     }
 
     fn set_project_spend_cap(

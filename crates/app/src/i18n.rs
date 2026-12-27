@@ -630,6 +630,11 @@ pub enum Text {
     ProductionModeName(ProductionMode),
     /// One sentence on what the mode makes.
     ProductionModeAbout(ProductionMode),
+    /// What *Animated hook* does in a video that keeps the model from
+    /// before (#862).
+    HookModelBeforeAbout,
+    HookModelBefore,
+    HookModelMove,
     /// A visual style of the catalog, or the channel's notes (#259).
     VisualStyleName(StyleChoice),
     ChannelStyle,
@@ -10536,6 +10541,9 @@ impl Text {
                 StyleChoice::Catalog(VisualStyle::WoodblockPrint) => "visual_style.woodblock",
                 StyleChoice::Catalog(VisualStyle::Chalkboard) => "visual_style.chalkboard",
             },
+            Text::HookModelBeforeAbout => "production_mode.hook_before.about",
+            Text::HookModelBefore => "production_mode.hook_before.note",
+            Text::HookModelMove => "production_mode.hook_before.move",
             Text::ProductionModeAbout(mode) => match mode {
                 ProductionMode::Economy => "production_mode.about.economy",
                 ProductionMode::AnimatedHook => "production_mode.about.hook",
@@ -17448,6 +17456,9 @@ mod tests {
             Text::ProjectMode,
             Text::ProjectModeChannel,
             Text::ProjectModeHint,
+            Text::HookModelBeforeAbout,
+            Text::HookModelBefore,
+            Text::HookModelMove,
             Text::ProjectModeOption,
             Text::ProjectModeMissingKey,
             Text::ProjectModeMissingSignIn,

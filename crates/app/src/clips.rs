@@ -4352,12 +4352,13 @@ impl Bardo {
             OwnClip::Is(model, replaces) => (Some(*model), replaces),
             OwnClip::Gone => (None, None),
             OwnClip::Follows => (
-                Self::mode_clip_model(mode, &models, channel_model.as_ref()).cloned(),
+                Self::mode_clip_model(mode, project.hook_model, &models, channel_model.as_ref())
+                    .cloned(),
                 // Only said when the channel's model is the one in use:
                 // the other modes bring their own.
                 channel_replaces
                     .flatten()
-                    .filter(|_| mode.clip_model().is_none()),
+                    .filter(|_| mode.clip_model(project.hook_model).is_none()),
             ),
         };
         let Some(plan) = plan else {
@@ -6969,6 +6970,62 @@ pub(crate) mod tests {
         assert_eq!(record.provider, Provider::Kling);
         assert_eq!(record.cost, Cost::Estimated(price), "Kling quotes nothing");
         assert_eq!(record.job, Some(job.id()));
+    }
+
+    #[test]
+    fn an_animated_hook_asks_kling_for_what_its_estimate_said() {
+        let mut h = Harness::new();
+        // Three scenes, of which only the ones that start before second ten
+        // are the hook's.
+        *h.speech.length.lock().unwrap() = Duration::from_secs(30);
+        let kling = KlingApi::default();
+        h.more_clips.push(Arc::new(
+            bardo_ai::KlingClips::with_transport(kling.clone()).with_sleeper(Arc::new(|_| {})),
+        ));
+        let mut app = h.start();
+        app.save_provider_key(Provider::Kling, "kling-test-key-0001")
+            .unwrap();
+        let (project, _) = h.drawn_project(&app);
+        let view = app.production(project.id).unwrap();
+        let left = |mode| view.estimate(mode).unwrap().remaining;
+        let clips = app.scenes(project.id).unwrap().clips;
+        assert!(!clips.missing.is_empty() && clips.missing.len() < clips.scenes.len());
+
+        done(
+            &app,
+            app.generate_missing_clips(project.id, BudgetConsent::Confirmed)
+                .unwrap(),
+        );
+
+        let sent = kling.sent.lock().unwrap().clone();
+        let asked: Vec<serde_json::Value> = sent
+            .iter()
+            .filter(|(url, ..)| url.ends_with("/image-to-video/kling-3.0"))
+            .map(|(_, _, body)| serde_json::from_slice(body).unwrap())
+            .collect();
+        assert_eq!(asked.len(), clips.missing.len());
+        let mut seconds = 0;
+        for body in &asked {
+            assert_eq!(body["settings"]["resolution"], "1080p");
+            let duration = body["settings"]["duration"].as_u64().unwrap();
+            assert!(duration >= 3, "{duration}");
+            seconds += duration;
+        }
+        let hook = Money::from_micros(seconds * 112_000);
+        assert_eq!(
+            left(ProductionMode::AnimatedHook),
+            left(ProductionMode::Economy).saturating_add(hook)
+        );
+        let paid =
+            h.db.project_costs(project.id)
+                .unwrap()
+                .into_iter()
+                .filter(|record| record.purpose == CostPurpose::SceneClip)
+                .fold(Money::ZERO, |sum, record| match record.cost {
+                    Cost::Estimated(cost) => sum.saturating_add(cost),
+                    other => panic!("{other:?}"),
+                });
+        assert_eq!(paid, hook);
     }
 
     /// ModelArk's API as documented: a task that succeeded on the first

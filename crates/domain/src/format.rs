@@ -28,6 +28,8 @@ pub enum VideoFormat {
 const SHORT_SHAPE: &str = "\
 - Open inside the story: the first sentence is already the moment, the fact or the question that \
 makes someone stay. No greeting, no channel name, no \"in this video\", no background first.
+- Short sentences first: the first ten seconds (about 25 words) are told in sentences of about 5 \
+to 10 words, each with something new to see, because the picture changes with them.
 - One idea: everything that does not serve it stays out.
 - A turn: past the middle, something changes what the viewer thought was going on.
 - An ending that lands: the last sentence is the answer, the consequence or the image that closes \
@@ -42,6 +44,17 @@ are felt in the telling, never announced as parts.
 person, a place, a higher stake. No stretch only repeats or prepares.
 - A payoff: the end delivers in full what the title and the opening promised, and stops there \
 instead of summing up what was said.";
+
+const SHORT_PACE: &str = "\
+The first ten seconds decide whether anyone stays. For the sentences spoken before second 10, \
+change scene about every 2 to 4 seconds of narration, which is at almost every sentence, and make \
+the first scene show exactly what the first words say. From second 10 on, change scene when the \
+subject, place or moment changes, about every 4 to 8 seconds of narration. A sentence that lasts \
+longer holds a scene on its own.";
+
+const LONG_PACE: &str = "\
+Change scene when the subject, place or moment changes, about every 4 to 8 seconds of narration; \
+a long sentence may hold a scene on its own.";
 
 impl VideoFormat {
     pub const ALL: [VideoFormat; 2] = [VideoFormat::Short, VideoFormat::Long];
@@ -80,6 +93,17 @@ impl VideoFormat {
         match self {
             VideoFormat::Short => SHORT_SHAPE,
             VideoFormat::Long => LONG_SHAPE,
+        }
+    }
+
+    /// When a plan of its scenes changes the picture, as the scene
+    /// template's `{{scene_pace}}` says it to the model (#862). Whether
+    /// anyone stays with a Short is decided in its first ten seconds, so
+    /// there the picture changes about twice as often.
+    pub fn scene_pace(self) -> &'static str {
+        match self {
+            VideoFormat::Short => SHORT_PACE,
+            VideoFormat::Long => LONG_PACE,
         }
     }
 
@@ -300,7 +324,13 @@ mod tests {
     #[test]
     fn a_short_and_a_long_script_are_built_differently() {
         let short = VideoFormat::Short.script_shape();
-        for part in ["Open inside the story", "One idea", "A turn", "lands"] {
+        for part in [
+            "Open inside the story",
+            "Short sentences first",
+            "One idea",
+            "A turn",
+            "lands",
+        ] {
             assert!(short.contains(part), "{part}");
         }
         let long = VideoFormat::Long.script_shape();
@@ -313,6 +343,21 @@ mod tests {
             assert!(long.contains(part), "{part}");
         }
         assert!(!long.contains("One idea"));
+        assert!(!long.contains("Short sentences first"));
+    }
+
+    #[test]
+    fn a_short_changes_the_picture_faster_in_its_first_ten_seconds() {
+        let (short, long) = (
+            VideoFormat::Short.scene_pace(),
+            VideoFormat::Long.scene_pace(),
+        );
+        assert!(short.contains("every 2 to 4 seconds"));
+        assert!(short.contains("what the first words say"));
+        assert!(!long.contains("2 to 4"));
+        for pace in [short, long] {
+            assert!(pace.contains("about every 4 to 8 seconds of narration"));
+        }
     }
 
     #[test]
