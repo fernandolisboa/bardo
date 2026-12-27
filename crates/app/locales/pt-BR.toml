@@ -3073,7 +3073,7 @@ notice = "A voz do narrador está marcada como clone ou voz sintética realista.
 
 [export]
 file_only = "Este canal não tem conta nesta rede: exporte o arquivo e publique você mesmo, ou adicione uma conta em Canais e contas para enviar pelo Bardo."
-info = "A publicação prepara o post de cada rede. O Claude escreve título, descrição e tags a partir do roteiro e dos padrões da conta; você edita dentro dos limites de cada rede. Exportar grava uma pasta por rede com o arquivo renderizado e um metadata.txt para postar à mão; uma conta conectada do YouTube, do Instagram ou do TikTok envia daqui depois que você revisa."
+info = "A publicação prepara o post de cada rede. O Claude escreve título, descrição e tags a partir do que o vídeo diz e dos padrões da conta; você edita dentro dos limites de cada rede. Exportar grava uma pasta por rede com o arquivo renderizado e um metadata.txt para postar à mão; uma conta conectada do YouTube, do Instagram ou do TikTok envia daqui depois que você revisa."
 chosen = "{n} de {total} escolhidas"
 targets = "Redes"
 include = "Exportar para esta rede"
@@ -3110,7 +3110,7 @@ outdated_hint = "O render ou os metadados mudaram depois desta exportação. Exp
 [metadata]
 generate = "Escrever metadados"
 regenerate = "Escrever de novo"
-generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do roteiro e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do template de metadados."
+generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados."
 regenerate_hint = "Escrever de novo substitui os metadados de todas as redes, inclusive as edições."
 running = "O Claude está escrevendo os metadados…"
 stopped = "A escrita dos metadados parou."
@@ -4611,11 +4611,11 @@ body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do roteiro e dos padrões da conta. Edite aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, com o preço sob o botão."
+body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. Edite aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, com o preço sob o botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo a partir do roteiro; escolha o fundo, posicione o texto e salve a imagem. Escrever capítulos divide a narração em partes nomeadas da barra de progresso."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"
@@ -5350,6 +5350,8 @@ look = "Estilo"
 background = "Fundo"
 background_hint = "Escolha uma imagem de cena ou desenhe uma a partir do prompt abaixo."
 backgrounds_empty = "Ainda não há imagens: desenhe um fundo ou gere as imagens das cenas antes."
+background_hint_highlight = "Escolha um fundo já desenhado ou desenhe um a partir do prompt abaixo."
+backgrounds_empty_highlight = "Ainda não há imagens: desenhe uma a partir do prompt abaixo."
 background_drawn = "Fundo desenhado"
 background_scene = "Imagem de cena"
 prompt = "Prompt do fundo"
@@ -5378,8 +5380,9 @@ text_too_long = "Use no máximo 40 caracteres no texto."
 
 [chapters]
 title = "Capítulos"
-hint = "Partes nomeadas da barra de progresso, a partir dos tempos que o Bardo coloca na descrição."
+hint = "Partes nomeadas da barra de progresso, a partir dos tempos na descrição."
 short_note = "Shorts não têm capítulos."
+highlight_note = "O Bardo escreve capítulos a partir da narração de um roteiro, que um corte não tem. Para ter capítulos, escreva os metadados e depois digite os tempos na descrição, um por linha, como \"0:00 Abertura\". O YouTube exige pelo menos três, o primeiro em 0:00, cada um com pelo menos 10 segundos."
 write = "Escrever capítulos"
 write_hint = "O Claude divide a narração em capítulos a partir do modelo de capítulos."
 rewrite = "Escrever de novo"
