@@ -134,9 +134,12 @@ pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
     PopupMenuItem::element(move |window, cx| menu_label(&label, window, cx))
 }
 
-/// The widest a menu's row goes, in px at 100% interface size: what the
-/// widest menu (600 px) leaves beside its padding and the check.
-const MENU_ROW: f32 = 544.;
+/// The widest a menu goes, in px at 100% interface size.
+pub(super) const MENU_WIDEST: f32 = 600.;
+
+/// The widest a menu's row goes: what the widest menu leaves beside its
+/// padding and the check.
+const MENU_ROW: f32 = MENU_WIDEST - 56.;
 
 /// What a menu keeps of the window beside its rows' text, in px at 100%
 /// interface size: its padding, the check and the window's edges.

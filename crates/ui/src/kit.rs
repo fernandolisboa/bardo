@@ -512,7 +512,11 @@ pub fn menu_button(
         id: id.into(),
         tip: tip.into(),
         anchor: Anchor::TopLeft,
-        build: Box::new(build),
+        // The library stops a menu at 500 px, less than its rows' text may
+        // take before it wraps: a longer row ran past the menu's edge.
+        build: Box::new(move |menu, window, cx| {
+            build(menu.max_w(scaled_px(stock::MENU_WIDEST)), window, cx)
+        }),
     }
 }
 
