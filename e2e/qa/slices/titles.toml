@@ -17,7 +17,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q861.02"
-text = "**Use** on another title puts it in the field, with **Save** and **Revert** showing, and the one that was there joins the others. Saved, and with Bardo closed and opened, it is still the title, and the three are still there. With a title typed by hand, all three show under it. **Write again** asks first, since the post was edited, and brings three new ones."
+text = "**Use** on another title puts it in the field, with **Save** and **Revert** showing, and the one that was there joins the others. Saved, and with Bardo closed and opened, it is still the title, and the three are still there. With a title typed by hand, all three show under it. **Write all again** (or **Write again**, with one network) asks first, since the post was edited, and brings three new ones."
 place = "Publish"
 route = "journey"
 ticket = 535

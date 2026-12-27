@@ -3736,7 +3736,7 @@ impl ProjectsScreen {
     }
 
     /// A plan or image job running, or why the last one stopped.
-    fn scenes_job(&self, job: &Job, cx: &App) -> Option<Notice> {
+    pub(super) fn scenes_job(&self, job: &Job, cx: &App) -> Option<Notice> {
         let bardo = self.bardo.read(cx);
         let running = if job.kind() == bardo_app::bardo_domain::JobKind::ScenePlan {
             Text::ScenesPlanning

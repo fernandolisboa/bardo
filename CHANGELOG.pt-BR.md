@@ -1130,6 +1130,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Anúncios e cortes continuam com um título. Um modelo de metadados que você
   editou mantém o texto dele, e um que traz um título só funciona como antes.
 
+### Render e Publicação
+
+- **A contagem do Render é o que você marcou** (#874), seja o que for que
+  segure a renderização. A linha diz o que ela espera ("4 de 5 escolhidas ·
+  esperando 2 cenas") e traz o botão que resolve: **Compor agora (2)**
+  compõe as cenas e o cartão final, de graça. Uma cena que precisa de você
+  tem a própria linha, com um botão que a abre.
+- **Uma caixa de seleção por rede** (#874), na lista, no Render e na
+  Publicação. O painel ao lado diz **Incluída** no título.
+- **Escrever todos de novo e Escrever este de novo** (#874): a Publicação
+  agora escreve de novo o título, a descrição e as tags de uma rede só e
+  deixa as outras como estão, com o preço no botão. Os dois perguntam antes
+  quando vão substituir palavras suas, também as que ainda não foram salvas.
+- **O painel de uma rede começa pelo post** (#874): a miniatura, o título ou
+  a legenda cortados mais ou menos onde um celular corta, e a conta. As
+  redes não publicam onde cortam, então é uma aproximação.
+- **A Publicação diz os números em uma linha** (#874), acima das redes. Numa
+  janela estreita ela quebra entre palavras, e o título de uma nota da
+  revisão por IA também: os botões dela descem quando não cabem ao lado.
+
 
 ## 0.9.0
 

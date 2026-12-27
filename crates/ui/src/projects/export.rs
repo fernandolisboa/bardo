@@ -14,11 +14,13 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Cost, Job, JobState, Network, Placement, PostField, PublicationId, TagPlacement, TemplateKind,
-    UnseenKind, VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
+    UnseenKind, VideoFormat, VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters,
+    text_length,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
-    ExportTarget, ExportView, PublicationError, Text, TourAnchor, UploadState, export_job_networks,
+    ExportTarget, ExportView, PublicationError, SpendEstimate, Text, TourAnchor, UploadState,
+    export_job_networks,
 };
 use bardo_app::{GuideRef, MetricsHelp};
 use gpui_kit::component::button::ButtonVariants as _;
@@ -32,11 +34,24 @@ use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile};
+use crate::parts::{Collection, CollectionKind, Fact, Inspector, Notice, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::spend::budget_question;
 use crate::{guide, metrics};
 use gpui_kit::component::IconName;
+
+/// Whose post texts *Write again* writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Rewrite {
+    /// Every network's, as the first writing does.
+    All,
+    One(Network),
+}
+
+/// The height of the thumbnail a network's post starts with, in px at 100%
+/// interface size; an upright video's is taller.
+const POST_PICTURE: f32 = 54.;
+const POST_UPRIGHT: f32 = 80.;
 
 fn is_running(job: Option<&Job>) -> bool {
     job.is_some_and(|job| job.state().is_active())
@@ -61,6 +76,21 @@ fn split_tags(text: &str) -> Vec<String> {
         .filter(|tag| !tag.is_empty())
         .map(str::to_owned)
         .collect()
+}
+
+/// What writing every network's texts again is called: *all* only where
+/// there is more than one.
+fn rewrite_all(view: &ExportView) -> Text {
+    match view.targets.len() {
+        0 | 1 => Text::MetadataRegenerate,
+        _ => Text::MetadataRegenerateAll,
+    }
+}
+
+fn one_estimate(view: &ExportView, network: Network) -> Option<&SpendEstimate> {
+    (view.one_estimates.iter())
+        .find(|(of, _)| *of == network)
+        .map(|(_, estimate)| estimate)
 }
 
 /// A network's state at the Publish stage, as a chip.
@@ -185,6 +215,15 @@ impl ProjectsScreen {
         self.fill_metadata(window, cx);
         self.load_upload(cx);
         self.load_placements(id, window, cx);
+        // What the posts show until a thumbnail is saved.
+        let bardo = self.bardo.clone();
+        self.post_picture = bardo.read(cx).video_picture(id);
+        self.post_pictures.want(
+            self.post_picture.clone(),
+            &bardo,
+            |this: &mut Self| &mut this.post_pictures,
+            cx,
+        );
     }
 
     /// The network in the inspector: the picked one, else the first.
@@ -271,6 +310,9 @@ impl ProjectsScreen {
         if self.selected_network != Some(network) {
             self.selected_network = Some(network);
             self.metadata_loaded = None;
+            // What was asked of the network left goes with it.
+            self.confirm_metadata.take_if(|of| *of != Rewrite::All);
+            self.metadata_ask.take_if(|(of, _)| *of != Rewrite::All);
             self.export_notice = None;
             self.upload_draft = None;
             self.upload_error = None;
@@ -365,37 +407,62 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// How many networks' texts hold the user's words, saved or being
+    /// typed, that writing `of` again would replace.
+    fn edits_replaced(&self, view: &ExportView, of: Rewrite, cx: &App) -> usize {
+        let typing = (self.metadata_dirty(cx))
+            .then(|| self.shown_network(view).map(|target| target.network))
+            .flatten();
+        view.targets
+            .iter()
+            .filter(|target| of == Rewrite::All || of == Rewrite::One(target.network))
+            .filter(|target| {
+                typing == Some(target.network)
+                    || target.metadata.as_ref().is_some_and(|m| m.is_edited())
+            })
+            .count()
+    }
+
     /// Writes the metadata, asking first when it would replace edits.
-    fn ask_generate_metadata(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let edited = self.export_view.as_ref().is_some_and(|view| {
-            view.targets
-                .iter()
-                .any(|t| t.metadata.as_ref().is_some_and(|m| m.is_edited()))
-        });
-        if edited || self.ad_texts_edited() {
-            self.confirm_metadata = true;
+    pub(super) fn ask_generate_metadata(
+        &mut self,
+        of: Rewrite,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let edited =
+            (self.export_view.as_ref()).is_some_and(|view| self.edits_replaced(view, of, cx) > 0);
+        if edited || (of == Rewrite::All && self.ad_texts_edited()) {
+            self.metadata_ask = None;
+            self.confirm_metadata = Some(of);
             cx.notify();
         } else {
-            self.generate_metadata(BudgetConsent::Ask, window, cx);
+            self.generate_metadata(of, BudgetConsent::Ask, window, cx);
         }
     }
 
     fn generate_metadata(
         &mut self,
+        of: Rewrite,
         consent: BudgetConsent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.confirm_metadata = false;
+        self.confirm_metadata = None;
         self.metadata_ask = None;
         self.export_notice = None;
         let Some(id) = self.project else {
             return;
         };
-        self.export_error = match self.bardo.read(cx).generate_metadata(id, consent) {
+        let bardo = self.bardo.read(cx);
+        let started = match of {
+            Rewrite::All => bardo.generate_metadata(id, consent),
+            Rewrite::One(network) => bardo.rewrite_metadata(id, network, consent),
+        };
+        self.export_error = match started {
             Ok(_) => None,
             Err(ExportError::OverBudget(estimate)) => {
-                self.metadata_ask = Some(estimate);
+                self.metadata_ask = Some((of, estimate));
                 None
             }
             Err(error) => Some(error.message()),
@@ -535,7 +602,6 @@ impl ProjectsScreen {
             return;
         };
         self.drawn.publish(|_| {});
-        parts.summary = self.export_figures(view, cx);
         parts.toolbar = Some(self.export_toolbar(view, cx));
         parts.notices.extend(self.export_notices(view, cx));
         (parts.attention.notices).extend(self.export_warnings(view, cx));
@@ -581,58 +647,54 @@ impl ProjectsScreen {
         metrics::explained(self.bardo.read(cx), &MetricsHelp::of(post, drops))
     }
 
-    fn export_figures(&self, view: &ExportView, cx: &App) -> Vec<Figure> {
+    /// Where the networks stand, as one line of facts.
+    fn export_facts(&self, view: &ExportView, cx: &App) -> Vec<Fact> {
         let bardo = self.bardo.read(cx);
         let summary = view.summary();
         let total = view.targets.len().to_string();
-        let of = |n: usize| {
-            bardo.text_with(
-                Text::ExportFigureNetworks,
-                &[("n", &n.to_string()), ("total", &total)],
-            )
-        };
+        let of =
+            |text, n: usize| bardo.text_with(text, &[("n", &n.to_string()), ("total", &total)]);
         let edited = view
             .targets
             .iter()
             .any(|t| t.metadata.as_ref().is_some_and(|m| m.is_edited()));
-        let metadata = match view.generation() {
+        let texts = match view.generation() {
             None => Text::MetadataStateNone,
             Some(_) if edited => Text::MetadataStateEdited,
             Some(_) => Text::MetadataStateGenerated,
         };
-        let mut exported = Figure::new(tr(bardo, Text::ExportFigureExported), of(summary.exported));
+        let mut facts = vec![
+            Fact::new(of(Text::ExportFigureRendered, summary.rendered)),
+            Fact::new(tr(bardo, texts)),
+            Fact::new(of(Text::ExportFigureExported, summary.exported)),
+        ];
         if summary.outdated > 0 {
-            exported.tone = Some(Tone::Warning);
+            let says = match summary.outdated {
+                1 => Text::ExportFigureOutdatedOne,
+                _ => Text::ExportFigureOutdated,
+            };
+            let mut outdated = Fact::new(of(says, summary.outdated));
+            outdated.warns = true;
+            facts.push(outdated);
         }
-        let cost = match view.metadata_cost {
-            None => "—".to_owned(),
-            Some(Cost::Unpriced) => bardo.text(Text::MetadataCostUnpriced).into_owned(),
-            Some(cost) => bardo.money(cost.amount()),
-        };
-        // Posts go up from exports: their count sits under the exports'.
         let posted = view
             .targets
             .iter()
             .filter(|t| t.posted.as_ref().is_some_and(|p| p.publication.is_posted()))
             .count();
         if posted > 0 {
-            exported.line = Some(
-                div()
-                    .text_caption()
-                    .text_color(look(cx).tokens.text2)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::PublicationFigure,
-                        &[("n", &posted.to_string()), ("total", &total)],
-                    )))
-                    .into_any_element(),
-            );
+            facts.push(Fact::new(of(Text::PublicationFigure, posted)));
         }
-        vec![
-            Figure::new(tr(bardo, Text::ExportFigureRendered), of(summary.rendered)),
-            Figure::new(tr(bardo, Text::ExportFigureMetadata), tr(bardo, metadata)),
-            exported,
-            Figure::new(tr(bardo, Text::ExportFigureCost), cost),
-        ]
+        facts.extend(view.metadata_cost.map(|cost| {
+            Fact::new(match cost {
+                Cost::Unpriced => bardo.text(Text::MetadataCostUnpriced).into_owned(),
+                cost => bardo.text_with(
+                    Text::ExportFigureCost,
+                    &[("amount", &bardo.money(cost.amount()))],
+                ),
+            })
+        }));
+        facts
     }
 
     /// What the stage does: write the metadata (or its spinner), how many
@@ -651,7 +713,7 @@ impl ProjectsScreen {
             row = row
                 .child(Spinner::new().small())
                 .child(div().text_body().child(tr(bardo, Text::MetadataRunning)));
-        } else if !view.targets.is_empty() && !self.confirm_metadata {
+        } else if !view.targets.is_empty() && self.confirm_metadata != Some(Rewrite::All) {
             let generated = view.generation().is_some();
             let template = view.template.number.to_string();
             let hint = bardo.text_with(Text::MetadataGenerateHint, &[("n", &template)]);
@@ -665,7 +727,7 @@ impl ProjectsScreen {
                 tr(
                     bardo,
                     if generated {
-                        Text::MetadataRegenerate
+                        rewrite_all(view)
                     } else {
                         Text::MetadataGenerate
                     },
@@ -674,7 +736,7 @@ impl ProjectsScreen {
                 self.metadata_price(&view.estimate, cx),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.ask_generate_metadata(window, cx);
+                this.ask_generate_metadata(Rewrite::All, window, cx);
             }));
             row = row
                 // The stage's next step is the export, in the toolbar.
@@ -685,16 +747,38 @@ impl ProjectsScreen {
                     guide::refs::UPLOADING_METADATA,
                 )));
         }
+        // Exporting waits for a render, which rewrites the files it copies,
+        // and for unsaved edits: it writes the stored metadata.
+        let rendering = is_running(
+            self.render_summary
+                .as_ref()
+                .and_then(|summary| summary.job.as_ref()),
+        );
+        let waits = if rendering {
+            Some(Text::ExportWaitsRender)
+        } else if self.metadata_dirty(cx) {
+            Some(Text::ExportWaitsSave)
+        } else {
+            None
+        };
         if !view.exportable().is_empty() && !exporting {
-            row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
-                SharedString::from(bardo.text_with(
-                    Text::ExportChosen,
-                    &[
-                        ("n", &chosen.to_string()),
-                        ("total", &view.targets.len().to_string()),
-                    ],
-                )),
-            ));
+            let mut says = bardo.text_with(
+                Text::ExportChosen,
+                &[
+                    ("n", &chosen.to_string()),
+                    ("total", &view.targets.len().to_string()),
+                ],
+            );
+            if let Some(waits) = waits {
+                says = format!("{says} · {}", bardo.text(waits));
+            }
+            row = row.child(
+                div()
+                    .min_w_0()
+                    .text_body()
+                    .text_color(look(cx).tokens.text2)
+                    .child(kit::dotted(says)),
+            );
         }
         row = row.child(div().flex_1());
         if let Some(job) = view.export_job.as_ref().filter(|_| exporting) {
@@ -727,12 +811,6 @@ impl ProjectsScreen {
                 )
                 .into_any_element();
         }
-        // Exporting waits for a render, which rewrites the files it copies.
-        let rendering = is_running(
-            self.render_summary
-                .as_ref()
-                .and_then(|summary| summary.job.as_ref()),
-        );
         if stopped && !rendering {
             row = row.child(
                 kit::button(
@@ -745,9 +823,7 @@ impl ProjectsScreen {
                 })),
             );
         }
-        // An export writes the stored metadata: unsaved edits are saved or
-        // reverted first.
-        if chosen > 0 && !rendering && !self.metadata_dirty(cx) {
+        if chosen > 0 && waits.is_none() {
             // An ad's items are acknowledged first, in its card below.
             let ad_left = view.ad.as_ref().map_or(0, |ad| self.ad_left(ad));
             if ad_left > 0 {
@@ -779,24 +855,8 @@ impl ProjectsScreen {
     /// questions before writing again, and the disclosure reminder.
     fn export_notices(&self, view: &ExportView, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut notices = Vec::new();
-        if self.confirm_metadata {
-            notices.push(self.metadata_confirm(view, cx));
-        }
-        if let Some(estimate) = self.metadata_ask.as_ref() {
-            notices.push(budget_question(
-                "metadata-budget",
-                self.bardo.read(cx),
-                estimate,
-                cx,
-                cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate_metadata(BudgetConsent::Confirmed, window, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.metadata_ask = None;
-                    cx.notify();
-                }),
-            ));
-        }
+        // One network's are asked beside its texts.
+        notices.extend(self.rewrite_questions(view, Rewrite::All, cx));
         let bardo = self.bardo.read(cx);
         if let Some(notice) = self.export_notice {
             notices.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
@@ -872,35 +932,72 @@ impl ProjectsScreen {
         notices
     }
 
+    /// What writing `of` again asks before it starts: about the edits it
+    /// replaces, then about a budget it passes.
+    fn rewrite_questions(
+        &self,
+        view: &ExportView,
+        of: Rewrite,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let mut asked = Vec::new();
+        if self.confirm_metadata == Some(of) {
+            asked.push(self.metadata_confirm(view, of, cx));
+        }
+        if let Some((_, estimate)) = self.metadata_ask.as_ref().filter(|(asks, _)| *asks == of) {
+            asked.push(budget_question(
+                "metadata-budget",
+                self.bardo.read(cx),
+                estimate,
+                cx,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.generate_metadata(of, BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.metadata_ask = None;
+                    cx.notify();
+                }),
+            ));
+        }
+        asked
+    }
+
     /// Asks before writing again replaces the user's edits.
-    fn metadata_confirm(&self, view: &ExportView, cx: &mut Context<Self>) -> AnyElement {
-        let edited = view
-            .targets
-            .iter()
-            .filter(|t| t.metadata.as_ref().is_some_and(|m| m.is_edited()))
-            .count();
+    fn metadata_confirm(
+        &self,
+        view: &ExportView,
+        of: Rewrite,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let edited = self.edits_replaced(view, of, cx).to_string();
         let bardo = self.bardo.read(cx);
+        let (title, body, label, estimate) = match of {
+            Rewrite::All => (
+                Text::MetadataConfirmTitle,
+                Text::MetadataConfirmBody,
+                rewrite_all(view),
+                Some(&view.estimate),
+            ),
+            Rewrite::One(network) => (
+                Text::MetadataConfirmOneTitle,
+                Text::MetadataConfirmOneBody,
+                Text::MetadataRegenerateOne,
+                one_estimate(view, network),
+            ),
+        };
         let t = look(cx).tokens;
         kit::card(cx)
             .p_4()
             .gap_2()
             .border_color(t.accent_edge)
-            .child(
-                div()
-                    .text_heading()
-                    .font_semibold()
-                    .child(tr(bardo, Text::MetadataConfirmTitle)),
-            )
+            .child(div().text_heading().font_semibold().child(tr(bardo, title)))
             .child(
                 div()
                     .text_body()
                     .text_color(t.text2)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::MetadataConfirmBody,
-                        &[("n", &edited.to_string())],
-                    ))),
+                    .child(SharedString::from(bardo.text_with(body, &[("n", &edited)]))),
             )
-            .children(self.ad_texts_edited().then(|| {
+            .children((of == Rewrite::All && self.ad_texts_edited()).then(|| {
                 div()
                     .text_body()
                     .text_color(t.text2)
@@ -917,7 +1014,7 @@ impl ProjectsScreen {
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
-                                this.confirm_metadata = false;
+                                this.confirm_metadata = None;
                                 cx.notify();
                             },
                         )),
@@ -925,13 +1022,13 @@ impl ProjectsScreen {
                     .child(
                         kit::paid(
                             "metadata-confirm",
-                            tr(bardo, Text::MetadataRegenerate),
+                            tr(bardo, label),
                             kit::Lead::Decision,
-                            self.metadata_price(&view.estimate, cx),
+                            estimate.and_then(|estimate| self.metadata_price(estimate, cx)),
                         )
                         .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.generate_metadata(BudgetConsent::Ask, window, cx);
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.generate_metadata(of, BudgetConsent::Ask, window, cx);
                             },
                         )),
                     ),
@@ -947,21 +1044,14 @@ impl ProjectsScreen {
         &self,
         id: impl Into<gpui_kit::ElementId>,
         target: &ExportTarget,
-        label: Option<SharedString>,
         cx: &mut Context<Self>,
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let network = target.network;
-        let mut checkbox = kit::checkbox_alone(id, self.is_exported(target)).on_click(
-            move |checked: &bool, _, cx| {
-                let include = *checked;
-                let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
-            },
-        );
-        if let Some(label) = label {
-            checkbox = checkbox.label(label);
-        }
-        checkbox
+        kit::checkbox_alone(id, self.is_exported(target)).on_click(move |checked: &bool, _, cx| {
+            let include = *checked;
+            let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
+        })
     }
 
     /// Every network as a row: its name and handle, the post's title or
@@ -973,7 +1063,7 @@ impl ProjectsScreen {
         for target in &view.targets {
             let network = target.network;
             let include = Self::can_pick(view, target)
-                .then(|| self.export_box(("export-include", tiles.len()), target, None, cx));
+                .then(|| self.export_box(("export-include", tiles.len()), target, cx));
             let bardo = self.bardo.read(cx);
             let mut tile = Tile::new(
                 ("export-target", tiles.len()),
@@ -1043,11 +1133,25 @@ impl ProjectsScreen {
         }
         let bardo = self.bardo.read(cx);
         collection.controls = vec![
-            div()
-                .text_caption()
-                .font_semibold()
-                .text_color(look(cx).tokens.text2)
-                .child(tr(bardo, Text::ExportTargets))
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .gap_1()
+                .child(
+                    div()
+                        .text_caption()
+                        .font_semibold()
+                        .text_color(look(cx).tokens.text2)
+                        .child(tr(bardo, Text::ExportTargets)),
+                )
+                .when(!view.targets.is_empty(), |column| {
+                    column.child(
+                        div()
+                            .min_w_0()
+                            .child(kit::facts(&self.export_facts(view, cx), cx))
+                            .debug_selector(|| "export-facts".into()),
+                    )
+                })
                 .into_any_element(),
         ];
         collection.tiles = tiles;
@@ -1181,6 +1285,144 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// The post as the network's own list first shows it: its picture, its
+    /// title (its caption, where there is no title) cut where a phone cuts
+    /// it, as typed so far, and the account.
+    fn post_head(
+        &self,
+        view: &ExportView,
+        target: &ExportTarget,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let network = target.network;
+        let short = !view.long;
+        let shown = target.metadata.is_some().then(|| {
+            let draft = self.metadata_draft(cx);
+            let text = if network.metadata_rules().title.is_some() {
+                draft.title
+            } else {
+                draft.description
+            };
+            network.as_first_shown(short, &text).0
+        });
+        let format = if view.long {
+            VideoFormat::Long
+        } else {
+            VideoFormat::Short
+        };
+        let mut picture = self
+            .post_pictures
+            .miniature(self.post_picture.as_ref(), format);
+        // A thumbnail goes with a long video's YouTube post alone.
+        if target.thumbnail.is_some()
+            && let Some(saved) = self
+                .thumbnail
+                .as_ref()
+                .and_then(|view| view.picture.clone())
+        {
+            picture.picture = Some(saved);
+        }
+        let bardo = self.bardo.read(cx);
+        let cut = network.shown_before_cut(short).map(|shown| {
+            guide::info(
+                bardo,
+                "post-head-info",
+                bardo
+                    .text_with(
+                        Text::PostHeadCut,
+                        &[
+                            ("n", &shown.to_string()),
+                            ("network", &bardo.text(Text::NetworkName(network))),
+                        ],
+                    )
+                    .into(),
+                guide::refs::UPLOADING_NETWORKS,
+            )
+        });
+        h_flex()
+            .id("post-head")
+            .role(gpui_kit::Role::Group)
+            .aria_label(tr(bardo, Text::PostHead))
+            .w_full()
+            .min_w_0()
+            .gap_3()
+            .items_start()
+            .child(kit::miniature_in_shape(
+                &picture,
+                POST_PICTURE,
+                POST_UPRIGHT,
+                cx,
+            ))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1()
+                    .children(shown.filter(|text| !text.is_empty()).map(|text| {
+                        div()
+                            .min_w_0()
+                            .text_body()
+                            .font_semibold()
+                            .child(SharedString::from(text))
+                            .debug_selector(|| "post-head-title".into())
+                    }))
+                    .child(
+                        h_flex()
+                            .min_w_0()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_caption()
+                                    .text_color(look(cx).tokens.text2)
+                                    .child(SharedString::from(target_handle(bardo, target))),
+                            )
+                            .children(cut.filter(|_| target.metadata.is_some())),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// *Write this one again*, where several networks have texts: what it
+    /// asks first stands in its place.
+    fn write_one_again(
+        &self,
+        view: &ExportView,
+        network: Network,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let Some(estimate) =
+            one_estimate(view, network).filter(|_| !is_running(view.metadata_job.as_ref()))
+        else {
+            return Vec::new();
+        };
+        let of = Rewrite::One(network);
+        let asked = self.rewrite_questions(view, of, cx);
+        if !asked.is_empty() {
+            return asked;
+        }
+        let bardo = self.bardo.read(cx);
+        vec![
+            kit::paid(
+                "metadata-rewrite-one",
+                tr(bardo, Text::MetadataRegenerateOne),
+                kit::Rank::Secondary,
+                self.metadata_price(estimate, cx),
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.ask_generate_metadata(of, window, cx);
+            }))
+            .mark(guide::info(
+                bardo,
+                "metadata-one-info",
+                tr(bardo, Text::MetadataRegenerateOneHint),
+                guide::refs::UPLOADING_METADATA,
+            ))
+            .into_any_element(),
+        ]
+    }
+
     /// The picked network: whether it exports, its post to edit with live
     /// counters, its render and last export, and where the metadata came
     /// from.
@@ -1191,12 +1433,9 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> Inspector {
         let network = target.network;
-        let include = Self::can_pick(view, target).then(|| {
-            let label = tr(self.bardo.read(cx), Text::ExportInclude);
-            self.export_box("export-include-shown", target, Some(label), cx)
-                .into_any_element()
-        });
-        let mut body: Vec<AnyElement> = include.into_iter().collect();
+        // The box is the list's: the heading says how it stands.
+        let included = Self::can_pick(view, target) && self.is_exported(target);
+        let mut body: Vec<AnyElement> = vec![self.post_head(view, target, cx)];
         let rules = network.metadata_rules();
         let scroll = Some(&self.publish_scroll);
         // The tour lights the post's text as one block.
@@ -1363,6 +1602,7 @@ impl ProjectsScreen {
                         .into_any_element(),
                 );
             }
+            body.extend(self.write_one_again(view, network, cx));
         } else {
             let bardo = self.bardo.read(cx);
             body.push(muted(cx, tr(bardo, Text::MetadataNone)));
@@ -1559,13 +1799,11 @@ impl ProjectsScreen {
                     .min_w_0()
                     .text_heading()
                     .font_semibold()
-                    .child(SharedString::from(format!(
-                        "{} · {}",
-                        bardo.text(Text::NetworkName(network)),
-                        target_handle(bardo, target)
-                    ))),
+                    // The account stands with the post, under it.
+                    .child(tr(bardo, Text::NetworkName(network))),
             )
             .child(state_chip(bardo, target, cx))
+            .when(included, |row| row.child(super::included_chip(bardo, cx)))
             .when(
                 target.metadata.as_ref().is_some_and(|m| m.is_edited()),
                 |row| row.child(kit::chip(Tone::Info, tr(bardo, Text::MetadataEdited), cx)),

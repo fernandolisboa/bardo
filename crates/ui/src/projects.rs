@@ -99,6 +99,8 @@ pub(crate) use scenes::{Frame, framed_picture};
 pub(crate) use upload::credits_line;
 #[cfg(test)]
 mod header_tests;
+#[cfg(test)]
+mod publish_tests;
 mod stage_help;
 #[cfg(test)]
 mod titles_tests;
@@ -519,9 +521,13 @@ pub struct ProjectsScreen {
     export_load_error: Option<Text>,
     export_notice: Option<Text>,
     /// Writing the metadata waits on a budget answer.
-    metadata_ask: Option<SpendEstimate>,
+    metadata_ask: Option<(export::Rewrite, SpendEstimate)>,
     /// "Write again" was clicked over edited metadata: the page asks first.
-    confirm_metadata: bool,
+    confirm_metadata: Option<export::Rewrite>,
+    /// The picture that stands for the video where a post has none of its
+    /// own, and its miniature.
+    post_picture: Option<bardo_app::Pictured>,
+    post_pictures: crate::miniatures::MiniatureLoader,
     /// Networks the user ticked in or out of the export; the others follow
     /// whether their last export is current.
     export_choices: Vec<(Network, bool)>,
@@ -1062,7 +1068,9 @@ impl ProjectsScreen {
             export_load_error: None,
             export_notice: None,
             metadata_ask: None,
-            confirm_metadata: false,
+            confirm_metadata: None,
+            post_picture: None,
+            post_pictures: Default::default(),
             export_choices: Vec::new(),
             selected_network: None,
             metadata_title,
@@ -1369,7 +1377,7 @@ impl ProjectsScreen {
         self.export_load_error = None;
         self.export_notice = None;
         self.metadata_ask = None;
-        self.confirm_metadata = false;
+        self.confirm_metadata = None;
         self.export_choices.clear();
         self.selected_network = None;
         self.metadata_loaded = None;
@@ -4666,6 +4674,16 @@ fn group_caption(bardo: &Bardo, text: Text, cx: &App) -> AnyElement {
         .text_color(cx.theme().muted_foreground)
         .child(tr(bardo, text).to_uppercase())
         .into_any_element()
+}
+
+/// That the network shown is ticked in the list, in its heading.
+fn included_chip(bardo: &Bardo, cx: &App) -> gpui_kit::Div {
+    kit::chip_with(
+        kit::Tone::Info,
+        IconName::Check,
+        tr(bardo, Text::RenderIncluded),
+        cx,
+    )
 }
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {

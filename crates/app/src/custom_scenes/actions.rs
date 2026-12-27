@@ -823,19 +823,32 @@ impl Bardo {
         &self,
         project: VideoProjectId,
     ) -> Result<CustomHolds, RepositoryError> {
+        let holding = self.custom_scenes_holding(project)?;
+        Ok(CustomHolds::of(holding.into_iter().map(|(_, hold)| hold)))
+    }
+
+    /// The custom scenes (from 0) of `project` that hold its render, each
+    /// with why.
+    pub(crate) fn custom_scenes_holding(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<Vec<(usize, CustomHold)>, RepositoryError> {
         let Some(plan) = self.scene_plans.scene_plan(project)? else {
-            return Ok(CustomHolds::default());
+            return Ok(Vec::new());
         };
         if !plan.scenes().iter().any(|scene| scene.is_custom_scene()) {
-            return Ok(CustomHolds::default());
+            return Ok(Vec::new());
         }
         let Some(facts) = self.custom.facts(project)? else {
-            return Ok(CustomHolds::default());
+            return Ok(Vec::new());
         };
         let narration = self.narrations.narration(project)?;
-        Ok(CustomHolds::of(plan.scenes().iter().filter_map(|scene| {
-            hold_of(scene, &Wanted::of(scene, narration.as_ref(), facts.colours))
-        })))
+        Ok((plan.scenes().iter().enumerate())
+            .filter_map(|(index, scene)| {
+                let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
+                Some((index, hold_of(scene, &wanted)?))
+            })
+            .collect())
     }
 
     /// The scenes of `plan` to film, in a video whose jobs are over, those
@@ -927,7 +940,7 @@ pub struct CustomHolds {
 }
 
 impl CustomHolds {
-    fn of(holds: impl IntoIterator<Item = CustomHold>) -> Self {
+    pub(crate) fn of(holds: impl IntoIterator<Item = CustomHold>) -> Self {
         let mut all = Self::default();
         for hold in holds {
             *match hold {

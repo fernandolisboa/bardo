@@ -4342,7 +4342,12 @@ pub enum Text {
     RenderSilent,
     RenderTargets,
     RenderChosen,
-    RenderInclude,
+    RenderWaitsScene,
+    RenderWaitsScenes,
+    RenderWaitsExport,
+    RenderComposing,
+    RenderSeeScene,
+    RenderIncluded,
     GateTooLong,
     GateNoEncoder,
     GateReframed,
@@ -4480,13 +4485,14 @@ pub enum Text {
     LookAssetError(LookAssetError),
     ExportInfo,
     ExportFigureRendered,
-    ExportFigureMetadata,
     ExportFigureExported,
+    ExportFigureOutdatedOne,
+    ExportFigureOutdated,
     ExportFigureCost,
-    ExportFigureNetworks,
     ExportChosen,
+    ExportWaitsRender,
+    ExportWaitsSave,
     ExportTargets,
-    ExportInclude,
     ExportStart,
     ExportRunning,
     ExportStopped,
@@ -4506,17 +4512,24 @@ pub enum Text {
     ExportLastOutdatedHint,
     MetadataGenerate,
     MetadataRegenerate,
+    MetadataRegenerateAll,
+    MetadataRegenerateOne,
+    MetadataRegenerateOneHint,
     MetadataGenerateHint,
     MetadataRegenerateHint,
     MetadataRunning,
     MetadataStopped,
     MetadataConfirmTitle,
     MetadataConfirmBody,
+    MetadataConfirmOneTitle,
+    MetadataConfirmOneBody,
     MetadataNone,
     MetadataEmpty,
     MetadataStateNone,
     MetadataStateGenerated,
     MetadataStateEdited,
+    PostHead,
+    PostHeadCut,
     MetadataEdited,
     MetadataFieldTitle,
     MetadataFieldDescription,
@@ -13027,7 +13040,12 @@ impl Text {
             Text::RenderSilent => "render.silent",
             Text::RenderTargets => "render.targets",
             Text::RenderChosen => "render.chosen",
-            Text::RenderInclude => "render.include",
+            Text::RenderWaitsScene => "render.waits_scene",
+            Text::RenderWaitsScenes => "render.waits_scenes",
+            Text::RenderWaitsExport => "render.waits_export",
+            Text::RenderComposing => "render.composing",
+            Text::RenderSeeScene => "render.see_scene",
+            Text::RenderIncluded => "render.included",
             Text::GateTooLong => "render.gate.too_long",
             Text::GateNoEncoder => "render.gate.no_encoder",
             Text::GateReframed => "render.gate.reframed",
@@ -13178,13 +13196,14 @@ impl Text {
             },
             Text::ExportInfo => "export.info",
             Text::ExportFigureRendered => "export.figure.rendered",
-            Text::ExportFigureMetadata => "export.figure.metadata",
             Text::ExportFigureExported => "export.figure.exported",
+            Text::ExportFigureOutdatedOne => "export.figure.outdated_one",
+            Text::ExportFigureOutdated => "export.figure.outdated",
             Text::ExportFigureCost => "export.figure.cost",
-            Text::ExportFigureNetworks => "export.figure.networks",
             Text::ExportChosen => "export.chosen",
+            Text::ExportWaitsRender => "export.waits_render",
+            Text::ExportWaitsSave => "export.waits_save",
             Text::ExportTargets => "export.targets",
-            Text::ExportInclude => "export.include",
             Text::ExportStart => "export.start",
             Text::ExportRunning => "export.running",
             Text::ExportStopped => "export.stopped",
@@ -13204,17 +13223,24 @@ impl Text {
             Text::ExportLastOutdatedHint => "export.last.outdated_hint",
             Text::MetadataGenerate => "metadata.generate",
             Text::MetadataRegenerate => "metadata.regenerate",
+            Text::MetadataRegenerateAll => "metadata.regenerate_all",
+            Text::MetadataRegenerateOne => "metadata.regenerate_one",
+            Text::MetadataRegenerateOneHint => "metadata.regenerate_one_hint",
             Text::MetadataGenerateHint => "metadata.generate_hint",
             Text::MetadataRegenerateHint => "metadata.regenerate_hint",
             Text::MetadataRunning => "metadata.running",
             Text::MetadataStopped => "metadata.stopped",
             Text::MetadataConfirmTitle => "metadata.confirm_title",
             Text::MetadataConfirmBody => "metadata.confirm_body",
+            Text::MetadataConfirmOneTitle => "metadata.confirm_one_title",
+            Text::MetadataConfirmOneBody => "metadata.confirm_one_body",
             Text::MetadataNone => "metadata.none",
             Text::MetadataEmpty => "metadata.empty",
             Text::MetadataStateNone => "metadata.state_none",
             Text::MetadataStateGenerated => "metadata.state_generated",
             Text::MetadataStateEdited => "metadata.state_edited",
+            Text::PostHead => "metadata.head",
+            Text::PostHeadCut => "metadata.head_cut",
             Text::MetadataEdited => "metadata.edited",
             Text::MetadataFieldTitle => "metadata.title",
             Text::MetadataFieldDescription => "metadata.description",
@@ -21012,7 +21038,12 @@ mod tests {
         texts.push(Text::RenderSilent);
         texts.push(Text::RenderTargets);
         texts.push(Text::RenderChosen);
-        texts.push(Text::RenderInclude);
+        texts.push(Text::RenderWaitsScene);
+        texts.push(Text::RenderWaitsScenes);
+        texts.push(Text::RenderWaitsExport);
+        texts.push(Text::RenderComposing);
+        texts.push(Text::RenderSeeScene);
+        texts.push(Text::RenderIncluded);
         texts.push(Text::GateTooLong);
         texts.push(Text::GateNoEncoder);
         texts.push(Text::GateReframed);
@@ -21185,13 +21216,14 @@ mod tests {
         );
         texts.push(Text::ExportInfo);
         texts.push(Text::ExportFigureRendered);
-        texts.push(Text::ExportFigureMetadata);
         texts.push(Text::ExportFigureExported);
+        texts.push(Text::ExportFigureOutdatedOne);
+        texts.push(Text::ExportFigureOutdated);
         texts.push(Text::ExportFigureCost);
-        texts.push(Text::ExportFigureNetworks);
         texts.push(Text::ExportChosen);
+        texts.push(Text::ExportWaitsRender);
+        texts.push(Text::ExportWaitsSave);
         texts.push(Text::ExportTargets);
-        texts.push(Text::ExportInclude);
         texts.push(Text::ExportStart);
         texts.push(Text::ExportRunning);
         texts.push(Text::ExportStopped);
@@ -21211,17 +21243,24 @@ mod tests {
         texts.push(Text::ExportLastOutdatedHint);
         texts.push(Text::MetadataGenerate);
         texts.push(Text::MetadataRegenerate);
+        texts.push(Text::MetadataRegenerateAll);
+        texts.push(Text::MetadataRegenerateOne);
+        texts.push(Text::MetadataRegenerateOneHint);
         texts.push(Text::MetadataGenerateHint);
         texts.push(Text::MetadataRegenerateHint);
         texts.push(Text::MetadataRunning);
         texts.push(Text::MetadataStopped);
         texts.push(Text::MetadataConfirmTitle);
         texts.push(Text::MetadataConfirmBody);
+        texts.push(Text::MetadataConfirmOneTitle);
+        texts.push(Text::MetadataConfirmOneBody);
         texts.push(Text::MetadataNone);
         texts.push(Text::MetadataEmpty);
         texts.push(Text::MetadataStateNone);
         texts.push(Text::MetadataStateGenerated);
         texts.push(Text::MetadataStateEdited);
+        texts.push(Text::PostHead);
+        texts.push(Text::PostHeadCut);
         texts.push(Text::MetadataEdited);
         texts.push(Text::MetadataFieldTitle);
         texts.push(Text::MetadataFieldDescription);
