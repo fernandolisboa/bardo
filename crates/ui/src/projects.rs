@@ -3449,7 +3449,7 @@ impl ProjectsScreen {
         let hook_move = production.hook_move_total().map(|total| {
             let total = bardo.money(total);
             v_flex()
-                .gap_1()
+                .gap_2()
                 .child(
                     div()
                         .text_caption()
@@ -3458,14 +3458,16 @@ impl ProjectsScreen {
                             bardo.text_with(Text::HookModelBefore, &[("total", &total)]),
                         )),
                 )
-                .child(kit::line_start(
-                    kit::button(
-                        "use-new-hook",
-                        tr(bardo, Text::HookModelMove),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(use_new_hook),
-                ))
+                .child(
+                    h_flex().child(
+                        kit::button(
+                            "use-new-hook",
+                            tr(bardo, Text::HookModelMove),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(use_new_hook),
+                    ),
+                )
         });
         let over = production.over_cap().then(|| {
             kit::notice(
