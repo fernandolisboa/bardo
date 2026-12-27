@@ -18,8 +18,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, Job, JobId, JobKind,
-    JobState, MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId,
+    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job, JobId,
+    JobKind, JobState, MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId,
     PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError,
     ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind, UnseenKind,
     VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
@@ -170,6 +170,16 @@ fn mode_lacks(bardo: &Bardo, view: &ProductionView, mode: ProductionMode) -> Opt
         },
         &[("provider", &bardo.text(Text::ProviderName(provider)))],
     ))
+}
+
+/// What the video's mode does, with the model its clips are made with.
+fn mode_about(view: &ProductionView) -> Text {
+    match view.mode {
+        ProductionMode::AnimatedHook if view.hook_model == HookModel::Kling26 => {
+            Text::HookModelBeforeAbout
+        }
+        mode => Text::ProductionModeAbout(mode),
+    }
 }
 
 /// What the Publish stage's retention was read for: the project and the
@@ -1996,6 +2006,22 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Moves a video from before (#862) to the model new videos animate
+    /// their hook with.
+    fn use_new_hook(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.project else {
+            return;
+        };
+        self.error = self
+            .bardo
+            .read(cx)
+            .use_new_hook(id)
+            .err()
+            .map(|error| error.message());
+        self.load(window, cx);
+        cx.notify();
+    }
+
     /// Saves the project's narrator and re-reads what depends on it.
     fn set_narrator(
         &mut self,
@@ -3351,6 +3377,8 @@ impl ProjectsScreen {
         let save = cx.listener(|this, _: &ClickEvent, window, cx| this.save_spend_cap(window, cx));
         let use_default = cx
             .listener(|this, _: &ClickEvent, window, cx| this.answer_default_cap(true, window, cx));
+        let use_new_hook =
+            cx.listener(|this, _: &ClickEvent, window, cx| this.use_new_hook(window, cx));
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let default_cap = bardo.money(production.default_cap);
@@ -3393,6 +3421,31 @@ impl ProjectsScreen {
             estimate.push_str(" · ");
             estimate.push_str(&lacks);
         }
+        // A video from before keeps the model its hook had, and says what
+        // the new one would cost.
+        let hook_move = production.hook_move_total().map(|total| {
+            let total = bardo.money(total);
+            v_flex()
+                .gap_2()
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(
+                            bardo.text_with(Text::HookModelBefore, &[("total", &total)]),
+                        )),
+                )
+                .child(
+                    h_flex().child(
+                        kit::button(
+                            "use-new-hook",
+                            tr(bardo, Text::HookModelMove),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(use_new_hook),
+                    ),
+                )
+        });
         let over = production.over_cap().then(|| {
             kit::notice(
                 Tone::Warning,
@@ -3423,7 +3476,7 @@ impl ProjectsScreen {
             "project-mode-info",
             SharedString::from(format!(
                 "{} {} {}",
-                bardo.text(Text::ProductionModeAbout(production.mode)),
+                bardo.text(mode_about(production)),
                 bardo.text(Text::ProjectModeHint),
                 bardo.text(Text::SpendCapHint)
             )),
@@ -3459,6 +3512,7 @@ impl ProjectsScreen {
                         .child(estimate),
                 )
                 .children(self.over_mode_note(bardo, cx))
+                .children(hook_move)
                 .child(
                     field(
                         Text::SpendCap,

@@ -58,7 +58,7 @@ use bardo_domain::{
     ScenePlan, ScenePlanId, ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting,
     SecretStore, ShotComposer, StyleChoice, TemplateKind, TemplateUsed, TemplateVariable,
     TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest,
-    VideoLook, VideoProject, VideoProjectId, scene_image_prompt, sentences,
+    VideoFormat, VideoLook, VideoProject, VideoProjectId, scene_image_prompt, sentences,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -528,28 +528,37 @@ pub(crate) fn sized_plan_call(size: ScenePlanSize) -> PlannedCall {
         .with_output_tokens(size.output_tokens_usually())
 }
 
-/// The size of the plan of `narration`: an ad's has a scene for every
-/// sentence (#278), and one that `proposes` composed (#474) or custom
-/// scenes (#741) leaves room for them.
-fn plan_size(narration: &Narration, ad: bool, proposes: Proposes) -> ScenePlanSize {
-    if ad {
-        ScenePlanSize::of_ad(narration)
-    } else {
-        ScenePlanSize::of(narration)
+/// How fast the scenes of a plan change, which its size follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pace {
+    /// An ad's: a scene for every sentence (#278).
+    Ad,
+    /// Any other video's, by the format it is built as: a Short's change
+    /// faster in its first ten seconds (#862).
+    Video(VideoFormat),
+}
+
+/// The size of the plan of `narration` at `pace`; one that `proposes`
+/// composed (#474) or custom scenes (#741) leaves room for them.
+fn plan_size(narration: &Narration, pace: Pace, proposes: Proposes) -> ScenePlanSize {
+    match pace {
+        Pace::Ad => ScenePlanSize::of_ad(narration),
+        Pace::Video(format) => ScenePlanSize::of(narration)
+            .built_as(format)
             .proposing(proposes.composed)
-            .proposing_custom(proposes.custom)
+            .proposing_custom(proposes.custom),
     }
 }
 
 /// Claude's call that plans the scenes of `narration` from `rendered`,
-/// as an ad's when `ad`.
+/// at `pace`.
 fn plan_call(
     rendered: &RenderedPrompt,
     narration: &Narration,
-    ad: bool,
+    pace: Pace,
     proposes: Proposes,
 ) -> PlannedCall {
-    sized_plan_call(plan_size(narration, ad, proposes))
+    sized_plan_call(plan_size(narration, pace, proposes))
         .with_prompt(&rendered.instructions, &rendered.prompt)
 }
 
@@ -558,8 +567,8 @@ fn plan_call(
 /// answer. A plan cut at the model's limit is paid for and lost. Composed
 /// and custom scenes do not count: a plan too long with them is asked for
 /// without.
-fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
-    plan_size(narration, ad, Proposes::default()).answer_tokens_at_most() > longest
+fn too_long_to_plan(narration: &Narration, pace: Pace, longest: u64) -> bool {
+    plan_size(narration, pace, Proposes::default()).answer_tokens_at_most() > longest
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
@@ -830,6 +839,10 @@ struct PlanPayload {
     /// Absent for every other plan, whose scenes are all drawn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ad: Option<AdPlan>,
+    /// Whether it is a video built as a Short (#862), whose request asks
+    /// for a faster opening: sized for it. Absent for every other plan.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    short: bool,
     /// The characters the video picked when the plan was asked for
     /// (#337), as the request named them: a cast member of that name is
     /// that character, with its appearance.
@@ -870,6 +883,14 @@ struct PlanPayload {
 }
 
 impl PlanPayload {
+    fn pace(&self) -> Pace {
+        match (&self.ad, self.short) {
+            (Some(_), _) => Pace::Ad,
+            (None, true) => Pace::Video(VideoFormat::Short),
+            (None, false) => Pace::Video(VideoFormat::Long),
+        }
+    }
+
     fn proposes(&self) -> Proposes {
         Proposes {
             composed: self.composed.is_some(),
@@ -1497,11 +1518,7 @@ impl SceneHandler {
         // Asked before the job was queued, and again here: a job queued
         // before the question existed, or tried again from the queue, did
         // not pass it.
-        if too_long_to_plan(
-            &narration,
-            payload.ad.is_some(),
-            self.costs.longest_answer(),
-        ) {
+        if too_long_to_plan(&narration, payload.pace(), self.costs.longest_answer()) {
             return Err(JobFailure::unexpected(
                 "the narration is too long to plan its scenes in one answer",
             ));
@@ -1849,7 +1866,7 @@ impl SceneHandler {
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
         let job = cx.id();
-        let size = plan_size(narration, payload.ad.is_some(), payload.proposes());
+        let size = plan_size(narration, payload.pace(), payload.proposes());
         let request = TextRequest {
             model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
@@ -3383,19 +3400,20 @@ impl Bardo {
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
         let template = self.scene_plan_template(&project)?;
+        let pace = self.plan_pace(&project)?;
         let too_long = narration.as_ref().is_some_and(|narration| {
-            too_long_to_plan(narration, project.is_ad(), self.cost_book.longest_answer())
+            too_long_to_plan(narration, pace, self.cost_book.longest_answer())
         });
         let plan_estimate = match &narration {
             Some(narration) if !too_long => {
                 let extras = self.plan_extras(&project, narration)?;
-                let (rendered, ad) =
+                let (rendered, _) =
                     self.render_plan_with(&project, narration, &template, &extras)?;
                 let proposes = extras.proposes();
                 // With the review that follows it by itself, when there is
                 // one (#793). What drawing costs never holds it.
-                let mut calls = vec![plan_call(&rendered, narration, ad.is_some(), proposes)];
-                let size = plan_size(narration, ad.is_some(), proposes);
+                let mut calls = vec![plan_call(&rendered, narration, pace, proposes)];
+                let size = plan_size(narration, pace, proposes);
                 calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
                 Some(self.estimate(&calls)?)
             }
@@ -3555,6 +3573,14 @@ impl Bardo {
             },
             project.channel,
         )?)
+    }
+
+    /// How fast the scenes of a plan of `project` change.
+    fn plan_pace(&self, project: &VideoProject) -> Result<Pace, RepositoryError> {
+        Ok(match project.is_ad() {
+            true => Pace::Ad,
+            false => Pace::Video(project.built_as(self.video_format(project)?)),
+        })
     }
 
     /// [`Bardo::render_plan_with`] what the project adds to it now.
@@ -3738,7 +3764,8 @@ impl Bardo {
             .narrations
             .narration(project.id)?
             .ok_or(SceneError::NoNarration)?;
-        if too_long_to_plan(&narration, project.is_ad(), self.cost_book.longest_answer()) {
+        let pace = self.plan_pace(&project)?;
+        if too_long_to_plan(&narration, pace, self.cost_book.longest_answer()) {
             return Err(SceneError::NarrationTooLong);
         }
         self.scenes_idle(project.id)?;
@@ -3761,8 +3788,8 @@ impl Bardo {
         let extras = self.plan_extras(&project, &narration)?;
         let (rendered, ad) = self.render_plan_with(&project, &narration, &template, &extras)?;
         let proposes = extras.proposes();
-        let mut calls = vec![plan_call(&rendered, &narration, ad.is_some(), proposes)];
-        let size = plan_size(&narration, ad.is_some(), proposes);
+        let mut calls = vec![plan_call(&rendered, &narration, pace, proposes)];
+        let size = plan_size(&narration, pace, proposes);
         calls.extend(self.plan_review_ahead(&project, size.scenes_usually())?);
         let PlanExtras {
             found,
@@ -3810,6 +3837,7 @@ impl Bardo {
             instructions: rendered.instructions,
             prompt: rendered.prompt,
             ad,
+            short: pace == Pace::Video(VideoFormat::Short),
             fixed,
             fixed_places,
             fixed_objects,
@@ -5228,6 +5256,49 @@ pub(crate) mod tests {
         assert_eq!(request.answer_tokens, Some(size.answer_tokens_at_most()));
     }
 
+    #[test]
+    fn a_short_is_asked_for_a_faster_opening_than_a_long_video() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = h.narrated_project(&app);
+        let narration = narrate_at_length(&app, &project, 30, Duration::from_secs(60));
+        let asked = |format, length| {
+            app.set_project_format(project.id, Some(format)).unwrap();
+            app.set_project_length(project.id, length).unwrap();
+            h.answer(plan_answer());
+            done(
+                &app,
+                app.plan_scenes(project.id, false, BudgetConsent::Ask)
+                    .unwrap(),
+            );
+            h.text.requests().pop().unwrap()
+        };
+        let long = asked(VideoFormat::Long, None);
+        let short = asked(VideoFormat::Short, None);
+        let (quick, slow) = (
+            VideoFormat::Short.scene_pace(),
+            VideoFormat::Long.scene_pace(),
+        );
+        assert!(short.instructions.contains(quick) && !short.instructions.contains(slow));
+        assert!(long.instructions.contains(slow) && !long.instructions.contains(quick));
+        // More scenes need more room.
+        let room = |format| {
+            ScenePlanSize::of(&narration)
+                .built_as(format)
+                .answer_tokens_at_most()
+        };
+        assert_eq!(long.answer_tokens, Some(room(VideoFormat::Long)));
+        assert_eq!(short.answer_tokens, Some(room(VideoFormat::Short)));
+        assert!(short.answer_tokens > long.answer_tokens);
+        // A long video held to a short length of its own opens like a Short.
+        let held = asked(
+            VideoFormat::Long,
+            Some(bardo_domain::VideoLength::Seconds30),
+        );
+        assert!(held.instructions.contains(quick));
+        assert_eq!(held.answer_tokens, short.answer_tokens);
+    }
+
     /// The most sentences, one every four seconds, a narration can have and
     /// still be planned.
     fn most_scenes() -> usize {
@@ -5310,6 +5381,7 @@ pub(crate) mod tests {
             instructions: "Plan the scenes.".into(),
             prompt: "Every sentence.".into(),
             ad: None,
+            short: false,
             fixed: Vec::new(),
             fixed_places: Vec::new(),
             fixed_objects: Vec::new(),
