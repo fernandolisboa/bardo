@@ -30,6 +30,7 @@
 //!
 //! `cargo xtask lint-sizes` holds the rest of the interface to it.
 
+mod attention;
 mod bars;
 #[cfg(test)]
 mod choice_tests;
@@ -48,6 +49,7 @@ mod typed;
 
 use std::rc::Rc;
 
+pub use attention::{attention, standing};
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
@@ -60,9 +62,9 @@ pub use bars::{
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
-    choice_select, choices, choices_in_columns, chosen_mark, fact, facts, facts_line, focus_ring,
-    focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu, target_choice,
-    toggle_chip,
+    choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
+    focus_ring, focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu,
+    target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -76,6 +78,7 @@ use gpui_kit::component::button::{
 };
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::searchable_list::{
     SearchableListDelegate, SearchableListItem, SearchableVec,
 };
@@ -309,6 +312,19 @@ pub fn button_with_icon(
         .icon(icon.into())
         .accessibility_label(label.clone())
         .child(button_label(label))
+}
+
+/// [`button_with_icon`] with its name in the tooltip only, for what the
+/// caller puts beside the icon (a count).
+pub fn unnamed_button_with_icon(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    name: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> Button {
+    stock_button(id, rank)
+        .icon(icon.into())
+        .accessibility_label(name.into())
 }
 
 /// [`button`] for a label a narrow card may not hold on one line (*Accept
@@ -822,6 +838,25 @@ pub fn floating(cx: &App) -> Div {
             panel.border(t.border_width).border_color(t.frame)
         })
         .shadow(crate::appearance::card_shadow())
+}
+
+/// The bar that says a list of `scroll` holds more than it shows, laid
+/// over the `relative` box around the list: always there while the list
+/// scrolls, for where nothing else would say so.
+pub fn scroll_mark(scroll: &ScrollHandle) -> Div {
+    div().absolute().inset_0().child(
+        Scrollbar::vertical(scroll)
+            .mode(ScrollbarMode::Always)
+            // The thumb alone: a filled track would touch the end of the
+            // longest lines.
+            .styles(|styles| {
+                let clear = gpui_kit::transparent_black();
+                styles
+                    .track(|track| track.bg(clear).border_color(clear))
+                    .track_hover(|track| track.bg(clear).border_color(clear))
+                    .track_active(|track| track.bg(clear).border_color(clear))
+            }),
+    )
 }
 
 /// A [`card`] that pads itself and spaces what it holds by the density on

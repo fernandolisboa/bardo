@@ -32,7 +32,7 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
+use crate::parts::{Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile};
 use crate::shell::tr;
 
 /// How a target stands in the review.
@@ -302,7 +302,8 @@ impl ProjectsScreen {
         let job = self.render_summary.as_ref().and_then(|s| s.job.as_ref());
         parts.summary = self.render_figures(review, cx);
         parts.toolbar = Some(self.render_toolbar(review, job, cx));
-        parts.notices.extend(self.render_notices(review, job, cx));
+        parts.notices.extend(self.render_notices(review, cx));
+        (parts.attention.notices).extend(self.render_warnings(review, job, cx));
         parts.collection = Some(self.render_targets(review, job, cx));
         parts.inspector = shown.map(|target| self.target_inspector(review, target, job, cx));
     }
@@ -463,12 +464,7 @@ impl ProjectsScreen {
 
     /// What happened (an error, a stopped render), the confirmation, and
     /// the checks about the cut itself.
-    fn render_notices(
-        &self,
-        review: &RenderReview,
-        job: Option<&Job>,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
+    fn render_notices(&self, review: &RenderReview, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut notices = Vec::new();
         if self.confirm_render {
             notices.push(self.render_confirm(review, cx));
@@ -476,31 +472,6 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         if let Some(error) = self.render_error {
             notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
-        }
-        match job.map(|job| (job.state(), job)) {
-            Some((JobState::Failed, job)) => {
-                let detail = job
-                    .failure()
-                    .map(|failure| SharedString::from(failure.detail.clone()));
-                notices.push(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(kit::notice(
-                            Tone::Danger,
-                            tr(bardo, Text::RenderStopped),
-                            cx,
-                        ))
-                        .children(detail.map(|detail| {
-                            kit::details("render-failure", tr(bardo, Text::Details), vec![detail])
-                        }))
-                        .into_any_element(),
-                );
-            }
-            Some((JobState::Cancelled, _)) => notices.push(
-                kit::notice(Tone::Warning, tr(bardo, Text::RenderCancelled), cx).into_any_element(),
-            ),
-            _ => {}
         }
         // The product in use waits for its check (#279): nothing renders.
         if !review.unchecked_products.is_empty() {
@@ -558,16 +529,64 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
-        for gate in &review.gates {
-            notices.push(gate_line(bardo, gate, cx));
-            if let (Gate::StillStretches { .. }, Some(pacing)) = (gate, &review.pacing) {
-                notices.push(self.render_stretches(review.project, pacing, cx));
+        // A gate that blocks says why the button is off.
+        notices.extend(
+            (review.gates.iter())
+                .filter(|gate| gate.blocks())
+                .map(|gate| gate_line(bardo, gate, cx)),
+        );
+        if review.targets.is_empty() {
+            notices.push(muted(cx, tr(bardo, Text::RenderNoAccounts)));
+        }
+        notices
+    }
+
+    /// What the render warns of, for the attention line (#899): how the
+    /// last one ended, the gates that hold nothing, and what the cut shows
+    /// of others or of a machine.
+    fn render_warnings(
+        &self,
+        review: &RenderReview,
+        job: Option<&Job>,
+        cx: &mut Context<Self>,
+    ) -> Vec<Notice> {
+        let bardo = self.bardo.read(cx);
+        let mut notices = Vec::new();
+        match job.map(|job| (job.state(), job)) {
+            Some((JobState::Failed, job)) => notices.push(Notice::failed(
+                "render-failure",
+                tr(bardo, Text::RenderStopped),
+                job.failure(),
+                bardo,
+            )),
+            Some((JobState::Cancelled, _)) => notices.push(Notice::new(
+                "render-cancelled",
+                Tone::Warning,
+                tr(bardo, Text::AttentionRenderCancelled),
+                tr(bardo, Text::RenderCancelled),
+            )),
+            _ => {}
+        }
+        for (ix, gate) in review.gates.iter().enumerate() {
+            if gate.blocks() {
+                continue;
             }
+            let notice = Notice::new(
+                SharedString::from(format!("render-gate-{ix}")),
+                Tone::Warning,
+                bardo.gate_short(gate),
+                bardo.gate_text(gate),
+            );
+            notices.push(match (gate, &review.pacing) {
+                (Gate::StillStretches { .. }, Some(pacing)) => {
+                    notice.body(self.render_stretches(review.project, pacing, cx))
+                }
+                _ => notice,
+            });
         }
         notices.extend(super::found_scenes::reuse_notice(
             bardo,
             review.reuse.as_ref(),
-            cx,
         ));
         notices.extend(self.excerpts_notice(
             "render-excerpts",
@@ -580,9 +599,6 @@ impl ProjectsScreen {
             bardo,
             &review.synthetic_reasons,
         ));
-        if review.targets.is_empty() {
-            notices.push(muted(cx, tr(bardo, Text::RenderNoAccounts)));
-        }
         notices
     }
 

@@ -10,6 +10,8 @@ mod ad_angles;
 mod appearance;
 mod appearance_choices;
 mod appearance_panel;
+#[cfg(test)]
+mod attention_tests;
 mod backup;
 mod batches;
 mod brand;

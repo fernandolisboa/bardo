@@ -456,3 +456,41 @@ place = "Publish"
 route = "journey"
 ticket = 537
 evidence = ["screen", "file"]
+
+[[line]]
+id = "Q899"
+title = "One attention line in place of the stack of notices"
+issues = [899]
+built = true
+
+[[check]]
+id = "Q899.01"
+text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, worst first, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
+place = "Scenes, Clips, Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q899.02"
+text = "The **AI** (**IA**) button of the bar on Scenes and on Clips shows how many notes are open, and opens the price of a check, how the check is going, and its notes and answers. While a check runs, after one fails, and when a serious note stands before drawing or animating, the button or the attention line says so with the card closed."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q899.03"
+text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; where it does not fit it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
+place = "Scenes, World, Styles, Narrators, Products, Themes, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q899.04"
+text = "In each interface style and both languages, in a light, a dark and a high contrast theme: at 1000 x 700 the first scene starts within 180 px of the top plus the attention line's 40 px, with the notices on, and at 640 x 600 the line stays one line with its count and **See all** whole. Opened, the list takes less than half of the window and scrolls. A question that waits for an answer, an error of what was just done and the reason a button is off stand beside the work, not in the line."
+place = "Scenes, Clips, Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

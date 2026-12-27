@@ -1,0 +1,96 @@
+//! A video's notices are one line whatever its width, in every style
+//! (issue #899), and open whole under it without pushing the work out of
+//! the window.
+
+use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
+use bardo_app::{Destination, GuidePlace, ShowcasePlace};
+use gpui_kit::{Modifiers, TestAppContext, size};
+
+use crate::shell::Shell;
+use crate::{appearance, kit, layout};
+
+/// The most the line takes, in px (`check-shots` holds the walk to it).
+const AT_MOST: f32 = 40.;
+
+#[gpui_kit::test]
+fn the_attention_line_in_bancada(cx: &mut TestAppContext) {
+    one_line(UiStyle::Bancada, cx);
+}
+
+#[gpui_kit::test]
+fn the_attention_line_in_palco(cx: &mut TestAppContext) {
+    one_line(UiStyle::Palco, cx);
+}
+
+#[gpui_kit::test]
+fn the_attention_line_in_caderno(cx: &mut TestAppContext) {
+    one_line(UiStyle::Caderno, cx);
+}
+
+fn one_line(style: UiStyle, cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = crate::headless::showcase(folder.path());
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
+        crate::editor::init(cx);
+        crate::guide_screen::init(cx);
+        crate::appearance_panel::init(cx);
+        crate::command_palette::init(cx);
+        layout::follow(&bardo, cx);
+    });
+    let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));
+    shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
+    cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+
+    let scenes = ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes));
+    shell.update_in(cx, |shell, window, cx| {
+        shell.show_place(scenes, window, cx);
+    });
+    for (width, height) in [(1000., 700.), (640., 600.)] {
+        cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+        cx.run_until_parked();
+        let said = format!("{style:?} at {width} x {height}");
+        let line = cx.debug_bounds("attention-line").expect("the line");
+        let tall = f32::from(line.size.height);
+        assert!(tall <= AT_MOST, "{line:?} in {said}");
+        assert!(cx.debug_bounds("attention-all").is_none(), "folded, {said}");
+
+        // Its button is whole inside it, and opens and folds the notices.
+        let open = cx.debug_bounds("attention-see-all").expect("the button");
+        assert!(
+            open.left() >= line.left() && open.right() <= line.right(),
+            "{open:?} out of {line:?} in {said}"
+        );
+        cx.simulate_click(open.center(), Modifiers::default());
+        cx.run_until_parked();
+        let all = cx.debug_bounds("attention-all").expect("every notice");
+        assert!(
+            f32::from(all.size.height) <= height * 0.5,
+            "the notices take {:?} in {said}",
+            all.size.height
+        );
+        let fold = cx.debug_bounds("attention-see-all").expect("the button");
+        cx.simulate_click(fold.center(), Modifiers::default());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("attention-all").is_none(), "folded, {said}");
+    }
+
+    // A screen without notices has no line, and the month's budgets are
+    // not said on the library's screens.
+    for screen in [
+        Destination::World,
+        Destination::Styles,
+        Destination::Narrators,
+        Destination::Products,
+        Destination::Themes,
+    ] {
+        let place = ShowcasePlace::Place(GuidePlace::Screen(screen));
+        shell.update_in(cx, |shell, window, cx| shell.show_place(place, window, cx));
+        cx.run_until_parked();
+        assert!(
+            cx.debug_bounds("attention-line").is_none(),
+            "a line on {screen:?} in {style:?}"
+        );
+    }
+}

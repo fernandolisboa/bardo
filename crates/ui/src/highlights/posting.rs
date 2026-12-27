@@ -1763,7 +1763,10 @@ impl HighlightsScreen {
                             .voice_disclosure
                             .then(|| kit::field_note(tr(bardo, Text::UploadSyntheticOn), cx)),
                     )
-                    .children(synthetic_reasons(bardo, &review.synthetic_reasons)),
+                    .children(
+                        synthetic_reasons(bardo, &review.synthetic_reasons)
+                            .map(|notice| kit::standing(notice, cx)),
+                    ),
             )
             .child(h_flex().child(more))
             .into_any_element()

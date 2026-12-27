@@ -18,7 +18,7 @@ use crate::text_roles::Watch;
 
 /// The buttons outside the kit that show themselves pressed, by file, and
 /// what each says with it. None is a choice.
-const PRESSED: [(&str, usize, &str); 7] = [
+const PRESSED: [(&str, usize, &str); 8] = [
     ("highlights/batch.rs", 1, "a result that plays"),
     ("highlights/finding.rs", 2, "a stretch that plays, one kept"),
     ("layout/caderno.rs", 1, "the navigation it opened"),
@@ -34,6 +34,7 @@ const PRESSED: [(&str, usize, &str); 7] = [
         2,
         "the words or entries it opened under it",
     ),
+    ("projects/made_review.rs", 1, "the check it opened under it"),
 ];
 
 /// Every Rust file under `folder`.

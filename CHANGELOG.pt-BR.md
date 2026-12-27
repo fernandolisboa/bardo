@@ -465,6 +465,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   disco algumas centenas de vezes no caminho, então os dois terminam antes,
   principalmente num disco lento ou de rede. O pacote continua sendo
   conferido inteiro antes de ser gravado.
+- **Uma linha de avisos no lugar da pilha** (#899): o que um vídeo tem a
+  dizer (uma tarefa que falhou, um orçamento, cenas desatualizadas ou em
+  outro estilo, clipes para olhar, o que ficou não visto ao adiantar) é
+  uma linha embaixo das etapas, na cor do mais grave, com quantos avisos
+  há e os dois primeiros pelo nome. **Ver todos** abre os textos
+  completos, com os botões de cada um. As cenas continuam à vista por
+  mais avisos que haja. A revisão da IA de uma etapa virou o botão **IA**
+  da barra dela, com a contagem de notas abertas, e **Quem aparece**, um
+  fato ao lado do título do vídeo que se abre nas configurações dele. Os
+  orçamentos do mês saíram de Mundo, Estilos, Narradores, Produtos e
+  Temas: ficam na navegação, em Custos, na linha do vídeo e na pergunta
+  antes de uma tarefa que passe deles.
 
 ### Tarefas
 
@@ -479,6 +491,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   modo ou o cenário de uma tomada e voltar atrás enquanto o vídeo de
   controle era gerado começava a mesma geração de novo, ao lado da
   primeira. Agora a segunda espera a primeira e usa o resultado dela.
+- **Salvar espera o agente em segundo plano** (#899): salvar algo enquanto
+  o agente gravava podia falhar na hora com "database is locked". Agora
+  espera a vez.
 
 ### Configurações
 

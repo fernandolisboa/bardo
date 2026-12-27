@@ -59,8 +59,7 @@ pub fn unseen_eye(says: SharedString, cx: &App) -> Stateful<Div> {
 }
 
 /// A notice as one line in a panel: the tone's icon, what it says (cut
-/// with an ellipsis where the line ends, whole in its tooltip), what says
-/// more, and its actions at the end.
+/// with an ellipsis where the line ends, whole in its tooltip).
 pub fn notice_line(id: impl Into<ElementId>, notice: NoticeLine, cx: &App) -> Stateful<Div> {
     let t = &look(cx).tokens;
     let id = id.into();
@@ -91,30 +90,17 @@ pub fn notice_line(id: impl Into<ElementId>, notice: NoticeLine, cx: &App) -> St
                 .flex_none(),
         )
         .child(
-            h_flex()
+            div()
+                .id((id, "text"))
                 .flex_1()
                 .min_w_0()
-                .gap_1()
-                .items_center()
-                .child(
-                    div()
-                        .id((id, "text"))
-                        .min_w_0()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .text_ellipsis()
-                        .text_body()
-                        .text_color(text_ink)
-                        .child(notice.text.clone())
-                        .tooltip(tip(notice.text)),
-                )
-                .children(notice.info.map(|info| div().flex_none().child(info))),
-        )
-        .children(
-            notice
-                .actions
-                .iter()
-                .map(|action| super::action(action, cx)),
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .text_body()
+                .text_color(text_ink)
+                .child(notice.text.clone())
+                .tooltip(tip(notice.text)),
         )
 }
 

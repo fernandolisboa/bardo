@@ -715,6 +715,31 @@ mod tests {
     }
 
     #[test]
+    fn a_transaction_that_reads_before_it_writes_waits_for_another_runners_write() {
+        // Begun without the write lock, its write would fail at once with
+        // "database is locked", whatever the busy timeout.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bardo.db");
+        let app = Database::open(&path).unwrap();
+        let agent = Database::open(&path).unwrap();
+        app.conn().execute_batch("BEGIN IMMEDIATE").unwrap();
+        let commit = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            app.conn().execute_batch("COMMIT").unwrap();
+        });
+
+        let mut conn = agent.conn();
+        let tx = conn.transaction().unwrap();
+        let jobs: i64 = tx
+            .query_row("SELECT count(*) FROM job", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(jobs, 0);
+        tx.execute("DELETE FROM job", []).unwrap();
+        tx.commit().unwrap();
+        commit.join().unwrap();
+    }
+
+    #[test]
     fn runners_see_each_other_while_they_say_they_are_up() {
         let db = Database::open_in_memory().unwrap();
         let agent = db.other_runner();

@@ -46,7 +46,7 @@ use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::parts::{
     Action, Collection, CollectionKeys, CollectionKind, Column, Fact, Headings, Inspector,
-    InspectorHeading, InspectorSection, NoticeLine, ScreenParts, State, Tile, Toolbar,
+    InspectorHeading, InspectorSection, Notice, NoticeLine, ScreenParts, State, Tile, Toolbar,
 };
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
@@ -445,29 +445,15 @@ impl ProjectsScreen {
         let selected = self.shown_scene(&states);
         let (tools, under) = self.scenes_tools(stage, view, &states, cx);
         parts.tools = Some(tools);
+        (parts.attention.notices).extend(self.scenes_warnings(stage, view, cx));
         parts.notices.extend(self.scenes_notices(stage, view, cx));
-        // What the leading action passes for the first time, and the
-        // model that took a retired one's place.
+        // What the leading action passes for the first time.
         parts.notices.extend(under);
-        if stage == Stage::Scenes {
-            parts
-                .notices
-                .extend(self.render_made_checks(&[Made::Plan, Made::Pictures], cx));
-            parts.scroll = Some(self.made_review.over.clone());
-        }
-        if stage == Stage::Clips {
-            parts
-                .notices
-                .extend(self.render_made_checks(&[Made::Clips], cx));
-            parts.scroll = Some(self.made_review.over.clone());
-        }
-        // Who appears is picked before the plan: one line until it is
-        // opened, so the scenes keep the room.
-        if stage == Stage::Scenes {
-            parts
-                .notices
-                .push(self.who_appears.clone().into_any_element());
-        }
+        // The AI checks open from their button in the toolbar (#899).
+        parts
+            .notices
+            .extend(self.render_made_checks(Made::of(stage), cx));
+        parts.scroll = Some(self.made_review.over.clone());
         parts.collection = Some(self.scene_grid(stage, view, &states, selected, cx));
         parts.inspector = view
             .plan
@@ -591,8 +577,7 @@ impl ProjectsScreen {
     /// stage does to every scene (plan them and draw the missing images,
     /// or animate the missing clips), the next step last. With it, what
     /// goes under the bar as notices: the budgets the leading action
-    /// passes for the first time, and the model that replaced a retired
-    /// one.
+    /// passes for the first time.
     fn scenes_tools(
         &self,
         stage: Stage,
@@ -614,32 +599,40 @@ impl ProjectsScreen {
             .is_some_and(|version| version.can_place);
         let mut tools = Toolbar::default();
         if !states.is_empty() {
-            tools.controls.push(
-                kit::anchor(
-                    TourAnchor::Control(Control::ScenesFilter),
-                    kit::segmented(
-                        "scene-filter",
-                        [
-                            SharedString::from(format!(
-                                "{} {}",
-                                bardo.text(Text::FilterAll),
-                                states.len()
-                            )),
-                            SharedString::from(format!(
-                                "{} {pending}",
-                                bardo.text(Text::FilterPending)
-                            )),
-                        ],
-                        Some(usize::from(self.pending_only)),
-                        cx.listener(|this, index: &usize, _, cx| {
-                            this.pending_only = *index == 1;
-                            cx.notify();
-                        }),
-                        cx,
-                    ),
-                )
-                .into_any_element(),
-            );
+            // Where the toolbar is too short for all it holds, how many
+            // scenes there are is left to the list itself.
+            // Shorter still, the filter is one button with a menu.
+            let pick = || {
+                cx.listener(|this, index: &usize, _, cx| {
+                    this.pending_only = *index == 1;
+                    cx.notify();
+                })
+            };
+            let picked = Some(usize::from(self.pending_only));
+            let filter = |id: &'static str, counted: bool, menu: bool| {
+                let all = bardo.text(Text::FilterAll);
+                let all = if counted {
+                    format!("{all} {}", states.len())
+                } else {
+                    all.into_owned()
+                };
+                let waiting = format!("{} {pending}", bardo.text(Text::FilterPending));
+                let names = [SharedString::from(all), SharedString::from(waiting)];
+                let filter = if menu {
+                    kit::choice_select(id, names, picked, false, pick())
+                } else {
+                    kit::segmented(id, names, picked, pick(), cx).into_any_element()
+                };
+                kit::anchor(TourAnchor::Control(Control::ScenesFilter), filter).into_any_element()
+            };
+            let place = tools.controls.len();
+            tools
+                .shorter
+                .push((place, filter("scene-filter-short", false, false)));
+            tools
+                .barest
+                .push((place, filter("scene-filter-menu", true, true)));
+            tools.controls.push(filter("scene-filter", true, false));
             // The scenes as a table or a gallery, for every video: the
             // same choice as Settings › Appearance. In a window too
             // narrow for the gallery the table shows, and the gallery's
@@ -776,28 +769,21 @@ impl ProjectsScreen {
                 ));
             }
         }
+        // The stage's AI checks, with their open notes (#899).
+        if let Some(checks) = self.made_checks_button(stage, false, cx) {
+            tools.shorter.extend(
+                (self.made_checks_button(stage, true, cx))
+                    .map(|short| (tools.controls.len(), short)),
+            );
+            tools.controls.push(checks);
+        }
+        let bardo = self.bardo.read(cx);
         tools.actions = actions;
         tools.info = Some(info);
         let mut under: Vec<AnyElement> = estimate
             .as_ref()
             .map(|line| crate::spend::crossing_notes(bardo, line, cx))
             .unwrap_or_default();
-        // A clip starts from its picture: the ones with a serious note open
-        // are named where animating them is priced (#791).
-        // And before that, a picture is drawn from its prompt (#793).
-        let serious = match stage {
-            Stage::Clips if !tools.actions.is_empty() => self.serious_before_clips(cx),
-            Stage::Scenes if !view.is_busy() => self.serious_before_drawing(cx),
-            _ => None,
-        };
-        if let Some(said) = serious {
-            under.push(
-                // It wraps: with many scenes, every number has to show.
-                kit::notice(Tone::Warning, said, cx)
-                    .text_caption()
-                    .into_any_element(),
-            );
-        }
         // Nothing to animate under the economy mode: said where the
         // estimate would be.
         if stage == Stage::Clips
@@ -814,25 +800,9 @@ impl ProjectsScreen {
                 .into_any_element(),
             );
         }
-        // The channel's model was retired by its provider: say which one
-        // makes the clips now.
-        if stage == Stage::Clips
-            && let Some(old) = view.clips.default_replaces.as_ref()
-            && let Some(new) = view.clips.default_model.as_ref()
-        {
-            let text = bardo.text_with(
-                Text::ClipsChannelModelReplaced,
-                &[("old", old), ("new", &new.name.to_string())],
-            );
-            under.push(
-                kit::notice_line(
-                    "clips-model-replaced",
-                    NoticeLine::new(Tone::Info, text),
-                    cx,
-                )
-                .into_any_element(),
-            );
-        }
+        // What brings the scenes onto the narration is the next step, at
+        // the bar's end.
+        tools.actions.extend(self.onto_the_narration(view, cx));
         (tools, under)
     }
 
@@ -1098,30 +1068,34 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// After a new narration of the same text: fitting the scenes to it,
-    /// which keeps every image and clip.
-    fn render_fit_scenes(&self, view: &ScenesView, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !view.can_fit {
-            return None;
+    /// After a new narration of the same text, fitting the scenes to it,
+    /// which keeps every image and clip; on a version, placing the
+    /// original's scenes on its own.
+    fn onto_the_narration(&self, view: &ScenesView, cx: &Context<Self>) -> Vec<Action> {
+        if view.is_busy() || view.is_animating() {
+            return Vec::new();
         }
         let bardo = self.bardo.read(cx);
-        let busy = view.is_busy() || view.is_animating();
-        let mut notice =
-            NoticeLine::new(Tone::Info, tr(bardo, Text::FitScenesTitle)).info(guide::info(
-                bardo,
-                "fit-scenes-info",
-                tr(bardo, Text::FitScenesHint),
-                guide::refs::SCENES_FIT,
-            ));
-        if !busy {
-            notice = notice.action(Action::on(
+        let fit = view.can_fit.then(|| {
+            Action::on(
                 "fit-scenes",
                 tr(bardo, Text::FitScenes),
                 kit::Lead::NextStep,
                 cx.listener(|this, _: &ClickEvent, window, cx| this.fit_scenes(window, cx)),
-            ));
-        }
-        Some(kit::notice_line("fit-scenes-notice", notice, cx).into_any_element())
+            )
+        });
+        let place = (view.version.as_ref())
+            .is_some_and(|version| version.can_place)
+            .then(|| {
+                Action::on(
+                    "place-scenes",
+                    tr(bardo, Text::PlaceScenes),
+                    kit::Lead::NextStep,
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.place_scenes(window, cx)),
+                )
+                .anchor(TourAnchor::Control(Control::ScenesPlace))
+            });
+        fit.into_iter().chain(place).collect()
     }
 
     fn place_scenes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1138,35 +1112,29 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// On a version: placing the original's scenes on its narration, or,
-    /// once placed, the scenes worth a look.
-    fn render_place_scenes(&self, view: &ScenesView, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// On a version: that the original's scenes wait to be placed on its
+    /// narration, or, once placed, the scenes worth a look.
+    fn placed_scenes(&self, view: &ScenesView, cx: &Context<Self>) -> Option<Notice> {
         let version = view.version.as_ref()?;
         let bardo = self.bardo.read(cx);
         let seconds = |duration: std::time::Duration| format!("{:.1}", duration.as_secs_f64());
+        let hint = || {
+            guide::note(
+                bardo,
+                "place-scenes-more",
+                tr(bardo, Text::PlaceScenesHint),
+                guide::refs::SCENES_PLACE,
+                cx,
+            )
+        };
         if version.can_place {
-            let busy = view.is_busy() || view.is_animating();
-            let mut notice =
-                NoticeLine::new(Tone::Info, tr(bardo, Text::PlaceScenesTitle)).info(guide::info(
-                    bardo,
-                    "place-scenes-info",
-                    tr(bardo, Text::PlaceScenesHint),
-                    guide::refs::SCENES_PLACE,
-                ));
-            if !busy {
-                notice = notice.action(Action::on(
-                    "place-scenes",
-                    tr(bardo, Text::PlaceScenes),
-                    kit::Lead::NextStep,
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.place_scenes(window, cx)),
-                ));
-            }
             return Some(
-                kit::anchor(
-                    TourAnchor::Control(Control::ScenesPlace),
-                    kit::notice_line("place-scenes-notice", notice, cx),
+                Notice::brief(
+                    "place-scenes",
+                    Tone::Info,
+                    tr(bardo, Text::PlaceScenesTitle),
                 )
-                .into_any_element(),
+                .body(hint()),
             );
         }
         if version.notes.is_empty() {
@@ -1202,40 +1170,28 @@ impl ProjectsScreen {
                 Some(SharedString::from(format!("{label}: {what}")))
             })
             .collect();
-        // One line: how many scenes are worth a look, and every one of
-        // them behind its button, so the scene list keeps its room.
-        let all = kit::details(
-            "placed-scenes-all",
-            SharedString::from(
-                bardo.text_with(Text::PlacedScenesAll, &[("n", &lines.len().to_string())]),
-            ),
-            lines,
-        );
-        let notice = NoticeLine::new(Tone::Warning, tr(bardo, Text::PlacedScenesTitle)).info(
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(guide::info(
-                    bardo,
-                    "placed-scenes-info",
-                    tr(bardo, Text::PlaceScenesHint),
-                    guide::refs::SCENES_PLACE,
-                ))
-                .child(all),
-        );
+        let short = bardo.text_with(Text::AttentionPlaced, &[("n", &lines.len().to_string())]);
         Some(
-            kit::anchor(
-                TourAnchor::Control(Control::ScenesPlace),
-                kit::notice_line("placed-scenes-notice", notice, cx),
+            Notice::new(
+                "placed-scenes",
+                Tone::Warning,
+                short,
+                tr(bardo, Text::PlacedScenesTitle),
             )
-            .into_any_element(),
+            .body(
+                v_flex()
+                    .gap_1()
+                    .text_caption()
+                    .children(lines.into_iter().map(|line| div().child(line))),
+            )
+            .body(hint()),
         )
     }
 
     /// The scenes whose image is in another style than the video's (#259):
     /// how many, why it matters behind the ⓘ, and one button that draws
     /// them again, with what it costs.
-    fn render_restyled(&self, view: &ScenesView, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn restyled(&self, view: &ScenesView, cx: &Context<Self>) -> Option<Notice> {
         if view.restyled.is_empty() {
             return None;
         }
@@ -1254,18 +1210,14 @@ impl ProjectsScreen {
             redraw: Text::RedrawRestyled,
             action: SceneAction::RedrawRestyled,
         };
-        Some(self.render_outdated(view, card, cx))
+        Some(self.outdated(view, card, cx))
     }
 
     /// The scenes whose image shows a person as an older portrait of
     /// theirs did, or was drawn without their portrait (#269): how many,
     /// why behind the ⓘ, and one button that draws them again, with what
     /// it costs.
-    fn render_old_portraits(
-        &self,
-        view: &ScenesView,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    fn old_portraits(&self, view: &ScenesView, cx: &Context<Self>) -> Option<Notice> {
         if view.old_portraits.is_empty() {
             return None;
         }
@@ -1282,18 +1234,18 @@ impl ProjectsScreen {
             redraw: Text::RedrawOldPortraits,
             action: SceneAction::RedrawOldPortraits,
         };
-        Some(self.render_outdated(view, card, cx))
+        Some(self.outdated(view, card, cx))
     }
 
-    /// A card for scenes whose image is out of date in one way: its title
-    /// with the count, the why behind the ⓘ, and the button that draws
-    /// them again with what that costs.
-    fn render_outdated(
+    /// A notice about scenes whose image is out of date in one way: its
+    /// title with the count, the why, and the button that draws them again
+    /// with what that costs.
+    fn outdated(
         &self,
         view: &ScenesView,
         outdated: OutdatedScenes<'_>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+        cx: &Context<Self>,
+    ) -> Notice {
         let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy() || view.is_animating();
@@ -1302,74 +1254,167 @@ impl ProjectsScreen {
             .filter(|_| !busy)
             .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
         let action = outdated.action;
-        let mut notice = NoticeLine::new(Tone::Warning, outdated.title).info(guide::info(
-            bardo,
-            SharedString::from(format!("scenes-{}-info", outdated.id)),
-            SharedString::from(outdated.hint),
-            outdated.about,
-        ));
-        if !busy {
-            notice = notice.action(
-                Action::on(
-                    SharedString::from(format!("redraw-{}-scenes", outdated.id)),
-                    tr(bardo, outdated.redraw),
-                    kit::Rank::Secondary,
-                    cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.run_scene(action, BudgetConsent::Ask, window, cx)
-                    }),
-                )
-                .estimate(estimate.as_ref().map(|line| {
-                    let checked = view.reviews.follows;
-                    cost_with(bardo, line, checked, Text::PictureReviewIncluded)
-                }))
-                .disabled(held),
-            );
+        let mut notice =
+            Notice::brief(outdated.id, Tone::Warning, outdated.title).body(guide::note(
+                bardo,
+                SharedString::from(format!("scenes-{}-more", outdated.id)),
+                SharedString::from(outdated.hint),
+                outdated.about,
+                cx,
+            ));
+        // What pressing passes for the first time, over the button.
+        if let Some(line) = &estimate {
+            for crossing in crate::spend::crossing_notes(bardo, line, cx) {
+                notice = notice.body(crossing);
+            }
         }
-        let line = kit::notice_line(
-            SharedString::from(format!("scenes-{}-notice", outdated.id)),
-            notice,
-            cx,
-        );
-        // What pressing passes for the first time, under the line.
-        let crossings = estimate
-            .as_ref()
-            .map(|line| crate::spend::crossing_notes(bardo, line, cx))
-            .unwrap_or_default();
-        if crossings.is_empty() {
-            return line.into_any_element();
+        if busy {
+            return notice;
         }
-        v_flex()
-            .gap_1()
-            .child(line)
-            .children(crossings)
-            .into_any_element()
+        notice.action(
+            Action::on(
+                SharedString::from(format!("redraw-{}-scenes", outdated.id)),
+                tr(bardo, outdated.redraw),
+                kit::Rank::Secondary,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.run_scene(action, BudgetConsent::Ask, window, cx)
+                }),
+            )
+            .estimate(estimate.as_ref().map(|line| {
+                let checked = view.reviews.follows;
+                cost_with(bardo, line, checked, Text::PictureReviewIncluded)
+            }))
+            .disabled(held),
+        )
     }
 
-    /// What happened to the scenes: an error, the job, why nothing can be
-    /// planned yet, and the questions before discarding images or going
-    /// past a budget.
+    /// What the Scenes and Clips stages warn of, for the attention line
+    /// (#899): the jobs at work or stopped, and the scenes out of date,
+    /// worth a look or with a serious note.
+    fn scenes_warnings(
+        &self,
+        stage: Stage,
+        view: &ScenesView,
+        cx: &mut Context<Self>,
+    ) -> Vec<Notice> {
+        let scenes = stage == Stage::Scenes;
+        // The plan is every scene's: a run ahead made it, on the stage that
+        // shows it whole.
+        let plan_unseen = scenes
+            .then(|| {
+                self.run_ahead
+                    .update(cx, |panel, cx| panel.unseen_as_notice(UnseenKind::Plan, cx))
+            })
+            .flatten();
+        let mut notices: Vec<Notice> = view
+            .job
+            .as_ref()
+            .and_then(|job| self.scenes_job(job, cx))
+            .into_iter()
+            .collect();
+        if scenes {
+            notices.extend(self.custom_jobs(cx));
+        }
+        let bardo = self.bardo.read(cx);
+        // A cancelled job reads cancelled at once, and the stage stays busy
+        // until its handler lets go of what it had sent: say why.
+        if view.stopping {
+            notices.push(
+                Notice::brief(
+                    "scenes-stopping",
+                    Tone::Info,
+                    tr(bardo, Text::ScenesStopping),
+                )
+                .working(),
+            );
+        }
+        notices.extend(plan_unseen);
+        notices.extend(self.placed_scenes(view, cx));
+        if view.can_fit {
+            notices.push(
+                Notice::brief("fit-scenes", Tone::Info, tr(bardo, Text::FitScenesTitle)).body(
+                    guide::note(
+                        bardo,
+                        "fit-scenes-more",
+                        tr(bardo, Text::FitScenesHint),
+                        guide::refs::SCENES_FIT,
+                        cx,
+                    ),
+                ),
+            );
+        }
+        notices.extend(self.restyled(view, cx));
+        // Said where clips are bought too: a clip of an image that shows
+        // an older face costs more than the image.
+        notices.extend(self.old_portraits(view, cx));
+        // A clip starts from its picture: the ones with a serious note open
+        // are named before animating them (#791), and the prompts with one
+        // before drawing from them (#793).
+        let serious = match stage {
+            Stage::Clips if !view.is_busy() => self
+                .serious_before_clips(cx)
+                .map(|said| (Text::AttentionSeriousToAnimate, said)),
+            Stage::Scenes if !view.is_busy() => self
+                .serious_before_drawing(cx)
+                .map(|said| (Text::AttentionSeriousToDraw, said)),
+            _ => None,
+        };
+        if let Some((short, (n, said))) = serious {
+            notices.push(Notice::new(
+                "serious-notes",
+                Tone::Warning,
+                bardo.text_with(short, &[("n", &n.to_string())]),
+                said,
+            ));
+        }
+        // Who appears changed after the plan: the video's settings hold it.
+        if scenes && self.who_appears.read(cx).changed_after_plan() {
+            notices.push(
+                Notice::new(
+                    "who-changed",
+                    Tone::Warning,
+                    tr(bardo, Text::AttentionWhoChanged),
+                    tr(bardo, Text::WhoAppearsChanged),
+                )
+                .action(Action::on(
+                    "who-changed-open",
+                    tr(bardo, Text::WhoAppearsOpen),
+                    kit::Rank::Quiet,
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)),
+                )),
+            );
+        }
+        // The channel's model was retired by its provider: say which one
+        // makes the clips now.
+        if stage == Stage::Clips
+            && let Some(old) = view.clips.default_replaces.as_ref()
+            && let Some(new) = view.clips.default_model.as_ref()
+        {
+            let new = new.name.to_string();
+            notices.push(Notice::new(
+                "clips-model-replaced",
+                Tone::Info,
+                bardo.text_with(Text::AttentionModelReplaced, &[("new", &new)]),
+                bardo.text_with(
+                    Text::ClipsChannelModelReplaced,
+                    &[("old", old), ("new", &new)],
+                ),
+            ));
+        }
+        notices
+    }
+
+    /// What stands over the scenes: an error, what writing the custom ones
+    /// costs, why nothing can be planned yet, and the questions before
+    /// discarding images or going past a budget.
     fn scenes_notices(
         &self,
         stage: Stage,
         view: &ScenesView,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        let job = view
-            .job
-            .as_ref()
-            .and_then(|job| self.render_scenes_job(job, cx));
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        // A cancelled job reads cancelled at once, and the stage stays busy
-        // until its handler lets go of what it had sent: say why.
-        let stopping = view.stopping.then(|| {
-            h_flex()
-                .gap_2()
-                .items_center()
-                .child(Spinner::new().small())
-                .child(div().text_body().child(tr(bardo, Text::ScenesStopping)))
-                .into_any_element()
-        });
         let lost = view
             .plan
             .as_ref()
@@ -1461,49 +1506,17 @@ impl ProjectsScreen {
             kit::notice(Tone::Warning, tr(bardo, Text::ScenesNarrationTooLong), cx)
                 .into_any_element()
         });
-        // The plan is every scene's: a run ahead made it, on the stage that
-        // shows it whole.
-        let plan_unseen = (stage == Stage::Scenes)
-            .then(|| {
-                let mark = self
-                    .run_ahead
-                    .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Plan, cx))?;
-                let label = self.run_ahead.read(cx).unseen_label(UnseenKind::Plan)?;
-                Some(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .items_center()
-                        .child(div().text_body().child(label))
-                        .child(mark)
-                        .into_any_element(),
-                )
-            })
-            .flatten();
-        let place = self.render_place_scenes(view, cx);
-        let fit = self.render_fit_scenes(view, cx);
-        let restyled = self.render_restyled(view, cx);
-        // Shown where clips are bought too: a clip of an image that shows
-        // an older face costs more than the image.
-        let old_portraits = self.render_old_portraits(view, cx);
-        let custom_jobs = match stage {
-            Stage::Scenes => self.custom_jobs(cx),
-            _ => Vec::new(),
+        let write_cost = match stage {
+            Stage::Scenes => self.custom_write_cost(cx),
+            _ => None,
         };
         let bardo = self.bardo.read(cx);
         self.scenes_error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element())
             .into_iter()
-            .chain(job)
-            .chain(custom_jobs)
-            .chain(stopping)
-            .chain(plan_unseen)
+            .chain(write_cost)
             .chain(no_narration)
             .chain(too_long)
-            .chain(place)
-            .chain(fit)
-            .chain(restyled)
-            .chain(old_portraits)
             .chain(confirm)
             .chain(ask)
             .collect()
@@ -3750,9 +3763,8 @@ impl ProjectsScreen {
     }
 
     /// A plan or image job running, or why the last one stopped.
-    fn render_scenes_job(&self, job: &Job, cx: &App) -> Option<AnyElement> {
+    fn scenes_job(&self, job: &Job, cx: &App) -> Option<Notice> {
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let running = if job.kind() == bardo_app::bardo_domain::JobKind::ScenePlan {
             Text::ScenesPlanning
         } else {
@@ -3760,41 +3772,23 @@ impl ProjectsScreen {
         };
         match job.state() {
             JobState::Queued | JobState::Running => Some(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(Spinner::new().small())
-                    .child(div().text_body().child(tr(bardo, running)))
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(format!(
-                                "{}%",
-                                job.progress().permille() / 10
-                            ))),
-                    )
-                    .into_any_element(),
-            ),
-            JobState::Failed => {
-                let failure = job.failure()?;
-                Some(
-                    v_flex()
-                        .gap_1()
-                        .child(kit::notice(
-                            Tone::Danger,
-                            tr(bardo, Text::ScenesStopped),
-                            cx,
-                        ))
-                        .child(kit::failure(
-                            "scenes-failure-details",
-                            tr(bardo, Text::JobFailureKindName(failure.kind)),
-                            tr(bardo, Text::Details),
-                            failure.detail.clone(),
-                        ))
-                        .into_any_element(),
+                Notice::brief(
+                    "scenes-job",
+                    Tone::Info,
+                    format!(
+                        "{} {}%",
+                        bardo.text(running),
+                        job.progress().permille() / 10
+                    ),
                 )
-            }
+                .working(),
+            ),
+            JobState::Failed => Some(Notice::failed(
+                "scenes-failure",
+                tr(bardo, Text::ScenesStopped),
+                Some(job.failure()?),
+                bardo,
+            )),
             JobState::Cancelled | JobState::Done => None,
         }
     }

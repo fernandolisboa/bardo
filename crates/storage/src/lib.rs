@@ -89,7 +89,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::RepositoryError;
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 
 #[cfg(windows)]
 pub use agent_task::TaskScheduler;
@@ -209,6 +209,10 @@ impl Database {
 
     fn init(mut conn: Connection) -> Result<Self, StorageError> {
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        // A transaction takes the write lock as it begins. One that reads
+        // first and writes later cannot wait for another process's write:
+        // SQLite fails it at once, whatever the busy timeout.
+        conn.set_transaction_behavior(TransactionBehavior::Immediate);
         // A migration may change the tables the sharing triggers read: they
         // go while one runs, and are written again as the tables are now.
         let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;

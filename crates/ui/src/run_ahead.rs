@@ -15,10 +15,7 @@ use bardo_app::{
     UnseenList,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, KeyDownEvent, SharedString,
@@ -28,6 +25,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
+use crate::parts::{Action, Attention, Notice};
 use crate::projects::found_scenes::reuse_notice;
 use crate::shell::tr;
 use posting::PostFields;
@@ -190,14 +188,6 @@ fn part(name: SharedString, cx: &App) -> gpui_kit::Div {
         .font_semibold()
         .text_color(look(cx).tokens.text2)
         .child(name)
-}
-
-/// The mark a state leads with, in its tone.
-fn tone_mark(tone: Tone, cx: &App) -> AnyElement {
-    Icon::new(tone.icon())
-        .size(kit::scaled(14.))
-        .text_color(tone.ink(cx))
-        .into_any_element()
 }
 
 /// The lines of a statement the user accepts.
@@ -435,51 +425,39 @@ impl RunAheadPanel {
     }
 
     /// *Unseen: 3*, which opens the list; `None` when everything was seen.
-    pub fn unseen_button(
-        &self,
-        id: &'static str,
-        stage: Option<Stage>,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let count = match stage {
-            Some(stage) => self.unseen.at(stage).count(),
-            None => self.unseen.items.len(),
-        };
+    fn unseen_action(&self, cx: &mut Context<Self>) -> Option<Action> {
+        let count = self.unseen.items.len();
         let open = cx.listener(|this, _: &ClickEvent, window, cx| this.open_unseen(window, cx));
         (count > 0).then(|| {
-            kit::button(
-                id,
-                SharedString::from(
-                    self.bardo
-                        .read(cx)
-                        .text_with(Text::UnseenCount, &[("n", &count.to_string())]),
-                ),
+            Action::on(
+                "run-ahead-unseen",
+                self.bardo
+                    .read(cx)
+                    .text_with(Text::UnseenCount, &[("n", &count.to_string())]),
                 kit::Rank::Secondary,
+                open,
             )
-            .on_click(open)
-            .into_any_element()
         })
     }
 
     /// How many things of the video nobody looked at, before its post goes
     /// out or its export is made, with a way to their list. It keeps
     /// nothing from going.
-    pub fn unseen_notice(&self, id: &'static str, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub fn unseen_notice(&self, id: &'static str, cx: &mut Context<Self>) -> Option<Notice> {
         let open = cx.listener(|this, _: &ClickEvent, window, cx| this.open_unseen(window, cx));
+        let count = self.unseen.items.len();
         let bardo = self.bardo.read(cx);
-        let says = bardo.unseen_before_posting(self.unseen.items.len())?;
+        let says = bardo.unseen_before_posting(count)?;
+        let short = bardo.text_with(Text::AttentionUnseen, &[("n", &count.to_string())]);
         Some(
-            h_flex()
-                .flex_wrap()
-                .gap_x_2()
-                .gap_y_1()
-                .items_center()
-                .child(kit::notice(Tone::Info, says, cx))
-                .child(
-                    kit::button(id, tr(bardo, Text::UnseenSeeList), kit::Rank::Quiet)
-                        .on_click(open),
-                )
-                .into_any_element(),
+            Notice::new(id, Tone::Info, short, says)
+                .news()
+                .action(Action::on(
+                    id,
+                    tr(bardo, Text::UnseenSeeList),
+                    kit::Rank::Quiet,
+                    open,
+                )),
         )
     }
 
@@ -489,13 +467,23 @@ impl RunAheadPanel {
         self.unseen_marks(|item| item.thing.kind == kind, false, cx)
     }
 
-    /// What the unseen list calls the one thing of a `kind`.
-    pub fn unseen_label(&self, kind: UnseenKind) -> Option<SharedString> {
-        self.unseen
-            .items
-            .iter()
-            .find(|item| item.thing.kind == kind)
-            .map(|item| item.label.clone().into())
+    /// The one thing of a `kind`, for the attention line: what the unseen
+    /// list calls it, and what marks it seen.
+    pub fn unseen_as_notice(&self, kind: UnseenKind, cx: &mut Context<Self>) -> Option<Notice> {
+        let item = (self.unseen.items.iter()).find(|item| item.thing.kind == kind)?;
+        let thing = item.thing;
+        let bardo = self.bardo.read(cx);
+        let says = format!("{}: {}", bardo.text(Text::UnseenLabel), item.label);
+        Some(
+            Notice::brief(format!("unseen-{}", kind.code()), Tone::Info, says)
+                .news()
+                .action(Action::on(
+                    SharedString::from(format!("seen-{}", thing_key(thing))),
+                    tr(bardo, Text::UnseenMark),
+                    kit::Rank::Quiet,
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(vec![thing], cx)),
+                )),
+        )
     }
 
     /// The same for the picture or the clip of scene `index`.
@@ -571,19 +559,28 @@ impl RunAheadPanel {
         )
     }
 
-    /// The strip across the video's stages: what its run ahead does, or how
-    /// it ended and what to do about it.
-    pub fn strip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let error = self.error.map(|error| {
-            kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx).text_caption()
-        });
-        let Some(view) = &self.view else {
-            return error.map(|error| error.w_full().into_any_element());
-        };
+    /// Why the last thing done about the run ahead did not work.
+    pub fn refusal(&self, cx: &App) -> Option<AnyElement> {
+        self.error.map(|error| {
+            kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx).into_any_element()
+        })
+    }
+
+    /// What the video's attention line starts with: what its run ahead
+    /// does, or how it ended and what to do about it, and *Unseen* once
+    /// it is over.
+    pub fn attention(&self, cx: &mut Context<Self>) -> Attention {
+        let going = (self.view.as_ref()).is_some_and(|view| view.run.is_going());
+        Attention {
+            unseen: (!going).then(|| self.unseen_action(cx)).flatten(),
+            notices: self.run_notice(cx).into_iter().collect(),
+            ..Attention::default()
+        }
+    }
+
+    fn run_notice(&self, cx: &mut Context<Self>) -> Option<Notice> {
+        let view = self.view.as_ref()?;
         let going = view.run.is_going();
-        let unseen = (!going)
-            .then(|| self.unseen_button("run-ahead-unseen", None, cx))
-            .flatten();
         let stop = cx.listener(|this, _: &ClickEvent, _, cx| {
             this.act(|bardo, video| Ok(bardo.stop_run_ahead(video)?), cx)
         });
@@ -594,50 +591,49 @@ impl RunAheadPanel {
             this.act(|bardo, video| Ok(bardo.close_run_ahead(video)?), cx)
         });
         let bardo = self.bardo.read(cx);
-        let t = look(cx).tokens;
-        let (mark, says, detail) = match (&view.run.state, &view.now) {
-            (RunState::Going, now) => (
-                match now {
-                    Some(RunNow::Step(..) | RunNow::Checking | RunNow::CheckingPosts) => {
-                        Spinner::new().small().into_any_element()
-                    }
-                    _ => tone_mark(Tone::Info, cx),
-                },
-                bardo.text_with(
+        let notice = |tone, says: String| Notice::brief("run-ahead", tone, says);
+        let (notice, detail) = match (&view.run.state, &view.now) {
+            (RunState::Going, now) => {
+                let says = bardo.text_with(
                     Text::RunAheadStripGoing,
                     &[("stage", &bardo.text(Text::StageName(view.run.choices.last)))],
-                ),
-                now.as_ref()
+                );
+                let notice = notice(Tone::Info, says);
+                let notice = match now {
+                    Some(RunNow::Step(..) | RunNow::Checking | RunNow::CheckingPosts) => {
+                        notice.working()
+                    }
+                    _ => notice.news(),
+                };
+                let detail = (now.as_ref())
                     .map(|now| bardo.run_now_line(now))
-                    .unwrap_or_default(),
-            ),
-            (RunState::Halted(halt), _) => (
-                tone_mark(
-                    match halt.reason {
-                        HaltReason::Stopped => Tone::Info,
-                        HaltReason::JobFailed => Tone::Danger,
-                        _ => Tone::Warning,
-                    },
-                    cx,
-                ),
-                bardo.text_with(
+                    .unwrap_or_default();
+                (notice, detail)
+            }
+            (RunState::Halted(halt), _) => {
+                let tone = match halt.reason {
+                    HaltReason::Stopped => Tone::Info,
+                    HaltReason::JobFailed => Tone::Danger,
+                    _ => Tone::Warning,
+                };
+                let says = bardo.text_with(
                     Text::RunAheadStripHalted,
                     &[("reason", &bardo.run_halt_title(halt, view.job.as_deref()))],
-                ),
-                bardo.run_halt_detail(halt, view.job.as_deref()),
-            ),
-            (RunState::Reached, _) => (
-                tone_mark(
-                    if bardo.run_fell_short(&view.run) {
-                        Tone::Warning
-                    } else {
-                        Tone::Success
-                    },
-                    cx,
-                ),
-                bardo.run_reached_text(&view.run),
-                bardo.run_reached_hint(&view.run),
-            ),
+                );
+                (
+                    notice(tone, says),
+                    bardo.run_halt_detail(halt, view.job.as_deref()),
+                )
+            }
+            (RunState::Reached, _) => {
+                let says = bardo.run_reached_text(&view.run);
+                let notice = if bardo.run_fell_short(&view.run) {
+                    notice(Tone::Warning, says)
+                } else {
+                    notice(Tone::Success, says).news()
+                };
+                (notice, bardo.run_reached_hint(&view.run))
+            }
         };
         let run_spent = bardo.money(view.run_spent);
         let spent = bardo.money(view.spent);
@@ -655,108 +651,51 @@ impl RunAheadPanel {
                 &[("spent", &spent), ("run", &run_spent)],
             ),
         };
-        let words = v_flex()
-            .flex_1()
-            .min_w_0()
-            .child(
-                h_flex()
-                    .min_w_0()
-                    .flex_wrap()
-                    .gap_x_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .min_w_0()
-                            .text_body()
-                            .font_semibold()
-                            .child(SharedString::from(says)),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .child(SharedString::from(spend)),
-                    ),
-            )
-            // The found media it did without, the networks it left without
-            // a file and the accounts it left without a post, under how it
-            // goes or ended.
-            .children(
-                std::iter::once(detail)
-                    .chain(view.found_none.map(|why| bardo.text(why).into_owned()))
-                    .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
-                    .chain(bardo.run_left_out(&view.run))
-                    .chain(bardo.run_posts_left_out(&view.run))
-                    .map(|line| {
-                        div()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .child(SharedString::from(line))
-                    }),
-            );
-        let buttons = kit::buttons()
-            .flex_none()
-            .children(unseen)
-            .when(going, |row| {
-                row.child(
-                    kit::button(
+        let t = look(cx).tokens;
+        // The found media it did without, the networks it left without a
+        // file and the accounts it left without a post, under how it goes
+        // or ended.
+        let lines = [spend, detail]
+            .into_iter()
+            .chain(view.found_none.map(|why| bardo.text(why).into_owned()))
+            .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
+            .chain(bardo.run_left_out(&view.run))
+            .chain(bardo.run_posts_left_out(&view.run))
+            .filter(|line| !line.is_empty())
+            .map(|line| {
+                div()
+                    .text_caption()
+                    .text_color(t.text2)
+                    .child(SharedString::from(line))
+            });
+        let mut notice = notice.body(v_flex().min_w_0().children(lines));
+        if going {
+            return Some(
+                notice.at_hand(
+                    Action::on(
                         "run-ahead-stop",
                         tr(bardo, Text::RunAheadStop),
                         kit::Rank::Secondary,
+                        stop,
                     )
-                    .tooltip(tr(bardo, Text::RunAheadStopHint))
-                    .on_click(stop),
-                )
-            })
-            .when(view.run.can_continue(), |row| {
-                row.child(
-                    kit::button(
-                        "run-ahead-continue",
-                        tr(bardo, Text::RunAheadContinue),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(go_on),
-                )
-            })
-            .when(!going, |row| {
-                row.child(
-                    kit::icon_button(
-                        "run-ahead-close",
-                        IconName::Close,
-                        tr(bardo, Text::RunAheadClose),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(close),
-                )
-            });
-        Some(
-            v_flex()
-                .w_full()
-                .gap_1()
-                .children(error)
-                .child(
-                    h_flex()
-                        .w_full()
-                        .flex_wrap()
-                        .gap_x_3()
-                        .gap_y_1()
-                        .items_center()
-                        .child(
-                            // Where what it says would have less than
-                            // this, the buttons go under it.
-                            h_flex()
-                                .flex_1()
-                                .min_w(kit::scaled(290.))
-                                .gap_3()
-                                .items_center()
-                                .child(div().flex_none().child(mark))
-                                .child(words),
-                        )
-                        .child(buttons),
-                )
-                .into_any_element(),
-        )
+                    .tip(tr(bardo, Text::RunAheadStopHint)),
+                ),
+            );
+        }
+        if view.run.can_continue() {
+            notice = notice.action(Action::on(
+                "run-ahead-continue",
+                tr(bardo, Text::RunAheadContinue),
+                kit::Rank::Secondary,
+                go_on,
+            ));
+        }
+        Some(notice.action(Action::on(
+            "run-ahead-close",
+            tr(bardo, Text::RunAheadClose),
+            kit::Rank::Quiet,
+            close,
+        )))
     }
 
     /// The dialog over the video, while one is open.
@@ -1415,7 +1354,10 @@ impl RunAheadPanel {
                     .text_caption()
                     .into_any_element()
             })
-            .chain(reuse_notice(bardo, self.unseen.reuse.as_ref(), cx))
+            .chain(
+                reuse_notice(bardo, self.unseen.reuse.as_ref())
+                    .map(|notice| kit::standing(notice, cx)),
+            )
             .chain(self.render_licences(cx))
             .collect()
     }

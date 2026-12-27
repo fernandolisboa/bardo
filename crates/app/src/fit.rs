@@ -294,9 +294,10 @@ pub struct ToolbarFit {
 
 /// Fits a toolbar into `room` as [`fit_toolbar`] does while its end fits
 /// beside its controls, at least as icons with the leading action whole.
-/// Shorter than that, the controls take their shorter form (`shorter` is
-/// what they then need; the same as `start` when they have none), and
-/// only when that does not hold the end either, the toolbar takes a
+/// The controls take their shorter form (`shorter` is what they then
+/// need; the same as `start` when they have none) where that keeps the
+/// actions' names (#899), and where the end does not fit otherwise; only
+/// when that does not hold the end either, the toolbar takes a
 /// second line rather than cut its actions (#637): the controls on the
 /// first (shorter too when even they alone do not fit), and the end in
 /// the widest form the second holds. A toolbar with no controls keeps
@@ -309,22 +310,24 @@ pub fn fit_toolbar_lines(
     gap: f32,
 ) -> ToolbarFit {
     let form = fit_toolbar(room, start, end, gap);
-    if form != ToolbarForm::Cut || start <= 0. {
-        return ToolbarFit {
-            form,
-            lines: 1,
-            shorter: false,
-        };
+    let one_line = |form, shorter| ToolbarFit {
+        form,
+        lines: 1,
+        shorter,
+    };
+    if form >= ToolbarForm::Actions || start <= 0. {
+        return one_line(form, false);
     }
     if shorter < start {
-        let form = fit_toolbar(room, shorter, end, gap);
-        if form != ToolbarForm::Cut {
-            return ToolbarFit {
-                form,
-                lines: 1,
-                shorter: true,
-            };
+        let with_shorter = fit_toolbar(room, shorter, end, gap);
+        if with_shorter >= ToolbarForm::Actions
+            || (form == ToolbarForm::Cut && with_shorter != ToolbarForm::Cut)
+        {
+            return one_line(with_shorter, true);
         }
+    }
+    if form != ToolbarForm::Cut {
+        return one_line(form, false);
     }
     ToolbarFit {
         form: fit_toolbar(room, 0., end, gap),
@@ -964,6 +967,21 @@ mod tests {
         assert!(fit_toolbar_lines(150., 200., 120., END, GAP).shorter);
         // With room, the controls stay whole.
         assert!(!fit_toolbar_lines(328., 200., 120., END, GAP).shorter);
+    }
+
+    /// Issue #899: a button more in the bar shortens the controls before
+    /// it takes the names of the actions.
+    #[test]
+    fn a_toolbars_controls_shorten_before_its_actions_lose_their_names() {
+        let fit = |room| {
+            let fit = fit_toolbar_lines(room, 200., 120., END, GAP);
+            (fit.form, fit.lines, fit.shorter)
+        };
+        assert_eq!(fit(508.), (ToolbarForm::Actions, 1, false));
+        assert_eq!(fit(507.), (ToolbarForm::Actions, 1, true));
+        assert_eq!(fit(428.), (ToolbarForm::Actions, 1, true));
+        // They would not keep the names: the controls stay whole.
+        assert_eq!(fit(427.), (ToolbarForm::Icons, 1, false));
     }
 
     #[test]

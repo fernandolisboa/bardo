@@ -12,9 +12,12 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip};
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindingView, MadeReview, MadeReviews, ReviewView, SceneError,
-    ScenesView, SpendEstimate, Text, TourAnchor,
+    ScenesView, SpendEstimate, Stage, Text, TourAnchor,
 };
-use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    ActiveTheme as _, Icon, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ScrollAnchor, ScrollHandle, SharedString, Window, div,
@@ -25,6 +28,7 @@ use super::scenes::ScenePromptField;
 use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
 use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::InspectorSection;
@@ -41,6 +45,24 @@ pub(super) enum Made {
 }
 
 impl Made {
+    /// The checks a stage makes.
+    pub(super) fn of(stage: Stage) -> &'static [Made] {
+        match stage {
+            Stage::Scenes => &[Made::Plan, Made::Pictures],
+            Stage::Clips => &[Made::Clips],
+            _ => &[],
+        }
+    }
+
+    /// What a tour or a pointer lights it as.
+    fn anchor(self) -> TourAnchor {
+        match self {
+            Made::Plan => TourAnchor::Control(Control::ScenePlanCheck),
+            Made::Pictures => TourAnchor::Control(Control::PictureCheck),
+            Made::Clips => TourAnchor::Control(Control::ClipCheck),
+        }
+    }
+
     fn reviews(self, view: &ScenesView) -> &MadeReviews {
         match self {
             Made::Plan => &view.plan_reviews,
@@ -69,6 +91,8 @@ impl Made {
 
 /// What the Scenes and Clips stages hold besides the reviews themselves.
 pub(super) struct MadePanel {
+    /// Whether the checks show, under the toolbar whose button opens them.
+    open: bool,
     /// The check held back at a budget, for the user's word on its cost.
     ask: Option<(Made, SpendEstimate)>,
     /// Why it did not start, said under its button.
@@ -89,6 +113,7 @@ impl Default for MadePanel {
     fn default() -> Self {
         let over = ScrollHandle::new();
         Self {
+            open: false,
             ask: None,
             refused: None,
             dismissed: HashSet::new(),
@@ -215,13 +240,138 @@ impl ProjectsScreen {
         self.open_scene_chat_with(index, target, said, window, cx);
     }
 
+    /// Whether the checks show: opened, or a question or a refusal of
+    /// one's waits there.
+    fn checks_shown(&self) -> bool {
+        let panel = &self.made_review;
+        panel.open || panel.ask.is_some() || panel.refused.is_some()
+    }
+
+    /// Whether check `of` has something to say or to offer.
+    fn check_offered(&self, of: Made) -> bool {
+        let Some(view) = self.scenes.as_ref() else {
+            return false;
+        };
+        let reviews = of.reviews(view);
+        let job = reviews.job.as_ref();
+        let at_work = job.is_some_and(|job| job.state().is_active());
+        if reviews.count() == 0 && !at_work && reviews.held.is_none() {
+            return false;
+        }
+        // A plan is read before its pictures are paid for: once every scene
+        // is drawn, nobody is offered a first reading of it.
+        let untouched = reviews.unread() == reviews.count();
+        !(of == Made::Plan
+            && untouched
+            && job.is_none()
+            && reviews.held.is_none()
+            && !self.has_scenes_to_draw())
+    }
+
+    /// The button of the stage's AI checks, in its toolbar (#899), with how
+    /// many notes are open: it shows and hides the checks. A mark says that
+    /// one is at work, or that one stopped or did not start. `short`, for a
+    /// toolbar with no room for more, leaves its name to the tooltip.
+    pub(super) fn made_checks_button(
+        &self,
+        stage: Stage,
+        short: bool,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let view = self.scenes.as_ref()?;
+        let offered: Vec<Made> = (Made::of(stage).iter().copied())
+            .filter(|of| self.check_offered(*of))
+            .collect();
+        if offered.is_empty() {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let reviews = || offered.iter().map(|of| of.reviews(view));
+        let at_work = |reviews: &MadeReviews| {
+            (reviews.job.as_ref()).is_some_and(|job| job.state().is_active())
+        };
+        let working = reviews().any(at_work);
+        let stopped = reviews().any(|reviews| {
+            !at_work(reviews)
+                && (reviews.held.is_some()
+                    || (reviews.job.as_ref()).is_some_and(|job| job.state() == JobState::Failed))
+        });
+        let open: usize = reviews().map(MadeReviews::open).sum();
+        let serious: usize = reviews()
+            .map(|reviews| reviews.scenes_serious() + reviews.bridges_serious())
+            .sum();
+        let counts = [("n", open.to_string()), ("s", serious.to_string())];
+        let counts = counts.each_ref().map(|(name, n)| (*name, n.as_str()));
+        let says = if working {
+            tr(bardo, Text::ChecksButtonRunning)
+        } else if stopped {
+            tr(bardo, Text::ChecksButtonStopped)
+        } else if serious > 0 {
+            bardo.text_with(Text::ChecksButtonSerious, &counts).into()
+        } else if open > 0 {
+            bardo.text_with(Text::ChecksButtonOpen, &counts[..1]).into()
+        } else {
+            tr(bardo, Text::ChecksButtonHint)
+        };
+        let shown = self.checks_shown();
+        let mark = if working {
+            Some(Spinner::new().small().into_any_element())
+        } else if stopped {
+            Some(
+                Icon::new(Tone::Danger.icon())
+                    .size(kit::scaled(14.))
+                    .text_color(Tone::Danger.ink(cx))
+                    .into_any_element(),
+            )
+        } else {
+            (open > 0).then(|| {
+                let tone = if serious > 0 {
+                    Tone::Warning
+                } else {
+                    Tone::Info
+                };
+                kit::count(tone, open, cx).into_any_element()
+            })
+        };
+        let (icon, name) = (Lucide::ScanEye, tr(bardo, Text::ChecksButton));
+        let button = if short {
+            kit::unnamed_button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
+                .px(kit::scaled(6.))
+        } else {
+            kit::button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
+        }
+        .children(mark)
+        .selected(shown)
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.made_review.open = !shown;
+            if shown {
+                // Closing answers what waited there: nothing starts.
+                this.made_review.ask = None;
+                this.made_review.refused = None;
+            }
+            cx.notify();
+        }))
+        .tooltip(says);
+        // Closed, the button stands for the checks a tour or the guide
+        // points at; open, each has its own line.
+        let checks = if shown { Vec::new() } else { offered };
+        Some(
+            (checks.into_iter()).fold(button.into_any_element(), |button, of| {
+                kit::anchor(of.anchor(), button).into_any_element()
+            }),
+        )
+    }
+
     /// The card over the scenes, with a line for each of `checks` that has
-    /// something to say: one card, whatever there is to check.
+    /// something to say, while the toolbar's button has them open.
     pub(super) fn render_made_checks(
         &self,
         checks: &[Made],
         cx: &Context<Self>,
     ) -> Option<AnyElement> {
+        if !self.checks_shown() {
+            return None;
+        }
         let lines: Vec<AnyElement> = checks
             .iter()
             .filter_map(|&of| self.render_made_check(of, cx))
@@ -240,24 +390,13 @@ impl ProjectsScreen {
     /// was not read yet, and what has them read, with its price. Nothing
     /// before there is one to read.
     fn render_made_check(&self, of: Made, cx: &Context<Self>) -> Option<AnyElement> {
+        if !self.check_offered(of) {
+            return None;
+        }
         let reviews = of.reviews(self.scenes.as_ref()?);
         let bardo = self.bardo.read(cx);
         let job = reviews.job.as_ref();
         let at_work = job.is_some_and(|job| job.state().is_active());
-        if reviews.count() == 0 && !at_work && reviews.held.is_none() {
-            return None;
-        }
-        // A plan is read before its pictures are paid for: once every scene
-        // is drawn, nobody is offered a first reading of it.
-        let untouched = reviews.unread() == reviews.count();
-        if of == Made::Plan
-            && untouched
-            && job.is_none()
-            && reviews.held.is_none()
-            && !self.has_scenes_to_draw()
-        {
-            return None;
-        }
         let faint = cx.theme().muted_foreground;
         let unread = reviews.unread();
         let act = reviews.estimate.as_ref().filter(|_| !at_work).map(|_| {
@@ -442,11 +581,7 @@ impl ProjectsScreen {
             .map(|(_, why)| check_refusal(bardo, why, cx));
         Some(
             kit::anchor(
-                match of {
-                    Made::Plan => TourAnchor::Control(Control::ScenePlanCheck),
-                    Made::Pictures => TourAnchor::Control(Control::PictureCheck),
-                    Made::Clips => TourAnchor::Control(Control::ClipCheck),
-                },
+                of.anchor(),
                 v_flex()
                     .gap_2()
                     .child(line)
@@ -710,7 +845,7 @@ impl ProjectsScreen {
 
     /// Said beside what drawing costs: the scenes to draw whose prompt has a
     /// serious note open. It holds nothing back.
-    pub(super) fn serious_before_drawing(&self, cx: &App) -> Option<SharedString> {
+    pub(super) fn serious_before_drawing(&self, cx: &App) -> Option<(usize, SharedString)> {
         let view = self.scenes.as_ref()?;
         let missing = view.plan.as_ref()?.missing_images();
         self.serious_named(
@@ -726,7 +861,7 @@ impl ProjectsScreen {
 
     /// Said beside what animating costs: the scenes to animate whose
     /// picture has a serious note open. It holds nothing back.
-    pub(super) fn serious_before_clips(&self, cx: &App) -> Option<SharedString> {
+    pub(super) fn serious_before_clips(&self, cx: &App) -> Option<(usize, SharedString)> {
         let view = self.scenes.as_ref()?;
         self.serious_named(
             &view.reviews,
@@ -747,7 +882,7 @@ impl ProjectsScreen {
         asked: &[usize],
         (one, many): (Text, Text),
         cx: &App,
-    ) -> Option<SharedString> {
+    ) -> Option<(usize, SharedString)> {
         let scenes: Vec<String> = reviews
             .serious()
             .into_iter()
@@ -755,13 +890,14 @@ impl ProjectsScreen {
             .map(|index| (index + 1).to_string())
             .collect();
         (!scenes.is_empty()).then(|| {
-            SharedString::from(self.bardo.read(cx).text_with(
+            let said = self.bardo.read(cx).text_with(
                 if scenes.len() == 1 { one } else { many },
                 &[
                     ("n", &scenes.len().to_string()),
                     ("scenes", &scenes.join(", ")),
                 ],
-            ))
+            );
+            (scenes.len(), said.into())
         })
     }
 }

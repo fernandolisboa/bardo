@@ -2016,8 +2016,6 @@ impl Render for PersonasScreen {
             cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
         )];
         let mut parts = ScreenParts::new(header);
-        // The month's budgets past 80%, once for the screen (#462).
-        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         let mut inspector = Inspector::of_form(form, body, Some(bar));
         inspector.scroll = Some(self.form_scroll.clone());

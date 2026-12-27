@@ -208,6 +208,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
         span(TourAnchor::Stages),
         span(TourAnchor::Collection),
     );
+    let attention = common::attention_on_screen();
     let (navigation, (notices, start)) = match current(cx) {
         UiStyle::Bancada => (bancada::navigation_on_screen(cx), common::lead_on_screen()),
         UiStyle::Palco => (palco::navigation_on_screen(cx), common::lead_on_screen()),
@@ -221,6 +222,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
         strip,
         collection: collection.map(|(top, _)| top),
         notices: at_100(notices),
+        attention: at_100(attention),
         start: start.map(at_100),
         title: header.map(|_| {
             let (shown, needs) = crate::kit::title_on_screen();
@@ -315,6 +317,41 @@ pub(crate) fn open_inspector(cx: &mut App) {
         cx.set_global(state);
         cx.refresh_windows();
     }
+}
+
+/// What the open attention line is about (#899), if one is open: a line
+/// about anything else shows folded.
+#[derive(Clone, Default)]
+struct OpenAttention {
+    about: Option<SharedString>,
+    /// How far its list is scrolled.
+    scroll: gpui_kit::ScrollHandle,
+}
+
+impl Global for OpenAttention {}
+
+/// Whether the notices about `about` show whole under their line.
+pub(crate) fn attention_open(about: &SharedString, cx: &App) -> bool {
+    cx.try_global::<OpenAttention>()
+        .is_some_and(|open| open.about.as_ref() == Some(about))
+}
+
+/// How far the open notices are scrolled.
+fn attention_scroll(cx: &App) -> gpui_kit::ScrollHandle {
+    cx.try_global::<OpenAttention>()
+        .map(|open| open.scroll.clone())
+        .unwrap_or_default()
+}
+
+/// Shows the notices about `about` whole, or folds them into their line.
+pub(crate) fn toggle_attention(about: SharedString, cx: &mut App) {
+    let open = attention_open(&about, cx);
+    // A list opens at its top.
+    cx.set_global(OpenAttention {
+        about: (!open).then_some(about),
+        scroll: gpui_kit::ScrollHandle::new(),
+    });
+    cx.refresh_windows();
 }
 
 /// The navigation of a style that collapses it to a menu button
@@ -631,6 +668,20 @@ pub struct Bars {
     pub tabs_more: SharedString,
     /// What a header's "+N" says, with `{n}` and `{facts}` to fill.
     pub facts_more: SharedString,
+    /// What the attention line says (#899).
+    pub attention: AttentionWords,
+}
+
+/// The attention line's own words.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AttentionWords {
+    /// How many notices there are, with `{n}` to fill.
+    pub count: SharedString,
+    /// The button that opens them all, the one that opens the only one,
+    /// and the one that folds them again.
+    pub see_all: SharedString,
+    pub details: SharedString,
+    pub fold: SharedString,
 }
 
 impl Global for Bars {}

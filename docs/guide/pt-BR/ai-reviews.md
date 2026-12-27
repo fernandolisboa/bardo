@@ -33,7 +33,7 @@ O preço e o modelo que vai revisar ficam sob o botão. A revisão lê o roteiro
 <a id="scene-plan"></a>
 ## A revisão do plano de cenas
 
-**Pedir revisão da IA**, na linha **Revisão do plano de cenas** acima das cenas ([mostrar](bardo:show/videos/scenes#scene-plan-check)), lê os prompts de imagem antes de qualquer desenho, quando um erro custa uma frase e não uma imagem. Cada um vai com o que a cena diz e por quanto tempo, o lugar, quem aparece e como ela é filmada; junto vão o [estilo](scenes.md#style) do vídeo, as descrições das pessoas e dos lugares que voltam e os nomes que o seu [dossiê](dossier.md) confirmou. O modelo procura:
+**Pedir revisão da IA**, atrás do botão **IA** da barra acima das cenas ([mostrar](bardo:show/videos/scenes#scene-plan-check)), lê os prompts de imagem antes de qualquer desenho, quando um erro custa uma frase e não uma imagem. Cada um vai com o que a cena diz e por quanto tempo, o lugar, quem aparece e como ela é filmada; junto vão o [estilo](scenes.md#style) do vídeo, as descrições das pessoas e dos lugares que voltam e os nomes que o seu [dossiê](dossier.md) confirmou. O modelo procura:
 
 - prompt que não mostra o que a cena diz;
 - duas cenas seguidas que ficariam iguais;
@@ -52,7 +52,7 @@ Um plano longo vai de 40 em 40 cenas, e cada resposta é guardada antes de pedir
 <a id="pictures"></a>
 ## A revisão das imagens
 
-**Pedir revisão da IA**, na linha **Revisão das imagens** acima das cenas ([mostrar](bardo:show/videos/scenes#picture-check)), envia as imagens desenhadas, seis por vez e reduzidas (1.024 pixels no lado maior), cada uma com o que a cena diz, o prompt de que foi desenhada, o lugar, quem aparece e os retratos usados no desenho. A imagem em uso e uma nova à sua espera são lidas do mesmo jeito. O modelo procura:
+**Pedir revisão da IA**, atrás do mesmo botão quando já há imagens ([mostrar](bardo:show/videos/scenes#picture-check)), envia as imagens desenhadas, seis por vez e reduzidas (1.024 pixels no lado maior), cada uma com o que a cena diz, o prompt de que foi desenhada, o lugar, quem aparece e os retratos usados no desenho. A imagem em uso e uma nova à sua espera são lidas do mesmo jeito. O modelo procura:
 
 - imagem que não mostra o que a cena diz;
 - número errado de pessoas, membros, dedos ou coisas;
@@ -64,7 +64,7 @@ Um plano longo vai de 40 em 40 cenas, e cada resposta é guardada antes de pedir
 
 Cenas compostas, mídia encontrada e o que você importa não são enviados. Nada é dito sobre a aparência do produto de um anúncio: [essa conferência é sua](scenes.md#product-check).
 
-**As notas ficam com a cena.** A linha e o cartão dela dizem **Para olhar**, com quantas notas são e quantas são graves, e a linha acima das cenas conta quantas são. Escolha a cena para ler as notas embaixo da imagem. Uma imagem nova que espera por você continua com **Revisar**: essa escolha é sua. Uma nota da imagem em uso tem **Mudar esta imagem**, que abre o [chat da cena](scenes.md#chat) com a nota escrita: mude as palavras e envie se concordar. Aperte em outra nota para pedir as duas em uma mudança só. [Desenhar de novo](scenes.md#redraw) está onde sempre esteve. Nenhum dos dois começa sozinho.
+**As notas ficam com a cena.** A linha e o cartão dela dizem **Para olhar**, com quantas notas são e quantas são graves, e o botão **IA** acima das cenas conta as que ainda estão abertas. Escolha a cena para ler as notas embaixo da imagem. Uma imagem nova que espera por você continua com **Revisar**: essa escolha é sua. Uma nota da imagem em uso tem **Mudar esta imagem**, que abre o [chat da cena](scenes.md#chat) com a nota escrita: mude as palavras e envie se concordar. Aperte em outra nota para pedir as duas em uma mudança só. [Desenhar de novo](scenes.md#redraw) está onde sempre esteve. Nenhum dos dois começa sozinho.
 
 **Cada imagem é paga uma vez.** As notas pertencem àquela imagem: uma desenhada de novo começa sem nenhuma, e é a única que **Pedir revisão das imagens novas** envia. Uma revisão que para no meio guarda as notas já feitas, e rodar de novo lê só o que falta. **Pedir outra revisão de todas**, quando todas já foram lidas, envia todas.
 
@@ -75,7 +75,7 @@ Em [Clipes](clips.md#animate), as cenas cuja imagem tem uma nota grave aberta ap
 <a id="clips"></a>
 ## A revisão dos clipes
 
-**Pedir revisão da IA**, na linha **Revisão dos clipes** acima das cenas da etapa Clipes ([mostrar](bardo:show/videos/clips#clip-check)), olha **cinco quadros de cada clipe**, espalhados pelo trecho que toca, ao lado da imagem de onde o clipe partiu e do movimento que você pediu. Vão até quatro clipes por vez. O modelo procura:
+**Pedir revisão da IA**, atrás do botão **IA** da barra na etapa Clipes ([mostrar](bardo:show/videos/clips#clip-check)), olha **cinco quadros de cada clipe**, espalhados pelo trecho que toca, ao lado da imagem de onde o clipe partiu e do movimento que você pediu. Vão até quatro clipes por vez. O modelo procura:
 
 - rosto, corpo ou coisa que muda de um quadro para outro;
 - pessoas ou coisas que aparecem, somem ou se fundem;

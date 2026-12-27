@@ -11,12 +11,13 @@ use bardo_app::{Bardo, Control, FoundMedia, ReuseNotice, Stage, Text, TourAnchor
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div};
+use gpui_kit::{AnyElement, Context, Entity, SharedString, Subscription, Window, div};
 
 use super::ProjectsScreen;
 use super::scenes::field_label;
 use crate::guide;
 use crate::kit::{self, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 
 /// The in point scrubber of the found footage in the inspector.
@@ -58,51 +59,46 @@ fn media_label(bardo: &Bardo, number: usize, media: &FoundMedia) -> SharedString
 
 /// The reuse share as a line, with the notice above the threshold: shown
 /// at Edit and in the render, upload and export reviews. It never blocks.
-pub(crate) fn reuse_notice(
-    bardo: &Bardo,
-    reuse: Option<&ReuseNotice>,
-    cx: &App,
-) -> Option<AnyElement> {
+pub(crate) fn reuse_notice(bardo: &Bardo, reuse: Option<&ReuseNotice>) -> Option<Notice> {
     let reuse = reuse?;
     let percent = reuse.percent().to_string();
     if reuse.over() {
         let threshold = reuse.threshold.percent().to_string();
-        return Some(
-            kit::notice(
-                Tone::Warning,
-                SharedString::from(bardo.text_with(
-                    Text::ReuseNoticeOver,
-                    &[("percent", &percent), ("threshold", &threshold)],
-                )),
-                cx,
-            )
-            .text_caption()
-            .into_any_element(),
-        );
+        return Some(Notice::new(
+            "reuse",
+            Tone::Warning,
+            bardo.text_with(
+                Text::ReuseShareOver,
+                &[("percent", &percent), ("threshold", &threshold)],
+            ),
+            bardo.text_with(
+                Text::ReuseNoticeOver,
+                &[("percent", &percent), ("threshold", &threshold)],
+            ),
+        ));
     }
     Some(
-        h_flex()
-            .gap_1()
-            .items_center()
-            .child(div().text_caption().child(SharedString::from(
-                bardo.text_with(Text::ReuseShareLine, &[("percent", &percent)]),
-            )))
-            .child(guide::info(
-                bardo,
-                "reuse-share-info",
-                tr(bardo, Text::ReuseShareHint),
-                guide::refs::EDITOR_REUSE,
-            ))
-            .into_any_element(),
+        Notice::brief(
+            "reuse",
+            Tone::Neutral,
+            bardo.text_with(Text::ReuseShareLine, &[("percent", &percent)]),
+        )
+        .info(guide::info(
+            bardo,
+            "reuse-share-info",
+            tr(bardo, Text::ReuseShareHint),
+            guide::refs::EDITOR_REUSE,
+        )),
     )
 }
 
 /// Why the synthetic-content disclosure starts on, as a review lists it
 /// beside the switch (#444).
-pub(crate) fn synthetic_reasons(bardo: &Bardo, reasons: &[SyntheticReason]) -> Option<AnyElement> {
+pub(crate) fn synthetic_reasons(bardo: &Bardo, reasons: &[SyntheticReason]) -> Option<Notice> {
     if reasons.is_empty() {
         return None;
     }
+    let short = tr(bardo, Text::AttentionSynthetic);
     // A highlight's reasons are sentences of their own (#714, #715, #718).
     let sentence = |reason: &SyntheticReason| {
         matches!(
@@ -111,29 +107,32 @@ pub(crate) fn synthetic_reasons(bardo: &Bardo, reasons: &[SyntheticReason]) -> O
         )
     };
     if reasons.iter().all(sentence) {
-        let says = reasons
+        let mut says = reasons
             .iter()
-            .map(|reason| div().child(tr(bardo, Text::SyntheticReasonName(*reason))));
-        return Some(
+            .map(|reason| tr(bardo, Text::SyntheticReasonName(*reason)));
+        let notice = Notice::new("synthetic", Tone::Neutral, short, says.next()?);
+        return Some(says.fold(notice, |notice, says| {
+            notice.body(div().text_caption().child(says))
+        }));
+    }
+    Some(
+        Notice::new(
+            "synthetic",
+            Tone::Neutral,
+            short,
+            tr(bardo, Text::SyntheticReasonsTitle),
+        )
+        .body(
             v_flex()
                 .gap_1()
                 .text_caption()
-                .children(says)
-                .into_any_element(),
-        );
-    }
-    Some(
-        v_flex()
-            .gap_1()
-            .text_caption()
-            .child(div().child(tr(bardo, Text::SyntheticReasonsTitle)))
-            .children(reasons.iter().map(|reason| {
-                div().child(SharedString::from(format!(
-                    "• {}",
-                    bardo.text(Text::SyntheticReasonName(*reason))
-                )))
-            }))
-            .into_any_element(),
+                .children(reasons.iter().map(|reason| {
+                    div().child(SharedString::from(format!(
+                        "• {}",
+                        bardo.text(Text::SyntheticReasonName(*reason))
+                    )))
+                })),
+        ),
     )
 }
 

@@ -39,7 +39,7 @@ A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, ne
 
 On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider has one line beside it, of the same shape everywhere: what the step usually costs, then the most it can cost when Bardo knows a ceiling for it (*Estimated cost: about $1.63, at most $7.41*). A step with no ceiling shows the estimate alone, and one whose ceiling is all Bardo knows shows *up to* alone. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
 
-A budget is not repeated under every button. The month's budgets from 80% on are said once per screen: on a video, in its header with the cap's warning; on Themes, World, Styles, Narrators and Products, at the top of the screen; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, the cost line of each step it pays ends in *asks first*.
+A budget is not repeated under every button. The month's budgets from 80% on are said here, in the navigation, and on a video in its [attention line](projects.md#attention) with the cap's warning; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, the cost line of each step it pays ends in *asks first*.
 
 Writing a [custom scene](scenes.md#custom) counts what it usually takes, then the most: three checks of its frames and two corrections. It shows here as **Custom scenes**, with a line for each provider when another model checks. A correction that is not needed is not paid, and filming is free.
 
@@ -50,7 +50,7 @@ Writing a [custom scene](scenes.md#custom) counts what it usually takes, then th
 
 In every amount field (budgets, rates and a video's cap), the cents come after a point or a comma, and thousands take no separator: 12.50 or 12,50, 1250. Bardo refuses an amount that reads two ways, like 1,000 (a thousand or one), instead of guessing.
 
-- **From 80%**: the provider shows **Near budget** here, and the screens where you generate name it once ([The cost beside a paid step](#cost-line)).
+- **From 80%**: the provider shows **Near budget** here, and a video names it once ([The cost beside a paid step](#cost-line)).
 - **At 100%**: a paid step that would reach the budget, or any one after it was reached, says so beside its button and asks **Continue anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
 
 Free providers, like the YouTube Data API, have a daily quota instead of a price, so they take no budget. A budget is per month; the next month starts from zero.

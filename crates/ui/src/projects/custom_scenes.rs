@@ -33,7 +33,7 @@ use super::{ProjectsScreen, composed_scenes};
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
-use crate::parts::{Action, InspectorSection, State};
+use crate::parts::{Action, InspectorSection, Notice, State};
 use crate::shell::tr;
 use crate::spend::written_and_checked_note;
 
@@ -1561,8 +1561,9 @@ impl ProjectsScreen {
     }
 
     /// The jobs that write and film custom scenes, with *Stop* while one is
-    /// at work, and why one stopped while scenes still wait for it.
-    pub(super) fn custom_jobs(&self, cx: &Context<Self>) -> Vec<AnyElement> {
+    /// at work, why one stopped while scenes still wait for it, and the
+    /// scenes whose answer was lost.
+    pub(super) fn custom_jobs(&self, cx: &Context<Self>) -> Vec<Notice> {
         let Some(view) = self.scenes.as_ref() else {
             return Vec::new();
         };
@@ -1587,28 +1588,12 @@ impl ProjectsScreen {
                 holds.to_film + holds.not_filmed > 0,
             ),
         ];
-        let mut rows: Vec<AnyElement> = jobs
+        let mut notices: Vec<Notice> = jobs
             .into_iter()
             .filter_map(|(id, job, runs, over, waits)| {
                 self.custom_job(id, job?, (runs, over), waits, cx)
             })
             .collect();
-        if !custom.to_write.is_empty() && !view.is_busy() {
-            let what = bardo.text_with(
-                Text::CustomWriteAll,
-                &[("n", &custom.to_write.len().to_string())],
-            );
-            let cost = self.writing_cost(custom.estimate.as_ref(), cx);
-            rows.extend(cost.map(|cost| {
-                h_flex()
-                    .flex_wrap()
-                    .gap_x_2()
-                    .items_baseline()
-                    .child(super::scenes::field_label(what.into()))
-                    .child(cost)
-                    .into_any_element()
-            }));
-        }
         let lost = custom.estimate.as_ref().map_or(0, |estimate| estimate.lost);
         if lost > 0 && !view.is_busy() {
             let said = match lost {
@@ -1617,13 +1602,38 @@ impl ProjectsScreen {
                     .text_with(Text::CustomLostMany, &[("n", &lost.to_string())])
                     .into(),
             };
-            rows.push(
-                kit::notice(Tone::Warning, said, cx)
-                    .text_caption()
-                    .into_any_element(),
-            );
+            notices.push(Notice::new(
+                "custom-lost",
+                Tone::Warning,
+                bardo.text_with(Text::AttentionCustomLost, &[("n", &lost.to_string())]),
+                said,
+            ));
         }
-        rows
+        notices
+    }
+
+    /// What *Write custom scenes* costs, over the scenes: the price of a
+    /// button of the toolbar, which has no room for it.
+    pub(super) fn custom_write_cost(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let view = self.scenes.as_ref()?;
+        let custom = &view.custom;
+        if custom.to_write.is_empty() || view.is_busy() {
+            return None;
+        }
+        let cost = self.writing_cost(custom.estimate.as_ref(), cx)?;
+        let what = self.bardo.read(cx).text_with(
+            Text::CustomWriteAll,
+            &[("n", &custom.to_write.len().to_string())],
+        );
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_x_2()
+                .items_baseline()
+                .child(super::scenes::field_label(what.into()))
+                .child(cost)
+                .into_any_element(),
+        )
     }
 
     fn custom_job(
@@ -1633,47 +1643,32 @@ impl ProjectsScreen {
         (runs, over): (Text, Text),
         waits: bool,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Notice> {
         let bardo = self.bardo.read(cx);
         if job.state().is_active() {
             let of = job.id();
-            let done = format!("{}%", job.progress().permille() / 10);
+            let says = format!("{} {}%", bardo.text(runs), job.progress().permille() / 10);
             return Some(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(Spinner::new().small())
-                    .child(div().min_w_0().text_body().child(tr(bardo, runs)))
-                    .child(kit::field_note(done, cx))
-                    .child(
-                        kit::button(id, tr(bardo, Text::CustomJobCancel), kit::Rank::Quiet)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                // One already over has nothing to stop.
-                                let _ = this.bardo.read(cx).cancel_job(of);
-                                this.load(window, cx);
-                                cx.notify();
-                            })),
-                    )
-                    .into_any_element(),
+                Notice::brief(id, Tone::Info, says)
+                    .working()
+                    .action(Action::on(
+                        id,
+                        tr(bardo, Text::CustomJobCancel),
+                        kit::Rank::Quiet,
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            // One already over has nothing to stop.
+                            let _ = this.bardo.read(cx).cancel_job(of);
+                            this.load(window, cx);
+                            cx.notify();
+                        }),
+                    )),
             );
         }
         let failure = job.failure().filter(|_| waits)?;
         if job.state() != JobState::Failed {
             return None;
         }
-        Some(
-            v_flex()
-                .gap_1()
-                .child(kit::notice(Tone::Danger, tr(bardo, over), cx))
-                .child(kit::failure(
-                    id,
-                    tr(bardo, Text::JobFailureKindName(failure.kind)),
-                    tr(bardo, Text::Details),
-                    failure.detail.clone(),
-                ))
-                .into_any_element(),
-        )
+        Some(Notice::failed(id, tr(bardo, over), Some(failure), bardo))
     }
 }
 

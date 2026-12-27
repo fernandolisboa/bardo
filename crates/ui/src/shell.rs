@@ -1532,6 +1532,12 @@ impl Shell {
             help_open: self.guide.read(cx).is_menu_open(),
             tabs_more: tr(bardo, Text::TabsMore),
             facts_more: tr(bardo, Text::HeaderFactsMore),
+            attention: layout::AttentionWords {
+                count: tr(bardo, Text::AttentionCount),
+                see_all: tr(bardo, Text::AttentionSeeAll),
+                details: tr(bardo, Text::Details),
+                fold: tr(bardo, Text::AttentionFold),
+            },
         }
     }
 

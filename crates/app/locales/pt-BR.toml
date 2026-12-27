@@ -4304,7 +4304,7 @@ name = "Tour das Cenas"
 
 [tour.scenes.who]
 title = "Quem aparece"
-body = "A linha diz quem este vídeo mostra; Editar abre a escolha: os personagens do mundo, cada um com uma instrução para este vídeo. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
+body = "Ao lado do título, ou atrás do +N dali quando não cabe, quem este vídeo mostra; clique e escolha nas configurações do vídeo: os personagens do mundo, cada um com uma instrução para este vídeo. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
 
 [tour.scenes.plan]
 title = "Planeje e desenhe"
@@ -4312,7 +4312,7 @@ body = "Planejar cenas transforma a narração num storyboard: cenas pelas frase
 
 [tour.scenes.list]
 title = "As cenas"
-body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, para revisar, com falha ou pronta. ↑ e ↓ percorrem as cenas. Um olho marca a que tem uma imagem ou um clipe que o Bardo fez ao adiantar o vídeo e você ainda não olhou. Acima da lista, a revisão do plano de cenas faz a revisão por IA ler os prompts de imagem antes de você pagar por um desenho, e a revisão das imagens faz ela procurar defeitos nas imagens desenhadas; cada uma deixa as notas nas cenas."
+body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, para revisar, com falha ou pronta. ↑ e ↓ percorrem as cenas. Um olho marca a que tem uma imagem ou um clipe que o Bardo fez ao adiantar o vídeo e você ainda não olhou. O botão IA, acima da lista, faz a revisão por IA ler os prompts de imagem antes de você pagar por um desenho e, depois, procurar defeitos nas imagens desenhadas; as notas ficam nas cenas, e o botão conta as que estão abertas."
 
 [tour.scenes.scene]
 title = "Uma cena"
@@ -5110,6 +5110,43 @@ more = "Mais abas"
 
 [header]
 facts_more = "Mais {n}: {facts}"
+
+[attention]
+count = "{n} avisos"
+see_all = "Ver todos"
+fold = "Recolher"
+budget_near = "{provider} em {percent}% do mês"
+budget_reached = "{provider}: orçamento do mês atingido"
+budgets = "{n} orçamentos do mês no limite ou perto"
+serious_to_draw = "Nota grave em cenas a desenhar: {n}"
+serious_to_animate = "Nota grave em cenas a animar: {n}"
+who_changed = "Quem aparece mudou"
+placed = "Cenas que vale conferir: {n}"
+custom_lost = "Cenas livres que perderam uma resposta: {n}"
+model_replaced = "Modelo de vídeo trocado por {new}"
+archived = "Vídeo arquivado, só para leitura"
+loose = "Vídeo avulso, só exporta"
+render_cancelled = "Render cancelado"
+export_cancelled = "Exportação cancelada"
+still = "Trechos longos parados: {n}"
+depth = "Imagens sem profundidade: {n}"
+mouths = "Bocas fora de sincronia: {n}"
+values = "Valores sem apoio no dossiê: {n}"
+voice = "Voz sintética a declarar"
+synthetic = "Conteúdo sintético declarado"
+variety = "Parecido com os últimos vídeos: {repeated} de {compared}"
+post_notes = "Notas abertas nos textos do post: {n}"
+unseen = "Ainda não vistos: {n}"
+metrics_key = "Falta a chave da YouTube Data API"
+owner_connect = "Conta do YouTube não conectada"
+owner_reconnect = "Reconectar a conta do YouTube"
+checks = "IA"
+checks_hint = "Revisões da IA: preço, andamento e notas"
+checks_open = "Revisões da IA, notas abertas: {n}"
+checks_serious = "Revisões da IA, notas abertas: {n}, graves: {s}"
+checks_stopped = "Uma revisão da IA parou ou não começou"
+checks_running = "Revisão da IA em andamento"
+who_nobody = "Ninguém escolhido"
 
 [tours_setting]
 title = "Dicas"
@@ -7347,10 +7384,8 @@ doubt = "Com dúvida"
 own = "Pose sua"
 
 [who_appears]
-line = "Quem aparece: {names}"
-line_none = "Quem aparece: nada escolhido"
-edit = "Editar"
-close = "Fechar"
+title = "Quem aparece"
+open = "Ver quem aparece"
 full_objects = "Até {n} objetos por vídeo."
 full_places = "Até {n} lugares por vídeo."
 belongs_to = "Pertence a {name}"
