@@ -730,3 +730,41 @@ place = "Publish"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q856"
+title = "Say when music, thumbnail or chapters are missing"
+issues = [856]
+built = true
+
+[[check]]
+id = "Q856.01"
+text = "On a narrated video with nothing on its music track: the Narration stage says on the line under the stages that it has no music, the render review warns *No music under the narration*, and the editor's empty music track says so. **Go to the music** in each opens the Script stage at the music's card. Render still renders. With a track on the cut, or with the empty music track muted, none of them says it."
+place = "Narration, Render, Editor, Script"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q856.02"
+text = "On a long video with no saved thumbnail and no chapters: Publish names both on the line under the stages and YouTube's upload review says both, each with a button that scrolls to its card, also at 640 px, where the post opens over the networks. Once both are made nothing is said. With **Add chapters to the description** off, and on a Short, no chapters are asked for; a highlight is never asked for music or chapters."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q856.03"
+text = "A run ahead to Publish on a video with none of the three ends on its own, and the unseen list says the missing music over the files and the missing thumbnail and chapters under Publish."
+place = "Unseen list"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q856.04"
+text = "At 640 px, in the three interface styles and in a monospace and a high contrast theme: chapter names are whole, with their buttons under them where there is no room beside; no network's row on Render or Publish has a blank line; no \"?\" stands alone on a line of a list. On the Claude plan, a text past the video's cap says that the step adds nothing."
+place = "Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

@@ -19,6 +19,8 @@ Each [network account](network-accounts.md) of the channel is a row, with its ha
 
 The post starts with what people see first: its thumbnail (a scene of the video until you save one, and for every network that takes no thumbnail), its title or caption cut about where a phone cuts it, and the account. It follows what you type. No network publishes where it cuts, and it changes with the screen, so take it as a guide: put what matters in the first words.
 
+A long video whose YouTube post has no saved [thumbnail](#thumbnail), or no [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
+
 A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
 
 <a id="metadata"></a>
@@ -68,7 +70,7 @@ The YouTube card of a long video also has **Chapters**: named parts of YouTube's
 
 Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from an hour). Rename one, remove it, or start it a sentence earlier or later; the first always starts at 0:00. Chapters follow the narration, so trimming the cut in the editor moves their times with it.
 
-**Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
+**Add chapters to the description**, on unless you turn it off, puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
 
 A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, [write the metadata](#metadata), then type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo does not check them, so read them again after changing the cut, and writing YouTube's texts again replaces them.
 

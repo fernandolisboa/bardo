@@ -26,6 +26,8 @@ The button waits until there is a script and a narrator whose voice its provider
 
 A narration made while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**.
 
+While the video has no music, a line under the stages says that a track can now be composed to the narration's length, with **Go to the music** to its card on the [Script](script.md#generated-music) stage.
+
 <a id="check"></a>
 ## Checking it against the script
 

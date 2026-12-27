@@ -4580,7 +4580,7 @@ body = "Toda rede pode ganhar o próprio arquivo, no preset dela: quadro, tamanh
 
 [tour.render.gates]
 title = "O que bloqueia e o que avisa"
-body = "Uma verificação marcada Bloqueia deixa a rede fora do render até você corrigir, como um corte mais longo do que a rede aceita. Um aviso deixa renderizar, e a confirmação conta os avisos que ficam. Quando cenas fazem o vídeo inteiro esperar, a linha acima da lista diz quantas, e Compor agora faz as que o Bardo consegue, de graça."
+body = "Uma verificação marcada Bloqueia deixa a rede fora do render até você corrigir, como um corte mais longo do que a rede aceita. Um aviso deixa renderizar, e a confirmação conta os avisos que ficam; o de música em falta traz o caminho até ela. Quando cenas fazem o vídeo inteiro esperar, a linha acima da lista diz quantas, e Compor agora faz as que o Bardo consegue, de graça."
 
 [tour.render.settings]
 title = "Ajustes deste vídeo"
@@ -4696,7 +4696,7 @@ body = "Escrever metadados faz o Claude escrever o título, a descrição e as t
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso. Enquanto falta algum, a linha sob as etapas avisa."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"

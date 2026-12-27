@@ -4581,7 +4581,7 @@ body = "Every network can get its own file, in its preset: frame, size, codec, b
 
 [tour.render.gates]
 title = "What blocks and what warns"
-body = "A check marked Blocks keeps that network out of the render until you fix it, like a cut longer than the network takes. A warning lets it render, and the confirmation counts the warnings left. When scenes keep the whole video waiting, the line over the list says how many, and Compose now makes the ones Bardo can, for free."
+body = "A check marked Blocks keeps that network out of the render until you fix it, like a cut longer than the network takes. A warning lets it render, and the confirmation counts the warnings left; one about missing music has the way to it. When scenes keep the whole video waiting, the line over the list says how many, and Compose now makes the ones Bardo can, for free."
 
 [tour.render.settings]
 title = "This video's settings"
@@ -4697,7 +4697,7 @@ body = "Write metadata has Claude write each network's title, description and ta
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar."
+body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar. While one is missing, the line under the stages says so."
 
 [tour.publish.credits]
 title = "What every post must say"
