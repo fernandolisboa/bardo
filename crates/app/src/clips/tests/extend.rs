@@ -103,7 +103,7 @@ fn an_extension_hands_the_end_of_the_clip_over_and_keeps_the_new_seconds() {
     }
     let line = app.cap_reached_text(&missing).unwrap();
     assert!(
-        line.contains("adds nothing") && !line.contains("0.00"),
+        line.contains("This step adds nothing") && !line.contains("step costs"),
         "{line}"
     );
 
