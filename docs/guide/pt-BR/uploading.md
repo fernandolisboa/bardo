@@ -19,7 +19,7 @@ Cada [conta de rede](network-accounts.md) do canal é uma linha, com o @, o tít
 
 O post começa pelo que as pessoas veem primeiro: a miniatura (uma cena do vídeo até você salvar uma, e em toda rede que não recebe miniatura), o título ou a legenda cortados mais ou menos onde um celular corta, e a conta. Ele acompanha o que você digita. Nenhuma rede publica onde corta, e isso muda com a tela, então use como guia: ponha o que importa nas primeiras palavras.
 
-Um vídeo longo cujo post do YouTube não tem [miniatura](#thumbnail) salva, ou não tem [capítulos](#chapters) na descrição, avisa isso na linha sob as etapas e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
+Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não ter uma salva ou porque ela mudou depois, ou sem [capítulos](#chapters) na descrição, avisa isso na linha sob as etapas e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
 
 Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**.
 

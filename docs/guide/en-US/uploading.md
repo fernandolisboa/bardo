@@ -19,7 +19,7 @@ Each [network account](network-accounts.md) of the channel is a row, with its ha
 
 The post starts with what people see first: its thumbnail (a scene of the video until you save one, and for every network that takes no thumbnail), its title or caption cut about where a phone cuts it, and the account. It follows what you type. No network publishes where it cuts, and it changes with the screen, so take it as a guide: put what matters in the first words.
 
-A long video whose YouTube post has no saved [thumbnail](#thumbnail), or no [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
+A long video whose YouTube post goes without a [thumbnail](#thumbnail), none saved or changed since it was, or without [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
 
 A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
 
