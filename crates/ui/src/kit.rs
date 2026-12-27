@@ -91,7 +91,7 @@ use gpui_kit::{
 };
 pub use held::{buttons, text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
-pub use line::{Piece, line, needs};
+pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };

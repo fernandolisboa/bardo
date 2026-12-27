@@ -311,20 +311,22 @@ pub fn cards_in_row(room: f32, gap: f32, count: usize) -> usize {
     if room >= whole { count } else { count.min(3) }
 }
 
-/// How much narrower than its style's size a gallery's card may get for
-/// one more to join the row (#900).
-const GALLERY_CARD_YIELDS: f32 = 0.9;
-
 /// The width of a gallery's cards in a room `room` wide, `gap` apart,
 /// where the style draws them `card` wide: the cards of a row share all
-/// of it, a little narrower when that lets one more in, wider otherwise.
+/// of it, as many as bring their width closest to the style's (#900).
 /// Every row holds as many, so a last row's cards are as wide as the
 /// others'.
 pub fn gallery_card(room: f32, card: f32, gap: f32) -> f32 {
-    let columns = ((room + gap) / (card * GALLERY_CARD_YIELDS + gap))
-        .floor()
-        .max(1.);
-    ((room - gap * (columns - 1.)) / columns).floor().max(0.)
+    let shared = |columns: f32| (room - gap * (columns - 1.)) / columns;
+    // As many as fit at the style's width, or one more, a little narrower.
+    let whole = ((room + gap) / (card + gap)).floor().max(1.);
+    let (wide, narrow) = (shared(whole), shared(whole + 1.));
+    let width = if wide - card > card - narrow {
+        narrow
+    } else {
+        wide
+    };
+    width.floor().max(0.)
 }
 
 /// A form group's fields in rows, as indices into `wide` (one flag per
@@ -844,11 +846,10 @@ mod tests {
     /// cards and left the room of a third empty.
     #[test]
     fn a_gallerys_cards_share_all_of_their_row() {
-        for (room, columns) in [(658., 3.), (536., 2.), (900., 4.), (380., 1.)] {
+        for (room, columns) in [(658., 3.), (536., 2.), (900., 4.), (280., 1.), (405., 2.)] {
             let card = gallery_card(room, 220., 12.);
             let row = columns * card + (columns - 1.) * 12.;
             assert!(row <= room && row > room - columns, "{card} in {room}");
-            assert!(card >= 220. * 0.9, "{card} in {room}");
         }
         // A card never asks for more than a room narrower than itself.
         assert_eq!(gallery_card(150., 220., 12.), 150.);

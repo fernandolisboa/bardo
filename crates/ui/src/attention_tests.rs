@@ -49,6 +49,10 @@ fn the_bars_stand_in_one_order_in_every_style_and_width(cx: &mut TestAppContext)
                     });
                 assert!(stages.bottom() <= line.top(), "{stages:?} {line:?} {said}");
                 assert!(line.bottom() <= tools.top(), "{line:?} {tools:?} {said}");
+                // Only a title the line cuts says the whole of itself.
+                let cut = cx.debug_bounds("whole-when-cut").is_some();
+                assert!(!cut || width < 1900., "a title cut in {said}");
+                assert!(cut || width > 640., "a cut title says no more in {said}");
             }
         }
     }

@@ -503,7 +503,7 @@ built = true
 
 [[check]]
 id = "Q900.01"
-text = "At 1260 x 780, in the three interface styles and both languages, a video called *The probe that never came back* shows its whole title and the nine stages show their names. At 1000 and at 640 the facts wait behind **+N** before the title shortens."
+text = "At 1260 x 780, in the three interface styles and both languages, a video called *The probe that never came back* shows its whole title and the nine stages show their names. At 1000 and at 640 the facts wait behind **+N** before the title shortens, and pointing at a shortened title shows all of it."
 place = "Scenes, Script, Publish"
 route = "journey"
 ticket = 533
@@ -511,7 +511,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q900.02"
-text = "The first fact after a video's title is its channel. A click on it opens the video's settings, whose first line names the channel and says a video stays in it. The menu beside the title lists the channel's videos and, under them, **Videos of ...** (**Vídeos de ...**) for each other channel of the project, which opens a video of that channel; a channel with none says so and the arrow before the title goes back to the list. With one channel the menu has no such row; a loose video shows no channel."
+text = "The first fact after a video's title is its channel. A click on it opens the video's settings, whose first line names the channel and says a video stays in it. The menu beside the title lists the channel's videos and, under them, **Videos of ...** (**Vídeos de ...**) for each other channel of the project, which opens a video of that channel; a channel with none says so, with its name beside **Videos**, and the arrow before the title goes back to the list. With one channel the menu has no such row; a loose video shows no channel."
 place = "Videos"
 route = "journey"
 ticket = 533

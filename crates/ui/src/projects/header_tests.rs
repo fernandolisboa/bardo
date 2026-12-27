@@ -58,5 +58,13 @@ fn a_videos_channel_leads_and_its_cost_outlasts_its_length_and_look(cx: &mut Tes
             assert!(cost < at(Text::ProjectStyle).unwrap());
         });
     }
+    // With no video open, as in a channel that has none, the header still
+    // says whose videos these are.
+    screen.update(cx, |screen, cx| {
+        screen.view = None;
+        let header = screen.header(cx);
+        assert_eq!(header.facts.len(), 1);
+        assert_eq!(Some(&header.facts[0].value), screen.channel_name().as_ref());
+    });
     assert!(capped > 0, "no video of the showcase says what it costs");
 }

@@ -20,7 +20,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId,
-    InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
+    InspectorElementId, LayoutId, Pixels, SharedString, Style, Window, point, px, relative, size,
 };
 
 /// What shows on a line `room` wide (in px on screen), from its start.
@@ -155,6 +155,42 @@ pub fn yielding(piece: impl IntoElement) -> AnyElement {
         .overflow_hidden()
         .child(piece)
         .into_any_element()
+}
+
+/// A layer over a `relative` box that holds `text` on one line and may be
+/// narrower than it: while the text is cut, pointing at it says the whole
+/// of it.
+pub fn whole_when_cut(id: impl Into<ElementId>, text: SharedString) -> impl IntoElement {
+    let id = id.into();
+    gpui_kit::canvas(
+        move |bounds, window, cx| {
+            // In the box's own text style, which a layer inherits.
+            let mut whole = gpui_kit::div()
+                .whitespace_nowrap()
+                .child(text.clone())
+                .into_any_element();
+            let cut = needs(&mut whole, window, cx) > bounds.size.width + laid_slack();
+            cut.then(|| {
+                let mut layer = gpui_kit::div()
+                    .id(id)
+                    .debug_selector(|| "whole-when-cut".into())
+                    .size_full()
+                    .tooltip(super::tip(text))
+                    .into_any_element();
+                layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+                layer
+            })
+        },
+        |_, layer, window, cx| {
+            if let Some(mut layer) = layer {
+                layer.paint(window, cx);
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// What of a line shows: its bounds, and before them the room a button

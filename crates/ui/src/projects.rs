@@ -2611,6 +2611,10 @@ impl ProjectsScreen {
             }
             // Its channel has no video to show: the list has the others'.
             header.back = Some(back);
+            header.facts.extend(
+                self.channel_name()
+                    .map(|name| Fact::new(name).tip(tr(bardo, Text::ProjectChannel))),
+            );
             return header;
         };
         let current = project.id;
@@ -2694,9 +2698,14 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
+                            .relative()
                             .min_w_0()
                             .truncate()
-                            .child(SharedString::from(project.title.clone())),
+                            .child(SharedString::from(project.title.clone()))
+                            .child(kit::whole_when_cut(
+                                "project-title-whole",
+                                project.title.clone().into(),
+                            )),
                     )
                     .when(archived, |row| {
                         row.child(div().flex_none().child(kit::chip(

@@ -955,10 +955,16 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
 /// shown; the rest of them scrolls.
 const ATTENTION_AT_MOST: f32 = 0.45;
 
-/// What stands between a bar on the ground of floating cards and what is
-/// under it, in px at 100%: with no rule to stand clear of, the bar's own
-/// room does most of it, and the scenes start high.
-const UNDER_FLOATING_BAR: f32 = 2.;
+/// What stands between a bar and the grid under it, in px at 100%.
+const UNDER_BAR: f32 = 12.;
+
+/// [`UNDER_BAR`] on the ground of floating cards in a [`SHORT_WINDOW`]:
+/// the bars are higher there, and the scenes must still start high.
+const UNDER_BAR_SHORT: f32 = 2.;
+
+/// A window less high than this, in px at 100%, is short: the one Bardo
+/// opens in is not.
+const SHORT_WINDOW: f32 = 780.;
 
 /// The screen's notices as one line (#899), and under it, once opened,
 /// every one of them whole.
@@ -1097,9 +1103,11 @@ fn main_with_inspector(
         .is_some_and(|collection| collection.kind == CollectionKind::Grid)
         && super::scenes_form(cx).opens_in_place();
     let mut inspector = inspector;
-    // A docked bar has a rule under it: a table starts at it, and a grid
-    // stands clear of it.
-    let under_bar = (floating && bar.is_some()).then_some(UNDER_FLOATING_BAR);
+    // A docked bar has a rule under it, where a table starts; with none,
+    // a table's card stands clear of the bar as a grid does.
+    let short = crate::layout::room(cx).height < SHORT_WINDOW;
+    let under_bar =
+        (floating && bar.is_some()).then_some(if short { UNDER_BAR_SHORT } else { UNDER_BAR });
     let main = match collection {
         Some(collection) if reading => {
             let led = !lead.is_empty() || !notices.is_empty();
@@ -1211,7 +1219,7 @@ fn main_with_inspector(
             let items = collection
                 .map(|collection| collection_body(collection, fit, inspector.is_some(), cx));
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(under_bar.unwrap_or(12.));
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(UNDER_BAR));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1227,7 +1235,7 @@ fn main_with_inspector(
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
                         .px(kit::scaled(PAGE_PAD))
                         .pb_4()
-                        .pt(kit::scaled(under_bar.unwrap_or(12.)))
+                        .pt(kit::scaled(under_bar.unwrap_or(UNDER_BAR)))
                         .gap_3()
                         .children(lead)
                         .children(noticed(notices, false))
