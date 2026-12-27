@@ -16,9 +16,10 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ClipModel, CostPurpose, Money, MoneyError, ProductionMode, Provider, RepositoryError,
-    ScenePlanSize, SpendCap, StretchLimit, VideoLength, VideoProject, VideoProjectId, ad_scenes_on,
-    default_spend_cap, typical_ad_scenes, typical_length, typical_scenes,
+    ClipModel, ClipModelRef, CostPurpose, HookModel, Money, MoneyError, ProductionMode, Provider,
+    RepositoryError, ScenePlanSize, SpendCap, StretchLimit, VideoLength, VideoProject,
+    VideoProjectId, ad_scenes_on, default_spend_cap, typical_ad_scenes, typical_length,
+    typical_scenes,
 };
 
 use crate::costs::{BudgetConsent, CapReached, PlannedCall, SpendEstimate};
@@ -65,6 +66,12 @@ pub struct ProductionView {
     /// The project's own mode; `None` follows the channel.
     pub own: Option<ProductionMode>,
     pub channel_mode: ProductionMode,
+    /// The model its animated hook is made with.
+    pub hook_model: HookModel,
+    /// For a video in *Animated hook* that keeps the model from before
+    /// (#862): what the rest of it would cost with today's. `None` for
+    /// every other, and for one whose own clip model stands over both.
+    pub hook_move: Option<ModeEstimate>,
     /// What the video cost so far.
     pub spent: Money,
     /// The cap in force; `None` without one.
@@ -88,6 +95,19 @@ impl ProductionView {
     /// is left.
     pub fn total(&self, mode: ProductionMode) -> Option<Money> {
         self.estimate(mode)
+            .map(|estimate| self.spent.saturating_add(estimate.remaining))
+    }
+
+    /// The clip model the video's mode names; `None` when it names none.
+    pub fn mode_model(&self) -> Option<ClipModelRef> {
+        self.mode.clip_model(self.hook_model)
+    }
+
+    /// What the whole video would cost with its hook made by today's
+    /// model; `None` when there is nothing to move.
+    pub fn hook_move_total(&self) -> Option<Money> {
+        self.hook_move
+            .as_ref()
             .map(|estimate| self.spent.saturating_add(estimate.remaining))
     }
 
@@ -132,6 +152,8 @@ struct VideoWork {
     /// The clip model the video picked for itself (#607): it comes before
     /// every mode's.
     own_clip: OwnClip,
+    /// The model *Animated hook* makes the video's clips with (#862).
+    hook_model: HookModel,
 }
 
 /// The cap the user typed; `None` when nothing was.
@@ -173,6 +195,16 @@ impl Bardo {
         let mut project = self.production_project(project)?;
         self.themes.set_project_production(project.id, mode)?;
         project.production = mode;
+        Ok(project)
+    }
+
+    /// Moves a video from before (#862) to the model today's *Animated
+    /// hook* makes its clips with. Clips made already stay.
+    pub fn use_new_hook(&self, project: VideoProjectId) -> Result<VideoProject, ScriptError> {
+        let mut project = self.production_project(project)?;
+        let model = HookModel::default();
+        self.themes.set_project_hook_model(project.id, model)?;
+        project.hook_model = model;
         Ok(project)
     }
 
@@ -242,16 +274,30 @@ impl Bardo {
         let channel_mode = self
             .video_details(&project)?
             .map_or(ProductionMode::default(), |details| details.production());
-        let work = self.video_work(&project)?;
+        let mut work = self.video_work(&project)?;
         let models = self.clip_models();
         let channel_model = self.channel_clip_model(&models, &project)?;
         let mut estimates = Vec::with_capacity(ProductionMode::ALL.len());
         for mode in ProductionMode::ALL {
             estimates.push(self.mode_estimate(&work, mode, &models, channel_model.as_ref())?);
         }
+        let mode = project.production(channel_mode);
+        let moves = mode == ProductionMode::AnimatedHook
+            && project.hook_model != HookModel::default()
+            && work.own_clip == OwnClip::Follows
+            && !project.is_highlight();
+        let hook_move = match moves {
+            true => {
+                work.hook_model = HookModel::default();
+                Some(self.mode_estimate(&work, mode, &models, channel_model.as_ref())?)
+            }
+            false => None,
+        };
         let format = self.video_format(&project)?;
         Ok(ProductionView {
-            mode: project.production(channel_mode),
+            mode,
+            hook_model: project.hook_model,
+            hook_move,
             own: project.production,
             channel_mode,
             spent: self.project_spend(project.id)?,
@@ -285,6 +331,7 @@ impl Bardo {
                 stretch: self.channel_clip_stretch(project)?,
                 drafts: self.channel_clip_drafts(project)?,
                 own_clip: self.own_clip(&self.clip_models(), project.id)?,
+                hook_model: project.hook_model,
             });
         }
         let format = self.video_format(project)?;
@@ -383,8 +430,10 @@ impl Bardo {
                     .is_some_and(|details| details.propose_composed());
                 let custom = self.may_propose_custom(project)?;
                 let longest = self.cost_book.longest_answer();
+                let built_as = project.built_as(format);
                 let proposing = |size: ScenePlanSize| {
-                    size.proposing_within(proposes, longest)
+                    size.built_as(built_as)
+                        .proposing_within(proposes, longest)
                         .proposing_custom_within(custom, longest)
                 };
                 calls.push(crate::scenes::sized_plan_call(
@@ -410,7 +459,7 @@ impl Bardo {
                             None => typical_ad_scenes(length, has_image),
                         }
                     }
-                    None => typical_scenes(length)
+                    None => typical_scenes(length, built_as)
                         .into_iter()
                         .map(|(start, length)| (start, length, false))
                         .collect(),
@@ -445,6 +494,7 @@ impl Bardo {
             stretch: self.channel_clip_stretch(project)?,
             drafts: self.channel_clip_drafts(project)?,
             own_clip: self.own_clip(&self.clip_models(), project.id)?,
+            hook_model: project.hook_model,
         })
     }
 
@@ -503,7 +553,7 @@ impl Bardo {
         let default = match &work.own_clip {
             OwnClip::Is(model, _) => Some(&**model),
             OwnClip::Gone => None,
-            OwnClip::Follows => Self::mode_clip_model(mode, models, channel_model),
+            OwnClip::Follows => Self::mode_clip_model(mode, work.hook_model, models, channel_model),
         };
         let retired = self.retired_clip_models();
         let mut calls = Vec::new();
@@ -595,14 +645,15 @@ impl Bardo {
         Ok(calls)
     }
 
-    /// The model of `mode`'s clips for scenes without their own: the
-    /// mode's, else the channel's.
+    /// The model of `mode`'s clips for scenes without their own, in a
+    /// video whose hook is made with `hook`: the mode's, else the channel's.
     pub(crate) fn mode_clip_model<'a>(
         mode: ProductionMode,
+        hook: HookModel,
         models: &'a [ClipModel],
         channel_model: Option<&'a ClipModel>,
     ) -> Option<&'a ClipModel> {
-        match mode.clip_model() {
+        match mode.clip_model(hook) {
             Some(wanted) => models
                 .iter()
                 .find(|model| model.id == wanted)
@@ -680,7 +731,7 @@ mod tests {
     // US$ 20 a million: US$ 0.1652) and plans the scenes (3,500 in, and
     // out what a plan of the video's length writes); ElevenLabs reads 15
     // characters a second at US$ 0.08 a thousand; Nano Banana draws a
-    // scene every 6 seconds and one portrait at US$ 0.05796 each (1,680
+    // scene every 6 seconds (3, in a Short's first ten) and one portrait at US$ 0.05796 each (1,680
     // image tokens at US$ 30 a million, 40 in at US$ 1.50, 1,000 of thought
     // out at US$ 7.50).
     const SCRIPT: u64 = 165_200;
@@ -701,13 +752,13 @@ mod tests {
         app.set_project_format(short.id, Some(VideoFormat::Short))
             .unwrap();
 
-        // A minute: 900 characters, ten scenes and a portrait. The hook is
-        // the scenes at 0 and 6 seconds, each a 5-second Kling 2.6 clip
-        // played slowed (it makes 5 or 10, and 6 seconds is within what 5
-        // stretches to) at US$ 0.042 a second; Kling 3.0 makes any length,
-        // so premium pays the 60 seconds at US$ 0.112.
+        // A minute: 900 characters, twelve scenes and a portrait: four of 3
+        // seconds, which are the hook, then eight of 6. Kling 3.0 makes any
+        // length from 3 seconds up, so the hook pays its 12 seconds and
+        // premium all 60, at US$ 0.112. Kling 2.6 makes 5 or 10 at US$ 0.042
+        // a second, and a scene of 6 seconds is within what 5 stretches to.
         let view = app.production(short.id).unwrap();
-        let economy = SCRIPT + plan(10) + 72_000 + 11 * IMAGE;
+        let economy = SCRIPT + plan(12) + 72_000 + 13 * IMAGE;
         assert_eq!(view.spent, Money::ZERO);
         assert_eq!(
             remaining(&view, ProductionMode::Economy),
@@ -715,23 +766,24 @@ mod tests {
         );
         assert_eq!(
             remaining(&view, ProductionMode::AnimatedHook),
-            Money::from_micros(economy + 10 * 42_000)
+            Money::from_micros(economy + 12 * 112_000)
         );
         assert_eq!(
             remaining(&view, ProductionMode::AllAnimated),
-            Money::from_micros(economy + 50 * 42_000)
+            Money::from_micros(economy + 60 * 42_000)
         );
         assert_eq!(
             remaining(&view, ProductionMode::Premium),
             Money::from_micros(economy + 60 * 112_000)
         );
         let hook = view.estimate(ProductionMode::AnimatedHook).unwrap();
-        assert_eq!(hook.clips, 2);
+        assert_eq!(hook.clips, 4);
         assert!(!hook.partial);
         assert_eq!(hook.missing_key, Some(Provider::Kling));
         assert_eq!(view.estimate(ProductionMode::Economy).unwrap().clips, 0);
 
-        // Eight minutes: 7,200 characters, 80 scenes and a portrait.
+        // Eight minutes: 7,200 characters, 80 scenes and a portrait. Its
+        // hook is the scenes at 0 and 6 seconds.
         let view = app.production(long.id).unwrap();
         let economy = SCRIPT + plan(80) + 576_000 + 81 * IMAGE;
         assert_eq!(
@@ -740,7 +792,7 @@ mod tests {
         );
         assert_eq!(
             remaining(&view, ProductionMode::AnimatedHook),
-            Money::from_micros(economy + 10 * 42_000)
+            Money::from_micros(economy + 12 * 112_000)
         );
         assert_eq!(
             remaining(&view, ProductionMode::AllAnimated),
@@ -777,12 +829,12 @@ mod tests {
         .unwrap();
 
         // Each 6 second scene pays for 10 seconds of Kling 2.6 and the
-        // last 4 are trimmed: twice what the stretch pays.
+        // last 4 are trimmed; each of 3 still pays for 5.
         let covered = app.production(short.id).unwrap();
-        let economy = SCRIPT + plan(10) + 72_000 + 11 * IMAGE;
+        let economy = SCRIPT + plan(12) + 72_000 + 13 * IMAGE;
         assert_eq!(
             remaining(&covered, ProductionMode::AnimatedHook),
-            Money::from_micros(economy + 20 * 42_000)
+            Money::from_micros(economy + 12 * 112_000)
         );
         assert_eq!(
             remaining(&covered, ProductionMode::AllAnimated),
@@ -790,7 +842,7 @@ mod tests {
         );
         assert_eq!(
             remaining(&stretched, ProductionMode::AllAnimated),
-            Money::from_micros(economy + 50 * 42_000)
+            Money::from_micros(economy + 60 * 42_000)
         );
         // A model of any length is asked for what the scene needs either
         // way.
@@ -798,6 +850,89 @@ mod tests {
             remaining(&covered, ProductionMode::Premium),
             remaining(&stretched, ProductionMode::Premium)
         );
+    }
+
+    #[test]
+    fn a_video_from_before_keeps_its_hooks_model_until_it_is_moved() {
+        let h = harness();
+        let app = h.start();
+        let short = project(&app);
+        app.set_project_format(short.id, Some(VideoFormat::Short))
+            .unwrap();
+        let fresh = app.production(short.id).unwrap();
+        assert_eq!(fresh.hook_model, HookModel::Kling30);
+        assert_eq!(fresh.hook_move, None, "nothing to move");
+        let shown = |app: &Bardo| app.video_models(short.id).unwrap().clip_followed;
+        assert_eq!(
+            shown(&app),
+            ProductionMode::AnimatedHook.clip_model(HookModel::Kling30)
+        );
+
+        app.themes
+            .set_project_hook_model(short.id, HookModel::Kling26)
+            .unwrap();
+        // Four scenes of 3 seconds, each a clip of 5 from Kling 2.6.
+        let before = app.production(short.id).unwrap();
+        let economy = SCRIPT + plan(12) + 72_000 + 13 * IMAGE;
+        assert_eq!(before.hook_model, HookModel::Kling26);
+        assert_eq!(
+            before.mode_model(),
+            ProductionMode::AnimatedHook.clip_model(HookModel::Kling26)
+        );
+        assert_eq!(
+            shown(&app),
+            ProductionMode::AnimatedHook.clip_model(HookModel::Kling26)
+        );
+        assert_eq!(
+            remaining(&before, ProductionMode::AnimatedHook),
+            Money::from_micros(economy + 20 * 42_000)
+        );
+        // Every other mode costs what it did.
+        for mode in ProductionMode::ALL {
+            if mode != ProductionMode::AnimatedHook {
+                assert_eq!(before.estimate(mode), fresh.estimate(mode), "{mode:?}");
+            }
+        }
+        // The offer names what the video would cost once moved.
+        assert_eq!(
+            before.hook_move_total(),
+            fresh.total(ProductionMode::AnimatedHook)
+        );
+
+        app.use_new_hook(short.id).unwrap();
+        let moved = app.production(short.id).unwrap();
+        assert_eq!(moved.hook_model, HookModel::Kling30);
+        assert_eq!(moved.hook_move, None);
+        assert_eq!(moved.estimates, fresh.estimates);
+        assert_eq!(
+            shown(&app),
+            ProductionMode::AnimatedHook.clip_model(HookModel::Kling30)
+        );
+        assert!(matches!(
+            app.use_new_hook(VideoProjectId::new()),
+            Err(ScriptError::ProjectNotFound)
+        ));
+    }
+
+    #[test]
+    fn a_video_whose_clips_the_hook_does_not_decide_is_not_offered_the_new_one() {
+        let h = harness();
+        let app = h.start();
+        let project = project(&app);
+        app.themes
+            .set_project_hook_model(project.id, HookModel::Kling26)
+            .unwrap();
+        let offered = |app: &Bardo| app.production(project.id).unwrap().hook_move.is_some();
+        assert!(offered(&app));
+        for mode in ProductionMode::ALL {
+            app.set_project_production(project.id, Some(mode)).unwrap();
+            assert_eq!(offered(&app), mode == ProductionMode::AnimatedHook);
+        }
+        app.set_project_production(project.id, None).unwrap();
+        // Its own clip model stands over the mode's.
+        let own = app.clip_models()[0].id.clone();
+        app.set_video_clip_model(project.id, Some(own)).unwrap();
+        assert!(!offered(&app));
     }
 
     #[test]
@@ -897,10 +1032,10 @@ mod tests {
         let view = app.scenes(project.id).unwrap().clips;
         assert_eq!(view.mode, ProductionMode::AnimatedHook);
         assert_eq!(view.missing, hook);
-        // Kling 2.6 at 720p animates the hook.
+        // Kling 3.0 at 1080p animates the hook of a new video.
         assert_eq!(
             view.default_model.as_ref().map(|model| model.id.model()),
-            Some("kling-2.6/720p")
+            Some("kling-3.0/1080p")
         );
 
         app.set_project_production(project.id, Some(ProductionMode::Economy))

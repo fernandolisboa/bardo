@@ -61,7 +61,7 @@ O formato define o tamanho do roteiro que o Claude escreve, o formato em que as 
 <a id="production"></a>
 ## Modo de produção
 
-Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual modelo, de só imagens com movimento (**Econômico**) a todas as cenas animadas em 1080p (**Tudo animado, premium**). Canais novos começam no **Gancho animado**, com os primeiros 10 segundos animados; canais criados antes dos modos ficam em **Tudo animado, modelo do canal**, então nada muda para eles até você escolher outro. Cada projeto segue o modo do canal, a não ser que escolha o seu, e mostra quanto o vídeo inteiro custa em cada modo antes de gerar qualquer coisa ([Projetos](projects.md#mode)).
+Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual modelo, de só imagens com movimento (**Econômico**) a todas as cenas animadas em 1080p (**Tudo animado, premium**). Canais novos começam no **Gancho animado**, com os primeiros 10 segundos animados pelo Kling 3.0 em 1080p; canais criados antes dos modos ficam em **Tudo animado, modelo do canal**, então nada muda para eles até você escolher outro. Cada projeto segue o modo do canal, a não ser que escolha o seu, e mostra quanto o vídeo inteiro custa em cada modo antes de gerar qualquer coisa ([Projetos](projects.md#mode)).
 
 <a id="defaults"></a>
 ## Modelo de vídeo, legendas, transições e movimento

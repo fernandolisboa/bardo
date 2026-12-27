@@ -178,6 +178,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0174_excerpt_sound.sql"),
     include_str!("../migrations/0175_research_format.sql"),
     include_str!("../migrations/0176_theme_first_line.sql"),
+    include_str!("../migrations/0177_hook_model.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -883,6 +884,47 @@ mod tests {
             profile("x"),
             stored("bancada", "style", "system:paper:graphite")
         );
+    }
+
+    #[test]
+    fn videos_from_before_the_new_hook_keep_the_model_they_had() {
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ADD COLUMN hook_model"))
+            .expect("the migration that adds the hook's model");
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        // Whatever mode each is in: one may be put in the hook's later.
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('space', 'p', 'Space', 'gold', 1);
+             INSERT INTO channel (id, profile_id, owner_project_id, name, niche,
+                 aesthetic_notes, language, country)
+             VALUES ('c', 'p', 'space', 'Space', '', '', 'en', 'US');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at,
+                 production_mode)
+             VALUES ('follows', 'p', 'c', 'space', 'One', 1, NULL),
+                    ('hook', 'p', 'c', 'space', 'Two', 2, 'hook'),
+                    ('economy', 'p', 'c', 'space', 'Three', 3, 'economy');",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let kept: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM video_project WHERE hook_model = 'kling-2.6/720p'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(kept, 3);
     }
 
     #[test]
