@@ -449,6 +449,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   times along the way, so both finish sooner, most of all on a slow or
   network drive. The package is still checked whole before it is
   written.
+- **One attention line in place of a stack of notices** (#899): what a
+  video has to say (a job that failed, a budget, scenes out of date or in
+  another style, clips to look at, what a run ahead left unseen) is one
+  line under its stages, in the color of the most serious, with how many
+  there are and the first two by name. **See all** opens every full text
+  with its buttons. The scenes stay in sight however many notices there
+  are. The AI check of a stage became the **AI** button of its bar, with
+  the count of open notes, and **Who appears** a fact beside the video's
+  title that opens in its settings. The month's budgets left World,
+  Styles, Narrators, Products and Themes: they stay in the navigation, in
+  Costs, in a video's line and in the question before a job that passes
+  them.
 
 ### Jobs
 
@@ -463,6 +475,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   mode or set and changing it back while its control video was being
   built started the same build again beside the first. The second now
   waits for the first and uses it.
+- **Saving waits for the background agent** (#899): saving something while
+  the agent was writing could fail at once with "database is locked". It
+  now waits its turn.
 
 ### Settings
 

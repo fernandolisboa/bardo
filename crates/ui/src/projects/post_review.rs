@@ -26,6 +26,7 @@ use crate::findings::folded;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Notice;
 use crate::shell::tr;
 use crate::spend::{budget_question, check_note, check_refusal};
 
@@ -513,12 +514,13 @@ impl ProjectsScreen {
     /// The notes left open on each part of the texts, said once over the
     /// export, each part where its notes stand:
     /// only one network's are on show at a time, and none holds it.
-    pub(super) fn open_post_notes(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    pub(super) fn open_post_notes(&self, cx: &Context<Self>) -> Option<Notice> {
         let view = self.export_view.as_ref()?;
         let review = view.texts_review.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let open: Vec<String> = review
-            .open_by_part(view.targets.iter().map(|target| target.network))
+        let parts = review.open_by_part(view.targets.iter().map(|target| target.network));
+        let count: usize = parts.iter().map(|(_, open)| *open).sum();
+        let open: Vec<String> = parts
             .into_iter()
             .map(|(part, open)| {
                 let name = match part {
@@ -533,7 +535,8 @@ impl ProjectsScreen {
         (!open.is_empty()).then(|| {
             let said =
                 bardo.text_with(Text::PostReviewOpenByNetwork, &[("what", &open.join(", "))]);
-            kit::notice(Tone::Info, said, cx).into_any_element()
+            let short = bardo.text_with(Text::AttentionPostNotes, &[("n", &count.to_string())]);
+            Notice::new("post-notes", Tone::Info, short, said)
         })
     }
 

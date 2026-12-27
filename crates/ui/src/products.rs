@@ -2260,8 +2260,6 @@ impl Render for ProductsScreen {
             .anchor(TourAnchor::Control(Control::NewProduct)),
         );
         let mut parts = ScreenParts::new(header);
-        // The month's budgets past 80%, once for the screen (#462).
-        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());

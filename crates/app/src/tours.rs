@@ -268,9 +268,11 @@ pub enum Control {
     ScenesFilter,
     /// Scenes and Clips: the scenes as a table or as a gallery.
     ScenesViewSwitch,
-    /// Scenes: Who appears, the world's characters the video picked.
+    /// Who appears, a fact of the video beside its title: the world's
+    /// characters the video picked.
     WhoAppears,
-    /// Scenes: a version's scenes, placed on its own narration.
+    /// Scenes: a version's scenes, placed on its own narration, from the
+    /// toolbar.
     ScenesPlace,
     /// Scenes: drawing a scene's image again, or the new one to review.
     SceneRedraw,
@@ -280,11 +282,13 @@ pub enum Control {
     /// Scenes: a composed scene's design, its form, cues and entries, and
     /// the choice that turns a scene composed (#473).
     SceneComposed,
-    /// Scenes: the AI check of the drawn pictures, over the list (#791).
+    /// Scenes: the AI check of the drawn pictures, a button of the
+    /// toolbar (#791).
     PictureCheck,
-    /// Scenes: the AI check of the scene plan, over the list (#793).
+    /// Scenes: the AI check of the scene plan, a button of the toolbar
+    /// (#793).
     ScenePlanCheck,
-    /// Clips: the AI check of the clips, over the list (#792).
+    /// Clips: the AI check of the clips, a button of the toolbar (#792).
     ClipCheck,
     /// Scenes: *Compose now*, the composed scenes and pictures that wait
     /// for their clip, made for free (#473).
@@ -1305,7 +1309,7 @@ pub const SCENES: Tour = {
     const TOOLBAR: WhenMissing = WhenMissing::LightPart(TourAnchor::Toolbar);
     Tour {
         id: TourId::Scenes,
-        version: 19,
+        version: 20,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // Before the plan: the characters it gets as fixed cast.

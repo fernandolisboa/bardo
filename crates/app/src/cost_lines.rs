@@ -317,6 +317,28 @@ impl Bardo {
     pub fn budget_alerts_text(&self, alerts: &[BudgetStanding]) -> Option<String> {
         self.catalog.budget_alerts(alerts)
     }
+
+    /// The same in the few words of the attention line (#899): the one
+    /// budget by its provider, or how many there are.
+    pub fn budget_alerts_short(&self, alerts: &[BudgetStanding]) -> Option<String> {
+        Some(match alerts {
+            [] => return None,
+            [alert] => self.text_with(
+                match alert.level {
+                    BudgetLevel::Reached => Text::AttentionBudgetReached,
+                    _ => Text::AttentionBudgetNear,
+                },
+                &[
+                    (
+                        "provider",
+                        &self.catalog.paying_provider(alert.provider, alert.paid_by),
+                    ),
+                    ("percent", &alert.percent.to_string()),
+                ],
+            ),
+            several => self.text_with(Text::AttentionBudgets, &[("n", &several.len().to_string())]),
+        })
+    }
 }
 
 #[cfg(test)]

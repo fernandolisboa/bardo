@@ -1988,8 +1988,6 @@ impl Render for WorldScreen {
             .held(self.no_project),
         );
         let mut parts = ScreenParts::new(header);
-        // The month's budgets past 80%, once for the screen (#462).
-        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         let mut inspector = match form {
             Some((form, bar)) => Inspector::of_form(form, body, Some(bar)),

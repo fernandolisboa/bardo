@@ -4303,7 +4303,7 @@ name = "Scenes tour"
 
 [tour.scenes.who]
 title = "Who appears"
-body = "The line says who this video shows; Edit opens the choice: the world's characters, each with an instruction for this video. The plan gets them as the fixed cast; changing them after planning marks the plan for review."
+body = "Beside the video's title, or behind the +N there when it does not fit, who this video shows; press it and choose in the video's settings: the world's characters, each with an instruction for this video. The plan gets them as the fixed cast; changing them after planning marks the plan for review."
 
 [tour.scenes.plan]
 title = "Plan and draw"
@@ -4311,7 +4311,7 @@ body = "Plan scenes turns the narration into a storyboard: scenes on its sentenc
 
 [tour.scenes.list]
 title = "The scenes"
-body = "Each scene in order, with its time, its image and where it stands: to draw, to review, failed or ready. ↑ and ↓ move through them. An eye marks one whose picture or clip Bardo made while running ahead and you have not looked at. Over the list, the scene plan check has your AI checks read the image prompts before you pay for a drawing, and the picture check has them look for faults in the drawn pictures; each leaves its notes on the scenes."
+body = "Each scene in order, with its time, its image and where it stands: to draw, to review, failed or ready. ↑ and ↓ move through them. An eye marks one whose picture or clip Bardo made while running ahead and you have not looked at. The AI button over the list has your AI checks read the image prompts before you pay for a drawing and, later, look for faults in the drawn pictures; the notes stand on the scenes, and the button counts those still open."
 
 [tour.scenes.scene]
 title = "A scene"
@@ -5109,6 +5109,43 @@ more = "More tabs"
 
 [header]
 facts_more = "{n} more: {facts}"
+
+[attention]
+count = "{n} notices"
+see_all = "See all"
+fold = "Collapse"
+budget_near = "{provider} at {percent}% of the month"
+budget_reached = "{provider}: month's budget reached"
+budgets = "{n} of the month's budgets at or near their limit"
+serious_to_draw = "Serious notes on scenes to draw: {n}"
+serious_to_animate = "Serious notes on scenes to animate: {n}"
+who_changed = "Who appears changed"
+placed = "Scenes worth a look: {n}"
+custom_lost = "Custom scenes that lost an answer: {n}"
+model_replaced = "Video model replaced by {new}"
+archived = "Archived video, read-only"
+loose = "Loose video, export only"
+render_cancelled = "Render cancelled"
+export_cancelled = "Export cancelled"
+still = "Long still stretches: {n}"
+depth = "Stills without depth: {n}"
+mouths = "Mouths out of sync: {n}"
+values = "Values not backed by the dossier: {n}"
+voice = "Synthetic voice to disclose"
+synthetic = "Synthetic content disclosed"
+variety = "Much like the last videos: {repeated} of {compared}"
+post_notes = "Open notes on the post texts: {n}"
+unseen = "Not looked at yet: {n}"
+metrics_key = "YouTube Data API key missing"
+owner_connect = "YouTube account not connected"
+owner_reconnect = "YouTube account to reconnect"
+checks = "AI"
+checks_hint = "AI checks: price, progress and notes"
+checks_open = "AI checks, open notes: {n}"
+checks_serious = "AI checks, open notes: {n}, serious: {s}"
+checks_stopped = "An AI check stopped or did not start"
+checks_running = "AI check at work"
+who_nobody = "Nobody picked"
 
 [tours_setting]
 title = "Hints"
@@ -7346,10 +7383,8 @@ doubt = "Doubtful"
 own = "Your own pose"
 
 [who_appears]
-line = "Who appears: {names}"
-line_none = "Who appears: nothing picked"
-edit = "Edit"
-close = "Close"
+title = "Who appears"
+open = "See who appears"
 full_objects = "Up to {n} objects per video."
 full_places = "Up to {n} places per video."
 belongs_to = "Belongs to {name}"

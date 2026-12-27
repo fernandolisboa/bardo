@@ -1,16 +1,16 @@
-//! Who appears (#337, #338), on a video's Scenes stage: the world's
+//! Who appears (#337, #338), in a video's settings: the world's
 //! characters, places and objects the video shows, each with an
 //! instruction for this video, and the ones it may still pick, with the
 //! picked characters' belongings offered first. The scene planner gets the
 //! picked ones as fixed. Rules and storage live in `bardo_app`; this file
 //! maps them to the screen. Nothing here is paid.
 //!
-//! On the stage it is one line that names who is picked (issue #401):
-//! *Edit* opens the choice under it, so the scenes keep the room.
+//! The video's header names who is picked, and opens the settings (#899);
+//! an idea just approved asks for the choice on Themes.
 
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{VideoProjectId, WorldItem, WorldItemId, WorldKind, WorldPick};
-use bardo_app::{Bardo, Control, Text, TourAnchor, WhoAppears};
+use bardo_app::{Bardo, Text, WhoAppears};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -21,7 +21,6 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
-use crate::parts::{Action, NoticeLine};
 use crate::shell::tr;
 
 /// Who appears changed: the stage reads the plan again.
@@ -49,10 +48,6 @@ pub struct WhoAppearsPanel {
     shown: WhoAppears,
     changed_after_plan: bool,
     notice: Option<Notice>,
-    /// Whether the choice shows under its line; folded, the line alone.
-    open: bool,
-    /// Never folds: where the panel is shown to ask for the choice.
-    whole: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -67,30 +62,21 @@ impl WhoAppearsPanel {
             shown: WhoAppears::default(),
             changed_after_plan: false,
             notice: None,
-            open: false,
-            whole: false,
             _subscriptions: Vec::new(),
         }
     }
 
-    /// The panel that always shows the choice under its line: a video
-    /// just started asks who appears in it.
-    pub fn whole(mut self) -> Self {
-        self.whole = true;
-        self
+    /// Who is picked, by name.
+    pub fn names(&self) -> Vec<&str> {
+        self.picked
+            .iter()
+            .map(|picked| picked.character.name())
+            .collect()
     }
 
-    /// Whether the choice has to stay in sight: the panel never folds,
-    /// an instruction is not saved yet, or the choice changed after the
-    /// scenes were planned (its notice says what to do).
-    fn forced(&self, cx: &App) -> bool {
-        self.whole || self.changed_after_plan || self.dirty(cx)
-    }
-
-    /// Whether the choice shows under its line: opened, forced, or a
-    /// save just answered.
-    fn held_open(&self, cx: &App) -> bool {
-        self.open || self.notice.is_some() || self.forced(cx)
+    /// Whether the choice changed after the scenes were planned.
+    pub fn changed_after_plan(&self) -> bool {
+        self.changed_after_plan
     }
 
     /// Shows who appears in `video` as it is stored now.
@@ -102,8 +88,6 @@ impl WhoAppearsPanel {
     ) {
         if self.video != video {
             self.notice = None;
-            // Another video starts with the line alone.
-            self.open = false;
         }
         self.video = video;
         let read = video.map(|video| self.bardo.read(cx).who_appears(video));
@@ -407,57 +391,27 @@ impl WhoAppearsPanel {
 }
 
 impl WhoAppearsPanel {
-    /// The stage's line: who is picked, by name, with what the choice is
-    /// behind its info mark and the action that opens or closes it. It
-    /// warns while the choice changed after the scenes were planned.
-    fn line(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// The group's caption, as the settings' other groups have, with what
+    /// the choice is behind its info mark.
+    fn caption(&self, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let names: Vec<&str> = self
-            .picked
-            .iter()
-            .map(|picked| picked.character.name())
-            .collect();
-        let text = if names.is_empty() {
-            tr(bardo, Text::WhoAppearsLineNone)
-        } else {
-            SharedString::from(
-                bardo.text_with(Text::WhoAppearsLine, &[("names", &names.join(", "))]),
+        h_flex()
+            .gap_1()
+            .items_center()
+            .child(
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .text_color(look(cx).tokens.text2)
+                    .child(tr(bardo, Text::WhoAppearsTitle).to_uppercase()),
             )
-        };
-        let tone = if self.changed_after_plan {
-            Tone::Warning
-        } else {
-            Tone::Neutral
-        };
-        let notice = NoticeLine::new(tone, text).info(guide::info(
-            bardo,
-            "who-appears-info",
-            tr(bardo, Text::WhoAppearsHint),
-            guide::refs::SCENES_WHO_APPEARS,
-        ));
-        // While the choice has to stay in sight there is nothing to fold.
-        let notice = if self.forced(cx) {
-            notice
-        } else {
-            let shown = self.open || self.notice.is_some();
-            let label = if shown {
-                Text::WhoAppearsClose
-            } else {
-                Text::WhoAppearsEdit
-            };
-            notice.action(Action::on(
-                "who-appears-toggle",
-                tr(bardo, label),
-                kit::Rank::Quiet,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.open = !shown;
-                    // Closing takes a save's answer with it.
-                    this.notice = None;
-                    cx.notify();
-                }),
+            .child(guide::info(
+                bardo,
+                "who-appears-info",
+                tr(bardo, Text::WhoAppearsHint),
+                guide::refs::SCENES_WHO_APPEARS,
             ))
-        };
-        kit::notice_line("who-appears-line", notice, cx).into_any_element()
+            .into_any_element()
     }
 }
 
@@ -466,10 +420,7 @@ impl Render for WhoAppearsPanel {
         if !self.shows() {
             return div().into_any_element();
         }
-        let line = self.line(cx);
-        if !self.held_open(cx) {
-            return kit::anchor(TourAnchor::Control(Control::WhoAppears), line).into_any_element();
-        }
+        let caption = self.caption(cx);
         let groups: Vec<AnyElement> = WorldKind::ALL
             .into_iter()
             .map(|kind| self.render_kind(kind, cx))
@@ -527,10 +478,11 @@ impl Render for WhoAppearsPanel {
                 )
             })
             .children(notice);
-        kit::anchor(
-            TourAnchor::Control(Control::WhoAppears),
-            v_flex().gap_2().child(line).child(card),
-        )
-        .into_any_element()
+        v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(caption)
+            .child(card)
+            .into_any_element()
     }
 }

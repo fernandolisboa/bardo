@@ -89,6 +89,35 @@ pub fn chip_with(
         )
 }
 
+/// A count inside a button, in its tone: how many notes the button opens.
+pub fn count(tone: Tone, n: usize, cx: &App) -> Div {
+    let (ink, tint) = tone.colors(cx);
+    let look = look(cx);
+    let outlined = look.theme.family() == ThemeFamily::HighContrast;
+    let square = look.theme.family() == ThemeFamily::Terminal;
+    h_flex()
+        .flex_none()
+        .justify_center()
+        .h(scaled(18.))
+        .min_w(scaled(18.))
+        .px(scaled(5.))
+        .map(|count| {
+            if square {
+                count.rounded(fixed(2.))
+            } else {
+                count.rounded_full()
+            }
+        })
+        .bg(tint)
+        .text_color(ink)
+        .text_caption()
+        .font_semibold()
+        .when(outlined, |count| {
+            count.border(look.tokens.border_width).border_color(ink)
+        })
+        .child(SharedString::from(n.to_string()))
+}
+
 /// A fact: plain text, with its label or icon before it in the quieter
 /// ink. No ground and no border, so it never reads as a button or a chip.
 pub fn fact(fact: &Fact, cx: &App) -> Div {
@@ -1013,9 +1042,10 @@ fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
         .gap_x_2()
         .gap_y_1()
         .items_center();
-    let button = match action.disabled.clone() {
-        Some(reason) => button
-            .tip_as((action.id.clone(), "why"), reason)
+    let says = action.disabled.clone().or_else(|| action.tip.clone());
+    let button = match says {
+        Some(says) => button
+            .tip_as((action.id.clone(), "why"), says)
             .into_any_element(),
         None => button.into_any_element(),
     };

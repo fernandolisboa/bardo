@@ -32,7 +32,7 @@ use crate::kit::{self, Tone};
 use crate::metrics;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Collection, CollectionKind, Figure, Header, Inspector, Measure, ScreenParts, Tile,
+    Collection, CollectionKind, Figure, Header, Inspector, Measure, Notice, ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::views_chart::{self, ViewsPlot};
@@ -363,17 +363,30 @@ impl PerformanceScreen {
 
     /// Why the owner's numbers are missing, while the channel has YouTube
     /// posts: its account is not connected, or needs to reconnect.
-    fn owner_notice(&self, view: &ChannelMetricsView, cx: &App) -> Option<AnyElement> {
+    fn owner_notice(&self, view: &ChannelMetricsView, cx: &App) -> Option<Notice> {
         if view.status.with_key == 0 {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let (tone, text) = match view.owner_access {
-            OwnerAccess::NotConnected => (Tone::Info, Text::PerformanceOwnerNotConnected),
-            OwnerAccess::ReconnectNeeded => (Tone::Warning, Text::PerformanceOwnerReconnect),
+        let (tone, short, text) = match view.owner_access {
+            OwnerAccess::NotConnected => (
+                Tone::Info,
+                Text::AttentionOwnerConnect,
+                Text::PerformanceOwnerNotConnected,
+            ),
+            OwnerAccess::ReconnectNeeded => (
+                Tone::Warning,
+                Text::AttentionOwnerReconnect,
+                Text::PerformanceOwnerReconnect,
+            ),
             OwnerAccess::NoAccount | OwnerAccess::Connected => return None,
         };
-        Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
+        Some(Notice::new(
+            "metrics-owner",
+            tone,
+            tr(bardo, short),
+            tr(bardo, text),
+        ))
     }
 
     /// Where syncing stands and "Sync now". What a sync reads is a
@@ -669,13 +682,9 @@ impl Render for PerformanceScreen {
         let Some(view) = self.view.clone() else {
             return layout::screen(parts, cx);
         };
-        parts.notices.extend(metrics::sync_notices(
-            bardo,
-            &view.status,
-            "performance-sync",
-            cx,
-        ));
-        parts.notices.extend(self.owner_notice(&view, cx));
+        parts.attention.about = "performance".into();
+        parts.attention.notices = metrics::sync_notices(bardo, &view.status, "performance-sync");
+        parts.attention.notices.extend(self.owner_notice(&view, cx));
         parts.summary = self.figures(&view, cx);
         parts.toolbar = Some(self.toolbar(&view, cx));
         parts.collection = Some(self.collection(&view, cx));

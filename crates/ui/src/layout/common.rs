@@ -25,8 +25,8 @@ use crate::appearance::look;
 use crate::icons;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
-    Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem, Navigation,
-    ScreenParts, Sections, Stages, Tile, Toolbar, VideoTile, scenes,
+    Attention, Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem,
+    Navigation, ScreenParts, Sections, Stages, Tile, Toolbar, VideoTile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -521,7 +521,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     let ScreenParts {
         mut header,
         stages,
-        banner,
+        attention,
         toolbar,
         mut tools,
         notices,
@@ -542,6 +542,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     {
         NOTICES.set(0.);
         BARS_END.set(0.);
+        ATTENTION.set(0.);
         FIGURE_HELD.set(false);
         kit::toolbar_cut_reset();
     }
@@ -556,7 +557,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         header.help.explain(hint.text, Some(hint.section));
     }
     let top = top(header, stages, &mut tools, fit, cx);
-    let banner = banner.map(|banner| banner_bar(banner, fit.frame, cx));
+    let attention = attention_bar(attention, fit.frame, cx);
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
     let mut lead: Vec<AnyElement> = Vec::new();
@@ -768,7 +769,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         .bg(t.app)
         .text_color(t.text)
         .children(top)
-        .children(banner)
+        .children(attention)
         .child(body)
         .into_any_element()
 }
@@ -945,20 +946,95 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
     bar_end(bar)
 }
 
-/// The line across a video's stages: as high as what it says, with the
-/// toolbar's hairline between docked panels.
-fn banner_bar(banner: AnyElement, frame: Frame, cx: &App) -> AnyElement {
+/// The most of the window's height the notices take when they are all
+/// shown; the rest of them scrolls.
+const ATTENTION_AT_MOST: f32 = 0.45;
+
+/// The screen's notices as one line (#899), and under it, once opened,
+/// every one of them whole.
+fn attention_bar(attention: Attention, frame: Frame, cx: &App) -> Option<AnyElement> {
     let t = &look(cx).tokens;
-    div()
+    let words = crate::layout::bars(cx).attention;
+    let about = attention.about.clone();
+    let open = crate::layout::attention_open(&about, cx);
+    let toggle: crate::parts::OnClick =
+        std::rc::Rc::new(move |_, _, cx| crate::layout::toggle_attention(about.clone(), cx));
+    let at_most = crate::layout::room(cx).height * ATTENTION_AT_MOST;
+    let shown = kit::attention(attention, open, &words, toggle, cx)?;
+    let floating = frame == Frame::Floating;
+    let line = div()
+        .debug_selector(|| "attention-line".into())
+        .relative()
         .flex_none()
         .w_full()
-        .px(kit::scaled(PAGE_PAD))
-        .py_2()
-        .when(frame == Frame::Docked, |bar| {
+        .px(kit::scaled(if floating { 14. } else { PAGE_PAD }))
+        .bg(shown.ground)
+        // The corners are the parts' own: a box does not clip to its.
+        .when(floating && shown.all.is_none(), |bar| {
+            bar.rounded(t.radius_lg)
+        })
+        .when(floating && shown.all.is_some(), |bar| {
+            bar.rounded_t(t.radius_lg)
+        })
+        .when(!floating, |bar| {
             bar.border_b(t.border_width).border_color(t.border)
         })
-        .child(banner)
-        .into_any_element()
+        .child(shown.line);
+    #[cfg(feature = "showcase")]
+    let rule = if floating {
+        gpui_kit::Pixels::ZERO
+    } else {
+        t.border_width
+    };
+    #[cfg(feature = "showcase")]
+    let line = line.child(
+        gpui_kit::canvas(
+            // With its rule, which the box around it draws.
+            move |bounds, _, _| ATTENTION.set(f32::from(bounds.size.height + rule)),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    );
+    let all = shown.all.map(|all| {
+        let scroll = crate::layout::attention_scroll(cx);
+        let list = div()
+            .id("attention-all")
+            .debug_selector(|| "attention-all".into())
+            .w_full()
+            .max_h(gpui_kit::Pixels::from(at_most))
+            .overflow_y_scroll()
+            .track_scroll(&scroll)
+            .px(kit::scaled(if floating { 14. } else { PAGE_PAD }))
+            .py_3()
+            .child(all);
+        div()
+            .relative()
+            .flex_none()
+            .w_full()
+            .bg(t.surface)
+            .when(floating, |all| all.rounded_b(t.radius_lg))
+            // Framed where the style's cards are.
+            .when(floating && t.lines, |all| {
+                all.border(t.border_width).border_color(t.frame)
+            })
+            .when(!floating, |all| {
+                all.border_b(t.border_width).border_color(t.border)
+            })
+            .child(list)
+            // Always there while there is more than the list shows.
+            .child(kit::scroll_mark(&scroll))
+    });
+    let bar = v_flex().relative().flex_none();
+    // On the ground of floating cards the line is one of them.
+    let bar = if floating {
+        bar.mx(kit::scaled(PAGE_PAD)).my_1()
+    } else {
+        bar.w_full()
+    };
+    Some(bar_end(bar.child(line).children(all)))
 }
 
 /// A bar that holds the screen's toolbar (it is `relative`), for the look
@@ -1590,6 +1666,9 @@ thread_local! {
     /// Where the toolbar's bar ended when it was last painted, from the
     /// window's top; zero on a screen with none.
     pub(super) static BARS_END: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
+    /// The height of the attention line when it was last painted; zero
+    /// with none.
+    pub(super) static ATTENTION: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
     /// What the arrangement leaves between that bar and the collection
     /// when no notice is between them.
     pub(super) static BEFORE_COLLECTION: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
@@ -1610,6 +1689,13 @@ pub(super) fn lead_on_screen() -> (f32, Option<f32>) {
         // for 100% interface size.
         (end > 0.).then(|| end + f32::from(kit::scaled_px(BEFORE_COLLECTION.get()))),
     )
+}
+
+/// For the look job's walk: the height of the attention line, zero with
+/// none.
+#[cfg(feature = "showcase")]
+pub(super) fn attention_on_screen() -> f32 {
+    ATTENTION.get()
 }
 
 /// The screen's notices as one block, as far apart as the parts around

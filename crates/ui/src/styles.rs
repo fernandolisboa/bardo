@@ -2246,8 +2246,6 @@ impl Render for StylesScreen {
             ));
         }
         let mut parts = ScreenParts::new(header);
-        // The month's budgets past 80%, once for the screen (#462).
-        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         let Shown { form, body, pinned } = shown;
         let mut inspector = Inspector::of_form(form, body, pinned);

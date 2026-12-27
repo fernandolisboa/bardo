@@ -186,8 +186,7 @@ impl ThemesScreen {
             ),
         ];
         let revision = bardo.read(cx).jobs_revision();
-        let who_appears =
-            cx.new(|_| crate::who_appears::WhoAppearsPanel::new(bardo.clone()).whole());
+        let who_appears = cx.new(|_| crate::who_appears::WhoAppearsPanel::new(bardo.clone()));
         let mut screen = Self {
             bardo,
             channels: Vec::new(),
@@ -1717,18 +1716,14 @@ impl Render for ThemesScreen {
             parts.content = vec![muted(cx, tr(bardo, Text::ThemesNoChannels))];
             return layout::screen(parts, cx);
         }
-        // The month's budgets past 80%, once for the screen (#462).
-        parts.notices = crate::spend::budget_notice(bardo, cx)
-            .into_iter()
-            .chain(self.started.as_ref().map(|title| {
-                kit::notice(
-                    Tone::Success,
-                    bardo.text_with(Text::ProjectStarted, &[("title", title)]),
-                    cx,
-                )
-                .into_any_element()
-            }))
-            .collect();
+        parts.notices.extend(self.started.as_ref().map(|title| {
+            kit::notice(
+                Tone::Success,
+                bardo.text_with(Text::ProjectStarted, &[("title", title)]),
+                cx,
+            )
+            .into_any_element()
+        }));
         // The video just started: who appears in it, before its scenes.
         if self.started.is_some() {
             parts

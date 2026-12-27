@@ -32,7 +32,7 @@ use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
+use crate::parts::{Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::spend::budget_question;
 use crate::{guide, metrics};
@@ -532,6 +532,7 @@ impl ProjectsScreen {
         parts.summary = self.export_figures(view, cx);
         parts.toolbar = Some(self.export_toolbar(view, cx));
         parts.notices.extend(self.export_notices(view, cx));
+        (parts.attention.notices).extend(self.export_warnings(view, cx));
         parts.collection = Some(self.export_targets(view, cx));
         if let Some(ad) = &view.ad {
             let writing = is_running(view.metadata_job.as_ref());
@@ -790,10 +791,6 @@ impl ProjectsScreen {
                 }),
             ));
         }
-        notices.extend(
-            self.run_ahead
-                .update(cx, |panel, cx| panel.unseen_notice("export-unseen", cx)),
-        );
         let bardo = self.bardo.read(cx);
         if let Some(notice) = self.export_notice {
             notices.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
@@ -801,40 +798,60 @@ impl ProjectsScreen {
         if let Some(error) = self.export_error {
             notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
         }
-        let failure = |id: &'static str, text: Text, job: &Job| {
-            let detail = job
-                .failure()
-                .map(|failure| SharedString::from(failure.detail.clone()));
-            h_flex()
-                .gap_2()
-                .items_center()
-                .child(kit::notice(Tone::Danger, tr(bardo, text), cx))
-                .children(
-                    detail.map(|detail| kit::details(id, tr(bardo, Text::Details), vec![detail])),
-                )
-                .into_any_element()
-        };
-        if let Some(job) = view
-            .metadata_job
-            .as_ref()
-            .filter(|job| job.state() == JobState::Failed)
+        if view.generation().is_none()
+            && !view.targets.is_empty()
+            && !is_running(view.metadata_job.as_ref())
         {
-            notices.push(failure("metadata-failure", Text::MetadataStopped, job));
+            notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
+            notices.extend(self.metadata_estimate(&view.estimate, cx));
+        }
+        if view.targets.is_empty() {
+            notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
+        }
+        notices
+    }
+
+    /// What the exports and the posts warn of, for the attention line
+    /// (#899): what a run ahead left unseen, a job that stopped, and what
+    /// the files and the texts say of themselves. None holds an export.
+    fn export_warnings(&self, view: &ExportView, cx: &mut Context<Self>) -> Vec<Notice> {
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.unseen_notice("export-unseen", cx));
+        let bardo = self.bardo.read(cx);
+        let mut notices: Vec<Notice> = unseen.into_iter().collect();
+        if let Some(job) =
+            (view.metadata_job.as_ref()).filter(|job| job.state() == JobState::Failed)
+        {
+            notices.push(Notice::failed(
+                "metadata-failure",
+                tr(bardo, Text::MetadataStopped),
+                job.failure(),
+                bardo,
+            ));
         }
         match view.export_job.as_ref().map(|job| (job.state(), job)) {
-            Some((JobState::Failed, job)) => {
-                notices.push(failure("export-failure", Text::ExportStopped, job));
-            }
-            Some((JobState::Cancelled, _)) => notices.push(
-                kit::notice(Tone::Warning, tr(bardo, Text::ExportCancelled), cx).into_any_element(),
-            ),
+            Some((JobState::Failed, job)) => notices.push(Notice::failed(
+                "export-failure",
+                tr(bardo, Text::ExportStopped),
+                job.failure(),
+                bardo,
+            )),
+            Some((JobState::Cancelled, _)) => notices.push(Notice::new(
+                "export-cancelled",
+                Tone::Warning,
+                tr(bardo, Text::AttentionExportCancelled),
+                tr(bardo, Text::ExportCancelled),
+            )),
             _ => {}
         }
         if view.voice_disclosure {
-            notices.push(
-                kit::notice(Tone::Warning, tr(bardo, Text::DisclosureNotice), cx)
-                    .into_any_element(),
-            );
+            notices.push(Notice::new(
+                "voice-disclosure",
+                Tone::Warning,
+                tr(bardo, Text::AttentionVoice),
+                tr(bardo, Text::DisclosureNotice),
+            ));
         }
         notices.extend(super::found_scenes::synthetic_reasons(
             bardo,
@@ -843,21 +860,10 @@ impl ProjectsScreen {
         notices.extend(super::found_scenes::reuse_notice(
             bardo,
             view.reuse.as_ref(),
-            cx,
         ));
         notices.extend(self.export_excerpts(view, cx));
         notices.extend(self.variety_notice("export-variety", view.variety.as_ref(), cx));
-        if view.generation().is_none()
-            && !view.targets.is_empty()
-            && !is_running(view.metadata_job.as_ref())
-        {
-            notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
-            notices.extend(self.metadata_estimate(&view.estimate, cx));
-        }
         notices.extend(self.open_post_notes(cx));
-        if view.targets.is_empty() {
-            notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
-        }
         notices
     }
 
@@ -1818,7 +1824,11 @@ impl ProjectsScreen {
                             )
                         }),
                 )
-                .children(metrics::sync_notices(bardo, status, "post-sync", cx))
+                .children(
+                    metrics::sync_notices(bardo, status, "post-sync")
+                        .into_iter()
+                        .map(|notice| kit::standing(notice, cx)),
+                )
                 .children(metrics::history(bardo, post, cx));
         }
         section.into_any_element()

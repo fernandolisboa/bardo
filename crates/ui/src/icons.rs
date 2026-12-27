@@ -51,6 +51,7 @@ icon_assets!(
         Route,
         TrendingUp,
         Users,
+        ScanEye,
         Scissors,
         Send,
         Share2,

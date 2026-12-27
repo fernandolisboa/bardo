@@ -497,6 +497,7 @@ impl Shot {
             strip: seen.strip.map(|span| Bar::seen(span, bars.strip)),
             collection: seen.collection.map(|top| top.round() as u32),
             notices: seen.notices.round() as u32,
+            attention: seen.attention.round() as u32,
             start: seen.start.map(|start| start.round() as u32),
             header_title: seen.title.map(|(shown, needs)| HeaderTitle {
                 shown: shown.round() as u32,
@@ -563,6 +564,9 @@ pub struct ShotReady {
     /// ...how tall the notices over it show: they push it down, and
     /// are not the bars' doing...
     pub notices: u32,
+    /// The height of the line that says them short (#899), one of the bars
+    /// over the collection; zero with none.
+    pub attention: u32,
     /// ...and where it starts once no notice is over it: under the last
     /// of the bars. `None` on a screen whose toolbar is not a bar.
     pub start: Option<u32>,
@@ -600,6 +604,8 @@ pub struct BarsSeen {
     pub strip: Option<(f32, f32)>,
     pub collection: Option<f32>,
     pub notices: f32,
+    /// The attention line's height; zero with none.
+    pub attention: f32,
     pub start: Option<f32>,
     /// The width the header's title was given, and the one it needs.
     pub title: Option<(f32, f32)>,
@@ -818,6 +824,7 @@ mod tests {
             strip: Some((84., 44.)),
             collection: Some(172.6),
             notices: 0.,
+            attention: 0.,
             start: Some(168.4),
             title: Some((160.2, 312.)),
             toolbar_cut: true,

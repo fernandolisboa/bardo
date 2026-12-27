@@ -597,7 +597,7 @@ impl OverviewScreen {
         let notices = view.alike.iter().enumerate().map(|(ix, notice)| {
             let video = notice.video;
             let screen = screen.clone();
-            variety::notice(
+            let alike = variety::notice(
                 bardo,
                 notice,
                 variety::Shown {
@@ -615,7 +615,8 @@ impl OverviewScreen {
                     }),
                 },
                 cx,
-            )
+            );
+            kit::standing(alike, cx)
         });
         Some(
             kit::anchor(
