@@ -829,13 +829,14 @@ mod tests {
     use std::time::Instant;
 
     use bardo_domain::{
-        ConnectionSecrets as _, JobFailureKind, NetworkConnectionRepository, SecretStore as _,
-        UploadFailure,
+        ConnectionSecrets as _, JobFailureKind, NetworkConnectionRepository, ScheduleProblem,
+        SecretStore as _, UploadFailure,
     };
     use bardo_storage::{DataPaths, Database, LocalBackups, MemoryBackups};
 
     use super::*;
     use crate::UploadChoices;
+    use crate::UploadReviewError;
     use crate::UploadState;
     use crate::export::tests::Setup;
     use crate::publications::whole_millis;
@@ -885,27 +886,38 @@ mod tests {
 
     /// Reviews the Reel to go at `due`.
     fn schedule(s: &Setup, due: SystemTime) -> JobId {
-        schedule_with(s, |_| due)
+        schedule_after(s, |_| due).unwrap()
     }
 
-    /// Reviews the Reel to go `delay` after the review is read: a time
-    /// taken before it is already past on a machine slow enough.
-    fn schedule_in(s: &Setup, delay: Duration) -> JobId {
-        schedule_with(s, |now| now + delay)
+    /// Reviews the Reel to go `delay` after the review is read. On a
+    /// machine so slow that the time passes before the upload is taken,
+    /// it is reviewed again with a longer delay.
+    fn schedule_in(s: &Setup, mut delay: Duration) -> JobId {
+        loop {
+            match schedule_after(s, |now| now + delay) {
+                Err(UploadReviewError::Schedule(ScheduleProblem::Past))
+                    if delay < Duration::from_secs(60) =>
+                {
+                    delay *= 2;
+                }
+                taken => return taken.unwrap(),
+            }
+        }
     }
 
-    fn schedule_with(s: &Setup, due: impl FnOnce(SystemTime) -> SystemTime) -> JobId {
+    fn schedule_after(
+        s: &Setup,
+        due: impl FnOnce(SystemTime) -> SystemTime,
+    ) -> Result<JobId, UploadReviewError> {
         let review = review(s);
         let due = due(SystemTime::now());
-        s.app
-            .start_upload(
-                &review,
-                UploadChoices {
-                    publish_at: Some(due),
-                    ..review.choices()
-                },
-            )
-            .unwrap()
+        s.app.start_upload(
+            &review,
+            UploadChoices {
+                publish_at: Some(due),
+                ..review.choices()
+            },
+        )
     }
 
     fn back_up(s: &Setup, to: &Path) {

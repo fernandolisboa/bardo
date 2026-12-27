@@ -432,6 +432,8 @@ pub struct ExportView {
     pub variety: Option<crate::VarietyNotice>,
     /// The project's latest metadata job.
     pub metadata_job: Option<Job>,
+    /// The networks whose texts that job is writing now.
+    pub writing: Vec<Network>,
     /// The project's latest export job.
     pub export_job: Option<Job>,
     /// The template version the next generation uses.
@@ -441,7 +443,12 @@ pub struct ExportView {
     pub long: bool,
     /// What generating the metadata would cost.
     pub estimate: SpendEstimate,
-    /// What the current metadata cost, once generated.
+    /// What writing the texts of one network again would cost (*Write this
+    /// one again*); empty when a single network has texts, which writing
+    /// all of them again already is.
+    pub one_estimates: Vec<(Network, SpendEstimate)>,
+    /// What the current metadata cost, once generated: every writing that
+    /// some network's texts still come from.
     pub metadata_cost: Option<Cost>,
     /// The project's folder under the export root.
     pub package: String,
@@ -519,6 +526,16 @@ pub struct ExportSummary {
     pub job: Option<Job>,
 }
 
+/// A writing of post texts, ready to be priced or queued.
+struct MetadataOrder {
+    template: TemplateVersion,
+    rendered: RenderedPrompt,
+    brief: Option<ScriptBrief>,
+    titles: Option<TitleOrder>,
+    calls: Vec<PlannedCall>,
+    review_follows: bool,
+}
+
 /// The metadata job's payload: the rendered prompt, where it came from,
 /// and the networks it writes for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -542,6 +559,18 @@ struct MetadataPayload {
     /// ad, a highlight and a job queued before there were any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     titles: Option<TitleOrder>,
+}
+
+/// The networks whose texts `job` writes, while it runs.
+fn being_written(job: &Job) -> Vec<Network> {
+    if !job.state().is_active() {
+        return Vec::new();
+    }
+    let payload = serde_json::from_str::<MetadataPayload>(job.payload());
+    let networks = payload.map(|payload| payload.networks).unwrap_or_default();
+    (networks.iter())
+        .filter_map(|code| code.parse().ok())
+        .collect()
 }
 
 fn is_zero(n: &u64) -> bool {
@@ -1286,6 +1315,7 @@ impl Bardo {
         project: &VideoProject,
         accounts: &[NetworkAccount],
         template: &TemplateVersion,
+        ad_texts: bool,
     ) -> Result<(RenderedPrompt, Option<ScriptBrief>), ExportError> {
         let mut values = self.metadata_values(project, accounts)?;
         let brief = self.script_brief(project)?;
@@ -1313,7 +1343,9 @@ impl Bardo {
             if brief.as_ref().is_some_and(ScriptBrief::is_concept) {
                 rendered.instructions = with_concept_rules(&rendered.instructions);
             }
-            rendered.instructions = with_ad_texts_rules(&rendered.instructions);
+            if ad_texts {
+                rendered.instructions = with_ad_texts_rules(&rendered.instructions);
+            }
             let fixed = brief
                 .as_ref()
                 .map(|brief| brief.fixed_for(&template.body))
@@ -1348,13 +1380,8 @@ impl Bardo {
         if accounts.is_empty() {
             accounts = self.target_accounts(project)?;
         }
-        let template = self.metadata_template(project)?;
-        let (rendered, brief) = self.render_metadata_prompt(project, &accounts, &template)?;
-        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
-        let order = self.title_order(project, &accounts)?;
-        calls.extend(self.title_pick_ahead(order.as_ref(), 0));
-        calls.extend(self.posts_review_ahead(project, accounts.len(), None)?);
-        Ok(calls)
+        let order = self.metadata_order(project, &accounts, accounts.len(), true)?;
+        Ok(order.calls)
     }
 
     /// Whether posts of the project need a synthetic-content disclosure:
@@ -1498,8 +1525,7 @@ impl Bardo {
     /// What the job that wrote the current metadata cost, priced with
     /// today's rates when it had none: unpriced if any of its calls still
     /// has no rate.
-    fn generation_cost(&self, project: VideoProjectId, job: Option<JobId>) -> Option<Cost> {
-        let job = job?;
+    fn generation_cost(&self, project: VideoProjectId, jobs: &[JobId]) -> Option<Cost> {
         let rates = self.cost_book.rates().ok()?;
         let costs: Vec<Cost> = self
             .cost_book
@@ -1507,7 +1533,7 @@ impl Bardo {
             .project_costs(project)
             .ok()?
             .into_iter()
-            .filter(|record| record.job == Some(job))
+            .filter(|record| record.job.is_some_and(|job| jobs.contains(&job)))
             .map(|record| record.priced_with(&rates).cost)
             .collect();
         if costs.is_empty() {
@@ -1545,7 +1571,61 @@ impl Bardo {
         let project = self.export_project(project)?;
         view.variety = self.variety_of(&project);
         view.texts_review = self.posts_review(&project)?;
+        view.one_estimates = self.one_estimates(&project, &view)?;
         Ok(view)
+    }
+
+    /// What writing each network's texts again by itself would cost.
+    fn one_estimates(
+        &self,
+        project: &VideoProject,
+        view: &ExportView,
+    ) -> Result<Vec<(Network, SpendEstimate)>, ExportError> {
+        let written: Vec<Network> = (view.targets.iter())
+            .filter(|target| target.metadata.is_some())
+            .map(|target| target.network)
+            .collect();
+        if view.targets.len() < 2 {
+            return Ok(Vec::new());
+        }
+        let accounts = self.export_accounts(project)?;
+        (accounts.iter())
+            .filter(|account| written.contains(&account.network))
+            .map(|account| {
+                let only = std::slice::from_ref(account);
+                let order = self.metadata_order(project, only, accounts.len(), false)?;
+                Ok((account.network, self.estimate(&order.calls)?))
+            })
+            .collect()
+    }
+
+    /// The writing of the texts of `accounts`: its prompt and every call it
+    /// makes. `reviewed` networks are what the review that follows it by
+    /// itself reads.
+    fn metadata_order(
+        &self,
+        project: &VideoProject,
+        accounts: &[NetworkAccount],
+        reviewed: usize,
+        ad_texts: bool,
+    ) -> Result<MetadataOrder, ExportError> {
+        let template = self.metadata_template(project)?;
+        let (rendered, brief) =
+            self.render_metadata_prompt(project, accounts, &template, ad_texts)?;
+        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let titles = self.title_order(project, accounts)?;
+        calls.extend(self.title_pick_ahead(titles.as_ref(), 0));
+        let review = self.posts_review_ahead(project, reviewed, None)?;
+        let review_follows = review.is_some();
+        calls.extend(review);
+        Ok(MetadataOrder {
+            template,
+            rendered,
+            brief,
+            titles,
+            calls,
+            review_follows,
+        })
     }
 
     /// [`Bardo::export_view`] without the variety notice, which reads the
@@ -1723,19 +1803,16 @@ impl Bardo {
                 })
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
-        let template = self.metadata_template(&project)?;
-        let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
-        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
-        let order = self.title_order(&project, &accounts)?;
-        calls.extend(self.title_pick_ahead(order.as_ref(), 0));
-        let review = self.posts_review_ahead(&project, accounts.len(), None)?;
-        let review_follows = review.is_some();
-        calls.extend(review);
+        let order = self.metadata_order(&project, &accounts, accounts.len(), true)?;
         let metadata_job = self.latest_job_of(JobKind::Metadata, project.id);
-        let metadata_cost = targets
-            .iter()
-            .find_map(|target| target.metadata.as_ref())
-            .and_then(|metadata| self.generation_cost(project.id, metadata.generation().job));
+        let mut wrote: Vec<JobId> = Vec::new();
+        for job in (targets.iter()).filter_map(|target| target.metadata.as_ref()?.generation().job)
+        {
+            if !wrote.contains(&job) {
+                wrote.push(job);
+            }
+        }
+        let metadata_cost = self.generation_cost(project.id, &wrote);
         Ok(ExportView {
             project: project.id,
             loose: project.is_loose(),
@@ -1746,12 +1823,14 @@ impl Bardo {
             records: self.kept_records(project.id)?,
             variety: None,
             texts_review: None,
-            review_follows,
+            review_follows: order.review_follows,
+            writing: metadata_job.as_ref().map_or_else(Vec::new, being_written),
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             long: self.video_format(&project)? == VideoFormat::Long,
-            estimate: self.estimate(&calls)?,
-            template,
+            estimate: self.estimate(&order.calls)?,
+            template: order.template,
+            one_estimates: Vec::new(),
             metadata_cost,
             package: package_folder(&project.title, project.id),
             targets,
@@ -1775,12 +1854,34 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ExportError> {
+        self.write_metadata(project, None, consent)
+    }
+
+    /// [`Bardo::generate_metadata`] for `network` alone: the other
+    /// networks' texts, and an ad's texts for ad managers, stay as they are.
+    pub fn rewrite_metadata(
+        &self,
+        project: VideoProjectId,
+        network: Network,
+        consent: BudgetConsent,
+    ) -> Result<JobId, ExportError> {
+        self.write_metadata(project, Some(network), consent)
+    }
+
+    fn write_metadata(
+        &self,
+        project: VideoProjectId,
+        only: Option<Network>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, ExportError> {
         let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         if self.work_busy(&Work::Metadata(project.id.to_string())) {
             return Err(ExportError::Busy);
         }
-        let accounts = self.export_accounts(&project)?;
+        let mut accounts = self.export_accounts(&project)?;
+        let reviewed = accounts.len();
+        accounts.retain(|account| only.is_none_or(|only| account.network == only));
         if accounts.is_empty() {
             return Err(ExportError::NoAccounts);
         }
@@ -1791,12 +1892,14 @@ impl Bardo {
         if self.key_state_for(payer, Provider::Claude) == KeyState::NotSet {
             return Err(ExportError::MissingKey(Provider::Claude));
         }
-        let template = self.metadata_template(&project)?;
-        let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
-        let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
-        let titles = self.title_order(&project, &accounts)?;
-        calls.extend(self.title_pick_ahead(titles.as_ref(), 0));
-        calls.extend(self.posts_review_ahead(&project, accounts.len(), None)?);
+        let MetadataOrder {
+            template,
+            rendered,
+            brief,
+            titles,
+            calls,
+            ..
+        } = self.metadata_order(&project, &accounts, reviewed, only.is_none())?;
         self.checks_ready(payer, &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ExportError::OverBudget(estimate));
@@ -1815,7 +1918,7 @@ impl Bardo {
             brief_at: brief.as_ref().map_or(0, |brief| {
                 crate::claims_check::millis(brief.brief.changed_at())
             }),
-            ad_texts: project.is_ad(),
+            ad_texts: only.is_none() && project.is_ad(),
             titles,
         };
         let job = Job::new(self.profile.id, JobKind::Metadata, to_json(&payload));
@@ -2578,6 +2681,63 @@ pub(crate) mod tests {
             s.app.export_view(s.project.id).unwrap().metadata_cost,
             Some(Cost::Estimated(Money::from_micros(8_000 + 12_000)))
         );
+    }
+
+    #[test]
+    fn one_networks_texts_are_written_again_and_the_others_stay() {
+        let s = rendered();
+        s.app
+            .save_rate(Provider::Claude, "claude-fake", Meter::InputTokens, "4")
+            .unwrap();
+        s.app
+            .save_rate(Provider::Claude, "claude-fake", Meter::OutputTokens, "20")
+            .unwrap();
+        let view = generated(&s);
+        let priced: Vec<Network> = view.one_estimates.iter().map(|(of, _)| *of).collect();
+        assert_eq!(priced, [Network::YouTube, Network::TikTok]);
+        let once = view.metadata_cost.unwrap().amount();
+        let mine = VideoMetadataDraft {
+            title: "My own title".into(),
+            description: "Mine.".into(),
+            tags: vec!["moon".into()],
+        };
+        s.app
+            .edit_metadata(s.project.id, Network::YouTube, mine.clone())
+            .unwrap();
+
+        // The answer brings both posts; only the one asked for is kept.
+        s.h.text.answers.lock().unwrap().push(youtube_and_tiktok());
+        let job = s
+            .app
+            .rewrite_metadata(s.project.id, Network::TikTok, BudgetConsent::Ask)
+            .unwrap();
+        done(&s.app, job);
+        // Only that one is shown as being written, and only while it is.
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert!(view.writing.is_empty());
+        let ran = view.metadata_job.unwrap();
+        let queued = Job::new(ran.owner(), JobKind::Metadata, ran.payload());
+        assert_eq!(being_written(&queued), [Network::TikTok]);
+        let request = s.h.text.requests().pop().unwrap();
+        assert!(request.prompt.contains("- tiktok (@archives)"));
+        assert!(!request.prompt.contains("- youtube (@archives)"));
+
+        let view = s.app.export_view(s.project.id).unwrap();
+        let of = |network| target(&view, network).metadata.as_ref().unwrap();
+        assert_eq!(of(Network::YouTube).draft(), mine);
+        assert!(of(Network::YouTube).is_edited());
+        assert_eq!(of(Network::TikTok).generation().job, Some(job));
+        // What the texts on show cost is both writings.
+        assert_eq!(
+            view.metadata_cost.unwrap().amount().micros(),
+            once.micros() * 2
+        );
+
+        assert!(matches!(
+            s.app
+                .rewrite_metadata(s.project.id, Network::X, BudgetConsent::Ask),
+            Err(ExportError::NoAccounts)
+        ));
     }
 
     #[test]

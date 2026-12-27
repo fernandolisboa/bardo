@@ -15,14 +15,16 @@ What explains a part of the stage (what Publish prepares, the chapters, the thum
 <a id="networks"></a>
 ## One post per network
 
-Each [network account](network-accounts.md) of the channel is a row, with its handle, the post's title or caption, its state and its last export. Pick a row to see its post in the inspector. The figures at the top count the networks rendered and exported, say whether the metadata is written or edited, and what writing it cost.
+Each [network account](network-accounts.md) of the channel is a row, with its handle, the post's title or caption, its state and its last export. Pick a row to see its post in the inspector. The line over the list counts the networks rendered, exported and posted, and says whether the texts are written or edited and what writing them cost. Tick the networks to export there; the inspector's heading says **Included** for one that is ticked.
+
+The post starts with what people see first: its thumbnail (a scene of the video until you save one, and for every network that takes no thumbnail), its title or caption cut about where a phone cuts it, and the account. It follows what you type. No network publishes where it cuts, and it changes with the screen, so take it as a guide: put what matters in the first words.
 
 A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
 
 <a id="metadata"></a>
 ## Metadata and its limits
 
-**Write metadata** has Claude write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write again** replaces every network's text, so it asks first when you have edited some.
+**Write metadata** has Claude write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write all again** replaces every network's text, and **Write this one again**, under a network's fields, replaces that network's alone. Either one asks first when it would replace something you wrote, saved or not. With one network there is only **Write again**.
 
 Edit each network's post in the inspector. YouTube's brings [three titles](#titles) to choose from. Each field counts against the network's limit, and a post over a limit can't be exported or uploaded until you fix it:
 
@@ -41,7 +43,7 @@ YouTube also takes no < or > in the title or description. The account's footer, 
 
 For YouTube, Claude writes three titles, each taking a road of its own: what is at stake, the question the video answers, and its strongest fact said plainly. It is told whether the video is a Short or a long one, since a Short's title is read over a video that is already playing and a long video's has to make someone choose it.
 
-The [decision engine](ai-providers.md#decision-engine) reads the script and picks the one your audience is most likely to choose among those the video pays off. That one goes in the **Title** field, which stays yours to type in. The others are under it, in **Other titles**: **Use** puts one in the field, and **Save** keeps it. Picking a title or typing your own never loses the three; **Write again** replaces them. A [run ahead](run-ahead.md) uses the title the engine picked.
+The [decision engine](ai-providers.md#decision-engine) reads the script and picks the one your audience is most likely to choose among those the video pays off. That one goes in the **Title** field, which stays yours to type in. The others are under it, in **Other titles**: **Use** puts one in the field, and **Save** keeps it. Picking a title or typing your own never loses the three; writing the texts again replaces them. A [run ahead](run-ahead.md) uses the title the engine picked.
 
 Without a TypeSafe key, or when the engine does not answer, the first title written goes in the field and nothing stops. The pick is part of the price in the **Write metadata** button, and costs well under a cent. [Ads](brief.md) and [highlights](highlights.md) get one title, and so does a video written before this existed.
 
@@ -68,7 +70,7 @@ Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from a
 
 **Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
 
-A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, [write the metadata](#metadata), then type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo does not check them, so read them again after changing the cut, and **Write again** on the metadata replaces them.
+A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters for it. To have them, [write the metadata](#metadata), then type the times in YouTube's description, one per line, such as `0:00 Opening`, by the same rules. Bardo does not check them, so read them again after changing the cut, and writing YouTube's texts again replaces them.
 
 <a id="texts-check"></a>
 ## A second opinion on the texts

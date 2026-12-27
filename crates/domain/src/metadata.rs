@@ -87,6 +87,35 @@ impl Network {
         }
     }
 
+    /// How many characters of a post's title (its caption, where there is
+    /// no title) a phone shows before the network cuts it; `None` where it
+    /// shows it whole. No network publishes the number, and it moves with
+    /// the screen: these are what is usually seen, to show where a cut
+    /// falls, never a limit.
+    pub fn shown_before_cut(self, short: bool) -> Option<usize> {
+        match self {
+            Network::YouTube if short => Some(40),
+            Network::YouTube => Some(50),
+            Network::TikTok => Some(80),
+            Network::InstagramReels => Some(55),
+            Network::X | Network::Kick => None,
+        }
+    }
+
+    /// `text` as a phone first shows it on the network, on one line, and
+    /// whether it was cut.
+    pub fn as_first_shown(self, short: bool, text: &str) -> (String, bool) {
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let cut = self
+            .shown_before_cut(short)
+            .and_then(|shown| line.char_indices().nth(shown))
+            .map(|(at, _)| format!("{}…", line[..at].trim_end()));
+        match cut {
+            Some(cut) => (cut, true),
+            None => (line, false),
+        }
+    }
+
     /// How the network lets a post say it holds realistic synthetic
     /// content.
     ///
@@ -953,6 +982,28 @@ mod tests {
 
     fn titles(written: &[&str]) -> Vec<String> {
         written.iter().map(|title| (*title).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_title_is_cut_where_a_phone_cuts_it() {
+        let long = "The probe nobody found, and the engineer who kept looking for it";
+        let (cut, was_cut) = Network::YouTube.as_first_shown(false, long);
+        assert!(was_cut);
+        assert_eq!(cut, "The probe nobody found, and the engineer who kept…");
+        let (short, _) = Network::YouTube.as_first_shown(true, long);
+        assert!(short.chars().count() < cut.chars().count());
+        // Whole where it fits, and where the network cuts nothing.
+        assert_eq!(
+            Network::YouTube.as_first_shown(false, "Short"),
+            ("Short".to_owned(), false)
+        );
+        assert_eq!(
+            Network::X.as_first_shown(false, long),
+            (long.to_owned(), false)
+        );
+        // A caption's lines read as one, and letters are never split.
+        let (caption, _) = Network::InstagramReels.as_first_shown(true, &"ção\n".repeat(40));
+        assert!(caption.starts_with("ção ção ") && caption.ends_with('…'));
     }
 
     #[test]

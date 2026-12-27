@@ -32,7 +32,9 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile,
+};
 use crate::shell::tr;
 
 /// How a target stands in the review.
@@ -167,6 +169,9 @@ impl ProjectsScreen {
                             .take()
                             .map(|review| review.checked(&found));
                         this.render_found = Some(found);
+                        // The cut moved while this one was checked (a scene
+                        // was composed): the new one is checked in turn.
+                        this.ensure_render_checked(cx);
                     }
                     Err(_) => {
                         this.render_check_failed = true;
@@ -187,30 +192,30 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// Whether `target` is in the render: as the user ticked it, else
-    /// when its last file is missing or out of date.
-    fn is_chosen(&self, target: &RenderTarget) -> bool {
-        self.render_choices
-            .iter()
-            .find(|(account, _)| *account == target.account)
-            .map_or(target.preselected, |(_, chosen)| *chosen)
+    /// The networks ticked: what the count says and what the render makes.
+    pub(super) fn chosen_targets(&self) -> Vec<NetworkAccountId> {
+        (self.render_review.as_ref())
+            .map(|review| review.ticked(&self.render_choices))
+            .unwrap_or_default()
     }
 
-    /// The targets the render would make: the renderable ones chosen.
-    fn chosen_targets(&self) -> Vec<NetworkAccountId> {
-        let Some(review) = self.render_review.as_ref() else {
-            return Vec::new();
+    /// Composes what the render waits for, free, on the computer.
+    fn compose_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(project) = self.render_review.as_ref().map(|review| review.project) else {
+            return;
         };
-        let renderable = review.renderable();
-        review
-            .targets
-            .iter()
-            .filter(|target| renderable.contains(&target.account) && self.is_chosen(target))
-            .map(|target| target.account)
-            .collect()
+        let started = self.bardo.read(cx).compose_missing_shots(project);
+        self.render_error = started.err().map(|error| error.message());
+        self.load(window, cx);
+        cx.notify();
     }
 
-    fn toggle_target(&mut self, account: NetworkAccountId, include: bool, cx: &mut Context<Self>) {
+    pub(super) fn toggle_target(
+        &mut self,
+        account: NetworkAccountId,
+        include: bool,
+        cx: &mut Context<Self>,
+    ) {
         self.render_choices.retain(|(id, _)| *id != account);
         self.render_choices.push((account, include));
         self.confirm_render = false;
@@ -356,6 +361,9 @@ impl ProjectsScreen {
                 .and_then(|summary| summary.job.as_ref()),
         );
         let chosen = self.chosen_targets().len();
+        // What the whole render waits for: the ticks stay, the button goes.
+        let waited_for = review.scenes_waited_for();
+        let held = exporting || review.renderable().is_empty();
         let running = is_running(job);
         let stopped = job.is_some_and(|job| {
             matches!(job.state(), JobState::Failed | JobState::Cancelled) && job.can_retry()
@@ -363,15 +371,43 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let mut row = h_flex().gap_2().flex_wrap().items_center();
         if review.is_checked() && !running {
-            row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
-                SharedString::from(bardo.text_with(
-                    Text::RenderChosen,
-                    &[
-                        ("n", &chosen.to_string()),
-                        ("total", &review.targets.len().to_string()),
-                    ],
-                )),
-            ));
+            let mut says = bardo.text_with(
+                Text::RenderChosen,
+                &[
+                    ("n", &chosen.to_string()),
+                    ("total", &review.targets.len().to_string()),
+                ],
+            );
+            let waits = match waited_for {
+                0 => exporting.then(|| bardo.text(Text::RenderWaitsExport).into_owned()),
+                1 => Some(bardo.text_with(Text::RenderWaitsScene, &[("n", "1")])),
+                n => Some(bardo.text_with(Text::RenderWaitsScenes, &[("n", &n.to_string())])),
+            };
+            if let Some(waits) = waits {
+                says = format!("{says} · {waits}");
+            }
+            row = row.child(
+                div()
+                    .min_w_0()
+                    .text_body()
+                    .text_color(look(cx).tokens.text2)
+                    .child(kit::dotted(says)),
+            );
+        }
+        // The scenes' own job makes what is waited for.
+        if review.composing && waited_for > 0 && !running {
+            row = row.child(
+                h_flex()
+                    .min_w_0()
+                    .gap_2()
+                    .child(div().flex_none().child(Spinner::new().small()))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_body()
+                            .child(tr(bardo, Text::RenderComposing)),
+                    ),
+            );
         }
         if self.render_checking.is_some() {
             row = row.child(
@@ -444,7 +480,23 @@ impl ProjectsScreen {
                 })),
             );
         }
-        if chosen > 0 && !self.confirm_render && !exporting {
+        let composable = review.composable();
+        if composable > 0 && !review.composing {
+            row = row.child(
+                kit::button(
+                    "render-compose",
+                    SharedString::from(
+                        bardo.text_with(Text::ComposeScenes, &[("n", &composable.to_string())]),
+                    ),
+                    kit::Lead::NextStep,
+                )
+                .debug_selector(|| "render-compose".into())
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.compose_waiting(window, cx);
+                })),
+            );
+        }
+        if chosen > 0 && !self.confirm_render && !held {
             row = row.child(
                 kit::button(
                     "render-start",
@@ -453,6 +505,7 @@ impl ProjectsScreen {
                     ),
                     kit::Lead::NextStep,
                 )
+                .debug_selector(|| "render-start".into())
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.confirm_render = true;
                     cx.notify();
@@ -466,68 +519,63 @@ impl ProjectsScreen {
     /// the checks about the cut itself.
     fn render_notices(&self, review: &RenderReview, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut notices = Vec::new();
-        if self.confirm_render {
+        // Asked only while there is something to start: a scene that began to
+        // wait since holds the question too.
+        if self.confirm_render && !review.renderable().is_empty() {
             notices.push(self.render_confirm(review, cx));
         }
         let bardo = self.bardo.read(cx);
         if let Some(error) = self.render_error {
             notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
         }
-        // The product in use waits for its check (#279): nothing renders.
-        if !review.unchecked_products.is_empty() {
-            let scenes = review
-                .unchecked_products
-                .iter()
+        // The product in use waits for its check (#279), a picture is gone
+        // (#826), a custom scene waits for its page or its clip (#741):
+        // nothing renders until the user sees to it. What Bardo composes by
+        // itself is in the toolbar, with its button.
+        let listed = |scenes: &[usize]| {
+            (scenes.iter())
                 .map(|index| (index + 1).to_string())
                 .collect::<Vec<_>>()
-                .join(", ");
-            notices.push(
-                kit::notice(
-                    Tone::Danger,
-                    bardo.text_with(Text::RenderProductUncheckedScenes, &[("scenes", &scenes)]),
-                    cx,
-                )
-                .into_any_element(),
-            );
-        }
-        // The end card waits to be composed with its design (#281).
-        if review.end_card_waits {
-            notices.push(
-                kit::notice(Tone::Danger, tr(bardo, Text::RenderEndCardOutOfDate), cx)
-                    .into_any_element(),
-            );
-        }
-        // Composed scenes wait for their clip (#472).
-        if review.scenes_can_compose {
-            notices.push(
-                kit::notice(Tone::Danger, tr(bardo, Text::RenderScenesToCompose), cx)
-                    .into_any_element(),
-            );
-        }
-        // Some of them for a picture that is gone (#826).
-        if !review.scenes_missing_pictures.is_empty() {
-            let scenes: Vec<String> = (review.scenes_missing_pictures.iter())
-                .map(|index| (index + 1).to_string())
-                .collect();
-            let says = match scenes.len() {
-                1 => Text::RenderScenesMissingOne,
-                _ => Text::RenderScenesMissing,
+                .join(", ")
+        };
+        let missing = &review.scenes_missing_pictures;
+        let holds = [
+            (
+                "render-unchecked",
+                &review.unchecked_products,
+                Text::RenderProductUncheckedScenes,
+            ),
+            (
+                "render-missing",
+                missing,
+                match missing.len() {
+                    1 => Text::RenderScenesMissingOne,
+                    _ => Text::RenderScenesMissing,
+                },
+            ),
+            (
+                "render-custom",
+                &review.custom_scenes,
+                Text::RenderCustomScenes,
+            ),
+        ];
+        for (id, scenes, says) in holds {
+            let Some(&first) = scenes.first() else {
+                continue;
             };
-            notices.push(
-                kit::notice(
-                    Tone::Danger,
-                    bardo.text_with(says, &[("scenes", &scenes.join(", "))]),
-                    cx,
-                )
-                .into_any_element(),
-            );
-        }
-        // Custom scenes wait for their page or their clip (#741).
-        if review.custom_holds.all() > 0 {
-            notices.push(
-                kit::notice(Tone::Danger, tr(bardo, Text::RenderCustomScenes), cx)
-                    .into_any_element(),
-            );
+            let says = bardo.text_with(says, &[("scenes", &listed(scenes))]);
+            let see = bardo.text_with(Text::RenderSeeScene, &[("n", &(first + 1).to_string())]);
+            notices.push(kit::standing(
+                Notice::brief(id, Tone::Danger, says).action(Action::on(
+                    id,
+                    see,
+                    kit::Rank::Quiet,
+                    cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.show_scene(first, window, cx);
+                    }),
+                )),
+                cx,
+            ));
         }
         // A gate that blocks says why the button is off.
         notices.extend(
@@ -550,8 +598,14 @@ impl ProjectsScreen {
         job: Option<&Job>,
         cx: &mut Context<Self>,
     ) -> Vec<Notice> {
+        // Composing what the render waits for failed: said here too, where
+        // its button is.
+        let compose_failed = (self.scenes.as_ref())
+            .and_then(|view| view.job.as_ref())
+            .filter(|job| job.state() == JobState::Failed && review.composable() > 0)
+            .and_then(|job| self.scenes_job(job, cx));
         let bardo = self.bardo.read(cx);
-        let mut notices = Vec::new();
+        let mut notices: Vec<Notice> = compose_failed.into_iter().collect();
         match job.map(|job| (job.state(), job)) {
             Some((JobState::Failed, job)) => notices.push(Notice::failed(
                 "render-failure",
@@ -756,21 +810,15 @@ impl ProjectsScreen {
         &self,
         id: impl Into<gpui_kit::ElementId>,
         target: &RenderTarget,
-        label: Option<SharedString>,
+        ticked: bool,
         cx: &mut Context<Self>,
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let account = target.account;
-        let mut checkbox = kit::checkbox_alone(id, self.is_chosen(target)).on_click(
-            move |checked: &bool, _, cx| {
-                let include = *checked;
-                let _ = screen.update(cx, |this, cx| this.toggle_target(account, include, cx));
-            },
-        );
-        if let Some(label) = label {
-            checkbox = checkbox.label(label);
-        }
-        checkbox
+        kit::checkbox_alone(id, ticked).on_click(move |checked: &bool, _, cx| {
+            let include = *checked;
+            let _ = screen.update(cx, |this, cx| this.toggle_target(account, include, cx));
+        })
     }
 
     /// Every target as a row: the network and handle, the preset, the
@@ -784,10 +832,12 @@ impl ProjectsScreen {
         let shown = self.shown_target(review).map(|target| target.account);
         let mut collection = Collection::new(CollectionKind::List, "render-targets");
         let mut tiles = Vec::new();
+        let chosen = self.chosen_targets();
         for target in &review.targets {
             let account = target.account;
+            let ticked = chosen.contains(&account);
             let include = Self::can_choose(review, target, job)
-                .then(|| self.include_box(("render-include", tiles.len()), target, None, cx));
+                .then(|| self.include_box(("render-include", tiles.len()), target, ticked, cx));
             let bardo = self.bardo.read(cx);
             let unseen = target.last.as_ref().is_some_and(|last| {
                 let file = UnseenThing::render(last.id);
@@ -845,11 +895,9 @@ impl ProjectsScreen {
         job: Option<&Job>,
         cx: &mut Context<Self>,
     ) -> Inspector {
-        let include = Self::can_choose(review, target, job).then(|| {
-            let label = tr(self.bardo.read(cx), Text::RenderInclude);
-            self.include_box("render-include-shown", target, Some(label), cx)
-                .into_any_element()
-        });
+        // The box is the list's: the heading says how it stands.
+        let included = Self::can_choose(review, target, job)
+            && self.chosen_targets().contains(&target.account);
         let settings = self.render_settings_section(target, job, cx);
         let unseen = target.last.as_ref().and_then(|last| {
             let id = last.id;
@@ -878,6 +926,7 @@ impl ProjectsScreen {
                     ))),
             )
             .child(state_chip(bardo, state, cx))
+            .when(included, |row| row.child(super::included_chip(bardo, cx)))
             .children(unseen)
             .into_any_element();
 
@@ -895,7 +944,7 @@ impl ProjectsScreen {
                 .into_any_element()
         };
 
-        let mut body: Vec<AnyElement> = include.into_iter().collect();
+        let mut body: Vec<AnyElement> = Vec::new();
         if target.file_only {
             let text = if review.loose {
                 bardo.text(Text::LooseExportOnly).into_owned()

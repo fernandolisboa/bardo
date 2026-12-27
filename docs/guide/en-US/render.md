@@ -42,7 +42,7 @@ Every network is a target, listed with its handle, its preset, its state and its
 
 All of them use H.264 and aim at −14 LUFS. An account's preset (frame, size, codec, bitrate, length limit and loudness) can change on [Accounts](bardo:go/accounts), for every video of the channel; [this video's settings](#settings) change it for one video.
 
-Tick the networks to render. The accounts not rendered yet, or out of date, come ticked, and so does a file out of date; the other files do not, so the render stays on the networks the channel is for. A video with no account at all, and nothing rendered yet, starts with one file ticked: the first network in the cut's own frame. Click a network to see it in the inspector: its preset, the encoder this computer will use (on the graphics card when it can), its checks, this video's settings and its last file.
+Tick the networks to render. The accounts not rendered yet, or out of date, come ticked, and so does a file out of date; the other files do not, so the render stays on the networks the channel is for. A video with no account at all, and nothing rendered yet, starts with one file ticked: the first network in the cut's own frame. The line over the list counts the ticks, **4 of 5 chosen**, and the inspector's heading says **Included** for a network that is ticked. Click a network to see it in the inspector: its preset, the encoder this computer will use (on the graphics card when it can), its checks, this video's settings and its last file.
 
 <a id="settings"></a>
 ## This video's settings
@@ -55,10 +55,11 @@ The inspector's **This video's settings** change the picked network's frame, siz
 Each check is marked **Blocks** or **Warning**.
 
 - **Blocks** keeps that network out of the render until you fix it: a cut longer than the network takes, or no encoder on this computer for the preset's codec. Both can change in [this video's settings](#settings). The other networks still render.
-- In an ad, a scene of the [product in use](scenes.md#product-check) whose product you have not checked keeps the whole video from rendering: the review lists those scenes. Check each one on Scenes, or use the real image there.
-- In an ad, an [end card](scenes.md#end-card) not yet composed with its current design, brief offer and logo keeps the whole video from rendering. Compose it on Scenes: it is free.
-- A composed scene (a title, a number, bars, a list, a timeline, a quotation or a character Bardo draws itself) whose clip is not made yet for what it shows keeps the video from rendering too. Bardo makes those clips by itself, for free, on the computer, whenever such a scene changes; if one was stopped or failed, **Compose now** on Scenes makes it again ([Composed scenes](scenes.md#composed)). When one cannot be made because a picture of its [character](scenes.md#composed-character) is gone, the review names the scene.
+- In an ad, a scene of the [product in use](scenes.md#product-check) whose product you have not checked keeps the whole video from rendering: the review lists those scenes, and **See scene** opens the first. Check each one there, or use the real image.
+- In an ad, an [end card](scenes.md#end-card) not yet composed with its current design, brief offer and logo keeps the whole video from rendering. **Compose now**, beside the count, composes it: it is free.
+- A composed scene (a title, a number, bars, a list, a timeline, a quotation or a character Bardo draws itself) whose clip is not made yet for what it shows keeps the video from rendering too. Bardo makes those clips by itself, for free, on the computer, whenever such a scene changes; if one was stopped or failed, **Compose now** makes it again, here or on Scenes ([Composed scenes](scenes.md#composed)). When one cannot be made because a picture of its [character](scenes.md#composed-character) is gone, the review names the scene.
 - A [custom scene](scenes.md#custom) that is still to write or to film, or whose words changed, keeps the video from rendering in the same way. Each has a way on that is free: turn it back to what it was, film it, or keep the clip it has.
+- What keeps the whole video waiting never changes your ticks: the line says it after the count, **4 of 5 chosen · waiting for 2 scenes**, and **Render (n)** comes back once nothing is left to wait for. **Compose now (2)** says how many of those scenes Bardo makes by itself; the others need you, and each has its own line.
 - **Warning** lets it render as it is: captions off, clips with no media (they render black), a silent mix, a mix far from the network's loudness (the render changes it that much), peaks the render has to limit, a YouTube video over 15 minutes, which YouTube takes only from a [verified account](https://www.youtube.com/verify), values of composed scenes that Bardo's own check flagged against the dossier (the review says how many), clips where a [character's mouth](scenes.md#composed-character) does not follow the voice because the clip or the narration was moved, or stretches where the picture does not change for too long: the [pacing check](editor.md#pacing) lists each one, and a click opens the editor there. When the cut's frame differs from the network's, a 9:16 file takes each clip through its crop window, and a 16:9 file shows each picture whole, a tall one with bars at the sides.
 
 A network whose credits go on a card ([Credits](uploading.md#credits)) reads **Ends on a credits card (n s)** in the inspector: the file ends on it, and the card counts against the network's length limit.
@@ -68,7 +69,7 @@ A network's state sums it up: **Ready**, **n to check** (warnings), **Blocked**,
 <a id="render"></a>
 ## Rendering
 
-**Render (n)** asks once more: how many files, that each replaces the network's last one, and how many warnings stay. **Render now** queues one job for all of them. The job runs in the background with its progress on the stage and in Jobs, so you can keep working; **Cancel** stops it, and **Resume** renders the files left, keeping those already done. A render waits while an export is copying the files.
+**Render (n)** asks once more: how many files, that each replaces the network's last one, and how many warnings stay. **Render now** queues one job for all of them. The job runs in the background with its progress on the stage and in Jobs, so you can keep working; **Cancel** stops it, and **Resume** renders the files left, keeping those already done. A render waits while an export is copying the files, and the line says so.
 
 <a id="last"></a>
 ## The last file
