@@ -114,7 +114,7 @@ It reads every drawn picture of a plan, the one in use and one waiting for the u
 
 **By itself**, it follows every job that draws scenes: drawing what is missing, drawing again, and an edit in the chat. A drawing that failed on some scenes is not done, so its check waits until it is run again; the button reads what there is meanwhile. Pictures of two jobs are two due reviews, one after the other.
 
-**Main or quick.** `user_profile.picture_review_model`, the main model until changed, in Settings › API keys under *AI checks*.
+**Main or quick.** `user_profile.picture_review_model`, the main model until changed, in Settings › Who does the work under *AI checks*.
 
 **The Google AI plan** takes no pictures. The rule of any request with pictures applies before the first is sent: the job moves to the Gemini key where the user let it, or stops (ADR-0062).
 

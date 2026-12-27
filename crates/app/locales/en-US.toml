@@ -6,6 +6,10 @@ tagline = "Create and run faceless channels, with AI assisting every step."
 details = "Details"
 
 [settings]
+work_tab = "Who does the work"
+language_tab = "Language and help"
+search = "Search settings"
+search_nothing = "No setting matches “{query}”."
 motion_guides_tab = "Motion guides"
 media_banks_tab = "Media banks"
 dossier_channels_title = "Channels with their own depth"
@@ -31,7 +35,7 @@ storage_tab = "Storage"
 networks_tab = "Networks"
 ui_language = "Interface language"
 title = "Settings"
-keys_tab = "API keys"
+keys_tab = "Keys and plans"
 appearance_tab = "Appearance"
 about_tab = "About"
 publishing_tab = "Publishing"
@@ -49,6 +53,13 @@ reuse = "Reuse notice"
 checks_seconds = "seconds"
 analysis_limit_about = "The price of an analysis grows with its length. Reference videos already added keep their excerpts."
 research_depth_says = "More passes find more and cost more."
+
+[settings.group]
+general = "General"
+ai = "AI"
+production = "Production"
+publishing = "Publishing"
+project = "This project"
 
 [language]
 en-US = "English (US)"
@@ -93,7 +104,6 @@ production = "Production defaults"
 editing = "Editing defaults"
 scenes_chat = "As you work"
 room = "Room on screen"
-language_help = "Language and help"
 item_actions = "Item actions"
 
 [graphics]
@@ -211,7 +221,7 @@ take_model = "Take model"
 take_model_hint = "The model that makes the persona perform each take of a capture, through Higgsfield, BytePlus ModelArk or Kling. Any take can pick another."
 picture_model = "Picture model"
 picture_model_default = "{model} (the default in Settings)"
-picture_model_hint = "The model that draws this channel's pictures: scene images, cast portraits, world pictures in its look, product backdrops and the thumbnail's background. Only models whose provider's key is saved can be picked. Left on the default, the channel follows Settings › API keys › Who does the AI work."
+picture_model_hint = "The model that draws this channel's pictures: scene images, cast portraits, world pictures in its look, product backdrops and the thumbnail's background. Only models whose provider's key is saved can be picked. Left on the default, the channel follows Settings › Who does the work."
 caption_style = "Caption style"
 caption_style_hint = "How captions look in this channel's new projects. Each project can pick another in the editor."
 caption_highlight = "Spoken word"
@@ -610,7 +620,7 @@ chatgpt_plan_cannot_take = "Your ChatGPT plan doesn't take this kind of request,
 chatgpt_plan_not_on_its_own = "Bardo may not use your ChatGPT plan for a job you didn't start yourself, so nothing was sent. Allow it, or start the job again yourself."
 openai_credits_used_up = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry, or run this job on your ChatGPT plan."
 openai_credits_used_up_key_only = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry."
-google_plan_limit = "Your Google AI plan's quota is used up, so nothing was written. Try again once it fills again (the Google AI plan card in Settings › API keys shows when, if the plan says), or run this job on your Gemini key."
+google_plan_limit = "Your Google AI plan's quota is used up, so nothing was written. Try again once it fills again (the Google AI plan card in Settings › Keys and plans shows when, if the plan says), or run this job on your Gemini key."
 google_plan_cannot_take = "Your Google AI plan can't take this request (it carries pictures, or asks for a model your plan doesn't list), so nothing was written. Run this job on your Gemini key."
 gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
 
@@ -650,7 +660,7 @@ copy_block = "Copy for the form"
 copied = "Copied. Paste it into the form."
 
 [provider_keys]
-title = "Provider keys"
+title = "API keys"
 hint = "Bardo calls each provider with your own key. Keys are kept in Windows Credential Manager under your Windows account, never in Bardo's database or logs."
 not_set = "No key saved"
 saved = "Key saved, ending in {hint}"
@@ -668,6 +678,17 @@ not_saved = "Couldn't save the decision engine. Try again."
 
 [decision_engine.name]
 jev = "JEV (TypeSafe)"
+
+[provider_keys.row]
+add = "Add key"
+change = "Change"
+close = "Close"
+set_up = "Set up"
+details = "Details"
+saved = "Saved"
+none = "No key"
+unread = "Can't be read"
+failed = "Last test failed"
 
 [provider_keys.error]
 not_set = "Save a key before testing it."
@@ -693,72 +714,87 @@ bucket = "Bucket names are 3 to 63 lowercase letters, digits and hyphens, not st
 region = "Use the region's code, such as ap-southeast-1."
 
 [provider.claude]
+brief = "Text, research and checks"
 name = "Claude"
 purpose = "Scripts, titles, descriptions and prompts for image and video models."
 placeholder = "sk-ant-…"
 
 [provider.openai]
+brief = "Text, research and pictures, when you pick it"
 name = "OpenAI"
-purpose = "Bardo's text and research on the web, when you pick OpenAI under Who does the AI work above. API credits, not a ChatGPT subscription."
+purpose = "Bardo's text and research on the web, when you pick OpenAI under Settings › Who does the work. API credits, not a ChatGPT subscription."
 placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
+brief = "Narration, voices and music"
 name = "ElevenLabs"
 purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music, and Speech to Text, Speech to Speech and Audio Isolation to record yourself or to clean or change a highlight's voice; music needs a paid plan."
 placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
+brief = "Pictures, clips and Google's voices"
 name = "Gemini"
-purpose = "Images (Nano Banana), video clips (Gemini Omni Flash), narration with Google's voices and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
+purpose = "Images (Nano Banana), video clips (Gemini Omni Flash), narration with Google's voices and, when you pick Gemini under Settings › Who does the work, Bardo's text. From Google AI Studio."
 placeholder = "Your Gemini API key"
 
 [provider.higgsfield]
+brief = "Video clips"
 name = "Higgsfield"
 purpose = "Video clips through the models Higgsfield offers."
 placeholder = "Key ID:Key secret"
 
 [provider.claude-plan]
+brief = "Claude's text, from your plan"
 name = "Claude plan"
 purpose = "Claude text written from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you installed and signed in to. No key: Bardo never signs in for you."
 
 [provider.google-plan]
+brief = "Google's text, from your plan"
 name = "Google AI plan"
 purpose = "Google's text written from the usage of your Google AI plan (Pro or Ultra), through the Antigravity command line (agy) you installed and signed in to. No key: Bardo never signs in for you. Opt-in: read what Google's terms say on this card first."
 
 [provider.chatgpt-plan]
+brief = "OpenAI's text, from your plan"
 name = "ChatGPT plan"
 purpose = "OpenAI's text written from the usage of your ChatGPT plan (Plus or Pro), through Sign in with ChatGPT. No key: you sign in with your OpenAI account in the browser."
 
 [provider.higgsfield-plan]
+brief = "Video clips, from your plan's credits"
 name = "Higgsfield plan"
 purpose = "Video clips paid from the credits of your higgsfield.ai plan. No key needed: you sign in with your Higgsfield account."
 
 [provider.kling]
+brief = "Video clips"
 name = "Kling"
 purpose = "Video clips straight from Kling (Kling 4.0, 3.0, 2.6 and 2.5 Turbo), paid from your Kling resource packages."
 placeholder = "Your Kling API key"
 
 [provider.byteplus]
+brief = "Performed clips with Seedance"
 name = "BytePlus ModelArk"
 purpose = "Performed clips with Seedance 2.5 straight from ModelArk, with cheap drafts the final finishes. Their files go through a bucket of yours."
 placeholder = "ModelArk API key"
 
 [provider.typesafe]
+brief = "Ranks ideas and scores cuts"
 name = "TypeSafe (JEV)"
 purpose = "The decision engine that ranks themes and scores cuts."
 placeholder = "Your TypeSafe API key"
 
 [provider.youtube-data]
+brief = "Niche research and public numbers"
 name = "YouTube Data API"
 purpose = "Niche research and public video statistics. Each test uses 1 unit of your daily quota."
 placeholder = "AIza…"
 
 [provider.firecrawl]
+brief = "Leads for a dossier's research"
 name = "Firecrawl"
 purpose = "Leads from Firecrawl's free indexes of papers and US government documents, looked up before each research pass of a dossier. The lookups use no Firecrawl credits, and neither does the test: it is one free lookup."
 placeholder = "fc-…"
 
 [provider.x]
+brief = "Posts on X"
 name = "X API"
 purpose = "Posts on X, billed per post from your X app's credits. Reached through the connected X account, with no API key."
 
@@ -1328,7 +1364,7 @@ not_confirmed = "Confirm the recording shows only you to import it."
 missing = "This project has no capture."
 no_cut_point = "There is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
 not_saved = "Could not save the capture. Try again."
-missing_gemini_key = "Transcription is set to Google: save a Gemini key under Settings, or pick ElevenLabs under Settings › API keys › Transcription."
+missing_gemini_key = "Transcription is set to Google: save a Gemini key under Settings, or pick ElevenLabs under Settings › Who does the work › Transcription."
 
 [capture.problem]
 not_mp4_or_mov = "Bardo imports captures as MP4 or MOV. Export the recording as one of them."
@@ -1932,7 +1968,7 @@ export_failed = "Could not save the package there. Choose another folder."
 dialog_failed = "Could not open the file dialog."
 
 [persona.preset]
-group_on_v4 = "Eleven v4 follows stability and similarity only. Change the model in Settings › API keys."
+group_on_v4 = "Eleven v4 follows stability and similarity only. Change the model in Settings › Who does the work."
 stability = "Stability"
 stability_hint = "Higher is steadier and more even; lower is more expressive."
 similarity = "Similarity"
@@ -3455,6 +3491,7 @@ limit_reached = "X refused the request: the app is out of credits or over a rate
 network_down = "X is failing on its side. Try again later."
 
 [plan]
+route_link = "Pick key or plan"
 title = "Plans you sign in to"
 hint = "Instead of a key, these plans pay from what you already pay for. Bardo signs in to the Higgsfield and ChatGPT plans in the browser and keeps those sign-ins in Windows Credential Manager, never in its database or logs. The Claude plan goes through your own Claude Code: you sign in there, and Bardo only checks it."
 not_connected = "Not signed in"
@@ -3599,14 +3636,14 @@ follow_mode = "{model} (the mode's)"
 per_script = "about {price} a script"
 on_plan = "on your plan, at no charge"
 per_clip = "about {price} for {seconds} s"
-no_clip_key = "No video provider has a key saved. Save one under Settings › API keys to pick a model."
+no_clip_key = "No video provider has a key saved. Save one under Settings › Keys and plans to pick a model."
 clip_gone = "The video model picked here is no longer offered, so this video's clips have none. Pick another."
 picture_gone = "The picture model chosen for this video is no longer offered. Pick another."
 text_gone = "The text model chosen for this video is no longer offered, so nothing is written for it. Pick another."
-off_note = "Every video is made with its channel's models: that is how Settings › API keys has it. What was picked for this video is kept, and used again when each video can pick."
-off = "Settings has every video made with its channel's models. Turn on each video's own models under Settings › API keys first."
+off_note = "Every video is made with its channel's models: that is how Settings › Who does the work has it. What was picked for this video is kept, and used again when each video can pick."
+off = "Settings has every video made with its channel's models. Turn on each video's own models under Settings › Who does the work first."
 not_saved = "Couldn't keep this video's model. Try again."
-needs_key = "That model's provider has no key saved. Save one under Settings › API keys first."
+needs_key = "That model's provider has no key saved. Save one under Settings › Keys and plans first."
 fact = "This video's own models"
 over_mode = "Animated scenes use {model}, picked for this video, instead of the model this mode names."
 
@@ -3621,9 +3658,9 @@ video_fact = "AI checks: {model}"
 video_fact_writer = "AI checks: same as the writer"
 
 [checker.missing_key]
-claude = "Claude does the AI checks here, and its key is not saved. Save it under Settings › API keys, or set AI checks to Same as the writer."
-openai = "OpenAI does the AI checks here, and its key is not saved. Save it under Settings › API keys, or set AI checks to Same as the writer."
-google = "Gemini does the AI checks here, and its key is not saved. Save it under Settings › API keys, or set AI checks to Same as the writer."
+claude = "Claude does the AI checks here, and its key is not saved. Save it under Settings › Keys and plans, or set AI checks to Same as the writer."
+openai = "OpenAI does the AI checks here, and its key is not saved. Save it under Settings › Keys and plans, or set AI checks to Same as the writer."
+google = "Gemini does the AI checks here, and its key is not saved. Save it under Settings › Keys and plans, or set AI checks to Same as the writer."
 
 [checker.gone]
 claude = "The Claude model picked for the AI checks is no longer offered. Pick another under AI checks, or set it to Same as the writer."
@@ -3631,7 +3668,6 @@ openai = "The OpenAI model picked for the AI checks is no longer offered. Pick a
 google = "The Gemini model picked for the AI checks is no longer offered. Pick another under AI checks, or set it to Same as the writer."
 
 [ai_providers]
-title = "Who does the AI work"
 text_label = "Text"
 text_hint = "Writes scripts, scene plans, prompts and titles."
 model_label = "Main model"
@@ -3639,12 +3675,12 @@ model_hint = "Writes every text; the estimate before each job shows its price."
 research_label = "Research on the web"
 research_hint = "Searches the web for dossiers and product sheets; choosing who writes doesn't change it."
 research_google_not_offered = "Gemini can't be picked: its research would have no cost ceiling."
-needs_key = "Save a {provider} key under API keys below first."
+needs_key = "Save a {provider} key in Settings › Keys and plans first."
 not_saved = "Couldn't keep this choice. Try again."
 picture_label = "Picture model"
 picture_hint = "Draws every picture, from scenes to thumbnails; a channel can pick its own."
 picture_per_picture = "about {price} a picture"
-picture_needs_key = "Needs your {provider} key (Settings › API keys)"
+picture_needs_key = "Needs your {provider} key (Settings › Keys and plans)"
 transcription_label = "Transcription"
 transcription_hint = "Writes down what a capture or a source video says."
 narration_label = "ElevenLabs narration"
@@ -3658,6 +3694,13 @@ per_video_off = "Always the channel's"
 text_other_hint = "Writes scripts, scene plans, prompts and titles, with templates tuned on Claude: read what it writes."
 narration_v4_hint = "More expressive at the same price, and ignores a narrator's Style exaggeration and Speed."
 per_video_off_hint = "What videos already picked is kept but not used."
+
+[ai_providers.group]
+writing = "Writing and checks"
+research = "Research and ranking"
+pictures = "Pictures and each video's models"
+recordings = "Voice and reference videos"
+routes = "Key or plan"
 
 [ai_providers.narration]
 eleven_multilingual_v2 = "Multilingual v2"
@@ -3683,7 +3726,7 @@ label = "Claude route"
 hint = "How Bardo writes its text with Claude. Research on the web always uses the API key."
 api_key = "API key"
 plan = "Claude plan"
-plan_needs_check = "Check the Claude plan above first: it can be chosen once a check passes."
+plan_needs_check = "Check the Claude plan in Settings › Keys and plans first: it can be chosen once a check passes."
 not_saved = "Couldn't keep this choice. Try again."
 costs_plan_runs = "Claude plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
 switches_label = "When a route can't pay"
@@ -3699,7 +3742,7 @@ label = "OpenAI route"
 hint = "How Bardo writes its text with OpenAI. Research on the web always uses the API key."
 api_key = "API key"
 chatgpt_plan = "ChatGPT plan"
-plan_needs_sign_in = "Sign in with ChatGPT above first: the plan can be chosen once it is connected."
+plan_needs_sign_in = "Sign in with ChatGPT in Settings › Keys and plans first: the plan can be chosen once it is connected."
 switch_to_plan = "When the API credits run out, use the ChatGPT plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
 costs_plan_runs = "ChatGPT plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
@@ -3711,7 +3754,7 @@ label = "Google route"
 hint = "How Bardo writes its text with Gemini. Pictures, voices, transcription and music by Google always use the Gemini key."
 gemini_key = "Gemini key"
 google_plan = "Google AI plan"
-plan_not_ready = "Tick the terms on the Google AI plan card above and check it first: the plan can be chosen once a check passes."
+plan_not_ready = "In Settings › Keys and plans, tick the Google AI plan's terms and check it first: the plan can be chosen once a check passes."
 switch_to_plan = "When the Gemini key's credit runs out, use the Google AI plan"
 switch_to_key = "When the plan's limit is reached, use the Gemini key"
 costs_plan_runs = "Google AI plan: {runs} runs this month, at no charge. At the Gemini API's rates they would cost {value}, the program's own prompt included."
@@ -4707,19 +4750,19 @@ title = "Closing Bardo mid-job"
 body = "Close Bardo whenever you like: next time it opens, each job picks up from its last saved point, and work a provider already did is not paid twice. A paid request that was still waiting for its answer is not sent again by itself: its job shows as failed, and Retry asks again."
 
 [tour.keys]
-name = "API keys tour"
+name = "Keys and plans tour"
 
 [tour.keys.tab]
-title = "API keys"
-body = "Bardo works with your own account at each AI provider, one key per provider. You pay each one directly, at its own prices."
+title = "Settings, as a list"
+body = "Every place of Settings stands in this list, in five groups. The search over it finds an option by its name and takes you to it. In a narrow window the list is a page of its own, and Settings, over the place, goes back to it."
 
-[tour.keys.engine]
-title = "Decision engine"
-body = "Pick the engine that ranks video ideas and scores cut suggestions. It calls with its provider's key from this tab: JEV, the only engine for now, uses the TypeSafe key."
+[tour.keys.kept]
+title = "Where keys are kept"
+body = "Keys go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. A saved key never shows again: its row, once open, shows only the last four characters, and anywhere text leaves Bardo the key is masked."
 
 [tour.keys.card]
-title = "One key per provider"
-body = "Each provider has a field, and the line under it says what the provider does for you. Paste the key you created on its site and save; BytePlus takes five fields, its key and your bucket. A screen that needs a missing key says so."
+title = "One row per provider"
+body = "You pay each provider directly, at its own prices. A row says what the provider does for you and whether its key is saved. Its button opens the field right there: paste the key you created on the provider's site and save. BytePlus takes five fields, its key and your bucket."
 
 [tour.keys.setup]
 title = "Step by step"
@@ -4729,24 +4772,62 @@ body = "Don't have a key yet? Step by step opens a screen that walks you through
 title = "Test key"
 body = "Once a key is saved, Test key makes the cheapest call that needs it and says whether it works, or what is wrong: a rejected key, a missing permission or a used-up quota."
 
-[tour.keys.kept]
-title = "Where keys are kept"
-body = "Keys go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. A saved key never shows again: beside the provider's name, Bardo shows only the last four characters, and anywhere text leaves Bardo the key is masked."
-
 [tour.keys.plan]
 title = "Plans you sign in to"
-body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Further down, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
+body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. The Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them. Which one pays, the key or the plan, is picked in Who does the work."
 
 [tour.keys.plan-chatgpt]
 title = "Plans you sign in to"
-body = "Four plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, Check proves a tiny request answers, and OpenAI route, below, sends OpenAI's text to the plan, with two switches of its own. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Further down, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
+body = "Four plans take no key. The Higgsfield plan pays clips from your plan's credits, and the ChatGPT plan pays OpenAI's text: Sign in opens the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. The Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them. Which one pays, the key or the plan, is picked in Who does the work."
+
+[tour.work-settings]
+name = "Who does the work tour"
+
+[tour.work-settings.text]
+title = "Who writes the text"
+body = "Claude, OpenAI or Gemini writes every text and, for OpenAI and Gemini, you pick the main model too. Another provider can be picked once its key is saved; nothing is ever sent to a provider you didn't pick."
+
+[tour.work-settings.checks]
+title = "AI checks"
+body = "Which model checks what was written: a script against its dossier, an ad against its claims, found media, a motion guide. Same as the writer by default; a model of another company can find what the writer missed. A channel and a video can pick their own."
+
+[tour.work-settings.research]
+title = "Who researches on the web"
+body = "Claude or OpenAI searches the web for dossiers and product sheets, each with its own API key. Gemini doesn't research in Bardo. Changing who writes doesn't change this."
+
+[tour.work-settings.engine]
+title = "Decision engine"
+body = "The engine that ranks video ideas and scores cut suggestions, with its provider's key: JEV, the only engine for now, uses the TypeSafe key."
+
+[tour.work-settings.pictures]
+title = "Picture model"
+body = "The model that draws every picture: Nano Banana 3 by default, Nano Banana Pro or OpenAI's GPT Image once its key is saved, each with what a picture costs. A channel can pick its own; a picture job never changes model by itself."
+
+[tour.work-settings.route]
+title = "Key or plan"
+body = "Which way Claude's text goes: the API key, paid in dollars, or your Claude plan through your Claude Code, once its check passes in Keys and plans. The two switches under it say whether the other route takes over when the first one cannot pay. OpenAI's and Google's routes are below."
+
+[tour.language-settings]
+name = "Language and help tour"
+
+[tour.language-settings.language]
+title = "Interface language"
+body = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
+
+[tour.language-settings.help-model]
+title = "Ask Bardo"
+body = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
+
+[tour.language-settings.tours]
+title = "Tours on new screens"
+body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own."
 
 [tour.appearance]
 name = "Appearance tour"
 
 [tour.appearance.tab]
 title = "Appearance"
-body = "How Bardo looks and speaks, saved for your profile as soon as you change it."
+body = "How Bardo looks, saved for your profile as soon as you change it."
 
 [tour.appearance.style]
 title = "Interface style"
@@ -4767,11 +4848,6 @@ body = "The color of the main button, the selected row and the links. Automatic 
 [tour.appearance.density]
 title = "Density"
 body = "How much room rows, fields and buttons take: compact fits more on screen, spacious gives each more air. Text keeps its size: Interface size, the next choice, draws text and spacing larger or smaller together, from 90 to 125%."
-
-[tour.appearance.tours]
-title = "Tours on new screens"
-body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own."
-
 
 [tour.metrics-sync]
 name = "Metrics tour"
@@ -4935,15 +5011,10 @@ new_product = "New product"
 style_render_line = "Render line"
 style_menu = "A style's actions"
 analysis_limit = "Analysis limit"
-claude_route = "Claude route"
 google_plan_card = "Google AI plan card"
 google_route = "Google route"
 chatgpt_plan_card = "ChatGPT plan card"
 openai_route = "OpenAI route"
-text_provider = "Who writes the text"
-ai_checks = "AI checks"
-research_provider = "Who researches on the web"
-picture_model = "Picture model"
 models_per_video = "AI models of each video"
 transcription_provider = "Transcription"
 narration_model = "ElevenLabs narration"
@@ -4954,7 +5025,6 @@ picture_check = "Picture check"
 clip_check = "Clip check"
 picture_check_model = "Who checks pictures and clips"
 script_check = "Script check"
-appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
 compose_now = "Compose now"
 clip_motion_guide = "Motion guide"
@@ -4966,7 +5036,6 @@ appearance_size = "Interface size"
 appearance_sidebar = "Sidebar"
 appearance_start_screen = "Start screen"
 appearance_chat_placement = "Scene chat"
-appearance_language = "Interface language"
 appearance_button = "Appearance button"
 
 [pointer_body]
@@ -4988,15 +5057,10 @@ new_product = "Opens an empty brief for a new product: in the open project, on i
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
 style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
-claude_route = "Which way Bardo's Claude text goes: the API key, paid in dollars, or your Claude plan through your Claude Code. The plan can be picked once its check passes."
 google_route = "Which way Bardo's Google text goes: the Gemini key, paid in dollars, or your Google AI plan through your Antigravity command line. The plan can be picked once its box is ticked and its check passes."
 openai_route = "Which way Bardo's OpenAI text goes: the OpenAI key, paid in dollars, or your ChatGPT plan. The plan can be picked once you are signed in to it."
 chatgpt_plan_card = "Your ChatGPT plan: Sign in with ChatGPT in your browser, the account signed in, Check, and whether Bardo may use the plan while it works on its own."
 google_plan_card = "Your Google AI plan, through the Antigravity command line you installed and signed in to: which one Bardo uses, its version, models and quota, what Google's terms say with the box to tick, and Check."
-text_provider = "Who writes Bardo's text: Claude, OpenAI or Gemini, and, for OpenAI and Gemini, the main model. Another provider can be picked once its key is saved; nothing is ever sent to a provider you didn't pick."
-ai_checks = "Which model checks what was written, apart from the one that writes: a script against its dossier, an ad against its claims, how a script and the post texts read, found media, and a motion guide. Same as the writer by default. A channel and a video can pick their own."
-research_provider = "Who researches on the web for dossiers and product sheets: Claude or OpenAI, each with its own API key. Gemini doesn't research in Bardo."
-picture_model = "The model that draws every picture: Nano Banana 3 by default, Nano Banana Pro or OpenAI's GPT Image once its key is saved, each with what a picture costs. A channel can pick its own; a picture job never changes model by itself."
 models_per_video = "Whether a video's settings can pick its own text, picture and video models and who does its AI checks. Set to Always the channel's, every video is made with its channel's, and what videos picked is kept."
 transcription_provider = "Who writes down what a capture says, word by word, to check it follows the script, what is heard in a narration when you ask for its check, and what is said in a source video of Highlights: ElevenLabs by default, or Google's Gemini Transcribe once the Gemini key is saved."
 narration_model = "The model that reads narration and voice samples with an ElevenLabs voice: Multilingual v2 by default, or the more expressive Eleven v4 at the same price, which follows stability and similarity only."
@@ -5007,7 +5071,6 @@ scene_plan_check = "Has the model of your AI checks read the image prompts of th
 picture_check = "Has the model of your AI checks look at the drawn pictures and leave notes on their scenes: what the picture gets wrong, never your taste. It shows its price, changes nothing and blocks nothing. Shown once a scene has a drawn picture."
 picture_check_model = "Which model of the provider that does your AI checks looks at the scenes' pictures and clips: the main one by default, or the quick one, cheaper and less sharp."
 script_check = "Has the model of your AI checks read the script as a viewer hears it and leave notes beside its sentences. It judges no facts and changes nothing; the notes can go back to the writer. Shown once there is a script."
-appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."
 video_list = "From an open video, brings back the list of the project's videos: each with a small picture of its first scene, its stages and its next step. Videos in the navigation does the same while the screen is on it."
 scene_found = "On a picked scene of a video that is no ad: drawn, found media from the dossier's approved media and declared imports (shown as it is, never drawn or animated), or composed by Bardo from a form. For found footage, where it plays from."
@@ -5019,7 +5082,6 @@ appearance_size = "How large text and spacing are drawn, together: 90, 100, 110 
 appearance_sidebar = "Whether the sidebar shows its places by name or as icons only: by the room the window has, always whole, or always collapsed."
 appearance_start_screen = "Where Bardo opens: on the Overview, or on the video you had open last."
 appearance_chat_placement = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."
-appearance_language = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
 appearance_button = "In the title bar of every screen: opens a small panel with the interface style, the mode, the theme, the accent and the density. Each choice applies at once and the panel stays open. Its last line opens Settings › Appearance."
 
 [pointer_card]
@@ -6350,8 +6412,8 @@ included = "with the narration check"
 unseen = "{n} notes from the narration check are open."
 unseen_one = "1 note from the narration check is open."
 busy = "This narration is already being checked, or a cancelled check is still stopping."
-missing_elevenlabs = "Transcription is set to ElevenLabs: save an ElevenLabs key under Settings, or pick Google under Settings › API keys › Transcription."
-missing_google = "Transcription is set to Google: save a Gemini key under Settings, or pick ElevenLabs under Settings › API keys › Transcription."
+missing_elevenlabs = "Transcription is set to ElevenLabs: save an ElevenLabs key under Settings, or pick Google under Settings › Who does the work › Transcription."
+missing_google = "Transcription is set to Google: save a Gemini key under Settings, or pick ElevenLabs under Settings › Who does the work › Transcription."
 
 [narration.check.held]
 cap = "it would pass this video's spending cap."
@@ -7505,8 +7567,8 @@ confirm = "Import"
 budget_needs_key = "Save this project's own key first: its budget counts what that key pays."
 no_such_project = "This project is no longer here. Open another one."
 title = "Own keys for {name}"
-hint = "A key saved here pays for this project's work in place of the app's, and what it pays counts against this project's budget, not the app's. A provider without one here uses the key in API keys."
-no_project_open = "Open a project to give it its own keys. Work outside a project always uses the keys in API keys."
+hint = "A key saved here pays for this project's work in place of the app's, and what it pays counts against this project's budget, not the app's. A provider without one here uses the key in Keys and plans."
+no_project_open = "Open a project to give it its own keys. Work outside a project always uses the keys in Keys and plans."
 uses_app = "Uses the app's key"
 budget_label = "Monthly budget for this key"
 budget_amount = "{budget} a month"
@@ -7695,7 +7757,7 @@ label_too_long = "Use at most 80 characters for the label."
 starts_past_end = "The excerpt starts after the video ends."
 start_invalid = "Type the start as minutes and seconds, like 1:30."
 missing_key = "The analysis uses Google's Gemini API. Save a Gemini key under Settings first."
-missing_openai_key = "Files are analysed by OpenAI, as chosen under Settings › API keys › Video analysis. Save an OpenAI key first, or choose Google there."
+missing_openai_key = "Files are analysed by OpenAI, as chosen under Settings › Who does the work › Video analysis. Save an OpenAI key first, or choose Google there."
 nothing_to_analyse = "Every reference video of this style is analysed."
 not_saved = "Could not save the reference video."
 missing_writing_key = "Bardo writes the style with {text_provider}. Save a {text_provider} key under Settings first."
@@ -8474,7 +8536,7 @@ restriction = "Bank restriction"
 title = "Index leads"
 hint = "Before each research pass, Bardo looks its focus up in these indexes, with your Firecrawl key and none of its credits, and hands the pass what they found as leads."
 no_key = "Off until a Firecrawl key is saved. Without one, research works as it always has."
-open_keys = "Open API keys"
+open_keys = "Open Keys and plans"
 not_saved = "The setting could not be saved. Try again."
 
 [index_leads.name]
@@ -8913,7 +8975,7 @@ not_written = "Once written, it plays a clip of its own and is never animated"
 not_in_ad = "An ad has no custom scenes."
 nothing = "There is nothing left to do that with on this scene. It may have just changed."
 newer = "A newer Bardo made this scene. Its clip plays, and it cannot be edited here."
-writer_gone = "The model picked in Scene writing is no longer offered. Pick another in Settings › API keys."
+writer_gone = "The model picked in Scene writing is no longer offered. Pick another in Settings › Who does the work."
 go_on = "Go on"
 left = "Left to pay"
 left_nothing = "Nothing left to pay: only the filming is missing."
@@ -9371,7 +9433,7 @@ kept = "What was read is kept."
 limit = "The provider's usage limit or credit ran out. Check it with the provider, then try again."
 trying_again = "No answer from the provider. Trying again soon."
 sends_rest = "Sends the missing {length} to {provider}."
-open_keys = "Open API keys"
+open_keys = "Open Keys and plans"
 laughter = "laughter"
 applause = "applause"
 music = "music"
@@ -9387,8 +9449,8 @@ read = "Read"
 stopping = "Stopping…"
 
 [reading.error]
-missing_elevenlabs = "Save an ElevenLabs key in Settings › API keys to read this video."
-missing_google = "Save a Gemini key in Settings › API keys to read this video."
+missing_elevenlabs = "Save an ElevenLabs key in Settings › Keys and plans to read this video."
+missing_google = "Save a Gemini key in Settings › Keys and plans to read this video."
 file_missing = "The video file is not where it was. Find it to read the video."
 busy = "This video is already being read."
 nothing = "All of this is already read."
@@ -9722,8 +9784,8 @@ drafts_lost = "On the Clips stage, make a new clip at full resolution for each o
 cap = "Raise the cap in the video's settings (the pencil above) or take the step yourself, then continue."
 budget = "Raise the budget in Costs or wait for next month, then continue."
 no_price = "Set its price in Costs, then continue."
-no_key = "Save the key in Settings › API keys, then continue."
-checker_no_key = "Save the key in Settings › API keys, or set AI checks to Same as the writer, then continue."
+no_key = "Save the key in Settings › Keys and plans, then continue."
+checker_no_key = "Save the key in Settings › Keys and plans, or set AI checks to Same as the writer, then continue."
 checker_gone = "Pick another model under AI checks, or set it to Same as the writer, then continue."
 flags = "Look at them on the Script stage. Continuing goes on with them as they are."
 failed = "Open Jobs to see why. Retry it there or take the step yourself, then continue. Continuing without that takes the step again, and pays for it again."
@@ -9926,9 +9988,9 @@ free = "Nothing here is paid."
 disk = "Takes about {size} on disk; {free} are free."
 disk_alone = "Takes about {size} on disk."
 disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
-no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys, or untick Read what is missing first."
-no_key_for_voice = "Cleaning, changing or dubbing the voice needs a key for {provider}. Save it in Settings › API keys, or keep the voice as filmed."
-no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › API keys, or choose to go only as far as Rendered."
+no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › Keys and plans, or untick Read what is missing first."
+no_key_for_voice = "Cleaning, changing or dubbing the voice needs a key for {provider}. Save it in Settings › Keys and plans, or keep the voice as filmed."
+no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › Keys and plans, or choose to go only as far as Rendered."
 start_one = "Make {count} video"
 start_many = "Make {count} videos"
 results = "Videos made"
@@ -9967,13 +10029,13 @@ error_options = "The saved options could not be read."
 text_to_read = "What the narrator says is written. Open the video to read it and have it read aloud."
 narration_sends = "For what the narrator says, the text of each highlight goes to {text_provider}, and what is written goes to {provider} to be read: up to {cost}."
 narration_sends_unpriced = "For what the narrator says, the text of each highlight goes to {text_provider}, and what is written goes to {provider} to be read."
-no_key_for_narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys, or choose Nothing before and after."
+no_key_for_narration = "What the narrator says needs a key for {provider}. Save it in Settings › Keys and plans, or choose Nothing before and after."
 no_narrator = "Choose who reads what is said before and after, or set the channel's narrator."
 waits_for_you = "Waits for you"
 dubs_send = "For the dubs, {length} of sound goes to {provider}: about {cost}."
 captions_send = "To translate the captions, what is said goes as text to {text_provider}: about {cost}."
 captions_send_unpriced = "To translate the captions, what is said goes as text to {text_provider}."
-no_key_for_captions = "Translating the captions needs a key for {provider}. Save it in Settings › API keys, or keep the captions as spoken."
+no_key_for_captions = "Translating the captions needs a key for {provider}. Save it in Settings › Keys and plans, or keep the captions as spoken."
 
 [highlight.sound]
 title = "Sound"
@@ -10006,7 +10068,7 @@ stopped = "Stopped before it was made: {voice}. What was paid for is kept."
 no_narrator = "Choose the narrator whose voice they get."
 not_heard = "Nobody chosen speaks in this highlight."
 busy = "This highlight's voice is already being made."
-no_key = "Save an ElevenLabs key in Settings › API keys to clean, change or dub the voice."
+no_key = "Save an ElevenLabs key in Settings › Keys and plans to clean, change or dub the voice."
 voice_gone = "That voice's file is missing from the video's folder."
 track = "Soundtrack"
 track_none = "None"
@@ -10071,7 +10133,7 @@ nobody = "Nobody speaks in this highlight, so there are no captions to translate
 hidden = "This cut hides its captions. Show them in Edit first."
 dubbed = "The dub in use speaks this language, so its captions come with it."
 busy = "These captions are already being translated."
-no_key = "Save a key for {text_provider} in Settings › API keys to translate the captions."
+no_key = "Save a key for {text_provider} in Settings › Keys and plans to translate the captions."
 
 [highlight.languages.shown]
 off = "As spoken"
@@ -10201,12 +10263,12 @@ narration = "There is no room on disk for what the narrator says."
 captions = "There is no room on disk."
 
 [highlight.batch.missing_key]
-cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
-voice = "Making its voice needs a key for {provider}. Save it in Settings › API keys."
+cut = "Reading what is missing needs a key for {provider}. Save it in Settings › Keys and plans."
+voice = "Making its voice needs a key for {provider}. Save it in Settings › Keys and plans."
 render = "It needs a key for {provider}."
-posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
-narration = "What the narrator says needs a key for {provider}. Save it in Settings › API keys."
-captions = "Translating its captions needs a key for {provider}. Save it in Settings › API keys."
+posts = "Writing its posts needs a key for {provider}. Save it in Settings › Keys and plans."
+narration = "What the narrator says needs a key for {provider}. Save it in Settings › Keys and plans."
+captions = "Translating its captions needs a key for {provider}. Save it in Settings › Keys and plans."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -10235,7 +10297,7 @@ not_found = "This highlight is no longer there."
 not_read = "To find highlights in what is said, read the video first. What is seen can be searched without reading."
 partly_read = "Part of the video is not read yet. Read what is missing, choose a shorter part, or look in what is seen."
 nothing_said = "Nobody speaks in this part of the video. Look for highlights in what is seen, or mark one with the player."
-missing_key = "Save a {text_provider} key in Settings › API keys to find highlights. Marking one by hand needs no key."
+missing_key = "Save a {text_provider} key in Settings › Keys and plans to find highlights. Marking one by hand needs no key."
 busy = "Highlights are already being looked for in this video."
 stretch = "A highlight takes from 10 seconds to 10 minutes."
 cannot_move = "It cannot move further that way."
@@ -10252,7 +10314,7 @@ no_channel = "Choose the source's channel first: its highlights become videos of
 file_away = "The source's video file is not where it was. Find it in the source, then try again."
 other_file = "The source has another file now, so this highlight cannot be cut from it."
 ends_before = "The video file ends before this highlight does."
-missing_gemini = "Save a Gemini key in Settings › API keys to look for highlights in what is seen."
+missing_gemini = "Save a Gemini key in Settings › Keys and plans to look for highlights in what is seen."
 
 [highlight.kind]
 story = "Story"
@@ -10306,8 +10368,8 @@ stopped = "Stopped before it was done."
 no_narrator = "No narrator can read it. Choose one here, or set the channel's narrator."
 busy = "Bardo is working on this text. Wait for it, or stop it first."
 text_refused = "Write one or two sentences, up to 320 characters."
-no_writer_key = "Save a {text_provider} key in Settings › API keys to have it written. You can type it yourself."
-no_voice_key = "Save the key of the narrator's voice provider in Settings › API keys to have it read aloud."
+no_writer_key = "Save a {text_provider} key in Settings › Keys and plans to have it written. You can type it yourself."
+no_voice_key = "Save the key of the narrator's voice provider in Settings › Keys and plans to have it read aloud."
 narrator_channel = "The channel's narrator"
 narrator_pick = "Choose a narrator"
 waits_below = "What the narrator says is written and waits for you. Read it below and have it read aloud, or remove it: the video then goes on."

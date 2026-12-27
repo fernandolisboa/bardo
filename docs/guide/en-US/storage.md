@@ -8,14 +8,14 @@ tour: storage
 
 # Storage
 
-[Settings › Storage](bardo:go/settings/storage) chooses the **base folder**, where each new project gets its folder. [Show me the tab](bardo:tour/storage).
+[Settings › Storage](bardo:go/settings/storage) chooses the **base folder**, where each new project gets its folder. [Show me around](bardo:tour/storage).
 
 <a id="base-folder"></a>
 ## The base folder
 
 The base folder is `Documents\Bardo` unless you choose another one with **Change…**. **Use the default** goes back to it. Projects you already have keep their folders: the base folder only decides where new ones go.
 
-When OneDrive syncs your Documents folder, the default is your user folder instead (`C:\Users\<you>\Bardo`), and the tab says why: syncing gigabytes of clips while Bardo writes them fails and fills your cloud storage. You may still pick a synced folder; the tab then warns you.
+When OneDrive syncs your Documents folder, the default is your user folder instead (`C:\Users\<you>\Bardo`), and the page says why: syncing gigabytes of clips while Bardo writes them fails and fills your cloud storage. You may still pick a synced folder; the tab then warns you.
 
 A copy of Bardo built from source uses `Bardo Dev` in place of `Bardo`, as it does for its other data ([A copy built from source](data-and-keys.md#source)).
 

@@ -44,14 +44,14 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands. The issues and the
 | **Filmer** | The part of `bardo-media` that films a page: it finds the browser, starts it behind the guards, holds the page's clock and hands frames to the sidecar. |
 | **Filmed clip** | The clip a filmer made from a page, with the **fingerprint** of what it was made from and the browser that filmed it. |
 | **Test page** | The page Bardo films to decide whether a browser may be used. |
-| **Scene writing** | Who writes and corrects scene code: a choice under *Who does the AI work*, by default *Same as text*. On screen: *Scene writing* / *Escrita de cenas*. |
+| **Scene writing** | Who writes and corrects scene code: a choice under *Who does the work*, by default *Same as text*. On screen: *Scene writing* / *Escrita de cenas*. |
 | **Propose custom scenes** | A setting of a channel and of a loose video's settings: whether the planner may propose them. Off until the user turns it on. |
 
 ## Where it lives
 
 - **Scenes stage.** A scene's inspector offers *Custom* among its kinds, then *What it shows*, the estimate and *Write it*. Once made: the clip and *Play*, who wrote it, who checked it and how many corrections it took, the numbers on screen with where each comes from, *Ask for a change*, *Write from scratch*, and the page's text to read and copy. The stage's header counts *To write* and *To film*, with *Write custom scenes (n)* and *Film now (n)*.
 - **Channels screen** and a loose video's settings: *Propose custom scenes*, beside *Propose composed scenes*.
-- **Settings › API keys**, *Who does the AI work*: *Scene writing*.
+- **Settings › Who does the work**: *Scene writing*.
 - **Settings, Custom scenes**: the browser: those found, each with the result of its test, *Automatic* or one of them, *Use another…* for a path, *Test again*.
 - **Clips stage.** A custom scene counts as done once its clip is up to date, and says *Written for this scene, never animated*.
 - **Edit.** The clip plays as a composed clip does; the inspector says *Custom* and offers *Open in Scenes*.

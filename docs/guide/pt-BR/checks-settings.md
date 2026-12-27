@@ -8,7 +8,7 @@ tour: checks-settings
 
 # Configurações das checagens
 
-[Configurações › Checagens](bardo:go/settings/checks) guarda quando o Bardo avisa de algo em um vídeo antes de ele sair: material de terceiros, os trechos que você comenta, vídeos parecidos demais e uma imagem que fica igual por tempo demais. [Mostre a aba](bardo:tour/checks-settings).
+[Configurações › Checagens](bardo:go/settings/checks) guarda quando o Bardo avisa de algo em um vídeo antes de ele sair: material de terceiros, os trechos que você comenta, vídeos parecidos demais e uma imagem que fica igual por tempo demais. [Mostre para mim](bardo:tour/checks-settings).
 
 Os números são regras práticas do Bardo, não de uma rede nem de uma lei, e passar de um deles nunca bloqueia nada. Digite um número e aperte Enter, ou saia do campo: um número entre dois passos, ou fora dos limites abaixo, vira o mais próximo que cabe. Eles valem para todos os canais e vão junto no [arquivo de configurações](backup.md#settings-file).
 

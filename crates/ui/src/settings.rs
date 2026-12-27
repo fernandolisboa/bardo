@@ -1,16 +1,17 @@
-//! Settings screen. The API keys tab picks the decision engine and has one
-//! field per provider to save, replace, test and remove its key; the
-//! Networks tab keeps the OAuth app credentials Bardo signs in to networks
-//! with; the Publishing tab turns the
-//! background agent on and off; the Appearance tab picks the interface style,
-//! the theme and the interface language; the Metrics tab picks when a
-//! start syncs public post numbers; the Backup tab backs up and restores
-//! (`crate::backup`); the About tab shows the version and exports
-//! diagnostics. Each key and each app opens a setup
-//! screen in its tab (issue #129): the guide's steps for getting it, with
-//! links to the provider's pages, then the fields themselves. Rules, storage and
-//! the test call live in `bardo_app`; this file maps clicks to use cases and
-//! results to text.
+//! Settings screen: places in a list (`settings_places.rs`), one of them
+//! open. The Keys and plans place has a row for each provider's key and
+//! each plan (`settings_keys.rs`); Who does the work picks who writes,
+//! checks, researches, draws and ranks; the Networks place keeps the OAuth
+//! app credentials Bardo signs in to networks with; Publishing turns the
+//! background agent on and off; Appearance picks the interface style, the
+//! theme and what goes with them; Language and help, the interface
+//! language, Ask Bardo's model and the tours; Metrics, when a start syncs
+//! public post numbers; Backup backs up and restores (`crate::backup`);
+//! About shows the version and exports diagnostics. Each key and each app
+//! opens a setup screen in its place (issue #129): the guide's steps for
+//! getting it, with links to the provider's pages, then the fields
+//! themselves. Rules, storage and the test call live in `bardo_app`; this
+//! file maps clicks to use cases and results to text.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -41,7 +42,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ClipboardItem, ElementId, Entity, Hsla, PathPromptOptions,
-    ScrollHandle, SharedString, Subscription, Task, Window, div, point, px, rems, rgb,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, rems, rgb,
 };
 
 use crate::appearance::{self, look};
@@ -49,7 +50,7 @@ use crate::appearance_choices;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{FieldHint, Form, FormField, FormGroup, Header, PlaceTabs, ScreenParts};
+use crate::parts::{FieldHint, Form, FormField, FormGroup, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -57,10 +58,14 @@ use crate::{guide, layout};
 mod checks;
 #[path = "settings_custom_scenes.rs"]
 mod custom_scenes;
+#[path = "settings_keys.rs"]
+mod keys;
 #[path = "settings_licences.rs"]
 mod licences;
 #[path = "settings_motion_guides.rs"]
 mod motion_guides;
+#[path = "settings_places.rs"]
+mod places;
 #[cfg(test)]
 #[path = "settings_tests.rs"]
 mod tests;
@@ -229,6 +234,10 @@ struct CredentialsRow {
 pub struct SettingsScreen {
     bardo: Entity<Bardo>,
     tab: SettingsTab,
+    /// The list of places and its search.
+    places: places::Places,
+    /// The rows of keys and plans, and the one open.
+    key_rows: keys::Rows,
     /// The setup screen open over its tab's form.
     setup: Option<SetupTarget>,
     /// The setup screen's block was copied.
@@ -507,9 +516,13 @@ impl SettingsScreen {
                 this.look_for_blender(cx);
             }
         }));
+        let places = places::Places::new(&mut subscriptions, window, cx);
+        let key_rows = keys::Rows::new(cx);
         let mut screen = Self {
             bardo,
             tab: SettingsTab::Keys,
+            places,
+            key_rows,
             setup: None,
             copied: false,
             rows,
@@ -633,9 +646,14 @@ impl SettingsScreen {
             self.blender_report_copied = false;
             self.look_for_blender(cx);
         }
+        if self.tab != tab || self.setup.is_some() {
+            self.to_top();
+        }
         self.tab = tab;
         self.setup = None;
         self.copied = false;
+        self.key_rows.close();
+        self.open_over_list();
         cx.notify();
     }
 
@@ -664,7 +682,8 @@ impl SettingsScreen {
         self.tab = target.tab();
         self.setup = Some(target);
         self.copied = false;
-        self.scroll.set_offset(point(px(0.), px(0.)));
+        self.open_over_list();
+        self.to_top();
         cx.notify();
     }
 
@@ -672,7 +691,7 @@ impl SettingsScreen {
     fn close_setup(&mut self, cx: &mut Context<Self>) {
         self.setup = None;
         self.copied = false;
-        self.scroll.set_offset(point(px(0.), px(0.)));
+        self.to_top();
         cx.notify();
     }
 
@@ -718,6 +737,7 @@ impl SettingsScreen {
             row.client_secret
                 .update(cx, |input, cx| input.set_placeholder(secret, window, cx));
         }
+        self.relabel_search(window, cx);
         self.checks.relabel(&self.bardo, window, cx);
         let bardo = self.bardo.read(cx);
         let (choices, setting) = (sync_choices(bardo), bardo.metrics_sync_setting());
@@ -2652,10 +2672,10 @@ impl SettingsScreen {
     fn text_model_field(&self, cx: &mut Context<Self>) -> Option<FormField> {
         let bardo = self.bardo.read(cx);
         let choice = bardo.ai_choice();
-        let models = bardo_app::main_models(choice.text);
-        if choice.text == TextProvider::Claude || models.len() < 2 {
+        if !bardo.picks_main_model() {
             return None;
         }
+        let models = bardo_app::main_models(choice.text);
         let current = choice.main_model();
         let segments: Vec<kit::Segment> = models
             .iter()
@@ -3287,101 +3307,79 @@ impl SettingsScreen {
         ]
     }
 
-    /// Settings › API keys: the decision engine and the analysis limit,
-    /// then the providers' keys and the plans Bardo signs in to instead
-    /// of a key.
-    fn render_keys(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut plans: Vec<FormField> = self
-            .bardo
-            .read(cx)
-            .plans()
-            .into_iter()
-            .enumerate()
-            .map(|(index, status)| self.plan_field(status, index == 0, cx))
-            .collect();
-        plans.push(self.claude_plan_field(cx));
-        plans.push(self.claude_route_field(cx));
-        plans.push(self.claude_switches_field(cx));
-        plans.push(self.google_plan_field(cx));
-        plans.extend(self.google_route_fields(cx));
-        plans.extend(self.openai_route_fields(cx));
-        let statuses = self.bardo.read(cx).provider_keys();
-        let first_saved = statuses
-            .iter()
-            .position(|status| matches!(status.state, KeyState::Saved { .. }));
-        let keys: Vec<FormField> = statuses
-            .into_iter()
-            .enumerate()
-            .map(|(index, status)| {
-                self.key_field(status, index == 0, Some(index) == first_saved, false, cx)
-            })
-            .collect();
-        let bardo = self.bardo.read(cx);
-        let choices = FormGroup::unnamed()
-            .field(
-                FormField::new(
-                    tr(bardo, Text::DecisionEngineLabel),
-                    kit::select(&self.decision_engine),
-                )
-                .failed(self.engine_error.map(|error| tr(bardo, error)))
-                .hint(guide::hint(
-                    bardo,
-                    tr(bardo, Text::DecisionEngineHint),
-                    guide::refs::DECISION_ENGINE,
-                    true,
-                ))
-                .anchor(TourAnchor::Control(Control::DecisionEngine)),
+    /// Settings › Who does the work: which provider or model does each
+    /// part of the AI work, and which of a key and a plan pays for it.
+    fn render_work(&self, cx: &mut Context<Self>) -> AnyElement {
+        let engine = {
+            let bardo = self.bardo.read(cx);
+            FormField::new(
+                tr(bardo, Text::DecisionEngineLabel),
+                kit::select(&self.decision_engine),
             )
-            .field(
-                FormField::new(
-                    tr(bardo, Text::SettingsAnalysisLimit),
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(div().w_20().child(kit::input(&self.analysis_limit)))
-                        .child(
-                            div()
-                                .text_body()
-                                .text_color(look(cx).tokens.text2)
-                                .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
-                        ),
-                )
-                .tip(tr(bardo, Text::SettingsAnalysisLimitAbout))
-                .failed(self.limit_error.map(|error| tr(bardo, error)))
-                .hint(FieldHint::always(tr(
-                    bardo,
-                    Text::SettingsAnalysisLimitHint,
-                )))
-                .anchor(TourAnchor::Control(Control::AnalysisLimit)),
-            );
-        // Where the keys are kept, which the mark beside this title said,
-        // is a sentence of the help menu; so is what a plan is.
-        let mut work = FormGroup::new(tr(bardo, Text::AiProvidersTitle))
-            .more(guide::more(bardo, guide::refs::TEXT_PROVIDER));
-        work = work.field(self.text_provider_field(cx));
+            .failed(self.engine_error.map(|error| tr(bardo, error)))
+            .hint(guide::hint(
+                bardo,
+                tr(bardo, Text::DecisionEngineHint),
+                guide::refs::DECISION_ENGINE,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::DecisionEngine))
+        };
+        let limit = {
+            let bardo = self.bardo.read(cx);
+            FormField::new(
+                tr(bardo, Text::SettingsAnalysisLimit),
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().w_20().child(kit::input(&self.analysis_limit)))
+                    .child(
+                        div()
+                            .text_body()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
+                    ),
+            )
+            .tip(tr(bardo, Text::SettingsAnalysisLimitAbout))
+            .failed(self.limit_error.map(|error| tr(bardo, error)))
+            .hint(FieldHint::always(tr(
+                bardo,
+                Text::SettingsAnalysisLimitHint,
+            )))
+            .anchor(TourAnchor::Control(Control::AnalysisLimit))
+        };
+        let named = |text: Text, cx: &App| FormGroup::new(tr(self.bardo.read(cx), text));
+        let mut writing = named(Text::WorkGroupWriting, cx)
+            .more(guide::more(self.bardo.read(cx), guide::refs::TEXT_PROVIDER))
+            .field(self.text_provider_field(cx));
         if let Some(model) = self.text_model_field(cx) {
-            work = work.field(model);
+            writing = writing.field(model);
         }
-        work = work.field(self.checker_field(cx));
-        work = work.field(self.picture_checker_field(cx));
-        work = work.field(self.scene_writing_field(cx));
-        work = work.field(self.research_provider_field(cx));
-        work = work.field(self.picture_model_field(cx));
-        work = work.field(self.models_per_video_field(cx));
-        work = work.field(self.transcription_provider_field(cx));
-        work = work.field(self.narration_model_field(cx));
-        work = work.field(self.video_analysis_provider_field(cx));
-        let bardo = self.bardo.read(cx);
-        let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
-            .fields(keys)
-            .head_anchor(TourAnchor::Control(Control::KeysKept));
-        let mut groups = vec![choices, work, kept];
-        groups.push(
-            FormGroup::new(tr(bardo, Text::PlansTitle))
-                .more(guide::more(bardo, guide::refs::KEYS_PLANS))
-                .fields(plans),
-        );
-        self.tab_form(groups, cx)
+        let writing = writing
+            .field(self.checker_field(cx))
+            .field(self.picture_checker_field(cx))
+            .field(self.scene_writing_field(cx));
+        let research = named(Text::WorkGroupResearch, cx)
+            .field(self.research_provider_field(cx))
+            .field(engine);
+        let pictures = named(Text::WorkGroupPictures, cx)
+            .field(self.picture_model_field(cx))
+            .field(self.models_per_video_field(cx));
+        let recordings = named(Text::WorkGroupRecordings, cx)
+            .field(self.transcription_provider_field(cx))
+            .field(self.narration_model_field(cx))
+            .field(self.video_analysis_provider_field(cx))
+            .field(limit);
+        let mut routes = named(Text::WorkGroupRoutes, cx)
+            .more(guide::more(self.bardo.read(cx), guide::refs::AI_ROUTES))
+            .field(self.claude_route_field(cx))
+            .field(self.claude_switches_field(cx))
+            .fields(self.google_route_fields(cx));
+        let openai = self.openai_route_fields(cx);
+        if !openai.is_empty() {
+            routes = routes.fields(openai);
+        }
+        self.tab_form(vec![writing, research, pictures, recordings, routes], cx)
     }
 
     /// A tab as a form (#551): its groups, in the columns the page has
@@ -3407,7 +3405,9 @@ impl SettingsScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match tab {
-            SettingsTab::Keys => self.render_keys(cx),
+            SettingsTab::Keys => self.render_keys(window, cx),
+            SettingsTab::Work => self.render_work(cx),
+            SettingsTab::Language => self.render_language(cx),
             SettingsTab::Networks => self.render_networks(cx),
             SettingsTab::Publishing => self.render_publishing(cx),
             SettingsTab::Appearance => self.render_appearance(window, cx),
@@ -3603,9 +3603,8 @@ impl SettingsScreen {
 
     /// Settings › Appearance, in the order of the interface styles spec:
     /// the interface style; the mode and the theme for light and for
-    /// dark; the accent; the density; the sidebar; the hints; the scenes
-    /// view; the start screen; the chat placement. The interface language
-    /// and Ask Bardo's model follow them.
+    /// dark; the accent; the density; the sidebar; the scenes view; the
+    /// start screen; the chat placement.
     fn render_appearance(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
         // One card per interface style, however many there are.
@@ -3652,21 +3651,6 @@ impl SettingsScreen {
         };
         let system = appearance::system_mode(window);
         let bardo = self.bardo.read(cx);
-
-        let current_language = bardo.ui_language();
-        let language_switch = kit::segmented(
-            "ui-language",
-            UiLanguage::ALL.map(|language| tr(bardo, Text::LanguageName(language))),
-            UiLanguage::ALL
-                .into_iter()
-                .position(|language| language == current_language),
-            cx.listener(|this, picked: &usize, _, cx| {
-                if let Some(language) = UiLanguage::ALL.get(*picked) {
-                    this.set_language(*language, cx);
-                }
-            }),
-            cx,
-        );
 
         let style_group = FormGroup::new(tr(bardo, Text::AppearanceStyle))
             .more(guide::more(bardo, guide::refs::SETTINGS_INTERFACE_STYLE))
@@ -3950,6 +3934,45 @@ impl SettingsScreen {
         .wide()
         .anchor(TourAnchor::Control(Control::AppearanceChatPlacement));
 
+        let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
+            .more(guide::more(bardo, guide::refs::SETTINGS_SCENES_VIEW))
+            .field(scenes_field)
+            .field(start_field)
+            .field(chat_field);
+        let form = self.tab_form(
+            vec![style_group, theme_group, room_group, working_group],
+            cx,
+        );
+        v_flex()
+            .gap_3()
+            .children(
+                self.appearance_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(form)
+            .into_any_element()
+    }
+
+    /// Settings › Language and help: Bardo's own language, which model
+    /// answers Ask Bardo, and whether new screens offer their tour.
+    fn render_language(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let row = |segments: gpui_kit::Div| h_flex().flex_wrap().child(segments);
+        let current_language = bardo.ui_language();
+        let language_switch = kit::segmented(
+            "ui-language",
+            UiLanguage::ALL.map(|language| tr(bardo, Text::LanguageName(language))),
+            UiLanguage::ALL
+                .into_iter()
+                .position(|language| language == current_language),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(language) = UiLanguage::ALL.get(*picked) {
+                    this.set_language(*language, cx);
+                }
+            }),
+            cx,
+        );
+
         let language_field = FormField::new(
             tr(bardo, Text::UiLanguageLabel),
             h_flex().flex_wrap().child(language_switch),
@@ -3967,14 +3990,19 @@ impl SettingsScreen {
             })),
         )
         .tip(tr(bardo, Text::ToursSettingAbout))
-        .hint(FieldHint::always(tr(
+        .hint(guide::hint(
             bardo,
-            if bardo.offers_screen_tours() {
-                Text::ToursSettingHint
-            } else {
-                Text::ToursSettingOffHint
-            },
-        )))
+            tr(
+                bardo,
+                if bardo.offers_screen_tours() {
+                    Text::ToursSettingHint
+                } else {
+                    Text::ToursSettingOffHint
+                },
+            ),
+            guide::refs::LANGUAGE_TOURS,
+            true,
+        ))
         .anchor(TourAnchor::Control(Control::AppearanceTours));
         // Which model answers Ask Bardo (#422): the choice, and what it
         // costs.
@@ -4004,29 +4032,16 @@ impl SettingsScreen {
             bardo,
             "help-model-info",
             tr(bardo, Text::HelpModelHint),
-            guide::refs::SETTINGS_HELP_MODEL,
+            guide::refs::LANGUAGE_HELP_MODEL,
         ))
         .wide()
         .anchor(TourAnchor::Control(Control::AppearanceHelpModel));
-        // The spec's order: the hints, the scenes view, the start screen,
-        // the chat placement.
-        let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
-            .more(guide::more(bardo, guide::refs::SETTINGS_TOURS))
-            .field(tours_field)
-            .field(scenes_field)
-            .field(start_field)
-            .field(chat_field);
-        let help_group = FormGroup::new(tr(bardo, Text::FormGroupLanguageHelp))
-            .field(language_field)
-            .field(help_field);
-
         let form = self.tab_form(
             vec![
-                style_group,
-                theme_group,
-                room_group,
-                working_group,
-                help_group,
+                FormGroup::unnamed()
+                    .field(language_field)
+                    .field(help_field)
+                    .field(tours_field),
             ],
             cx,
         );
@@ -4724,17 +4739,13 @@ pub(crate) fn outcome_tone(outcome: KeyCheckOutcome) -> Tone {
 
 impl Render for SettingsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let body = match (self.tab, self.setup) {
+        // The list alone draws no place under it.
+        let body = (!self.lists_places(cx)).then(|| match (self.tab, self.setup) {
             (tab, Some(target)) if target.tab() == tab => self.render_setup(target, cx),
             (tab, _) => self.render_tab(tab, window, cx),
-        };
+        });
+        let mut header = self.header(cx);
         let bardo = self.bardo.read(cx);
-        // Many tabs on one row: the ones with no room wait in its
-        // menu, the one on screen never among them (#399).
-        let tabs: Vec<SettingsTab> = SettingsTab::offered().collect();
-        let labels = tabs.iter().map(|tab| tr(bardo, tab.label())).collect();
-        let this = cx.entity().downgrade();
-        let mut header = Header::place(bardo, Destination::Settings, cx);
         // What the mark beside a tab's first title said (#551): a
         // sentence of the help menu while that tab is on screen.
         let mut explain = |text: Text, section: GuideRef| {
@@ -4761,20 +4772,16 @@ impl Render for SettingsScreen {
             ),
             _ => {}
         }
-        header.tabs = Some(PlaceTabs {
-            items: labels,
-            selected: tabs.iter().position(|tab| *tab == self.tab).unwrap_or(0),
-            on_pick: Rc::new(move |index, _, cx| {
-                if let Some(tab) = tabs.get(index) {
-                    let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
-                }
-            }),
-            anchor: Some(TourAnchor::Toolbar),
-            end: Vec::new(),
-        });
         let mut parts = ScreenParts::new(header);
-        parts.content = vec![body];
+        if layout::place_beside(cx) || self.lists_places(cx) {
+            parts.collection = Some(self.places_list(cx));
+        }
+        parts.content = body.into_iter().collect();
         parts.scroll = Some(self.scroll.clone());
-        layout::screen(parts, cx)
+        div()
+            .size_full()
+            .track_focus(&self.places.screen)
+            .on_key_down(cx.listener(|this, event, window, cx| this.on_escape(event, window, cx)))
+            .child(layout::screen(parts, cx))
     }
 }

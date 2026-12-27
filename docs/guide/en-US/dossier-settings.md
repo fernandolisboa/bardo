@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have and which model reviews its candidates. When Bardo says something about reused material, excerpts, videos too much alike or the pace is in [Settings › Checks](checks-settings.md). [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have and which model reviews its candidates. When Bardo says something about reused material, excerpts, videos too much alike or the pace is in [Settings › Checks](checks-settings.md). [Show me around](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -42,7 +42,7 @@ What a lookup sends Firecrawl is in the [privacy policy](privacy.md#shared).
 <a id="licences"></a>
 ## Licenses of found media
 
-Pictures and footage from media banks come into a dossier only under a license Bardo knows and offers, and Bardo credits every one, whether its license asks for it or not. It never assumes fair use. The tab lists them in a table: whether each is offered and whether it asks for credit. Select a row's arrow to read its terms, shown again before publishing:
+Pictures and footage from media banks come into a dossier only under a license Bardo knows and offers, and Bardo credits every one, whether its license asks for it or not. It never assumes fair use. The page lists them in a table: whether each is offered and whether it asks for credit. Select a row's arrow to read its terms, shown again before publishing:
 
 - **Public domain** and **CC0 1.0**: no credit required.
 - **US government work (NASA)**: no credit required; NASA's insignia is never used as branding, a thumbnail or cover art, nothing implies NASA's endorsement, and a current astronaut's name or likeness is never used to promote. A NASA result credited to anyone else is not offered.

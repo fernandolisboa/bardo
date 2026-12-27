@@ -15,7 +15,7 @@ Type in the Guide's field, **Search or ask** (F1 opens it), or in the [Ask panel
 
 Enter never asks: it opens the highlighted section, as it always did. To ask, press **Ctrl+Enter**, click the row, or move onto it with the arrows and press Enter. A question you already asked in the same words is listed first, as **Your earlier answer**, and shows again at no cost.
 
-Questions are paid with the app's Claude key, whatever project is open: a project's own key is not used for help. With no app key, the row says so and opens [Settings › API keys](bardo:go/settings/keys). One question is answered at a time, and while one is, the row says so. Past the app's Claude budget, Bardo asks first, as for any text it writes ([Budgets](costs.md#budgets)).
+Questions are paid with the app's Claude key, whatever project is open: a project's own key is not used for help. With no app key, the row says so and opens [Settings › Keys and plans](bardo:go/settings/keys). One question is answered at a time, and while one is, the row says so. Past the app's Claude budget, Bardo asks first, as for any text it writes ([Budgets](costs.md#budgets)).
 
 <a id="answer"></a>
 ## The answer
@@ -50,7 +50,7 @@ An answer saved by an earlier version of Bardo says so and offers **Ask again**,
 <a id="model"></a>
 ## Which model answers
 
-[Settings › Appearance](bardo:show/settings/appearance#appearance-help-model) chooses the model. The **quick model**, the default, answers in a few seconds for a fraction of a cent; the **main model**, the one Bardo writes everything else with, is slower and costs a few cents a question. Each question is counted on [Costs](costs.md#ask-bardo) with Claude's spending, under no project.
+[Settings › Language and help](bardo:show/settings/language#appearance-help-model) chooses the model. The **quick model**, the default, answers in a few seconds for a fraction of a cent; the **main model**, the one Bardo writes everything else with, is slower and costs a few cents a question. Each question is counted on [Costs](costs.md#ask-bardo) with Claude's spending, under no project.
 
 <a id="privacy"></a>
 ## What a question sends

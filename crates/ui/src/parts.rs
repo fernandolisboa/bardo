@@ -677,6 +677,22 @@ pub struct Collection {
     /// Whether the pictures of a `Grid` are upright (9:16): its slots
     /// take the video's shape.
     pub upright: bool,
+    /// The room a `List` takes.
+    pub room: ListRoom,
+}
+
+/// The room a list takes on its screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ListRoom {
+    /// A column beside the open record, as wide as the window's class
+    /// gives it.
+    #[default]
+    Column,
+    /// Short names, beside the place one of them opens (Settings): the
+    /// column stays at its least, for the place to have the rest.
+    Names,
+    /// The page itself, where the window has no room for the two.
+    Page,
 }
 
 impl Collection {
@@ -691,6 +707,7 @@ impl Collection {
             headings: Headings::default(),
             keys: None,
             upright: false,
+            room: ListRoom::default(),
         }
     }
 
@@ -708,6 +725,8 @@ pub struct Tile {
     /// its own, so the list's scroll counts it among the items.
     pub group: Option<SharedString>,
     pub selected: bool,
+    /// Before the title: what tells the item apart in a list of places.
+    pub icon: Option<crate::icons::Lucide>,
     /// The item's picture, filling the box it is given.
     pub picture: Option<AnyElement>,
     /// A position: the scene number.
@@ -759,6 +778,7 @@ impl Tile {
             id: id.into(),
             group: None,
             selected: false,
+            icon: None,
             picture: None,
             number: None,
             time: None,

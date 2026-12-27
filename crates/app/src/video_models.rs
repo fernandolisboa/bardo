@@ -16,7 +16,7 @@
 //!   scene's own and above the way to produce;
 //! - the **motion guide renderer** through [`Bardo::guide_pick_for`].
 //!
-//! With *Each video can have its own models* off (Settings › API keys), what
+//! With *Each video can have its own models* off (Settings › Who does the work), what
 //! videos picked is kept and not used. Nothing here switches a model by
 //! itself: a choice whose key is gone stops the work with that reason.
 

@@ -471,9 +471,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   music, so a key made by following them was refused at a capture's
   transcription and voice. They now name Speech to Text, Speech to
   Speech and Audio Isolation too.
-- **Settings has a Checks tab** (#878): the reuse notice, the limits of
-  excerpts, the variety notice and the pacing check left **Dossier** for a
-  tab, a guide page and a tour of their own. Their numbers are typed, as
+- **Settings is a list you can search** (#906): its places stand at the
+  side in five groups (General, AI, Production, Publishing and This
+  project), and a search over their options opens the place at the one you
+  pick. In a narrow window the list is the page, and a place opens over it
+  with a way back; the keyboard alone does all of it.
+- **Keys and plans in rows** (#906): each provider says what it is for and
+  whether its key is saved, with one button that opens its field in the
+  row. The place was called **API keys**.
+- **Who does the work and Language and help are places of their own**
+  (#906): which provider or model does each part of the AI work, and
+  which of a key and a plan pays, left the keys' page; the interface
+  language, Ask Bardo's model and the tours left **Appearance**. Links to
+  the old places still land.
+- **Settings has a place for Checks** (#878): the reuse notice, the limits
+  of excerpts, the variety notice and the pacing check left **Dossier** for
+  a place, a guide page and a tour of their own. Their numbers are typed, as
   the others in Settings are, in place of **−** and **+**; links to the
   old place still land on them.
 - **The licenses of found media are a table** (#878): each row says
@@ -503,7 +516,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that knows Opus 5.6. On an older one the check says to run
   `claude update`.
 - **Narrate with Eleven v4** (#732): **ElevenLabs narration**, in Settings ›
-  API keys, picks the model your ElevenLabs voices read with. **Eleven v4**
+  Who does the work, picks the model your ElevenLabs voices read with. **Eleven v4**
   is more expressive, at the same price; it has no **Style exaggeration** or
   **Speed**, so both are off in the narrator form. **Multilingual v2** stays the
   default. Words in square brackets are read, never acted out, and the
@@ -711,13 +724,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A channel can have its own text model** (#607), beside its picture and
   video models, so one channel can be written by Claude and another by
   OpenAI or Gemini.
-- **AI models of each video**, under Settings › API keys, set to **Always
+- **AI models of each video**, under Settings › Who does the work, set to **Always
   the channel's** makes every video with its channel's models (#607).
 
 ### AI checks
 
 - **What was written can be checked by another model** (#787): **AI
-  checks**, under Settings › API keys, picks who checks a script against
+  checks**, under Settings › Who does the work, picks who checks a script against
   its dossier, an ad's script and post texts against its claims, and the
   media found. It starts as **Same as the writer**, as before. Each choice
   shows what checking one script costs. A channel and a video can pick
@@ -785,7 +798,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Before animating, serious notes are named** (#791) beside the price of
   the clips. You can animate anyway.
 - **Who checks pictures and clips** (#791, #792), under **AI checks** in
-  Settings › API keys, picks the main or the quick model of the provider
+  Settings › Who does the work, picks the main or the quick model of the provider
   that checks.
 - The privacy policy says what the picture check sends, so Bardo asks you
   to accept it again before using YouTube (#791).

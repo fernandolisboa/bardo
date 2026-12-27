@@ -70,7 +70,7 @@ Composed scenes, found media and what you import are not sent. Nothing is said o
 
 On [Clips](clips.md#animate), the scenes whose picture has a serious note open are named beside the price of animating them. You can animate them anyway.
 
-**Who checks pictures and clips**, in [Settings › API keys](bardo:show/settings/keys#picture-check-model), picks the **main model** of your AI checks (the default) or the **quick model** of the same provider, cheaper, which misses more. The [Google AI plan](google-plan.md) takes no pictures: the check goes to the Gemini key when you let it, or stops before anything is sent.
+**Who checks pictures and clips**, in [Settings › Who does the work](bardo:show/settings/work#picture-check-model), picks the **main model** of your AI checks (the default) or the **quick model** of the same provider, cheaper, which misses more. The [Google AI plan](google-plan.md) takes no pictures: the check goes to the Gemini key when you let it, or stops before anything is sent.
 
 <a id="clips"></a>
 ## The clip check

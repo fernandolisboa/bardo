@@ -3745,6 +3745,34 @@ pub enum Text {
     ReferenceVideoSentOpenAi,
     ReferenceVideoMissingOpenAiKey,
     SettingsKeysTab,
+    /// Settings as a list (#906): its places, groups and search.
+    SettingsWorkTab,
+    SettingsLanguageTab,
+    SettingsGroupGeneral,
+    SettingsGroupAi,
+    SettingsGroupProduction,
+    SettingsGroupPublishing,
+    SettingsGroupProject,
+    SettingsSearch,
+    /// Placeholder: `{query}`.
+    SettingsSearchNothing,
+    KeyRowAdd,
+    KeyRowChange,
+    KeyRowClose,
+    PlanRowSetUp,
+    PlanRowDetails,
+    KeyRowSaved,
+    KeyRowNone,
+    KeyRowUnread,
+    KeyRowFailed,
+    PlanRouteLink,
+    WorkGroupWriting,
+    WorkGroupResearch,
+    WorkGroupPictures,
+    WorkGroupRecordings,
+    WorkGroupRoutes,
+    /// What a provider's key or plan is for, in a few words.
+    ProviderBrief(Provider),
     SettingsAppearanceTab,
     AppearanceTheme,
     AppearanceLight,
@@ -3988,8 +4016,7 @@ pub enum Text {
     GooglePlanTermsAccounts,
     GooglePlanTick,
     GooglePlanTickedOn,
-    /// Who does the AI work (#570, ADR-0061): the group in Settings.
-    AiProvidersTitle,
+    /// Who does the work (#570, ADR-0061): the group in Settings.
     TextProviderLabel,
     TextProviderHint,
     TextProviderOtherHint,
@@ -4004,7 +4031,7 @@ pub enum Text {
     /// Why a provider cannot be picked yet. Placeholder: `{provider}`.
     AiChoiceNeedsKey,
     AiChoiceNotSaved,
-    /// The picture model (#573): the default in *Who does the AI work*.
+    /// The picture model (#573): the default in *Who does the work*.
     PictureModelLabel,
     PictureModelHint,
     /// A model's price beside it. Placeholder: `{price}`.
@@ -5150,7 +5177,7 @@ pub enum Text {
     AskPriceUnknown,
     AskOnPlan,
     AskNoKey,
-    /// Placeholder: `{place}`: Settings › API keys.
+    /// Placeholder: `{place}`: Settings › Keys and plans.
     AskOpenKeys,
     AskBusy,
     /// A saved answer to the same question, listed first.
@@ -6240,7 +6267,6 @@ pub enum Text {
     /// Settings › Appearance (#551): how the scenes and their chat show.
     FormGroupScenesChat,
     /// Settings › Appearance (#551): the language, the tours, Ask Bardo.
-    FormGroupLanguageHelp,
     FormItemActions,
     /// The Dossier stage's suggestion; placeholders: `{finish}`.
     DossierFinishSuggestion,
@@ -10554,6 +10580,9 @@ impl Text {
             Text::ModelLevelName(level) => {
                 return format!("model_level.{}", level.code()).into();
             }
+            Text::ProviderBrief(provider) => {
+                return format!("provider.{}.brief", provider.code()).into();
+            }
             Text::ProviderPurpose(provider) => {
                 return format!("provider.{}.purpose", provider.code()).into();
             }
@@ -10852,7 +10881,6 @@ impl Text {
             Text::GooglePlanTermsAccounts => "google_plan.terms.accounts",
             Text::GooglePlanTick => "google_plan.terms.tick",
             Text::GooglePlanTickedOn => "google_plan.terms.ticked_on",
-            Text::AiProvidersTitle => "ai_providers.title",
             Text::TextProviderLabel => "ai_providers.text_label",
             Text::TextProviderHint => "ai_providers.text_hint",
             Text::TextProviderOtherHint => "ai_providers.text_other_hint",
@@ -12465,6 +12493,30 @@ impl Text {
             Text::ReferenceVideoSentOpenAi => "styles.reference.sent_openai",
             Text::ReferenceVideoMissingOpenAiKey => "styles.reference.error.missing_openai_key",
             Text::SettingsKeysTab => "settings.keys_tab",
+            Text::SettingsWorkTab => "settings.work_tab",
+            Text::SettingsLanguageTab => "settings.language_tab",
+            Text::SettingsGroupGeneral => "settings.group.general",
+            Text::SettingsGroupAi => "settings.group.ai",
+            Text::SettingsGroupProduction => "settings.group.production",
+            Text::SettingsGroupPublishing => "settings.group.publishing",
+            Text::SettingsGroupProject => "settings.group.project",
+            Text::SettingsSearch => "settings.search",
+            Text::SettingsSearchNothing => "settings.search_nothing",
+            Text::KeyRowAdd => "provider_keys.row.add",
+            Text::KeyRowChange => "provider_keys.row.change",
+            Text::KeyRowClose => "provider_keys.row.close",
+            Text::PlanRowSetUp => "provider_keys.row.set_up",
+            Text::PlanRowDetails => "provider_keys.row.details",
+            Text::KeyRowSaved => "provider_keys.row.saved",
+            Text::KeyRowNone => "provider_keys.row.none",
+            Text::KeyRowUnread => "provider_keys.row.unread",
+            Text::KeyRowFailed => "provider_keys.row.failed",
+            Text::PlanRouteLink => "plan.route_link",
+            Text::WorkGroupWriting => "ai_providers.group.writing",
+            Text::WorkGroupResearch => "ai_providers.group.research",
+            Text::WorkGroupPictures => "ai_providers.group.pictures",
+            Text::WorkGroupRecordings => "ai_providers.group.recordings",
+            Text::WorkGroupRoutes => "ai_providers.group.routes",
             Text::SettingsAppearanceTab => "settings.appearance_tab",
             Text::AppearanceTheme => "appearance.theme",
             Text::AppearanceLight => "appearance.light",
@@ -14630,7 +14682,6 @@ impl Text {
             Text::FormGroupProduction => "forms.production",
             Text::FormGroupEditing => "forms.editing",
             Text::FormGroupScenesChat => "forms.scenes_chat",
-            Text::FormGroupLanguageHelp => "forms.language_help",
             Text::FormItemActions => "forms.item_actions",
             Text::DossierFinishSuggestion => "dossier.finish.suggestion",
             Text::DossierUseFinish => "dossier.finish.use",
@@ -18960,6 +19011,33 @@ mod tests {
         texts.extend(Meter::ALL.map(Text::MeterName));
         texts.extend(Meter::ALL.map(Text::MeterUnit));
         texts.push(Text::SettingsKeysTab);
+        texts.extend([
+            Text::SettingsWorkTab,
+            Text::SettingsLanguageTab,
+            Text::SettingsGroupGeneral,
+            Text::SettingsGroupAi,
+            Text::SettingsGroupProduction,
+            Text::SettingsGroupPublishing,
+            Text::SettingsGroupProject,
+            Text::SettingsSearch,
+            Text::SettingsSearchNothing,
+            Text::KeyRowAdd,
+            Text::KeyRowChange,
+            Text::KeyRowClose,
+            Text::PlanRowSetUp,
+            Text::PlanRowDetails,
+            Text::KeyRowSaved,
+            Text::KeyRowNone,
+            Text::KeyRowUnread,
+            Text::KeyRowFailed,
+            Text::PlanRouteLink,
+            Text::WorkGroupWriting,
+            Text::WorkGroupResearch,
+            Text::WorkGroupPictures,
+            Text::WorkGroupRecordings,
+            Text::WorkGroupRoutes,
+        ]);
+        texts.extend(Provider::ALL.map(Text::ProviderBrief));
         texts.push(Text::SettingsAppearanceTab);
         texts.push(Text::AppearanceTheme);
         texts.push(Text::AppearanceLight);
@@ -19191,7 +19269,6 @@ mod tests {
             Text::GooglePlanTermsAccounts,
             Text::GooglePlanTick,
             Text::GooglePlanTickedOn,
-            Text::AiProvidersTitle,
             Text::TextProviderLabel,
             Text::TextProviderHint,
             Text::TextProviderOtherHint,
@@ -20263,7 +20340,6 @@ mod tests {
             Text::FormGroupProduction,
             Text::FormGroupEditing,
             Text::FormGroupScenesChat,
-            Text::FormGroupLanguageHelp,
             Text::FormItemActions,
             Text::DossierFinishSuggestion,
             Text::DossierUseFinish,

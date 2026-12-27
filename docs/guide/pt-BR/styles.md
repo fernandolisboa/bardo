@@ -175,7 +175,7 @@ Um estilo aprendido pode ser aprendido com vídeos. A aba **Vídeos de referênc
 
 - um ou mais **arquivos**, escolhidos juntos, e **links do YouTube**, um de cada vez com **Adicionar link**; **Deixar de fora** tira um da lista;
 - um **rótulo**, se você quiser, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo nem com o endereço e nunca o envia em um prompt; sem rótulo, o vídeo é chamado pelo número;
-- onde o **trecho começa**, em minutos e segundos (`1:30`). O Bardo analisa a partir dali por no máximo o [limite de análise](api-keys.md#analysis-limit), 10 minutos se você não mudou, e diz qual parte é essa;
+- onde o **trecho começa**, em minutos e segundos (`1:30`). O Bardo analisa a partir dali por no máximo o [limite de análise](ai-providers.md#analysis-limit), 10 minutos se você não mudou, e diz qual parte é essa;
 - **Fazer um mural**, por vídeo, desligado a menos que você marque: um [mural](#boards) para lembrar do vídeo;
 - para arquivos, a sua **confirmação**, uma vez para todos, de que os vídeos são seus ou de que você pode usá-los desta forma. Nenhum arquivo é analisado sem ela.
 
@@ -203,7 +203,7 @@ Em **Link do YouTube**, cole o endereço de um vídeo público do YouTube e cliq
 
 Um link é assistido pela própria API Gemini do Google: a tarefa de **Aprendizado de estilo** envia o endereço com o trecho escolhido, em um pedido ao Gemini, e nada mais. O Bardo não abre, não baixa e não guarda o vídeo, não tira quadros, som nem transcrição dele e não pergunta nada ao YouTube sobre ele. Um link não pede confirmação, e o endereço é sempre um que você digitou ou colou: nenhuma tela do Bardo preenche um a partir de pesquisas, rankings ou métricas. Veja a [política de privacidade](privacy.md#shared).
 
-O Bardo não sabe quanto o vídeo dura, então o trecho é planejado pelo [limite de análise](api-keys.md#analysis-limit) inteiro a partir de onde começa, e o preço mostrado é esse teto; se o vídeo acabar antes, o Gemini para no fim dele, e o que o Gemini informa é o que fica em [Custos](costs.md#style-analysis), nunca mais que o preço mostrado. Ler vídeos do YouTube é um recurso em prévia do Gemini, gratuito enquanto durar; o Bardo cobra o preço normal na estimativa mesmo assim, para que ela continue sendo um teto quando isso mudar.
+O Bardo não sabe quanto o vídeo dura, então o trecho é planejado pelo [limite de análise](ai-providers.md#analysis-limit) inteiro a partir de onde começa, e o preço mostrado é esse teto; se o vídeo acabar antes, o Gemini para no fim dele, e o que o Gemini informa é o que fica em [Custos](costs.md#style-analysis), nunca mais que o preço mostrado. Ler vídeos do YouTube é um recurso em prévia do Gemini, gratuito enquanto durar; o Bardo cobra o preço normal na estimativa mesmo assim, para que ela continue sendo um teto quando isso mudar.
 
 Só vídeos públicos podem ser lidos. Um vídeo privado ou não listado falha, e o vídeo de referência mostra o motivo do Google como o Google o deu.
 

@@ -13,7 +13,7 @@ This is opt-in, and it comes with a risk you should read first: see [What Google
 <a id="card"></a>
 ## The Google AI plan card
 
-In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, the **Google AI plan** field ([show me](bardo:show/settings/keys#google-plan-card)) shows:
+In [Settings › Keys and plans](bardo:go/settings/keys), under **Plans you sign in to**, the **Google AI plan** field ([show me](bardo:show/settings/keys#google-plan-card)) shows:
 
 - which Antigravity command line Bardo uses, and whether it **found** it or **you chose** it;
 - its version, the Gemini models your plan lists, and your plan's quota: what is left of each part and when it fills again, as far as the program says;
@@ -35,7 +35,7 @@ The card says why the plan can't be used when:
 <a id="route"></a>
 ## The Google route
 
-Right under the card, **Google route** ([show me](bardo:show/settings/keys#google-route)) says which way Bardo's text goes while Google writes it (see [Who writes the text](ai-providers.md#text)):
+In [Settings › Who does the work](bardo:go/settings/work), **Google route** ([show me](bardo:show/settings/work#google-route)) says which way Bardo's text goes while Google writes it (see [Who writes the text](ai-providers.md#text)):
 
 - **Gemini key**, the default: the Gemini API, paid in dollars from your Gemini key.
 - **Google AI plan**: your plan's quota, through the Antigravity command line of the card. It can be picked once the terms' box is ticked and a **Check** passed; until then the field says so.
@@ -91,7 +91,7 @@ Tick **I read this and want Bardo to use my Google AI plan** to go on. Bardo kee
 1. Open **PowerShell**.
 2. Install the command line with the command on Google's download page ([antigravity.google/download](https://antigravity.google/download)). It puts `agy.exe` in `%LOCALAPPDATA%\agy\bin`.
 3. Run `agy --version`. Bardo needs version **1.5.22** or later; on an older one, run `agy update`.
-4. In Bardo, open [Settings › API keys](bardo:go/settings/keys): the **Google AI plan** field says where it found the program.
+4. In Bardo, open [Settings › Keys and plans](bardo:go/settings/keys): the **Google AI plan** field says where it found the program.
 
 Bardo looks on `PATH` and in `%LOCALAPPDATA%\agy\bin`, and uses the first `agy.exe` it finds.
 

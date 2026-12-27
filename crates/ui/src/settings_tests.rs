@@ -1,15 +1,18 @@
 //! What each tab of Settings holds, and its typed numbers (#878), on a
 //! real Bardo with nothing saved.
 
-use bardo_app::bardo_domain::{ExcerptLimit, UiStyle, VideoFormat};
-use bardo_app::{Bardo, SettingsTab, Text};
+use bardo_app::bardo_domain::{
+    ExcerptLimit, Network, Provider, SidebarMode, TourId, UiStyle, VideoFormat,
+};
+use bardo_app::{Bardo, Destination, SettingsHit, SettingsTab, Text};
+use gpui_kit::component::Root;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 
 use super::SettingsScreen;
 use super::checks::CheckNumber;
-use crate::kit::tests::take_groups;
-use crate::{appearance, headless};
+use crate::kit::tests::{take_groups, take_seekable};
+use crate::{appearance, headless, kit, layout};
 
 fn screen(
     cx: &mut TestAppContext,
@@ -25,8 +28,14 @@ fn screen(
     });
     let bardo = cx.new(|_| bardo);
     let of_screen = bardo.clone();
-    let (screen, cx) =
-        cx.add_window_view(move |window, cx| SettingsScreen::new(of_screen, window, cx));
+    // In the window's root, which is what moves the focus on Tab.
+    let (root, cx) = cx.add_window_view(move |window, cx| {
+        let screen = cx.new(|cx| SettingsScreen::new(of_screen, window, cx));
+        Root::new(screen, window, cx)
+    });
+    let screen = root.read_with(cx, |root, _| {
+        root.view().clone().downcast::<SettingsScreen>().unwrap()
+    });
     (screen, bardo, cx)
 }
 
@@ -156,4 +165,249 @@ fn the_fields_follow_a_change_made_elsewhere(cx: &mut TestAppContext) {
             .to_string()
     });
     assert_eq!(shown, "65");
+}
+
+#[test]
+fn every_place_has_an_icon_of_its_own() {
+    let mut seen = std::collections::HashSet::new();
+    for tab in SettingsTab::ALL {
+        let path = gpui_kit::component::IconNamed::path(super::places::icon(tab));
+        let drawn = gpui_kit::AssetSource::load(&crate::icons::BardoAssets, &path);
+        assert!(matches!(drawn, Ok(Some(_))), "{tab:?}: no {path}");
+        assert!(seen.insert(path), "{tab:?}");
+    }
+}
+
+/// The window `width` px wide, as the shell tells the arrangements.
+fn window(width: f32, cx: &mut VisualTestContext) {
+    cx.update(|_, cx| {
+        layout::set_room(
+            layout::Room {
+                window: width,
+                height: 780.,
+                jobs_open: false,
+                nav: 204.,
+                sidebar: SidebarMode::Automatic,
+            },
+            cx,
+        );
+    });
+    cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(780.)));
+    cx.run_until_parked();
+}
+
+/// What a place draws that the search leaves out on purpose: a name that
+/// is there twice, which its group or its row answers for, and a heading
+/// over options that each have their own.
+const LEFT_OUT: [Text; 12] = [
+    Text::ClaudeSwitchesLabel,
+    Text::SettingsReuseThreshold,
+    Text::SettingsVarietyThreshold,
+    Text::FormGroupRoom,
+    Text::FormGroupScenesChat,
+    Text::SettingsStorageTab,
+    Text::WorkGroupWriting,
+    Text::WorkGroupResearch,
+    Text::WorkGroupPictures,
+    Text::WorkGroupRecordings,
+    Text::WorkGroupRoutes,
+    Text::BanksKeyLabel,
+];
+
+#[gpui_kit::test]
+fn the_search_knows_every_option_a_place_draws(cx: &mut TestAppContext) {
+    let (screen, bardo, cx) = screen(cx);
+    let (listed, left_out) = bardo.read_with(cx, |bardo, _| {
+        // A network's app answers for its two fields.
+        let apps = Network::sign_in_networks()
+            .flat_map(|network| [Text::ClientId(network), Text::ClientSecret(network)]);
+        let left_out: Vec<String> = LEFT_OUT
+            .into_iter()
+            .chain(apps)
+            .map(|text| bardo.text(text).into_owned())
+            .collect();
+        (bardo.settings_options(), left_out)
+    });
+    let mut wrong = Vec::new();
+    for tab in SettingsTab::offered().filter(|tab| *tab != SettingsTab::Project) {
+        take_seekable();
+        screen.update(cx, |screen, cx| screen.show_tab(tab, cx));
+        cx.run_until_parked();
+        let drawn = take_seekable();
+        let browsers: Vec<String> = bardo.read_with(cx, |bardo, _| {
+            let tested = bardo.film_room().tested();
+            let tested = tested.iter().flatten();
+            tested.map(|browser| browser.program.name.clone()).collect()
+        });
+        let listed: Vec<&String> = listed
+            .iter()
+            .filter(|option| option.tab == tab)
+            .map(|option| &option.name)
+            .collect();
+        for name in &drawn {
+            // The browsers of this computer.
+            if browsers.contains(name) {
+                continue;
+            }
+            if !listed.contains(&name) && !left_out.contains(name) {
+                wrong.push(format!("{tab:?} draws {name:?}, which is not found"));
+            }
+        }
+        for name in listed {
+            if !drawn.contains(name) {
+                wrong.push(format!("{tab:?} has no {name:?} to lead to"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[gpui_kit::test]
+fn a_result_opens_its_place_at_the_option(cx: &mut TestAppContext) {
+    let (screen, bardo, cx) = screen(cx);
+    for width in [1260., 640.] {
+        window(width, cx);
+        for (tab, option) in [
+            (SettingsTab::Appearance, Text::AppearanceChatPlacement),
+            (SettingsTab::Work, Text::GoogleRouteLabel),
+            (SettingsTab::Keys, Text::ProviderName(Provider::Firecrawl)),
+        ] {
+            let option = bardo.read_with(cx, |bardo, _| bardo.text(option).into_owned());
+            screen.update_in(cx, |screen, window, cx| {
+                screen.follow_hit(
+                    SettingsHit {
+                        tab,
+                        option: Some(option.clone()),
+                    },
+                    window,
+                    cx,
+                );
+            });
+            cx.run_until_parked();
+            // Drawn again where the scroll went.
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            assert_eq!(screen.read_with(cx, |screen, _| screen.tab()), tab);
+            let ring = cx
+                .debug_bounds("sought")
+                .unwrap_or_else(|| panic!("{option:?} has no ring at {width} px"));
+            assert!(
+                ring.top() >= kit::fixed(0.) && ring.top() < kit::fixed(780.),
+                "{option:?} is out of view at {width} px: {ring:?}"
+            );
+        }
+        // Then it lets go.
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(3));
+        cx.run_until_parked();
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("sought").is_none());
+    }
+}
+
+/// What the narrow window shows: the place, or `None` for the list.
+fn place_open(screen: &Entity<SettingsScreen>, cx: &mut VisualTestContext) -> Option<SettingsTab> {
+    screen.read_with(cx, |screen, cx| {
+        (!screen.lists_places(cx)).then(|| screen.tab())
+    })
+}
+
+#[gpui_kit::test]
+fn the_keyboard_alone_goes_from_the_list_to_a_place_and_back(cx: &mut TestAppContext) {
+    let (screen, _, cx) = screen(cx);
+    window(640., cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_tab(SettingsTab::Appearance, cx);
+        screen.open_list(window, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(place_open(&screen, cx), None);
+
+    cx.simulate_keystrokes("down down down");
+    assert_eq!(place_open(&screen, cx), None);
+    cx.simulate_keystrokes("enter");
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Backup));
+    cx.simulate_keystrokes("escape");
+    assert_eq!(place_open(&screen, cx), None);
+    // The list has the keyboard again, on the place it came from.
+    cx.simulate_keystrokes("down enter");
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::About));
+
+    // The search, from the list: typed, then Enter on the first result.
+    cx.simulate_keystrokes("escape shift-tab");
+    cx.simulate_input("dens");
+    cx.simulate_keystrokes("enter");
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Appearance));
+    assert!(cx.debug_bounds("sought").is_some());
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_shows_the_list_a_tour_points_at(cx: &mut TestAppContext) {
+    let (screen, bardo, cx) = screen(cx);
+    window(640., cx);
+    screen.update_in(cx, |screen, _, cx| screen.show_tab(SettingsTab::Keys, cx));
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+    bardo.update(cx, |bardo, cx| {
+        bardo
+            .start_tour(TourId::Keys, Destination::Settings, false)
+            .expect("started");
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert_eq!(place_open(&screen, cx), None, "the step about the list");
+    bardo.update(cx, |bardo, cx| {
+        bardo.tour_next();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+}
+
+#[gpui_kit::test]
+fn a_key_is_added_in_its_row(cx: &mut TestAppContext) {
+    let (screen, bardo, cx) = screen(cx);
+    for width in [1260., 640.] {
+        window(width, cx);
+        screen.update_in(cx, |screen, window, cx| {
+            screen.show_tab(SettingsTab::Keys, cx);
+            screen.open_key_row(Provider::ElevenLabs, true, window, cx);
+        });
+        cx.run_until_parked();
+        // The keyboard is in its field; Tab goes on to its button.
+        cx.simulate_input("stand-in-key-0123456789");
+        cx.simulate_keystrokes("tab enter");
+        // A button is pressed as the key comes up.
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        cx.run_until_parked();
+        let saved = bardo.read_with(cx, |bardo, _| {
+            bardo.provider_keys().into_iter().any(|key| {
+                key.provider == Provider::ElevenLabs
+                    && matches!(key.state, bardo_app::KeyState::Saved { .. })
+            })
+        });
+        assert!(saved, "at {width} px");
+        // Esc closes the row first, then the place.
+        cx.simulate_keystrokes("escape");
+        assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+        assert!(!screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)));
+        // The keyboard is on the row's button: Enter opens it again.
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        assert!(
+            screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)),
+            "at {width} px"
+        );
+        bardo.update(cx, |bardo, cx| {
+            bardo
+                .remove_provider_key(Provider::ElevenLabs)
+                .expect("removed");
+            cx.notify();
+        });
+    }
 }

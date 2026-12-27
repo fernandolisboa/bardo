@@ -487,9 +487,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narração e da música, então uma chave feita por eles era recusada na
   transcrição e na voz de uma captura. Agora também falam de Speech to
   Text, Speech to Speech e Audio Isolation.
-- **As Configurações têm uma aba Checagens** (#878): o aviso de reúso, os
-  limites dos trechos citados, o aviso de variedade e a checagem de ritmo
-  saíram de **Dossiê** para uma aba, uma página do guia e um tour próprios.
+- **As Configurações são uma lista com busca** (#906): os lugares ficam ao
+  lado, em cinco grupos (Geral, IA, Produção, Publicação e Este projeto),
+  e uma busca pelas opções abre o lugar já na que você escolher. Numa
+  janela estreita a lista é a página, e um lugar abre por cima dela com um
+  caminho de volta; dá para fazer tudo só com o teclado.
+- **Chaves e planos em linhas** (#906): cada provedor diz para que serve e
+  se a chave está salva, com um botão que abre o campo na própria linha. O
+  lugar se chamava **Chaves de API**.
+- **Quem faz o trabalho e Idioma e ajuda são lugares próprios** (#906):
+  qual provedor ou modelo faz cada parte do trabalho de IA, e se quem paga
+  é a chave ou o plano, saíram da página das chaves; o idioma da
+  interface, o modelo do Pergunte ao Bardo e os tours saíram de
+  **Aparência**. Links para os lugares antigos ainda chegam.
+- **As Configurações têm um lugar para as Checagens** (#878): o aviso de
+  reúso, os limites dos trechos citados, o aviso de variedade e a checagem
+  de ritmo saíram de **Dossiê** para um lugar, uma página do guia e um tour
+  próprios.
   Os números deles são digitados, como os outros das Configurações, no
   lugar de **−** e **+**; links para o lugar antigo ainda chegam a eles.
 - **As licenças da mídia encontrada são uma tabela** (#878): cada linha
@@ -520,7 +534,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   versão que conhece o Opus 5.6. Numa mais antiga, a verificação diz para
   rodar `claude update`.
 - **Narrar com o Eleven v4** (#732): **Narração da ElevenLabs**, em
-  Configurações › Chaves de API, escolhe o modelo com que as suas vozes da
+  Configurações › Quem faz o trabalho, escolhe o modelo com que as suas vozes da
   ElevenLabs leem. O **Eleven v4** é mais expressivo, pelo mesmo preço; ele
   não tem **Exagero de estilo** nem **Velocidade**, e os dois ficam
   desligados no formulário do narrador. O **Multilingual v2** continua
@@ -740,13 +754,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um canal pode ter o seu próprio modelo de texto** (#607), ao lado dos
   modelos de imagem e de vídeo, então um canal pode ser escrito pelo
   Claude e outro pela OpenAI ou pelo Gemini.
-- **Modelos de IA de cada vídeo**, em Configurações › Chaves de API, em
+- **Modelos de IA de cada vídeo**, em Configurações › Quem faz o trabalho, em
   **Sempre os do canal** faz todo vídeo com os modelos do canal (#607).
 
 ### Revisão por IA
 
 - **O que foi escrito pode ser conferido por outro modelo** (#787):
-  **Revisão por IA**, em Configurações › Chaves de API, escolhe quem
+  **Revisão por IA**, em Configurações › Quem faz o trabalho, escolhe quem
   confere um roteiro com o dossiê, o roteiro e os textos de post de um
   anúncio com as afirmações dele, e a mídia encontrada. Começa em **O
   mesmo que escreve**, como antes. Cada opção mostra quanto custa conferir
@@ -818,7 +832,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Antes de animar, as notas graves são lembradas** (#791) ao lado do
   preço dos clipes. Você pode animar mesmo assim.
 - **Quem revisa imagens e clipes** (#791, #792), embaixo de **Revisão por
-  IA** em Configurações › Chaves de API, escolhe o modelo principal ou o rápido do
+  IA** em Configurações › Quem faz o trabalho, escolhe o modelo principal ou o rápido do
   provedor que revisa.
 - A política de privacidade diz o que a revisão das imagens envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#791).
