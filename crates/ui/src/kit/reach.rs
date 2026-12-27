@@ -461,7 +461,11 @@ impl Button {
 impl Checkbox {
     pub(super) fn new(id: impl Into<ElementId>) -> Self {
         let id = id.into();
-        Self::drawn(id.clone(), LibraryCheckbox::new(id))
+        Self {
+            // The library's own.
+            corner: Some(tokens().radius / 2.),
+            ..Self::drawn(id.clone(), LibraryCheckbox::new(id))
+        }
     }
 
     pub fn on_click(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
@@ -503,6 +507,13 @@ enum What {
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
     Over(FocusHandle, bool),
+}
+
+/// The corner of the ring round a control whose own is `corner`, where an
+/// edge holds the ring in by `held_in`: the library's where it stands
+/// clear, the control's own once it is no longer outside it.
+pub(super) fn ring_corner(corner: Pixels, held_in: Pixels) -> Pixels {
+    corner + (fixed(LIBRARY_RING) - held_in).max(fixed(0.))
 }
 
 /// A stock control at `bounds` with the library's ring round it.
@@ -622,16 +633,11 @@ impl Element for Around {
         let outside = ringed(bounds);
         let mask = window.content_mask().bounds;
         let ring = ring_within(outside, LIBRARY_RING, mask).unwrap_or(outside);
-        // Round as the control where an edge holds it in, and as the
-        // library's where it stands clear.
         let round = |at: Point<Pixels>, whole: Point<Pixels>| {
-            let clear = at == whole;
-            let corner = if clear {
-                corner + fixed(LIBRARY_RING)
-            } else {
-                corner
-            };
-            corner.min(ring.size.height / 2.).min(ring.size.width / 2.)
+            let held_in = (at.x - whole.x).abs().max((at.y - whole.y).abs());
+            ring_corner(corner, held_in)
+                .min(ring.size.height / 2.)
+                .min(ring.size.width / 2.)
         };
         let corners = Corners {
             top_left: round(ring.origin, outside.origin),

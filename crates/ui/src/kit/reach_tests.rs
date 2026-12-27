@@ -329,3 +329,14 @@ fn the_library_draws_no_ring_of_its_own(cx: &mut TestAppContext) {
     init(cx);
     assert!(!cx.read(|cx| gpui_kit::component::Theme::global(cx).focus_ring));
 }
+
+/// A sliver off a ring, less than a pixel, leaves its corner where the
+/// control's edge meets it.
+#[test]
+fn a_rings_corner_follows_how_far_it_is_held_in() {
+    let corner = |held_in| reach::ring_corner(fixed(19.), fixed(held_in));
+    assert_eq!(corner(0.), fixed(22.));
+    assert_eq!(corner(0.5), fixed(21.5));
+    assert_eq!(corner(3.), fixed(19.));
+    assert_eq!(corner(7.5), fixed(19.));
+}
