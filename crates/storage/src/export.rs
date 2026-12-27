@@ -12,14 +12,14 @@ fn uuid(text: &str) -> Result<Uuid, RepositoryError> {
     Uuid::parse_str(text).map_err(boxed)
 }
 
-/// Tags hold no line breaks, so they are kept one per line.
-fn tags_text(tags: &[String]) -> String {
-    tags.join("\n")
+/// Tags and titles hold no line breaks, so they are kept one per line.
+fn lines_text(lines: &[String]) -> String {
+    lines.join("\n")
 }
 
-fn tags_of(text: &str) -> Vec<String> {
+fn lines_of(text: &str) -> Vec<String> {
     text.lines()
-        .filter(|tag| !tag.is_empty())
+        .filter(|line| !line.is_empty())
         .map(str::to_owned)
         .collect()
 }
@@ -33,7 +33,7 @@ impl ExportRepository for Database {
         let rows = conn
             .prepare(
                 "SELECT network, profile_id, title, description, tags, generation_id, edited,
-                        updated_at
+                        updated_at, titles
                  FROM video_metadata WHERE project_id = ?1",
             )
             .and_then(|mut statement| {
@@ -48,6 +48,7 @@ impl ExportRepository for Database {
                             row.get::<_, String>(5)?,
                             row.get::<_, bool>(6)?,
                             row.get::<_, i64>(7)?,
+                            row.get::<_, String>(8)?,
                         ))
                     })?
                     .collect::<Result<Vec<_>, _>>()
@@ -56,7 +57,17 @@ impl ExportRepository for Database {
         let mut metadata = rows
             .into_iter()
             .map(
-                |(network, owner, title, description, tags, generation_id, edited, updated_at)| {
+                |(
+                    network,
+                    owner,
+                    title,
+                    description,
+                    tags,
+                    generation_id,
+                    edited,
+                    updated_at,
+                    titles,
+                )| {
                     let network: Network = network.parse().map_err(boxed)?;
                     Ok(VideoMetadata::restore(
                         project,
@@ -65,12 +76,13 @@ impl ExportRepository for Database {
                         VideoMetadataDraft {
                             title,
                             description,
-                            tags: tags_of(&tags),
+                            tags: lines_of(&tags),
                         },
                         generation(&conn, &generation_id)?,
                         edited,
                         from_unix_millis(updated_at),
-                    ))
+                    )
+                    .offering(lines_of(&titles)))
                 },
             )
             .collect::<Result<Vec<_>, RepositoryError>>()?;
@@ -85,30 +97,50 @@ impl ExportRepository for Database {
             insert_generation(&tx, one.generation())?;
             tx.execute(
                 "INSERT INTO video_metadata (project_id, network, profile_id, title, description,
-                                             tags, generation_id, edited, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                                             tags, generation_id, edited, updated_at,
+                                             titles)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT (project_id, network) DO UPDATE SET
                      title = excluded.title,
                      description = excluded.description,
                      tags = excluded.tags,
                      generation_id = excluded.generation_id,
                      edited = excluded.edited,
-                     updated_at = excluded.updated_at",
+                     updated_at = excluded.updated_at,
+                     titles = excluded.titles",
                 params![
                     one.project.to_string(),
                     one.network.code(),
                     one.owner.to_string(),
                     one.title(),
                     one.description(),
-                    tags_text(one.tags()),
+                    lines_text(one.tags()),
                     one.generation().id.to_string(),
                     one.is_edited(),
                     to_unix_millis(one.updated_at),
+                    lines_text(one.titles()),
                 ],
             )
             .map_err(boxed)?;
         }
         tx.commit().map_err(boxed)
+    }
+
+    fn favor_title(&self, metadata: &VideoMetadata, title: &str) -> Result<bool, RepositoryError> {
+        let changed = self
+            .conn()
+            .execute(
+                "UPDATE video_metadata SET title = ?1
+                 WHERE project_id = ?2 AND network = ?3 AND generation_id = ?4 AND edited = 0",
+                params![
+                    title,
+                    metadata.project.to_string(),
+                    metadata.network.code(),
+                    metadata.generation().id.to_string(),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(changed > 0)
     }
 
     fn exports(&self, project: VideoProjectId) -> Result<Vec<Export>, RepositoryError> {
@@ -345,6 +377,47 @@ pub(crate) mod tests {
         db.save_video_metadata(std::slice::from_ref(&youtube))
             .unwrap();
         assert_eq!(db.video_metadata(project.id).unwrap(), [youtube, tiktok]);
+    }
+
+    #[test]
+    fn the_titles_to_pick_from_are_kept_and_the_favorite_never_covers_the_users_own() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let titles = ["The lost probe", "Where did it go?", "It left in 1977"];
+        let mut written = VideoMetadata::generated(
+            Network::YouTube,
+            draft(titles[0], "What happened.", &[]),
+            generation(&db, &project),
+            time(6_000),
+        )
+        .offering(titles.map(str::to_owned).to_vec());
+        db.save_video_metadata(std::slice::from_ref(&written))
+            .unwrap();
+        let stored = || db.video_metadata(project.id).unwrap().remove(0);
+        assert_eq!(stored(), written);
+
+        assert!(db.favor_title(&written, titles[1]).unwrap());
+        assert_eq!(stored().title(), titles[1]);
+        assert_eq!(stored().titles(), titles);
+        assert!(!stored().is_edited(), "the user changed nothing");
+
+        // Another call's answer, then the user's own words.
+        let other = VideoMetadata::generated(
+            Network::YouTube,
+            draft("Another", "", &[]),
+            Generation {
+                id: GenerationId::new(),
+                ..written.generation().clone()
+            },
+            time(6_500),
+        );
+        assert!(!db.favor_title(&other, "Another").unwrap());
+        written.edit(draft("Mine", "Edited.", &[]), time(7_000));
+        db.save_video_metadata(std::slice::from_ref(&written))
+            .unwrap();
+        assert!(!db.favor_title(&written, titles[2]).unwrap());
+        assert_eq!(stored().title(), "Mine");
+        assert_eq!(stored().titles(), titles);
     }
 
     #[test]

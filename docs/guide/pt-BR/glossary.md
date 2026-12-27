@@ -231,7 +231,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Resposta perdida**: um pedido pago que foi enviado e nunca teve resposta. O provedor pode ter cobrado por ele, então o Bardo não envia de novo sozinho e conta uma estimativa em Custos. Veja [Um pedido pago ficou sem resposta](troubleshooting.md#answer-lost).
 
-**Motor de decisão**: a IA que ranqueia e dá notas (ideias, cortes) com respostas tipadas e uma confiança. Nunca escreve conteúdo. Você o escolhe em [Configurações › Quem faz o trabalho](ai-providers.md#decision-engine).
+**Motor de decisão**: a IA que ranqueia e dá notas (ideias, cortes, títulos) com respostas tipadas e uma confiança. Nunca escreve conteúdo. Você o escolhe em [Configurações › Quem faz o trabalho](ai-providers.md#decision-engine).
 
 <a id="interface"></a>
 ## O app

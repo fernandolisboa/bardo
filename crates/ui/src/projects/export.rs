@@ -36,6 +36,7 @@ use crate::parts::{Collection, CollectionKind, Figure, Inspector, Notice, Screen
 use crate::shell::tr;
 use crate::spend::budget_question;
 use crate::{guide, metrics};
+use gpui_kit::component::IconName;
 
 fn is_running(job: Option<&Job>) -> bool {
     job.is_some_and(|job| job.state().is_active())
@@ -261,7 +262,12 @@ impl ProjectsScreen {
         self.pick_network(network, window, cx);
     }
 
-    fn pick_network(&mut self, network: Network, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn pick_network(
+        &mut self,
+        network: Network,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.selected_network != Some(network) {
             self.selected_network = Some(network);
             self.metadata_loaded = None;
@@ -1089,6 +1095,92 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
+    /// The titles written beside the one in the field (#861), each a click
+    /// away from it: `current` is what the field says. A long video's can
+    /// be copied too, for a title test in YouTube Studio.
+    fn other_titles(
+        &self,
+        view: &ExportView,
+        target: &ExportTarget,
+        current: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let titles = target.metadata.as_ref()?.titles();
+        if titles.is_empty() {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let rows: Vec<AnyElement> = titles
+            .iter()
+            .enumerate()
+            .filter(|(_, title)| *title != current)
+            .map(|(at, title)| {
+                let (used, copied) = (title.clone(), title.clone());
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_body()
+                            .child(SharedString::from(title.clone())),
+                    )
+                    .child(
+                        kit::button(
+                            ("use-title", at),
+                            tr(bardo, Text::MetadataUseTitle),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.use_title(used.clone(), window, cx);
+                            },
+                        )),
+                    )
+                    .children(view.long.then(|| {
+                        kit::icon_button(
+                            ("copy-title", at),
+                            IconName::Copy,
+                            tr(bardo, Text::MetadataCopy),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                this.copy_text(copied.clone(), cx);
+                            },
+                        ))
+                    }))
+                    .into_any_element()
+            })
+            .collect();
+        Some(
+            v_flex()
+                .gap_2()
+                .child(field_label(tr(bardo, Text::MetadataOtherTitles)))
+                .children(rows)
+                .children(view.long.then(|| {
+                    guide::note(
+                        bardo,
+                        "titles-test-more",
+                        tr(bardo, Text::MetadataTitlesTest),
+                        guide::refs::UPLOADING_TITLES,
+                        cx,
+                    )
+                }))
+                .into_any_element(),
+        )
+    }
+
+    /// Puts `title` in the field, for the user to save as an edit of
+    /// theirs.
+    pub(super) fn use_title(&mut self, title: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.export_notice = None;
+        self.metadata_title
+            .update(cx, |input, cx| input.set_value(title, window, cx));
+        cx.notify();
+    }
+
     /// The picked network: whether it exports, its post to edit with live
     /// counters, its render and last export, and where the metadata came
     /// from.
@@ -1141,6 +1233,7 @@ impl ProjectsScreen {
                     cx,
                 );
                 body.push(self.edited_in_view(PostField::Title, field));
+                body.extend(self.other_titles(view, target, title, cx));
             }
             if let (Some(limit), Some(text)) = (rules.text, post.text.as_ref()) {
                 let label = if rules.title.is_some() {

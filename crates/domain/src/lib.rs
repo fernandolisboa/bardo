@@ -549,9 +549,9 @@ pub use media_rights::{
 };
 pub use metadata::{
     DisclosureLabel, Export, ExportFiles, ExportRepository, METADATA_FILE, MetadataProblem,
-    MetadataRules, Post, TagPlacement, VideoMetadata, VideoMetadataDraft, compose, compose_with,
-    fitting_chapters, normalize_tags, package_folder, problems, problems_with, text_length,
-    video_file_name,
+    MetadataRules, Post, TITLES_OFFERED, TagPlacement, VideoMetadata, VideoMetadataDraft, compose,
+    compose_with, fitting_chapters, normalize_tags, package_folder, problems, problems_with,
+    text_length, titles_to_pick, video_file_name,
 };
 pub use miniature::{MINIATURE_CACHE_DAYS, MiniatureMaker, MiniatureShelf, Miniatures};
 pub use mix::{

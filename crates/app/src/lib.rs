@@ -162,6 +162,7 @@ mod templates;
 mod text_choice;
 mod themes;
 mod thumbnails;
+mod title_pick;
 mod touches;
 mod tours;
 mod updates;
@@ -2126,6 +2127,7 @@ impl Bardo {
             owner: profile.id,
             exports: Arc::clone(&exports),
             ads: Arc::clone(&ads),
+            engines: decision_engines.clone(),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -3523,6 +3525,9 @@ pub(crate) mod testing {
         /// Yes/no questions whose instructions contain the text get that
         /// probability of yes; 0.2 otherwise.
         pub(crate) yes: Mutex<Vec<(String, f64)>>,
+        /// A choice goes to the option whose key or description contains
+        /// this; to the first one with none.
+        pub(crate) choice: Mutex<String>,
         pub(crate) confidence: Mutex<f64>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// How long each call takes, to catch a job mid-run.
@@ -3537,6 +3542,7 @@ pub(crate) mod testing {
                 calls: Mutex::default(),
                 levels: Mutex::default(),
                 yes: Mutex::default(),
+                choice: Mutex::default(),
                 confidence: Mutex::new(0.8),
                 failure: Mutex::default(),
                 delay: Mutex::default(),
@@ -3611,7 +3617,23 @@ pub(crate) mod testing {
                             .find(|(needle, _)| instructions.contains(needle.as_str()))
                             .map_or(0.2, |(_, probability)| *probability),
                     )),
-                    Question::Choice { .. } => panic!("the fake answers no choice"),
+                    Question::Choice { options, .. } => {
+                        let wanted = self.choice.lock().unwrap();
+                        let (choice, _) = options
+                            .iter()
+                            .find(|(key, about)| {
+                                key.contains(wanted.as_str())
+                                    || about
+                                        .as_ref()
+                                        .is_some_and(|about| about.contains(wanted.as_str()))
+                            })
+                            .unwrap_or(&options[0]);
+                        Answer::Choice(bardo_domain::ChoiceAnswer {
+                            choice: choice.clone(),
+                            probabilities: HashMap::from([(choice.clone(), 1.0)]),
+                            confidence,
+                        })
+                    }
                 };
                 answers.insert(id.to_owned(), answer);
             }

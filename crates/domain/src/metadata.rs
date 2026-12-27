@@ -277,6 +277,40 @@ pub fn normalize_tags(network: Network, tags: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// How many titles of a video the user picks from (#861): as many as a
+/// title test in YouTube Studio takes (checked 2026-12-27).
+pub const TITLES_OFFERED: usize = 3;
+
+/// The titles of `written` a post on `network` can go with, first to last:
+/// each on one line, repeats (ignoring case) and those over the network's
+/// rules left out, at most [`TITLES_OFFERED`]. When none keeps the rules,
+/// the first one written stands, for the user to shorten; with nothing
+/// written, or where the network takes no title, there is none.
+pub fn titles_to_pick(network: Network, written: &[String]) -> Vec<String> {
+    let rules = network.metadata_rules();
+    let Some(limit) = rules.title else {
+        return Vec::new();
+    };
+    let mut seen = std::collections::HashSet::new();
+    let titles: Vec<String> = written
+        .iter()
+        .map(|title| title.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|title| !title.is_empty() && seen.insert(title.to_lowercase()))
+        .collect();
+    let mut fit: Vec<String> = titles
+        .iter()
+        .filter(|title| {
+            chars(title) <= limit && !(rules.no_angle_brackets && title.contains(['<', '>']))
+        })
+        .take(TITLES_OFFERED)
+        .cloned()
+        .collect();
+    if fit.is_empty() {
+        fit.extend(titles.into_iter().next());
+    }
+    fit
+}
+
 /// One network's metadata for a video project: as Claude wrote it or as
 /// the user edited it, and the generation it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -287,6 +321,10 @@ pub struct VideoMetadata {
     title: String,
     description: String,
     tags: Vec<String>,
+    /// The titles the user picks from (#861), in the order they were
+    /// written; empty when one was written alone. The title in use may be
+    /// one of them or the user's own.
+    titles: Vec<String>,
     /// The call that wrote it; one call writes every network's.
     generation: Generation,
     edited: bool,
@@ -309,6 +347,7 @@ impl VideoMetadata {
             title,
             description,
             tags,
+            titles: Vec::new(),
             generation,
             edited: false,
             updated_at: now,
@@ -333,10 +372,18 @@ impl VideoMetadata {
             title: draft.title,
             description: draft.description,
             tags: draft.tags,
+            titles: Vec::new(),
             generation,
             edited,
             updated_at,
         }
+    }
+
+    /// This post with `titles` to pick from, as [`titles_to_pick`] gives
+    /// them. A choice needs two: with fewer it offers none.
+    pub fn offering(mut self, titles: Vec<String>) -> Self {
+        self.titles = if titles.len() < 2 { Vec::new() } else { titles };
+        self
     }
 
     fn normalized(network: Network, draft: VideoMetadataDraft) -> (String, String, Vec<String>) {
@@ -402,6 +449,12 @@ impl VideoMetadata {
 
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// The titles written for the user to pick from; writing one of them,
+    /// or another, in the field changes none.
+    pub fn titles(&self) -> &[String] {
+        &self.titles
     }
 
     pub fn description(&self) -> &str {
@@ -809,6 +862,12 @@ pub trait ExportRepository: Send + Sync {
     /// it, and their generations when new, in one transaction.
     fn save_video_metadata(&self, metadata: &[VideoMetadata]) -> Result<(), RepositoryError>;
 
+    /// Puts `title` in `metadata`'s title field, in place of the one it
+    /// was written with (#861). `false`, and nothing changes, when the
+    /// stored post is no longer that one: the user edited it, or another
+    /// call wrote it again.
+    fn favor_title(&self, metadata: &VideoMetadata, title: &str) -> Result<bool, RepositoryError>;
+
     /// The project's exports, in `Network::ALL` order.
     fn exports(&self, project: VideoProjectId) -> Result<Vec<Export>, RepositoryError>;
 
@@ -843,6 +902,10 @@ impl<T: ExportRepository + ?Sized> ExportRepository for Arc<T> {
 
     fn save_video_metadata(&self, metadata: &[VideoMetadata]) -> Result<(), RepositoryError> {
         (**self).save_video_metadata(metadata)
+    }
+
+    fn favor_title(&self, metadata: &VideoMetadata, title: &str) -> Result<bool, RepositoryError> {
+        (**self).favor_title(metadata, title)
     }
 
     fn exports(&self, project: VideoProjectId) -> Result<Vec<Export>, RepositoryError> {
@@ -886,6 +949,56 @@ mod tests {
 
     fn metadata(network: Network, draft: VideoMetadataDraft) -> VideoMetadata {
         VideoMetadata::generated(network, draft, generation(), SystemTime::UNIX_EPOCH)
+    }
+
+    fn titles(written: &[&str]) -> Vec<String> {
+        written.iter().map(|title| (*title).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_titles_to_pick_are_the_ones_a_post_can_go_with() {
+        let long = "x".repeat(101);
+        assert_eq!(
+            titles_to_pick(
+                Network::YouTube,
+                &titles(&[
+                    &long,
+                    " The probe\nnobody found ",
+                    "",
+                    "THE PROBE nobody found",
+                    "Voyager <3",
+                    "Where did it go?",
+                    "It left in 1977",
+                    "A fourth one",
+                ]),
+            ),
+            [
+                "The probe nobody found",
+                "Where did it go?",
+                "It left in 1977"
+            ]
+        );
+        // The one over the limit is all there is: the user shortens it.
+        assert_eq!(
+            titles_to_pick(Network::YouTube, &titles(&[&long, "a < b"])),
+            [long]
+        );
+        assert!(titles_to_pick(Network::YouTube, &titles(&["", " "])).is_empty());
+        assert!(titles_to_pick(Network::TikTok, &titles(&["One", "Two"])).is_empty());
+    }
+
+    #[test]
+    fn typing_or_picking_a_title_keeps_the_ones_to_pick_from() {
+        let three = titles(&["One", "Two", "Three"]);
+        let mut post =
+            metadata(Network::YouTube, draft("One", "Text.", &[])).offering(three.clone());
+        for title in ["Two", "My own"] {
+            assert!(post.edit(draft(title, "Text.", &[]), SystemTime::UNIX_EPOCH));
+            assert_eq!(post.title(), title);
+            assert_eq!(post.titles(), three);
+        }
+        let alone = metadata(Network::YouTube, draft("One", "", &[])).offering(titles(&["One"]));
+        assert!(alone.titles().is_empty(), "one title is no choice");
     }
 
     #[test]

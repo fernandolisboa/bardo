@@ -4529,6 +4529,11 @@ pub enum Text {
     MetadataFooterNote,
     MetadataHashtagsNote,
     MetadataSave,
+    /// The titles written beside the one in the field (#861).
+    MetadataOtherTitles,
+    MetadataUseTitle,
+    /// What YouTube Studio does with them on a long video.
+    MetadataTitlesTest,
     MetadataRevert,
     MetadataSaved,
     MetadataCopy,
@@ -13221,6 +13226,9 @@ impl Text {
             Text::MetadataTagsCountOf => "metadata.tags_count_of",
             Text::MetadataFooterNote => "metadata.footer_note",
             Text::MetadataHashtagsNote => "metadata.hashtags_note",
+            Text::MetadataOtherTitles => "metadata.other_titles",
+            Text::MetadataUseTitle => "metadata.use_title",
+            Text::MetadataTitlesTest => "metadata.titles_test",
             Text::MetadataSave => "metadata.save",
             Text::MetadataRevert => "metadata.revert",
             Text::MetadataSaved => "metadata.saved",
@@ -21225,6 +21233,9 @@ mod tests {
         texts.push(Text::MetadataTagsCountOf);
         texts.push(Text::MetadataFooterNote);
         texts.push(Text::MetadataHashtagsNote);
+        texts.push(Text::MetadataOtherTitles);
+        texts.push(Text::MetadataUseTitle);
+        texts.push(Text::MetadataTitlesTest);
         texts.push(Text::MetadataSave);
         texts.push(Text::MetadataRevert);
         texts.push(Text::MetadataSaved);

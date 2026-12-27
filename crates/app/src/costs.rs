@@ -491,6 +491,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::Music => Metered::audio_seconds(600),
         // A post per network for a script of a few minutes.
         CostPurpose::Metadata => tokens(2_500, 1_200),
+        // A long video's script and its three titles, one question.
+        CostPurpose::TitlePick => tokens(2_500, 0),
         // A stretch of script and two questions per point in it.
         CostPurpose::CutSuggestions => tokens(4_000, 0),
         // The default sample sentence.

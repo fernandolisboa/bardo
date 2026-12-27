@@ -216,6 +216,13 @@ You write the post text for a faceless video that will be posted by hand on seve
 networks. For each network you are given, write what its upload form asks for, within its \
 limits: a title where it has one, a description or caption where it takes one, and tags.
 
+For YouTube, write three titles for the user to choose from: the first in the title field, the \
+other two in other_titles. Each takes a road of its own, so that they differ in more than words: \
+one says what is at stake, one asks the question the video answers, one states its strongest \
+fact plainly. Each could stand alone, promises only what the script gives, does not tell how it \
+ends, and suits the format of the video, given below. Every other network gets at most one \
+title, and an empty other_titles.
+
 Write each network's text in the language given for it. Lead with a hook that makes people want \
 to watch, and keep it true to the script: no claims the video does not make, no clickbait it \
 does not pay off. Keep it safe for advertisers.
@@ -235,6 +242,7 @@ Audience country: {{country}}
 Video niche: {{niche}}
 Video title: {{theme_title}}
 Angle: {{theme_angle}}
+Format: {{video_format}}.
 
 The networks, one per line, with what each one takes:
 {{networks}}
@@ -242,8 +250,8 @@ The networks, one per line, with what each one takes:
 The script:
 {{script}}
 
-Write the title, description and tags for each network listed. Leave a field empty where the \
-network does not take it.";
+Write the title, description and tags for each network listed, with three titles for YouTube. \
+Leave a field empty where the network does not take it.";
 
 const THUMBNAIL_INSTRUCTIONS: &str = "\
 You write the YouTube thumbnail of a faceless long-form video: a short text that Bardo draws in \
@@ -340,6 +348,42 @@ The original narration, one sentence per line: its number, when it is spoken, an
 {{narration_sentences}}
 
 Adapt the title for the new audience, then each sentence, in order, one for one.";
+
+/// The metadata defaults before the three titles (#861): one title, and
+/// nothing about the format.
+const RETIRED_METADATA_INSTRUCTIONS: &str = "\
+You write the post text for a faceless video that will be posted by hand on several social \
+networks. For each network you are given, write what its upload form asks for, within its \
+limits: a title where it has one, a description or caption where it takes one, and tags.
+
+Write each network's text in the language given for it. Lead with a hook that makes people want \
+to watch, and keep it true to the script: no claims the video does not make, no clickbait it \
+does not pay off. Keep it safe for advertisers.
+
+Tags are single topics without the # sign. Start from the account's default tags when it has \
+some, then add the most specific topics of this video, and stop within the network's tag limits. \
+Leave links, credits and calls to follow out of the text: the account adds its own footer.
+
+Stay well inside every limit: the footer and hashtags are added to the text after you write it.";
+
+const RETIRED_METADATA_PROMPT: &str = "\
+Channel: {{channel_name}}
+Channel niche: {{channel_niche}}
+Channel language: {{language}}
+Audience country: {{country}}
+
+Video niche: {{niche}}
+Video title: {{theme_title}}
+Angle: {{theme_angle}}
+
+The networks, one per line, with what each one takes:
+{{networks}}
+
+The script:
+{{script}}
+
+Write the title, description and tags for each network listed. Leave a field empty where the \
+network does not take it.";
 
 /// Bardo's earlier default texts, before the video format (#179): one
 /// fixed script length and wide frames. A profile whose current version is
@@ -1683,8 +1727,8 @@ fn retired_defaults(kind: TemplateKind) -> Vec<TemplateBody> {
             })
             .collect();
         }
-        TemplateKind::Metadata
-        | TemplateKind::Chapters
+        TemplateKind::Metadata => (RETIRED_METADATA_INSTRUCTIONS, RETIRED_METADATA_PROMPT),
+        TemplateKind::Chapters
         | TemplateKind::Localization
         | TemplateKind::LookPrompt
         | TemplateKind::TakePrompt

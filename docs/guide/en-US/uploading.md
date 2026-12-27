@@ -24,7 +24,7 @@ A network needs its file from the [Render](render.md) stage first; until then it
 
 **Write metadata** has Claude write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write again** replaces every network's text, so it asks first when you have edited some.
 
-Edit each network's post in the inspector. Each field counts against the network's limit, and a post over a limit can't be exported or uploaded until you fix it:
+Edit each network's post in the inspector. YouTube's brings [three titles](#titles) to choose from. Each field counts against the network's limit, and a post over a limit can't be exported or uploaded until you fix it:
 
 | Network | Title | Description or caption | Tags |
 | --- | --- | --- | --- |
@@ -35,6 +35,17 @@ Edit each network's post in the inspector. Each field counts against the network
 | Kick | 100 characters | none | up to 10 |
 
 YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved.
+
+<a id="titles"></a>
+## Three titles for YouTube
+
+For YouTube, Claude writes three titles, each taking a road of its own: what is at stake, the question the video answers, and its strongest fact said plainly. It is told whether the video is a Short or a long one, since a Short's title is read over a video that is already playing and a long video's has to make someone choose it.
+
+The [decision engine](ai-providers.md#decision-engine) reads the script and picks the one your audience is most likely to choose among those the video pays off. That one goes in the **Title** field, which stays yours to type in. The others are under it, in **Other titles**: **Use** puts one in the field, and **Save** keeps it. Picking a title or typing your own never loses the three; **Write again** replaces them. A [run ahead](run-ahead.md) uses the title the engine picked.
+
+Without a TypeSafe key, or when the engine does not answer, the first title written goes in the field and nothing stops. The pick is part of the price in the **Write metadata** button, and costs well under a cent. [Ads](brief.md) and [highlights](highlights.md) get one title, and so does a video written before this existed.
+
+**Testing them.** YouTube Studio, on a computer, can show up to three titles of a long video to different viewers and keep the one that brings the most watch time. Copy each title with the button beside it, then open the video in YouTube Studio and select **A/B Testing** beside the title. YouTube asks for its advanced features to be on, and does not test Shorts, premieres, scheduled live streams, private videos, or videos made for kids or for mature audiences; a test takes up to two weeks, and changing the title meanwhile stops it. See [YouTube's help](https://support.google.com/youtube/answer/16391400). Bardo cannot start the test for you: YouTube gives apps no way to.
 
 <a id="thumbnail"></a>
 ## Thumbnail
