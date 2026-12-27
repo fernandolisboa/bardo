@@ -2211,6 +2211,7 @@ unknown_line = "{provider}: nenhuma tarifa cobre {model}, então não se sabe qu
 cap_title = "Acima do teto deste vídeo"
 cap_line = "Este vídeo já custou {spent} do teto de {cap}; este passo custa {amount}, e o resto do vídeo cerca de {rest}."
 cap_line_most = "Este vídeo já custou {spent} do teto de {cap}; este passo custa {amount}. Tudo o que falta do vídeo, com este passo, costuma custar cerca de {rest}."
+cap_line_free = "Este vídeo já custou {spent} do teto de {cap}. Este passo não soma nada a isso; o resto do vídeo custa cerca de {rest}."
 crossing = "Com isto, {provider} passa do orçamento de {budget} ({spent} gastos este mês): ao clicar, o Bardo pergunta antes."
 notice = "Orçamentos do mês: {budgets}"
 notice_near = "{provider} {spent} de {budget} ({percent}%)"

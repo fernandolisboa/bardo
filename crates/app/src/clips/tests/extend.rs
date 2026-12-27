@@ -97,6 +97,15 @@ fn an_extension_hands_the_end_of_the_clip_over_and_keeps_the_new_seconds() {
     });
     let line = app.cap_reached_text(&missing).unwrap();
     assert!(line.contains("this step costs up to $"), "{line}");
+    // One a plan pays for has no amount to say.
+    for provider in &mut missing.providers {
+        provider.amount = Some(Money::default());
+    }
+    let line = app.cap_reached_text(&missing).unwrap();
+    assert!(
+        line.contains("adds nothing") && !line.contains("0.00"),
+        "{line}"
+    );
 
     done(&app, app.generate_scene_clip(project.id, 1, ASK).unwrap());
 

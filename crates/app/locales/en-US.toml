@@ -2211,6 +2211,7 @@ unknown_line = "{provider}: no rate covers {model}, so what this costs is not kn
 cap_title = "Over this video's cap"
 cap_line = "This video has cost {spent} of its {cap} cap; this step costs {amount}, and the rest of the video about {rest}."
 cap_line_most = "This video has cost {spent} of its {cap} cap; this step costs {amount}. All that is left of the video, this step included, usually costs about {rest}."
+cap_line_free = "This video has cost {spent} of its {cap} cap. This step adds nothing to that; the rest of the video costs about {rest}."
 crossing = "This takes {provider} past its {budget} budget ({spent} spent this month): pressing asks first."
 notice = "This month's budgets: {budgets}"
 notice_near = "{provider} {spent} of {budget} ({percent}%)"

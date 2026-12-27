@@ -741,6 +741,7 @@ pub enum Text {
     /// Placeholders: `{spent}`, `{cap}`, `{amount}`, `{rest}`.
     CapReachedLine,
     CapReachedMostLine,
+    CapReachedFreeLine,
     ClipsEconomy,
     /// Placeholder: `{n}`.
     AnimateHookClips,
@@ -10664,6 +10665,7 @@ impl Text {
             Text::CapReachedTitle => "budget.cap_title",
             Text::CapReachedLine => "budget.cap_line",
             Text::CapReachedMostLine => "budget.cap_line_most",
+            Text::CapReachedFreeLine => "budget.cap_line_free",
             Text::ClipsEconomy => "scenes.clip.economy",
             Text::AnimateHookClips => "scenes.clip.animate_hook",
             Text::PersonaFieldError(error) => match error {
@@ -17561,6 +17563,7 @@ mod tests {
             Text::CapReachedTitle,
             Text::CapReachedLine,
             Text::CapReachedMostLine,
+            Text::CapReachedFreeLine,
             Text::ClipsEconomy,
             Text::AnimateHookClips,
             Text::JobsTitle,
@@ -23279,6 +23282,10 @@ mod tests {
                         ("amount", "$2"),
                         ("rest", "$3"),
                     ][..],
+                ),
+                (
+                    Text::CapReachedFreeLine,
+                    &[("spent", "$4"), ("cap", "$5"), ("rest", "$3")][..],
                 ),
                 (
                     Text::CapReachedMostLine,
