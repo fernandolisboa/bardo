@@ -1060,6 +1060,25 @@ as versões anteriores estão só no `CHANGELOG.md`.
   antigo num vídeo novo, escolha o Kling 2.6 em 720p em **Modelos**, ou um
   modo mais barato.
 
+### Texto de abertura nos Shorts
+
+- **Um Short novo abre com a primeira frase na tela** (#863): por 3
+  segundos, perto do alto, a primeira frase da ideia aparece sobre a imagem,
+  encurtada para caber, para quem assiste sem som. Ela não encosta nas
+  legendas, nos créditos nem no que as redes desenham. **Texto e ritmo**, uma
+  aba nova do editor ao lado de Cenas, muda o que ela diz, a deixa o tempo
+  todo ou a desliga, cada coisa em um passo de Desfazer, e avisa quando a
+  frase só repete a primeira legenda. É de graça.
+- **Os vídeos que você já tem não mudam** (#863): eles, os vídeos longos e as
+  ideias sem primeira frase começam sem ela, e também um Short que abre com
+  uma cena composta ou livre, que já traz texto. Dá para ligar em qualquer
+  um.
+- **Uma versão em outro idioma recebe a frase adaptada** (#863), junto com o
+  roteiro e no mesmo pedido. A política de privacidade agora diz o que fazer
+  uma versão envia, e por isso o Bardo pede que você a aceite de novo antes
+  de usar o YouTube.
+
+
 ## 0.9.0
 
 ### Clipes

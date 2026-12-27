@@ -3649,6 +3649,16 @@ impl ScenePlan {
         Ok(true)
     }
 
+    /// When the first scene that writes text of its own over the picture
+    /// starts, composed by Bardo or made as a page (#863): an opening line
+    /// would fall over that text.
+    pub fn first_text_at(&self) -> Option<Duration> {
+        self.scenes
+            .iter()
+            .find(|scene| scene.is_composed_scene() || scene.is_custom_scene())
+            .map(|scene| scene.start)
+    }
+
     /// How many composed scenes someone made or edited by hand (#474):
     /// what planning the scenes again asks about besides their files.
     pub fn composed_by_hand(&self) -> usize {

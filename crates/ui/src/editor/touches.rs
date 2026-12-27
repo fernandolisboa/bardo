@@ -1,7 +1,8 @@
 //! The bin's *Text and rhythm* (#713): what goes over a highlight's picture
 //! and what is left out of its cut, switched on and off on the cut itself.
 //! Every switch is one edit, undone like any other. The rules live in
-//! `bardo_domain::touches`; what each one is made with, in `bardo_app`.
+//! `bardo_domain::touches`; what each one is made with, in `bardo_app`. For a
+//! narrated video the tab holds the opening line alone (#863).
 
 use bardo_app::bardo_domain::{
     ContentLanguage, OpeningLine, Timeline, TouchChoice, Touches, WordList,
@@ -74,10 +75,11 @@ impl TouchesForm {
     }
 }
 
-/// The touches of a highlight's cut; none for a cut of scenes.
+/// The touches of the cut in hand; none for one that takes none.
 fn touches(editor: Option<&Editor>) -> Option<&Touches> {
-    let timeline = editor?.view().timeline.as_ref()?;
-    timeline.is_tied().then(|| timeline.touches())
+    let view = editor?.view();
+    let timeline = view.timeline.as_ref()?;
+    view.takes_an_opening_line().then(|| timeline.touches())
 }
 
 /// What the opening line says in the captions' other language, where it
@@ -277,6 +279,14 @@ impl EditorScreen {
             self.switch(id, tr(bardo, name), on, click, cx)
         };
         let block = || v_flex().gap_1();
+        let narrated = !timeline.is_tied();
+        let off = choice.opening == OpeningLine::Off;
+        let blank = touches.line.trim().is_empty();
+        let shown = timeline.shown_opening_line();
+        // Said of a narrated video alone: a highlight's list of covered words
+        // is on this same tab.
+        let covered = (narrated && !off && shown != touches.line.trim())
+            .then(|| bardo.text_with(Text::TouchesLineCovered, &[("line", &shown)]));
 
         // The language it shows in, when that is another (#718).
         let translated = (timeline.translated_opening())
@@ -297,11 +307,24 @@ impl EditorScreen {
                         }))
                 }),
             ))
-            .when(choice.opening != OpeningLine::Off, |block| {
+            // Without a line there is nothing to switch on yet but the field.
+            .when(narrated && off && blank, |block| {
                 block
                     .child(field(&self.touches.line))
-                    .when(touches.line.trim().is_empty(), |block| {
-                        block.child(hint(Text::TouchesLineEmpty))
+                    .child(hint(Text::TouchesLineOff))
+            })
+            .when(!off, |block| {
+                block
+                    .child(field(&self.touches.line))
+                    .when(blank, |block| block.child(hint(Text::TouchesLineEmpty)))
+                    .when_some(covered, |block, covered| {
+                        block.child(self::hint(covered.into()))
+                    })
+                    .when(timeline.opening_repeats_a_caption(), |block| {
+                        block.child(hint(Text::TouchesLineRepeats))
+                    })
+                    .when(view.opening_meets_text(), |block| {
+                        block.child(hint(Text::TouchesLineOverText))
                     })
                     .when_some(translated, |block, named| {
                         block
@@ -310,6 +333,20 @@ impl EditorScreen {
                             .child(hint(Text::TouchesLineTranslationHint))
                     })
             });
+
+        if narrated {
+            let text = section(tr(bardo, Text::TouchesText)).child(line);
+            return column
+                .child(
+                    v_flex()
+                        .id("touches")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(v_flex().p_3().child(text)),
+                )
+                .into_any_element();
+        }
 
         let own = view.project.channel.is_some();
         let mark: Click = std::rc::Rc::new(|this, cx| this.switch_mark(cx));

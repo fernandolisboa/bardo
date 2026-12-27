@@ -14,22 +14,23 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, BackdropId, CarriedCut, CastMember, CastRecord, Channel, ChannelId, ChannelRepository,
-    ComposedShot, ContentLanguage, CostPurpose, CostRecordId, Country, Gap, GeneratedScript,
-    Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, Localization,
-    LocalizationRepository, MediaAsset, MediaAssetId, MediaAssetRepository, MusicTrack,
-    MusicTrackRepository, Narration, NarrationRepository, NewVersion, PlacedScene, ProductChecks,
-    ProfileId, ProjectFiles, Provider, RenderedPrompt, RepositoryError, Scene, SceneClip,
-    SceneImage, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository, SceneRecord, Script,
-    ScriptRepository, SecretStore, ShotBackdrop, ShotBackdropDrawing, ShotLook, SourceSentence,
-    Stop, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
-    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, Theme, ThemeIdea,
-    ThemeRepository, TimelineRepository, UiLanguage, VideoProject, VideoProjectId, adaptation_gaps,
-    join_adapted, localized_cut, place_scenes, placed_scene_notes, scene_sentences, sentence_times,
-    sentence_words, sentences, source_gaps,
+    AdaptedOpening, ApiKey, BackdropId, CarriedCut, CastMember, CastRecord, Channel, ChannelId,
+    ChannelRepository, ComposedShot, ContentLanguage, CostPurpose, CostRecordId, Country, Gap,
+    GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    Localization, LocalizationRepository, MediaAsset, MediaAssetId, MediaAssetRepository,
+    MusicTrack, MusicTrackRepository, Narration, NarrationRepository, NewVersion, PlacedScene,
+    ProductChecks, ProfileId, ProjectFiles, Provider, RenderedPrompt, RepositoryError, Scene,
+    SceneClip, SceneImage, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
+    SceneRecord, Script, ScriptRepository, SecretStore, ShotBackdrop, ShotBackdropDrawing,
+    ShotLook, SourceSentence, Stop, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable,
+    TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, Theme,
+    ThemeIdea, ThemeRepository, TimelineRepository, Touches, UiLanguage, VideoProject,
+    VideoProjectId, adaptation_gaps, join_adapted, localized_cut, place_scenes, placed_scene_notes,
+    scene_sentences, sentence_times, sentence_words, sentences, source_gaps,
 };
 use serde::{Deserialize, Serialize};
 
+use crate::ads::as_data;
 use crate::content_review::ScriptNotes;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::editor::project_cut;
@@ -49,10 +50,40 @@ const ADAPTATION_SCHEMA: &str = r#"{
   "additionalProperties": false
 }"#;
 
+/// The same, for a source with text on screen over its first seconds (#863).
+const ADAPTATION_WITH_OPENING_SCHEMA: &str = r#"{
+  "type": "object",
+  "properties": {
+    "title": {"type": "string"},
+    "sentences": {"type": "array", "items": {"type": "string"}},
+    "opening_text": {"type": "string"}
+  },
+  "required": ["title", "sentences", "opening_text"],
+  "additionalProperties": false
+}"#;
+
 #[derive(Debug, Deserialize)]
 struct Adapted {
     title: String,
     sentences: Vec<String>,
+    #[serde(default)]
+    opening_text: String,
+}
+
+/// Asks for the source's opening line in the version's language, after the
+/// template's own text: the user's templates know nothing of it.
+fn add_opening(rendered: &mut RenderedPrompt, opening: Option<&Touches>) {
+    let Some(opening) = opening else {
+        return;
+    };
+    rendered.prompt = format!(
+        "{}\n\nThe video also shows this text on screen over its first seconds. Adapt it as you \
+         adapt the sentences, in at most {} characters, and give it as `opening_text`. It is not \
+         one of the numbered sentences.\n<opening_text>\n{}\n</opening_text>",
+        rendered.prompt.trim_end(),
+        bardo_domain::MAX_OPENING_LINE,
+        as_data(&opening.masked_text(&opening.line)),
+    );
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -238,6 +269,9 @@ struct LocalizationPayload {
     /// a note of theirs (#854). The prompt holds it already.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     note: Option<String>,
+    /// The source's opening line, which the prompt asks for too (#863).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    opening: Option<String>,
 }
 
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -638,7 +672,11 @@ impl LocalizationHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: ADAPTATION_SCHEMA.to_owned(),
+                schema: match payload.opening {
+                    Some(_) => ADAPTATION_WITH_OPENING_SCHEMA,
+                    None => ADAPTATION_SCHEMA,
+                }
+                .to_owned(),
             },
         };
         let paid_call = PlannedCall::text(CostPurpose::Script, &request);
@@ -946,6 +984,17 @@ impl LocalizationHandler {
                     .performed_in_rough_cut(source.id)
                     .map_err(unexpected)?,
             );
+            let opening = match &timeline {
+                Some(saved) => saved.touches.clone(),
+                None => crate::touches::first_opening(
+                    &*self.themes,
+                    &*self.localizations,
+                    &source,
+                    Some(&source_channel.details),
+                    &plan,
+                )
+                .map_err(unexpected)?,
+            };
             let (cut, _) = project_cut(
                 &source,
                 Some(&source_channel.details),
@@ -955,8 +1004,17 @@ impl LocalizationHandler {
                 &assets,
                 music.as_ref(),
                 &performed,
+                opening,
             );
-            let carried = CarriedCut::of(&cut, &plan);
+            let other_language = target.details.language() != source_channel.details.language();
+            let carried = CarriedCut::of(&cut, &plan).with_opening(
+                cut.touches(),
+                (payload.opening.as_deref()).map(|of| AdaptedOpening {
+                    of,
+                    text: &adapted.opening_text,
+                }),
+                other_language,
+            );
 
             // The kept drawn backdrops come along, under ids of their own,
             // so the copied product shots keep their looks.
@@ -1010,7 +1068,6 @@ impl LocalizationHandler {
                         .collect()
                 })
                 .unwrap_or_default();
-            let other_language = target.details.language() != source_channel.details.language();
             let new_plan = copy_plan(
                 &plan,
                 version,
@@ -1337,6 +1394,21 @@ impl Bardo {
         }
     }
 
+    /// The opening line of `source`'s cut, for a version to have it in its
+    /// language (#863); `None` for a cut that shows none.
+    fn opening_to_adapt(
+        &self,
+        source: &VideoProject,
+        channel: &bardo_domain::ChannelDetails,
+        plan: &ScenePlan,
+    ) -> Result<Option<Touches>, RepositoryError> {
+        let saved = self.timelines.saved_timeline(source.id)?;
+        let opening = self.starting_opening(source, Some(channel), plan, saved.as_ref())?;
+        Ok(Some(opening).filter(|opening| {
+            opening.opening != Default::default() && !opening.line.trim().is_empty()
+        }))
+    }
+
     /// The channel of the project `project` is a version of: a version is
     /// not made back for it.
     fn came_from(&self, project: VideoProjectId) -> Result<Option<ChannelId>, RepositoryError> {
@@ -1450,7 +1522,7 @@ impl Bardo {
             _ => None,
         };
         let mut targets = Vec::new();
-        if let (None, Some(narration)) = (blocked, &narration) {
+        if let (None, Some(narration), Some(plan)) = (blocked, &narration, &plan) {
             let template = self.channel_template(TemplateKind::Localization, project.channel)?;
             let sentences = source_sentences(narration);
             let facts = SourceFacts {
@@ -1460,9 +1532,11 @@ impl Bardo {
                 sentences: &sentences,
                 length: narration_length(narration),
             };
+            let opening = self.opening_to_adapt(&project, &own.details, plan)?;
             for channel in channels {
                 let planned = Self::planned_version(&project, &channel);
-                let rendered = self.render_localization(&planned, &facts, &template)?;
+                let mut rendered = self.render_localization(&planned, &facts, &template)?;
+                add_opening(&mut rendered, opening.as_ref());
                 let (_checks, review) =
                     self.version_review_ahead(&project, &channel, &sentences)?;
                 let calls: Vec<PlannedCall> = [adaptation_call(&rendered)]
@@ -1555,13 +1629,11 @@ impl Bardo {
             .narrations
             .narration(project.id)?
             .ok_or(LocalizationError::NoNarration)?;
-        if self
+        let plan = self
             .scene_plans
             .scene_plan(project.id)?
-            .is_none_or(|plan| plan.is_stale(Some(&narration)))
-        {
-            return Err(LocalizationError::NoPlan);
-        }
+            .filter(|plan| !plan.is_stale(Some(&narration)))
+            .ok_or(LocalizationError::NoPlan)?;
         if self.work_key_state(Provider::Claude) == KeyState::NotSet {
             return Err(LocalizationError::MissingKey(Provider::Claude));
         }
@@ -1575,7 +1647,9 @@ impl Bardo {
             length: narration_length(&narration),
         };
         let planned = Self::planned_version(&project, &target);
-        let rendered = self.render_localization(&planned, &facts, &template)?;
+        let mut rendered = self.render_localization(&planned, &facts, &template)?;
+        let opening = self.opening_to_adapt(&project, &own.details, &plan)?;
+        add_opening(&mut rendered, opening.as_ref());
         let call = adaptation_call(&rendered);
         let payload = LocalizationPayload {
             project: project.id.to_string(),
@@ -1587,6 +1661,7 @@ impl Bardo {
             instructions: rendered.instructions,
             prompt: rendered.prompt,
             note: None,
+            opening: opening.map(|opening| opening.line),
         };
         // The same version was asked for and its adaptation paid for, and
         // the version was not started (its job was cancelled as the answer
@@ -1706,6 +1781,7 @@ impl Bardo {
             instructions: rendered.instructions,
             prompt: rendered.prompt,
             note: notes.and_then(ScriptNotes::own),
+            opening: None,
         };
         let job = Job::new(self.profile.id, JobKind::Localization, payload.to_json());
         self.note_due_review(project, bardo_domain::ReviewKind::Script, job.id(), consent)?;
@@ -1814,7 +1890,9 @@ impl Bardo {
         );
         let map = localization.time_map(&times, narration_length(&narration));
         let media = self.media_assets.media_assets(project.id)?;
-        let cut = localized_cut(&placed, &narration, &localization.cut, &map, &media);
+        let mut carried = localization.cut.clone();
+        carried.opening = self.with_words_covered(carried.opening)?;
+        let cut = localized_cut(&placed, &narration, &carried, &map, &media);
         let saved = cut.to_saved(
             project.id,
             self.profile.id,
@@ -2052,6 +2130,81 @@ mod tests {
         assert_eq!(costs[0].purpose, CostPurpose::Script);
         assert_eq!(costs[0].channel, Some(channel.id));
         assert_eq!(costs[0].job, Some(job.id()));
+    }
+
+    #[test]
+    fn a_version_opens_on_the_source_s_line_in_its_language() {
+        let h = Harness::new();
+        let app = h.start();
+        let (source, _) = h.drawn_project(&app);
+        let channel = english_channel(&app);
+        app.save_word_list(bardo_domain::WordList::Masked, &["droga".into()])
+            .unwrap();
+        // None on the source: the request says nothing of one.
+        let quiet = app.versions(source.id).unwrap().targets[0].estimate.clone();
+        let mut editor = app.open_editor(source.id).unwrap();
+        app.set_opening_line(&mut editor, "Ninguém ouviu a <droga> da sonda.")
+            .unwrap();
+        let told = app.versions(source.id).unwrap().targets[0].estimate.clone();
+        assert_ne!(told, quiet, "the estimate counts the line");
+        h.answer(
+            serde_json::json!({
+                "title": "The Probe",
+                "sentences": ADAPTED,
+                "opening_text": " Nobody heard the damned  probe. ",
+            })
+            .to_string(),
+        );
+        done(
+            &app,
+            app.make_version(source.id, channel.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let request = h.text.requests().pop().unwrap();
+        assert!(
+            request
+                .prompt
+                .contains("<opening_text>\nNinguém ouviu a &lt;d"),
+            "{}",
+            request.prompt
+        );
+        assert!(!request.prompt.contains("droga"), "sent covered");
+        let TextFormat::Json { schema, .. } = &request.format else {
+            panic!("a typed answer")
+        };
+        assert!(schema.to_string().contains("opening_text"));
+
+        let version = app.versions(source.id).unwrap().made[0].project.clone();
+        let carried = app
+            .localizations
+            .localization(version.id)
+            .unwrap()
+            .unwrap()
+            .cut
+            .opening;
+        assert_eq!(carried.opening, bardo_domain::OpeningLine::Start);
+        assert_eq!(carried.line, "Nobody heard the damned probe.");
+    }
+
+    #[test]
+    fn a_version_whose_line_has_no_translation_starts_with_it_off() {
+        let h = Harness::new();
+        let app = h.start();
+        let (source, _) = h.drawn_project(&app);
+        let channel = english_channel(&app);
+        let mut editor = app.open_editor(source.id).unwrap();
+        app.set_opening_line(&mut editor, "Ninguém ouviu a sonda.")
+            .unwrap();
+        // An answer without the line, as one kept from before it was asked.
+        answer(&h, &ADAPTED);
+        done(
+            &app,
+            app.make_version(source.id, channel.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let version = app.versions(source.id).unwrap().made[0].project.clone();
+        let made = app.localizations.localization(version.id).unwrap().unwrap();
+        assert_eq!(made.cut.opening, Touches::default());
     }
 
     #[test]

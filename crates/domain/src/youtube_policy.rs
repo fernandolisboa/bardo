@@ -152,7 +152,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 50: the policy says that suggesting ideas sends the provider
 /// that writes them the titles, niches and first-week views of the
 /// channel's own published videos (#860).
-pub const PRIVACY_POLICY_VERSION: u32 = 50;
+/// Version 51: the policy says what making a version in another language
+/// sends, the opening text on screen among it (#863).
+pub const PRIVACY_POLICY_VERSION: u32 = 51;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

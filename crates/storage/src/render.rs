@@ -763,7 +763,9 @@ mod tests {
             let mut conn = db.conn();
             crate::sharing::undo_for_tests(&conn);
             conn.execute_batch(
-                "ALTER TABLE video_project DROP COLUMN hook_model;
+                "ALTER TABLE localization DROP COLUMN opening;
+                 ALTER TABLE video_project DROP COLUMN opening_text;
+                 ALTER TABLE video_project DROP COLUMN hook_model;
                  ALTER TABLE theme DROP COLUMN hook_confidence;
                  ALTER TABLE theme DROP COLUMN hook_score;
                  ALTER TABLE theme DROP COLUMN first_line;

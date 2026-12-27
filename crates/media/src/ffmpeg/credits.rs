@@ -82,8 +82,8 @@ pub enum CreditPlace {
     /// and further down: what the networks draw over the top of a vertical
     /// video does not cover it, and no clip's credit is under it.
     Source,
-    /// A highlight's opening line (#713): large, in the middle of the
-    /// width, under where a source is named.
+    /// An opening line (#713, #863): large, in the middle of the width, under
+    /// where a source is named.
     Opening,
     /// An opening line with no source named over it: where the source would
     /// be, unless a mark leaves it too little room there.
@@ -221,6 +221,18 @@ fn rows(lines: &[String], text: f64, room: f64) -> usize {
         .sum()
 }
 
+/// Whether a clip's credit in the corner, over more than one row, shows at
+/// any time `credit` does.
+fn meets_a_corner(credit: &CreditText, credits: &[CreditText], size: FrameSize) -> bool {
+    let room = f64::from(size.width) / f64::from(size.width.min(size.height));
+    credits.iter().any(|corner| {
+        corner.place == CreditPlace::Corner
+            && corner.at < credit.at + credit.duration
+            && credit.at < corner.at + corner.duration
+            && rows(&corner.lines, CORNER_TEXT, room - 2.0 * CORNER_MARGIN) > 1
+    })
+}
+
 /// The tags that put `credit` beside `meeting`: the source next to the
 /// captions, where it stays when the opening line goes, and the opening line
 /// past it.
@@ -353,6 +365,13 @@ fn script_over(
             CreditPlace::Corner => "Corner",
             CreditPlace::Source => "Source",
             CreditPlace::Opening => "Opening",
+            // In a wide frame a clip's credit of two rows comes down to it
+            // (#863): it then starts lower for its whole time.
+            CreditPlace::OpeningAlone
+                if !upright(size) && meets_a_corner(credit, credits, size) =>
+            {
+                "Opening"
+            }
             CreditPlace::OpeningAlone => "OpeningAlone",
         };
         let text = credit
@@ -460,6 +479,30 @@ mod tests {
         assert_eq!(style(wide, true).1, "108 227 227");
         assert_eq!(style(upright, false).1, "278 97 97");
         assert_eq!(style(upright, true).1, style(upright, true).0);
+    }
+
+    #[test]
+    fn an_opening_line_in_a_wide_frame_goes_under_a_clips_credit_of_two_rows() {
+        let style = |corner: Vec<String>, at: u64, size: FrameSize| {
+            let credits = [
+                credit(CreditPlace::OpeningAlone, 0, 3),
+                CreditText {
+                    lines: corner,
+                    ..credit(CreditPlace::Corner, at, 2)
+                },
+            ];
+            let script = script(&credits, &Extras::default(), size);
+            let line = script.lines().find(|line| line.contains(",0:00:03.00,"));
+            line.unwrap().split(',').nth(3).unwrap().to_owned()
+        };
+        let one = || vec!["Launch · NASA".to_owned()];
+        let two = || vec!["Launch · NASA".to_owned(), "Dish · ESA".to_owned()];
+        let (wide, upright) = (FrameSize::new(1920, 1080), FrameSize::new(1080, 1920));
+        assert_eq!(style(one(), 1, wide), "OpeningAlone");
+        assert_eq!(style(two(), 1, wide), "Opening");
+        assert_eq!(style(vec!["a".repeat(200)], 1, wide), "Opening");
+        assert_eq!(style(two(), 3, wide), "OpeningAlone", "after it is gone");
+        assert_eq!(style(two(), 1, upright), "OpeningAlone");
     }
 
     #[test]

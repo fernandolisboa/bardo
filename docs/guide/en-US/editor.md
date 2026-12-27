@@ -38,7 +38,7 @@ The five tracks share the height of the timeline, so they are all in view. For t
 
 With nothing selected, the panel on the right is about the whole cut: how long it is, its excerpts and other checks when it has any, its [finish](#finish) and the style of its [captions](#captions).
 
-The bin on the left lists the project's **Scenes** (click one to jump to its clip; one with no picture yet says **To compose** or **No clip**) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)). Footage you comment on has **Pick an excerpt…** instead ([Excerpts for commentary](#excerpts)).
+The bin on the left lists the project's **Scenes** (click one to jump to its clip; one with no picture yet says **To compose** or **No clip**) and its **Media**: **Import files…** adds video and audio files from your computer, and each file's buttons put it on a track at the playhead. Music generated at the Script stage shows here once you use it ([Music from the prompt](script.md#generated-music)), and so does each performed clip you use at the Capture stage ([Using a performed clip](capture.md#use)), whose **Put on the cut** places it in sync with its take ([Performed clips](#performed)). **Open the map**, under a video file, finds a stretch of it by reading ([Footage map](#footage-map)). Footage you comment on has **Pick an excerpt…** instead ([Excerpts for commentary](#excerpts)). A third tab, **Text and rhythm**, holds the [opening text on screen](#opening-text).
 
 <a id="cuts"></a>
 ## Cutting
@@ -200,6 +200,20 @@ A highlight with [captions in another language](highlight.md#languages) has a se
 **Show captions** turns them all on or off in the preview and the render; the [Render stage](render.md#review) says when they are off.
 
 An ad's [end card](scenes.md#end-card) says the call to action itself: no caption shows while it is on screen, in the preview or the render. A new cut of an ad ends 1.5 seconds after the last word, the card on screen for at least 2.5 seconds, and its generated music is made long enough to run under it.
+
+<a id="opening-text"></a>
+## Opening text on screen
+
+Many people watch a Short with the sound off, and decide in its first seconds. **Text and rhythm**, beside **Scenes** and **Media**, puts a line of text over the picture then:
+
+- **Opening line on screen**: **Off**, **First 3 seconds** or **The whole time**.
+- **What it says**: the line, in at most 90 characters. Leave the field to apply it. A longer one is shortened to the sentences that fit, or to its first words.
+
+A new Short starts with it on for 3 seconds, saying the first line of its [idea](themes-ranking.md), shortened to what fits. It starts off in a long video, in one whose idea has no first line, in one whose first 3 seconds have a [composed](scenes.md#composed) or [custom](scenes.md#custom) scene, which has text of its own, and in every video you already had: turn it on, or write a line, and it shows. Turning it on, off or changing it is one step of [Undo](#undo), and costs nothing.
+
+The line sits near the top, under what the networks write there and well above the captions, whichever their style. When it only repeats the first caption word for word, the tab says so: the same text would show twice at once. It also says when a scene under the line has text of its own. Your list of [covered words](highlights.md#touches) covers it too, and the tab shows how it reads on screen; the captions of a narrated video are never covered.
+
+A [version in another language](script.md#versions) gets the line adapted with its script, in the same request, once its scenes are placed. A version made without that adaptation starts with it off. An ad has its own texts on screen and no opening line; a highlight has more in this tab ([Text and rhythm](highlights.md#touches)).
 
 <a id="framing"></a>
 ## Framing: 16:9 or 9:16
