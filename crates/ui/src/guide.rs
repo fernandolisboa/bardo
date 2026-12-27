@@ -342,6 +342,7 @@ pub mod refs {
     pub const CREDENTIALS_KEPT: GuideRef = at("app-credentials", "kept");
     pub const UPLOADING_NETWORKS: GuideRef = at("uploading", "networks");
     pub const UPLOADING_METADATA: GuideRef = at("uploading", "metadata");
+    pub const UPLOADING_TITLES: GuideRef = at("uploading", "titles");
     pub const UPLOADING_CHAPTERS: GuideRef = at("uploading", "chapters");
     pub const UPLOADING_THUMBNAIL: GuideRef = at("uploading", "thumbnail");
     pub const UPLOADING_DISCLOSURE: GuideRef = at("uploading", "disclosure");
@@ -413,7 +414,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 229] = [
+    pub const ALL: [GuideRef; 230] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -593,6 +594,7 @@ pub mod refs {
         CREDENTIALS_KEPT,
         UPLOADING_NETWORKS,
         UPLOADING_METADATA,
+        UPLOADING_TITLES,
         UPLOADING_CHAPTERS,
         UPLOADING_THUMBNAIL,
         UPLOADING_DISCLOSURE,

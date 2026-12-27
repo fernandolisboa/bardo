@@ -23,15 +23,16 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     AdPostReview, AdRepository, AdTexts, ApiKey, CaptureVoice, CommercialDisclosure,
-    ContentLanguage, Cost, CostPurpose, Credit, Export, ExportFiles, ExportRepository, Generation,
-    GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
-    MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
-    PostCredits, ProfileId, Progress, ProjectFiles, Provider, Render, RenderAttribution, RenderId,
-    RenderRepository, RenderedPrompt, RepositoryError, SecretStore, SeenHow, Stop, TagPlacement,
-    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
-    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage, UnseenKind,
-    VideoMetadata, VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, footer_for,
-    package_folder, placement, problems_with, unacknowledged, video_file_name,
+    ContentLanguage, Cost, CostPurpose, Credit, DecisionEngineId, Export, ExportFiles,
+    ExportRepository, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    LicenceCondition, METADATA_FILE, MetadataProblem, NarrationSource, Network, NetworkAccount,
+    NetworkAccountId, Placement, Post, PostCredits, ProfileId, Progress, ProjectFiles, Provider,
+    Render, RenderAttribution, RenderId, RenderRepository, RenderedPrompt, RepositoryError,
+    SecretStore, SeenHow, Stop, TagPlacement, TemplateKind, TemplateUsed, TemplateValues,
+    TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
+    TextRequest, UiLanguage, UnseenKind, VideoFormat, VideoMetadata, VideoMetadataDraft,
+    VideoProject, VideoProjectId, Visibility, footer_for, package_folder, placement, problems_with,
+    titles_to_pick, unacknowledged, video_file_name,
 };
 use serde::{Deserialize, Serialize};
 
@@ -40,12 +41,14 @@ use crate::ad_publishing::AdPublishing;
 use crate::ads::{as_data, with_ad_rules, with_ad_texts_rules, with_concept_rules};
 use crate::claims_check::{CheckBrief, CheckRun, check_call_ahead, check_posts};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::decision_engines::DecisionEngines;
 use crate::excerpts::Record;
 use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::render::RenderError;
 use crate::scenes::{id, parse, to_json};
 use crate::scripts::NO_SCRIPT;
+use crate::title_pick::{self, TitleOrder};
 use crate::{
     Bardo, Catalog, KeyState, MetricsStatus, PublishedPost, ScriptError, TemplateError, Text,
 };
@@ -75,6 +78,20 @@ const METADATA_SCHEMA: &str = r#"{
   "required": ["posts"],
   "additionalProperties": false
 }"#;
+
+/// What Claude answers where the YouTube title is picked among several
+/// (#861): the ones after the first in a field of their own, so a template
+/// that asks for one title still gets it in `title`.
+fn several_titles_schema() -> String {
+    let mut schema: serde_json::Value =
+        serde_json::from_str(METADATA_SCHEMA).expect("the metadata schema is JSON");
+    let post = &mut schema["properties"]["posts"]["items"];
+    post["properties"]["other_titles"] =
+        serde_json::json!({ "type": "array", "items": { "type": "string" } });
+    post["required"] =
+        serde_json::json!(["network", "title", "other_titles", "description", "tags"]);
+    schema.to_string()
+}
 
 /// What Claude answers for an ad (#283): its posts, and the texts an ad
 /// manager asks for.
@@ -419,6 +436,9 @@ pub struct ExportView {
     pub export_job: Option<Job>,
     /// The template version the next generation uses.
     pub template: TemplateVersion,
+    /// The video is a long one, whose titles YouTube Studio can test
+    /// against each other (#861).
+    pub long: bool,
     /// What generating the metadata would cost.
     pub estimate: SpendEstimate,
     /// What the current metadata cost, once generated.
@@ -518,6 +538,10 @@ struct MetadataPayload {
     /// The answer also holds the ad's texts for an ad manager (#283).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ad_texts: bool,
+    /// The YouTube post brings titles to pick from (#861); `None` for an
+    /// ad, a highlight and a job queued before there were any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    titles: Option<TitleOrder>,
 }
 
 fn is_zero(n: &u64) -> bool {
@@ -551,6 +575,8 @@ struct AnsweredAd {
 struct AnsweredPost {
     network: String,
     title: String,
+    #[serde(default)]
+    other_titles: Vec<String>,
     description: String,
     tags: Vec<String>,
 }
@@ -757,6 +783,8 @@ pub(crate) struct MetadataHandler {
     pub(crate) exports: Arc<dyn ExportRepository>,
     /// Where an ad's check of its post texts is kept.
     pub(crate) ads: Arc<dyn AdRepository>,
+    /// What picks a title among several.
+    pub(crate) engines: DecisionEngines,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -842,6 +870,8 @@ impl MetadataHandler {
             format: TextFormat::Json {
                 schema: if payload.ad_texts {
                     ad_metadata_schema()
+                } else if payload.titles.is_some() {
+                    several_titles_schema()
                 } else {
                     METADATA_SCHEMA.to_owned()
                 },
@@ -903,16 +933,25 @@ impl MetadataHandler {
             .filter_map(|code| {
                 let network: Network = code.parse().ok()?;
                 let post = answer.posts.iter().find(|post| post.network == *code)?;
-                Some(VideoMetadata::generated(
-                    network,
-                    VideoMetadataDraft {
-                        title: post.title.clone(),
-                        description: post.description.clone(),
-                        tags: post.tags.clone(),
-                    },
-                    generation.clone(),
-                    now,
-                ))
+                let titles = if payload.titles.is_some() && network == Network::YouTube {
+                    let written = [std::slice::from_ref(&post.title), &post.other_titles].concat();
+                    titles_to_pick(network, &written)
+                } else {
+                    Vec::new()
+                };
+                Some(
+                    VideoMetadata::generated(
+                        network,
+                        VideoMetadataDraft {
+                            title: titles.first().unwrap_or(&post.title).clone(),
+                            description: post.description.clone(),
+                            tags: post.tags.clone(),
+                        },
+                        generation.clone(),
+                        now,
+                    )
+                    .offering(titles),
+                )
             })
             .collect();
         if metadata.is_empty() {
@@ -928,7 +967,84 @@ impl MetadataHandler {
         }
         self.exports
             .save_video_metadata(&metadata)
-            .map_err(unexpected)
+            .map_err(unexpected)?;
+        // The texts are safe by now: a pick that fails loses none of them.
+        if let Some(order) = &payload.titles
+            && let Some(post) = metadata.iter().find(|post| !post.titles().is_empty())
+        {
+            self.pick_title(order, post, job, stop);
+        }
+        Ok(())
+    }
+
+    /// Has the engine `order` names pick the title `post` goes with. The
+    /// first one written stays when it cannot say, or when the user
+    /// changed the post in the meantime.
+    fn pick_title(&self, order: &TitleOrder, post: &VideoMetadata, job: JobId, stop: &Stop) {
+        let Some(engine) = &order.engine else {
+            return;
+        };
+        if stop.asked() {
+            return;
+        }
+        let engine = self
+            .engines
+            .get(DecisionEngineId::from_code_or_default(engine));
+        let provider = engine.id().provider();
+        let key = match self.secrets.get(self.owner, provider) {
+            Ok(Some(key)) => key,
+            // Removed since the job was queued.
+            Ok(None) => return,
+            Err(error) => {
+                tracing::warn!("could not read the key to pick a title: {error}");
+                return;
+            }
+        };
+        let titles = post.titles();
+        let Some(questions) = title_pick::question(titles) else {
+            return;
+        };
+        let call = title_pick::pick_call(
+            provider,
+            order.state.chars().count(),
+            titles.iter().map(|title| title.chars().count()).sum(),
+        );
+        let answer = {
+            let _paying = match self.costs.paying_for_project(job, &call, post.project) {
+                Ok(paying) => paying,
+                Err(failure) => {
+                    tracing::warn!("no title picked: {}", failure.detail);
+                    return;
+                }
+            };
+            engine.decide(&key, &order.state, &questions)
+        };
+        let decisions = match answer {
+            Ok(decisions) => decisions,
+            Err(failure) => {
+                self.costs
+                    .record_failed_for_project(&failure, &call, Some(job), post.project);
+                tracing::warn!("no title picked: {}", failure.detail);
+                return;
+            }
+        };
+        self.costs.record_for_project(
+            PaidCall {
+                provider,
+                model: &decisions.model,
+                purpose: CostPurpose::TitlePick,
+                usage: decisions.usage.into(),
+                job: Some(job),
+                reported: None,
+            },
+            post.project,
+        );
+        let Some(title) = title_pick::picked(titles, &decisions) else {
+            return;
+        };
+        if let Err(error) = self.exports.favor_title(post, title) {
+            tracing::warn!("could not keep the title picked: {error}");
+        }
     }
 }
 
@@ -1235,6 +1351,8 @@ impl Bardo {
         let template = self.metadata_template(project)?;
         let (rendered, brief) = self.render_metadata_prompt(project, &accounts, &template)?;
         let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let order = self.title_order(project, &accounts)?;
+        calls.extend(self.title_pick_ahead(order.as_ref(), 0));
         calls.extend(self.posts_review_ahead(project, accounts.len(), None)?);
         Ok(calls)
     }
@@ -1608,6 +1726,8 @@ impl Bardo {
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
         let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let order = self.title_order(&project, &accounts)?;
+        calls.extend(self.title_pick_ahead(order.as_ref(), 0));
         let review = self.posts_review_ahead(&project, accounts.len(), None)?;
         let review_follows = review.is_some();
         calls.extend(review);
@@ -1629,6 +1749,7 @@ impl Bardo {
             review_follows,
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
+            long: self.video_format(&project)? == VideoFormat::Long,
             estimate: self.estimate(&calls)?,
             template,
             metadata_cost,
@@ -1673,6 +1794,8 @@ impl Bardo {
         let template = self.metadata_template(&project)?;
         let (rendered, brief) = self.render_metadata_prompt(&project, &accounts, &template)?;
         let mut calls = Self::metadata_calls(&rendered, brief.as_ref());
+        let titles = self.title_order(&project, &accounts)?;
+        calls.extend(self.title_pick_ahead(titles.as_ref(), 0));
         calls.extend(self.posts_review_ahead(&project, accounts.len(), None)?);
         self.checks_ready(payer, &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
@@ -1693,6 +1816,7 @@ impl Bardo {
                 crate::claims_check::millis(brief.brief.changed_at())
             }),
             ad_texts: project.is_ad(),
+            titles,
         };
         let job = Job::new(self.profile.id, JobKind::Metadata, to_json(&payload));
         // The review that follows it by itself, where its switch is on.

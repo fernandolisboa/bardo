@@ -93,9 +93,9 @@ Choosing who writes never changes who researches, and the other way round. A dos
 <a id="decision-engine"></a>
 ## Decision engine
 
-**Decision engine** ([show me](bardo:show/settings/work#decision-engine)) picks the engine that ranks video ideas on [Themes](themes-ranking.md) and scores [cut suggestions](editor.md) in the editor. The engine calls with its provider's key, from [Keys and plans](api-keys.md), its estimate counts against that provider's budget, and its costs are recorded under that provider.
+**Decision engine** ([show me](bardo:show/settings/work#decision-engine)) picks the engine that ranks video ideas on [Themes](themes-ranking.md) scores [cut suggestions](editor.md) in the editor and picks a video's [title](uploading.md#titles) among three. The engine calls with its provider's key, from [Keys and plans](api-keys.md), its estimate counts against that provider's budget, and its costs are recorded under that provider.
 
-For now there is one engine, **JEV (TypeSafe)**, so it uses your TypeSafe key. A new choice applies to the next ranking or scoring; a job already queued finishes with the engine it started with. The choice travels in a [settings file](backup.md#settings-file) with your other preferences.
+For now there is one engine, **JEV (TypeSafe)**, so it uses your TypeSafe key. A new choice applies to the next ranking, scoring or pick; a job already queued finishes with the engine it started with. The choice travels in a [settings file](backup.md#settings-file) with your other preferences.
 
 <a id="pictures"></a>
 ## Picture model

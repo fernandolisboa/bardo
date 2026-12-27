@@ -45,6 +45,17 @@ person, a place, a higher stake. No stretch only repeats or prepares.
 - A payoff: the end delivers in full what the title and the opening promised, and stops there \
 instead of summing up what was said.";
 
+/// A Short plays before its title is read.
+const SHORT_TITLE: &str = "\
+a Short: a vertical video people swipe to in the Shorts feed. It is already playing when they see \
+its title, a line or two over the picture, so the title is short (about 40 characters), starts \
+with what matters and adds to the first seconds instead of describing them";
+
+/// A long video is chosen by its title and thumbnail.
+const LONG_TITLE: &str = "\
+a long video: a wide video people pick from a list by its title and thumbnail. Its title is cut \
+after about 60 characters in most places, so what makes them choose it comes first";
+
 const SHORT_PACE: &str = "\
 The first ten seconds decide whether anyone stays. For the sentences spoken before second 10, \
 change scene about every 2 to 4 seconds of narration, which is at almost every sentence, and make \
@@ -104,6 +115,15 @@ impl VideoFormat {
         match self {
             VideoFormat::Short => SHORT_PACE,
             VideoFormat::Long => LONG_PACE,
+        }
+    }
+
+    /// What it is and what that asks of its title, as the metadata
+    /// template's `{{video_format}}` says it to the model (#861).
+    pub fn title_context(self) -> &'static str {
+        match self {
+            VideoFormat::Short => SHORT_TITLE,
+            VideoFormat::Long => LONG_TITLE,
         }
     }
 

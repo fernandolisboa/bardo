@@ -196,6 +196,7 @@ impl TemplateKind {
                 TemplateVariable::Niche,
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
+                TemplateVariable::VideoFormat,
                 TemplateVariable::Script,
                 TemplateVariable::Networks,
             ],
@@ -546,10 +547,13 @@ pub enum TemplateVariable {
     /// When the scene plan of the video's format changes the picture
     /// (#862): faster in the first ten seconds of a Short.
     ScenePace,
+    /// Whether the video is a Short or a long one, and what that asks of
+    /// its title (#861).
+    VideoFormat,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 71] = [
+    pub const ALL: [TemplateVariable; 72] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -621,6 +625,7 @@ impl TemplateVariable {
         TemplateVariable::FirstLine,
         TemplateVariable::TimedScript,
         TemplateVariable::ScenePace,
+        TemplateVariable::VideoFormat,
     ];
 
     /// The name written between the braces.
@@ -697,6 +702,7 @@ impl TemplateVariable {
             TemplateVariable::FirstLine => "first_line",
             TemplateVariable::TimedScript => "timed_script",
             TemplateVariable::ScenePace => "scene_pace",
+            TemplateVariable::VideoFormat => "video_format",
         }
     }
 

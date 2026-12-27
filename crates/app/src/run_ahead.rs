@@ -459,7 +459,9 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
             RunStepKind::AnimateClips
         }
         CostPurpose::MediaReview => RunStepKind::ReviewMedia,
-        CostPurpose::Metadata | CostPurpose::PostTextsReview => RunStepKind::WritePosts,
+        CostPurpose::Metadata | CostPurpose::TitlePick | CostPurpose::PostTextsReview => {
+            RunStepKind::WritePosts
+        }
         _ => RunStepKind::RecordNarration,
     }
 }

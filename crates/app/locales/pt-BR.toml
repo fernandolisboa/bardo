@@ -783,7 +783,7 @@ placeholder = "Chave de API do ModelArk"
 [provider.typesafe]
 brief = "Ranqueia ideias e pontua cortes"
 name = "TypeSafe (JEV)"
-purpose = "O motor de decisão que ranqueia temas e pontua cortes."
+purpose = "O motor de decisão que ranqueia temas, pontua cortes e escolhe um título entre três."
 placeholder = "Sua chave de API da TypeSafe"
 
 [provider.youtube-data]
@@ -1784,6 +1784,7 @@ script_shape = "Como se constrói um roteiro do formato do vídeo. Um Short abre
 first_line = "A primeira frase com que a ideia foi aprovada: como o roteiro abre. Quando um template não a coloca, o Bardo a acrescenta no fim. \"not set\" para uma ideia sem uma."
 past_openings = "As primeiras palavras dos roteiros dos últimos vídeos do canal (renderizados ou publicados, tantos quantos o aviso de variedade compara), para o novo abrir de outro jeito. \"none yet\" para um canal sem nenhum e para um vídeo sem canal."
 scene_pace = "Quando o plano de cenas troca a imagem, pelo formato do vídeo. Um Short troca a cada 2 a 4 segundos, mais ou menos, até o segundo 10, com a primeira cena mostrando o que as primeiras palavras dizem, e a cada 4 a 8 depois disso. Um vídeo longo, a cada 4 a 8 segundos. Um projeto com duração própria usa o do Short."
+video_format = "Se o vídeo é um Short ou um vídeo longo, e o que isso pede do título: curto e rápido de ler sobre um Short que já está tocando, ou, logo no começo, um motivo para escolher o vídeo numa lista."
 frame_shape = "O formato das imagens, pelo formato do vídeo: em pé (9:16) para um Short, deitado (16:9) para um vídeo longo."
 video_title = "O título do vídeo no YouTube depois que os metadados forem escritos; antes disso, o título provisório."
 source_language = "O idioma de onde a versão é adaptada: o do canal de origem."
@@ -3154,7 +3155,7 @@ outdated_hint = "O render ou os metadados mudaram depois desta exportação. Exp
 [metadata]
 generate = "Escrever metadados"
 regenerate = "Escrever de novo"
-generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados."
+generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados. Para o YouTube ele escreve três títulos, e o motor de decisão, quando a chave dele está salva, escolhe o que vai no campo; anúncios e cortes recebem um."
 regenerate_hint = "Escrever de novo substitui os metadados de todas as redes, inclusive as edições."
 running = "O Claude está escrevendo os metadados…"
 stopped = "A escrita dos metadados parou."
@@ -3184,6 +3185,9 @@ copied = "Copiado. Cole no formulário de upload da rede."
 preview = "Como será postado"
 cost_unpriced = "Sem tarifa ainda"
 chapters_note = "Os capítulos entram depois da descrição."
+other_titles = "Outros títulos"
+use_title = "Usar"
+titles_test = "No computador, o YouTube Studio pode testar até três títulos de um vídeo longo e ficar com o que traz mais tempo de exibição."
 
 [disclosure.how]
 youtube = "No YouTube, responda Sim em \"Conteúdo alterado ou sintético\" nos Detalhes do upload."
@@ -4662,7 +4666,7 @@ body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. Edite aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
+body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
@@ -4813,7 +4817,7 @@ body = "O Claude ou a OpenAI busca na web para dossiês e fichas de produto, cad
 
 [tour.work-settings.engine]
 title = "Motor de decisão"
-body = "O motor que ranqueia as ideias de vídeo e pontua as sugestões de corte, com a chave do provedor dele: o JEV, o único motor por enquanto, usa a chave da TypeSafe."
+body = "O motor que ranqueia as ideias de vídeo, pontua as sugestões de corte e escolhe o título de um vídeo entre três, com a chave do provedor dele: o JEV, o único motor por enquanto, usa a chave da TypeSafe."
 
 [tour.work-settings.pictures]
 title = "Modelo de imagem"

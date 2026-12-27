@@ -24,7 +24,7 @@ Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linh
 
 **Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever de novo** substitui o texto de todas as redes, então pergunta antes quando você editou algum.
 
-Edite o post de cada rede no inspetor. Cada campo conta contra o limite da rede, e um post acima de um limite não pode ser exportado nem enviado até você corrigir:
+Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#titles) para escolher. Cada campo conta contra o limite da rede, e um post acima de um limite não pode ser exportado nem enviado até você corrigir:
 
 | Rede | Título | Descrição ou legenda | Tags |
 | --- | --- | --- | --- |
@@ -35,6 +35,17 @@ Edite o post de cada rede no inspetor. Cada campo conta contra o limite da rede,
 | Kick | 100 caracteres | nenhuma | até 10 |
 
 O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo.
+
+<a id="titles"></a>
+## Três títulos para o YouTube
+
+Para o YouTube, o Claude escreve três títulos, cada um por um caminho: o que está em jogo, a pergunta que o vídeo responde e o fato mais forte dito de forma direta. Ele sabe se o vídeo é um Short ou um vídeo longo, porque o título de um Short é lido sobre um vídeo que já está tocando, e o de um vídeo longo precisa fazer alguém escolhê-lo.
+
+O [motor de decisão](ai-providers.md#decision-engine) lê o roteiro e escolhe o título que o seu público mais provavelmente escolheria, entre os que o vídeo cumpre. Esse vai para o campo **Título**, que continua seu para digitar. Os outros ficam embaixo, em **Outros títulos**: **Usar** põe um deles no campo, e **Salvar** o guarda. Escolher um título ou digitar o seu nunca perde os três; **Escrever de novo** os substitui. O [Adiantar](run-ahead.md) usa o título que o motor escolheu.
+
+Sem a chave da TypeSafe, ou quando o motor não responde, o primeiro título escrito vai para o campo e nada para. A escolha faz parte do preço no botão **Escrever metadados** e custa bem menos de um centavo de dólar. [Anúncios](brief.md) e [cortes](highlights.md) recebem um título só, assim como um vídeo escrito antes disso existir.
+
+**Testar os títulos.** O YouTube Studio, no computador, pode mostrar até três títulos de um vídeo longo a espectadores diferentes e ficar com o que traz mais tempo de exibição. Copie cada título com o botão ao lado dele, abra o vídeo no YouTube Studio e selecione o teste A/B ao lado do título. O YouTube pede que os recursos avançados estejam ativados e não testa Shorts, vídeos privados nem vídeos feitos para crianças; um teste leva até duas semanas, e mudar o título nesse meio-tempo o interrompe. Veja a [ajuda do YouTube](https://support.google.com/youtube/answer/16391400?hl=pt-BR). O Bardo não pode começar o teste por você: o YouTube não oferece isso a aplicativos.
 
 <a id="thumbnail"></a>
 ## Miniatura
