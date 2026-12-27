@@ -28,6 +28,11 @@ The research numbers are those of the picked format, or of videos of any length 
 
 A ranking is made from YouTube data, so it goes with that data 30 days after it was made: the idea stays, waiting to be ranked again ([Privacy policy](privacy.md#kept)).
 
+<a id="learning"></a>
+## Ideas that learn from your results
+
+The ideas learn from your channel's own results. Once a published video is two days old and its numbers are synced, the request tells Claude how your last videos did, 40 at most: each one's title, its niche, its views in the first week and where that stands against your channel's usual. Claude looks for what the best ones share and proposes more of that, copying none of them. A line under **Suggest themes** says how many videos count. **Suggest in the line of a style** learns from them too, within the style's territory. With none, nothing of this is sent and the ideas come from the channel, the niche and its research alone. It is the same list the ranking reads for [past performance](#reasons).
+
 <a id="in-line"></a>
 ## Suggest in the line of a style
 
@@ -85,4 +90,4 @@ The **Projects** list under the controls shows the projects started from the cha
 <a id="next"></a>
 ## Next step
 
-After you publish, link each post at the project's Publish stage. Its numbers then show on [Performance](performance-metrics.md) and feed the past performance of the next rankings.
+After you publish, link each post at the project's Publish stage. Its numbers then show on [Performance](performance-metrics.md) and feed the next ideas and the past performance of their ranking.
