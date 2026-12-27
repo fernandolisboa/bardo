@@ -1292,6 +1292,7 @@ impl Guide {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .w(kit::scaled(width))
+            .max_w_full()
             .max_h_full()
             .p_4()
             .gap_2()
@@ -1331,6 +1332,7 @@ impl Guide {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.frame(CARD_WIDTH, cx)
+            .w_full()
             .child(div().flex_none().child(header))
             .child(div().flex_none().child(title))
             .child(self.scrolled(body))
@@ -1660,6 +1662,7 @@ impl Guide {
                 });
                 let number = step.number;
                 Spotlight::new(resolve, self.tour_card(step, cx), Rc::clone(&self.motion))
+                    .width(kit::scaled_px(CARD_WIDTH))
                     .side(step.side)
                     .dim(scrim)
                     .ring(Self::ring(cx))
@@ -1683,6 +1686,7 @@ impl Guide {
                     self.pointer_card(pointer, cx),
                     Rc::clone(&self.motion),
                 )
+                .width(kit::scaled_px(CARD_WIDTH))
                 .side(pointer.side)
                 .dim(scrim)
                 .ring(Self::ring(cx))

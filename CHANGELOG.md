@@ -495,6 +495,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   even when it is not the next step, and a narrow bar no longer drops the
   price of **Animate**: the names of the smaller actions leave first.
   *Estimated cost* is now only in the review before a large step.
+- **A narrow window opens on the list** (#876): under 960 px, Themes,
+  Research, Scenes and Clips no longer start with the side panel over half
+  of the list. A button in the bar opens it (**Suggest ideas…**,
+  **Research…**, **Scene details**), and so does picking a scene; each
+  place stays as you left it while Bardo is open. A tour's step and a
+  *show me* open the panel only for what is in it, so what they frame is
+  never behind it, and their card moves off it where the window is small.
+- **Every tour step lights something** (#927): the steps about Themes and
+  Accounts, which are tabs now, light the sidebar's entry that holds them.
 
 ### Jobs
 

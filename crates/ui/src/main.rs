@@ -42,6 +42,8 @@ mod miniatures;
 mod missed;
 mod model_picker;
 mod narrated;
+#[cfg(test)]
+mod narrow_panel_tests;
 mod network_accounts;
 mod overview;
 #[cfg(test)]

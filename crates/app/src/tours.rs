@@ -60,6 +60,48 @@ pub enum TourAnchor {
     Control(Control),
 }
 
+impl TourAnchor {
+    /// Whether what it lights is in the inspector, on the places where a
+    /// narrow window lays the inspector over the collection (Research,
+    /// Themes, Scenes and Clips; #876).
+    pub fn in_inspector(self) -> bool {
+        match self {
+            Self::Inspector => true,
+            Self::Control(control) => matches!(
+                control,
+                Control::ResearchChannel
+                    | Control::ResearchFormat
+                    | Control::ResearchSeeds
+                    | Control::ResearchRun
+                    | Control::ThemesPick
+                    | Control::ThemesSuggest
+                    | Control::ThemesInLine
+                    | Control::ThemesProjects
+                    | Control::OwnIdea
+                    | Control::SceneRedraw
+                    | Control::SceneFound
+                    | Control::SceneComposed
+                    | Control::SceneCustom
+                    | Control::SceneCustomWrite
+                    | Control::SceneCustomClip
+                    | Control::SceneChat
+                    | Control::ShotLook
+                    | Control::EndCard
+                    | Control::ProductCheck
+                    | Control::ClipProductCheck
+                    | Control::ClipMotion
+                    | Control::ClipModel
+                    | Control::ClipCost
+                    | Control::ClipReview
+                    | Control::ClipFollowOn
+                    | Control::ClipMotionGuide
+                    | Control::ClipDrafts
+            ),
+            _ => false,
+        }
+    }
+}
+
 /// A screen's own control a tour step lights, where a part is too broad.
 /// The screen tags it with `kit::anchor`, in every style alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

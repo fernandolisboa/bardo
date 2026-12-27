@@ -953,7 +953,12 @@ impl Shell {
 
     /// Runs what the user asked of the Guide, and opens the place the
     /// tour's step is on.
-    fn guide_event(&mut self, event: GuideEvent, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn guide_event(
+        &mut self,
+        event: GuideEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.palette.update(cx, |palette, cx| palette.dismiss(cx));
         // The missed posts are not drawn over the editor, so they hold
         // nothing back there.
@@ -1697,7 +1702,12 @@ impl Shell {
     /// the control. A place that cannot be used now stays closed and the
     /// card says why. Never over a tour, nor while the missed posts list
     /// holds the window.
-    fn show_pointer(&mut self, target: PointerTarget, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn show_pointer(
+        &mut self,
+        target: PointerTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
         let video_open = self.projects.read(cx).current_stage().is_some();
         let moved = self.bardo.update(cx, |bardo, cx| {
@@ -1977,17 +1987,18 @@ impl Render for Shell {
             .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
-        // An inspector that lies over the collection (a narrow window)
-        // stays open while a tour or a pointer may light something in it.
-        let (close, open, guided) = {
+        // An inspector that lies over the collection (a narrow window) is
+        // open while a tour or a pointer lights something in it, and put
+        // away while it lights anything else.
+        let (close, open, held) = {
             let bardo = self.bardo.read(cx);
             (
                 tr(bardo, Text::InspectorClose),
                 tr(bardo, Text::InspectorOpen),
-                bardo.tour_step(false).is_some() || bardo.pointer().is_some(),
+                bardo.lit_anchor().map(bardo_app::TourAnchor::in_inspector),
             )
         };
-        layout::set_inspector_over(close, open, guided, cx);
+        layout::set_inspector_over(close, open, held, cx);
         // A navigation collapsed to a menu button opens its column while
         // a tour or a pointer lights one of its places.
         let (open, close, lit) = {
@@ -2506,6 +2517,12 @@ impl Shell {
             cx.notify();
         });
         cx.notify();
+    }
+
+    /// The step of the tour on screen.
+    #[cfg(test)]
+    pub(crate) fn tour_step(&self, cx: &App) -> Option<bardo_app::TourStepView> {
+        self.bardo.read(cx).tour_step(false)
     }
 
     /// Shows `place` the way a guide link does, with the jobs panel, the

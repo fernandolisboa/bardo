@@ -572,6 +572,44 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q876"
+title = "A narrow window opens on the list"
+issues = [876]
+built = true
+
+[[check]]
+id = "Q876.01"
+text = "At 640 and 800 px, in the three styles and both languages, Themes, Research, Scenes and Clips open on their list with nothing over it, and the bar has the button that opens the side panel: **Suggest ideas...** (**Sugerir ideias...**), **Research...** (**Pesquisar...**), **Scene details** (**Detalhes da cena**), whole or as its icon with the name in its tooltip. It covers no price and no info mark."
+place = "Themes, Research, Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q876.02"
+text = "At 640 px the button opens the panel; **Close the details** or Esc puts it away, and on Themes and Research so does the button again (on Scenes and Clips the panel covers it). On Scenes and Clips picking a scene, by a click or with the arrow keys, opens it; pressing an idea's **Edit** or **Discard** on Themes does not. Widened past 960 px the panel stands beside the list, and narrowed again, or after a visit to another place, it is as it was left. **Suggest ideas** on a niche of Research opens Themes with the panel open."
+place = "Themes, Research, Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q876.03"
+text = "At 640 and 800 px, in the three styles, the tours of Themes, Research, Scenes and Clips, forward and back: every step shows whole what it frames, clear of the step's card (which may cover part of a list as large as the window), with the panel open only for the steps about what is in it. The same for *show me* links of the guide to those places. When the tour or the card closes, the panel is as it was before."
+place = "Themes, Research, Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q876.04"
+text = "The last step of the Research tour (Next: themes) lights **Ideas** in the sidebar, and the steps about accounts in the tours of Channels and of Settings > Networks light **Channels and accounts**. In Caderno in a narrow window the sidebar opens for it and closes after."
+place = "Research, Channels, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q880"
 title = "Small polish across Jobs, Styles, the project menu and narrow windows"
 issues = [880]

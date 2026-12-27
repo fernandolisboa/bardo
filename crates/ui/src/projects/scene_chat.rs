@@ -216,6 +216,7 @@ impl ProjectsScreen {
         self.scene_chat.open = Some((plan, index));
         // The chat speaks of the scene in the inspector, which stays put.
         self.selected_scene = Some(index);
+        self.show_scene_details(cx);
         self.set_chat_target(target, window, cx);
         self.load_scene_chat(id, cx);
         cx.notify();
