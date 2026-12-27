@@ -8,7 +8,7 @@ tour: 3d-scene-settings
 
 # 3D scenes
 
-3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs here, and nothing is sent anywhere. [Show me the tab](bardo:tour/3d-scene-settings).
+3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs here, and nothing is sent anywhere. [Show me around](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
 ## Your Blender
@@ -16,7 +16,7 @@ tour: 3d-scene-settings
 Bardo draws with Blender **4.5 LTS**, and with **5.2 LTS or newer**. It never installs, updates or changes Blender.
 
 1. Download the Windows installer (`.msi`) from [blender.org](https://www.blender.org/download/) and run it with its own choices.
-2. Come back to this tab. **Draw with** shows **Automatic**: the newest Blender in the place its installer uses.
+2. Come back to this page. **Draw with** shows **Automatic**: the newest Blender in the place its installer uses.
 
 **Use another…** picks the program of a Blender installed elsewhere. One unpacked by hand from a `.zip`, or that came from the Microsoft Store, is usually refused with **Install Blender with its installer**: the isolation cannot read its folder, and Bardo changes no permission of a folder it did not make.
 
@@ -48,7 +48,7 @@ Nothing is drawn with a Blender that did not pass. **Test** ([show me](bardo:sho
 | Something was copied during the test | Test again without copying anything |
 | Nothing was copied since you signed in | Copy any text and test again: with nothing ever copied, changes cannot be counted |
 
-After a change of Blender, Windows, the graphics driver or Bardo's own test, the tab asks for the test again.
+After a change of Blender, Windows, the graphics driver or Bardo's own test, the page asks for the test again.
 
 **Copy the report** puts the last test on the clipboard, in English: versions, each try, each card and its time. Your Windows user name is taken out of it.
 

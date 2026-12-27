@@ -70,7 +70,7 @@ Cenas compostas, mídia encontrada e o que você importa não são enviados. Nad
 
 Em [Clipes](clips.md#animate), as cenas cuja imagem tem uma nota grave aberta aparecem ao lado do preço de animar. Você pode animar mesmo assim.
 
-**Quem revisa imagens e clipes**, em [Configurações › Chaves de API](bardo:show/settings/keys#picture-check-model), escolhe o **modelo principal** da sua revisão por IA (o padrão) ou o **modelo rápido** do mesmo provedor, mais barato, que deixa passar mais coisa. O [plano Google AI](google-plan.md) não recebe imagens: a revisão vai para a chave do Gemini quando você permite, ou para antes de enviar qualquer coisa.
+**Quem revisa imagens e clipes**, em [Configurações › Quem faz o trabalho](bardo:show/settings/work#picture-check-model), escolhe o **modelo principal** da sua revisão por IA (o padrão) ou o **modelo rápido** do mesmo provedor, mais barato, que deixa passar mais coisa. O [plano Google AI](google-plan.md) não recebe imagens: a revisão vai para a chave do Gemini quando você permite, ou para antes de enviar qualquer coisa.
 
 <a id="clips"></a>
 ## A revisão dos clipes

@@ -78,7 +78,7 @@ A saved source has three tabs: **Details**, with everything above, **Highlights*
 - notes laughter, applause and other sounds;
 - finds where the shot changes. This happens on your computer and is free.
 
-Before you press it, the screen shows how much sound is sent, to whom, and what it should cost. Only the sound of the part you chose leaves your computer, as a small file made for this. The picture never does. The sound goes to the provider picked in [Settings › API keys](bardo:go/settings/keys), under **Transcription**, with your own key. If the cost would pass [a monthly limit you set](costs.md#budgets), Bardo asks first.
+Before you press it, the screen shows how much sound is sent, to whom, and what it should cost. Only the sound of the part you chose leaves your computer, as a small file made for this. The picture never does. The sound goes to the provider picked in [Settings › Keys and plans](bardo:go/settings/keys), under **Transcription**, with your own key. If the cost would pass [a monthly limit you set](costs.md#budgets), Bardo asks first.
 
 The two providers tell different things. **ElevenLabs** tells who speaks and which sounds are heard. **Google** tells who speaks and not the sounds. The transcript says what is missing and why.
 
@@ -124,7 +124,7 @@ The whole part you chose has to be read first. Finding is a job: it goes on whil
 <a id="seen"></a>
 ## Find what is seen
 
-Some moments have few words or none: a goal, a trick, a fall, a face that reacts. Under **Look in**, pick **What is seen**, and Google's Gemini watches the video in place of reading its words. It needs a Gemini key in [Settings › API keys](bardo:go/settings/keys) and no transcript, so it also works for a video where nobody speaks.
+Some moments have few words or none: a goal, a trick, a fall, a face that reacts. Under **Look in**, pick **What is seen**, and Google's Gemini watches the video in place of reading its words. It needs a Gemini key in [Settings › Keys and plans](bardo:go/settings/keys) and no transcript, so it also works for a video where nobody speaks.
 
 - **What is sent**: a small copy of the part you chose, with its sound, about an hour at a time. Bardo asks Google to remove each copy as soon as it was watched. The screen says so, with the cost, before you press **Find highlights**.
 - **What comes back** joins the list, with a score as the others. **How many** and **Length** count here too; the model answers in whole seconds, so play each one and adjust its ends.

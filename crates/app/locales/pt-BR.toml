@@ -6,6 +6,10 @@ tagline = "Crie e opere canais dark, com IA ajudando em cada etapa."
 details = "Detalhes"
 
 [settings]
+work_tab = "Quem faz o trabalho"
+language_tab = "Idioma e ajuda"
+search = "Buscar opções"
+search_nothing = "Nenhuma configuração combina com “{query}”."
 motion_guides_tab = "Guias de movimento"
 media_banks_tab = "Acervos de mídia"
 dossier_channels_title = "Canais com profundidade própria"
@@ -31,7 +35,7 @@ storage_tab = "Armazenamento"
 networks_tab = "Redes"
 ui_language = "Idioma da interface"
 title = "Configurações"
-keys_tab = "Chaves de API"
+keys_tab = "Chaves e planos"
 appearance_tab = "Aparência"
 about_tab = "Sobre"
 publishing_tab = "Publicação"
@@ -49,6 +53,13 @@ reuse = "Aviso de reúso"
 checks_seconds = "segundos"
 analysis_limit_about = "O preço de uma análise cresce com a duração. Vídeos de referência já adicionados mantêm seus trechos."
 research_depth_says = "Mais passadas encontram mais e custam mais."
+
+[settings.group]
+general = "Geral"
+ai = "IA"
+production = "Produção"
+publishing = "Publicação"
+project = "Este projeto"
 
 [language]
 en-US = "English (US)"
@@ -93,7 +104,6 @@ production = "Padrões de produção"
 editing = "Padrões da edição"
 scenes_chat = "Ao trabalhar"
 room = "Espaço na tela"
-language_help = "Idioma e ajuda"
 item_actions = "Ações do item"
 
 [graphics]
@@ -211,7 +221,7 @@ take_model = "Modelo de tomada"
 take_model_hint = "O modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling. Qualquer tomada pode escolher outro."
 picture_model = "Modelo de imagem"
 picture_model_default = "{model} (o padrão das Configurações)"
-picture_model_hint = "O modelo que desenha as imagens deste canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Só dá para escolher modelos cujo provedor tem chave salva. No padrão, o canal segue Configurações › Chaves de API › Quem faz o trabalho de IA."
+picture_model_hint = "O modelo que desenha as imagens deste canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Só dá para escolher modelos cujo provedor tem chave salva. No padrão, o canal segue Configurações › Quem faz o trabalho."
 caption_style = "Estilo de legenda"
 caption_style_hint = "Como as legendas aparecem nos novos projetos deste canal. Cada projeto pode escolher outro no editor."
 caption_highlight = "Palavra falada"
@@ -608,7 +618,7 @@ api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, en
 chatgpt_plan_limit = "O limite de uso do seu plano do ChatGPT foi atingido, então nada foi escrito. Veja o seu uso em Configurações › Uso no ChatGPT e tente mais tarde, ou rode esta tarefa com a sua chave de API da OpenAI."
 chatgpt_plan_cannot_take = "O seu plano do ChatGPT não aceita este tipo de pedido, então nada foi escrito. Rode esta tarefa com a sua chave de API da OpenAI."
 chatgpt_plan_not_on_its_own = "O Bardo não pode usar o seu plano do ChatGPT numa tarefa que você não começou, então nada foi enviado. Permita, ou comece a tarefa de novo você mesmo."
-google_plan_limit = "A cota do seu plano Google AI acabou, então nada foi escrito. Tente de novo quando ela renovar (o cartão do plano Google AI em Configurações › Chaves de API mostra quando, se o plano disser), ou rode esta tarefa com a sua chave do Gemini."
+google_plan_limit = "A cota do seu plano Google AI acabou, então nada foi escrito. Tente de novo quando ela renovar (o cartão do plano Google AI em Configurações › Chaves e planos mostra quando, se o plano disser), ou rode esta tarefa com a sua chave do Gemini."
 google_plan_cannot_take = "O seu plano Google AI não aceita este pedido (ele leva imagens, ou pede um modelo que o seu plano não lista), então nada foi escrito. Rode esta tarefa com a sua chave do Gemini."
 gemini_credits_used_up = "O crédito pré-pago da chave do Gemini acabou, então nada foi escrito. Adicione crédito no Google AI Studio e tente de novo, ou rode esta tarefa no seu plano Google AI."
 openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
@@ -650,7 +660,7 @@ copy_block = "Copiar para o formulário"
 copied = "Copiado. Cole no formulário."
 
 [provider_keys]
-title = "Chaves de provedor"
+title = "Chaves de API"
 hint = "O Bardo chama cada provedor com a sua própria chave. As chaves ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca no banco de dados nem nos logs do Bardo."
 not_set = "Nenhuma chave salva"
 saved = "Chave salva, terminada em {hint}"
@@ -668,6 +678,17 @@ not_saved = "Não foi possível salvar o motor de decisão. Tente de novo."
 
 [decision_engine.name]
 jev = "JEV (TypeSafe)"
+
+[provider_keys.row]
+add = "Adicionar"
+change = "Alterar"
+close = "Fechar"
+set_up = "Configurar"
+details = "Detalhes"
+saved = "Salva"
+none = "Sem chave"
+unread = "Ilegível"
+failed = "O último teste falhou"
 
 [provider_keys.error]
 not_set = "Salve uma chave antes de testá-la."
@@ -693,72 +714,87 @@ bucket = "Nomes de bucket têm de 3 a 63 letras minúsculas, dígitos e hífens,
 region = "Use o código da região, como ap-southeast-1."
 
 [provider.claude]
+brief = "Textos, pesquisa e revisões"
 name = "Claude"
 purpose = "Roteiros, títulos, descrições e prompts para modelos de imagem e vídeo."
 placeholder = "sk-ant-…"
 
 [provider.openai]
+brief = "Textos, pesquisa e imagens, se você escolher"
 name = "OpenAI"
-purpose = "Os textos do Bardo e a pesquisa na web, quando você escolhe a OpenAI em Quem faz o trabalho de IA, acima. Créditos da API, não uma assinatura do ChatGPT."
+purpose = "Os textos do Bardo e a pesquisa na web, quando você escolhe a OpenAI em Configurações › Quem faz o trabalho. Créditos da API, não uma assinatura do ChatGPT."
 placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
+brief = "Narração, vozes e música"
 name = "ElevenLabs"
 purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music, e de Speech to Text, Speech to Speech e Audio Isolation para você se gravar ou para limpar ou trocar a voz de um corte; a música exige um plano pago."
 placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
+brief = "Imagens, clipes e vozes do Google"
 name = "Gemini"
-purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash), narração com as vozes do Google e, quando você escolhe o Gemini em Quem faz o trabalho de IA, acima, os textos do Bardo. Pelo Google AI Studio."
+purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash), narração com as vozes do Google e, quando você escolhe o Gemini em Configurações › Quem faz o trabalho, os textos do Bardo. Pelo Google AI Studio."
 placeholder = "Sua chave de API do Gemini"
 
 [provider.higgsfield]
+brief = "Clipes de vídeo"
 name = "Higgsfield"
 purpose = "Clipes de vídeo pelos modelos que a Higgsfield oferece."
 placeholder = "ID da chave:chave secreta"
 
 [provider.claude-plan]
+brief = "Textos do Claude, pelo seu plano"
 name = "Plano Claude"
 purpose = "Textos do Claude escritos com o uso incluído no seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você."
 
 [provider.google-plan]
+brief = "Textos do Google, pelo seu plano"
 name = "Plano Google AI"
 purpose = "Textos do Google escritos com o uso incluído no seu plano Google AI (Pro ou Ultra), pela linha de comando do Antigravity (agy) que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você. Opcional: leia antes, neste cartão, o que os termos do Google dizem."
 
 [provider.chatgpt-plan]
+brief = "Textos da OpenAI, pelo seu plano"
 name = "Plano do ChatGPT"
 purpose = "Textos da OpenAI escritos com o uso incluído no seu plano do ChatGPT (Plus ou Pro), pelo Entrar com o ChatGPT. Sem chave: você faz login com a sua conta da OpenAI no navegador."
 
 [provider.higgsfield-plan]
+brief = "Clipes de vídeo, com os créditos do plano"
 name = "Plano Higgsfield"
 purpose = "Clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai. Não precisa de chave: você faz login com a sua conta da Higgsfield."
 
 [provider.kling]
+brief = "Clipes de vídeo"
 name = "Kling"
 purpose = "Clipes de vídeo direto do Kling (Kling 4.0, 3.0, 2.6 e 2.5 Turbo), pagos com os seus pacotes de recursos do Kling."
 placeholder = "Sua chave de API do Kling"
 
 [provider.byteplus]
+brief = "Clipes interpretados com o Seedance"
 name = "BytePlus ModelArk"
 purpose = "Clipes interpretados com o Seedance 2.5 direto do ModelArk, com rascunhos baratos que a versão final completa. Os arquivos passam por um bucket seu."
 placeholder = "Chave de API do ModelArk"
 
 [provider.typesafe]
+brief = "Ranqueia ideias e pontua cortes"
 name = "TypeSafe (JEV)"
 purpose = "O motor de decisão que ranqueia temas e pontua cortes."
 placeholder = "Sua chave de API da TypeSafe"
 
 [provider.youtube-data]
+brief = "Pesquisa de nicho e números públicos"
 name = "YouTube Data API"
 purpose = "Pesquisa de nicho e estatísticas públicas de vídeos. Cada teste usa 1 unidade da sua cota diária."
 placeholder = "AIza…"
 
 [provider.firecrawl]
+brief = "Pistas para a pesquisa de um dossiê"
 name = "Firecrawl"
 purpose = "Pistas dos índices gratuitos do Firecrawl, de artigos científicos e de documentos do governo dos EUA, consultados antes de cada passada de pesquisa de um dossiê. As consultas não gastam créditos do Firecrawl, e o teste também não: é uma consulta gratuita."
 placeholder = "fc-…"
 
 [provider.x]
+brief = "Posts no X"
 name = "API do X"
 purpose = "Posts no X, cobrados por post dos créditos do seu app do X. Usada pela conta do X conectada, sem chave de API."
 
@@ -1328,7 +1364,7 @@ not_confirmed = "Confirme que a gravação mostra só você para importá-la."
 missing = "Este projeto não tem captura."
 no_cut_point = "Não há fim de frase ou pausa nesse sentido que deixe as duas tomadas entre 4 e 30 segundos."
 not_saved = "Não foi possível salvar a captura. Tente de novo."
-missing_gemini_key = "A transcrição está com o Google: salve uma chave do Gemini em Configurações, ou escolha a ElevenLabs em Configurações › Chaves de API › Transcrição."
+missing_gemini_key = "A transcrição está com o Google: salve uma chave do Gemini em Configurações, ou escolha a ElevenLabs em Configurações › Quem faz o trabalho › Transcrição."
 
 [capture.problem]
 not_mp4_or_mov = "O Bardo importa capturas em MP4 ou MOV. Exporte a gravação em um deles."
@@ -1932,7 +1968,7 @@ export_failed = "Não foi possível salvar o pacote aí. Escolha outra pasta."
 dialog_failed = "Não foi possível abrir a janela de arquivos."
 
 [persona.preset]
-group_on_v4 = "O Eleven v4 segue só a estabilidade e a similaridade. Troque o modelo em Configurações › Chaves de API."
+group_on_v4 = "O Eleven v4 segue só a estabilidade e a similaridade. Troque o modelo em Configurações › Quem faz o trabalho."
 stability = "Estabilidade"
 stability_hint = "Mais alto é mais estável e uniforme; mais baixo é mais expressivo."
 similarity = "Similaridade"
@@ -3454,6 +3490,7 @@ limit_reached = "O X recusou a chamada: o app ficou sem créditos ou passou de u
 network_down = "O X está com falha do lado dele. Tente mais tarde."
 
 [plan]
+route_link = "Escolher chave ou plano"
 title = "Planos com login"
 hint = "Em vez de uma chave, estes planos pagam com o que você já paga. Nos planos Higgsfield e do ChatGPT o Bardo faz login pelo navegador e guarda esses logins no Gerenciador de Credenciais do Windows, nunca no banco de dados nem nos logs. O plano Claude passa pelo seu próprio Claude Code: o login é feito lá, e o Bardo só confere."
 not_connected = "Sem login"
@@ -3598,14 +3635,14 @@ follow_mode = "{model} (do modo)"
 per_script = "cerca de {price} por roteiro"
 on_plan = "no seu plano, sem cobrança"
 per_clip = "cerca de {price} por {seconds} s"
-no_clip_key = "Nenhum provedor de vídeo tem chave salva. Salve uma em Configurações › Chaves de API para escolher um modelo."
+no_clip_key = "Nenhum provedor de vídeo tem chave salva. Salve uma em Configurações › Chaves e planos para escolher um modelo."
 clip_gone = "O modelo de vídeo escolhido aqui não é mais oferecido, então os clipes deste vídeo estão sem modelo. Escolha outro."
 picture_gone = "O modelo de imagem escolhido para este vídeo não é mais oferecido. Escolha outro."
 text_gone = "O modelo de texto escolhido para este vídeo não é mais oferecido, então nada é escrito para ele. Escolha outro."
-off_note = "Todo vídeo é feito com os modelos do canal: é assim que está em Configurações › Chaves de API. O que foi escolhido para este vídeo fica guardado e volta a valer quando cada vídeo puder escolher."
-off = "As Configurações fazem todo vídeo com os modelos do canal. Ligue primeiro os modelos de cada vídeo em Configurações › Chaves de API."
+off_note = "Todo vídeo é feito com os modelos do canal: é assim que está em Configurações › Quem faz o trabalho. O que foi escolhido para este vídeo fica guardado e volta a valer quando cada vídeo puder escolher."
+off = "As Configurações fazem todo vídeo com os modelos do canal. Ligue primeiro os modelos de cada vídeo em Configurações › Quem faz o trabalho."
 not_saved = "Não deu para guardar o modelo deste vídeo. Tente de novo."
-needs_key = "O provedor desse modelo não tem chave salva. Salve uma em Configurações › Chaves de API primeiro."
+needs_key = "O provedor desse modelo não tem chave salva. Salve uma em Configurações › Chaves e planos primeiro."
 fact = "Os modelos escolhidos para este vídeo"
 over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no lugar do modelo que este modo indica."
 
@@ -3620,9 +3657,9 @@ video_fact = "Revisão por IA: {model}"
 video_fact_writer = "Revisão por IA: o mesmo que escreve"
 
 [checker.missing_key]
-claude = "O Claude faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
-openai = "A OpenAI faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
-google = "O Gemini faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve."
+claude = "O Claude faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves e planos, ou deixe Revisão por IA em O mesmo que escreve."
+openai = "A OpenAI faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves e planos, ou deixe Revisão por IA em O mesmo que escreve."
+google = "O Gemini faz a revisão por IA aqui, e a chave não está salva. Salve a chave em Configurações › Chaves e planos, ou deixe Revisão por IA em O mesmo que escreve."
 
 [checker.gone]
 claude = "O modelo do Claude escolhido para a revisão por IA não é mais oferecido. Escolha outro em Revisão por IA, ou deixe em O mesmo que escreve."
@@ -3630,7 +3667,6 @@ openai = "O modelo da OpenAI escolhido para a revisão por IA não é mais ofere
 google = "O modelo do Gemini escolhido para a revisão por IA não é mais oferecido. Escolha outro em Revisão por IA, ou deixe em O mesmo que escreve."
 
 [ai_providers]
-title = "Quem faz o trabalho de IA"
 text_label = "Texto"
 text_hint = "Escreve roteiros, planos de cenas, prompts e títulos."
 model_label = "Modelo principal"
@@ -3638,12 +3674,12 @@ model_hint = "Escreve todos os textos; a estimativa antes de cada tarefa mostra 
 research_label = "Pesquisa na web"
 research_hint = "Pesquisa na web para dossiês e fichas de produto; escolher quem escreve não muda isso."
 research_google_not_offered = "O Gemini não pode ser escolhido: a pesquisa dele não teria teto de custo."
-needs_key = "Salve primeiro uma chave para {provider} em Chaves de API, abaixo."
+needs_key = "Salve primeiro uma chave para {provider} em Configurações › Chaves e planos."
 not_saved = "Não deu para guardar essa escolha. Tente de novo."
 picture_label = "Modelo de imagem"
 picture_hint = "Desenha todas as imagens, das cenas às miniaturas; cada canal pode escolher o seu."
 picture_per_picture = "cerca de {price} por imagem"
-picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves de API)"
+picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves e planos)"
 transcription_label = "Transcrição"
 transcription_hint = "Escreve o que uma captura ou um vídeo de origem diz."
 narration_label = "Narração da ElevenLabs"
@@ -3657,6 +3693,13 @@ per_video_off = "Sempre os do canal"
 text_other_hint = "Escreve roteiros, planos de cenas, prompts e títulos, com modelos de texto afinados no Claude: confira o que ele escreve."
 narration_v4_hint = "Mais expressivo pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
 per_video_off_hint = "O que os vídeos já escolheram fica guardado, sem uso."
+
+[ai_providers.group]
+writing = "Escrita e revisão"
+research = "Pesquisa e ranking"
+pictures = "Imagens e modelos de cada vídeo"
+recordings = "Voz e vídeos de referência"
+routes = "Chave ou plano"
 
 [ai_providers.narration]
 eleven_multilingual_v2 = "Multilingual v2"
@@ -3682,7 +3725,7 @@ label = "Rota do Claude"
 hint = "Como o Bardo escreve os textos com o Claude. A pesquisa na web sempre usa a chave de API."
 api_key = "Chave de API"
 plan = "Plano Claude"
-plan_needs_check = "Confira o plano Claude acima primeiro: ele pode ser escolhido depois que uma conferência passar."
+plan_needs_check = "Confira primeiro o plano Claude em Configurações › Chaves e planos: ele pode ser escolhido depois que uma conferência passar."
 not_saved = "Não foi possível guardar esta escolha. Tente de novo."
 costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
 switches_label = "Quando uma rota não puder pagar"
@@ -3698,7 +3741,7 @@ label = "Rota da OpenAI"
 hint = "Como o Bardo escreve os textos com a OpenAI. A pesquisa na web sempre usa a chave de API."
 api_key = "Chave de API"
 chatgpt_plan = "Plano do ChatGPT"
-plan_needs_sign_in = "Entre com o ChatGPT acima primeiro: o plano pode ser escolhido depois de conectado."
+plan_needs_sign_in = "Entre primeiro com o ChatGPT em Configurações › Chaves e planos: o plano pode ser escolhido depois de conectado."
 switch_to_plan = "Quando os créditos da API acabarem, usar o plano do ChatGPT"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
 costs_plan_runs = "Plano do ChatGPT: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
@@ -3710,7 +3753,7 @@ label = "Rota do Google"
 hint = "Como o Bardo escreve os textos com o Gemini. Imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini."
 gemini_key = "Chave do Gemini"
 google_plan = "Plano Google AI"
-plan_not_ready = "Marque os termos no cartão do plano Google AI acima e confira-o primeiro: o plano pode ser escolhido depois que uma conferência passar."
+plan_not_ready = "Em Configurações › Chaves e planos, marque os termos do plano Google AI e confira-o primeiro: o plano pode ser escolhido depois que uma conferência passar."
 switch_to_plan = "Quando o crédito da chave do Gemini acabar, usar o plano Google AI"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave do Gemini"
 costs_plan_runs = "Plano Google AI: {runs} execuções neste mês, sem cobrança. Pelos preços da API do Gemini, custariam {value}, contando o prompt do próprio programa."
@@ -4706,19 +4749,19 @@ title = "Fechar o Bardo no meio de uma tarefa"
 body = "Feche o Bardo quando quiser: na próxima vez que ele abrir, cada tarefa continua do último ponto salvo, e o trabalho que um provedor já fez não é pago duas vezes. Um pedido pago que ainda esperava a resposta não é enviado de novo sozinho: a tarefa aparece como falha, e Tentar de novo pede outra vez."
 
 [tour.keys]
-name = "Tour de Chaves de API"
+name = "Tour de Chaves e planos"
 
 [tour.keys.tab]
-title = "Chaves de API"
-body = "O Bardo trabalha com a sua própria conta em cada provedor de IA, uma chave por provedor. Você paga cada um diretamente, pelos preços dele."
+title = "Configurações, em lista"
+body = "Todo lugar das Configurações fica nesta lista, em cinco grupos. A busca em cima dela acha uma opção pelo nome e leva você até ela. Numa janela estreita a lista é uma página própria, e Configurações, em cima do lugar, volta para ela."
 
-[tour.keys.engine]
-title = "Motor de decisão"
-body = "Escolha o motor que ranqueia as ideias de vídeo e pontua as sugestões de corte. Ele chama com a chave do provedor dele, desta aba: o JEV, o único motor por enquanto, usa a chave da TypeSafe."
+[tour.keys.kept]
+title = "Onde as chaves ficam"
+body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados nem para os logs do Bardo. Uma chave salva nunca mais aparece: a linha dela, aberta, mostra só os quatro últimos caracteres, e em todo texto que sai do Bardo a chave é mascarada."
 
 [tour.keys.card]
-title = "Uma chave por provedor"
-body = "Cada provedor tem um campo, e a linha abaixo dele diz o que o provedor faz por você. Cole a chave que você criou no site dele e salve; a BytePlus pede cinco campos, a chave dela e o seu bucket. Uma tela que precisa de uma chave que falta avisa."
+title = "Uma linha por provedor"
+body = "Você paga cada provedor diretamente, pelos preços dele. A linha diz o que o provedor faz por você e se a chave dele está salva. O botão dela abre o campo ali mesmo: cole a chave que você criou no site do provedor e salve. A BytePlus pede cinco campos, a chave dela e o seu bucket."
 
 [tour.keys.setup]
 title = "Passo a passo"
@@ -4728,24 +4771,62 @@ body = "Ainda não tem a chave? Passo a passo abre uma tela que guia você pelo 
 title = "Testar chave"
 body = "Com a chave salva, Testar chave faz a chamada mais barata que precisa dela e diz se funciona, ou o que há de errado: chave recusada, permissão faltando ou cota esgotada."
 
-[tour.keys.kept]
-title = "Onde as chaves ficam"
-body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados nem para os logs do Bardo. Uma chave salva nunca mais aparece: ao lado do nome do provedor, o Bardo mostra só os quatro últimos caracteres, e em todo texto que sai do Bardo a chave aparece mascarada."
-
 [tour.keys.plan]
 title = "Planos com login"
-body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
+body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login dele e prova que uma execução mínima responde. O plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que leu. Quem paga, a chave ou o plano, se escolhe em Quem faz o trabalho."
 
 [tour.keys.plan-chatgpt]
 title = "Planos com login"
-body = "Quatro planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
+body = "Quatro planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano, e o plano do ChatGPT paga os textos da OpenAI: Fazer login abre o navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login dele e prova que uma execução mínima responde. O plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que leu. Quem paga, a chave ou o plano, se escolhe em Quem faz o trabalho."
+
+[tour.work-settings]
+name = "Tour de Quem faz o trabalho"
+
+[tour.work-settings.text]
+title = "Quem escreve os textos"
+body = "Claude, OpenAI ou Gemini escreve todos os textos e, com a OpenAI e o Gemini, você também escolhe o modelo principal. Outro provedor pode ser escolhido quando a chave dele estiver salva; nada é enviado a um provedor que você não escolheu."
+
+[tour.work-settings.checks]
+title = "Revisão por IA"
+body = "Qual modelo confere o que foi escrito: um roteiro com o dossiê, um anúncio com as afirmações, mídia encontrada, um guia de movimento. O padrão é o mesmo que escreve; um modelo de outra empresa pode achar o que quem escreveu deixou passar. Um canal e um vídeo podem escolher os seus."
+
+[tour.work-settings.research]
+title = "Quem pesquisa na web"
+body = "O Claude ou a OpenAI busca na web para dossiês e fichas de produto, cada um com a própria chave de API. O Gemini não pesquisa no Bardo. Trocar quem escreve não muda isto."
+
+[tour.work-settings.engine]
+title = "Motor de decisão"
+body = "O motor que ranqueia as ideias de vídeo e pontua as sugestões de corte, com a chave do provedor dele: o JEV, o único motor por enquanto, usa a chave da TypeSafe."
+
+[tour.work-settings.pictures]
+title = "Modelo de imagem"
+body = "O modelo que desenha todas as imagens: Nano Banana 3 por padrão, Nano Banana Pro ou o GPT Image da OpenAI quando a chave estiver salva, cada um com o preço de uma imagem. Um canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
+
+[tour.work-settings.route]
+title = "Chave ou plano"
+body = "Por onde os textos do Claude vão: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code, depois que a conferência dele passar em Chaves e planos. As duas opções embaixo dizem se a outra rota assume quando a primeira não puder pagar. As rotas da OpenAI e do Google vêm em seguida."
+
+[tour.language-settings]
+name = "Tour de Idioma e ajuda"
+
+[tour.language-settings.language]
+title = "Idioma da interface"
+body = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
+
+[tour.language-settings.help-model]
+title = "Pergunte ao Bardo"
+body = "Qual modelo responde às suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou o que o Bardo usa para escrever todo o resto. Cada pergunta mostra o preço antes de você perguntar."
+
+[tour.language-settings.tours]
+title = "Tours em telas novas"
+body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
 
 [tour.appearance]
 name = "Tour de Aparência"
 
 [tour.appearance.tab]
 title = "Aparência"
-body = "Como o Bardo aparece e fala, salvo no seu perfil assim que você muda."
+body = "Como o Bardo aparece, salvo no seu perfil assim que você muda."
 
 [tour.appearance.style]
 title = "Estilo da interface"
@@ -4766,11 +4847,6 @@ body = "A cor do botão principal, da linha selecionada e dos links. Automático
 [tour.appearance.density]
 title = "Densidade"
 body = "Quanto espaço linhas, campos e botões ocupam: compacta mostra mais na tela, espaçosa dá mais ar a cada um. O texto mantém o tamanho: o Tamanho da interface, a escolha seguinte, desenha o texto e os espaços maiores ou menores juntos, de 90 a 125%."
-
-[tour.appearance.tours]
-title = "Tours em telas novas"
-body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
-
 
 [tour.metrics-sync]
 name = "Tour de Métricas"
@@ -4934,15 +5010,10 @@ new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
-claude_route = "Rota do Claude"
 google_plan_card = "Cartão do plano Google AI"
 google_route = "Rota do Google"
 chatgpt_plan_card = "Cartão do plano do ChatGPT"
 openai_route = "Rota da OpenAI"
-text_provider = "Quem escreve os textos"
-ai_checks = "Revisão por IA"
-research_provider = "Quem pesquisa na web"
-picture_model = "Modelo de imagem"
 models_per_video = "Modelos de IA de cada vídeo"
 transcription_provider = "Transcrição"
 narration_model = "Narração da ElevenLabs"
@@ -4953,7 +5024,6 @@ picture_check = "Revisão das imagens"
 clip_check = "Revisão dos clipes"
 picture_check_model = "Quem revisa imagens e clipes"
 script_check = "Revisão do roteiro"
-appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
 compose_now = "Compor agora"
 clip_motion_guide = "Guia de movimento"
@@ -4965,7 +5035,6 @@ appearance_size = "Tamanho da interface"
 appearance_sidebar = "Barra lateral"
 appearance_start_screen = "Tela inicial"
 appearance_chat_placement = "Chat da cena"
-appearance_language = "Idioma da interface"
 appearance_button = "Botão Aparência"
 
 [pointer_body]
@@ -4987,15 +5056,10 @@ new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, n
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
-claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code. O plano pode ser escolhido depois que a conferência dele passa."
 google_route = "Por onde vão os textos do Google no Bardo: a chave do Gemini, paga em dólares, ou o seu plano Google AI pela sua linha de comando do Antigravity. O plano pode ser escolhido depois que a caixa dele é marcada e a conferência passa."
 openai_route = "Por onde vão os textos da OpenAI no Bardo: a chave da OpenAI, paga em dólares, ou o seu plano do ChatGPT. O plano pode ser escolhido depois que você faz login nele."
 chatgpt_plan_card = "O seu plano do ChatGPT: o Entrar com o ChatGPT no navegador, a conta com login, Verificar, e se o Bardo pode usar o plano enquanto trabalha sozinho."
 google_plan_card = "O seu plano Google AI, pela linha de comando do Antigravity que você instalou e em que fez login: qual o Bardo usa, a versão, os modelos e a cota, o que os termos do Google dizem com a caixa para marcar, e Conferir."
-text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
-ai_checks = "Qual modelo confere o que foi escrito, separado do que escreve: um roteiro com o dossiê, um anúncio com as afirmações dele, como um roteiro e os textos do post se leem, a mídia encontrada e um guia de movimento. O padrão é o mesmo que escreve. Um canal e um vídeo podem escolher o seu."
-research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
-picture_model = "O modelo que desenha todas as imagens: o Nano Banana 3 por padrão, o Nano Banana Pro ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
 models_per_video = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele e quem faz a revisão por IA. Em sempre os do canal, todo vídeo é feito com os do canal, e o que os vídeos escolheram fica guardado."
 transcription_provider = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro, o que se ouve na narração quando você pede a revisão dela, e o que é dito em um vídeo de origem de Cortes: a ElevenLabs por padrão, ou o Gemini Transcribe do Google depois que a chave do Gemini é salva."
 narration_model = "O modelo que lê narrações e amostras com uma voz da ElevenLabs: o Multilingual v2 por padrão, ou o Eleven v4, mais expressivo e pelo mesmo preço, que segue só a estabilidade e a similaridade."
@@ -5006,7 +5070,6 @@ scene_plan_check = "Faz o modelo da revisão por IA ler os prompts de imagem do 
 picture_check = "Faz o modelo da revisão por IA olhar as imagens desenhadas e deixar notas nas cenas: o que a imagem tem de errado, nunca questão de gosto. Mostra o preço, não muda nada e não trava nada. Aparece quando uma cena tem imagem desenhada."
 picture_check_model = "Qual modelo do provedor da revisão por IA olha as imagens e os clipes das cenas: o principal por padrão, ou o rápido, mais barato e menos atento."
 script_check = "Faz o modelo da revisão por IA ler o roteiro como quem assiste ouve e deixar notas ao lado das frases. Não julga fatos e não muda nada; as notas podem voltar a quem escreve. Aparece quando há um roteiro."
-appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
 video_list = "Com um vídeo aberto, traz de volta a lista dos vídeos do projeto: cada um com uma imagem pequena da primeira cena, as etapas e o próximo passo. Vídeos na navegação faz o mesmo enquanto a tela está nela."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas (mostrada como é, nunca desenhada nem animada), ou composta pelo Bardo a partir de um formulário. Para filmagem encontrada, de onde ela toca."
@@ -5018,7 +5081,6 @@ appearance_size = "O tamanho em que o texto e os espaços são desenhados, junto
 appearance_sidebar = "Se a barra lateral mostra os lugares pelo nome ou só como ícones: conforme o espaço da janela, sempre inteira ou sempre recolhida."
 appearance_start_screen = "Onde o Bardo abre: na Visão geral ou no vídeo que estava aberto por último."
 appearance_chat_placement = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."
-appearance_language = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
 appearance_button = "Na barra de título de toda tela: abre um painel pequeno com o estilo da interface, o modo, o tema, o destaque e a densidade. Cada escolha vale na hora e o painel continua aberto. A última linha abre Configurações › Aparência."
 
 [pointer_card]
@@ -6386,8 +6448,8 @@ included = "com a revisão da narração"
 unseen = "{n} notas da revisão da narração estão abertas."
 unseen_one = "1 nota da revisão da narração está aberta."
 busy = "Esta narração já está sendo revisada, ou uma revisão cancelada ainda está parando."
-missing_elevenlabs = "A transcrição está com a ElevenLabs: salve uma chave da ElevenLabs em Configurações, ou escolha o Google em Configurações › Chaves de API › Transcrição."
-missing_google = "A transcrição está com o Google: salve uma chave do Gemini em Configurações, ou escolha a ElevenLabs em Configurações › Chaves de API › Transcrição."
+missing_elevenlabs = "A transcrição está com a ElevenLabs: salve uma chave da ElevenLabs em Configurações, ou escolha o Google em Configurações › Quem faz o trabalho › Transcrição."
+missing_google = "A transcrição está com o Google: salve uma chave do Gemini em Configurações, ou escolha a ElevenLabs em Configurações › Quem faz o trabalho › Transcrição."
 
 [narration.check.held]
 cap = "passaria do teto de gasto deste vídeo."
@@ -7539,8 +7601,8 @@ confirm = "Importar"
 budget_needs_key = "Salve antes a chave própria deste projeto: o orçamento conta o que essa chave paga."
 no_such_project = "Este projeto não existe mais. Abra outro."
 title = "Chaves próprias de {name}"
-hint = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app, e o que ela paga conta no orçamento deste projeto, não no do app. Um provedor sem chave aqui usa a chave de Chaves de API."
-no_project_open = "Abra um projeto para dar a ele chaves próprias. O trabalho fora de um projeto sempre usa as chaves de Chaves de API."
+hint = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app, e o que ela paga conta no orçamento deste projeto, não no do app. Um provedor sem chave aqui usa a chave de Chaves e planos."
+no_project_open = "Abra um projeto para dar a ele chaves próprias. O trabalho fora de um projeto sempre usa as chaves de Chaves e planos."
 uses_app = "Usa a chave do app"
 budget_label = "Orçamento mensal desta chave"
 budget_amount = "{budget} por mês"
@@ -7729,7 +7791,7 @@ label_too_long = "Use no máximo 80 caracteres no rótulo."
 starts_past_end = "O trecho começa depois do fim do vídeo."
 start_invalid = "Digite o início em minutos e segundos, como 1:30."
 missing_key = "A análise usa a API Gemini do Google. Salve antes uma chave do Gemini em Configurações."
-missing_openai_key = "Os arquivos são analisados pela OpenAI, como escolhido em Configurações › Chaves de API › Análise de vídeo. Salve antes uma chave da OpenAI, ou escolha o Google ali."
+missing_openai_key = "Os arquivos são analisados pela OpenAI, como escolhido em Configurações › Quem faz o trabalho › Análise de vídeo. Salve antes uma chave da OpenAI, ou escolha o Google ali."
 nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram analisados."
 not_saved = "Não foi possível salvar o vídeo de referência."
 missing_writing_key = "O Bardo escreve o estilo com o {text_provider}. Salve uma chave do {text_provider} em Configurações primeiro."
@@ -8508,7 +8570,7 @@ restriction = "Restrição do acervo"
 title = "Pistas de índices"
 hint = "Antes de cada passada de pesquisa, o Bardo consulta o foco dela nestes índices, com a sua chave do Firecrawl e sem gastar créditos, e entrega à passada o que achou como pistas."
 no_key = "Desligadas até você salvar uma chave do Firecrawl. Sem ela, a pesquisa funciona como sempre funcionou."
-open_keys = "Abrir Chaves de API"
+open_keys = "Abrir Chaves e planos"
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
 
 [index_leads.name]
@@ -8947,7 +9009,7 @@ not_written = "Depois de escrita, ela toca um clipe próprio e nunca é animada"
 not_in_ad = "Um anúncio não tem cenas livres."
 nothing = "Não há mais com o que fazer isso nesta cena. Ela pode ter acabado de mudar."
 newer = "Um Bardo mais novo fez esta cena. O clipe dela toca, e ela não pode ser editada aqui."
-writer_gone = "O modelo escolhido em Escrita de cenas não é mais oferecido. Escolha outro em Configurações › Chaves de API."
+writer_gone = "O modelo escolhido em Escrita de cenas não é mais oferecido. Escolha outro em Configurações › Quem faz o trabalho."
 go_on = "Continuar"
 left = "Falta pagar"
 left_nothing = "Nada mais a pagar: só falta filmar."
@@ -9405,7 +9467,7 @@ kept = "O que já foi lido está guardado."
 limit = "O limite de uso ou o saldo no provedor acabou. Confira com ele e tente de novo."
 trying_again = "O provedor não respondeu. Nova tentativa em breve."
 sends_rest = "Envia para {provider} os {length} que faltam."
-open_keys = "Abrir Chaves de API"
+open_keys = "Abrir Chaves e planos"
 laughter = "risadas"
 applause = "aplausos"
 music = "música"
@@ -9421,8 +9483,8 @@ read = "Lido"
 stopping = "Parando…"
 
 [reading.error]
-missing_elevenlabs = "Salve uma chave da ElevenLabs em Configurações › Chaves de API para ler este vídeo."
-missing_google = "Salve uma chave do Gemini em Configurações › Chaves de API para ler este vídeo."
+missing_elevenlabs = "Salve uma chave da ElevenLabs em Configurações › Chaves e planos para ler este vídeo."
+missing_google = "Salve uma chave do Gemini em Configurações › Chaves e planos para ler este vídeo."
 file_missing = "O arquivo do vídeo não está onde estava. Localize-o para ler o vídeo."
 busy = "Este vídeo já está sendo lido."
 nothing = "Tudo isto já foi lido."
@@ -9756,8 +9818,8 @@ drafts_lost = "Na etapa Clipes, faça um clipe novo em resolução total para ca
 cap = "Aumente o teto nas configurações do vídeo (o lápis, no alto) ou dê o passo você mesmo, e continue."
 budget = "Aumente o orçamento em Custos ou espere o próximo mês, e continue."
 no_price = "Defina o preço dele em Custos, e continue."
-no_key = "Salve a chave em Configurações › Chaves de API, e continue."
-checker_no_key = "Salve a chave em Configurações › Chaves de API, ou deixe Revisão por IA em O mesmo que escreve, e continue."
+no_key = "Salve a chave em Configurações › Chaves e planos, e continue."
+checker_no_key = "Salve a chave em Configurações › Chaves e planos, ou deixe Revisão por IA em O mesmo que escreve, e continue."
 checker_gone = "Escolha outro modelo em Revisão por IA, ou deixe em O mesmo que escreve, e continue."
 flags = "Veja quais são na etapa Roteiro. Continuar segue com elas como estão."
 failed = "Abra Tarefas para ver o motivo. Tente de novo por lá ou dê o passo você mesmo, e continue. Continuar sem isso dá o passo de novo, e paga de novo por ele."
@@ -9960,9 +10022,9 @@ free = "Nada aqui é pago."
 disk = "Ocupa cerca de {size} no disco; há {free} livres."
 disk_alone = "Ocupa cerca de {size} no disco."
 disk_short = "Ocupa cerca de {size} e só há {free} livres. Os cortes que não couberem param ali e continuam quando houver espaço."
-no_key_to_hear = "Ler o que falta precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou desmarque Ler antes o que falta."
-no_key_for_voice = "Limpar, trocar ou dublar a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API, ou deixe a voz como foi gravada."
-no_key_for_posts = "Escrever os posts precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou escolha ir só até Renderizado."
+no_key_to_hear = "Ler o que falta precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos ou desmarque Ler antes o que falta."
+no_key_for_voice = "Limpar, trocar ou dublar a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves e planos, ou deixe a voz como foi gravada."
+no_key_for_posts = "Escrever os posts precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos ou escolha ir só até Renderizado."
 start_one = "Criar {count} vídeo"
 start_many = "Criar {count} vídeos"
 results = "Vídeos criados"
@@ -10001,13 +10063,13 @@ error_options = "Não foi possível ler as opções salvas."
 text_to_read = "O que o narrador diz está escrito. Abra o vídeo para ler e mandar ler em voz alta."
 narration_sends = "Para o que o narrador diz, o texto de cada corte vai para {text_provider}, e o que for escrito vai para {provider} ler: até {cost}."
 narration_sends_unpriced = "Para o que o narrador diz, o texto de cada corte vai para {text_provider}, e o que for escrito vai para {provider} ler."
-no_key_for_narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves de API, ou escolha Nada antes e depois."
+no_key_for_narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos, ou escolha Nada antes e depois."
 no_narrator = "Escolha quem lê o que é dito antes e depois, ou defina o narrador do canal."
 waits_for_you = "Espera por você"
 dubs_send = "Para as dublagens, {length} de som vão para a {provider}: cerca de {cost}."
 captions_send = "Para traduzir as legendas, o que é dito vai em texto para {text_provider}: cerca de {cost}."
 captions_send_unpriced = "Para traduzir as legendas, o que é dito vai em texto para {text_provider}."
-no_key_for_captions = "Traduzir as legendas precisa de uma chave de {provider}. Salve em Configurações › Chaves de API, ou deixe as legendas como faladas."
+no_key_for_captions = "Traduzir as legendas precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos, ou deixe as legendas como faladas."
 
 [highlight.sound]
 title = "Som"
@@ -10040,7 +10102,7 @@ stopped = "Parou antes de ficar pronta: {voice}. O que já foi pago fica guardad
 no_narrator = "Escolha o narrador que empresta a voz."
 not_heard = "Ninguém do que foi escolhido fala neste corte."
 busy = "A voz deste corte já está sendo feita."
-no_key = "Salve uma chave da ElevenLabs em Configurações › Chaves de API para limpar, trocar ou dublar a voz."
+no_key = "Salve uma chave da ElevenLabs em Configurações › Chaves e planos para limpar, trocar ou dublar a voz."
 voice_gone = "O arquivo dessa voz não está na pasta do vídeo."
 track = "Trilha"
 track_none = "Nenhuma"
@@ -10105,7 +10167,7 @@ nobody = "Ninguém fala neste corte, então não há legendas para traduzir."
 hidden = "Este corte está sem legendas. Mostre-as em Editar antes."
 dubbed = "A dublagem em uso fala este idioma, então as legendas vêm com ela."
 busy = "Estas legendas já estão sendo traduzidas."
-no_key = "Salve uma chave de {text_provider} em Configurações › Chaves de API para traduzir as legendas."
+no_key = "Salve uma chave de {text_provider} em Configurações › Chaves e planos para traduzir as legendas."
 
 [highlight.languages.shown]
 off = "Como faladas"
@@ -10235,12 +10297,12 @@ narration = "Não há espaço em disco para o que o narrador diz."
 captions = "Não há espaço no disco."
 
 [highlight.batch.missing_key]
-cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
-voice = "Fazer a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves e planos."
+voice = "Fazer a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves e planos."
 render = "Precisa de uma chave de {provider}."
-posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
-narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves de API."
-captions = "Traduzir as legendas precisa de uma chave de {provider}. Salve em Configurações › Chaves de API."
+posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves e planos."
+narration = "O que o narrador diz precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos."
+captions = "Traduzir as legendas precisa de uma chave de {provider}. Salve em Configurações › Chaves e planos."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -10269,7 +10331,7 @@ not_found = "Este corte não existe mais."
 not_read = "Para encontrar cortes no que é dito, leia o vídeo primeiro. O que aparece pode ser procurado sem leitura."
 partly_read = "Uma parte do vídeo ainda não foi lida. Leia o que falta, escolha uma parte menor ou procure no que aparece."
 nothing_said = "Ninguém fala nesta parte do vídeo. Procure cortes no que aparece ou marque um pelo player."
-missing_key = "Salve uma chave do {text_provider} em Configurações › Chaves de API para encontrar cortes. Marcar um à mão não precisa de chave."
+missing_key = "Salve uma chave do {text_provider} em Configurações › Chaves e planos para encontrar cortes. Marcar um à mão não precisa de chave."
 busy = "Os cortes deste vídeo já estão sendo procurados."
 stretch = "Um corte tem de 10 segundos a 10 minutos."
 cannot_move = "Não dá para mover mais para esse lado."
@@ -10286,7 +10348,7 @@ no_channel = "Escolha antes o canal do vídeo de origem: os cortes viram vídeos
 file_away = "O arquivo do vídeo de origem não está onde estava. Localize-o no vídeo de origem e tente de novo."
 other_file = "O vídeo de origem tem outro arquivo agora, então este corte não pode ser tirado dele."
 ends_before = "O arquivo do vídeo termina antes deste corte."
-missing_gemini = "Salve uma chave do Gemini em Configurações › Chaves de API para procurar cortes no que aparece."
+missing_gemini = "Salve uma chave do Gemini em Configurações › Chaves e planos para procurar cortes no que aparece."
 
 [highlight.kind]
 story = "História"
@@ -10340,8 +10402,8 @@ stopped = "Parou antes de terminar."
 no_narrator = "Nenhum narrador pode ler. Escolha um aqui, ou defina o narrador do canal."
 busy = "O Bardo está trabalhando neste texto. Espere, ou pare antes."
 text_refused = "Escreva uma ou duas frases, com até 320 caracteres."
-no_writer_key = "Salve uma chave de {text_provider} em Configurações › Chaves de API para o Bardo escrever. Você também pode digitar."
-no_voice_key = "Salve a chave do provedor da voz do narrador em Configurações › Chaves de API para ler em voz alta."
+no_writer_key = "Salve uma chave de {text_provider} em Configurações › Chaves e planos para o Bardo escrever. Você também pode digitar."
+no_voice_key = "Salve a chave do provedor da voz do narrador em Configurações › Chaves e planos para ler em voz alta."
 narrator_channel = "O narrador do canal"
 narrator_pick = "Escolha um narrador"
 waits_below = "O que o narrador diz está escrito e espera por você. Leia abaixo e mande ler em voz alta, ou remova: o vídeo então continua."

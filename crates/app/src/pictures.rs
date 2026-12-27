@@ -5,7 +5,7 @@
 //! with the **picture model in force**: the video's own choice (#607), else
 //! the channel's when the picture is for a video of a channel that has one,
 //! else the user's
-//! default (Settings › API keys › *Who does the AI work*), else the
+//! default (Settings › Who does the work), else the
 //! catalog's default, Nano Banana 3. A saved choice its provider retired
 //! reads as the model the provider names in its place; a choice no
 //! provider offers stops the job with that reason, and nothing is drawn

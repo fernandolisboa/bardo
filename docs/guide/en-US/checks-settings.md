@@ -8,7 +8,7 @@ tour: checks-settings
 
 # Checks settings
 
-[Settings › Checks](bardo:go/settings/checks) holds when Bardo says something about a video before it goes out: reused material, the excerpts you comment on, videos too much alike and a picture that stays the same for too long. [Show me the tab](bardo:tour/checks-settings).
+[Settings › Checks](bardo:go/settings/checks) holds when Bardo says something about a video before it goes out: reused material, the excerpts you comment on, videos too much alike and a picture that stays the same for too long. [Show me around](bardo:tour/checks-settings).
 
 The numbers are Bardo's rules of thumb, not a network's or a law's, and passing one never blocks anything. Type a number and press Enter, or leave the field: a number between two steps, or outside the limits below, becomes the nearest one that fits. They apply to every channel and travel in the [settings file](backup.md#settings-file).
 

@@ -59,8 +59,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "N01.05"
-text = "Templates lists its kinds as a list with one that reads as picked; the hints of *Who does the AI work* take two lines at most; the three style cards stand in one row."
-place = "Templates, Settings › API keys, Appearance"
+text = "Templates lists its kinds as a list with one that reads as picked; the hints of *Who does the work* take two lines at most; the three style cards stand in one row."
+place = "Templates, Settings › Keys and plans, Appearance"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

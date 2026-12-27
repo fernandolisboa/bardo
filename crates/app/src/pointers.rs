@@ -56,6 +56,30 @@ impl PointerTarget {
             ("settings/dossier", "settings-excerpts" | "settings-variety" | "settings-pacing") => {
                 "settings/checks"
             }
+            // Who does the work, and the language with the help, became
+            // places of their own (#906).
+            (
+                "settings/keys",
+                "decision-engine"
+                | "analysis-limit"
+                | "claude-route"
+                | "google-route"
+                | "openai-route"
+                | "text-provider"
+                | "ai-checks"
+                | "scene-writing"
+                | "picture-check-model"
+                | "research-provider"
+                | "picture-model"
+                | "models-per-video"
+                | "transcription-provider"
+                | "narration-model"
+                | "video-analysis-provider",
+            ) => "settings/work",
+            (
+                "settings/appearance",
+                "appearance-language" | "appearance-help-model" | "appearance-tours",
+            ) => "settings/language",
             _ => place,
         };
         let place = CatalogPlace::parse(place)?;

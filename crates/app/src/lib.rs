@@ -137,6 +137,7 @@ mod script_length;
 mod scripts;
 mod selection;
 mod settings_file;
+mod settings_search;
 mod settings_transfer;
 mod sharing;
 mod sheets;
@@ -393,7 +394,7 @@ pub use narrations::{
     NarrationError, NarrationPlayer, NarrationView, PicturesAtStake, PicturesConsent,
     voice_provider_name,
 };
-pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
+pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
 pub use openai_route::ChatGptPlanWriter;
 pub use originality::ReuseNotice;
@@ -415,9 +416,7 @@ pub use personas::{
     persona_package_folder,
 };
 pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
-pub use place_catalog::{
-    CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState, settings_tab_name,
-};
+pub use place_catalog::{CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState};
 pub use placements::{
     AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
 };
@@ -484,6 +483,7 @@ pub use settings_file::{
     EXTENSION as SETTINGS_FILE_EXTENSION, MIN_PASSWORD_CHARS, PasswordError, SettingsFileError,
     SettingsFileInfo, SettingsPassword,
 };
+pub use settings_search::{SettingsHit, SettingsOption};
 pub use settings_transfer::{
     ImportOutcome, ItemEffect, ItemProblem, OpenedFile, SettingsChoice, SettingsExport,
     SettingsGroup, SettingsItem, SettingsOffer, SettingsOpen, SettingsTransferError,

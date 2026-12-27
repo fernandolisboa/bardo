@@ -177,7 +177,7 @@ pub struct UserProfile {
     /// both off until the user turns one on.
     pub claude_switches: crate::ClaudeRouteSwitches,
     /// Who writes Bardo's text (#570, ADR-0061 §2): Claude until the user
-    /// picks another in Settings › API keys.
+    /// picks another in Settings › Who does the work.
     pub text_provider: crate::TextProvider,
     /// The main model the user picked for the text provider, as saved;
     /// empty for the provider's default. Read through the provider's own

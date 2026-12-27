@@ -193,7 +193,7 @@ built = true
 
 [[check]]
 id = "Q867.01"
-text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos, Costs and every tab of Settings, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card."
+text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos and Costs, and at 640 x 600 on every place of Settings too, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card."
 place = "Overview, Videos, Costs, Settings"
 route = "journey"
 ticket = 535
@@ -393,6 +393,52 @@ evidence = ["screen"]
 id = "Q878.04"
 text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, API keys, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
 place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
+id = "Q906"
+title = "Settings as a list of places"
+issues = [906]
+built = true
+
+[[check]]
+id = "Q906.01"
+text = "In each interface style, in a light, a dark and both high contrast themes, in both languages, at 1000 x 700, 1260 x 780 and 1920 x 1040: **Settings** (**Configurações** in Portuguese) shows its places in a list at the left, under **General**, **AI**, **Production**, **Publishing** and **This project**, each with an icon and its name whole, and the open place beside it. The open one is marked, and in high contrast with a check too. No choice of a place is cut or runs past its column."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q906.02"
+text = "At 640 x 600, in each interface style, with the keyboard alone: a pick of **Settings** in *Search or go to* shows the list as the page; the down arrow marks a place and Enter opens it over the list; Tab goes through what it holds; Esc goes back to the list, with the same place marked. The button before the place's name goes back too."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q906.03"
+text = "In the list's search, `dens` lists **Density** with **General · Appearance** under it, and Enter opens **Appearance** with **Density** in view and ringed for about two seconds. In Portuguese `decisao`, with no accent, finds **Motor de decisão**. `eleven` opens **Keys and plans** with the ElevenLabs row open. `xyzzy` says that nothing was found, and Esc brings the list back."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q906.04"
+text = "**Settings › Keys and plans** lists every provider's key and every plan as a row: the name, what it is for, whether it is saved, and one button. **Add key** opens the row on its field with the caret in it; saving writes **Saved** on the row and offers **Test key**; opening another row closes the first; Esc closes the open one. No other key has to be scrolled past to add one."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q906.05"
+text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route**, **Interface language** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control on every step, at 1260 x 780 and at 640 x 600."
+place = "Settings, Guide"
 route = "journey"
 ticket = 535
 evidence = ["screen"]

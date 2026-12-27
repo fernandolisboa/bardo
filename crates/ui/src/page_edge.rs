@@ -62,8 +62,16 @@ fn one_left_edge(style: UiStyle, cx: &mut TestAppContext) {
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
             cx.run_until_parked();
             let mut left = |part| cx.debug_bounds(part).map(|part| part.left());
-            let content = left("page-content").expect("a page");
             let said = format!("{page:?} in {style:?}, {width} px wide");
+            let Some(content) = left("page-content") else {
+                // Where it has the room, a place of Settings is a record
+                // beside the list of places.
+                assert!(
+                    matches!(page, GuidePlace::Settings(_)) && width > WIDTHS[0],
+                    "no page: {said}"
+                );
+                continue;
+            };
             assert_eq!(left("screen-start"), Some(content), "the header of {said}");
             for tabs in ["place-tabs-0", "section-tabs-0"] {
                 let start: Option<Pixels> = left(tabs);

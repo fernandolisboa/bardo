@@ -26,7 +26,7 @@ pub enum Provider {
     OpenAi,
     /// OpenAI's text written from the usage of the user's ChatGPT plan
     /// (Plus or Pro), through OpenAI's *Sign in with ChatGPT* (#571,
-    /// ADR-0061). Bardo signs in to it (Settings › API keys); it has no
+    /// ADR-0061). Bardo signs in to it (Settings › Keys and plans); it has no
     /// key, and its requests are paid by the plan's monthly price. Offered
     /// only while the route is on (on since #590).
     ChatGptPlan,
@@ -46,7 +46,7 @@ pub enum Provider {
     Higgsfield,
     /// Video clips through Higgsfield's MCP server, paid from the credits
     /// of the user's higgsfield.ai plan (ADR-0028). Bardo signs in to it
-    /// (Settings › API keys); it has no API key.
+    /// (Settings › Keys and plans); it has no API key.
     HiggsfieldPlan,
     /// Video clips straight from Kling's own API.
     Kling,
@@ -61,7 +61,7 @@ pub enum Provider {
     /// papers and the Government Index), looked up for leads before a
     /// dossier's research pass (#670, ADR-0063). Only those lookups are
     /// used, and they cost no credits on any plan, so it has no rates or
-    /// budget. Its key is saved in Settings › API keys like any other
+    /// budget. Its key is saved in Settings › Keys and plans like any other
     /// (#672); its test is one free lookup.
     Firecrawl,
     /// The X API, billed per post from the credits of the user's own X

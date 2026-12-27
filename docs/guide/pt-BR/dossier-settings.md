@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Configurações do dossiê
 
-[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter e qual modelo revisa os candidatos. Quando o Bardo avisa de material de terceiros, de trechos citados, de vídeos parecidos demais ou do ritmo fica em [Configurações › Checagens](checks-settings.md). [Mostre a aba](bardo:tour/dossier-settings).
+[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter e qual modelo revisa os candidatos. Quando o Bardo avisa de material de terceiros, de trechos citados, de vídeos parecidos demais ou do ritmo fica em [Configurações › Checagens](checks-settings.md). [Mostre para mim](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -42,7 +42,7 @@ O que uma consulta envia ao Firecrawl está na [política de privacidade](privac
 <a id="licences"></a>
 ## Licenças da mídia encontrada
 
-Imagens e filmagens dos acervos entram num dossiê só sob uma licença que o Bardo conhece e oferece, e o Bardo dá crédito a todas, peça a licença ou não. Ele nunca presume uso aceitável (fair use). A aba mostra todas em uma tabela: se cada uma é oferecida e se exige crédito. Selecione a seta de uma linha para ler os termos dela, mostrados de novo antes de publicar:
+Imagens e filmagens dos acervos entram num dossiê só sob uma licença que o Bardo conhece e oferece, e o Bardo dá crédito a todas, peça a licença ou não. Ele nunca presume uso aceitável (fair use). A página mostra todas em uma tabela: se cada uma é oferecida e se exige crédito. Selecione a seta de uma linha para ler os termos dela, mostrados de novo antes de publicar:
 
 - **Domínio público** e **CC0 1.0**: crédito não exigido.
 - **Obra do governo dos EUA (NASA)**: crédito não exigido; a insígnia da NASA nunca é usada como marca, miniatura ou capa, nada sugere endosso da NASA, e o nome ou a imagem de um astronauta da ativa nunca é usado para promover. Um resultado da NASA com crédito de outra pessoa não é oferecido.

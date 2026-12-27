@@ -8,14 +8,14 @@ tour: storage
 
 # Armazenamento
 
-[Configurações › Armazenamento](bardo:go/settings/storage) escolhe a **pasta base**, onde cada projeto novo ganha a pasta dele. [Mostre a aba](bardo:tour/storage).
+[Configurações › Armazenamento](bardo:go/settings/storage) escolhe a **pasta base**, onde cada projeto novo ganha a pasta dele. [Mostre para mim](bardo:tour/storage).
 
 <a id="base-folder"></a>
 ## A pasta base
 
 A pasta base é `Documentos\Bardo`, a menos que você escolha outra em **Alterar…**. **Usar a padrão** volta para ela. Os projetos que você já tem mantêm as pastas deles: a pasta base só decide onde ficam os novos.
 
-Quando o OneDrive sincroniza sua pasta Documentos, a padrão passa a ser sua pasta de usuário (`C:\Users\<você>\Bardo`), e a aba diz por quê: sincronizar gigabytes de clipes enquanto o Bardo os grava falha e enche seu armazenamento na nuvem. Você ainda pode escolher uma pasta sincronizada; a aba então avisa.
+Quando o OneDrive sincroniza sua pasta Documentos, a padrão passa a ser sua pasta de usuário (`C:\Users\<você>\Bardo`), e a página diz por quê: sincronizar gigabytes de clipes enquanto o Bardo os grava falha e enche seu armazenamento na nuvem. Você ainda pode escolher uma pasta sincronizada; a aba então avisa.
 
 Uma cópia do Bardo compilada do código usa `Bardo Dev` no lugar de `Bardo`, como faz com os outros dados ([Uma cópia compilada do código](data-and-keys.md#source)).
 

@@ -280,7 +280,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.941"
-text = "Setup, keys and stand-in plans seeded: in Settings › API keys › Who does the AI work, choose each Text provider (Claude, OpenAI, Gemini) and Main model, Research (Claude, OpenAI), each Picture model, Transcription (ElevenLabs, Google), the Claude route and the Google route on their plans; each choice survives a restart."
+text = "Setup, keys and stand-in plans seeded: in Settings › Who does the work, choose each Text provider (Claude, OpenAI, Gemini) and Main model, Research (Claude, OpenAI), each Picture model, Transcription (ElevenLabs, Google), the Claude route and the Google route on their plans; each choice survives a restart."
 place = "Settings"
 route = "journey"
 ticket = 538
@@ -427,7 +427,7 @@ network_only = true
 
 [[check]]
 id = "S12.971"
-text = "Setup with a Firecrawl key seeded: its card in Settings › API keys says Saved and Test key answers Valid from one free lookup; Settings › Dossier › Index leads shows both indexes on, each switch survives a restart, and with the key removed both show off, cannot be changed and name the missing key."
+text = "Setup with a Firecrawl key seeded: its card in Settings › Keys and plans says Saved and Test key answers Valid from one free lookup; Settings › Dossier › Index leads shows both indexes on, each switch survives a restart, and with the key removed both show off, cannot be changed and name the missing key."
 place = "Settings"
 route = "journey"
 ticket = 538

@@ -114,6 +114,7 @@ pub fn form_group(
         super::link(("form-group-more", index), label)
             .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx))
     });
+    let sought = super::sought(name.as_ref(), scroll, cx);
     let named = name.is_some() || !beside.is_empty() || more.is_some();
     let name_line = named.then(|| {
         // A long state beside the name goes under it.
@@ -183,7 +184,8 @@ pub fn form_group(
         })
         .children(head)
         .children(rows)
-        .children(body);
+        .children(body)
+        .children(sought);
     match anchor {
         Some(anchor) => drawn
             .tour_anchor(anchor, Side::Below, scroll)
@@ -214,6 +216,7 @@ pub fn form_field(
         wide: _,
         anchor,
     } = field;
+    let sought = super::sought(label.as_ref(), scroll, cx);
     let labeled = label.is_some() || info.is_some();
     let label = labeled.then(|| {
         // A long state beside the label goes under it.
@@ -249,7 +252,8 @@ pub fn form_field(
         .child(control)
         .children(below)
         // Set a little apart from the field's own line.
-        .children((!after.is_empty()).then(|| v_flex().min_w_0().gap_2().pt_1().children(after)));
+        .children((!after.is_empty()).then(|| v_flex().min_w_0().gap_2().pt_1().children(after)))
+        .children(sought);
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
         None => drawn,

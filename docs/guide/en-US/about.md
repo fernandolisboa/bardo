@@ -8,7 +8,7 @@ tour: about
 
 # About Bardo
 
-[Settings › About](bardo:go/settings/about) says which Bardo you have and what it is built with, and gathers what is needed to report a problem. [Show me the tab](bardo:tour/about).
+[Settings › About](bardo:go/settings/about) says which Bardo you have and what it is built with, and gathers what is needed to report a problem. [Show me around](bardo:tour/about).
 
 <a id="version"></a>
 ## Version

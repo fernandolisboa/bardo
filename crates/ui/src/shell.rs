@@ -728,6 +728,10 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         let again = place == Destination::Videos && self.screen == place;
+        if place == Destination::Settings {
+            self.settings
+                .update(cx, |settings, cx| settings.open_list(window, cx));
+        }
         self.pick(place, window, cx);
         if again {
             self.projects
@@ -1747,6 +1751,10 @@ impl Shell {
             GuidePlace::Screen(Destination::Jobs) => self.reveal(Destination::Jobs, window, cx),
             GuidePlace::Screen(place) => {
                 self.show(place, window, cx);
+                if place == Destination::Settings {
+                    self.settings
+                        .update(cx, |settings, cx| settings.open_list(window, cx));
+                }
                 if place == Destination::Videos {
                     // The screen itself is the list of videos (#400).
                     self.projects

@@ -177,6 +177,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("metrics-sync"),
     page!("jobs"),
     page!("settings"),
+    page!("language-and-help"),
     page!("about"),
     page!("storage"),
     page!("dossier-settings"),
@@ -361,6 +362,9 @@ impl GuideLink {
                     "dossier-settings",
                     Some("reuse-threshold" | "excerpts" | "variety" | "pacing"),
                 ) => "checks-settings",
+                // Settings' list gave these places of their own (#906).
+                ("settings", Some("language" | "help-model" | "tours")) => "language-and-help",
+                ("api-keys", Some("decision-engine" | "analysis-limit")) => "ai-providers",
                 _ => page,
             };
             let valid = |part: &str| {

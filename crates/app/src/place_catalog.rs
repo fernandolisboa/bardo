@@ -141,14 +141,8 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (GuidePlace::Screen(Destination::Styles), Control::StyleMenu),
     (GuidePlace::Library(LibraryTab::Styles), Control::StyleMenu),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::AnalysisLimit,
-    ),
-    // The Claude route sits under the plan card the KEYS tour lights
-    // (#548): a place tour has room for no eighth step.
-    (
-        GuidePlace::Settings(SettingsTab::Keys),
-        Control::ClaudeRoute,
     ),
     // *New ad…* beside *New loose video* (ADR-0064): the Videos tour
     // holds its seven steps, and its loose videos step names it.
@@ -159,42 +153,29 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Stage(Stage::Publish),
         Control::PublishTextsCheck,
     ),
-    // Who does the AI work (#570), named by pointers on its own too.
+    // The choices of who does the work (#570) its tour has no step for.
     (
-        GuidePlace::Settings(SettingsTab::Keys),
-        Control::TextProvider,
-    ),
-    (GuidePlace::Settings(SettingsTab::Keys), Control::AiChecks),
-    (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::SceneWriting,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::PictureCheckModel,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
-        Control::ResearchProvider,
-    ),
-    (
-        GuidePlace::Settings(SettingsTab::Keys),
-        Control::PictureModel,
-    ),
-    (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::ModelsPerVideo,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::TranscriptionProvider,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::NarrationModel,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::VideoAnalysisProvider,
     ),
     // The Google AI plan's card (#577): the keys tour's plan step names
@@ -205,7 +186,7 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     ),
     // The Google route under it (#578), named by pointers on its own.
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::GoogleRoute,
     ),
     // The ChatGPT plan's card and the OpenAI route under it (#590),
@@ -215,16 +196,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         Control::ChatGptPlanCard,
     ),
     (
-        GuidePlace::Settings(SettingsTab::Keys),
+        GuidePlace::Settings(SettingsTab::Work),
         Control::OpenAiRoute,
-    ),
-    (
-        GuidePlace::Settings(SettingsTab::Appearance),
-        Control::AppearanceHelpModel,
     ),
     // The Appearance tour holds its seven steps; the scenes view is named
     // by pointers on its own (#395), and so are the sidebar, the start
-    // screen, the scene chat, the language and the title bar's Appearance
+    // screen, the scene chat and the title bar's Appearance
     // button (#404), and the interface size (#408).
     (
         GuidePlace::Settings(SettingsTab::Appearance),
@@ -245,10 +222,6 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceChatPlacement,
-    ),
-    (
-        GuidePlace::Settings(SettingsTab::Appearance),
-        Control::AppearanceLanguage,
     ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
@@ -349,12 +322,12 @@ impl CatalogPlace {
         match place {
             GuidePlace::Screen(_) => vec![screen],
             GuidePlace::Stage(stage) => vec![screen, Text::StageName(stage)],
-            GuidePlace::Settings(tab) => vec![screen, settings_tab_name(tab)],
+            GuidePlace::Settings(tab) => vec![screen, tab.label()],
             GuidePlace::Library(tab) => vec![screen, Text::DestinationName(tab.place())],
         }
     }
 
-    /// Its name in `texts`' language: "Settings › API keys".
+    /// Its name in `texts`' language: "Settings › Keys and plans".
     pub fn name(self, texts: &Catalog) -> String {
         self.name_parts()
             .into_iter()
@@ -400,6 +373,8 @@ impl CatalogPlace {
             GuidePlace::Settings(tab) => match tab {
                 SettingsTab::Project => PlaceNeed::Project,
                 SettingsTab::Keys
+                | SettingsTab::Work
+                | SettingsTab::Language
                 | SettingsTab::Networks
                 | SettingsTab::Publishing
                 | SettingsTab::Appearance
@@ -504,27 +479,6 @@ impl CatalogPlace {
         Tour::ALL
             .into_iter()
             .filter(move |tour| wanted == Some(tour.place))
-    }
-}
-
-/// A Settings tab's name, as its tab shows it.
-pub fn settings_tab_name(tab: SettingsTab) -> Text {
-    match tab {
-        SettingsTab::Keys => Text::SettingsKeysTab,
-        SettingsTab::Networks => Text::SettingsNetworksTab,
-        SettingsTab::Publishing => Text::SettingsPublishingTab,
-        SettingsTab::Appearance => Text::SettingsAppearanceTab,
-        SettingsTab::Metrics => Text::MetricsSettingsTab,
-        SettingsTab::Dossier => Text::SettingsDossierTab,
-        SettingsTab::Checks => Text::SettingsChecksTab,
-        SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
-        SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
-        SettingsTab::CustomScenes => Text::SettingsCustomScenesTab,
-        SettingsTab::ThreeD => Text::SettingsThreeDTab,
-        SettingsTab::Storage => Text::SettingsStorageTab,
-        SettingsTab::Project => Text::SettingsProjectTab,
-        SettingsTab::Backup => Text::SettingsBackupTab,
-        SettingsTab::About => Text::SettingsAboutTab,
     }
 }
 
@@ -1277,7 +1231,10 @@ mod tests {
     fn names_are_the_navigations() {
         let en = Catalog::load(UiLanguage::EnUs);
         let pt = Catalog::load(UiLanguage::PtBr);
-        assert_eq!(place("settings/keys").name(&en), "Settings › API keys");
+        assert_eq!(
+            place("settings/keys").name(&en),
+            "Settings › Keys and plans"
+        );
         assert_eq!(place("videos/script").name(&en), "Videos › Script");
         assert_eq!(
             place("library/products").name(&en),
@@ -1345,21 +1302,23 @@ mod tests {
             ("videos/edit", Video),
             ("videos/render", Video),
             ("videos/publish", Video),
-            ("settings/keys", Nothing),
-            ("settings/networks", Nothing),
-            ("settings/publishing", Nothing),
             ("settings/appearance", Nothing),
-            ("settings/metrics", Nothing),
-            ("settings/dossier", Nothing),
+            ("settings/language", Nothing),
+            ("settings/storage", Nothing),
+            ("settings/backup", Nothing),
+            ("settings/about", Nothing),
+            ("settings/keys", Nothing),
+            ("settings/work", Nothing),
             ("settings/checks", Nothing),
+            ("settings/dossier", Nothing),
             ("settings/media-banks", Nothing),
             ("settings/motion-guides", Nothing),
             ("settings/custom-scenes", Nothing),
             ("settings/3d-scenes", Nothing),
-            ("settings/storage", Nothing),
+            ("settings/networks", Nothing),
+            ("settings/publishing", Nothing),
+            ("settings/metrics", Nothing),
             ("settings/project", Project),
-            ("settings/backup", Nothing),
-            ("settings/about", Nothing),
             ("library/world", Nothing),
             ("library/styles", Nothing),
             ("library/narrators", Nothing),

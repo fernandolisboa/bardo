@@ -15,7 +15,7 @@ Digite no campo do Guia, **Buscar ou perguntar** (o F1 abre o campo), ou no [pai
 
 O Enter nunca pergunta: ele abre a seção destacada, como sempre. Para perguntar, use **Ctrl+Enter**, clique na linha, ou chegue nela com as setas e pressione Enter. Uma pergunta que você já fez com as mesmas palavras aparece primeiro, como **Sua resposta anterior**, e é mostrada de novo sem custo.
 
-As perguntas são pagas com a chave do Claude do app, qualquer que seja o projeto aberto: a chave própria de um projeto não é usada na ajuda. Sem a chave do app, a linha diz isso e abre [Configurações › Chaves de API](bardo:go/settings/keys). Uma pergunta é respondida por vez, e enquanto isso a linha avisa. Passado o orçamento do Claude do app, o Bardo pergunta antes, como para qualquer texto que escreve ([Orçamentos](costs.md#budgets)).
+As perguntas são pagas com a chave do Claude do app, qualquer que seja o projeto aberto: a chave própria de um projeto não é usada na ajuda. Sem a chave do app, a linha diz isso e abre [Configurações › Chaves e planos](bardo:go/settings/keys). Uma pergunta é respondida por vez, e enquanto isso a linha avisa. Passado o orçamento do Claude do app, o Bardo pergunta antes, como para qualquer texto que escreve ([Orçamentos](costs.md#budgets)).
 
 <a id="answer"></a>
 ## A resposta
@@ -50,7 +50,7 @@ Uma resposta salva por uma versão anterior do Bardo diz isso e oferece **Pergun
 <a id="model"></a>
 ## Qual modelo responde
 
-[Configurações › Aparência](bardo:show/settings/appearance#appearance-help-model) escolhe o modelo. O **modelo rápido**, o padrão, responde em poucos segundos por uma fração de centavo; o **modelo principal**, com que o Bardo escreve todo o resto, é mais lento e custa alguns centavos por pergunta. Cada pergunta entra em [Custos](costs.md#ask-bardo) com os gastos do Claude, sem projeto.
+[Configurações › Idioma e ajuda](bardo:show/settings/language#appearance-help-model) escolhe o modelo. O **modelo rápido**, o padrão, responde em poucos segundos por uma fração de centavo; o **modelo principal**, com que o Bardo escreve todo o resto, é mais lento e custa alguns centavos por pergunta. Cada pergunta entra em [Custos](costs.md#ask-bardo) com os gastos do Claude, sem projeto.
 
 <a id="privacy"></a>
 ## O que uma pergunta envia

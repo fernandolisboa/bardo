@@ -261,11 +261,17 @@ impl Destination {
 /// A tab of the Settings screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsTab {
+    /// Each provider's API key and the plans that need none.
     Keys,
+    /// Who does each kind of AI work: the providers, the models and the
+    /// routes (#906).
+    Work,
     Networks,
     /// Publishing while Bardo is closed: the background agent.
     Publishing,
     Appearance,
+    /// The interface language, *Ask Bardo* and the hints (#906).
+    Language,
     Metrics,
     /// How a dossier is researched: the default research depth (#436).
     Dossier,
@@ -292,23 +298,57 @@ pub enum SettingsTab {
     About,
 }
 
+/// The groups the Settings list puts its places in (#906).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsSection {
+    General,
+    Ai,
+    Production,
+    Publishing,
+    /// The open project's own settings.
+    Project,
+}
+
+impl SettingsSection {
+    pub const ALL: [SettingsSection; 5] = [
+        SettingsSection::General,
+        SettingsSection::Ai,
+        SettingsSection::Production,
+        SettingsSection::Publishing,
+        SettingsSection::Project,
+    ];
+
+    pub fn label(self) -> Text {
+        match self {
+            SettingsSection::General => Text::SettingsGroupGeneral,
+            SettingsSection::Ai => Text::SettingsGroupAi,
+            SettingsSection::Production => Text::SettingsGroupProduction,
+            SettingsSection::Publishing => Text::SettingsGroupPublishing,
+            SettingsSection::Project => Text::SettingsGroupProject,
+        }
+    }
+}
+
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 15] = [
-        SettingsTab::Keys,
-        SettingsTab::Networks,
-        SettingsTab::Publishing,
+    /// Every place, in the order of their groups.
+    pub const ALL: [SettingsTab; 17] = [
         SettingsTab::Appearance,
-        SettingsTab::Metrics,
-        SettingsTab::Dossier,
+        SettingsTab::Language,
+        SettingsTab::Storage,
+        SettingsTab::Backup,
+        SettingsTab::About,
+        SettingsTab::Keys,
+        SettingsTab::Work,
         SettingsTab::Checks,
+        SettingsTab::Dossier,
         SettingsTab::MediaBanks,
         SettingsTab::MotionGuides,
         SettingsTab::CustomScenes,
         SettingsTab::ThreeD,
-        SettingsTab::Storage,
+        SettingsTab::Networks,
+        SettingsTab::Publishing,
+        SettingsTab::Metrics,
         SettingsTab::Project,
-        SettingsTab::Backup,
-        SettingsTab::About,
     ];
 
     /// The tabs this copy of Bardo shows: all but one still switched off.
@@ -322,9 +362,11 @@ impl SettingsTab {
     pub fn code(self) -> &'static str {
         match self {
             SettingsTab::Keys => "keys",
+            SettingsTab::Work => "work",
             SettingsTab::Networks => "networks",
             SettingsTab::Publishing => "publishing",
             SettingsTab::Appearance => "appearance",
+            SettingsTab::Language => "language",
             SettingsTab::Metrics => "metrics",
             SettingsTab::Dossier => "dossier",
             SettingsTab::Checks => "checks",
@@ -343,13 +385,36 @@ impl SettingsTab {
         Self::ALL.into_iter().find(|tab| tab.code() == code)
     }
 
+    /// The group its row stands in.
+    pub fn group(self) -> SettingsSection {
+        match self {
+            SettingsTab::Appearance
+            | SettingsTab::Language
+            | SettingsTab::Storage
+            | SettingsTab::Backup
+            | SettingsTab::About => SettingsSection::General,
+            SettingsTab::Keys | SettingsTab::Work | SettingsTab::Checks => SettingsSection::Ai,
+            SettingsTab::Dossier
+            | SettingsTab::MediaBanks
+            | SettingsTab::MotionGuides
+            | SettingsTab::CustomScenes
+            | SettingsTab::ThreeD => SettingsSection::Production,
+            SettingsTab::Networks | SettingsTab::Publishing | SettingsTab::Metrics => {
+                SettingsSection::Publishing
+            }
+            SettingsTab::Project => SettingsSection::Project,
+        }
+    }
+
     /// The tab's name on the Settings screen.
     pub fn label(self) -> Text {
         match self {
             SettingsTab::Keys => Text::SettingsKeysTab,
+            SettingsTab::Work => Text::SettingsWorkTab,
             SettingsTab::Networks => Text::SettingsNetworksTab,
             SettingsTab::Publishing => Text::SettingsPublishingTab,
             SettingsTab::Appearance => Text::SettingsAppearanceTab,
+            SettingsTab::Language => Text::SettingsLanguageTab,
             SettingsTab::Metrics => Text::MetricsSettingsTab,
             SettingsTab::Dossier => Text::SettingsDossierTab,
             SettingsTab::Checks => Text::SettingsChecksTab,
@@ -376,6 +441,14 @@ mod tests {
             assert!(!labels[ix + 1..].contains(label), "{label:?}");
         }
         assert_eq!(SettingsTab::About.label(), Text::SettingsAboutTab);
+    }
+
+    #[test]
+    fn settings_places_follow_the_order_of_their_groups() {
+        let groups: Vec<SettingsSection> = SettingsTab::ALL.iter().map(|tab| tab.group()).collect();
+        let mut runs = groups.clone();
+        runs.dedup();
+        assert_eq!(runs, SettingsSection::ALL, "each group once, in order");
     }
 
     #[test]

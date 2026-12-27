@@ -8,7 +8,7 @@ tour: about
 
 # Sobre o Bardo
 
-[Configurações › Sobre](bardo:go/settings/about) diz qual Bardo você tem e com o que ele é feito, e reúne o necessário para relatar um problema. [Mostre a aba](bardo:tour/about).
+[Configurações › Sobre](bardo:go/settings/about) diz qual Bardo você tem e com o que ele é feito, e reúne o necessário para relatar um problema. [Mostre para mim](bardo:tour/about).
 
 <a id="version"></a>
 ## Versão

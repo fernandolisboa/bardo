@@ -13,7 +13,7 @@ Prepare e confira o Claude Code abaixo e depois escolha o plano como a [rota do 
 <a id="card"></a>
 ## O cartão do plano Claude
 
-Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com login**, o campo **Plano Claude** ([mostrar](bardo:show/settings/keys#claude-plan-card)) mostra:
+Em [Configurações › Chaves e planos](bardo:go/settings/keys), em **Planos com login**, o campo **Plano Claude** ([mostrar](bardo:show/settings/keys#claude-plan-card)) mostra:
 
 - qual Claude Code o Bardo usa, e se ele o **encontrou** ou **você escolheu**;
 - a versão, e se há login no seu plano, com a conta e a data em que o login termina;
@@ -25,7 +25,7 @@ Não há botão de login nem de sair: isso é do Claude Code.
 <a id="route"></a>
 ## A rota do Claude
 
-Logo abaixo do cartão, **Rota do Claude** ([mostrar](bardo:show/settings/keys#claude-route)) diz por onde vão os textos do Claude no Bardo:
+Em [Configurações › Quem faz o trabalho](bardo:go/settings/work), **Rota do Claude** ([mostrar](bardo:show/settings/work#claude-route)) diz por onde vão os textos do Claude no Bardo:
 
 - **Chave de API**, o padrão: a API do Claude, paga em dólares pela sua chave do Claude.
 - **Plano Claude**: o uso do seu plano, pelo Claude Code do cartão. Pode ser escolhido depois que um **Conferir** passar; até lá o campo avisa.
@@ -65,7 +65,7 @@ O campo **Plano Claude** mostra o limite do plano como o Claude Code informou po
 1. Abra o **Terminal do Windows** ou o **PowerShell**.
 2. Instale o Claude Code com o comando da página de instalação da Anthropic ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)). O instalador nativo põe o `claude.exe` em `%USERPROFILE%\.local\bin`.
 3. Rode `claude --version`. O Bardo precisa da versão **2.1.354** ou mais nova; numa mais antiga, rode `claude update`.
-4. No Bardo, abra [Configurações › Chaves de API](bardo:go/settings/keys): o campo **Plano Claude** diz onde encontrou o Claude Code.
+4. No Bardo, abra [Configurações › Chaves e planos](bardo:go/settings/keys): o campo **Plano Claude** diz onde encontrou o Claude Code.
 
 O Bardo procura no `PATH` (o `claude.exe`, depois o `claude.cmd`) e em `%USERPROFILE%\.local\bin`, e usa o primeiro que encontrar.
 
@@ -101,4 +101,4 @@ O Bardo lê isso como permissão para o seu próprio uso, no seu computador, do 
 <a id="api-credits"></a>
 ## Um atalho: os créditos de API do seu plano
 
-Os planos Max, Ultra e Team incluem créditos mensais de API, gastos com uma chave de API da organização do Claude Console ligada ao seu plano. Crie uma chave lá e salve como a chave do **Claude** do Bardo em [Configurações › Chaves de API](bardo:go/settings/keys): o seu texto passa a ser pago com esses créditos pela chave, sem mais nada para configurar.
+Os planos Max, Ultra e Team incluem créditos mensais de API, gastos com uma chave de API da organização do Claude Console ligada ao seu plano. Crie uma chave lá e salve como a chave do **Claude** do Bardo em [Configurações › Chaves e planos](bardo:go/settings/keys): o seu texto passa a ser pago com esses créditos pela chave, sem mais nada para configurar.

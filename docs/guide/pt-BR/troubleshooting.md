@@ -11,7 +11,7 @@ O que as mensagens do Bardo querem dizer quando algo para, e o que fazer. Uma ta
 <a id="missing-key"></a>
 ## Falta uma chave
 
-"Salve uma chave … em Configurações" quer dizer que a etapa precisa de um provedor cuja chave ainda não foi salva. Salve em [Configurações › Chaves de API](bardo:go/settings/keys) e faça a etapa de novo, ou use **Tentar de novo** na tarefa dela. "O provedor recusou a chave" quer dizer que ela foi salva, mas está errada, revogada ou sem uma permissão: **Testar chave** diz qual, e [Testar uma chave](api-keys.md#testing) explica cada resposta.
+"Salve uma chave … em Configurações" quer dizer que a etapa precisa de um provedor cuja chave ainda não foi salva. Salve em [Configurações › Chaves e planos](bardo:go/settings/keys) e faça a etapa de novo, ou use **Tentar de novo** na tarefa dela. "O provedor recusou a chave" quer dizer que ela foi salva, mas está errada, revogada ou sem uma permissão: **Testar chave** diz qual, e [Testar uma chave](api-keys.md#testing) explica cada resposta.
 
 <a id="budget"></a>
 ## Um orçamento foi atingido
