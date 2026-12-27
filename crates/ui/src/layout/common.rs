@@ -955,6 +955,11 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
 /// shown; the rest of them scrolls.
 const ATTENTION_AT_MOST: f32 = 0.45;
 
+/// What stands between a bar on the ground of floating cards and what is
+/// under it, in px at 100%: with no rule to stand clear of, the bar's own
+/// room does most of it, and the scenes start high.
+const UNDER_FLOATING_BAR: f32 = 2.;
+
 /// The screen's notices as one line (#899), and under it, once opened,
 /// every one of them whole.
 fn attention_bar(attention: Attention, frame: Frame, cx: &App) -> Option<AnyElement> {
@@ -1092,12 +1097,15 @@ fn main_with_inspector(
         .is_some_and(|collection| collection.kind == CollectionKind::Grid)
         && super::scenes_form(cx).opens_in_place();
     let mut inspector = inspector;
+    // A docked bar has a rule under it: a table starts at it, and a grid
+    // stands clear of it.
+    let under_bar = (floating && bar.is_some()).then_some(UNDER_FLOATING_BAR);
     let main = match collection {
         Some(collection) if reading => {
             let led = !lead.is_empty() || !notices.is_empty();
             let open = inspector.take();
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(0.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(0.));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1133,6 +1141,7 @@ fn main_with_inspector(
                         .pl(kit::scaled(fit.frame.start()))
                         .pr(gutter)
                         .pb(gutter)
+                        .pt(kit::scaled(under_bar.unwrap_or(0.)))
                         .child(
                             kit::floating(cx)
                                 .flex_1()
@@ -1150,7 +1159,7 @@ fn main_with_inspector(
             let led = !lead.is_empty() || !notices.is_empty();
             let width = fit.main(inspector.is_some());
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(0.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(0.));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1184,6 +1193,7 @@ fn main_with_inspector(
                         .pl(kit::scaled(fit.frame.start()))
                         .pr(gutter)
                         .pb(gutter)
+                        .pt(kit::scaled(under_bar.unwrap_or(0.)))
                         .child(
                             kit::floating(cx)
                                 .flex_1()
@@ -1201,7 +1211,7 @@ fn main_with_inspector(
             let items = collection
                 .map(|collection| collection_body(collection, fit, inspector.is_some(), cx));
             #[cfg(feature = "showcase")]
-            BEFORE_COLLECTION.set(12.);
+            BEFORE_COLLECTION.set(under_bar.unwrap_or(12.));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -1217,7 +1227,7 @@ fn main_with_inspector(
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
                         .px(kit::scaled(PAGE_PAD))
                         .pb_4()
-                        .pt_3()
+                        .pt(kit::scaled(under_bar.unwrap_or(12.)))
                         .gap_3()
                         .children(lead)
                         .children(noticed(notices, false))
