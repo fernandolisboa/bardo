@@ -55,7 +55,7 @@ use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
 use crate::templates::TemplatesScreen;
-use crate::themes::{OpenRunForm, ThemesScreen};
+use crate::themes::{OpenResearch, OpenRunForm, ThemesScreen};
 use crate::title_bar::{self, TitleBar};
 use crate::world::{WorldScope, WorldScreen};
 
@@ -261,7 +261,19 @@ impl Shell {
                 |this, _, event: &OpenNicheIdeas, window, cx| {
                     this.pick(Destination::Themes, window, cx);
                     this.themes.update(cx, |themes, cx| {
-                        themes.show_niche(event.channel, &event.niche, window, cx)
+                        themes.show_niche(event.channel, &event.niche, event.format, window, cx)
+                    });
+                },
+            ),
+            // The way back (#859): Research with the format Themes has no
+            // numbers for. Nothing is asked of a provider.
+            cx.subscribe_in(
+                &themes,
+                window,
+                |this, _, event: &OpenResearch, window, cx| {
+                    this.pick(Destination::Research, window, cx);
+                    this.research.update(cx, |research, cx| {
+                        research.show_format(event.channel, event.format, window, cx)
                     });
                 },
             ),

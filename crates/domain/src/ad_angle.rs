@@ -53,6 +53,8 @@ impl From<ThemeFieldError> for AdAngleFieldError {
             ThemeFieldError::TitleRequired => AdAngleFieldError::TitleRequired,
             ThemeFieldError::TitleTooLong => AdAngleFieldError::TitleTooLong,
             ThemeFieldError::AngleTooLong => AdAngleFieldError::AngleTooLong,
+            // An ad angle's idea has no first line: the angle's hook is one.
+            ThemeFieldError::FirstLineTooLong => AdAngleFieldError::HookTooLong,
         }
     }
 }

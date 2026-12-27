@@ -23,7 +23,7 @@ Um nicho cheio de Shorts diz pouco sobre como um vídeo de 10 minutos iria nele,
 - **Short** lê uploads de menos de 4 minutos, o filtro do próprio YouTube para vídeos curtos, em que cabe todo Short.
 - **Longo** lê uploads de 4 a 20 minutos.
 
-Escolha o outro para ver os resultados dele e pesquisá-lo, com o mesmo custo. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Temas](themes-ranking.md#pick) lê o do formato do canal.
+Escolha o outro para ver os resultados dele e pesquisá-lo, com o mesmo custo. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Temas](themes-ranking.md#pick) começa no formato do canal, e lê o do formato escolhido lá.
 
 <a id="seeds"></a>
 ## Nichos ou palavras-chave

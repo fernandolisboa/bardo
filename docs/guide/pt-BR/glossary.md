@@ -25,7 +25,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Oportunidade**: a média entre a tendência e o espaço que a concorrência deixa. A pesquisa ordena por ela.
 
-**Tema**: uma ideia de vídeo dentro de um nicho: um título e um ângulo. Não confunda com o tema da interface, que é a aparência do Bardo.
+**Tema**: uma ideia de vídeo dentro de um nicho: um título, um ângulo e a primeira frase do vídeo, para um Short ou um vídeo longo. Não confunda com o tema da interface, que é a aparência do Bardo.
 
 **Ranking de temas**: por que o motor de decisão coloca uma ideia onde ela está: encaixe com o canal, tendência e concorrência, cada um com nota e confiança, e também o desempenho passado quando o canal já tem vídeos publicados.
 

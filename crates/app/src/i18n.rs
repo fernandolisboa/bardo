@@ -857,6 +857,13 @@ pub enum Text {
     ThemesChannel,
     ThemesNiche,
     ThemesNoNiche,
+    /// The format ideas are suggested for (#859).
+    ThemesFormat,
+    /// The niche has no result the picked format can use. Placeholder:
+    /// `{format}`.
+    ThemesNotResearched,
+    /// Placeholder: `{format}`.
+    ThemesResearchFormat,
     /// Placeholder: `{n}`.
     SuggestThemesHint,
     SuggestThemes,
@@ -872,6 +879,8 @@ pub enum Text {
     ThemesDiscarded,
     ThemePriority,
     ThemeConfidence,
+    /// Whether the first line would hold a viewer (#859).
+    ThemeHook,
     ThemeFit,
     ThemeTrend,
     ThemeCompetition,
@@ -888,6 +897,10 @@ pub enum Text {
     ThemeRankedBy,
     ThemeTitle,
     ThemeAngle,
+    ThemeFirstLine,
+    ThemeFirstLinePlaceholder,
+    /// Only for an idea that can still be edited.
+    ThemeNoFirstLineYet,
     EditTheme,
     SaveTheme,
     CancelThemeEdit,
@@ -11017,6 +11030,9 @@ impl Text {
             Text::ThemesChannel => "themes.channel",
             Text::ThemesNiche => "themes.niche",
             Text::ThemesNoNiche => "themes.no_niche",
+            Text::ThemesFormat => "themes.format",
+            Text::ThemesNotResearched => "themes.not_researched",
+            Text::ThemesResearchFormat => "themes.research_format",
             Text::SuggestThemesHint => "themes.suggest_hint",
             Text::SuggestThemes => "themes.suggest",
             Text::RankThemes => "themes.rank",
@@ -11029,6 +11045,7 @@ impl Text {
             Text::ThemesDiscarded => "themes.discarded",
             Text::ThemePriority => "theme.priority",
             Text::ThemeConfidence => "theme.confidence",
+            Text::ThemeHook => "theme.hook",
             Text::ThemeFit => "theme.fit",
             Text::ThemeTrend => "theme.trend",
             Text::ThemeCompetition => "theme.competition",
@@ -11044,6 +11061,9 @@ impl Text {
             Text::ThemeRankedBy => "theme.ranked_by",
             Text::ThemeTitle => "theme.title",
             Text::ThemeAngle => "theme.angle",
+            Text::ThemeFirstLine => "theme.first_line",
+            Text::ThemeFirstLinePlaceholder => "theme.first_line_placeholder",
+            Text::ThemeNoFirstLineYet => "theme.no_first_line_yet",
             Text::EditTheme => "theme.edit",
             Text::SaveTheme => "theme.save",
             Text::CancelThemeEdit => "theme.cancel",
@@ -11060,6 +11080,7 @@ impl Text {
                 ThemeFieldError::TitleRequired => "theme.error.title_required",
                 ThemeFieldError::TitleTooLong => "theme.error.title_too_long",
                 ThemeFieldError::AngleTooLong => "theme.error.angle_too_long",
+                ThemeFieldError::FirstLineTooLong => "theme.error.first_line_too_long",
             },
             Text::ThemesPickNiche => "themes.error.pick_niche",
             Text::ThemeNotFound => "theme.error.not_found",
@@ -17455,6 +17476,9 @@ mod tests {
             Text::ThemesChannel,
             Text::ThemesNiche,
             Text::ThemesNoNiche,
+            Text::ThemesFormat,
+            Text::ThemesNotResearched,
+            Text::ThemesResearchFormat,
             Text::SuggestThemesHint,
             Text::SuggestThemes,
             Text::RankThemes,
@@ -17467,6 +17491,7 @@ mod tests {
             Text::ThemesDiscarded,
             Text::ThemePriority,
             Text::ThemeConfidence,
+            Text::ThemeHook,
             Text::ThemeFit,
             Text::ThemeTrend,
             Text::ThemeCompetition,
@@ -17482,6 +17507,9 @@ mod tests {
             Text::ThemeRankedBy,
             Text::ThemeTitle,
             Text::ThemeAngle,
+            Text::ThemeFirstLine,
+            Text::ThemeFirstLinePlaceholder,
+            Text::ThemeNoFirstLineYet,
             Text::EditTheme,
             Text::SaveTheme,
             Text::CancelThemeEdit,
@@ -23103,6 +23131,10 @@ mod tests {
         for (error, limit) in [
             (ThemeFieldError::TitleTooLong, ThemeIdea::MAX_TITLE_CHARS),
             (ThemeFieldError::AngleTooLong, ThemeIdea::MAX_ANGLE_CHARS),
+            (
+                ThemeFieldError::FirstLineTooLong,
+                ThemeIdea::MAX_FIRST_LINE_CHARS,
+            ),
         ] {
             let message = catalog.get(Text::ThemeFieldError(error));
             assert!(message.contains(&limit.to_string()), "{message}");
@@ -23115,6 +23147,8 @@ mod tests {
             let catalog = Catalog::load(language);
             for (text, args) in [
                 (Text::SuggestThemesHint, &[("n", "10")][..]),
+                (Text::ThemesNotResearched, &[("format", "Short")][..]),
+                (Text::ThemesResearchFormat, &[("format", "Short")][..]),
                 (Text::CutsHint, &[("n", "12")][..]),
                 (Text::CutsAgainHint, &[("n", "12")][..]),
                 (Text::CutsRunning, &[("percent", "40")][..]),

@@ -1,19 +1,31 @@
 //! Theme use cases (PRD stories 25-28): Claude proposes video ideas for a
 //! researched niche, the decision engine ranks them with typed reasons
-//! (fit, trend, competition), and the user edits, discards or approves
-//! each one. Approving starts a video project.
+//! (holding a viewer, fit, trend, competition), and the user edits,
+//! discards or approves each one. Approving starts a video project.
+//!
+//! Ideas are asked for one video format (#859), the channel's unless the
+//! user picks the other, each with the first line of its video. The format
+//! stays with the idea, its ranking reads the niche's numbers of that
+//! format, and its video starts in it. The first line is judged on whether
+//! it would hold a viewer, and opens the script.
 //!
 //! Proposing and ranking call providers, so they run as jobs. A suggestion
 //! job proposes, saves the ideas and then ranks them; a ranking job only
 //! ranks the niche's themes that have no ranking (e.g. after an edit).
 //!
+//! Ideas are asked for one format (#859): what a Short needs is not what a
+//! long video does, and the niche's numbers are that format's. Each comes
+//! with the first line of its video, and the engine is asked whether that
+//! line would hold a viewer; an idea with none is not asked it. Ideas of
+//! both formats waiting together are ranked in calls of their own.
+//!
 //! *Suggest in the line of a style* (#391, ADR-0052) adds a learned
 //! style's Themes section to Claude's request, with the subjects of its
 //! reference videos as ones not to retell, and marks the ideas with the
-//! style's name. A plain suggestion's request is what it always was.
+//! style's name.
 //!
 //! Once the channel has published videos with a first week of metrics
-//! (PRD story 82), the engine also reads how they did and scores a fourth
+//! (PRD story 82), the engine also reads how they did and scores one more
 //! reason, past performance; without history the ranking is the same as
 //! before, question for question.
 
@@ -38,7 +50,7 @@ use crate::{Bardo, Catalog, KeyState, Text};
 
 /// Ideas one suggestion run asks for.
 pub const SUGGESTIONS_PER_RUN: usize = 10;
-/// Themes ranked per decision engine call (three questions each).
+/// Themes ranked per decision engine call (up to five questions each).
 const RANK_BATCH: usize = 10;
 /// Earlier titles shown to Claude so it does not repeat them.
 const MAX_TITLES_TO_AVOID: usize = 60;
@@ -127,8 +139,16 @@ pub struct ThemesView {
     pub niches: Vec<Niche>,
     /// The niche shown, if the channel has any.
     pub niche: Option<Niche>,
+    /// The format ideas are asked for here, and whose research shows: the
+    /// one picked, or the channel's.
+    pub format: VideoFormat,
+    /// The format the channel makes.
+    pub channel_format: VideoFormat,
     /// How the niche stands, when researched in the channel's market.
     pub research: Option<NicheStanding>,
+    /// Whether the niche has no result at all for `format`, nor one of any
+    /// length that stands in for it.
+    pub not_researched: bool,
     /// Suggested and approved themes of the niche, best first.
     pub themes: Vec<Theme>,
     /// Discarded themes of the niche, hidden from the list.
@@ -163,7 +183,7 @@ pub struct ThemesView {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NicheStanding {
     pub scores: NicheScores,
-    /// The channel's format, or `None` while the only result is one of
+    /// The format asked about, or `None` while the only result is one of
     /// uploads of any length.
     pub format: Option<VideoFormat>,
 }
@@ -226,17 +246,39 @@ impl ThemesLine {
 fn suggestion_calls(engine: DecisionEngineId) -> [PlannedCall; 2] {
     [
         PlannedCall::new(Provider::Claude, CostPurpose::ThemeIdeas, 1),
-        ranking_call(engine, SUGGESTIONS_PER_RUN),
+        ranking_call(engine, SUGGESTIONS_PER_RUN.div_ceil(RANK_BATCH)),
     ]
 }
 
-/// `engine`'s calls to rank `themes` themes.
-fn ranking_call(engine: DecisionEngineId, themes: usize) -> PlannedCall {
-    PlannedCall::new(
-        engine.provider(),
-        CostPurpose::ThemeRanking,
-        themes.div_ceil(RANK_BATCH) as u64,
-    )
+/// `calls` calls of `engine` to rank themes.
+fn ranking_call(engine: DecisionEngineId, calls: usize) -> PlannedCall {
+    PlannedCall::new(engine.provider(), CostPurpose::ThemeRanking, calls as u64)
+}
+
+/// `themes` by the format each is for, in the order given; one with no
+/// format of its own is for `own`. A call ranks ideas of one format, since
+/// what it reads of the niche is about videos of that length.
+fn by_format(
+    themes: Vec<Theme>,
+    own: Option<VideoFormat>,
+) -> Vec<(Option<VideoFormat>, Vec<Theme>)> {
+    let mut groups: Vec<(Option<VideoFormat>, Vec<Theme>)> = Vec::new();
+    for theme in themes {
+        let format = theme.format.or(own);
+        match groups.iter_mut().find(|(of, _)| *of == format) {
+            Some((_, group)) => group.push(theme),
+            None => groups.push((format, vec![theme])),
+        }
+    }
+    groups
+}
+
+/// How many calls ranking `themes` takes on a channel of `own` format.
+fn ranking_calls(themes: Vec<Theme>, own: VideoFormat) -> usize {
+    by_format(themes, Some(own))
+        .iter()
+        .map(|(_, group)| group.len().div_ceil(RANK_BATCH))
+        .sum()
 }
 
 /// What providers learn about the channel, fixed when the job starts.
@@ -249,6 +291,8 @@ struct Brief {
     channel_niche: String,
     channel_themes: Vec<String>,
     aesthetic_notes: String,
+    /// The niche's numbers for the format the job is about
+    /// (`ThemePayload::format`).
     research: Option<ResearchFacts>,
     /// The channel's history, when it has some. Absent from payloads
     /// queued before past performance existed.
@@ -411,9 +455,15 @@ impl ResearchFacts {
 }
 
 impl Brief {
-    /// The channel and niche as the decision engine's state, and the
-    /// context Claude writes for.
-    fn describe(&self, niche: &str) -> String {
+    /// The channel, the niche and the format as the decision engine's
+    /// state, and the context Claude writes for. `research` is the
+    /// niche's numbers for that format.
+    fn describe(
+        &self,
+        niche: &str,
+        format: Option<VideoFormat>,
+        research: Option<&ResearchFacts>,
+    ) -> String {
         let mut lines = vec![
             format!("Channel: {}", self.channel_name),
             format!(
@@ -425,6 +475,12 @@ impl Brief {
             lines.push(format!("Channel niche: {}", self.channel_niche));
         }
         lines.push(format!("Niche for these video ideas: {niche}"));
+        if let Some(format) = format {
+            lines.push(format!(
+                "Format of these video ideas: {}",
+                kind_of_video(format)
+            ));
+        }
         if !self.channel_themes.is_empty() {
             lines.push(format!(
                 "Recurring channel themes: {}",
@@ -434,7 +490,7 @@ impl Brief {
         if !self.aesthetic_notes.is_empty() {
             lines.push(format!("Aesthetic notes: {}", self.aesthetic_notes));
         }
-        lines.push(match &self.research {
+        lines.push(match research {
             Some(facts) => format!(
                 "YouTube research on this niche (uploads of the last 30 days in this market, \
                  {}): competition {}/100 (higher is more crowded), trend {}/100 (higher means views \
@@ -455,13 +511,42 @@ impl Brief {
     /// The decision engine's state: the channel and niche, then the
     /// channel's history when it has some. Every question reads it; only
     /// the past performance question asks about the history.
-    fn state(&self, niche: &str) -> String {
-        let mut state = self.describe(niche);
+    fn state(
+        &self,
+        niche: &str,
+        format: Option<VideoFormat>,
+        research: Option<&ResearchFacts>,
+    ) -> String {
+        let mut state = self.describe(niche, format, research);
         if let Some(past) = &self.past {
             state.push_str("\n\n");
             state.push_str(&past.describe());
         }
         state
+    }
+}
+
+/// What a video of `format` is, as the prompts say it.
+fn kind_of_video(format: VideoFormat) -> &'static str {
+    match format {
+        VideoFormat::Short => "a Short, a vertical video of under a minute",
+        VideoFormat::Long => "a long video, 8 to 10 minutes in landscape",
+    }
+}
+
+/// What makes an idea right for `format`, as the ideas are asked for.
+fn idea_for(format: VideoFormat) -> &'static str {
+    match format {
+        VideoFormat::Short => {
+            "Each idea is for a Short of under a minute: one moment, fact or question small enough \
+             to be told whole in about 130 words, with something that turns before the end. Leave \
+             out what needs background first, and what is really a list or a whole history."
+        }
+        VideoFormat::Long => {
+            "Each idea is for a video of 8 to 10 minutes: a story or question with enough in it to \
+             open one question after another along the way, new evidence, people or places in each \
+             part, and an ending worth waiting for. Leave out what one minute would tell whole."
+        }
     }
 }
 
@@ -475,6 +560,19 @@ struct ThemePayload {
     /// the setting existed have none and rank with the default.
     #[serde(default)]
     engine: String,
+    /// The code of the format the job is about, whose numbers are
+    /// `brief.research`: the one ideas are asked for, or the channel's in a
+    /// ranking. Absent from jobs queued before ideas had one (#859), which
+    /// run as they were asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    format: Option<String>,
+    /// The channel's format, which an idea with none of its own is for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    channel_format: Option<String>,
+    /// The niche's numbers for the format the job is not about, for the
+    /// ideas of that format it ranks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    other_research: Option<ResearchFacts>,
     /// The learned style the ideas are suggested in the line of (#391);
     /// absent from a plain suggestion's payload and a ranking's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -497,10 +595,30 @@ impl ThemePayload {
             .map_err(unexpected)
     }
 
+    /// The format the job is about.
+    fn format(&self) -> Result<Option<VideoFormat>, JobFailure> {
+        format_of(self.format.as_deref())
+    }
+
+    /// The niche's numbers for ideas of `format`.
+    fn research(&self, format: Option<VideoFormat>) -> Result<Option<&ResearchFacts>, JobFailure> {
+        let about = self.format()?;
+        Ok(if about.is_none() || about == format {
+            self.brief.research.as_ref()
+        } else {
+            self.other_research.as_ref()
+        })
+    }
+
     fn niche(&self) -> Result<Niche, JobFailure> {
         Niche::new(&self.niche)
             .map_err(|e| JobFailure::unexpected(format!("invalid niche {:?}: {e:?}", self.niche)))
     }
+}
+
+fn format_of(code: Option<&str>) -> Result<Option<VideoFormat>, JobFailure> {
+    code.map(|code| code.parse().map_err(unexpected))
+        .transpose()
 }
 
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -524,9 +642,10 @@ const PROPOSALS_SCHEMA: &str = r#"{
         "type": "object",
         "properties": {
           "title": {"type": "string"},
-          "angle": {"type": "string"}
+          "angle": {"type": "string"},
+          "first_line": {"type": "string"}
         },
-        "required": ["title", "angle"],
+        "required": ["title", "angle", "first_line"],
         "additionalProperties": false
       }
     }
@@ -544,11 +663,16 @@ struct Proposals {
 struct Proposal {
     title: String,
     angle: String,
+    #[serde(default)]
+    first_line: String,
 }
 
+/// What Claude is asked for ideas of `format`; `None` only for a job
+/// queued before ideas had one.
 fn proposal_request(
     brief: &Brief,
     niche: &Niche,
+    format: Option<VideoFormat>,
     avoid: &[&str],
     line: Option<&ThemesLine>,
 ) -> TextRequest {
@@ -556,11 +680,11 @@ fn proposal_request(
         "You develop video ideas for a faceless YouTube channel: narration over visuals, no \
          on-camera host. Every idea is one specific story, question or event, not a broad \
          topic. Ideas are original rather than remakes of well-known videos, accurate where \
-         they touch real events, and safe for advertisers. Write titles and angles in {}, for \
-         viewers in {}.",
+         they touch real events, and safe for advertisers. Write titles, angles and first lines in \
+         {}, for viewers in {}.",
         brief.language, brief.country
     );
-    let mut prompt = brief.describe(niche.label());
+    let mut prompt = brief.describe(niche.label(), format, brief.research.as_ref());
     if !avoid.is_empty() {
         prompt.push_str("\n\nAlready proposed for this channel; do not repeat or rephrase:\n");
         for title in avoid {
@@ -586,11 +710,22 @@ fn proposal_request(
         }
     }
     prompt.push_str(&format!(
-        "\n\nPropose {SUGGESTIONS_PER_RUN} video ideas for the niche \"{}\". For each, give a \
-         working title under 80 characters and the angle: what the video covers and why \
-         viewers would click, in one or two sentences under 300 characters.",
+        "\n\nPropose {SUGGESTIONS_PER_RUN} video ideas for the niche \"{}\".",
         niche.label()
     ));
+    if let Some(format) = format {
+        prompt.push(' ');
+        prompt.push_str(idea_for(format));
+    }
+    prompt.push_str(
+        "\n\nFor each, give a working title under 80 characters; the angle: what the video \
+         covers and why viewers would click, in one or two sentences under 300 characters; and \
+         the first line: the very words the narrator opens the video with, one sentence of at \
+         most 20 words. The first line decides whether a viewer stays, so it is already the \
+         moment, the fact or the question that holds them: no greeting, no channel name, no \
+         \"in this video\", no background first, and nothing the video would not deliver. It adds \
+         to the title instead of repeating it, and is easy to say aloud.",
+    );
     TextRequest {
         model: bardo_domain::TextModel::Main,
         effort: TextEffort::Everyday,
@@ -615,7 +750,11 @@ fn usable_ideas(text: &str, existing: &[Theme]) -> Result<Vec<ThemeIdea>, JobFai
     })?;
     let mut ideas: Vec<ThemeIdea> = Vec::new();
     for proposal in proposals.themes {
-        let Ok(idea) = ThemeIdea::new(&proposal.title, &proposal.angle) else {
+        // A first line that is not usable costs the line, not the idea.
+        let Ok(idea) =
+            ThemeIdea::opening_with(&proposal.title, &proposal.angle, &proposal.first_line)
+                .or_else(|_| ThemeIdea::new(&proposal.title, &proposal.angle))
+        else {
             continue;
         };
         let repeated = existing
@@ -637,9 +776,11 @@ fn usable_ideas(text: &str, existing: &[Theme]) -> Result<Vec<ThemeIdea>, JobFai
 }
 
 /// The questions behind a ranking, asked about each theme: three always,
-/// past performance when the channel has history.
+/// whether it holds a viewer when it has a first line, and past
+/// performance when the channel has history.
 #[derive(Clone, Copy)]
 enum Aspect {
+    Hook,
     Fit,
     Trend,
     Competition,
@@ -647,25 +788,18 @@ enum Aspect {
 }
 
 impl Aspect {
-    const ALL: [Aspect; 4] = [
-        Aspect::Fit,
-        Aspect::Trend,
-        Aspect::Competition,
-        Aspect::Performance,
-    ];
-
-    /// The questions asked about each theme: past performance last, and
-    /// only with history.
-    fn asked(with_history: bool) -> &'static [Aspect] {
-        if with_history {
-            &Self::ALL
-        } else {
-            &Self::ALL[..3]
-        }
+    /// The questions asked about `idea`.
+    fn asked(idea: &ThemeIdea, with_history: bool) -> impl Iterator<Item = Aspect> {
+        idea.first_line()
+            .map(|_| Aspect::Hook)
+            .into_iter()
+            .chain([Aspect::Fit, Aspect::Trend, Aspect::Competition])
+            .chain(with_history.then_some(Aspect::Performance))
     }
 
     fn id(self, index: usize) -> String {
         let name = match self {
+            Aspect::Hook => "hook",
             Aspect::Fit => "fit",
             Aspect::Trend => "trend",
             Aspect::Competition => "competition",
@@ -676,6 +810,17 @@ impl Aspect {
 
     fn question(self, idea: &ThemeIdea) -> Question {
         let (ask, levels) = match self {
+            Aspect::Hook => (
+                "How strongly would the first line, heard in the video's first seconds, make a \
+                 viewer of the channel described in the state stay and keep watching?",
+                [
+                    "Skipped at once",
+                    "Easy to skip",
+                    "Holds some viewers",
+                    "Holds most viewers",
+                    "Very hard to leave",
+                ],
+            ),
             Aspect::Fit => (
                 "How well does this video idea fit the channel described in the state: its \
                  niche, recurring themes, aesthetic and audience?",
@@ -723,13 +868,17 @@ impl Aspect {
                 ],
             ),
         };
-        let idea = if idea.angle().is_empty() {
+        let mut about = if idea.angle().is_empty() {
             format!("\"{}\"", idea.title())
         } else {
             format!("\"{}\": {}", idea.title(), idea.angle())
         };
+        // Only the question about it reads it: the others judge the idea.
+        if let (Aspect::Hook, Some(line)) = (self, idea.first_line()) {
+            about.push_str(&format!("\nFirst line: \"{}\"", one_line(line)));
+        }
         Question::Score {
-            instructions: format!("Video idea: {idea}\n{ask}"),
+            instructions: format!("Video idea: {about}\n{ask}"),
             levels: levels.map(String::from).to_vec(),
         }
     }
@@ -810,7 +959,9 @@ impl ThemeHandler {
             .collect();
 
         let key = self.key(Provider::Claude)?;
-        let request = proposal_request(&payload.brief, niche, &avoid, payload.line.as_ref());
+        let format = payload.format()?;
+        let request =
+            proposal_request(&payload.brief, niche, format, &avoid, payload.line.as_ref());
         let paid_call = PlannedCall::text(CostPurpose::ThemeIdeas, &request);
         let generated = {
             let _paying = self.costs.paying(job, &paid_call, Some(channel), None)?;
@@ -851,6 +1002,10 @@ impl ThemeHandler {
                     position as u32,
                     Some(job),
                 );
+                let theme = match format {
+                    Some(format) => theme.for_format(format),
+                    None => theme,
+                };
                 match &payload.line {
                     Some(line) => theme.in_line_of(&line.style),
                     None => theme,
@@ -860,10 +1015,10 @@ impl ThemeHandler {
         self.themes.save_themes(&themes).map_err(unexpected)
     }
 
-    /// Ranks the niche's suggested themes that have no ranking, a batch per
-    /// call; a ranking job with history also ranks again those ranked
-    /// before the channel had any. Each batch is saved as it arrives, so a
-    /// resumed job ranks only what is left.
+    /// Ranks the niche's suggested themes that have no ranking, a batch of
+    /// one format per call; a ranking job with history also ranks again
+    /// those ranked before the channel had any. Each batch is saved as it
+    /// arrives, so a resumed job ranks only what is left.
     fn rank(
         &self,
         payload: &ThemePayload,
@@ -894,18 +1049,27 @@ impl ThemeHandler {
             .get(DecisionEngineId::from_code_or_default(&payload.engine));
         let provider = engine.id().provider();
         let key = self.key(provider)?;
-        let state = payload.brief.state(niche.label());
-        let aspects = Aspect::asked(evidence.is_some());
         let total = pending.len() as u64;
         let mut done = 0;
+        let own = format_of(payload.channel_format.as_deref())?;
+        let mut batches: Vec<(String, Vec<Theme>)> = Vec::new();
+        for (format, group) in by_format(pending, own) {
+            let research = payload.research(format)?;
+            let state = payload.brief.state(niche.label(), format, research);
+            batches.extend(
+                group
+                    .chunks(RANK_BATCH)
+                    .map(|batch| (state.clone(), batch.to_vec())),
+            );
+        }
 
-        for batch in pending.chunks(RANK_BATCH) {
+        for (state, batch) in &batches {
             if cx.should_stop() {
                 return Ok(());
             }
             let mut questions = Questions::new();
             for (index, theme) in batch.iter().enumerate() {
-                for &aspect in aspects {
+                for aspect in Aspect::asked(theme.idea(), evidence.is_some()) {
                     questions = questions
                         .ask(aspect.id(index), aspect.question(theme.idea()))
                         .map_err(unexpected)?;
@@ -916,7 +1080,7 @@ impl ThemeHandler {
                 let _paying = self
                     .costs
                     .paying(cx.id(), &paid_call, Some(channel), None)?;
-                engine.decide(&key, &state, &questions).map_err(|failure| {
+                engine.decide(&key, state, &questions).map_err(|failure| {
                     // An answer that was lost may still have been billed.
                     self.costs.record_failed(
                         &failure,
@@ -945,6 +1109,11 @@ impl ThemeHandler {
             let mut ranked = Vec::new();
             for (index, theme) in batch.iter().enumerate() {
                 let ranking = ThemeRanking {
+                    hook: theme
+                        .idea()
+                        .first_line()
+                        .map(|_| reason(&decisions, &Aspect::Hook.id(index)))
+                        .transpose()?,
                     fit: reason(&decisions, &Aspect::Fit.id(index))?,
                     trend: reason(&decisions, &Aspect::Trend.id(index))?,
                     competition: reason(&decisions, &Aspect::Competition.id(index))?,
@@ -1028,18 +1197,37 @@ impl Bardo {
         Ok(niches)
     }
 
-    /// The niche's research for the format the channel makes.
+    /// The niche's research in the channel's market for `format`.
     fn channel_research(
         &self,
         channel: &Channel,
         niche: &Niche,
+        format: VideoFormat,
     ) -> Result<Option<NicheResearch>, ThemeError> {
-        Ok(self.research.best_for(
-            self.profile.id,
-            niche,
-            channel.details.market(),
-            channel.details.format(),
-        )?)
+        Ok(self
+            .research
+            .best_for(self.profile.id, niche, channel.details.market(), format)?)
+    }
+
+    /// The niche's numbers for `format`, as the prompts read them.
+    fn research_facts(
+        &self,
+        channel: &Channel,
+        niche: &Niche,
+        format: VideoFormat,
+    ) -> Result<Option<ResearchFacts>, ThemeError> {
+        let research = self.channel_research(channel, niche, format)?;
+        Ok(research.as_ref().and_then(|research| {
+            let scores = research.scores()?;
+            let statistics = research.statistics();
+            Some(ResearchFacts {
+                format: research.format.map(|format| format.code().to_owned()),
+                competition: scores.competition.value(),
+                trend: scores.trend.value(),
+                median_views_per_day: statistics.median_views_per_day,
+                upload_volume: statistics.upload_volume,
+            })
+        }))
     }
 
     fn latest_theme_job(&self, channel: ChannelId) -> Option<Job> {
@@ -1077,19 +1265,12 @@ impl Bardo {
         ))
     }
 
-    fn brief(&self, channel: &Channel, niche: &Niche) -> Result<Brief, ThemeError> {
-        let research = self.channel_research(channel, niche)?;
-        let facts = research.as_ref().and_then(|research| {
-            let scores = research.scores()?;
-            let statistics = research.statistics();
-            Some(ResearchFacts {
-                format: research.format.map(|format| format.code().to_owned()),
-                competition: scores.competition.value(),
-                trend: scores.trend.value(),
-                median_views_per_day: statistics.median_views_per_day,
-                upload_volume: statistics.upload_volume,
-            })
-        });
+    fn brief(
+        &self,
+        channel: &Channel,
+        niche: &Niche,
+        format: VideoFormat,
+    ) -> Result<Brief, ThemeError> {
         let english = Catalog::load(UiLanguage::EnUs);
         let details = &channel.details;
         Ok(Brief {
@@ -1103,7 +1284,7 @@ impl Bardo {
             channel_niche: details.niche().to_owned(),
             channel_themes: details.themes().to_vec(),
             aesthetic_notes: details.aesthetic_notes().to_owned(),
-            research: facts,
+            research: self.research_facts(channel, niche, format)?,
             past: PastFacts::of(
                 &self.past_performance(channel.id, &self.themes.projects(channel.id)?)?,
                 niche,
@@ -1116,13 +1297,21 @@ impl Bardo {
         kind: JobKind,
         channel: &Channel,
         niche: &Niche,
+        format: VideoFormat,
         line: Option<ThemesLine>,
     ) -> Result<JobId, ThemeError> {
+        let other = match format {
+            VideoFormat::Short => VideoFormat::Long,
+            VideoFormat::Long => VideoFormat::Short,
+        };
         let payload = ThemePayload {
             channel: channel.id.to_string(),
             niche: niche.label().to_owned(),
-            brief: self.brief(channel, niche)?,
+            brief: self.brief(channel, niche, format)?,
             engine: self.decision_engine().code().to_owned(),
+            format: Some(format.code().to_owned()),
+            channel_format: Some(channel.details.format().code().to_owned()),
+            other_research: self.research_facts(channel, niche, other)?,
             line,
         };
         let job = Job::new(self.profile.id, kind, payload.to_json());
@@ -1130,13 +1319,18 @@ impl Bardo {
     }
 
     /// The themes screen for the channel. `niche` picks the niche shown;
-    /// without it, the first of `ThemesView::niches`.
+    /// without it, the first of `ThemesView::niches`. `format` picks the
+    /// one ideas are asked for; without it, the channel's. The ideas of
+    /// both formats are listed whatever it is.
     pub fn themes(
         &self,
         channel: ChannelId,
         niche: Option<&str>,
+        format: Option<VideoFormat>,
     ) -> Result<ThemesView, ThemeError> {
         let channel = self.theme_channel(channel)?;
+        let channel_format = channel.details.format();
+        let format = format.unwrap_or(channel_format);
         let niches = self.theme_niches(&channel)?;
         let niche = niche
             .and_then(|label| Niche::new(label).ok())
@@ -1152,7 +1346,10 @@ impl Bardo {
             return Ok(ThemesView {
                 niches,
                 niche: None,
+                format,
+                channel_format,
                 research: None,
+                not_researched: false,
                 themes: Vec::new(),
                 discarded: 0,
                 unranked: 0,
@@ -1184,38 +1381,43 @@ impl Bardo {
             .iter()
             .filter(|theme| waits_for_ranking(theme, &niche, false))
             .count();
-        let waiting = all
+        let waiting: Vec<Theme> = all
             .iter()
             .filter(|theme| waits_for_ranking(theme, &niche, past.is_some()))
-            .count();
+            .cloned()
+            .collect();
+        let before_history = waiting.len() - unranked;
         let mut themes: Vec<Theme> = all
             .into_iter()
             .filter(|theme| theme.status() != ThemeStatus::Discarded)
             .collect();
         rank_themes(&mut themes);
 
+        let research = self.channel_research(&channel, &niche, format)?;
+
         Ok(ThemesView {
-            research: self
-                .channel_research(&channel, &niche)?
-                .and_then(|research| {
-                    Some(NicheStanding {
-                        scores: research.scores()?,
-                        format: research.format,
-                    })
-                }),
+            format,
+            channel_format,
+            not_researched: research.is_none(),
+            research: research.and_then(|research| {
+                Some(NicheStanding {
+                    scores: research.scores()?,
+                    format: research.format,
+                })
+            }),
             past,
             niches,
             niche: Some(niche),
             themes,
             discarded,
             unranked,
-            before_history: waiting - unranked,
+            before_history,
             job,
             projects,
             suggest_estimate,
-            rank_estimate: match waiting {
+            rank_estimate: match ranking_calls(waiting, channel_format) {
                 0 => None,
-                n => Some(self.estimate(&[ranking_call(self.decision_engine(), n)])?),
+                calls => Some(self.estimate(&[ranking_call(self.decision_engine(), calls)])?),
             },
             line_styles,
             line_default,
@@ -1232,13 +1434,15 @@ impl Bardo {
             .map_err(ThemeError::OverBudget)
     }
 
-    /// Starts a job in which Claude proposes ideas for the niche and the
-    /// decision engine ranks them. Past Claude's or the engine's budget it
-    /// needs `consent`.
+    /// Starts a job in which Claude proposes ideas for the niche, for
+    /// videos of `format` (`None` for the channel's), and the decision
+    /// engine ranks them. Past Claude's or the engine's budget it needs
+    /// `consent`.
     pub fn suggest_themes(
         &self,
         channel: ChannelId,
         niche: &str,
+        format: Option<VideoFormat>,
         consent: BudgetConsent,
     ) -> Result<JobId, ThemeError> {
         let channel = self.theme_channel(channel)?;
@@ -1248,7 +1452,8 @@ impl Bardo {
         self.ensure_key(Provider::Claude)?;
         self.ensure_key(engine.provider())?;
         self.theme_budget(&suggestion_calls(engine), consent)?;
-        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche, None)
+        let format = format.unwrap_or(channel.details.format());
+        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche, format, None)
     }
 
     /// The learned styles `channel`'s ideas can be suggested in the line
@@ -1274,16 +1479,18 @@ impl Bardo {
         Ok((styles, default))
     }
 
-    /// Starts a job in which Claude proposes ideas for the niche in the
-    /// territory of `style`'s Themes section, never retelling one of its
-    /// reference videos' subjects, and the decision engine ranks them as
-    /// it ranks any. The ideas show the style's name; nothing is set on a
+    /// Starts a job in which Claude proposes ideas for the niche, for
+    /// videos of `format` as `suggest_themes`, in the territory of
+    /// `style`'s Themes section, never retelling one of its reference
+    /// videos' subjects, and the decision engine ranks them as it ranks
+    /// any. The ideas show the style's name; nothing is set on a
     /// video made from one. Past Claude's or the engine's budget it needs
     /// `consent`.
     pub fn suggest_themes_in_line_of(
         &self,
         channel: ChannelId,
         niche: &str,
+        format: Option<VideoFormat>,
         style: LearnedStyleId,
         consent: BudgetConsent,
     ) -> Result<JobId, ThemeError> {
@@ -1309,7 +1516,14 @@ impl Bardo {
         self.ensure_key(Provider::Claude)?;
         self.ensure_key(engine.provider())?;
         self.theme_budget(&suggestion_calls(engine), consent)?;
-        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche, Some(line))
+        let format = format.unwrap_or(channel.details.format());
+        self.enqueue_theme_job(
+            JobKind::ThemeSuggestion,
+            &channel,
+            &niche,
+            format,
+            Some(line),
+        )
     }
 
     /// Starts a job ranking the niche's suggested themes that have no
@@ -1329,46 +1543,59 @@ impl Bardo {
             .past_performance(channel.id, &self.themes.projects(channel.id)?)?
             .evidence(&niche)
             .is_some();
-        let waiting = self
+        let waiting: Vec<Theme> = self
             .themes
             .themes(channel.id)?
-            .iter()
+            .into_iter()
             .filter(|theme| waits_for_ranking(theme, &niche, with_history))
-            .count();
-        if waiting == 0 {
+            .collect();
+        if waiting.is_empty() {
             return Err(ThemeError::NothingToRank);
         }
         let engine = self.decision_engine();
         self.ensure_key(engine.provider())?;
-        self.theme_budget(&[ranking_call(engine, waiting)], consent)?;
-        self.enqueue_theme_job(JobKind::ThemeRanking, &channel, &niche, None)
+        let format = channel.details.format();
+        let calls = ranking_calls(waiting, format);
+        self.theme_budget(&[ranking_call(engine, calls)], consent)?;
+        self.enqueue_theme_job(JobKind::ThemeRanking, &channel, &niche, format, None)
     }
 
     /// Replaces a suggested theme's text. A changed text loses its ranking
     /// until ranked again.
-    pub fn edit_theme(&self, id: ThemeId, title: &str, angle: &str) -> Result<Theme, ThemeError> {
+    pub fn edit_theme(
+        &self,
+        id: ThemeId,
+        title: &str,
+        angle: &str,
+        first_line: &str,
+    ) -> Result<Theme, ThemeError> {
         let mut theme = self.own_theme(id)?;
-        let idea = ThemeIdea::new(title, angle).map_err(ThemeError::Invalid)?;
+        let idea =
+            ThemeIdea::opening_with(title, angle, first_line).map_err(ThemeError::Invalid)?;
         theme.edit(idea)?;
         self.themes.save_themes(std::slice::from_ref(&theme))?;
         Ok(theme)
     }
 
     /// Adds an idea the user typed (#341, *Write my own idea*) to the
-    /// channel's ideas in `niche`, unranked: ranking it is the user's
-    /// next step, as for any other.
+    /// channel's ideas in `niche`, for a video of `format` (`None` for the
+    /// channel's), unranked: ranking it is the user's next step, as for
+    /// any other. The angle and the first line may be blank.
     pub fn write_theme(
         &self,
         channel: ChannelId,
         niche: &str,
+        format: Option<VideoFormat>,
         title: &str,
         angle: &str,
+        first_line: &str,
     ) -> Result<Theme, ThemeError> {
         let channel = self.theme_channel(channel)?;
         let niche = Niche::new(niche)
             .or_else(|_| Niche::new(channel.details.niche()))
             .map_err(ThemeError::InvalidNiche)?;
-        let idea = ThemeIdea::new(title, angle).map_err(ThemeError::Invalid)?;
+        let idea =
+            ThemeIdea::opening_with(title, angle, first_line).map_err(ThemeError::Invalid)?;
         let theme = Theme::suggested(
             self.profile.id,
             channel.id,
@@ -1377,7 +1604,8 @@ impl Bardo {
             SystemTime::now(),
             0,
             None,
-        );
+        )
+        .for_format(format.unwrap_or(channel.details.format()));
         self.themes.save_themes(std::slice::from_ref(&theme))?;
         tracing::info!("added an idea the user wrote");
         Ok(theme)
@@ -1710,7 +1938,12 @@ mod tests {
     /// Suggests themes for the channel's niche and waits for the job.
     fn suggest(app: &Bardo, channel: &Channel) -> Job {
         let id = app
-            .suggest_themes(channel.id, channel.details.niche(), BudgetConsent::Ask)
+            .suggest_themes(
+                channel.id,
+                channel.details.niche(),
+                None,
+                BudgetConsent::Ask,
+            )
             .unwrap();
         wait_done(app, id)
     }
@@ -1738,7 +1971,7 @@ mod tests {
         assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
         assert_eq!(job.kind(), JobKind::ThemeSuggestion);
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.niche.as_ref().map(Niche::label), Some("space history"));
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(view.unranked, 0);
@@ -1752,7 +1985,8 @@ mod tests {
         assert_eq!(best.fit.score, Score::new(100));
         assert_eq!(best.trend.score, Score::new(100));
         assert_eq!(best.competition.score, Score::new(100));
-        assert_eq!(best.priority(), Score::new(75));
+        // Two of the three, and no room: (30 + 20) of 70.
+        assert_eq!(best.priority(), Score::new(71));
         assert_eq!(best.confidence().percent(), 80);
         assert_eq!(best.model, "jev-fake");
         let middle = view.themes[1].ranking().unwrap();
@@ -1792,7 +2026,7 @@ mod tests {
         let h = Harness::new();
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
-        let estimate = app.themes(channel.id, None).unwrap().suggest_estimate;
+        let estimate = app.themes(channel.id, None, None).unwrap().suggest_estimate;
         let providers: Vec<_> = estimate.providers.iter().map(|p| p.provider).collect();
         assert_eq!(providers, [Provider::Claude, Provider::TypeSafe]);
 
@@ -1878,7 +2112,7 @@ mod tests {
             .unwrap();
         let channel = channel(&app, "space history");
 
-        let estimate = app.themes(channel.id, None).unwrap().suggest_estimate;
+        let estimate = app.themes(channel.id, None, None).unwrap().suggest_estimate;
         let providers: Vec<_> = estimate.providers.iter().map(|p| p.provider).collect();
         assert_eq!(providers, [Provider::TypeSafe], "the plan costs no money");
 
@@ -2293,7 +2527,7 @@ mod tests {
 
         let prompt = &h.text.requests()[1].prompt;
         assert!(prompt.contains("- Idea 10"), "{prompt}");
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN + 1);
         assert!(titles(&view).contains(&"Fresh idea"));
         let calls = h.decisions.calls();
@@ -2313,7 +2547,12 @@ mod tests {
             job.failure().unwrap().kind,
             JobFailureKind::UnexpectedAnswer
         );
-        assert!(app.themes(channel.id, None).unwrap().themes.is_empty());
+        assert!(
+            app.themes(channel.id, None, None)
+                .unwrap()
+                .themes
+                .is_empty()
+        );
     }
 
     #[test]
@@ -2376,7 +2615,7 @@ mod tests {
         let job = suggest(&app, &channel);
         assert_eq!(job.state(), JobState::Failed);
         assert_eq!(job.failure().unwrap().kind, JobFailureKind::LimitReached);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(view.unranked, SUGGESTIONS_PER_RUN);
 
@@ -2387,7 +2626,7 @@ mod tests {
         let job = wait_done(&app, id);
         assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
         assert_eq!(job.kind(), JobKind::ThemeRanking);
-        assert_eq!(app.themes(channel.id, None).unwrap().unranked, 0);
+        assert_eq!(app.themes(channel.id, None, None).unwrap().unranked, 0);
         assert_eq!(h.text.requests().len(), 1, "ranking proposes nothing");
     }
 
@@ -2397,18 +2636,19 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[0].clone();
 
         let edited = app
             .edit_theme(
                 theme.id,
                 "  The probe that never came home ",
                 "A sharper angle.",
+                "",
             )
             .unwrap();
         assert_eq!(edited.idea().title(), "The probe that never came home");
         assert_eq!(edited.ranking(), None);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.unranked, 1);
         assert_eq!(
             titles(&view).last(),
@@ -2426,7 +2666,7 @@ mod tests {
             panic!("fit is a score question");
         };
         assert!(instructions.contains("The probe that never came home"));
-        assert_eq!(app.themes(channel.id, None).unwrap().unranked, 0);
+        assert_eq!(app.themes(channel.id, None, None).unwrap().unranked, 0);
         assert!(matches!(
             app.rank_themes(channel.id, "space history", BudgetConsent::Ask),
             Err(ThemeError::NothingToRank)
@@ -2439,10 +2679,10 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[0].clone();
 
         let edited = app
-            .edit_theme(theme.id, theme.idea().title(), theme.idea().angle())
+            .edit_theme(theme.id, theme.idea().title(), theme.idea().angle(), "")
             .unwrap();
         assert_eq!(edited.ranking(), theme.ranking());
     }
@@ -2453,23 +2693,29 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[0].clone();
 
         let error = app
-            .edit_theme(theme.id, " ", &"x".repeat(ThemeIdea::MAX_ANGLE_CHARS + 1))
+            .edit_theme(
+                theme.id,
+                " ",
+                &"x".repeat(ThemeIdea::MAX_ANGLE_CHARS + 1),
+                &"x".repeat(ThemeIdea::MAX_FIRST_LINE_CHARS + 1),
+            )
             .unwrap_err();
         assert_eq!(
             error.field_errors(),
             [
                 ThemeFieldError::TitleRequired,
-                ThemeFieldError::AngleTooLong
+                ThemeFieldError::AngleTooLong,
+                ThemeFieldError::FirstLineTooLong
             ]
         );
         assert_eq!(
             error.message(),
             Text::ThemeFieldError(ThemeFieldError::TitleRequired)
         );
-        let kept = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let kept = app.themes(channel.id, None, None).unwrap().themes[0].clone();
         assert_eq!(kept.idea(), theme.idea());
     }
 
@@ -2480,24 +2726,25 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         let id = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap();
         wait_until("the decision call", || !h.decisions.calls().is_empty());
 
         let theme = app
-            .themes(channel.id, None)
+            .themes(channel.id, None, None)
             .unwrap()
             .themes
             .into_iter()
             .find(|theme| theme.idea().title() == "Idea 2")
             .unwrap();
-        app.edit_theme(theme.id, "Idea 2, rewritten", "").unwrap();
-        let other = app.themes(channel.id, None).unwrap().themes[0].id;
+        app.edit_theme(theme.id, "Idea 2, rewritten", "", "")
+            .unwrap();
+        let other = app.themes(channel.id, None, None).unwrap().themes[0].id;
         app.discard_theme(other).unwrap();
         h.decisions.gate.let_go();
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         let edited = view.themes.iter().find(|t| t.id == theme.id).unwrap();
         assert_eq!(edited.idea().title(), "Idea 2, rewritten");
         assert_eq!(edited.ranking(), None);
@@ -2511,10 +2758,10 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[0].clone();
 
         app.discard_theme(theme.id).unwrap();
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN - 1);
         assert!(view.themes.iter().all(|t| t.id != theme.id));
         assert_eq!(view.discarded, 1);
@@ -2531,7 +2778,7 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[3].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[3].clone();
 
         let project = app.approve_theme(theme.id).unwrap();
         assert_eq!(project.channel, Some(channel.id));
@@ -2540,7 +2787,7 @@ mod tests {
         assert_eq!(project.title, theme.idea().title());
         assert_eq!(project.owner, app.profile().id);
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         let projects: Vec<_> = view.projects.iter().map(|p| (p.id, p.theme)).collect();
         assert_eq!(projects, [(project.id, Some(theme.id))]);
         let approved = view.themes.iter().find(|t| t.id == theme.id).unwrap();
@@ -2551,9 +2798,12 @@ mod tests {
             app.approve_theme(theme.id),
             Err(ThemeError::NotSuggested(_))
         ));
-        assert!(app.edit_theme(theme.id, "Changed", "").is_err());
+        assert!(app.edit_theme(theme.id, "Changed", "", "").is_err());
         assert!(app.discard_theme(theme.id).is_err());
-        assert_eq!(app.themes(channel.id, None).unwrap().projects.len(), 1);
+        assert_eq!(
+            app.themes(channel.id, None, None).unwrap().projects.len(),
+            1
+        );
     }
 
     #[test]
@@ -2563,14 +2813,14 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let error = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(error, ThemeError::MissingKey(Provider::Claude)));
         assert_eq!(error.message(), Text::ThemesMissingKey(Provider::Claude));
 
         app.save_provider_key(Provider::Claude, CLAUDE_KEY).unwrap();
         let error = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(error, ThemeError::MissingKey(Provider::TypeSafe)));
         assert!(app.jobs().is_empty(), "no job starts without its keys");
@@ -2584,23 +2834,23 @@ mod tests {
         let channel = channel(&app, "space history");
 
         let id = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap();
         let again = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(again, ThemeError::Busy));
         assert_eq!(again.message(), Text::ThemesBusy);
 
         let other = channel_named(&app, "Ocean Files", "deep sea");
         assert!(
-            app.suggest_themes(other.id, "deep sea", BudgetConsent::Ask)
+            app.suggest_themes(other.id, "deep sea", None, BudgetConsent::Ask)
                 .is_ok()
         );
         h.decisions.gate.let_go();
         wait_done(&app, id);
         assert!(
-            app.suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            app.suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
                 .is_ok()
         );
     }
@@ -2619,18 +2869,18 @@ mod tests {
         let h = Harness::new();
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         let labels: Vec<_> = view.niches.iter().map(Niche::label).collect();
         assert_eq!(labels, ["space history"]);
         assert_eq!(view.research, None);
         assert!(view.themes.is_empty());
 
         let blank = channel_named(&app, "Blank", "");
-        let view = app.themes(blank.id, None).unwrap();
+        let view = app.themes(blank.id, None, None).unwrap();
         assert!(view.niches.is_empty());
         assert_eq!(view.niche, None);
         let error = app
-            .suggest_themes(blank.id, " ", BudgetConsent::Ask)
+            .suggest_themes(blank.id, " ", None, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(error, ThemeError::InvalidNiche(_)));
         assert_eq!(error.message(), Text::ThemesPickNiche);
@@ -2666,7 +2916,7 @@ mod tests {
                 format,
             })
         };
-        let shown = || app.themes(channel.id, None).unwrap().research;
+        let shown = || app.themes(channel.id, None, None).unwrap().research;
         let asked = || {
             suggest(&app, &channel);
             h.text.requests().last().unwrap().prompt.clone()
@@ -2674,6 +2924,11 @@ mod tests {
 
         save(Some(VideoFormat::Long), 7_000);
         assert_eq!(shown(), None, "the channel makes Shorts");
+        let missing = |format| {
+            let view = app.themes(channel.id, None, format).unwrap();
+            view.not_researched
+        };
+        assert!(missing(None) && !missing(Some(VideoFormat::Long)));
         let any = save(None, 8_000);
         assert_eq!(shown(), any);
         let prompt = asked();
@@ -2690,6 +2945,247 @@ mod tests {
         );
     }
 
+    /// An answer proposing `(title, first line)` ideas.
+    fn opening(ideas: &[(&str, &str)]) -> String {
+        let themes: Vec<_> = ideas
+            .iter()
+            .map(|(title, line)| {
+                serde_json::json!({"title": title, "angle": "Why.", "first_line": line})
+            })
+            .collect();
+        serde_json::json!({ "themes": themes }).to_string()
+    }
+
+    fn suggest_for(app: &Bardo, channel: &Channel, format: VideoFormat) -> Job {
+        let id = app
+            .suggest_themes(
+                channel.id,
+                channel.details.niche(),
+                Some(format),
+                BudgetConsent::Ask,
+            )
+            .unwrap();
+        wait_done(app, id)
+    }
+
+    fn found<'a>(view: &'a ThemesView, title: &str) -> &'a Theme {
+        view.themes
+            .iter()
+            .find(|theme| theme.idea().title() == title)
+            .unwrap()
+    }
+
+    #[test]
+    fn a_shorts_ideas_and_a_long_videos_are_asked_for_differently_and_start_in_their_format() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let line = "The signal lasted twenty seconds.";
+        for (format, title) in [(VideoFormat::Short, "Small"), (VideoFormat::Long, "Large")] {
+            h.text
+                .answers
+                .lock()
+                .unwrap()
+                .push(opening(&[(title, line)]));
+            assert_eq!(suggest_for(&app, &channel, format).state(), JobState::Done);
+        }
+
+        let prompts: Vec<String> = h.text.requests().into_iter().map(|r| r.prompt).collect();
+        assert!(
+            prompts[0].contains("a Short of under a minute"),
+            "{}",
+            prompts[0]
+        );
+        assert!(!prompts[0].contains("8 to 10 minutes"), "{}", prompts[0]);
+        assert!(
+            prompts[1].contains("a video of 8 to 10 minutes"),
+            "{}",
+            prompts[1]
+        );
+        assert!(!prompts[1].contains("under a minute"), "{}", prompts[1]);
+        for prompt in &prompts {
+            assert!(
+                prompt.contains("the first line: the very words"),
+                "{prompt}"
+            );
+        }
+
+        // Both are listed whatever format is picked, each with its own.
+        let view = app
+            .themes(channel.id, None, Some(VideoFormat::Long))
+            .unwrap();
+        assert_eq!(
+            (view.format, view.channel_format),
+            (VideoFormat::Long, VideoFormat::Short)
+        );
+        let large = found(&view, "Large");
+        assert_eq!(large.format, Some(VideoFormat::Long));
+        assert_eq!(large.idea().first_line(), Some(line));
+        assert_eq!(found(&view, "Small").format, Some(VideoFormat::Short));
+        let video = app.approve_theme(large.id).unwrap();
+        assert_eq!(video.format, Some(VideoFormat::Long));
+        assert_eq!(app.video_first_line(&video).unwrap().as_deref(), Some(line));
+    }
+
+    #[test]
+    fn only_an_idea_with_a_first_line_is_asked_whether_it_holds_a_viewer() {
+        let h = Harness::new();
+        h.decisions.set_level("make a viewer of the channel", 4.0);
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let long = "x".repeat(ThemeIdea::MAX_FIRST_LINE_CHARS + 1);
+        h.text.answers.lock().unwrap().push(opening(&[
+            ("Opens", "Nobody was \"flying\" it."),
+            ("Silent", " "),
+            ("Rambling", &long),
+        ]));
+        assert_eq!(suggest(&app, &channel).state(), JobState::Done);
+
+        let (_, questions) = &h.decisions.calls()[0];
+        let asked: Vec<&str> = questions.iter().map(|(id, _)| id).collect();
+        let hooks: Vec<&&str> = asked.iter().filter(|id| id.ends_with("_hook")).collect();
+        assert_eq!(hooks, [&"t0_hook"], "{asked:?}");
+        assert_eq!(asked.len(), 3 * 3 + 1);
+        for (id, question) in questions.iter() {
+            let Question::Score { instructions, .. } = question else {
+                panic!("only scores are asked");
+            };
+            assert_eq!(
+                instructions.contains("First line: \"Nobody was 'flying' it.\""),
+                id == "t0_hook",
+                "{id}: {instructions}"
+            );
+        }
+
+        let view = app.themes(channel.id, None, None).unwrap();
+        let opens = found(&view, "Opens").ranking().unwrap();
+        assert_eq!(opens.hook.unwrap().score, Score::new(100));
+        // 30 of 100 at the top, the rest in the middle.
+        assert_eq!(opens.priority(), Score::new(65));
+        for title in ["Silent", "Rambling"] {
+            let idea = found(&view, title);
+            assert_eq!(idea.idea().first_line(), None, "{title}");
+            assert_eq!(idea.ranking().unwrap().hook, None);
+            assert_eq!(idea.ranking().unwrap().priority(), Score::new(50));
+        }
+
+        // Written afterwards, the line is judged by the next ranking.
+        let silent = found(&view, "Silent").id;
+        app.edit_theme(silent, "Silent", "Why.", "Then the radio stopped.")
+            .unwrap();
+        let id = app
+            .rank_themes(channel.id, "space history", BudgetConsent::Ask)
+            .unwrap();
+        wait_done(&app, id);
+        assert_eq!(h.decisions.calls().last().unwrap().1.len(), 4);
+        let view = app.themes(channel.id, None, None).unwrap();
+        assert!(found(&view, "Silent").ranking().unwrap().hook.is_some());
+    }
+
+    #[test]
+    fn ideas_of_two_formats_are_ranked_apart_each_with_its_own_numbers() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let now = SystemTime::now();
+        for (format, views) in [(VideoFormat::Short, 9_000), (VideoFormat::Long, 7_000)] {
+            let research = NicheResearch {
+                owner: app.profile().id,
+                niche: Niche::new("space history").unwrap(),
+                market: channel.details.market(),
+                format: Some(format),
+                fetched_at: now,
+                sample: bardo_domain::MarketSample {
+                    upload_volume: 100,
+                    uploads: vec![bardo_domain::UploadSample {
+                        channel_id: "UCx".into(),
+                        published_at: now - Duration::from_secs(86_400),
+                        views,
+                        channel_subscribers: None,
+                    }],
+                },
+            };
+            bardo_domain::NicheResearchRepository::save(&*h.db, &research).unwrap();
+        }
+        for (format, title) in [
+            (Some(VideoFormat::Long), "Written long"),
+            (None, "Written for the channel"),
+        ] {
+            app.write_theme(channel.id, "space history", format, title, "", "")
+                .unwrap();
+        }
+        // One from before ideas had a format counts as the channel's.
+        let old = Theme::suggested(
+            app.profile().id,
+            channel.id,
+            Niche::new("space history").unwrap(),
+            ThemeIdea::new("Older", "").unwrap(),
+            now,
+            0,
+            None,
+        );
+        h.db.save_themes(&[old]).unwrap();
+
+        let waiting = app.themes(channel.id, None, None).unwrap();
+        let one = app
+            .estimate(&[ranking_call(app.decision_engine(), 1)])
+            .unwrap();
+        let two = app
+            .estimate(&[ranking_call(app.decision_engine(), 2)])
+            .unwrap();
+        assert_ne!(one, two);
+        assert_eq!(waiting.rank_estimate, Some(two), "a call for each format");
+
+        let id = app
+            .rank_themes(channel.id, "space history", BudgetConsent::Ask)
+            .unwrap();
+        assert_eq!(wait_done(&app, id).state(), JobState::Done);
+        let calls = h.decisions.calls();
+        assert_eq!(calls.len(), 2);
+        for (state, questions) in &calls {
+            let (views, other, ideas) = if state.contains("a long video") {
+                ("7000 median", "9000 median", 1)
+            } else {
+                ("9000 median", "7000 median", 2)
+            };
+            assert!(state.contains(views) && !state.contains(other), "{state}");
+            assert_eq!(questions.len(), 3 * ideas);
+        }
+        let view = app.themes(channel.id, None, None).unwrap();
+        assert_eq!(view.unranked, 0);
+        // The old one still becomes a video, in the channel's format.
+        let video = app.approve_theme(found(&view, "Older").id).unwrap();
+        assert_eq!(video.format, None);
+        assert_eq!(app.video_first_line(&video).unwrap(), None);
+    }
+
+    #[test]
+    fn a_job_queued_before_ideas_had_a_format_runs_as_it_was_asked() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let job = suggest(&app, &channel);
+        let mut older: serde_json::Value = serde_json::from_str(job.payload()).unwrap();
+        for field in ["format", "channel_format", "other_research"] {
+            older.as_object_mut().unwrap().remove(field);
+        }
+        let id = app
+            .jobs
+            .enqueue(Job::new(
+                app.profile().id,
+                JobKind::ThemeSuggestion,
+                older.to_string(),
+            ))
+            .unwrap();
+        h.text.answer_with(&["From before"]);
+        assert_eq!(wait_done(&app, id).state(), JobState::Done);
+
+        let prompt = h.text.requests().last().unwrap().prompt.clone();
+        assert!(!prompt.contains("Format of these video ideas"), "{prompt}");
+        let view = app.themes(channel.id, None, None).unwrap();
+        assert_eq!(found(&view, "From before").format, None);
+    }
+
     #[test]
     fn each_niche_keeps_its_own_ideas() {
         let h = Harness::new();
@@ -2698,13 +3194,13 @@ mod tests {
         suggest(&app, &channel);
         h.text.answer_with(&["A deep sea idea"]);
         let id = app
-            .suggest_themes(channel.id, "deep sea", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "deep sea", None, BudgetConsent::Ask)
             .unwrap();
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
 
-        let deep = app.themes(channel.id, Some("Deep Sea")).unwrap();
+        let deep = app.themes(channel.id, Some("Deep Sea"), None).unwrap();
         assert_eq!(titles(&deep), ["A deep sea idea"]);
-        let space = app.themes(channel.id, Some("space history")).unwrap();
+        let space = app.themes(channel.id, Some("space history"), None).unwrap();
         assert_eq!(space.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(
             space.job.map(|job| job.id()),
@@ -2719,10 +3215,10 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let theme = app.themes(channel.id, None).unwrap().themes[0].clone();
+        let theme = app.themes(channel.id, None, None).unwrap().themes[0].clone();
 
         assert!(matches!(
-            app.themes(ChannelId::new(), None),
+            app.themes(ChannelId::new(), None, None),
             Err(ThemeError::ChannelNotFound)
         ));
         assert!(matches!(
@@ -2906,7 +3402,7 @@ mod tests {
         assert!(instructions.contains(PERFORMANCE_ASK), "{instructions}");
         assert_eq!(levels.len(), 5);
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         let evidence = PerformanceEvidence {
             scope: EvidenceScope::Niche,
             // (1,000 + 6,000 · √(7/14) + 500 · √(7/3.5)) / 3
@@ -2950,7 +3446,7 @@ mod tests {
         suggest(&app, &without);
         let (expected_state, expected_questions) = fresh.decisions.calls().pop().unwrap();
         let expected: Vec<_> = app
-            .themes(without.id, None)
+            .themes(without.id, None, None)
             .unwrap()
             .themes
             .iter()
@@ -2996,7 +3492,7 @@ mod tests {
         assert_eq!(state, expected_state);
         assert_eq!(questions, expected_questions);
         assert!(!state.contains("published videos"));
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.past, None);
         let ranked: Vec<_> = view
             .themes
@@ -3029,7 +3525,7 @@ mod tests {
             },
         );
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(
             view.past,
             Some(PerformanceEvidence {
@@ -3041,7 +3537,7 @@ mod tests {
             })
         );
         suggest(&app, &channel);
-        let ranking = app.themes(channel.id, None).unwrap().themes[0]
+        let ranking = app.themes(channel.id, None, None).unwrap().themes[0]
             .ranking()
             .cloned()
             .unwrap();
@@ -3075,7 +3571,7 @@ mod tests {
         assert!(state.contains("\"Video 41\""), "{state}");
         assert!(!state.contains("\"Video 1\""), "{state}");
         assert!(state.contains("- and 2 older videos"), "{state}");
-        let ranking = app.themes(channel.id, None).unwrap().themes[0]
+        let ranking = app.themes(channel.id, None, None).unwrap().themes[0]
             .ranking()
             .cloned()
             .unwrap();
@@ -3088,7 +3584,7 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         suggest(&app, &channel);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!((view.unranked, view.before_history), (0, 0));
 
         published(
@@ -3103,7 +3599,7 @@ mod tests {
                 views: 1_000,
             },
         );
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.unranked, 0);
         assert_eq!(view.before_history, SUGGESTIONS_PER_RUN);
         assert!(view.rank_estimate.is_some());
@@ -3120,7 +3616,7 @@ mod tests {
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
         let (_, questions) = h.decisions.calls().pop().unwrap();
         assert_eq!(questions.len(), 4 * SUGGESTIONS_PER_RUN);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!((view.unranked, view.before_history), (0, 0));
         assert!(
             view.themes
@@ -3172,8 +3668,8 @@ mod tests {
         .unwrap();
         assert_eq!(payload.brief.past, None);
         assert_eq!(
-            payload.brief.state("space history"),
-            payload.brief.describe("space history")
+            payload.brief.state("space history", None, None),
+            payload.brief.describe("space history", None, None)
         );
         assert!(!payload.to_json().contains("past"), "no history, no field");
     }
@@ -3187,7 +3683,7 @@ mod tests {
         let app = first.start_with_keys();
         let channel = channel(&app, "space history");
         let id = app
-            .suggest_themes(channel.id, "space history", BudgetConsent::Ask)
+            .suggest_themes(channel.id, "space history", None, BudgetConsent::Ask)
             .unwrap();
         wait_for(&app, id, |job| job.checkpoint() == Some(PROPOSED));
         drop(app);
@@ -3199,7 +3695,7 @@ mod tests {
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
 
         assert_eq!(second.text.requests().len(), 1, "Claude is asked once");
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(view.unranked, 0);
     }
@@ -3212,14 +3708,24 @@ mod tests {
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         let id = arriving::cancelled(&app, &h.text, || {
-            app.suggest_themes(channel.id, channel.details.niche(), BudgetConsent::Ask)
-                .unwrap()
+            app.suggest_themes(
+                channel.id,
+                channel.details.niche(),
+                None,
+                BudgetConsent::Ask,
+            )
+            .unwrap()
         });
 
         // No second request beside the one still out, from the stage or
         // from Jobs.
         assert!(matches!(
-            app.suggest_themes(channel.id, channel.details.niche(), BudgetConsent::Ask),
+            app.suggest_themes(
+                channel.id,
+                channel.details.niche(),
+                None,
+                BudgetConsent::Ask
+            ),
             Err(ThemeError::Busy)
         ));
         arriving::retry_refused(&app, id);
@@ -3227,14 +3733,14 @@ mod tests {
         // The answer arrives whole: the ideas are paid for and add to the
         // channel's, not yet ranked, since the job was told to stop.
         arriving::lands(&app, &h.text, id);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(view.unranked, SUGGESTIONS_PER_RUN);
 
         // Run again, the job ranks them: Claude is not asked twice.
         assert_eq!(arriving::retried(&app, id).state(), JobState::Done);
         assert_eq!(h.text.requests().len(), 1);
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!((view.themes.len(), view.unranked), (SUGGESTIONS_PER_RUN, 0));
     }
 
@@ -3308,6 +3814,7 @@ mod tests {
             .suggest_themes_in_line_of(
                 channel.id,
                 channel.details.niche(),
+                None,
                 style.id,
                 BudgetConsent::Ask,
             )
@@ -3343,7 +3850,7 @@ mod tests {
 
         assert_eq!(with.text.requests(), before);
         assert!(!job.payload().contains("\"line\""), "{}", job.payload());
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert!(view.themes.iter().all(|theme| theme.in_line_of.is_none()));
         assert_eq!(view.line_default, Some(style.id));
     }
@@ -3397,13 +3904,29 @@ mod tests {
         assert!(!state.contains("territory") && !state.contains(TERRITORY));
         assert_eq!(questions.len(), 3 * SUGGESTIONS_PER_RUN);
 
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
         assert_eq!(view.unranked, 0);
         assert!(
             view.themes
                 .iter()
                 .all(|theme| theme.in_line_of.as_deref() == Some("Paper desk explainers"))
+        );
+        // It can be asked for the other format too.
+        let id = app
+            .suggest_themes_in_line_of(
+                channel.id,
+                "space history",
+                Some(VideoFormat::Long),
+                style.id,
+                BudgetConsent::Ask,
+            )
+            .unwrap();
+        wait_done(&app, id);
+        let prompt = h.text.requests().last().unwrap().prompt.clone();
+        assert!(
+            prompt.contains(TERRITORY) && prompt.contains("a video of 8 to 10 minutes"),
+            "{prompt}"
         );
         // Nothing is set on a video made from one.
         let video = app.approve_theme(view.themes[0].id).unwrap();
@@ -3429,7 +3952,13 @@ mod tests {
             &[],
         );
         let ask = |style: &LearnedStyle| {
-            app.suggest_themes_in_line_of(channel.id, "space history", style.id, BudgetConsent::Ask)
+            app.suggest_themes_in_line_of(
+                channel.id,
+                "space history",
+                None,
+                style.id,
+                BudgetConsent::Ask,
+            )
         };
         assert!(matches!(ask(&empty), Err(ThemeError::StyleWithoutThemes)));
         assert!(matches!(ask(&named), Err(ThemeError::StyleHoldsName)));
@@ -3442,7 +3971,7 @@ mod tests {
         assert!(h.text.requests()[0].prompt.contains("Night Owl"));
 
         // Only styles with a Themes section are offered, by name.
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         let offered: Vec<&str> = view.line_styles.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(offered, ["Named"]);
         assert_eq!(view.line_default, None);
@@ -3469,12 +3998,18 @@ mod tests {
             app.suggest_themes_in_line_of(
                 channel.id,
                 "space history",
+                None,
                 theirs.id,
                 BudgetConsent::Ask
             ),
             Err(ThemeError::StyleNotFound)
         ));
-        assert!(app.themes(channel.id, None).unwrap().line_styles.is_empty());
+        assert!(
+            app.themes(channel.id, None, None)
+                .unwrap()
+                .line_styles
+                .is_empty()
+        );
         assert!(h.text.requests().is_empty());
     }
 
@@ -3491,6 +4026,7 @@ mod tests {
             app.suggest_themes_in_line_of(
                 channel.id,
                 channel.details.niche(),
+                None,
                 style.id,
                 BudgetConsent::Ask,
             )
@@ -3512,7 +4048,7 @@ mod tests {
             .filter(|cost| cost.purpose == CostPurpose::ThemeIdeas)
             .count();
         assert_eq!(ideas, 1, "paid once");
-        let view = app.themes(channel.id, None).unwrap();
+        let view = app.themes(channel.id, None, None).unwrap();
         assert_eq!((view.themes.len(), view.unranked), (SUGGESTIONS_PER_RUN, 0));
         assert!(
             view.themes

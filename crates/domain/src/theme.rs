@@ -29,32 +29,48 @@ pub enum ThemeFieldError {
     TitleRequired,
     TitleTooLong,
     AngleTooLong,
+    FirstLineTooLong,
 }
 
 impl ThemeFieldError {
-    pub const ALL: [ThemeFieldError; 3] = [
+    pub const ALL: [ThemeFieldError; 4] = [
         ThemeFieldError::TitleRequired,
         ThemeFieldError::TitleTooLong,
         ThemeFieldError::AngleTooLong,
+        ThemeFieldError::FirstLineTooLong,
     ];
 }
 
-/// The idea itself: a working title and the angle the video takes. Always
-/// valid: title present, both trimmed and within limits.
+/// The idea itself: a working title, the angle the video takes and, when
+/// it has one, the first line of its narration (#859). Always valid: title
+/// present, all trimmed and within limits, the first line on one line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ThemeIdea {
     title: String,
     angle: String,
+    first_line: String,
 }
 
 impl ThemeIdea {
     /// Limits are in characters, not bytes, so accents count once.
     pub const MAX_TITLE_CHARS: usize = 120;
     pub const MAX_ANGLE_CHARS: usize = 500;
+    pub const MAX_FIRST_LINE_CHARS: usize = 200;
 
+    /// An idea with no first line.
     pub fn new(title: &str, angle: &str) -> Result<Self, Vec<ThemeFieldError>> {
+        Self::opening_with(title, angle, "")
+    }
+
+    /// An idea whose video opens with `first_line`; blank for none.
+    pub fn opening_with(
+        title: &str,
+        angle: &str,
+        first_line: &str,
+    ) -> Result<Self, Vec<ThemeFieldError>> {
         let title = title.trim();
         let angle = angle.trim();
+        let first_line = first_line.split_whitespace().collect::<Vec<_>>().join(" ");
         let mut errors = Vec::new();
         if title.is_empty() {
             errors.push(ThemeFieldError::TitleRequired);
@@ -64,12 +80,16 @@ impl ThemeIdea {
         if angle.chars().count() > Self::MAX_ANGLE_CHARS {
             errors.push(ThemeFieldError::AngleTooLong);
         }
+        if first_line.chars().count() > Self::MAX_FIRST_LINE_CHARS {
+            errors.push(ThemeFieldError::FirstLineTooLong);
+        }
         if !errors.is_empty() {
             return Err(errors);
         }
         Ok(Self {
             title: title.to_owned(),
             angle: angle.to_owned(),
+            first_line,
         })
     }
 
@@ -80,6 +100,12 @@ impl ThemeIdea {
     /// What the video covers and why it hooks; may be empty.
     pub fn angle(&self) -> &str {
         &self.angle
+    }
+
+    /// The first words the narrator says; `None` for an idea that has
+    /// none, as every idea from before #859.
+    pub fn first_line(&self) -> Option<&str> {
+        (!self.first_line.is_empty()).then_some(self.first_line.as_str())
     }
 
     /// Whether two ideas would read as the same title to the user.
@@ -152,12 +178,16 @@ pub struct Reason {
     pub confidence: Confidence,
 }
 
-/// What the decision engine said about a theme. Competition and trend are
-/// judged for the theme's own angle, with the niche's research numbers as
-/// context; fit is judged against the channel, and past performance
-/// against the channel's own published videos, when it has some.
+/// What the decision engine said about a theme. Whether it holds a viewer
+/// is judged from its first line, when it has one; competition and trend
+/// for the theme's own angle, with the niche's research numbers as
+/// context; fit against the channel, and past performance against the
+/// channel's own published videos, when it has some.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThemeRanking {
+    /// Whether its first line would hold a viewer of the channel (#859).
+    /// Higher is better. `None` for an idea with no first line.
+    pub hook: Option<Reason>,
     /// How well the idea fits the channel. Higher is better.
     pub fit: Reason,
     /// Viewer demand for the idea right now. Higher is better.
@@ -174,45 +204,59 @@ pub struct ThemeRanking {
 
 impl ThemeRanking {
     /// Composite weights, applied in code rather than asked of the engine
-    /// so they stay visible and tunable. Fit leads: a hot idea the channel
-    /// cannot own is not worth making.
-    pub const FIT_WEIGHT: f64 = 0.40;
-    pub const TREND_WEIGHT: f64 = 0.35;
-    pub const OPEN_WEIGHT: f64 = 0.25;
+    /// so they stay visible and tunable. Holding a viewer and fit lead: an
+    /// idea nobody stays for, or one the channel cannot own, is not worth
+    /// making. Without a first line to judge, the other three share the
+    /// whole in their own proportions.
+    /// In hundredths, so that the sum is exact.
+    pub const HOOK_WEIGHT: u32 = 30;
+    pub const FIT_WEIGHT: u32 = 30;
+    pub const TREND_WEIGHT: u32 = 20;
+    pub const OPEN_WEIGHT: u32 = 20;
     /// The most past performance weighs, reached at
-    /// [`Self::FULL_EVIDENCE`] videos; the other three share the rest in
-    /// their own proportions.
-    pub const PERFORMANCE_WEIGHT: f64 = 0.25;
+    /// [`Self::FULL_EVIDENCE`] videos; the others share the rest in their
+    /// own proportions.
+    pub const PERFORMANCE_WEIGHT: u32 = 25;
     /// Published videos at which past performance weighs fully. Fewer
     /// weigh less, so one lucky video cannot reorder the list.
     pub const FULL_EVIDENCE: u32 = 5;
 
-    /// How much past performance weighs in the priority: nothing without
-    /// history, up to [`Self::PERFORMANCE_WEIGHT`] as videos accumulate.
-    pub fn performance_weight(&self) -> f64 {
-        self.performance.map_or(0.0, |performance| {
+    /// How much past performance weighs in the priority, in hundredths:
+    /// nothing without history, up to [`Self::PERFORMANCE_WEIGHT`] as
+    /// videos accumulate.
+    pub fn performance_weight(&self) -> u32 {
+        self.performance.map_or(0, |performance| {
             let videos = performance.evidence.basis.min(Self::FULL_EVIDENCE);
-            Self::PERFORMANCE_WEIGHT * f64::from(videos) / f64::from(Self::FULL_EVIDENCE)
+            Self::PERFORMANCE_WEIGHT * videos / Self::FULL_EVIDENCE
         })
     }
 
-    /// The ranking key, 0–100.
+    /// The ranking key, 0–100: the weighted mean, a half rounded up.
     pub fn priority(&self) -> Score {
-        let open = 100.0 - f64::from(self.competition.score.value());
-        let mut value = Self::FIT_WEIGHT * f64::from(self.fit.score.value())
-            + Self::TREND_WEIGHT * f64::from(self.trend.score.value())
-            + Self::OPEN_WEIGHT * open;
-        if let Some(performance) = self.performance {
-            let weight = self.performance_weight();
-            value = (1.0 - weight) * value + weight * f64::from(performance.reason.score.value());
+        let score = |reason: Reason| u32::from(reason.score.value());
+        let mut sum = Self::FIT_WEIGHT * score(self.fit)
+            + Self::TREND_WEIGHT * score(self.trend)
+            + Self::OPEN_WEIGHT * (100 - score(self.competition));
+        let mut weights = Self::FIT_WEIGHT + Self::TREND_WEIGHT + Self::OPEN_WEIGHT;
+        if let Some(hook) = self.hook {
+            sum += Self::HOOK_WEIGHT * score(hook);
+            weights += Self::HOOK_WEIGHT;
         }
-        Score::new(value.round() as u8)
+        // Past performance takes its share of the whole; the others keep
+        // their proportions in what is left.
+        let past = self.performance_weight();
+        let past_score = self.performance.map_or(0, |past| score(past.reason));
+        let sum = (100 - past) * sum + past * past_score * weights;
+        let weights = 100 * weights;
+        // At most 100: a weighted mean of scores of 0 to 100.
+        Score::new(((sum + weights / 2) / weights) as u8)
     }
 
     /// The ranking is only as sure as its least sure reason.
     pub fn confidence(&self) -> Confidence {
         [self.fit, self.trend, self.competition]
             .into_iter()
+            .chain(self.hook)
             .chain(self.performance.map(|performance| performance.reason))
             .map(|reason| reason.confidence)
             .fold(
@@ -249,6 +293,10 @@ pub struct Theme {
     /// (#391), as the style was named then; `None` for a plain
     /// suggestion and an idea the user wrote. Shown to the user only.
     pub in_line_of: Option<String>,
+    /// The format it was made for (#859), which its video starts in; `None`
+    /// for an idea from before ideas had one, whose video follows its
+    /// channel.
+    pub format: Option<VideoFormat>,
 }
 
 /// Every stored field of a theme, for adapters that rebuild one.
@@ -265,6 +313,7 @@ pub struct ThemeRecord {
     pub position: u32,
     pub suggestion_job: Option<JobId>,
     pub in_line_of: Option<String>,
+    pub format: Option<VideoFormat>,
 }
 
 impl Theme {
@@ -290,7 +339,15 @@ impl Theme {
             position,
             suggestion_job,
             in_line_of: None,
+            format: None,
         }
+    }
+
+    /// The theme, made for a video of `format`.
+    #[must_use]
+    pub fn for_format(mut self, format: VideoFormat) -> Self {
+        self.format = Some(format);
+        self
     }
 
     /// The theme, marked as suggested in the line of the style named
@@ -314,6 +371,7 @@ impl Theme {
             position: record.position,
             suggestion_job: record.suggestion_job,
             in_line_of: record.in_line_of,
+            format: record.format,
         }
     }
 
@@ -383,7 +441,7 @@ impl Theme {
             title: self.idea.title.clone(),
             created_at: now,
             persona: None,
-            format: None,
+            format: self.format,
             production: None,
             spend_cap: SpendCap::Default,
             length: None,
@@ -954,6 +1012,7 @@ mod tests {
 
     fn ranking(fit: u8, trend: u8, competition: u8) -> ThemeRanking {
         ThemeRanking {
+            hook: None,
             fit: reason(fit, 0.9),
             trend: reason(trend, 0.8),
             competition: reason(competition, 0.7),
@@ -1004,10 +1063,47 @@ mod tests {
         assert!("pending".parse::<ThemeStatus>().is_err());
     }
 
+    fn holding(hook: u8, others: ThemeRanking) -> ThemeRanking {
+        ThemeRanking {
+            hook: Some(reason(hook, 0.6)),
+            ..others
+        }
+    }
+
     #[test]
-    fn priority_weighs_fit_trend_and_open_space() {
-        // 0.4·80 + 0.35·60 + 0.25·(100−40) = 32 + 21 + 15
-        assert_eq!(ranking(80, 60, 40).priority(), Score::new(68));
+    fn a_first_line_is_one_line_and_may_be_absent() {
+        let idea = ThemeIdea::opening_with("Title", "", "  The radio\n went  quiet. ").unwrap();
+        assert_eq!(idea.first_line(), Some("The radio went quiet."));
+        assert_eq!(ThemeIdea::new("Title", "").unwrap().first_line(), None);
+        assert_eq!(
+            ThemeIdea::opening_with("Title", "", " \n "),
+            ThemeIdea::new("Title", "")
+        );
+        let line = "é".repeat(ThemeIdea::MAX_FIRST_LINE_CHARS);
+        assert!(ThemeIdea::opening_with("Title", "", &line).is_ok());
+        assert_eq!(
+            ThemeIdea::opening_with("", "", &format!("{line}é")),
+            Err(vec![
+                ThemeFieldError::TitleRequired,
+                ThemeFieldError::FirstLineTooLong
+            ])
+        );
+    }
+
+    #[test]
+    fn priority_weighs_holding_a_viewer_fit_trend_and_open_space() {
+        // 0.3·90 + 0.3·80 + 0.2·60 + 0.2·(100−40) = 27 + 24 + 12 + 12
+        assert_eq!(holding(90, ranking(80, 60, 40)).priority(), Score::new(75));
+        assert_eq!(holding(100, ranking(100, 100, 0)).priority(), Score::MAX);
+        assert_eq!(holding(0, ranking(0, 0, 100)).priority(), Score::new(0));
+        // A half goes up: 0.3·(5+0) + 0 + 0 = 1.5
+        assert_eq!(holding(5, ranking(0, 0, 100)).priority(), Score::new(2));
+    }
+
+    #[test]
+    fn without_a_first_line_the_other_three_share_the_weight() {
+        // (30·80 + 20·60 + 20·(100−40)) / 70 = 4800 / 70 = 68.6
+        assert_eq!(ranking(80, 60, 40).priority(), Score::new(69));
         assert_eq!(ranking(100, 100, 0).priority(), Score::MAX);
         assert_eq!(ranking(0, 0, 100).priority(), Score::new(0));
         assert!(ranking(90, 50, 50).priority() > ranking(50, 90, 50).priority());
@@ -1016,6 +1112,10 @@ mod tests {
     #[test]
     fn ranking_confidence_is_the_least_sure_reason() {
         assert_eq!(ranking(1, 2, 3).confidence(), Confidence::new(0.7));
+        assert_eq!(
+            holding(1, ranking(1, 2, 3)).confidence(),
+            Confidence::new(0.6)
+        );
         let mut with_history = ranking(1, 2, 3);
         with_history.performance = Some(performance(50, 0.4, 5));
         assert_eq!(with_history.confidence(), Confidence::new(0.4));
@@ -1037,20 +1137,22 @@ mod tests {
     #[test]
     fn past_performance_weighs_more_as_videos_accumulate() {
         let without = ranking(80, 60, 40);
-        assert_eq!(without.performance_weight(), 0.0);
-        assert_eq!(without.priority(), Score::new(68), "as before history");
+        assert_eq!(without.performance_weight(), 0);
+        assert_eq!(without.priority(), Score::new(69));
 
         let with = |basis| {
             let mut ranking = ranking(80, 60, 40);
             ranking.performance = Some(performance(100, 0.9, basis));
             ranking
         };
-        // One video: 5% of the priority. 0.95·68 + 0.05·100 = 69.6
-        assert!((with(1).performance_weight() - 0.05).abs() < 1e-9);
+        // One video: 5% of the priority. 0.95·68.57 + 0.05·100 = 70.1
+        assert_eq!(with(1).performance_weight(), 5);
         assert_eq!(with(1).priority(), Score::new(70));
-        // Five or more: the full 25%. 0.75·68 + 0.25·100 = 76
+        // Five or more: the full 25%. 0.75·68.57 + 0.25·100 = 76.4
         assert_eq!(with(5).priority(), Score::new(76));
         assert_eq!(with(12).priority(), Score::new(76));
+        // With a first line too: 0.75·75 + 0.25·100 = 81.25
+        assert_eq!(holding(90, with(5)).priority(), Score::new(81));
 
         let mut flop = ranking(80, 60, 40);
         flop.performance = Some(performance(0, 0.9, 5));
@@ -1072,6 +1174,24 @@ mod tests {
         assert_eq!(theme.idea().title(), "New title");
         assert_eq!(theme.ranking(), None);
         assert_eq!(theme.status(), ThemeStatus::Suggested);
+
+        // The first line was judged too.
+        theme.rank(ranking(80, 60, 40)).unwrap();
+        theme
+            .edit(ThemeIdea::opening_with("New title", "An angle.", "It fell.").unwrap())
+            .unwrap();
+        assert_eq!(theme.ranking(), None);
+    }
+
+    #[test]
+    fn a_video_starts_in_the_format_its_idea_was_made_for() {
+        let mut long = theme("The lost cosmonauts").for_format(VideoFormat::Long);
+        let project = long.approve(at(1)).unwrap();
+        assert_eq!(project.format, Some(VideoFormat::Long));
+        let again = long.start_again(at(2)).unwrap();
+        assert_eq!(again.format, Some(VideoFormat::Long));
+        // One from before ideas had a format follows its channel.
+        assert_eq!(theme("Old").approve(at(1)).unwrap().format, None);
     }
 
     #[test]

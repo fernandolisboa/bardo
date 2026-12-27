@@ -23,7 +23,7 @@ A niche full of Shorts says little about how a 10-minute video would do there, s
 - **Short** reads uploads under 4 minutes, YouTube's own filter for short videos, which takes in every Short.
 - **Long** reads uploads of 4 to 20 minutes.
 
-Pick the other to see its results and research it, at the same cost. A niche keeps one result for each, and neither replaces the other. [Themes](themes-ranking.md#pick) reads the one of the channel's format.
+Pick the other to see its results and research it, at the same cost. A niche keeps one result for each, and neither replaces the other. [Themes](themes-ranking.md#pick) starts on the channel's format, and reads the one of the format picked there.
 
 <a id="seeds"></a>
 ## Niches or keywords

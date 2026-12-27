@@ -716,10 +716,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
   a mesma cota. Também dá para escolher e pesquisar a outra duração. Um
   nicho guarda um resultado de cada, todo resultado diz qual mediu, e um
   de uma versão anterior diz que é de qualquer duração. Temas, as ideias
-  e o ranqueamento delas leem o do formato do canal.
+  e o ranqueamento delas leem o do formato delas.
 - **De um nicho para as ideias dele** (#857): **Sugerir ideias** em um
   resultado abre Temas com aquele canal e aquele nicho escolhidos. Nada
   é pedido até você apertar **Sugerir temas**.
+- **Ideias para um Short ou para um vídeo longo, cada uma com a primeira
+  frase** (#859): Temas pergunta para qual formato são as ideias,
+  começando no do canal, e pede ao Claude ideias que combinam com ele,
+  com a pesquisa daquela duração. Cada ideia vem com as palavras que
+  abrem o vídeo, mostradas no card e editadas com o resto; o roteiro abre
+  com elas, e o vídeo começa no formato da ideia. Uma ideia que você
+  escreve pode ter primeira frase ou não. Um nicho não pesquisado para o
+  formato avisa, com um botão para pesquisá-lo.
+- **O ranqueamento pergunta se a ideia prenderia o espectador** (#859), a
+  partir da primeira frase. A prioridade agora pesa prender o espectador
+  em 30%, encaixe em 30%, tendência em 20% e o espaço que a concorrência
+  deixa em 20%, com a parte do desempenho passado como antes. As ideias
+  que você já tem mantêm os motivos e dizem que não têm primeira frase;
+  os outros três pesam nas mesmas proporções, então algumas podem trocar
+  de lugar. A política de privacidade diz o que de uma ideia é enviado,
+  então o Bardo pede que você a aceite de novo.
 - **A Pesquisa conta o custo em buscas** (#892): agora o YouTube dá a um
   projeto 100 buscas por dia, por padrão, à parte das 10.000 unidades das
   outras chamadas, então a Pesquisa diz quantas das 100 vai usar, uma por

@@ -825,7 +825,7 @@ not_byteplus_credentials = "Preencha os cinco campos da BytePlus."
 [research]
 title = "Pesquisa"
 format = "Duração dos vídeos"
-other_format = "O formato deste canal é {format}: Temas lê os resultados dele."
+other_format = "O formato deste canal é {format}, e Temas começa nele. Sugerir ideias abre Temas no escolhido aqui."
 measured_short = "Short: vídeos de menos de 4 minutos"
 measured_long = "Longo: vídeos de 4 a 20 minutos"
 any_length = "Vídeos de qualquer duração, de uma versão anterior. Pesquise para medir o formato {format}."
@@ -874,14 +874,17 @@ no_channels = "Este projeto ainda não tem canal. Crie um em Canais antes: as id
 channel = "Canal"
 niche = "Nicho"
 no_niche = "Dê um nicho ao canal, ou pesquise nichos para ele primeiro."
-suggest_hint = "O Claude propõe {n} ideias de vídeo para o nicho; depois o motor de decisão as ranqueia por encaixe, tendência e concorrência."
+suggest_hint = "O Claude propõe {n} ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo. Depois o motor de decisão as ranqueia pelo quanto essa frase prenderia o espectador, encaixe, tendência e concorrência."
+format = "Formato"
+not_researched = "Ainda não pesquisado para {format}: as ideias são sugeridas e ranqueadas sem esses números."
+research_format = "Pesquisar para {format}"
 suggest = "Sugerir temas"
 rank = "Ranquear de novo"
 unranked = "{n} esperando ranqueamento"
 running = "Propondo e ranqueando ideias…"
 stopped = "A última execução parou:"
 list = "Ideias"
-ranking_hint = "A prioridade pesa encaixe (40%), tendência (35%) e o espaço que a concorrência deixa (25%). Quando o canal tem vídeos publicados com métricas, o desempenho passado entra junto: 5% por vídeo, até 25% a partir de cinco vídeos, e os outros três dividem o resto. A confiança é o quanto o motor de decisão teve certeza da sua resposta menos segura."
+ranking_hint = "A prioridade pesa o quanto a primeira frase prenderia o espectador (30%), encaixe (30%), tendência (20%) e o espaço que a concorrência deixa (20%). Uma ideia sem primeira frase é julgada pelos outros três, nas mesmas proporções. Quando o canal tem vídeos publicados com métricas, o desempenho passado entra junto: 5% por vídeo, até 25% a partir de cinco vídeos, e os outros dividem o resto. A confiança é o quanto o motor de decisão teve certeza da sua resposta menos segura."
 no_history = "Entra no ranqueamento quando um vídeo publicado no YouTube tiver dois dias e suas métricas forem sincronizadas."
 before_history = "Ranqueadas antes de o desempenho passado contar: {n}. Ranqueie de novo para incluí-lo."
 empty = "Ainda não há ideias para este nicho."
@@ -911,6 +914,7 @@ cancel = "Cancelar"
 in_line_of = "Na linha de {style}"
 priority = "Prioridade"
 confidence = "Confiança"
+hook = "Prende o espectador"
 fit = "Encaixe"
 trend = "Tendência"
 competition = "Concorrência"
@@ -924,6 +928,9 @@ not_ranked = "Ainda sem ranqueamento. Use Ranquear de novo."
 ranked_by = "Ranqueada por {model}"
 title = "Título"
 angle = "Ângulo"
+first_line = "Primeira frase"
+first_line_placeholder = "Como o vídeo abre (opcional)"
+no_first_line_yet = "Sem primeira frase: escreva uma em Editar para a abertura ser julgada."
 edit = "Editar"
 save = "Salvar"
 cancel = "Cancelar"
@@ -939,6 +946,7 @@ not_found = "Esta ideia não existe mais ou não pode mais mudar."
 title_required = "Dê um título à ideia."
 title_too_long = "Use no máximo 120 caracteres no título."
 angle_too_long = "Use no máximo 500 caracteres no ângulo."
+first_line_too_long = "Use no máximo 200 caracteres na primeira frase."
 
 [projects]
 more_actions = "Mais ações"
@@ -1769,6 +1777,7 @@ timed_script = "O que o vídeo diz, do começo ao fim: a narração, uma frase p
 networks = "As contas de rede do canal, uma por linha, com os campos e limites de cada rede, o idioma, as tags padrão e o rodapé da conta."
 target_length = "O tamanho do roteiro: a duração do projeto quando ele escolhe uma, senão pelo formato do vídeo: menos de um minuto para um Short, de 8 a 10 minutos para um vídeo longo. O roteiro de um anúncio fica 2 segundos abaixo disso, para caber o cartão final."
 script_shape = "Como se constrói um roteiro do formato do vídeo. Um Short abre já dentro da história, tem uma ideia só, uma virada e termina na frase que fecha. Um vídeo longo faz uma promessa, abre cada pergunta antes de fechar a anterior e entrega o que prometeu. Um projeto com duração própria recebe a do Short."
+first_line = "A primeira frase com que a ideia foi aprovada: como o roteiro abre. Quando um template não a coloca, o Bardo a acrescenta no fim. \"not set\" para uma ideia sem uma."
 past_openings = "As primeiras palavras dos roteiros dos últimos vídeos do canal (renderizados ou publicados, tantos quantos o aviso de variedade compara), para o novo abrir de outro jeito. \"none yet\" para um canal sem nenhum e para um vídeo sem canal."
 frame_shape = "O formato das imagens, pelo formato do vídeo: em pé (9:16) para um Short, deitado (16:9) para um vídeo longo."
 video_title = "O título do vídeo no YouTube depois que os metadados forem escritos; antes disso, o título provisório."
@@ -4099,12 +4108,12 @@ body = "Achou um nicho promissor? Sugerir ideias, no cartão dele, abre Temas co
 name = "Tour dos Temas"
 
 [tour.themes.pick]
-title = "Canal e nicho"
-body = "As ideias são escritas para um canal e um dos nichos dele: o nicho do próprio canal ou um que você pesquisou. As notas da pesquisa do nicho aparecem aqui quando existem."
+title = "Canal, nicho e formato"
+body = "As ideias são escritas para um canal, um dos nichos dele e um formato: o do próprio canal, a menos que você escolha o outro aqui. As notas da pesquisa do nicho nesse formato aparecem abaixo, ou um botão para pesquisá-lo."
 
 [tour.themes.suggest]
 title = "Sugerir temas"
-body = "O Claude propõe ideias de vídeo para o nicho e depois o motor de decisão as ranqueia. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
+body = "O Claude propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
 
 [tour.themes.idea]
 title = "Uma ideia e sua prioridade"
@@ -4112,11 +4121,11 @@ body = "As ideias aparecem por prioridade, de 0 a 100. A confiança diz o quanto
 
 [tour.themes.reasons]
 title = "Por que ela está ali"
-body = "A prioridade pesa o encaixe com o canal, a tendência e o espaço que a concorrência deixa. Quando seus vídeos publicados têm métricas, o desempenho passado também conta. Detalhes mostra os números usados."
+body = "A prioridade pesa o quanto a primeira frase prenderia o espectador, o encaixe com o canal, a tendência e o espaço que a concorrência deixa. Quando seus vídeos publicados têm métricas, o desempenho passado também conta. Detalhes mostra os números usados."
 
 [tour.themes.review]
 title = "Aprovar, editar ou descartar"
-body = "Aprovar uma ideia começa um projeto de vídeo a partir dela. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o título ou o ângulo de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
+body = "Aprovar uma ideia começa um projeto de vídeo a partir dela. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o texto de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
 
 [tour.themes.projects]
 title = "Seus projetos"
@@ -4124,7 +4133,7 @@ body = "Os projetos começados a partir das ideias deste canal. Abra-os em Víde
 
 [tour.themes.own]
 title = "Sua própria ideia"
-body = "Escrever minha ideia acrescenta uma ideia que você digita, título e ângulo, às ideias deste nicho. Ela entra sem ranking: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
+body = "Escrever minha ideia acrescenta uma ideia que você digita às ideias deste nicho: um título e, se quiser, um ângulo e a primeira frase do vídeo. Ela entra sem ranking: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
 
 [tour.performance]
 name = "Tour do Desempenho"
@@ -7495,7 +7504,7 @@ form_hint = "Digite a ideia. O vídeo recebe todas as configurações que um can
 idea_title = "Título"
 idea_title_placeholder = "ex.: Por que a Lua se afasta"
 idea_angle = "Ângulo"
-idea_angle_placeholder = "A abordagem do vídeo sobre o tema (opcional)"
+idea_angle_placeholder = "O enfoque do vídeo (opcional)"
 copy_from = "Configurações de"
 copy_defaults = "Os padrões de um canal novo"
 create = "Começar o vídeo"
@@ -7520,7 +7529,7 @@ open_videos = "Mostrar os vídeos avulsos"
 [own_idea]
 button = "Escrever minha ideia"
 title = "Sua própria ideia"
-hint = "Ela entra nas ideias deste nicho sem ranking. Ranqueie as ideias para ver onde ela fica."
+hint = "Ela entra nas ideias deste nicho, no formato escolhido acima (outro canal usa o dele), sem ranking até você ranquear."
 channel = "Canal"
 save = "Adicionar a ideia"
 cancel = "Cancelar"

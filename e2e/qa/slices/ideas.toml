@@ -1,0 +1,65 @@
+# Ideas per format, each with the first line of its video: the checks of the
+# slices that change how ideas are asked for and ranked. Guarded by `qa_plan`
+# in crates/e2e.
+
+[[line]]
+id = "Q859"
+title = "Ideas per format, with a first line and whether it holds a viewer"
+issues = [859]
+built = true
+
+[[check]]
+id = "Q859.01"
+text = "On Themes, **Format** starts on the channel's own. On recordings, **Suggest themes** on **Short** and then on **Long** sends two different requests: each names its format, says what makes an idea right for it, gives that format's research numbers and asks for a first line. The list shows both runs' ideas, each with its format beside its priority and its first line in quotes. Approving a long idea on a channel of Shorts starts a project whose format is Long; the channel's format has not changed."
+place = "Themes, Videos"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q859.02"
+text = "On recordings where one idea of the answer has an empty first line: the ranking request asks one thing less about that idea than about the others, and asks whether its first words would hold a viewer about the others only. Its card has no **Holds a viewer** and says it has no first line. The priorities on the cards are the weighted means of the reasons on them: 30, 30, 20 and 20 (competition counted from 100 down), or 30, 20 and 20 of 70 without a first line, with past performance's share on top. **Edit** adds a first line, the ranking goes, **Rank again** asks about it and the reason shows."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q859.03"
+text = "With the niche researched for Long only, on a channel of Shorts: Themes says **Not researched for Short yet** and shows no scores; picking **Long** shows them. **Research for Short** opens Research on that channel with **Short** picked and starts nothing. After a run there, on recordings, **Suggest ideas** on the result comes back to Themes on Short with its scores."
+place = "Themes, Research"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q859.04"
+text = "An approved idea's first line is in the request of **Generate script**, as the way to open, on recordings: with the default template, with a template edited before this slice, and once only with one that places `{{first_line}}`. A video of an idea without one sends a request with no first line in it, and so do an ad and a loose video."
+place = "Script, Templates"
+route = "journey"
+ticket = 534
+evidence = ["state"]
+
+[[check]]
+id = "Q859.05"
+text = "A database from before this slice, with ideas ranked, unranked and approved: every idea still shows, with the reasons it had, no format, and, where it can still be edited, that it has no first line. **Rank again** ranks the unranked ones on three reasons (four with history), an old idea becomes a video in the channel's format, and **Edit** gives one a first line."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q859.06"
+text = "**Write my own idea** with a first line, with none, and with one of 201 characters: the first two are added in the format picked above, the third says the limit and adds nothing. In a project with two channels, an idea written for the other channel takes that channel's format."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q859.07"
+text = "The format control, the line about missing research with its button, a card with its format, first line and five reasons, its editor and the form of an own idea, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and Tab reaches every control."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen"]

@@ -152,6 +152,7 @@ impl TemplateKind {
                 TemplateVariable::TargetLength,
                 TemplateVariable::ScriptShape,
                 TemplateVariable::PastOpenings,
+                TemplateVariable::FirstLine,
                 TemplateVariable::StyleScript,
                 TemplateVariable::StyleNarration,
                 TemplateVariable::Dossier,
@@ -534,6 +535,9 @@ pub enum TemplateVariable {
     /// The first words of the channel's last videos, which the next script
     /// does not repeat (#852).
     PastOpenings,
+    /// The first line of the idea the video started from (#859), which its
+    /// script opens with.
+    FirstLine,
     /// What the video says from start to end (#855): the narration, one
     /// sentence per line with when it is spoken, or the script alone while
     /// there is no narration.
@@ -541,7 +545,7 @@ pub enum TemplateVariable {
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 69] = [
+    pub const ALL: [TemplateVariable; 70] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -610,6 +614,7 @@ impl TemplateVariable {
         TemplateVariable::HighlightWords,
         TemplateVariable::ScriptShape,
         TemplateVariable::PastOpenings,
+        TemplateVariable::FirstLine,
         TemplateVariable::TimedScript,
     ];
 
@@ -684,16 +689,18 @@ impl TemplateVariable {
             TemplateVariable::HighlightWords => "highlight_words",
             TemplateVariable::ScriptShape => "script_shape",
             TemplateVariable::PastOpenings => "past_openings",
+            TemplateVariable::FirstLine => "first_line",
             TemplateVariable::TimedScript => "timed_script",
         }
     }
 
     /// Whether Bardo adds its value after the prompt, under a heading,
     /// when a template does not place it: what a video picked of the
-    /// world (#337, #338), the sections of its style in use (#383) and its
-    /// dossier (#435). A default template places none of them, so a
-    /// request stays as it was while nothing is picked, no section is on
-    /// and no entry is confirmed.
+    /// world (#337, #338), the sections of its style in use (#383), its
+    /// dossier (#435) and its idea's first line (#859). A default template
+    /// places none of them, so a request stays as it was while nothing is
+    /// picked, no section is on, no entry is confirmed and the idea has no
+    /// first line.
     pub fn is_added_when_unplaced(self) -> bool {
         matches!(
             self,
@@ -706,6 +713,7 @@ impl TemplateVariable {
                 | TemplateVariable::StyleMusic
                 | TemplateVariable::StyleFraming
                 | TemplateVariable::Dossier
+                | TemplateVariable::FirstLine
         )
     }
 

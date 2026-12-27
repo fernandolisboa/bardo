@@ -18,7 +18,8 @@ const SELECT_THEME: &str = "SELECT id, profile_id, channel_id, niche, title, ang
         fit_score, fit_confidence, trend_score, trend_confidence,
         competition_score, competition_confidence, ranked_by, ranked_at,
         performance_score, performance_confidence, performance_scope, performance_views,
-        performance_videos, performance_projected, performance_basis, in_line_of
+        performance_videos, performance_projected, performance_basis, in_line_of,
+        video_format, first_line, hook_score, hook_confidence
     FROM theme";
 
 pub(crate) const SELECT_PROJECT: &str = "SELECT id, profile_id, channel_id, niche, theme_id, title, created_at, persona_id, \
@@ -62,6 +63,9 @@ struct ThemeRow {
     ranked_at: Option<i64>,
     performance: PerformanceRow,
     in_line_of: Option<String>,
+    format: Option<String>,
+    first_line: String,
+    hook: (Option<i64>, Option<f64>),
 }
 
 /// The past performance columns, all NULL or all set.
@@ -130,6 +134,9 @@ impl ThemeRow {
                 basis: row.get(24)?,
             },
             in_line_of: row.get(25)?,
+            format: row.get(26)?,
+            first_line: row.get(27)?,
+            hook: (row.get(28)?, row.get(29)?),
         })
     }
 
@@ -144,6 +151,7 @@ impl ThemeRow {
         };
         let ranking = match (self.ranked_by, self.ranked_at) {
             (Some(model), Some(ranked_at)) => Some(ThemeRanking {
+                hook: reason(self.hook),
                 fit: reason(self.fit).ok_or_else(|| invalid("incomplete fit"))?,
                 trend: reason(self.trend).ok_or_else(|| invalid("incomplete trend"))?,
                 competition: reason(self.competition)
@@ -154,7 +162,7 @@ impl ThemeRow {
             }),
             _ => None,
         };
-        let idea = ThemeIdea::new(&self.title, &self.angle)
+        let idea = ThemeIdea::opening_with(&self.title, &self.angle, &self.first_line)
             .map_err(|errors| invalid(format!("{errors:?}")))?;
         Ok(Theme::restore(ThemeRecord {
             id: ThemeId::from(uuid(&self.id)?),
@@ -173,6 +181,10 @@ impl ThemeRow {
                 .transpose()?
                 .map(JobId::from),
             in_line_of: self.in_line_of,
+            format: self
+                .format
+                .map(|code| code.parse::<VideoFormat>().map_err(boxed))
+                .transpose()?,
         }))
     }
 }
@@ -190,15 +202,18 @@ pub(crate) fn upsert_theme(tx: &Transaction<'_>, theme: &Theme) -> Result<(), Re
     let competition = reason(|r| r.competition);
     let performance = ranking.and_then(|ranking| ranking.performance);
     let evidence = performance.map(|performance| performance.evidence);
+    let hook = ranking.and_then(|ranking| ranking.hook);
     tx.execute(
         "INSERT INTO theme (id, profile_id, channel_id, niche, title, angle, status,
              suggested_at, position, suggestion_job,
              fit_score, fit_confidence, trend_score, trend_confidence,
              competition_score, competition_confidence, ranked_by, ranked_at,
              performance_score, performance_confidence, performance_scope, performance_views,
-             performance_videos, performance_projected, performance_basis, in_line_of)
+             performance_videos, performance_projected, performance_basis, in_line_of,
+             video_format, first_line, hook_score, hook_confidence)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-             ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)
+             ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28,
+             ?29, ?30)
          ON CONFLICT (id) DO UPDATE SET
              niche = excluded.niche,
              title = excluded.title,
@@ -218,7 +233,10 @@ pub(crate) fn upsert_theme(tx: &Transaction<'_>, theme: &Theme) -> Result<(), Re
              performance_views = excluded.performance_views,
              performance_videos = excluded.performance_videos,
              performance_projected = excluded.performance_projected,
-             performance_basis = excluded.performance_basis",
+             performance_basis = excluded.performance_basis,
+             first_line = excluded.first_line,
+             hook_score = excluded.hook_score,
+             hook_confidence = excluded.hook_confidence",
         params![
             theme.id.to_string(),
             theme.owner.to_string(),
@@ -246,6 +264,10 @@ pub(crate) fn upsert_theme(tx: &Transaction<'_>, theme: &Theme) -> Result<(), Re
             evidence.map(|e| i64::from(e.projected)),
             evidence.map(|e| i64::from(e.basis)),
             theme.in_line_of.as_deref(),
+            theme.format.map(VideoFormat::code),
+            theme.idea().first_line().unwrap_or_default(),
+            hook.map(|reason| i64::from(reason.score.value())),
+            hook.map(|reason| reason.confidence.value()),
         ],
     )
     .map_err(boxed)?;
@@ -1059,6 +1081,7 @@ mod tests {
             confidence: Confidence::new(confidence),
         };
         ThemeRanking {
+            hook: None,
             fit: reason(80, 0.81),
             trend: reason(55, 0.6),
             competition: reason(30, 0.725),
@@ -1127,6 +1150,60 @@ mod tests {
         ranked.rank(ranking()).unwrap();
         db.save_themes(std::slice::from_ref(&ranked)).unwrap();
         assert_eq!(db.theme(ranked.id).unwrap(), Some(ranked));
+    }
+
+    #[test]
+    fn a_theme_keeps_its_format_its_first_line_and_whether_it_holds() {
+        let (db, channel) = setup();
+        let mut long = theme(&channel, "Long", 0).for_format(VideoFormat::Long);
+        let line = "O rádio ficou mudo às 3h12.";
+        long.edit(ThemeIdea::opening_with("Long", "", line).unwrap())
+            .unwrap();
+        let mut held = ranking();
+        held.hook = Some(Reason {
+            score: Score::new(91),
+            confidence: Confidence::new(0.55),
+        });
+        long.rank(held).unwrap();
+        db.save_themes(std::slice::from_ref(&long)).unwrap();
+        assert_eq!(db.theme(long.id).unwrap(), Some(long.clone()));
+
+        // The format is set once; the rest follows the idea.
+        long.edit(ThemeIdea::new("Long", "").unwrap()).unwrap();
+        long.format = None;
+        db.save_themes(std::slice::from_ref(&long)).unwrap();
+        let read = db.theme(long.id).unwrap().unwrap();
+        assert_eq!(read.format, Some(VideoFormat::Long));
+        assert_eq!(read.idea().first_line(), None);
+        assert_eq!(read.ranking(), None);
+
+        // The video starts in it.
+        let mut read = read;
+        let video = read.approve(time(1_800_000_200)).unwrap();
+        db.start_project(&read, &video).unwrap();
+        let video = db.project(video.id).unwrap().unwrap();
+        assert_eq!(video.format, Some(VideoFormat::Long));
+    }
+
+    #[test]
+    fn a_score_without_its_confidence_or_ranking_is_refused() {
+        let (db, channel) = setup();
+        let mut ranked = theme(&channel, "Ranked", 0);
+        ranked.rank(ranking()).unwrap();
+        let unranked = theme(&channel, "Unranked", 1);
+        db.save_themes(&[ranked.clone(), unranked.clone()]).unwrap();
+        let conn = db.conn.lock().unwrap();
+        for (id, set) in [
+            (ranked.id, "hook_score = 50"),
+            (ranked.id, "hook_confidence = 0.5"),
+            (unranked.id, "hook_score = 50, hook_confidence = 0.5"),
+        ] {
+            let refused = conn.execute(
+                &format!("UPDATE theme SET {set} WHERE id = ?1"),
+                [id.to_string()],
+            );
+            assert!(refused.is_err(), "{set}");
+        }
     }
 
     #[test]

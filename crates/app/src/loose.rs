@@ -289,6 +289,19 @@ impl Bardo {
             .unwrap_or_default())
     }
 
+    /// The first line of the idea the video started from (#859); `None`
+    /// for an idea without one and for a video with no theme.
+    pub(crate) fn video_first_line(
+        &self,
+        video: &VideoProject,
+    ) -> Result<Option<String>, RepositoryError> {
+        let theme = match video.theme {
+            Some(theme) => self.themes.theme(theme)?,
+            None => None,
+        };
+        Ok(theme.and_then(|theme| theme.idea().first_line().map(str::to_owned)))
+    }
+
     fn own_loose_video(&self, id: VideoProjectId) -> Result<VideoProject, LooseError> {
         let video = self
             .themes
@@ -917,17 +930,28 @@ mod tests {
             .write_theme(
                 channel,
                 "",
+                None,
                 "Voyager's golden record",
                 "who chose the songs",
+                "They had six weeks to choose.",
             )
             .unwrap();
         assert_eq!(theme.idea().title(), "Voyager's golden record");
         assert_eq!(theme.idea().angle(), "who chose the songs");
+        assert_eq!(
+            theme.idea().first_line(),
+            Some("They had six weeks to choose.")
+        );
+        assert_eq!(
+            theme.format,
+            Some(app.themes(channel, None, None).unwrap().channel_format),
+            "the channel's"
+        );
         assert_eq!(theme.niche.label(), "space history");
-        let view = app.themes(channel, None).unwrap();
+        let view = app.themes(channel, None, None).unwrap();
         assert!(view.themes.iter().any(|t| t.id == theme.id));
         assert!(matches!(
-            app.write_theme(channel, "", "", ""),
+            app.write_theme(channel, "", None, "", "", ""),
             Err(crate::ThemeError::Invalid(_))
         ));
     }

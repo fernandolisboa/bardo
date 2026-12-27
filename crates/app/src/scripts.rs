@@ -18,9 +18,9 @@ use bardo_domain::{
     GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
     JobState, Money, MoneyError, NoPendingScript, ProfileId, Provider, RepositoryError, Script,
     ScriptFieldError, ScriptNote, ScriptNoteTooLong, ScriptRepository, ScriptText, SecretStore,
-    SeenHow, Stop, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
-    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage,
-    VideoProject, VideoProjectId,
+    SeenHow, Stop, TemplateBody, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable,
+    TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest,
+    UiLanguage, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +42,11 @@ pub(crate) const NOT_SET: &str = "not set";
 pub(crate) const NO_PERSONA: &str = "no persona chosen yet; a clear, engaging documentary narrator";
 /// What a prompt says of the script of a video that has none.
 pub(crate) const NO_SCRIPT: &str = "no script yet";
+/// What a script's request says above the first line of its idea.
+const FIRST_LINE_HEADING: &str = "\
+How this video opens. Its idea was approved with this first line: the script starts with it and \
+goes on from it. You may tighten the wording, never replace it with another opening, nor put a \
+greeting or a preamble before it";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ScriptError {
@@ -520,6 +525,23 @@ fn script_call(rendered: &bardo_domain::RenderedPrompt) -> PlannedCall {
         .with_prompt(&rendered.instructions, &rendered.prompt)
 }
 
+/// Adds the first line of the video's idea to `prompt` when `template` can
+/// place it and does not (#859), so a template the user edited opens on it
+/// too. With none, or for an ad, `prompt` is left exactly as it was.
+fn add_unplaced_first_line(prompt: &mut String, template: &TemplateBody, line: Option<&str>) {
+    let Some(line) = line else {
+        return;
+    };
+    let variable = TemplateVariable::FirstLine;
+    if !template.kind().variables().contains(&variable) || template.uses(variable) {
+        return;
+    }
+    *prompt = format!(
+        "{}\n\n{FIRST_LINE_HEADING}:\n<first_line>\n{line}\n</first_line>",
+        prompt.trim_end()
+    );
+}
+
 /// One opening per line, or "none yet".
 fn openings_or_none(openings: &[String]) -> String {
     if openings.is_empty() {
@@ -882,6 +904,7 @@ impl Bardo {
         notes: Option<&ScriptNotes>,
     ) -> Result<(bardo_domain::RenderedPrompt, Option<ScriptBrief>), ScriptError> {
         let brief = self.script_brief(project)?;
+        let first_line = self.video_first_line(project)?.map(|line| as_data(&line));
         let values = if project.is_ad() {
             self.ad_script_values(project, brief.as_ref())?
         } else {
@@ -893,6 +916,10 @@ impl Bardo {
                     openings_or_none(&self.past_openings(project)?),
                 );
             }
+            values.insert(
+                TemplateVariable::FirstLine,
+                or_not_set(first_line.as_deref().unwrap_or_default()),
+            );
             values
         };
         let mut rendered = template.body.render(&values).map_err(|missing| {
@@ -914,6 +941,7 @@ impl Bardo {
                 rendered.prompt = format!("{}\n\n{fixed}", rendered.prompt);
             }
         }
+        add_unplaced_first_line(&mut rendered.prompt, &template.body, first_line.as_deref());
         // The Script and Narration sections of the style in use (#383),
         // when the template does not place them. An ad has none.
         crate::style_in_use::add_unplaced_style(
@@ -1458,6 +1486,63 @@ mod tests {
             assert!(own.contains(VideoFormat::Short.script_shape()), "{own}");
             assert!(!own.contains(VideoFormat::Long.script_shape()));
         }
+    }
+
+    /// A project beside `other`, whose idea opens with `line`.
+    fn opening_with(app: &Bardo, other: &VideoProject, line: &str) -> VideoProject {
+        let mut theme = bardo_domain::Theme::suggested(
+            app.profile().id,
+            other.channel.unwrap(),
+            other.niche.clone(),
+            bardo_domain::ThemeIdea::opening_with("The second probe", "", line).unwrap(),
+            SystemTime::now(),
+            0,
+            None,
+        );
+        let project = theme.approve(SystemTime::now()).unwrap();
+        app.themes.start_project(&theme, &project).unwrap();
+        project
+    }
+
+    #[test]
+    fn a_script_opens_on_its_ideas_first_line_with_any_template() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let plain = project(&app);
+        let line = "The radio went <quiet> at 3:12.";
+        let opened = opening_with(&app, &plain, line);
+        let sent = |project: &VideoProject, template: &TemplateVersion| {
+            let (sent, _) = app.render_script(project, template, None).unwrap();
+            sent.prompt
+        };
+
+        let default = app.current_template(TemplateKind::Script).unwrap();
+        let block = "<first_line>\nThe radio went &lt;quiet> at 3:12.\n</first_line>";
+        let prompt = sent(&opened, &default);
+        assert!(prompt.ends_with(block), "{prompt}");
+        assert!(prompt.contains("never replace it with another opening"));
+        // An idea without one asks what it always asked.
+        assert!(!sent(&plain, &default).contains("first_line"));
+
+        // An edited template that does not place it gets it too.
+        let edited = app
+            .save_template(TemplateKind::Script, "", "About {{theme_title}}.")
+            .unwrap();
+        assert!(sent(&opened, &edited).ends_with(block));
+        assert_eq!(
+            sent(&plain, &edited),
+            "About The probe that never came home."
+        );
+
+        // One that places it decides where it goes, once.
+        let placed = app
+            .save_template(TemplateKind::Script, "", "Open on: {{first_line}}")
+            .unwrap();
+        assert_eq!(
+            sent(&opened, &placed),
+            "Open on: The radio went &lt;quiet> at 3:12."
+        );
+        assert_eq!(sent(&plain, &placed), format!("Open on: {NOT_SET}"));
     }
 
     #[test]

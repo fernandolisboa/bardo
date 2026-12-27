@@ -64,10 +64,12 @@ fn channel_choices(channels: &[Channel]) -> SearchableVec<ChannelChoice> {
     )
 }
 
-/// *Suggest ideas* on a result: Themes with this channel and niche (#857).
+/// *Suggest ideas* on a result: Themes with this channel and niche (#857),
+/// and the format whose results are on screen (#859).
 pub struct OpenNicheIdeas {
     pub channel: ChannelId,
     pub niche: Niche,
+    pub format: VideoFormat,
 }
 
 impl EventEmitter<OpenNicheIdeas> for ResearchScreen {}
@@ -249,6 +251,24 @@ impl ResearchScreen {
                 self.error = Some(Text::ResearchNotLoaded);
             }
         }
+    }
+
+    /// Shows `channel`'s results for `format`, asked for on Themes (#859).
+    /// The niches typed for a channel already on screen stay.
+    pub fn show_format(
+        &mut self,
+        channel: ChannelId,
+        format: VideoFormat,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected != Some(channel) {
+            self.channel_select.update(cx, |select, cx| {
+                select.set_selected_value(&channel, window, cx)
+            });
+            self.select(channel, window, cx);
+        }
+        self.pick_format(format, cx);
     }
 
     /// The results of `format`, and what a run for it would cost. The
@@ -614,10 +634,12 @@ impl ResearchScreen {
             None => muted(cx, tr(bardo, Text::ResearchNotFetched)),
             Some(result) => self.render_result(result, cx),
         };
+        let shown = self.view.as_ref().map(|view| view.format);
         let ideas = self
             .selected
             .filter(|_| row.result.is_some())
-            .map(|channel| {
+            .zip(shown)
+            .map(|(channel, format)| {
                 let niche = row.niche.clone();
                 div()
                     .flex()
@@ -633,6 +655,7 @@ impl ResearchScreen {
                                 cx.emit(OpenNicheIdeas {
                                     channel,
                                     niche: niche.clone(),
+                                    format,
                                 })
                             },
                         )),
@@ -868,7 +891,7 @@ mod tests {
         let heard = Rc::clone(&asked);
         let _asked = cx.update(|_, cx| {
             cx.subscribe(&screen, move |_, event: &OpenNicheIdeas, _| {
-                *heard.borrow_mut() = Some((event.channel, event.niche.clone()));
+                *heard.borrow_mut() = Some((event.channel, event.niche.clone(), event.format));
             })
         });
         cx.simulate_resize(gpui_kit::size(kit::fixed(1000.), kit::fixed(1600.)));
@@ -881,12 +904,18 @@ mod tests {
         // Its row is as wide as the card; the button starts it.
         let on_it = gpui_kit::point(button.left() + kit::fixed(12.), button.center().y);
         cx.simulate_click(on_it, Modifiers::default());
-        let (channel, niche) = asked.borrow_mut().take().expect("asked for");
+        let (channel, niche, format) = asked.borrow_mut().take().expect("asked for");
         assert_eq!((channel, niche.label()), (second, "deep sea"));
+        assert_eq!(format, VideoFormat::Short);
 
         themes.update_in(cx, |themes, window, cx| {
-            themes.show_niche(channel, &niche, window, cx);
+            themes.show_niche(channel, &niche, format, window, cx);
             assert_eq!(themes.shown(cx), (Some(second), Some("deep sea".into())));
+            assert_eq!(themes.format(), Some(VideoFormat::Short));
+            // The long results on screen open the long videos' ideas.
+            let first = Niche::new("space history").unwrap();
+            themes.show_niche(channel, &first, VideoFormat::Long, window, cx);
+            assert_eq!(themes.format(), Some(VideoFormat::Long));
         });
 
         screen.update(cx, |screen, cx| {
@@ -902,6 +931,12 @@ mod tests {
             assert_eq!(measured(screen), [long, None]);
             screen.pick_format(VideoFormat::Short, cx);
             assert_eq!(screen.other_format, None, "it follows the channel again");
+        });
+        // The way back from Themes: that channel, in the format asked for.
+        screen.update_in(cx, |screen, window, cx| {
+            screen.show_format(channels[0].id, VideoFormat::Long, window, cx);
+            assert_eq!(screen.selected, Some(channels[0].id));
+            assert_eq!(screen.other_format, Some(VideoFormat::Long));
         });
     }
 }
