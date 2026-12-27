@@ -21,7 +21,7 @@ Settings is a list of places in five groups at the side of the screen, and the p
 - **Language and help**: the interface language, the model that answers Ask Bardo and the hints. See [Language and help](language-and-help.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
-- **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices and the diagnostics export. See [About Bardo](about.md).
+- **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices, the diagnostics export and the test jobs. See [About Bardo](about.md).
 
 **AI**
 
@@ -84,7 +84,7 @@ More interface styles will join them here. Switching keeps the screen and the se
 
 Bancada takes the place of the two earlier layouts, Workspace and Studio. A profile that used either opens in Bancada with its theme, and one that used Studio keeps its scenes as a table ([Scenes view](#scenes-view)). What Studio's status bar showed stays in sight: the jobs running, as a line at the right of the title bar, and the month's spending, at **Costs** in the sidebar, with the budgets in its tooltip ([Finding your way](overview.md#navigation)).
 
-Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. A narrower window makes room rather than cut anything. Under 1200 px wide, the summaries beside a screen go under it and the details beside what you pick narrow. Under 960 px, the sidebar becomes a column of icons (point at one for its name), the jobs line leaves the title bar for the **Jobs** icon's tooltip, the Jobs panel opens over the screen rather than beside it, and the details lie over the right side of the list: they show when you pick an item, and their **Close the details** button, or Esc, puts them away until the next pick or until **Show the details**, the button left at that corner. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
+Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. A narrower window makes room rather than cut anything. Under 1200 px wide, the summaries beside a screen go under it and the details beside what you pick narrow. Under 960 px, the sidebar becomes a column of icons (point at one for its name), the jobs line leaves the title bar for the **Jobs** icon's tooltip, the Jobs panel opens over the screen rather than beside it, and the details no longer stand beside the list: a place opens on its list, and they lie over its right side once you open them with their button in the bar above it (**Suggest ideas…** on Themes, **Research…** on Research, **Scene details** on Scenes and Clips) or pick a scene. **Close the details** or Esc puts them away. Each place stays as you left it until you close Bardo. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
 
 <a id="follow"></a>
 ## Mode

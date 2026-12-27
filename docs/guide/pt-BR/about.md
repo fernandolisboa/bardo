@@ -69,3 +69,8 @@ Quando algo der errado, **Exportar diagnóstico** salva um arquivo `.zip`, onde 
 Cada chave, chave secreta e token que o Bardo conhece vira `[redacted]`, nomes de contas e ids das redes viram `[account]`, e a sua pasta de usuário do Windows vira `%USERPROFILE%`. Nada é enviado a lugar nenhum: o arquivo fica onde você o salvou até você anexá-lo, e você pode abri-lo antes para ver o que ele traz. Funciona com o Bardo aberto e com o [agente em segundo plano](background-agent.md) rodando.
 
 **Abrir pasta de logs** abre `%LOCALAPPDATA%\Bardo\logs`, onde ficam os logs ([Logs](data-and-keys.md#logs)).
+
+<a id="test-jobs"></a>
+## Tarefas de teste
+
+**Iniciar teste** e **Iniciar teste com falha** experimentam o painel [Tarefas](jobs.md#test) sem fazer nem pagar nada. O painel abre na tarefa assim que ela começa.

@@ -1954,12 +1954,20 @@ fn an_edited_section_keeps_its_text_until_the_user_accepts_the_pending_one() {
     let review = pacing_review(&app, style.id).unwrap();
     assert_eq!(review.pending.text, "My own pacing. Cuts on every beat.");
     assert!(review.pending.written_at >= first.pending.written_at);
+    let bardo_domain::PendingChange::Changed(sentences) = &review.change else {
+        panic!("the pending text changes the section's");
+    };
+    use bardo_domain::SentenceFate::{Comes, Goes, Stays};
     assert_eq!(
-        review.change,
-        bardo_domain::PendingChange::Changed {
-            added: vec!["Cuts on every beat.".to_owned()],
-            dropped: vec!["Long holds.".to_owned()],
-        }
+        sentences
+            .iter()
+            .map(|sentence| (sentence.text.as_str(), sentence.fate))
+            .collect::<Vec<_>>(),
+        [
+            ("My own pacing.", Stays),
+            ("Long holds.", Goes),
+            ("Cuts on every beat.", Comes),
+        ]
     );
     // Narration was written as it already reads: nothing waits for it.
     let waiting: Vec<StyleField> = app

@@ -32,7 +32,7 @@ use super::common::{self, Fit, Frame, NavRows};
 /// scale.
 const NAV_PAD: f32 = 12.;
 
-fn fit(cx: &App) -> Fit {
+pub(super) fn fit(cx: &App) -> Fit {
     Fit::on_screen(Frame::Docked, cx)
 }
 

@@ -13,7 +13,7 @@ Trabalho longo roda como **tarefa**: pesquisa, roteiro, narração, imagens, cli
 <a id="panel"></a>
 ## O painel Tarefas
 
-**Tarefas** na navegação abre um painel ao lado da tela em que você está (por cima do lado direito dela, numa janela estreita), e fecha de novo; o número ao lado conta as tarefas rodando ou esperando. A linha de tarefas, à direita da barra de título, diz o mesmo em palavras e também abre o painel; numa janela com menos de 960 px de largura ela fica na dica do ícone **Tarefas**. O painel agrupa as tarefas em **Em execução**, **Na fila**, **Com falha** e **Encerradas**, cada linha com o que a tarefa faz e onde ela está. Uma tarefa que espera a hora dela, como um post agendado, diz quando sai. Uma tarefa de um projeto cuja pasta não é encontrada espera, e avisa, até você localizá-la ([Pasta não encontrada](storage.md#not-found)).
+**Tarefas** na navegação abre um painel ao lado da tela em que você está (por cima do lado direito dela, numa janela estreita), e fecha de novo; o número ao lado conta as tarefas rodando ou esperando. A linha de tarefas, à direita da barra de título, diz o mesmo em palavras e também abre o painel; numa janela com menos de 960 px de largura ela fica na dica do ícone **Tarefas**. O painel agrupa as tarefas em **Em execução**, **Na fila**, **Com falha** e **Encerradas**, cada linha com o que a tarefa faz e onde ela está. Uma tarefa que espera a hora dela, como um post agendado, diz quando sai. Uma que terminou diz quando, e quanto custou se pagou um provedor; **custo desconhecido** quando uma chamada não tem preço conhecido. Uma tarefa de um projeto cuja pasta não é encontrada espera, e avisa, até você localizá-la ([Pasta não encontrada](storage.md#not-found)).
 
 Uma tarefa que o Bardo começou sozinho, ao [adiantar](run-ahead.md) um vídeo, tem a marca **Adiantado** ao lado do nome. Cancelar essa tarefa também para o que ele estava adiantando.
 
@@ -72,4 +72,4 @@ Fechar o Bardo, ou desligar o computador, nunca perde uma tarefa. Na próxima ve
 <a id="test"></a>
 ## Tarefas de teste
 
-**Iniciar teste** roda uma contagem de dez segundos que não faz nada e não custa nada, para testar progresso, cancelamento, nova tentativa e o Bardo fechando no meio. **Iniciar teste com falha** falha de propósito, para você ver uma nova tentativa automática e uma falha.
+Em [Configurações › Sobre](about.md#test-jobs), **Iniciar teste** roda uma contagem de dez segundos que não faz nada e não custa nada, para testar progresso, cancelamento, nova tentativa e o Bardo fechando no meio. **Iniciar teste com falha** falha de propósito, para você ver uma nova tentativa automática e uma falha.

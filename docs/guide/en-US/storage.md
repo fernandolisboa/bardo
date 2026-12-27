@@ -29,7 +29,7 @@ Each project has a folder, chosen when you create it ([A new project](your-proje
 - `Boards`, for the stills of its learned styles' [boards](styles.md#boards), for your eyes only and never packed into a project package.
 - `bardo-project.json`, which tells Bardo whose folder it is.
 
-Bardo refuses a place so deep that the files inside would pass the Windows path limit, and asks for a shorter one. **Show folder** in the [project switcher](your-projects.md#switcher), and on a video, opens the folder in Explorer.
+Bardo refuses a place so deep that the files inside would pass the Windows path limit, and asks for a shorter one. **Show folder**, in the open project's **⋯** menu in the [project switcher](your-projects.md#switcher) and on a video, opens the folder in Explorer.
 
 <a id="moving-media"></a>
 ## Moving media

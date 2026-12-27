@@ -292,7 +292,13 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
 /// A header's *more* menu: "⋯", named for screen readers and its
 /// tooltip, over the actions that wait in it.
 pub fn more_menu(more: More) -> AnyElement {
-    more_menu_with(more, |button| button)
+    more_menu_with(more, |button| button, None)
+}
+
+/// [`more_menu`] in a panel that closes on a click outside it: `on_open`
+/// is told as the menu opens and closes ([`super::MenuButton::on_open`]).
+pub fn more_menu_in_panel(more: More, on_open: super::OnOpen) -> AnyElement {
+    more_menu_with(more, |button| button, Some(on_open))
 }
 
 /// [`more_menu`] on a surface with colors of its own (the editor, dark
@@ -308,38 +314,47 @@ pub fn more_menu_inked(
         .foreground(ink)
         .hover(hover)
         .active(hover);
-    more_menu_with(more, |button| {
-        button.with_button(|button| button.custom(look).w(side).h(side))
-    })
+    more_menu_with(
+        more,
+        |button| button.with_button(|button| button.custom(look).w(side).h(side)),
+        None,
+    )
 }
 
-fn more_menu_with(more: More, change: impl FnOnce(IconButton) -> IconButton) -> AnyElement {
+fn more_menu_with(
+    more: More,
+    change: impl FnOnce(IconButton) -> IconButton,
+    on_open: Option<super::OnOpen>,
+) -> AnyElement {
     let More { id, name, items } = more;
     // A pointer to a row lights the button that opens the menu (#698).
     let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
     let button = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet);
-    let mut menu = change(button)
-        .opening(move |menu, _, _| {
-            items.iter().fold(menu, |menu, item| {
-                let on_click = Rc::clone(&item.on_click);
-                let mut row = match item.disabled.clone() {
-                    // A row that cannot run says why on a line of its own.
-                    Some(reason) => super::menu_item_held(item.label.clone(), reason),
-                    None => super::menu_item(item.label.clone()),
-                }
-                .checked(item.checked);
-                if let Some(icon) = item.icon.clone() {
-                    row = row.icon(icon);
-                }
-                let menu = if item.separated {
-                    menu.separator()
-                } else {
-                    menu
-                };
-                menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
-            })
+    let button = change(button).opening(move |menu, _, _| {
+        items.iter().fold(menu, |menu, item| {
+            let on_click = Rc::clone(&item.on_click);
+            let mut row = match item.disabled.clone() {
+                // A row that cannot run says why on a line of its own.
+                Some(reason) => super::menu_item_held(item.label.clone(), reason),
+                None => super::menu_item(item.label.clone()),
+            }
+            .checked(item.checked);
+            if let Some(icon) = item.icon.clone() {
+                row = row.icon(icon);
+            }
+            let menu = if item.separated {
+                menu.separator()
+            } else {
+                menu
+            };
+            menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
         })
-        .into_any_element();
+    });
+    let button = match on_open {
+        Some(on_open) => button.on_open(on_open),
+        None => button,
+    };
+    let mut menu = button.into_any_element();
     for anchor in anchors {
         menu = super::anchor(anchor, menu).into_any_element();
     }

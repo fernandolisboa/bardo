@@ -13,7 +13,7 @@ A [Pesquisa](bardo:go/research) mostra o quanto um nicho está concorrido no You
 <a id="market"></a>
 ## Canal e mercado
 
-A pesquisa roda para um canal por vez. O **país-alvo** e o **idioma do conteúdo** do canal definem o mercado: cada busca pede ao YouTube os uploads naquele país e idioma, então o mesmo nicho pode ter notas diferentes para um canal em inglês para os EUA e outro em português para o Brasil. Mude esses dados em [Canais](bardo:go/channels); os resultados de cada mercado ficam separados.
+A pesquisa roda para um canal por vez. O **país-alvo** e o **idioma do conteúdo** do canal definem o mercado: cada busca pede ao YouTube os uploads naquele país e idioma, então o mesmo nicho pode ter notas diferentes para um canal em inglês para os EUA e outro em português para o Brasil. Mude esses dados em [Canais](bardo:go/channels); os resultados de cada mercado ficam separados. Numa janela estreita o canal, os nichos e os botões ficam atrás de **Pesquisar…**, acima dos resultados.
 
 <a id="format"></a>
 ## Vídeos curtos ou longos

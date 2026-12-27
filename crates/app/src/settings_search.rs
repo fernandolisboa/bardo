@@ -93,6 +93,7 @@ fn written(tab: SettingsTab) -> Vec<(Text, Vec<Text>)> {
             Text::AboutFfmpegTitle,
             Text::AboutNoticesTitle,
             Text::AboutDiagnosticsTitle,
+            Text::TestJobsTitle,
         ]),
         SettingsTab::Keys => named(&[Text::ProviderKeysTitle, Text::PlansTitle]),
         SettingsTab::Work => {

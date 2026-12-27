@@ -13,7 +13,7 @@ tour: themes
 <a id="pick"></a>
 ## Channel, niche and format
 
-Ideas are written for one channel and one niche. The niches to choose from are the ones you last researched for the channel on [Research](niche-research.md); before any research, it is the channel's own niche. When the niche has research results, its opportunity, competition and trend show under the pickers, with the [length of video](niche-research.md#format) they measure. A line says how the channel's published videos did, once they have numbers.
+Ideas are written for one channel and one niche. The niches to choose from are the ones you last researched for the channel on [Research](niche-research.md); before any research, it is the channel's own niche. When the niche has research results, its opportunity, competition and trend show under the pickers, with the [length of video](niche-research.md#format) they measure. A line says how the channel's published videos did, once they have numbers. In a narrow window the pickers and the buttons are behind **Suggest ideas…**, over the list ([Interface style](settings.md#interface-style)).
 
 **Format** is what the ideas are for, a **Short** or a **Long** video. It starts on the channel's own [format](channels.md#format); picking the other here changes nothing on the channel. An idea keeps the format it was made for, shown beside its priority, and its video starts in it. The list shows the ideas of both.
 

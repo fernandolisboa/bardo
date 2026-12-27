@@ -652,6 +652,7 @@ fn open_item(
     };
     // The keyboard's focus is a ring around what is open, while the
     // rows hold it.
+    let [first, last] = crate::tour::scrolls(scroll);
     let ring = focus.map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
     div().flex_none().w_full().py_2().child(
         kit::opened(cx)
@@ -669,6 +670,7 @@ fn open_item(
                 }
             })
             .children(ring)
+            .child(first)
             .children(heading.map(|heading| kit::inspector_heading(heading, cx)))
             .children(title)
             .children(form.map(|form| kit::form(form, open_form_columns(), scroll, cx)))
@@ -676,6 +678,7 @@ fn open_item(
             .children(sections)
             .children(footer.map(foot))
             .children(pinned.map(foot))
+            .child(last)
             .tour_anchor(TourAnchor::Inspector, Side::Above, None),
     )
 }

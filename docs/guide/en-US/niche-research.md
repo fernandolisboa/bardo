@@ -13,7 +13,7 @@ tour: research
 <a id="market"></a>
 ## Channel and market
 
-Research runs for one channel at a time. The channel's **target country** and **content language** set the market: every search asks YouTube for uploads in that country and language, so the same niche can score differently for a channel in English for the US and one in Portuguese for Brazil. Change them on [Channels](bardo:go/channels); the results of each market are kept apart.
+Research runs for one channel at a time. The channel's **target country** and **content language** set the market: every search asks YouTube for uploads in that country and language, so the same niche can score differently for a channel in English for the US and one in Portuguese for Brazil. Change them on [Channels](bardo:go/channels); the results of each market are kept apart. In a narrow window the channel, the niches and the buttons are behind **Research…**, over the results.
 
 <a id="format"></a>
 ## Short or long videos

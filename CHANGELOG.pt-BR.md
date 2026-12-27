@@ -331,6 +331,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   lápis, nanquim, mangá, quadrinhos) ficam sem, a menos que você ligue. A
   profundidade é lida neste computador, uma vez por imagem, sem custo;
   essas imagens levam cerca de 2 a 3 vezes mais para renderizar.
+- **O motivo de um canal não mudar de projeto se lê como lista** (#880):
+  em **Mover para outro projeto…** o aviso quebrava uma letra por linha
+  ao lado dos motivos. Agora os motivos ficam embaixo dele.
 
 ### Editor
 
@@ -486,6 +489,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   barra de ferramentas tem uma linha própria, embaixo dos avisos: as
   etapas mantêm os nomes, e as imagens da galeria enchem a linha ao lado
   do inspetor.
+- **O que se faz com um projeto está na linha dele** (#880): o seletor de
+  projetos terminava em nove botões do mesmo peso. A pasta, as chaves,
+  exportar, arquivar e excluir o projeto aberto estão no menu **⋯** da
+  linha dele, e embaixo da lista ficam **Novo projeto…**, **Abrir ou
+  importar…** e, quando há algum, **Projetos arquivados**.
+- **O texto novo de um estilo aprendido se lê uma vez** (#880): o texto
+  que o Bardo propõe para um campo aparecia três vezes. Agora é um texto
+  só, no lugar do campo, com o que sai riscado e o que entra sublinhado,
+  e **Editar** abre o texto para mudar.
+- **Adiantar diz por que não pode começar antes de você apertar** (#880):
+  o botão fica desligado, com o motivo na dica e numa linha sob as
+  etapas, com **Desarquivar** ou **Localizar…** quando isso resolve.
+  Antes ele abria um diálogo com uma frase.
+- **A Visão geral diz o próximo passo uma vez** (#880): *Dossiê: 2
+  esperando* não aparece mais ao lado do passo que pede para revisá-las.
 - **O preço fica com o botão** (#875): todo botão que começa algo pago
   diz quanto custa depois do nome (**Gerar roteiro · cerca de
   US$ 0,21**), em Roteiro, Música, Temas, Narração, Cenas, Clipes,
@@ -494,6 +512,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   preço mesmo quando não é o próximo passo, e uma barra estreita não tira
   mais o preço de **Animar**: os nomes das ações menores saem primeiro.
   *Custo estimado* agora só aparece na revisão antes de um passo grande.
+- **Uma janela estreita abre na lista** (#876): com menos de 960 px,
+  Temas, Pesquisa, Cenas e Clipes não começam mais com o painel lateral
+  por cima de metade da lista. Um botão na barra o abre (**Sugerir
+  ideias…**, **Pesquisar…**, **Detalhes da cena**), e escolher uma cena
+  também; cada lugar fica como você o deixou enquanto o Bardo está aberto.
+  Um passo de tour e um *mostrar* só abrem o painel para o que está nele,
+  então o que eles destacam nunca fica atrás dele, e o cartão deles sai de
+  cima do que destaca quando a janela é pequena.
+- **Todo passo de tour destaca algo** (#927): os passos sobre Temas e
+  Contas, que agora são abas, destacam a entrada da barra lateral que as
+  contém.
 
 ### Tarefas
 
@@ -511,6 +540,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Salvar espera o agente em segundo plano** (#899): salvar algo enquanto
   o agente gravava podia falhar na hora com "database is locked". Agora
   espera a vez.
+- **Uma tarefa que terminou diz quando, e quanto custou** (#880): cada
+  linha de **Com falha** e **Encerradas** traz o fim dela e, se pagou um
+  provedor, o preço. As tarefas de teste saíram do alto do painel para
+  **Configurações › Sobre**.
 
 ### Configurações
 
@@ -696,6 +729,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Palco os cartões embaixo da tabela ficam lado a lado.
 - **A Visão geral diz qual orçamento está mais perto do limite** (#873),
   embaixo do gasto do mês, com **Abrir Custos** ao lado.
+- **Palavras e números ficam inteiros numa janela estreita** (#880): o
+  cartão de um número ocupa uma linha só dele em vez de quebrar o rótulo
+  no meio de uma palavra, o total do mês nunca quebra dentro do número,
+  os dois botões de um orçamento ficam lado a lado, o endereço que o X
+  pede fica numa linha própria, e o campo para perguntar de novo ao Bardo
+  mostra a dica inteira.
+- **Toda amostra fica dentro da moldura** (#880): o desenho do Palco não
+  cobre mais o nome dele no painel **Aparência**, e as amostras dos temas
+  e dos estilos seguem os cantos arredondados dos cartões.
 
 ### Cenas compostas
 

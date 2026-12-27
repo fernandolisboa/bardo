@@ -21,8 +21,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, MouseButton, SharedString, Subscription,
-    Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, MouseButton, ScrollHandle, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -104,6 +104,10 @@ struct Editing {
 
 pub struct ThemesScreen {
     bardo: Entity<Bardo>,
+    /// How far the ideas and the inspector are scrolled, so a tour brings
+    /// what it lights into view.
+    list_scroll: ScrollHandle,
+    panel_scroll: ScrollHandle,
     channels: Vec<Channel>,
     channel_select: ChoiceSelect<ChannelId>,
     niche_select: ChoiceSelect<String>,
@@ -189,6 +193,8 @@ impl ThemesScreen {
         let who_appears = cx.new(|_| crate::who_appears::WhoAppearsPanel::new(bardo.clone()));
         let mut screen = Self {
             bardo,
+            list_scroll: ScrollHandle::new(),
+            panel_scroll: ScrollHandle::new(),
             channels: Vec::new(),
             channel_select,
             niche_select,
@@ -280,6 +286,8 @@ impl ThemesScreen {
         if self.view.as_ref().map(|view| view.format) != Some(format) {
             self.pick_format(format, cx);
         }
+        // Asked for from *Suggest ideas*, which is in the inspector.
+        layout::show_in_inspector(Destination::Themes, cx);
     }
 
     /// The format ideas are asked for from now on. The channel's own is
@@ -1747,11 +1755,25 @@ impl Render for ThemesScreen {
                 .notices
                 .push(self.who_appears.clone().into_any_element());
         }
+        // What went wrong with an idea is said over the ideas while the
+        // inspector, which says it too, is put away.
+        if layout::inspector_lies_over(cx) && layout::inspector_closed(cx) {
+            parts.notices.extend(
+                self.error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx))
+                    .map(IntoElement::into_any_element),
+            );
+        }
+        let opener = tr(bardo, Text::InspectorThemes);
         parts.collection = Some(self.collection(cx));
-        parts.inspector = Some(Inspector::new(vec![
+        parts.scroll = Some(self.list_scroll.clone());
+        let mut inspector = Inspector::new(vec![
             self.render_controls(cx).into_any_element(),
             self.render_projects(cx).into_any_element(),
-        ]));
+        ])
+        .opened_by(opener);
+        inspector.scroll = Some(self.panel_scroll.clone());
+        parts.inspector = Some(inspector);
         layout::screen(parts, cx)
     }
 }

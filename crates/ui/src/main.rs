@@ -42,6 +42,8 @@ mod miniatures;
 mod missed;
 mod model_picker;
 mod narrated;
+#[cfg(test)]
+mod narrow_panel_tests;
 mod network_accounts;
 mod overview;
 #[cfg(test)]
@@ -51,6 +53,8 @@ mod performance;
 mod persona_look;
 mod personas;
 mod picture_picker;
+#[cfg(test)]
+mod polish_tests;
 mod pose_sheet;
 mod priced_picker;
 mod privacy;

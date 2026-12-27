@@ -2246,6 +2246,8 @@ pub enum Text {
     SwitcherExportProject,
     SwitcherExporting,
     SwitcherImportPackage,
+    SwitcherOpenOrImport,
+    SwitcherOpenOrImportTip,
     SwitcherOpenFolder,
     PackageImportPrompt,
     OpenFolderPrompt,
@@ -4155,6 +4157,11 @@ pub enum Text {
     InspectorClose,
     /// The button that shows it again.
     InspectorOpen,
+    /// The toolbar's buttons that open it in a narrow window (#876), by
+    /// what the user does there: on Themes, on Research, on a scene.
+    InspectorThemes,
+    InspectorResearch,
+    InspectorScene,
     /// Settings › Appearance: the interface style. On screen always
     /// "Interface style", never "Style" alone (a visual style is a video's).
     AppearanceStyle,
@@ -4796,6 +4803,8 @@ pub enum Text {
     ZoneWithOffset,
     WeekdayName(u8),
     JobWaitsUntil,
+    JobEnded,
+    JobCostUnknown,
     UploadStateDue,
     UploadStateMissed,
     UploadDueAt,
@@ -6882,11 +6891,10 @@ pub enum Text {
     PendingTextAccepted,
     PendingTextDiscarded,
     PendingTextUnsaved,
-    PendingChangeTitle,
+    PendingChangeMarks,
     PendingChangeNew,
-    PendingChangeAdds,
-    PendingChangeDrops,
-    PendingChangeOrder,
+    PendingTextEdit,
+    PendingTextShowChanges,
     StyleWriteAgain,
     StyleWriteAgainHint,
     StyleWriteAgainStarted,
@@ -7650,11 +7658,10 @@ impl Text {
             Text::PendingTextAccepted => "styles.pending.accepted",
             Text::PendingTextDiscarded => "styles.pending.discarded",
             Text::PendingTextUnsaved => "styles.pending.unsaved",
-            Text::PendingChangeTitle => "styles.pending.change_title",
+            Text::PendingChangeMarks => "styles.pending.change_marks",
             Text::PendingChangeNew => "styles.pending.change_new",
-            Text::PendingChangeAdds => "styles.pending.change_adds",
-            Text::PendingChangeDrops => "styles.pending.change_drops",
-            Text::PendingChangeOrder => "styles.pending.change_order",
+            Text::PendingTextEdit => "styles.pending.edit",
+            Text::PendingTextShowChanges => "styles.pending.show_changes",
             Text::StyleWriteAgain => "styles.reference.write_again",
             Text::StyleWriteAgainHint => "styles.reference.write_again_hint",
             Text::StyleWriteAgainStarted => "styles.reference.write_again_started",
@@ -9868,6 +9875,8 @@ impl Text {
             Text::SwitcherExportProject => "switcher_package.export",
             Text::SwitcherExporting => "switcher_package.exporting",
             Text::SwitcherImportPackage => "switcher_package.import",
+            Text::SwitcherOpenOrImport => "switcher_package.open_or_import",
+            Text::SwitcherOpenOrImportTip => "switcher_package.open_or_import_tip",
             Text::SwitcherOpenFolder => "switcher_package.open_folder",
             Text::PackageImportPrompt => "switcher_package.import_prompt",
             Text::OpenFolderPrompt => "switcher_package.open_folder_prompt",
@@ -12764,6 +12773,9 @@ impl Text {
             Text::NavVideosCount => "nav.videos_count",
             Text::InspectorClose => "nav.close_details",
             Text::InspectorOpen => "nav.show_details",
+            Text::InspectorThemes => "nav.open_themes",
+            Text::InspectorResearch => "nav.open_research",
+            Text::InspectorScene => "nav.open_scene",
             Text::AppearanceStyle => "appearance.style.title",
             Text::AppearanceStyleHint => "appearance.style.hint",
             Text::UiStyleName(style) => match style {
@@ -13478,6 +13490,8 @@ impl Text {
             Text::ScheduleFailed => "schedule.failed",
             Text::ScheduleNotAllowed => "schedule.not_allowed",
             Text::JobWaitsUntil => "job.waits_until",
+            Text::JobEnded => "job.ended",
+            Text::JobCostUnknown => "job.cost_unknown",
             Text::UploadStateDue => "upload.state.due",
             Text::UploadStateMissed => "upload.state.missed",
             Text::UploadDueAt => "upload.due_at",
@@ -15962,6 +15976,8 @@ mod tests {
             Text::SwitcherExportProject,
             Text::SwitcherExporting,
             Text::SwitcherImportPackage,
+            Text::SwitcherOpenOrImport,
+            Text::SwitcherOpenOrImportTip,
             Text::SwitcherOpenFolder,
             Text::PackageImportPrompt,
             Text::OpenFolderPrompt,
@@ -19549,6 +19565,9 @@ mod tests {
             Text::NavVideosCount,
             Text::InspectorClose,
             Text::InspectorOpen,
+            Text::InspectorThemes,
+            Text::InspectorResearch,
+            Text::InspectorScene,
         ]);
         texts.extend([
             Text::AppearanceStyle,
@@ -21478,6 +21497,8 @@ mod tests {
         texts.push(Text::ScheduleFailed);
         texts.push(Text::ScheduleNotAllowed);
         texts.push(Text::JobWaitsUntil);
+        texts.push(Text::JobEnded);
+        texts.push(Text::JobCostUnknown);
         texts.push(Text::UploadStateDue);
         texts.push(Text::UploadStateMissed);
         texts.push(Text::UploadDueAt);
@@ -21966,11 +21987,10 @@ mod tests {
             Text::PendingTextAccepted,
             Text::PendingTextDiscarded,
             Text::PendingTextUnsaved,
-            Text::PendingChangeTitle,
+            Text::PendingChangeMarks,
             Text::PendingChangeNew,
-            Text::PendingChangeAdds,
-            Text::PendingChangeDrops,
-            Text::PendingChangeOrder,
+            Text::PendingTextEdit,
+            Text::PendingTextShowChanges,
             Text::StyleWriteAgain,
             Text::StyleWriteAgainHint,
             Text::StyleWriteAgainStarted,

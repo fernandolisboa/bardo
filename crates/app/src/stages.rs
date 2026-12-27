@@ -519,6 +519,33 @@ pub fn highlight_stages(
     ]
 }
 
+impl StageNote {
+    /// Whether the step a stage waits on says the same as its note ("2
+    /// waiting", "review the 2 waiting entries"). A note that counts what
+    /// is done, or says what made the stage out of date, says more.
+    pub fn told_by_its_step(self) -> bool {
+        matches!(
+            self,
+            StageNote::DossierWaiting(_)
+                | StageNote::BriefToConfirm
+                | StageNote::BriefClaimsChanged(_)
+                | StageNote::BriefIncomplete
+                | StageNote::ScriptMissing
+                | StageNote::ScriptToReview
+                | StageNote::NarrationMissing
+                | StageNote::TakesFlagged(_)
+                | StageNote::ScenesMissing
+                | StageNote::ScenesToPlace
+                | StageNote::CustomToWrite(_)
+                | StageNote::CustomToFilm(_)
+                | StageNote::ImagesToReview(_)
+                | StageNote::ClipsToReview(_)
+                | StageNote::RenderReady
+                | StageNote::ExportReady
+        )
+    }
+}
+
 impl Bardo {
     /// A stage's status line in the interface language.
     pub fn stage_note(&self, note: StageNote) -> String {
@@ -805,6 +832,24 @@ mod tests {
             (StageState::Locked, StageNote::After(Stage::Render))
         );
         assert_eq!(opening_stage(&stages), Stage::Script);
+    }
+
+    #[test]
+    fn a_note_its_step_repeats_is_told_from_one_that_says_more() {
+        for told in [
+            StageNote::DossierWaiting(2),
+            StageNote::ScriptMissing,
+            StageNote::ScenesMissing,
+        ] {
+            assert!(told.told_by_its_step(), "{told:?}");
+        }
+        for more in [
+            StageNote::ScriptWords(900),
+            StageNote::After(Stage::Script),
+            StageNote::NarrationLength(std::time::Duration::from_secs(60)),
+        ] {
+            assert!(!more.told_by_its_step(), "{more:?}");
+        }
     }
 
     #[test]

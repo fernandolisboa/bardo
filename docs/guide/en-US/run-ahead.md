@@ -21,7 +21,7 @@ group: production
 
 Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never a tick. With **Publish** as the last stage, the form also asks [where to post](#post).
 
-An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or with nothing left for Bardo to do, does not offer it. A [highlight](highlight.md) can run ahead to its render or through Publish.
+An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the button is off, its tooltip says which, and so does a line under the stages, with **Unarchive** or **Locate…** where that solves it. A video that is posted, or with nothing left for Bardo to do, does not offer it. A [highlight](highlight.md) can run ahead to its render or through Publish.
 
 <a id="strip"></a>
 ## While it goes

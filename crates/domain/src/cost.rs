@@ -6,7 +6,7 @@
 //! Amounts are US dollars, the currency every provider bills in, kept as
 //! whole millionths of a dollar so sums never drift.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -973,6 +973,15 @@ impl CostRecord {
     }
 }
 
+/// What one job's records add up to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct JobCost {
+    /// Those with a price.
+    pub amount: Money,
+    /// Whether a call of it had no rate, so `amount` is not all of it.
+    pub unpriced: bool,
+}
+
 /// Records added up.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Spend {
@@ -1117,6 +1126,9 @@ pub trait CostRepository: Send + Sync {
     /// Every record of a video project, oldest first.
     fn project_costs(&self, project: VideoProjectId) -> Result<Vec<CostRecord>, RepositoryError>;
 
+    /// What each of the profile's jobs that paid for something cost.
+    fn job_costs(&self, owner: ProfileId) -> Result<HashMap<JobId, JobCost>, RepositoryError>;
+
     /// The profile's latest `limit` records for `purpose`, newest first.
     fn recent_costs(
         &self,
@@ -1161,6 +1173,10 @@ pub trait CostRepository: Send + Sync {
 }
 
 impl<T: CostRepository + ?Sized> CostRepository for Arc<T> {
+    fn job_costs(&self, owner: ProfileId) -> Result<HashMap<JobId, JobCost>, RepositoryError> {
+        (**self).job_costs(owner)
+    }
+
     fn record_cost(&self, record: &CostRecord) -> Result<(), RepositoryError> {
         (**self).record_cost(record)
     }

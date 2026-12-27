@@ -1,9 +1,10 @@
 //! Jobs panel: what runs, waits, failed or finished, with cancel and retry,
-//! plus buttons that start the built-in test job. The queue runs in
-//! `bardo_app`; this view polls its revision and re-reads jobs when it moves,
-//! so the UI thread never waits on a job.
+//! and when each ended and what it cost. The queue runs in `bardo_app`; this
+//! view polls its revision and re-reads jobs when it moves, so the UI thread never
+//! waits on a job.
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use std::time::Duration;
@@ -12,14 +13,15 @@ use bardo_app::bardo_domain::{
     ClaudeRoute, Job, JobId, JobState, Progress as JobProgress, Provider,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobGroups, ProjectFilter, Side,
-    SpendEstimate, TestJob, Text, TourAnchor, job_failure,
+    Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobEnd, JobGroups, ProjectFilter,
+    Side, SpendEstimate, Text, TourAnchor, job_failure,
 };
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -41,6 +43,11 @@ pub struct JobsPanel {
     groups: JobGroups,
     /// Jobs running or waiting in the whole profile, whatever the filter.
     active: usize,
+    /// When each job that ended did, and what it cost.
+    ends: HashMap<JobId, JobEnd>,
+    /// The listed jobs `ends` was read for, each with its attempts: one
+    /// tried again ends again.
+    ended: Vec<(JobId, u32)>,
     filter: ProjectFilter,
     filter_select: FilterSelect,
     revision: u64,
@@ -101,10 +108,12 @@ impl JobsPanel {
                 bardo.jobs_revision(),
             )
         };
-        Self {
+        let mut panel = Self {
             bardo,
             groups,
             active,
+            ends: HashMap::new(),
+            ended: Vec::new(),
             filter,
             filter_select,
             revision,
@@ -116,7 +125,9 @@ impl JobsPanel {
             scroll: ScrollHandle::new(),
             _poll: poll,
             _subscriptions: subscriptions,
-        }
+        };
+        panel.read_ends(cx);
+        panel
     }
 
     /// Whether the panel lists any job: its tour is offered then.
@@ -154,6 +165,7 @@ impl JobsPanel {
         let bardo = self.bardo.read(cx);
         self.groups = bardo.job_groups_for(self.filter);
         self.active = bardo.job_groups().active();
+        self.read_ends(cx);
         cx.notify();
     }
 
@@ -180,15 +192,33 @@ impl JobsPanel {
             if let Some((id, _)) = self.cancelling {
                 self.cancelling = bardo.clips_sent(id).map(|sent| (id, sent));
             }
+            self.read_ends(cx);
             cx.notify();
         }
     }
 
-    fn start_test_job(&mut self, job: TestJob, cx: &mut Context<Self>) {
-        let result = self.bardo.read(cx).start_test_job(job);
-        self.error = result.err().map(|_| Text::JobNotStarted);
-        self.refresh(cx);
-        cx.notify();
+    /// Shows the jobs of no project, for one just started from Settings:
+    /// a list that already shows every job stays as it is.
+    pub fn show_no_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.filter != ProjectFilter::All {
+            self.filter = ProjectFilter::NoProject;
+            let choices = kit::filter_choices(self.bardo.read(cx));
+            kit::refill_filter(&self.filter_select, choices, self.filter, window, cx);
+        }
+        self.regroup(cx);
+    }
+
+    /// Reads when the listed jobs ended and what they cost, when one ended
+    /// since: a job's progress moves the queue many times a second.
+    fn read_ends(&mut self, cx: &App) {
+        let ended: Vec<(JobId, u32)> = (self.groups.failed.iter())
+            .chain(&self.groups.finished)
+            .map(|job| (job.id(), job.attempts()))
+            .collect();
+        if ended != self.ended {
+            self.ends = self.bardo.read(cx).job_ends();
+            self.ended = ended;
+        }
     }
 
     /// Cancels the job. A clip job with clips at the providers says first
@@ -696,6 +726,16 @@ impl JobsPanel {
                     },
                 ))
         });
+        let ended = self
+            .ends
+            .get(&id)
+            .filter(|_| !job.state().is_active())
+            .map(|end| {
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(bardo.job_end_text(end)))
+            });
         let action = cancel.or(retry);
 
         // A row of the group's table, the panel's whole width: a hairline
@@ -710,6 +750,7 @@ impl JobsPanel {
             .children(origin)
             .children(progress)
             .children(status)
+            .children(ended)
             .children(ran_on)
             .children(cancel_question)
             .children(question)
@@ -790,58 +831,6 @@ impl Render for JobsPanel {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
 
-        let test_jobs = kit::well(cx)
-            .gap_2()
-            .p_3()
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(tr(bardo, Text::TestJobsTitle)),
-            )
-            // The info mark went (#403): a test job spends nothing.
-            .child(
-                v_flex()
-                    .items_start()
-                    .child(kit::field_note(tr(bardo, Text::TestJobsHint), cx))
-                    .child(
-                        kit::link("test-jobs-guide", tr(bardo, Text::GuideMoreInGuide)).on_click(
-                            |_, window, cx| guide::open_section(guide::refs::JOBS_TEST, window, cx),
-                        ),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .child(
-                        kit::button(
-                            "start-test-job",
-                            tr(bardo, Text::StartTestJob),
-                            kit::Rank::Secondary,
-                        )
-                        .max_w_full()
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.start_test_job(TestJob::succeeding(), cx)
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button(
-                            "start-failing-test-job",
-                            tr(bardo, Text::StartFailingTestJob),
-                            kit::Rank::Secondary,
-                        )
-                        .max_w_full()
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.start_test_job(TestJob::failing(), cx)
-                            },
-                        )),
-                    ),
-            );
-
         let error = self
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
@@ -914,7 +903,6 @@ impl Render for JobsPanel {
                         ),
                         Some(&self.scroll),
                     ))
-                    .child(test_jobs)
                     .children(error)
                     .children(plan_limit)
                     .children(empty)

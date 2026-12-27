@@ -1,9 +1,9 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
 use bardo_domain::{
-    Holder, Job, JobFailure, JobHeldElsewhere, JobId, JobRecord, JobRepository, ProfileId,
-    Progress, RepositoryError, RunAheadId, RunnerRole, RunnerSeen,
+    Holder, Job, JobFailure, JobHeldElsewhere, JobId, JobRecord, JobRepository, JobState,
+    ProfileId, Progress, RepositoryError, RunAheadId, RunnerRole, RunnerSeen,
 };
 
 use crate::project::{OriginRow, origin_of};
@@ -225,6 +225,35 @@ impl JobRepository for Database {
         tx.commit().map_err(boxed)
     }
 
+    fn ended(&self, owner: ProfileId) -> Result<HashMap<JobId, SystemTime>, RepositoryError> {
+        let conn = self.conn();
+        let rows = conn
+            .prepare(
+                "SELECT id, CAST(ROUND((julianday(updated_at) - 2440587.5) * 86400000) AS INTEGER)
+                 FROM job WHERE profile_id = ?1 AND state IN (?2, ?3, ?4)",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map(
+                        params![
+                            owner.to_string(),
+                            JobState::Done.code(),
+                            JobState::Failed.code(),
+                            JobState::Cancelled.code(),
+                        ],
+                        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                    )?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        rows.into_iter()
+            .map(|(id, at)| {
+                let id = JobId::from(Uuid::parse_str(&id).map_err(boxed)?);
+                Ok((id, from_unix_millis(at)))
+            })
+            .collect()
+    }
+
     fn job(&self, id: JobId) -> Result<Option<Job>, RepositoryError> {
         let row = self
             .conn()
@@ -435,7 +464,7 @@ mod tests {
     use std::time::Duration;
 
     use bardo_domain::{
-        JobFailureKind, JobKind, JobState, ProfileRepository, RetryPolicy, RunnerRole, RunnerSeen,
+        JobFailureKind, JobKind, ProfileRepository, RetryPolicy, RunnerRole, RunnerSeen,
         UiLanguage, UserProfile,
     };
 
@@ -476,6 +505,25 @@ mod tests {
         let saved = busy_job(owner);
         JobRepository::save(&db, &saved).unwrap();
         assert_eq!(JobRepository::list(&db, owner).unwrap(), [saved]);
+    }
+
+    #[test]
+    fn only_a_job_that_ended_has_the_time_it_did() {
+        let (db, owner) = database_with_profile();
+        let waiting = job(owner);
+        let mut cancelled = job(owner);
+        cancelled.cancel().unwrap();
+        // The database keeps whole milliseconds, and on Windows it reads a
+        // clock that moves in steps of about 16 ms, behind this one.
+        let before = SystemTime::now() - Duration::from_millis(100);
+        for job in [&waiting, &cancelled] {
+            JobRepository::save(&db, job).unwrap();
+        }
+        let after = SystemTime::now() + Duration::from_millis(1);
+        let ended = db.ended(owner).unwrap();
+        assert_eq!(ended.len(), 1);
+        let at = ended[&cancelled.id()];
+        assert!((before..=after).contains(&at), "{at:?}");
     }
 
     #[test]

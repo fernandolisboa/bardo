@@ -748,6 +748,15 @@ impl Bardo {
             && self.is_posting(video).is_ok_and(|posting| !posting)
     }
 
+    /// Why the video's *Run ahead…* cannot start now, said before it is
+    /// pressed (#880).
+    pub fn run_ahead_refusal(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Option<RunRefusal>, RunAheadError> {
+        Ok(self.run_ahead_form(video)?.refusal)
+    }
+
     /// The run form of a video.
     pub fn run_ahead_form(&self, video: VideoProjectId) -> Result<RunForm, RunAheadError> {
         let video = self.run_video(video)?;

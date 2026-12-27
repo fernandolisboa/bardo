@@ -11,15 +11,15 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
-    UnseenList,
+    Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView, Stage, Text,
+    UnseenItem, UnseenList,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, KeyDownEvent, SharedString,
-    Subscription, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, KeyDownEvent,
+    PathPromptOptions, SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -109,6 +109,10 @@ pub struct RunAheadPanel {
     video: Option<VideoProjectId>,
     /// The video shows *Run ahead…*.
     offered: bool,
+    /// Why it cannot start now: the button is off, and says it.
+    refused: Option<RunRefusal>,
+    /// The project's folder is being located.
+    locating: Option<Task<()>>,
     view: Option<RunView>,
     unseen: UnseenList,
     /// The miniatures of what the unseen list shows a picture of.
@@ -230,6 +234,8 @@ impl RunAheadPanel {
             bardo,
             video: None,
             offered: false,
+            refused: None,
+            locating: None,
             view: None,
             unseen: UnseenList::default(),
             miniatures: MiniatureLoader::default(),
@@ -251,6 +257,12 @@ impl RunAheadPanel {
         }
         let bardo = self.bardo.read(cx);
         self.offered = video.is_some_and(|video| bardo.run_ahead_offered(video));
+        self.refused = video.filter(|_| self.offered).and_then(|video| {
+            bardo.run_ahead_refusal(video).unwrap_or_else(|error| {
+                tracing::warn!(%error, "could not read whether a video runs ahead");
+                None
+            })
+        });
         self.view = video.and_then(|video| {
             bardo.run_ahead(video).unwrap_or_else(|error| {
                 tracing::warn!(%error, "could not read a run ahead");
@@ -293,13 +305,21 @@ impl RunAheadPanel {
         self.offered
     }
 
-    /// *Run ahead…*: the form over the video.
+    /// Why *Run ahead…* is off, for its tooltip.
+    pub fn refused(&self, cx: &App) -> Option<SharedString> {
+        self.refused
+            .map(|refusal| tr(self.bardo.read(cx), refusal.message()))
+    }
+
+    /// *Run ahead…*: the form over the video, unless it cannot start.
     pub fn open_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(video) = self.video else {
             return;
         };
         self.error = None;
         match self.bardo.read(cx).run_ahead_form(video) {
+            // Said on the video, never in a dialog with nothing to do in it.
+            Ok(form) if form.refusal.is_some() => self.refused = form.refusal,
             Ok(form) => {
                 let cap = form
                     .cap
@@ -573,9 +593,77 @@ impl RunAheadPanel {
         let going = (self.view.as_ref()).is_some_and(|view| view.run.is_going());
         Attention {
             unseen: (!going).then(|| self.unseen_action(cx)).flatten(),
-            notices: self.run_notice(cx).into_iter().collect(),
+            notices: (self.run_notice(cx).into_iter())
+                .chain(self.refused_notice(cx))
+                .collect(),
             ..Attention::default()
         }
+    }
+
+    /// Why the video cannot run ahead, with the way out when there is one.
+    /// An archived video says so by itself, with its own way out.
+    fn refused_notice(&self, cx: &mut Context<Self>) -> Option<Notice> {
+        let refusal = self
+            .refused
+            .filter(|refusal| *refusal != RunRefusal::Archived)?;
+        let locate = cx.listener(|this, _: &ClickEvent, window, cx| this.locate(window, cx));
+        let bardo = self.bardo.read(cx);
+        let away = refusal == RunRefusal::FolderAway;
+        let tone = if away { Tone::Warning } else { Tone::Info };
+        let notice = Notice::brief("run-ahead-off", tone, tr(bardo, refusal.message())).leading();
+        // A loose video is in no project's folder: nothing to locate.
+        let project = bardo.open_project().ok().flatten();
+        Some(match project.filter(|_| away) {
+            Some(_) => notice.action(Action::on(
+                "run-ahead-locate",
+                tr(bardo, Text::LocateFolder),
+                kit::Rank::Secondary,
+                locate,
+            )),
+            None => notice,
+        })
+    }
+
+    /// Asks for the open project's folder, found again after it moved; the
+    /// disk is read in the background (#348).
+    fn locate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let Some(project) = bardo.open_project().ok().flatten() else {
+            return;
+        };
+        let desk = bardo.folder_desk();
+        let asked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr(bardo, Text::LocateFolderPrompt)),
+        });
+        self.error = None;
+        self.locating = Some(cx.spawn_in(window, async move |this, cx| {
+            let problem = match asked.await {
+                Ok(Ok(Some(paths))) => {
+                    let Some(folder) = paths.into_iter().next() else {
+                        return;
+                    };
+                    cx.background_executor()
+                        .spawn(async move { desk.locate(project.id, &folder) })
+                        .await
+                        .err()
+                        .map(|error| error.message())
+                }
+                Ok(Ok(None)) | Err(_) => return,
+                Ok(Err(_)) => Some(Text::FileDialogFailed),
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.locating = None;
+                this.bardo.update(cx, |bardo, cx| {
+                    bardo.folders_changed();
+                    cx.notify();
+                });
+                this.error = problem;
+                this.changed(cx);
+            });
+        }));
     }
 
     fn run_notice(&self, cx: &mut Context<Self>) -> Option<Notice> {
@@ -795,12 +883,6 @@ impl RunAheadPanel {
     }
 
     fn form_body(&self, open: &OpenForm, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let bardo = self.bardo.read(cx);
-        if let Some(refusal) = open.form.refusal {
-            return vec![
-                kit::notice(Tone::Warning, tr(bardo, refusal.message()), cx).into_any_element(),
-            ];
-        }
         let mut body = vec![self.last_stage(open, cx)];
         if open.form.before_script {
             body.push(self.before_script(open, cx));
@@ -1148,9 +1230,6 @@ impl RunAheadPanel {
     }
 
     fn form_foot(&self, open: &OpenForm, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if open.form.refusal.is_some() {
-            return None;
-        }
         let start = cx.listener(|this, _: &ClickEvent, _, cx| this.start(cx));
         let bardo = self.bardo.read(cx);
         let posting_lacks = self.posting_lacks(open, cx);

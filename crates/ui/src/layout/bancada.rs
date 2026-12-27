@@ -31,7 +31,7 @@ use super::common::{self, Fit, Frame};
 /// the gap between its parts. All steps of the spacing scale.
 const NAV_PAD: f32 = 8.;
 
-fn fit(cx: &App) -> Fit {
+pub(super) fn fit(cx: &App) -> Fit {
     Fit::on_screen(Frame::Docked, cx)
 }
 
