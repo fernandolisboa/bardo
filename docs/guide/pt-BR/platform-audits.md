@@ -93,7 +93,7 @@ A auditoria confere se o app segue os [Termos e Políticas para Desenvolvedores 
 
    Retention: nothing read from YouTube is kept more than 30 days, except the connected channel's own numbers while its authorization is confirmed, once a day, within the last 30 days. Niche research, theme rankings and numbers read with the API key are deleted 30 days after reading; a connection unconfirmed for 30 days is removed with its data; a daily job does the deleting. Disconnecting in the app revokes the token at Google and deletes the channel's Authorized Data at once; Settings › About deletes all stored YouTube data on request.
 
-   Sharing: only the creator's AI providers (Anthropic Claude for ideas, TypeSafe JEV for ranking) receive a few aggregate numbers (a niche's competition and trend scores, median views per day, upload volume, and first-week views of the creator's own videos), never videos, titles or channels read from YouTube.
+   Sharing: only the creator's AI providers (Anthropic Claude for ideas, TypeSafe JEV for ranking) receive a few aggregate numbers (a niche's competition and trend scores, median views per day, upload volume, and first-week views of the creator's own videos, each with the working title and niche the creator gave it in Bardo), never videos, titles or channels read from YouTube.
    ```
 
 6. Informe a cota que quer para `videos.insert` e `search.list` e diga por quê, por exemplo quantos vídeos por dia somando seus canais.
