@@ -59,7 +59,7 @@ fn the_bars_stand_in_one_order_in_every_style_and_width(cx: &mut TestAppContext)
 }
 
 /// The shell over the showcase's data, in Bancada.
-fn shell_on<'a>(
+pub(crate) fn shell_on<'a>(
     folder: &std::path::Path,
     cx: &'a mut TestAppContext,
 ) -> (Entity<Shell>, &'a mut VisualTestContext) {

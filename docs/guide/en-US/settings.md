@@ -21,7 +21,7 @@ Settings is a list of places in five groups at the side of the screen, and the p
 - **Language and help**: the interface language, the model that answers Ask Bardo and the hints. See [Language and help](language-and-help.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
-- **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices and the diagnostics export. See [About Bardo](about.md).
+- **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices, the diagnostics export and the test jobs. See [About Bardo](about.md).
 
 **AI**
 

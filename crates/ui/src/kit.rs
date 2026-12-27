@@ -57,8 +57,8 @@ use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 pub use bars::stage_mark;
 pub use bars::{
-    FactsMore, StripStage, Tabs, header_line, more_menu, more_menu_inked, stage_strip, tab_row,
-    tab_row_with, toolbar_line,
+    FactsMore, StripStage, Tabs, header_line, more_menu, more_menu_in_panel, more_menu_inked,
+    stage_strip, tab_row, tab_row_with, toolbar_line,
 };
 #[cfg(feature = "showcase")]
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
@@ -265,6 +265,12 @@ pub fn line_start(button: Button) -> Div {
     h_flex()
         .ml(-scaled(START_PAD))
         .child(button.px(scaled(START_PAD)))
+}
+
+/// [`line_start`] for a button that opens a menu.
+pub fn menu_line_start(mut button: MenuButton) -> Div {
+    button.button = button.button.px(scaled(START_PAD));
+    h_flex().ml(-scaled(START_PAD)).child(button)
 }
 
 /// A frameless icon button where it starts a line: the icon itself stands
@@ -511,6 +517,9 @@ pub fn choice_held(id: impl Into<ElementId>, label: impl Into<SharedString>) -> 
         .rounded(ButtonRounded::Size(tokens().radius))
 }
 
+/// What a menu tells as it opens (`true`) and closes.
+pub type OnOpen = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
 /// What makes a menu's rows when it opens.
 type BuildMenu = Box<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
 
@@ -534,6 +543,7 @@ pub fn menu_button(
         build: Box::new(move |menu, window, cx| {
             build(menu.max_w(scaled_px(stock::MENU_WIDEST)), window, cx)
         }),
+        on_open: None,
     }
 }
 
@@ -548,12 +558,20 @@ pub struct MenuButton {
     tip: SharedString,
     anchor: Anchor,
     build: BuildMenu,
+    on_open: Option<OnOpen>,
 }
 
 impl MenuButton {
     /// The menu's corner that meets the button, in place of its top left.
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = anchor;
+        self
+    }
+
+    /// Tells `on_open` as the menu opens and closes: a panel the button is
+    /// in stays open while the menu, which may stick out of it, is clicked.
+    pub fn on_open(mut self, on_open: OnOpen) -> Self {
+        self.on_open = Some(on_open);
         self
     }
 }
@@ -566,11 +584,14 @@ impl RenderOnce for MenuButton {
         let menu = self
             .button
             .dropdown_menu_with_anchor(self.anchor, self.build)
-            .on_open_change(move |now, _, cx| {
+            .on_open_change(move |now, window, cx| {
                 open.update(cx, |open, cx| {
                     *open = *now;
                     cx.notify();
                 });
+                if let Some(on_open) = &self.on_open {
+                    on_open(*now, window, cx);
+                }
             });
         div()
             .id((self.id, "tip"))
@@ -792,6 +813,33 @@ impl Tone {
 /// A message after an action (saved, failed, exported to …): icon and
 /// text in the tone's ink; wraps, unlike a [`chip`].
 pub fn notice(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
+    notice_with(tone, text, None, cx)
+}
+
+/// [`notice`] with what it lists under its sentence, inside it: a notice
+/// is a row, so a child added to it stands beside the sentence and takes
+/// its width (#880).
+pub fn notice_listing(
+    tone: Tone,
+    text: impl Into<SharedString>,
+    lines: impl IntoIterator<Item = SharedString>,
+    cx: &App,
+) -> Div {
+    let lines = gpui_kit::component::v_flex()
+        .gap_1()
+        .pt_1()
+        .children(lines.into_iter().map(|line| {
+            h_flex()
+                .gap_2()
+                .items_start()
+                .text_caption()
+                .child(div().flex_none().child("•"))
+                .child(div().flex_1().min_w_0().child(line))
+        }));
+    notice_with(tone, text, Some(lines), cx)
+}
+
+fn notice_with(tone: Tone, text: impl Into<SharedString>, under: Option<Div>, cx: &App) -> Div {
     let ink = tone.ink(cx);
     h_flex()
         .min_w_0()
@@ -805,7 +853,7 @@ pub fn notice(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
                 .pt(scaled(2.))
                 .child(Icon::new(tone.icon()).size(scaled(14.)).text_color(ink)),
         )
-        .child(div().min_w_0().child(text.into()))
+        .child(div().min_w_0().child(text.into()).children(under))
 }
 
 /// A card: a panel's tone with an outline, or the raised tone with the

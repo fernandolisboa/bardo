@@ -998,8 +998,10 @@ impl CostsScreen {
 
         let row = spend.clone();
         let actions = (!editing && spend.budget.is_some()).then(|| {
+            // Side by side at any width: the column never goes under both.
             h_flex()
-                .flex_wrap()
+                .debug_selector(|| "budget-actions".into())
+                .flex_none()
                 .justify_end()
                 .gap_1()
                 .child(
@@ -1715,12 +1717,11 @@ impl CostsScreen {
     }
 }
 
-/// The usage column at its narrowest, and the actions column with its two
-/// icon buttons side by side, and one under the other where the window
-/// does not hold that, in px at 100% interface size.
-const USAGE_AT_LEAST: f32 = 100.;
+/// The usage column at its narrowest, and the actions column, which always
+/// holds its two icon buttons side by side (#880): in a narrow window the
+/// bar gives way first. In px at 100% interface size.
+const USAGE_AT_LEAST: f32 = 68.;
 const ACTIONS_WIDTH: f32 = 84.;
-const ACTIONS_AT_LEAST: f32 = 40.;
 
 /// The columns of the budgets tables (#636): the provider's and the two
 /// amounts' as wide as their widest cell, measured, so a name never wraps
@@ -1767,7 +1768,7 @@ impl Columns {
         let rem = window.rem_size();
         // The line's side padding (px_4) and its four gaps (gap_3).
         let spacing = gpui_kit::rems(2. * 1. + 4. * 0.75).to_pixels(rem);
-        let rest = kit::scaled(USAGE_AT_LEAST + ACTIONS_AT_LEAST).to_pixels(rem) + spacing;
+        let rest = kit::scaled(USAGE_AT_LEAST + ACTIONS_WIDTH).to_pixels(rem) + spacing;
         Columns {
             provider,
             amount,
@@ -1819,7 +1820,7 @@ impl Columns {
             .child(
                 div()
                     .w(kit::scaled(ACTIONS_WIDTH))
-                    .min_w(kit::scaled(ACTIONS_AT_LEAST))
+                    .flex_none()
                     .flex()
                     .justify_end()
                     .child(actions),

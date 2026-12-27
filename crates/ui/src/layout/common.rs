@@ -2074,13 +2074,21 @@ const FIGURE_GAP: f32 = 12.;
 /// others. A figure with nothing to show ("—") is one cell like the rest.
 pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
     let gap = kit::scaled(FIGURE_GAP);
-    let mut cards = summary.into_iter().map(|figure| figure_card(figure, cx));
+    let least: Vec<Rems> = summary
+        .iter()
+        .map(|figure| figure_least(figure, cx))
+        .collect();
+    let widest = least.iter().copied().fold(Rems::ZERO, wider);
+    let mut cards = summary.into_iter().zip(least);
     let mut pairs = Vec::new();
     loop {
-        let pair: Vec<AnyElement> = cards.by_ref().take(2).collect();
+        let pair: Vec<(Figure, Rems)> = cards.by_ref().take(2).collect();
         if pair.is_empty() {
             break;
         }
+        // Both cards of a pair take the wider one's least, so they stay as
+        // wide as each other, or go one under the other.
+        let least = pair.iter().map(|(_, least)| *least).fold(Rems::ZERO, wider);
         // A pair's least width is its cards' and the gap between them; it
         // grows by as many shares as it holds cards, so the cards of two
         // pairs in a row stay as wide as each other.
@@ -2090,10 +2098,13 @@ pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
                 .flex_wrap()
                 .items_stretch()
                 .gap(gap)
-                .flex_basis(kit::scaled(FIGURE_AT_LEAST * n + FIGURE_GAP * (n - 1.)))
+                .flex_basis(widest * n + gap * (n - 1.))
                 .flex_grow(n)
-                .min_w(kit::scaled(FIGURE_AT_LEAST))
-                .children(pair),
+                .min_w(least)
+                .children(
+                    pair.into_iter()
+                        .map(|(figure, _)| figure_card(figure, least, cx)),
+                ),
         );
     }
     h_flex()
@@ -2104,12 +2115,89 @@ pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// A figure's card: its label over its value.
-fn figure_card(figure: Figure, cx: &App) -> AnyElement {
+fn wider(a: Rems, b: Rems) -> Rems {
+    if a.0 >= b.0 { a } else { b }
+}
+
+/// The least a figure's card takes: no word of its label, and no part of
+/// its value at the smallest size, breaks inside (#880).
+fn figure_least(figure: &Figure, cx: &App) -> Rems {
     let t = look(cx).tokens;
+    let theme = cx.theme();
+    let widest = |text: &str, role, family: &SharedString, weight| {
+        text.split_whitespace()
+            .map(|word| word_width(word, role, family.clone(), weight, cx))
+            .fold(Rems::ZERO, wider)
+    };
+    let semibold = gpui_kit::FontWeight::SEMIBOLD;
+    let label = widest(
+        &figure.label,
+        TextRole::Body,
+        &theme.font_family,
+        gpui_kit::FontWeight::NORMAL,
+    );
+    let value = if said_in_words(&figure.value) {
+        widest(
+            &figure.value,
+            TextRole::Heading,
+            &theme.font_family,
+            semibold,
+        )
+    } else {
+        widest(
+            &figure.value,
+            TextRole::Body,
+            &theme.mono_font_family,
+            semibold,
+        )
+    };
+    let beside = figure.beside.as_ref().map_or(Rems::ZERO, |beside| {
+        widest(beside, TextRole::Body, &theme.font_family, semibold)
+    });
+    // Both sides' padding and outline, which high contrast draws thicker,
+    // and a pixel for rounding.
+    let outline = Rems((t.border_width * 2. + kit::fixed(1.)) / t.rem);
+    let around = t.panel * 2. + outline;
+    let words = wider(label, wider(value, beside));
+    wider(kit::scaled(FIGURE_AT_LEAST), words + around)
+}
+
+/// How wide `word` is at `role`: its letters one after the other,
+/// which is as wide as it is drawn or a little more.
+fn word_width(
+    word: &str,
+    role: TextRole,
+    family: SharedString,
+    weight: gpui_kit::FontWeight,
+    cx: &App,
+) -> Rems {
+    // Everything here is in proportion, so any size of a rem does.
+    let rem = kit::fixed(16.);
+    let size = look(cx).tokens.text(role).to_pixels(rem);
+    let system = cx.text_system();
+    let font = system.resolve_font(&gpui_kit::Font {
+        weight,
+        ..gpui_kit::font(family)
+    });
+    let width: gpui_kit::Pixels = word
+        .chars()
+        .map(|letter| match system.advance(font, size, letter) {
+            Ok(advance) => advance.width,
+            // Not in this font: another draws it, at most an em wide.
+            Err(_) => size,
+        })
+        .sum();
+    Rems(width / rem)
+}
+
+/// A figure's card, `least` wide or more: its label over its value.
+fn figure_card(figure: Figure, least: Rems, cx: &App) -> AnyElement {
+    let t = look(cx).tokens;
+    let label = figure.label.clone();
     kit::panel(cx)
+        .debug_selector(move || format!("figure-{label}"))
         .flex_1()
-        .min_w(kit::scaled(FIGURE_AT_LEAST))
+        .min_w(least)
         .gap_1()
         .when_some(figure.tone, |card, tone| card.border_color(tone.ink(cx)))
         .child(div().text_body().text_color(t.text2).child(figure.label))
@@ -2142,7 +2230,8 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
     if said_in_words(&value) {
         return h_flex()
             .min_w_0()
-            .gap_2()
+            .flex_wrap()
+            .gap_x_2()
             .items_baseline()
             .child(div().min_w_0().text_heading().font_semibold().child(value))
             .children(beside_part())
@@ -2162,14 +2251,22 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
             number(TextRole::Display).into_any_element(),
             number(TextRole::Title).into_any_element(),
             number(TextRole::Heading).into_any_element(),
+            number(TextRole::Body).into_any_element(),
             // In the least card a value with its unit ("−19.1 LUFS")
-            // breaks between the two before it is cut (#661).
-            div()
+            // breaks between the two before it is cut (#661), and never
+            // inside the number (#880).
+            h_flex()
                 .min_w_0()
-                .text_role(TextRole::Heading)
+                .flex_wrap()
+                .gap_x_2()
+                .text_role(TextRole::Body)
                 .font_semibold()
                 .font_family(mono.clone())
-                .child(value.clone())
+                .children(value.split_whitespace().map(|part| {
+                    div()
+                        .whitespace_nowrap()
+                        .child(SharedString::from(part.to_owned()))
+                }))
                 .into_any_element(),
         ])
         .last_wraps()

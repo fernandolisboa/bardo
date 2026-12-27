@@ -8,8 +8,9 @@ pub(crate) mod work;
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::SystemTime;
 
-use bardo_domain::{Job, JobFailureKind, JobId, JobKind, JobState, RepositoryError};
+use bardo_domain::{Job, JobCost, JobFailureKind, JobId, JobKind, JobState, RepositoryError};
 
 pub use countdown::TestJob;
 pub(crate) use kept::{Keeps, Kept};
@@ -365,7 +366,55 @@ impl JobGroups {
     }
 }
 
+/// How a job ended, for its row (#880).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobEnd {
+    pub at: SystemTime,
+    /// What its paid calls cost; `None` when it made none.
+    pub cost: Option<JobCost>,
+}
+
 impl Bardo {
+    /// When each job that ended did, and what it cost. Reads the database:
+    /// a view reads it again when a job ends, not at every step of one.
+    pub fn job_ends(&self) -> HashMap<JobId, JobEnd> {
+        let read = || {
+            let costs = self.cost_book.costs.job_costs(self.profile.id)?;
+            let ends = self.jobs.ended()?;
+            Ok::<_, RepositoryError>(
+                ends.into_iter()
+                    .map(|(id, at)| {
+                        let cost = costs.get(&id).copied();
+                        (id, JobEnd { at, cost })
+                    })
+                    .collect(),
+            )
+        };
+        read().unwrap_or_else(|error| {
+            tracing::warn!(%error, "could not read when jobs ended");
+            HashMap::new()
+        })
+    }
+
+    /// "Ended Sun, October 4, 6:00 PM · $0.21": a job that paid nothing
+    /// says when alone.
+    pub fn job_end_text(&self, end: &JobEnd) -> String {
+        let when = self.text_with(Text::JobEnded, &[("when", &self.short_time_text(end.at))]);
+        let cost = match end.cost {
+            Some(JobCost { amount, unpriced }) if !amount.is_zero() => {
+                let amount = self.money(amount);
+                if unpriced {
+                    self.text_with(Text::EstimateUnpriced, &[("line", &amount)])
+                } else {
+                    amount
+                }
+            }
+            Some(JobCost { unpriced: true, .. }) => self.text(Text::JobCostUnknown).into_owned(),
+            _ => return when,
+        };
+        format!("{when} · {cost}")
+    }
+
     /// Every job of the profile, as of now.
     pub fn jobs(&self) -> Vec<Job> {
         self.jobs.jobs()
@@ -3501,6 +3550,39 @@ mod tests {
         let done = wait_for(|| app.jobs(), id, |j| j.state() == JobState::Done);
         assert_eq!(done.checkpoint(), Some("5"));
         assert_eq!(app.job_groups().finished, [done]);
+
+        // It says when it ended, and no cost: it paid for nothing.
+        let end = wait_end(&app, id);
+        assert_eq!(end.cost, None);
+        let when = app.short_time_text(end.at);
+        assert_eq!(app.job_end_text(&end), format!("Ended {when}"));
+        let cost = |amount, unpriced| JobEnd {
+            cost: Some(JobCost {
+                amount: bardo_domain::Money::from_cents(amount),
+                unpriced,
+            }),
+            ..end
+        };
+        assert_eq!(
+            app.job_end_text(&cost(21, false)),
+            format!("Ended {when} · $0.21")
+        );
+        assert_eq!(app.job_end_text(&cost(0, false)), format!("Ended {when}"));
+        assert_eq!(
+            app.job_end_text(&cost(0, true)),
+            format!("Ended {when} · cost unknown")
+        );
+    }
+
+    /// How the job ended, once the database has it.
+    fn wait_end(app: &Bardo, id: JobId) -> JobEnd {
+        for _ in 0..200 {
+            if let Some(end) = app.job_ends().get(&id) {
+                return *end;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the job never ended");
     }
 
     #[test]

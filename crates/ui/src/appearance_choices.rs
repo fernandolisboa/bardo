@@ -16,7 +16,7 @@ use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::SelectState;
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Entity, Hsla, SharedString, Window, div, rgb};
+use gpui_kit::{AnyElement, App, Entity, Hsla, Pixels, SharedString, Window, div, rgb};
 
 use crate::appearance::{self, look};
 use crate::kit::{self, TextRoles as _};
@@ -249,7 +249,14 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
         // A floating navigation, a strip of round stages, pictures in
         // front and the inspector as a card.
         UiStyle::Palco => {
-            let card = |color: Hsla| div().rounded(t.radius_lg).bg(color);
+            // Outlined: in high contrast a card has the ground's color.
+            let card = |color: Hsla| {
+                div()
+                    .rounded(t.radius_lg)
+                    .bg(color)
+                    .border(t.border_width)
+                    .border_color(t.border)
+            };
             h_flex()
                 .size_full()
                 .gap(kit::scaled(6.))
@@ -283,11 +290,14 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                             div()
                                 .grid()
                                 .grid_cols(2)
+                                .grid_rows(2)
                                 .gap_1()
                                 .flex_1()
+                                .min_h_0()
+                                // As high as the sketch leaves them: the
+                                // panel's is lower than Settings' (#880).
                                 .children((0..4).map(|ix| {
-                                    card(if ix == 0 { t.accent } else { t.card })
-                                        .h(kit::scaled(22.))
+                                    card(if ix == 0 { t.accent } else { t.card }).min_h_0()
                                 })),
                         ),
                 )
@@ -344,7 +354,8 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                         .child(row())
                         .child(
                             div()
-                                .my_1()
+                                .flex_none()
+                                .my(kit::scaled(2.))
                                 .rounded(t.radius)
                                 .bg(panel)
                                 .border(t.border_width)
@@ -353,14 +364,13 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                                 } else {
                                     t.frame
                                 })
-                                .p_1()
+                                .p(kit::scaled(3.))
                                 .flex()
                                 .flex_col()
-                                .gap_1()
+                                .gap(kit::scaled(3.))
                                 .child(line(t.accent, 30.))
                                 .child(line(t.border_strong, 70.)),
                         )
-                        .child(row())
                         .child(row()),
                 )
                 .into_any_element()
@@ -395,6 +405,22 @@ const SETTINGS_CARD_AT_LEAST: f32 = 200.;
 const SETTINGS_CARD_AT_MOST: f32 = 320.;
 /// A style card's width in the Appearance panel, in px at 100%.
 const PANEL_CARD: f32 = 124.;
+
+/// The round corners of a sample at the top of a choice's card: the
+/// card's own, inside its outline. A card clips what it holds to a
+/// rectangle, so the sample rounds itself (#880).
+pub(crate) fn sample_corner(chosen: bool, cx: &App) -> Pixels {
+    let t = look(cx).tokens;
+    let outline = if chosen {
+        kit::fixed(CHOSEN_OUTLINE)
+    } else {
+        t.border_width
+    };
+    (t.radius_lg - outline).max(Pixels::ZERO)
+}
+
+/// The outline of the chosen card (`border_2`).
+const CHOSEN_OUTLINE: f32 = 2.;
 
 /// One card per interface style, however many there are, each a sketch of
 /// its arrangement and its name; the chosen one has the selection's edge
@@ -462,6 +488,7 @@ pub(crate) fn style_cards(
                 div()
                     .h(kit::scaled(sketch_height))
                     .p_2()
+                    .rounded_t(sample_corner(chosen, cx))
                     .bg(t.app)
                     .child(style_sketch(style, cx)),
             )

@@ -53,6 +53,8 @@ mod performance;
 mod persona_look;
 mod personas;
 mod picture_picker;
+#[cfg(test)]
+mod polish_tests;
 mod pose_sheet;
 mod priced_picker;
 mod privacy;

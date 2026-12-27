@@ -21,7 +21,7 @@ As Configurações são uma lista de lugares em cinco grupos, no lado da tela, e
 - **Idioma e ajuda**: o idioma da interface, o modelo que responde o Pergunte ao Bardo e as dicas. Veja [Idioma e ajuda](language-and-help.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
-- **Sobre**: a versão do Bardo, as atualizações, o FFmpeg que vem com ele, os avisos de terceiros e a exportação de diagnóstico. Veja [Sobre o Bardo](about.md).
+- **Sobre**: a versão do Bardo, as atualizações, o FFmpeg que vem com ele, os avisos de terceiros, a exportação de diagnóstico e as tarefas de teste. Veja [Sobre o Bardo](about.md).
 
 **IA**
 

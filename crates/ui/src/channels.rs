@@ -958,15 +958,13 @@ impl ChannelsScreen {
                 )));
             if !moving.blocks.is_empty() {
                 body = body.child(
-                    kit::notice(Tone::Warning, tr(bardo, Text::MoveChannelBlocked), cx).child(
-                        v_flex()
-                            .gap_1()
-                            .pt_1()
-                            .children(moving.blocks.iter().map(|block| {
-                                div()
-                                    .text_caption()
-                                    .child(tr(bardo, Text::MoveChannelBlock(*block)))
-                            })),
+                    // Its reasons under its sentence, inside it (#880).
+                    kit::notice_listing(
+                        Tone::Warning,
+                        tr(bardo, Text::MoveChannelBlocked),
+                        (moving.blocks.iter())
+                            .map(|block| tr(bardo, Text::MoveChannelBlock(*block))),
+                        cx,
                     ),
                 );
             } else if let Some(target) = &moving.target {
