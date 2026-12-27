@@ -1170,33 +1170,30 @@ impl ThemesScreen {
             .filter(|editing| editing.id == idea.id);
         let approved = idea.status() == ThemeStatus::Approved;
 
+        // The format its video is for (#859), which one from before has
+        // not, then where it stands.
+        let format = idea
+            .format
+            .map(|format| Fact::new(tr(bardo, Text::VideoFormatBrief(format))));
+        let standing = idea.ranking().map(|ranking| {
+            let priority = ranking.priority().value().to_string();
+            let confidence = format!("{}%", ranking.confidence().percent());
+            [
+                Fact::labeled(tr(bardo, Text::ThemePriority), priority).figure(),
+                Fact::labeled(tr(bardo, Text::ThemeConfidence), confidence).figure(),
+            ]
+        });
+        let facts: Vec<Fact> = format
+            .into_iter()
+            .chain(standing.into_iter().flatten())
+            .collect();
         let tags = h_flex()
             .gap_1()
             .flex_none()
             .when(approved, |tags| {
                 tags.child(kit::chip(Tone::Success, tr(bardo, Text::ThemeApproved), cx))
             })
-            // The format its video is for (#859); one from before has none.
-            .children(idea.format.map(|format| {
-                kit::chip(Tone::Neutral, tr(bardo, Text::VideoFormatBrief(format)), cx)
-            }))
-            .children(idea.ranking().map(|ranking| {
-                kit::facts(
-                    &[
-                        crate::parts::Fact::labeled(
-                            tr(bardo, Text::ThemePriority),
-                            ranking.priority().value().to_string(),
-                        )
-                        .figure(),
-                        crate::parts::Fact::labeled(
-                            tr(bardo, Text::ThemeConfidence),
-                            format!("{}%", ranking.confidence().percent()),
-                        )
-                        .figure(),
-                    ],
-                    cx,
-                )
-            }));
+            .when(!facts.is_empty(), |tags| tags.child(kit::facts(&facts, cx)));
 
         // The rank in a badge, then the title with its tags; in a narrow
         // card the tags go under the title rather than squeeze it to a word

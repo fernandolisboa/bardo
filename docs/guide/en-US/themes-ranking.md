@@ -15,7 +15,7 @@ tour: themes
 
 Ideas are written for one channel and one niche. The niches to choose from are the ones you last researched for the channel on [Research](niche-research.md); before any research, it is the channel's own niche. When the niche has research results, its opportunity, competition and trend show under the pickers, with the [length of video](niche-research.md#format) they measure. A line says how the channel's published videos did, once they have numbers.
 
-**Format** is what the ideas are for, a **Short** or a **Long** video. It starts on the channel's own [format](channels.md#format); picking the other here changes nothing on the channel. An idea keeps the format it was made for, on a tag of its card, and its video starts in it. The list shows the ideas of both.
+**Format** is what the ideas are for, a **Short** or a **Long** video. It starts on the channel's own [format](channels.md#format); picking the other here changes nothing on the channel. An idea keeps the format it was made for, shown beside its priority, and its video starts in it. The list shows the ideas of both.
 
 The research numbers are those of the picked format, or of videos of any length while there is only a result from an earlier version. Ideas and rankings read the same numbers. A niche you have not researched for the format says so (**Not researched for Short yet**): **Research for Short** opens Research on that length, where you run it, and **Suggest ideas** on its result brings you back.
 

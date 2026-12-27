@@ -15,7 +15,7 @@ tour: themes
 
 As ideias são escritas para um canal e um nicho. Os nichos disponíveis são os da última pesquisa do canal em [Pesquisa](niche-research.md); antes de qualquer pesquisa, é o próprio nicho do canal. Quando o nicho tem resultados de pesquisa, a oportunidade, a concorrência e a tendência dele aparecem abaixo dos seletores, com a [duração dos vídeos](niche-research.md#format) que elas medem. Uma linha diz como foram os vídeos publicados do canal, quando já têm números.
 
-**Formato** é para o que as ideias servem, um **Short** ou um vídeo **Longo**. Ele começa no [formato](channels.md#format) do próprio canal; escolher o outro aqui não muda nada no canal. Uma ideia guarda o formato para o qual foi feita, numa etiqueta do card, e o vídeo dela começa nele. A lista mostra as ideias dos dois.
+**Formato** é para o que as ideias servem, um **Short** ou um vídeo **Longo**. Ele começa no [formato](channels.md#format) do próprio canal; escolher o outro aqui não muda nada no canal. Uma ideia guarda o formato para o qual foi feita, mostrado ao lado da prioridade, e o vídeo dela começa nele. A lista mostra as ideias dos dois.
 
 Os números da pesquisa são os do formato escolhido, ou de vídeos de qualquer duração enquanto só houver um resultado de uma versão anterior. As ideias e os ranqueamentos leem os mesmos números. Um nicho que você não pesquisou para o formato avisa (**Ainda não pesquisado para Short**): **Pesquisar para Short** abre a Pesquisa nessa duração, onde você a roda, e **Sugerir ideias** no resultado traz você de volta.
 
