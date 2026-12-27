@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -98,7 +99,9 @@ fn probe(anchor: TourAnchor, facing: Side, scroll: Option<ScrollHandle>) -> impl
     canvas(
         move |bounds, window, cx| {
             let visible = bounds.intersect(&window.content_mask().bounds);
-            let scroll = scroll.or_else(|| frames(window, cx).inside.clone());
+            // The scroll around it is the one it is in now: a screen may
+            // name one of another view, which is not drawn.
+            let scroll = frames(window, cx).inside.clone().or(scroll);
             let tagged = Tagged {
                 bounds,
                 visible,
@@ -116,7 +119,7 @@ fn probe(anchor: TourAnchor, facing: Side, scroll: Option<ScrollHandle>) -> impl
 }
 
 /// The first and the last child of what `scroll` scrolls: a control tagged
-/// between them with no scroll of its own is known to be in it, so the tour
+/// between them is known to be in it, so the tour
 /// scrolls it into view rather than taking it for missing. Both are
 /// invisible and take no space.
 pub fn scrolls(scroll: Option<&ScrollHandle>) -> [AnyElement; 2] {
@@ -153,21 +156,50 @@ fn reveal(tagged: &Tagged) -> bool {
     scroll_into_view(tagged.bounds, scroll)
 }
 
-/// Scrolls `tagged` to the top of its scroll's view, which leaves the most
-/// room under it for a card. Returns whether it moved.
-fn make_room(tagged: &Tagged) -> bool {
+/// Scrolls `tagged` to the end of its scroll's view that leaves the most
+/// room over or under it in `layer`, for a card. Returns whether it moved.
+fn make_room(tagged: &Tagged, layer: Bounds<Pixels>) -> bool {
     let Some(scroll) = &tagged.scroll else {
         return false;
     };
-    let top = scroll.bounds().top() + crate::kit::scaled_px(PADDING);
     let current = scroll.offset();
-    let y = current.y + (top - tagged.bounds.top()).min(px(0.));
-    let y = y.clamp(-scroll.max_offset().y, px(0.));
-    if y >= current.y {
+    let by = roomier(
+        tagged.bounds,
+        scroll.bounds(),
+        layer,
+        -scroll.max_offset().y - current.y..-current.y,
+    );
+    if by == px(0.) {
         return false;
     }
-    scroll.set_offset(point(current.x, y));
+    scroll.set_offset(point(current.x, current.y + by));
     true
+}
+
+/// How far to move `lit` in `view`, within `reach`, for the most room over
+/// or under it in `layer`; nothing when it has the most where it is.
+fn roomier(
+    lit: Bounds<Pixels>,
+    view: Bounds<Pixels>,
+    layer: Bounds<Pixels>,
+    reach: Range<Pixels>,
+) -> Pixels {
+    let padding = crate::kit::scaled_px(PADDING);
+    let start = view.top() + padding - lit.top();
+    let end = view.bottom() - padding - lit.bottom();
+    // Something longer than the view shows its start.
+    let end = end.max(start);
+    let room = |by: Pixels| {
+        let over = lit.top() + by - layer.top();
+        let under = layer.bottom() - lit.bottom() - by;
+        over.max(under)
+    };
+    [start, end]
+        .map(|by| by.min(reach.end).max(reach.start))
+        .into_iter()
+        .filter(|by| room(*by) > room(px(0.)) + crate::kit::fixed(1.))
+        .max_by(|a, b| f32::from(room(*a)).total_cmp(&f32::from(room(*b))))
+        .unwrap_or(px(0.))
 }
 
 /// Scrolls `scroll` so `bounds`, drawn inside it, shows; something taller
@@ -495,7 +527,7 @@ impl Element for Spotlight {
                 self.card.layout_as_root(room, window, cx)
             },
         );
-        if !whole && lit.as_ref().is_some_and(make_room) {
+        if !whole && lit.as_ref().is_some_and(|lit| make_room(lit, layer)) {
             window.request_animation_frame();
         }
         let around = hole.map(|hole| hole.dilate(ring));
@@ -804,6 +836,26 @@ mod tests {
             origin: place(layer, lit, card.size, card.side),
             size: card.size,
         }
+    }
+
+    #[test]
+    fn what_is_lit_moves_to_where_it_leaves_the_most_room() {
+        let layer = rect(0., 32., 800., 568.);
+        let view = rect(50., 200., 700., 400.);
+        let lit = rect(60., 204., 680., 290.);
+        let by = |lit, reach| roomier(lit, view, layer, reach);
+        // Down, where the header leaves room over it, as far as it goes.
+        assert_eq!(by(lit, px(-500.)..px(300.)), px(102.));
+        assert_eq!(by(lit, px(-500.)..px(90.)), px(90.));
+        // Moved, it stays.
+        let moved = rect(60., 306., 680., 290.);
+        assert_eq!(by(moved, px(-602.)..px(198.)), px(0.));
+        // Up, at the start of the list.
+        let low = rect(60., 270., 680., 120.);
+        assert_eq!(by(low, px(-500.)..px(0.)), px(-66.));
+        // Longer than the view, it keeps its start in it.
+        let long = rect(60., 204., 680., 900.);
+        assert_eq!(by(long, px(-900.)..px(300.)), px(0.));
     }
 
     #[test]

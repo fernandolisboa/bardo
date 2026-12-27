@@ -78,6 +78,11 @@ impl Screen<'_> {
         self.cx.run_until_parked();
     }
 
+    fn reads(&mut self) -> bool {
+        self.cx
+            .update(|_, cx| layout::scenes_form(cx).opens_in_place())
+    }
+
     fn covers(&mut self, tagged: &tour::Tagged) -> bool {
         let card = self.cx.debug_bounds("guide-card").expect("the card");
         let covered = card.intersect(&tagged.visible).size;
@@ -97,6 +102,8 @@ impl Screen<'_> {
                 tagged.bounds
             ),
             (false, None) => {}
+            // The open scene of the reading view holds it.
+            (true, None) if self.reads() => {}
             (true, None) => panic!("the inspector is put away, {said}"),
             (false, Some(_)) => panic!("the inspector lies over it, {said}"),
         }
@@ -120,6 +127,11 @@ impl Screen<'_> {
     /// Goes through `tour` to its end and back to its start.
     fn walk(&mut self, tour: TourId, place: GuidePlace, style: UiStyle, width: f32) {
         self.style(style);
+        self.walk_as_it_is(tour, place, width);
+    }
+
+    fn walk_as_it_is(&mut self, tour: TourId, place: GuidePlace, width: f32) {
+        let style = self.cx.update(|_, cx| layout::current(cx));
         self.wide(width);
         self.show(place);
         self.guide(GuideEvent::Start(tour));
@@ -250,6 +262,21 @@ fn every_step_of_the_other_tours_shows_what_it_lights(cx: &mut TestAppContext) {
     let tours = [TourId::Research, TourId::Scenes, TourId::Clips];
     for (tour, place) in tours.into_iter().zip(&PLACES[1..]) {
         screen.walk(tour, *place, UiStyle::Bancada, 640.);
+    }
+}
+
+/// The reading view opens a scene in the list, with no inspector.
+#[gpui_kit::test]
+fn every_step_over_the_reading_view_shows_what_it_lights(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut screen = screen(folder.path(), cx);
+    screen
+        .cx
+        .update(|_, cx| layout::show(UiStyle::Caderno, ScenesForm::Reading, cx));
+    screen.wide(800.);
+    assert!(screen.reads());
+    for (tour, place) in [(TourId::Scenes, PLACES[2]), (TourId::Clips, PLACES[3])] {
+        screen.walk_as_it_is(tour, place, 800.);
     }
 }
 

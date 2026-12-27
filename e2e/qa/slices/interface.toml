@@ -587,7 +587,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q876.02"
-text = "At 640 px the button opens the panel; the button again, **Close the details** or Esc puts it away. On Scenes and Clips picking a scene, by a click or with the arrow keys, opens it; pressing an idea's **Edit** or **Discard** on Themes does not. Widened past 960 px the panel stands beside the list, and narrowed again, or after a visit to another place, it is as it was left. **Suggest ideas** on a niche of Research opens Themes with the panel open."
+text = "At 640 px the button opens the panel; **Close the details** or Esc puts it away, and on Themes and Research so does the button again (on Scenes and Clips the panel covers it). On Scenes and Clips picking a scene, by a click or with the arrow keys, opens it; pressing an idea's **Edit** or **Discard** on Themes does not. Widened past 960 px the panel stands beside the list, and narrowed again, or after a visit to another place, it is as it was left. **Suggest ideas** on a niche of Research opens Themes with the panel open."
 place = "Themes, Research, Scenes, Clips"
 route = "journey"
 ticket = 533
