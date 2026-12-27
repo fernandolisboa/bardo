@@ -82,8 +82,16 @@ pub struct AttentionFit {
 /// Fits the words of the line into `room`, what is left of it once its
 /// mark, its count and its buttons, which never yield, took theirs. The
 /// news leaves first, then the second name; what is alone is cut with an
-/// ellipsis. `gap` is what stands between two pieces.
-pub fn fit_attention(room: f32, named: &[f32], aside: Option<f32>, gap: f32) -> AttentionFit {
+/// ellipsis. News `at_work` is what the user waits for: the second name
+/// leaves before it, and the first is cut for it. `gap` is what stands
+/// between two pieces.
+pub fn fit_attention(
+    room: f32,
+    named: &[f32],
+    aside: Option<f32>,
+    at_work: bool,
+    gap: f32,
+) -> AttentionFit {
     let room = room.max(0.);
     let taken: f32 = named.iter().sum::<f32>() + gap * named.len().saturating_sub(1) as f32;
     if let Some(aside) = aside
@@ -91,6 +99,15 @@ pub fn fit_attention(room: f32, named: &[f32], aside: Option<f32>, gap: f32) -> 
     {
         return AttentionFit {
             named: named.to_vec(),
+            aside: true,
+        };
+    }
+    if at_work
+        && let (Some(aside), Some(first)) = (aside, named.first())
+        && room - gap - aside >= first.min(NAME_AT_LEAST)
+    {
+        return AttentionFit {
+            named: vec![first.min(room - gap - aside)],
             aside: true,
         };
     }
@@ -162,7 +179,7 @@ mod tests {
 
     #[test]
     fn a_short_line_drops_the_news_then_the_second_name_then_cuts() {
-        let fit = |room| fit_attention(room, &[200., 200.], Some(100.), 10.);
+        let fit = |room| fit_attention(room, &[200., 200.], Some(100.), false, 10.);
         assert_eq!(
             fit(520.),
             AttentionFit {
@@ -182,5 +199,14 @@ mod tests {
         assert_eq!(fit(329.).named, [200.]);
         assert_eq!(fit(150.).named, [150.]);
         assert_eq!(fit(-5.).named, [0.]);
+    }
+
+    #[test]
+    fn what_is_at_work_outlives_the_second_name() {
+        let fit = |room| fit_attention(room, &[200., 200.], Some(100.), true, 10.);
+        assert_eq!((fit(520.).named, fit(520.).aside), (vec![200., 200.], true));
+        assert_eq!((fit(519.).named, fit(519.).aside), (vec![200.], true));
+        assert_eq!((fit(230.).named, fit(230.).aside), (vec![120.], true));
+        assert_eq!((fit(229.).named, fit(229.).aside), (vec![200.], false));
     }
 }

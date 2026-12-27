@@ -1,7 +1,7 @@
 //! A page has one left edge (issue #867): the header, the tabs and
 //! what the page holds start at it, in every style and at every width.
 
-use bardo_app::bardo_domain::{Stage, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
 use bardo_app::{Destination, GuidePlace, SettingsTab, ShowcasePlace};
 use gpui_kit::{Pixels, TestAppContext, size};
 
@@ -53,7 +53,7 @@ fn one_left_edge(style: UiStyle, cx: &mut TestAppContext) {
     let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));
     shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
 
-    cx.update(|_, cx| appearance::restyle(style, cx));
+    cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
     for page in PAGES {
         let place = ShowcasePlace::Place(page);
         shell.update_in(cx, |shell, window, cx| shell.show_place(place, window, cx));

@@ -131,6 +131,7 @@ pub fn attention(
         .enumerate()
         .map(|(place, ix)| name(&notices[*ix], place > 0, false, cx))
         .collect();
+    let at_work = shape.aside.is_some_and(|ix| notices[ix].working);
     let mut aside = shape.aside.map(|ix| name(&notices[ix], false, true, cx));
     // What it ends with never yields: what stops something, the only
     // notice's own action, *Unseen*, and what opens the rest.
@@ -207,7 +208,13 @@ pub fn attention(
             .map(|aside| f32::from(needs(aside, window, cx)));
         // Between the mark, the names and the end.
         let words_room = room - lead_needs - end_needs - gap * 2.;
-        let fit = fit_attention(words_room.into(), &named_needs, aside_needs, gap.into());
+        let fit = fit_attention(
+            words_room.into(),
+            &named_needs,
+            aside_needs,
+            at_work,
+            gap.into(),
+        );
         let mut taken = Pixels::ZERO;
         let mut pieces = vec![Piece::whole(lead)];
         for (name, width) in named.into_iter().zip(&fit.named) {

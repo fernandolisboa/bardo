@@ -2,7 +2,7 @@
 //! (issue #899), and open whole under it without pushing the work out of
 //! the window.
 
-use bardo_app::bardo_domain::{Stage, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
 use bardo_app::{Destination, GuidePlace, ShowcasePlace};
 use gpui_kit::{Modifiers, TestAppContext, size};
 
@@ -41,7 +41,7 @@ fn one_line(style: UiStyle, cx: &mut TestAppContext) {
     });
     let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));
     shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
-    cx.update(|_, cx| appearance::restyle(style, cx));
+    cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
 
     let scenes = ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes));
     shell.update_in(cx, |shell, window, cx| {
@@ -53,7 +53,7 @@ fn one_line(style: UiStyle, cx: &mut TestAppContext) {
         let said = format!("{style:?} at {width} x {height}");
         let line = cx.debug_bounds("attention-line").expect("the line");
         let tall = f32::from(line.size.height);
-        assert!(tall <= AT_MOST, "{tall} px in {said}");
+        assert!(tall <= AT_MOST, "{line:?} in {said}");
         assert!(cx.debug_bounds("attention-all").is_none(), "folded, {said}");
 
         // Its button is whole inside it, and opens and folds the notices.

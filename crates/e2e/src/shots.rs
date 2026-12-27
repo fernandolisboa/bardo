@@ -61,6 +61,8 @@ struct Shot {
     /// The height of the attention line, one of those bars, and of what
     /// stands over the collection under them (#899).
     attention: u32,
+    /// The most it may be at this shot's density.
+    attention_at_most: u32,
     notices: u32,
     /// The width the header's title was given and the one it needs.
     header_title: Option<(u32, u32)>,
@@ -104,6 +106,8 @@ impl Bar {
 const SCENES_WINDOW: u32 = 1000;
 const SCENES_START_AT_MOST: u32 = 180;
 const ATTENTION_AT_MOST: u32 = 40;
+/// The same at the spacious density, whose buttons reach 44 px.
+const ATTENTION_AT_MOST_SPACIOUS: u32 = 46;
 /// The shortest a header's title may be cut to
 /// (`bardo_app::TITLE_AT_LEAST`), where a shot does not say (a style may
 /// let it be cut shorter in a narrow window).
@@ -151,6 +155,10 @@ impl Shot {
                 .as_u64()
                 .and_then(|top| u32::try_from(top).ok()),
             attention: number("attention")?,
+            attention_at_most: match value["density"].as_str() {
+                Some("spacious") => ATTENTION_AT_MOST_SPACIOUS,
+                _ => ATTENTION_AT_MOST,
+            },
             notices: number("notices")?,
             header_title: (|| {
                 let title = value.get("header_title")?;
@@ -196,7 +204,7 @@ impl Shot {
         // room of one of 800, and at 90% more than its own.
         let scenes = self.place.starts_with("videos-scenes") && self.measure >= SCENES_WINDOW;
         let start = self.start.map(|start| start + self.notices);
-        let low = self.attention > ATTENTION_AT_MOST
+        let low = self.attention > self.attention_at_most
             || start.is_none_or(|start| start > SCENES_START_AT_MOST + self.attention);
         (scenes && low).then_some(start)
     }
@@ -373,7 +381,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
                 "shot": shot.name,
                 "starts": start,
                 "attention": shot.attention,
-                "at_most": SCENES_START_AT_MOST + shot.attention.min(ATTENTION_AT_MOST),
+                "at_most": SCENES_START_AT_MOST + shot.attention.min(shot.attention_at_most),
             }));
         }
     }
@@ -474,6 +482,7 @@ mod tests {
             }),
             start: Some(168),
             attention: 0,
+            attention_at_most: ATTENTION_AT_MOST,
             notices: 0,
             header_title: Some((160, 312)),
             title_at_least: TITLE_AT_LEAST,
