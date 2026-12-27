@@ -3,7 +3,7 @@ use bardo_domain::{
     OwnReviewSwitches, Transition, TransitionKind, VideoModels,
 };
 use bardo_domain::{
-    ChannelId, Confidence, EvidenceScope, JobId, Money, Niche, PerformanceEvidence,
+    ChannelId, Confidence, EvidenceScope, HookModel, JobId, Money, Niche, PerformanceEvidence,
     PerformanceReason, PersonaId, ProductId, ProductionMode, ProfileId, Reason, RepositoryError,
     Score, SpendCap, StyleChoice, Theme, ThemeId, ThemeIdea, ThemeRanking, ThemeRecord,
     ThemeRepository, VideoFormat, VideoLength, VideoProject, VideoProjectId, VideoSettings,
@@ -25,7 +25,8 @@ const SELECT_THEME: &str = "SELECT id, profile_id, channel_id, niche, title, ang
 pub(crate) const SELECT_PROJECT: &str = "SELECT id, profile_id, channel_id, niche, theme_id, title, created_at, persona_id, \
      video_format, production_mode, spend_cap_micros, video_length, visual_style, \
      spend_cap_kind, product_id, \
-     EXISTS (SELECT 1 FROM highlight_video h WHERE h.project_id = video_project.id) \
+     EXISTS (SELECT 1 FROM highlight_video h WHERE h.project_id = video_project.id), \
+     hook_model \
      FROM video_project";
 
 #[derive(Debug, thiserror::Error)]
@@ -292,6 +293,7 @@ pub(crate) struct ProjectRow {
     spend_cap_kind: String,
     product: Option<String>,
     highlight: bool,
+    hook_model: String,
 }
 
 impl ProjectRow {
@@ -313,6 +315,7 @@ impl ProjectRow {
             spend_cap_kind: row.get(13)?,
             product: row.get(14)?,
             highlight: row.get(15)?,
+            hook_model: row.get(16)?,
         })
     }
 
@@ -343,6 +346,7 @@ impl ProjectRow {
                 .production
                 .map(|code| code.parse::<ProductionMode>().map_err(boxed))
                 .transpose()?,
+            hook_model: self.hook_model.parse().map_err(boxed)?,
             spend_cap: SpendCap::restore(
                 &self.spend_cap_kind,
                 self.spend_cap
@@ -385,8 +389,8 @@ pub(crate) fn insert_project_row(
         "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
                                     created_at, persona_id, video_format, production_mode,
                                     spend_cap_micros, video_length, visual_style,
-                                    spend_cap_kind, product_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                                    spend_cap_kind, product_id, hook_model)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             project.id.to_string(),
             project.owner.to_string(),
@@ -403,6 +407,7 @@ pub(crate) fn insert_project_row(
             project.style.map(StyleChoice::code),
             project.spend_cap.code(),
             project.product.map(|id| id.to_string()),
+            project.hook_model.code(),
         ],
     )
     .map_err(boxed)?;
@@ -437,9 +442,10 @@ pub(crate) fn insert_loose(
         "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
                                     created_at, persona_id, video_format, production_mode,
                                     spend_cap_micros, video_length, visual_style,
-                                    spend_cap_kind, product_id, folder_name, loose_folder)
+                                    spend_cap_kind, product_id, folder_name, loose_folder,
+                                    hook_model)
          VALUES (?1, ?2, NULL, ?3, NULL, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-                 ?15)",
+                 ?15, ?16)",
         params![
             project.id.to_string(),
             project.owner.to_string(),
@@ -456,6 +462,7 @@ pub(crate) fn insert_loose(
             project.product.map(|id| id.to_string()),
             bardo_domain::video_folder_name(&project.title, project.id),
             crate::folders::path_text(folder),
+            project.hook_model.code(),
         ],
     )
     .map_err(boxed)?;
@@ -649,6 +656,20 @@ impl ThemeRepository for Database {
             .execute(
                 "UPDATE video_project SET production_mode = ?2 WHERE id = ?1",
                 params![id.to_string(), mode.map(ProductionMode::code)],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn set_project_hook_model(
+        &self,
+        id: VideoProjectId,
+        model: HookModel,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET hook_model = ?2 WHERE id = ?1",
+                params![id.to_string(), model.code()],
             )
             .map_err(boxed)?;
         Ok(())
@@ -1352,6 +1373,11 @@ mod tests {
 
         db.set_project_production(project.id, Some(ProductionMode::Economy))
             .unwrap();
+        assert_eq!(stored().hook_model, HookModel::Kling30, "a new video's");
+        for model in HookModel::ALL {
+            db.set_project_hook_model(project.id, model).unwrap();
+            assert_eq!(stored().hook_model, model);
+        }
         let own = SpendCap::Own(Money::from_cents(250));
         db.set_project_spend_cap(project.id, own).unwrap();
         assert_eq!(stored().production, Some(ProductionMode::Economy));

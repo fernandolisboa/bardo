@@ -16,10 +16,15 @@
 
 use std::time::Duration;
 
-use crate::{Narration, TYPICAL_AD_SCENE, TYPICAL_SCENE, sentences};
+use crate::{
+    HOOK_LENGTH, Narration, TYPICAL_AD_SCENE, TYPICAL_OPENING_SCENE, TYPICAL_SCENE, VideoFormat,
+    sentences,
+};
 
 /// The fastest the default template asks scenes to change.
 const FASTEST_SCENE: Duration = Duration::from_secs(4);
+/// The fastest it asks them to in the first ten seconds of a Short (#862).
+const FASTEST_OPENING_SCENE: Duration = Duration::from_secs(2);
 /// What a plan says once, whatever its length (its story, its cast and its
 /// places), at most and usually.
 const ONCE_AT_MOST: u64 = 2_500;
@@ -52,6 +57,8 @@ pub struct ScenePlanSize {
     duration: Duration,
     /// An ad's plan: a scene for every sentence, whatever their pace.
     a_scene_a_sentence: bool,
+    /// A Short's plan: its scenes change faster until [`HOOK_LENGTH`].
+    fast_opening: bool,
     /// The plan may propose composed scenes (#474).
     proposes_composed: bool,
     /// The plan may propose custom scenes (#741).
@@ -64,6 +71,7 @@ impl ScenePlanSize {
             sentences: sentences as u64,
             duration,
             a_scene_a_sentence: false,
+            fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
         }
@@ -86,8 +94,19 @@ impl ScenePlanSize {
             sentences: u64::try_from(scenes).unwrap_or(u64::MAX),
             duration,
             a_scene_a_sentence: true,
+            fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
+        }
+    }
+
+    /// The size of the plan of a video built as `format`: a Short's
+    /// scenes change faster in its first ten seconds (#862). An ad's plan
+    /// has a scene for every sentence either way.
+    pub fn built_as(self, format: VideoFormat) -> Self {
+        Self {
+            fast_opening: format == VideoFormat::Short && !self.a_scene_a_sentence,
+            ..self
         }
     }
 
@@ -152,30 +171,40 @@ impl ScenePlanSize {
             sentences: u64::MAX,
             duration,
             a_scene_a_sentence: false,
+            fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
         }
     }
 
-    /// Scenes at `pace` each. A scene starts at a sentence, so there are
+    /// Scenes at `pace` each, those that start in the first ten seconds
+    /// of a Short at `opening`. A scene starts at a sentence, so there are
     /// never more scenes than sentences, and a plan has at least one.
-    fn scenes(self, pace: Duration) -> u64 {
+    fn scenes(self, pace: Duration, opening: Duration) -> u64 {
         if self.a_scene_a_sentence {
             return self.sentences.max(1);
         }
-        let by_time = self.duration.as_millis().div_ceil(pace.as_millis());
-        let by_time = u64::try_from(by_time).unwrap_or(u64::MAX);
+        let count = |length: Duration, pace: Duration| {
+            u64::try_from(length.as_millis().div_ceil(pace.as_millis())).unwrap_or(u64::MAX)
+        };
+        let by_time = if self.fast_opening {
+            let first = count(self.duration.min(HOOK_LENGTH), opening);
+            let covered = opening.saturating_mul(u32::try_from(first).unwrap_or(u32::MAX));
+            first.saturating_add(count(self.duration.saturating_sub(covered), pace))
+        } else {
+            count(self.duration, pace)
+        };
         by_time.min(self.sentences).max(1)
     }
 
     /// The most scenes the plan is sized for.
     pub fn scenes_at_most(self) -> u64 {
-        self.scenes(FASTEST_SCENE)
+        self.scenes(FASTEST_SCENE, FASTEST_OPENING_SCENE)
     }
 
     /// The scenes a plan of this narration usually has.
     pub fn scenes_usually(self) -> u64 {
-        self.scenes(TYPICAL_SCENE)
+        self.scenes(TYPICAL_SCENE, TYPICAL_OPENING_SCENE)
     }
 
     /// The room the answer needs, in tokens, before any thinking: what a
@@ -231,6 +260,40 @@ mod tests {
         assert_eq!(minutes(1, 15).scenes_usually(), 10);
         assert_eq!(minutes(10, 150).scenes_at_most(), 150);
         assert_eq!(minutes(10, 150).scenes_usually(), 100);
+    }
+
+    #[test]
+    fn a_short_has_more_scenes_in_its_first_ten_seconds() {
+        let short = |length, sentences| {
+            ScenePlanSize::new(sentences, Duration::from_secs(length)).built_as(VideoFormat::Short)
+        };
+        // A minute: 4 scenes of 3 seconds and 8 of 6, as `typical_scenes`
+        // counts them; at most 5 of 2 seconds and 13 of 4.
+        assert_eq!(short(60, 40).scenes_usually(), 12);
+        assert_eq!(short(60, 40).scenes_at_most(), 18);
+        for length in [30, 60, 180] {
+            assert_eq!(
+                short(length, 200).scenes_usually(),
+                crate::typical_scenes(Duration::from_secs(length), VideoFormat::Short).len() as u64
+            );
+        }
+        // The plan is only as fast as the sentences.
+        assert_eq!(short(60, 7).scenes_at_most(), 7);
+        assert_eq!(short(5, 40).scenes_usually(), 2);
+        assert_eq!(short(0, 0).scenes_usually(), 1);
+        // A long video and an ad are sized as they were.
+        assert_eq!(
+            minutes(10, 150).built_as(VideoFormat::Long),
+            minutes(10, 150)
+        );
+        let ad = ScenePlanSize::about_ad(Duration::from_secs(30));
+        assert_eq!(ad.built_as(VideoFormat::Short), ad);
+        assert_eq!(
+            ScenePlanSize::new(usize::MAX, Duration::MAX)
+                .built_as(VideoFormat::Short)
+                .answer_tokens_at_most(),
+            u64::MAX
+        );
     }
 
     #[test]

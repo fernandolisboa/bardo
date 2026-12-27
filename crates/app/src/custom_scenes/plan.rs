@@ -97,6 +97,7 @@ impl Bardo {
         composed: bool,
     ) -> Result<bool, RepositoryError> {
         let size = bardo_domain::ScenePlanSize::of(narration)
+            .built_as(project.built_as(self.video_format(project)?))
             .proposing(composed)
             .proposing_custom_within(
                 self.may_propose_custom(project)?,

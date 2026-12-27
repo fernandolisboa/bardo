@@ -28,7 +28,7 @@ Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fi
 
 Um Short e um vídeo longo são construídos de jeitos diferentes, e o modelo do Bardo pede cada um a seu modo:
 
-- **Um Short** abre já dentro da história, sem saudação nem preâmbulo. Tem uma ideia só, uma virada depois do meio, e para na frase que fecha, em vez de resumir.
+- **Um Short** abre já dentro da história, sem saudação nem preâmbulo. As primeiras frases são curtas, para a [imagem mudar](scenes.md#plan) a cada uma. Tem uma ideia só, uma virada depois do meio, e para na frase que fecha, em vez de resumir.
 - **Um vídeo longo** abre com uma promessa. Cada parte abre a próxima pergunta antes de fechar a sua, algo novo aparece a cada um ou dois minutos, mais ou menos, e o final entrega o que o título prometeu.
 
 Um projeto com [duração](projects.md#length) própria é construído como um Short, seja qual for o formato. Onde o [estilo aprendido](styles.md#in-use) do vídeo diz outra coisa sobre como o roteiro é construído, vale o estilo.

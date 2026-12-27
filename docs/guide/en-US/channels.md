@@ -61,7 +61,7 @@ The format decides how long Claude writes the script, the shape the scene images
 <a id="production"></a>
 ## Production mode
 
-How the channel's videos are made: which scenes become AI clips and with which model, from stills with motion only (**Economy**) to every scene animated at 1080p (**All animated, premium**). New channels start with **Animated hook**, the first 10 seconds animated; channels made before modes keep **All animated, channel's model**, so nothing changes for them until you pick another. Each project follows its channel's mode unless it picks its own, and shows what the whole video costs in each mode before anything is generated ([Projects](projects.md#mode)).
+How the channel's videos are made: which scenes become AI clips and with which model, from stills with motion only (**Economy**) to every scene animated at 1080p (**All animated, premium**). New channels start with **Animated hook**, the first 10 seconds animated by Kling 3.0 at 1080p; channels made before modes keep **All animated, channel's model**, so nothing changes for them until you pick another. Each project follows its channel's mode unless it picks its own, and shows what the whole video costs in each mode before anything is generated ([Projects](projects.md#mode)).
 
 <a id="defaults"></a>
 ## Video model, captions, transitions and motion

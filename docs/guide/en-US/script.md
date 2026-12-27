@@ -28,7 +28,7 @@ A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Un
 
 A Short and a long video are built differently, and Bardo's template asks for each in its own way:
 
-- **A Short** opens inside the story, with no greeting or preamble. It holds one idea, turns past the middle, and stops on the line that lands instead of summing up.
+- **A Short** opens inside the story, with no greeting or preamble. Its first sentences are short, so the [picture can change](scenes.md#plan) with each one. It holds one idea, turns past the middle, and stops on the line that lands instead of summing up.
 - **A long video** opens with a promise. Each part opens the next question before it closes its own, something new comes about every one to two minutes, and the end delivers what the title promised.
 
 A project with its own [length](projects.md#length) is built as a Short, whatever its format. Where the video's [learned style](styles.md#in-use) says something else about how a script is built, the style wins.

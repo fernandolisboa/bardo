@@ -317,6 +317,7 @@ impl Bardo {
             return Ok(None);
         };
         let size = bardo_domain::ScenePlanSize::of(narration)
+            .built_as(project.built_as(self.video_format(project)?))
             .proposing_within(details.propose_composed(), self.cost_book.longest_answer());
         if !size.proposes() {
             return Ok(None);

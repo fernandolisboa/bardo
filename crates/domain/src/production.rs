@@ -22,6 +22,10 @@ pub const HOOK_LENGTH: Duration = Duration::from_secs(10);
 /// every 4 to 8 seconds of narration.
 pub const TYPICAL_SCENE: Duration = Duration::from_secs(6);
 
+/// About how long a scene that starts within [`HOOK_LENGTH`] of a Short
+/// runs: its plan is asked for one every 2 to 4 seconds there (#862).
+pub const TYPICAL_OPENING_SCENE: Duration = Duration::from_secs(3);
+
 /// About how many characters a second of narration reads: some 150 words a
 /// minute of six characters each, the space included.
 pub const NARRATION_CHARS_PER_SECOND: u64 = 15;
@@ -43,7 +47,7 @@ pub enum AnimatedScenes {
 pub enum ProductionMode {
     /// Stills with Ken Burns motions; no AI clips.
     Economy,
-    /// Stills, with the hook animated by Kling 2.6 at 720p.
+    /// Stills, with the hook animated by the video's [`HookModel`].
     #[default]
     AnimatedHook,
     /// Every scene animated by Kling 2.6 at 720p.
@@ -94,15 +98,56 @@ impl ProductionMode {
         }
     }
 
-    /// The model its clips use; `None` uses the channel's (and, for
-    /// Economy, makes none).
-    pub fn clip_model(self) -> Option<ClipModelRef> {
+    /// The model its clips use in a video whose hook is made with `hook`;
+    /// `None` uses the channel's (and, for Economy, makes none).
+    pub fn clip_model(self, hook: HookModel) -> Option<ClipModelRef> {
         let model = match self {
-            ProductionMode::AnimatedHook | ProductionMode::AllAnimated => "kling-2.6/720p",
+            ProductionMode::AnimatedHook => hook.code(),
+            ProductionMode::AllAnimated => "kling-2.6/720p",
             ProductionMode::Premium => "kling-3.0/1080p",
             ProductionMode::Economy | ProductionMode::ChannelModel => return None,
         };
         Some(ClipModelRef::new(Provider::Kling, model).expect("a valid model"))
+    }
+}
+
+/// The model [`ProductionMode::AnimatedHook`] makes a video's clips with
+/// (#862). A new video starts with the default; one from before it keeps
+/// the model it was started with, and its price, until the user moves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum HookModel {
+    /// Kling 2.6 at 720p, which makes 5 or 10 seconds only: what the mode
+    /// used before.
+    Kling26,
+    /// Kling 3.0 at 1080p, which makes any length from 3 seconds.
+    #[default]
+    Kling30,
+}
+
+impl HookModel {
+    pub const ALL: [HookModel; 2] = [HookModel::Kling26, HookModel::Kling30];
+
+    /// The stable code it is stored under: Kling's id of the model.
+    pub fn code(self) -> &'static str {
+        match self {
+            HookModel::Kling26 => "kling-2.6/720p",
+            HookModel::Kling30 => "kling-3.0/1080p",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown hook model: {0}")]
+pub struct UnknownHookModel(pub String);
+
+impl FromStr for HookModel {
+    type Err = UnknownHookModel;
+
+    fn from_str(code: &str) -> Result<Self, Self::Err> {
+        HookModel::ALL
+            .into_iter()
+            .find(|model| model.code() == code)
+            .ok_or_else(|| UnknownHookModel(code.to_owned()))
     }
 }
 
@@ -139,17 +184,22 @@ pub fn typical_length(format: VideoFormat) -> Duration {
 
 /// The scenes a plan of a narration `length` long would about have, as
 /// (start, length), one every [`TYPICAL_SCENE`]; the last one takes the
-/// rest.
-pub fn typical_scenes(length: Duration) -> Vec<(Duration, Duration)> {
+/// rest. A video built as a Short has one every [`TYPICAL_OPENING_SCENE`]
+/// until [`HOOK_LENGTH`].
+pub fn typical_scenes(length: Duration, built_as: VideoFormat) -> Vec<(Duration, Duration)> {
     let mut scenes = Vec::new();
     let mut start = Duration::ZERO;
     while start < length {
         let left = length - start;
+        let scene = match built_as {
+            VideoFormat::Short if start < HOOK_LENGTH => TYPICAL_OPENING_SCENE,
+            VideoFormat::Short | VideoFormat::Long => TYPICAL_SCENE,
+        };
         // A remainder shorter than half a scene joins the one before.
-        let take = if left < TYPICAL_SCENE + TYPICAL_SCENE / 2 {
+        let take = if left < scene + scene / 2 {
             left
         } else {
-            TYPICAL_SCENE
+            scene
         };
         scenes.push((start, take));
         start += take;
@@ -348,12 +398,15 @@ mod tests {
 
     #[test]
     fn modes_pick_kling_direct_or_leave_the_channel_model() {
-        let model = |mode: ProductionMode| mode.clip_model().map(|m| m.model().to_owned());
+        let model = |mode: ProductionMode| {
+            mode.clip_model(HookModel::default())
+                .map(|m| m.model().to_owned())
+        };
         assert_eq!(model(ProductionMode::Economy), None);
         assert_eq!(model(ProductionMode::ChannelModel), None);
         assert_eq!(
             model(ProductionMode::AnimatedHook).as_deref(),
-            Some("kling-2.6/720p")
+            Some("kling-3.0/1080p")
         );
         assert_eq!(
             model(ProductionMode::AllAnimated).as_deref(),
@@ -366,17 +419,64 @@ mod tests {
         assert!(
             ProductionMode::ALL
                 .iter()
-                .filter_map(|mode| mode.clip_model())
+                .filter_map(|mode| mode.clip_model(HookModel::default()))
                 .all(|model| model.provider() == Provider::Kling)
         );
     }
 
     #[test]
+    fn a_video_from_before_keeps_the_model_of_its_hook_and_of_nothing_else() {
+        for mode in ProductionMode::ALL {
+            let (before, now) = (
+                mode.clip_model(HookModel::Kling26),
+                mode.clip_model(HookModel::Kling30),
+            );
+            if mode == ProductionMode::AnimatedHook {
+                assert_eq!(before.unwrap().model(), "kling-2.6/720p");
+                assert_eq!(now.unwrap().model(), "kling-3.0/1080p");
+            } else {
+                assert_eq!(before, now, "{mode}");
+            }
+        }
+        for model in HookModel::ALL {
+            assert_eq!(model.code().parse::<HookModel>(), Ok(model));
+        }
+        assert!("kling-9".parse::<HookModel>().is_err());
+    }
+
+    #[test]
+    fn a_short_changes_the_picture_every_three_seconds_until_second_ten() {
+        let secs = Duration::from_secs;
+        let short = |length| typical_scenes(secs(length), VideoFormat::Short);
+        let minute = short(60);
+        assert_eq!(minute.len(), 12);
+        assert_eq!(
+            minute[..5],
+            [
+                (secs(0), secs(3)),
+                (secs(3), secs(3)),
+                (secs(6), secs(3)),
+                (secs(9), secs(3)),
+                (secs(12), secs(6)),
+            ]
+        );
+        let of_hook = minute.iter().filter(|(start, _)| *start < HOOK_LENGTH);
+        assert_eq!(
+            of_hook.map(|(_, length)| *length).sum::<Duration>(),
+            secs(12)
+        );
+        // A short rest joins the scene before, in the opening too.
+        assert_eq!(short(7), [(secs(0), secs(3)), (secs(3), secs(4))]);
+        assert_eq!(short(4), [(secs(0), secs(4))]);
+        assert_eq!(short(13).last(), Some(&(secs(9), secs(4))));
+    }
+
+    #[test]
     fn a_minute_is_ten_scenes_and_a_remainder_joins_the_last() {
-        let scenes = typical_scenes(Duration::from_secs(60));
+        let scenes = typical_scenes(Duration::from_secs(60), VideoFormat::Long);
         assert_eq!(scenes.len(), 10);
         assert_eq!(scenes[1], (Duration::from_secs(6), Duration::from_secs(6)));
-        let odd = typical_scenes(Duration::from_secs(14));
+        let odd = typical_scenes(Duration::from_secs(14), VideoFormat::Long);
         assert_eq!(
             odd,
             [
@@ -384,7 +484,10 @@ mod tests {
                 (Duration::from_secs(6), Duration::from_secs(8)),
             ]
         );
-        assert!(typical_scenes(Duration::ZERO).is_empty());
-        assert_eq!(typical_scenes(typical_length(VideoFormat::Long)).len(), 80);
+        assert!(typical_scenes(Duration::ZERO, VideoFormat::Short).is_empty());
+        assert_eq!(
+            typical_scenes(typical_length(VideoFormat::Long), VideoFormat::Long).len(),
+            80
+        );
     }
 }

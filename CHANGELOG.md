@@ -982,6 +982,29 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - The privacy policy says that planning scenes sends what those poses show,
   so Bardo asks you to accept it again before using YouTube (#827).
 
+### A Short's first ten seconds
+
+- **A Short opens faster** (#862): until second ten, its scene plan changes
+  the picture about every 2 to 4 seconds and the first scene shows what the
+  first words say; after that, and in long videos, scenes last 4 to 8 seconds
+  as before. A video with a length of its own opens the same way. A scene
+  still starts at a sentence, so the script of a Short is asked for short
+  sentences at the start. This holds for every plan made from now on; a plan
+  you already have does not change. An image prompt template you never edited
+  moves to the new default, and one you did can place `{{scene_pace}}`.
+- **The animated hook is made with Kling 3.0 at 1080p** (#862), in new
+  videos: sharper, and at each scene's own length from 3 seconds up, where
+  Kling 2.6 at 720p made 5 or 10. **It costs more:** the hook of a new video
+  takes about US$ 1.10 to 1.40, where it took 0.40 to 0.65, and a Short draws
+  one or two pictures more. If you set a cap or a budget of your own close to
+  what a video used to cost, a new video may reach it and Bardo will ask
+  before going on. The price beside each mode, and a run ahead's, already
+  count it.
+- **A video already started keeps Kling 2.6** (#862), in its hook and in its
+  price. Its settings say so, with what the whole video would cost on the new
+  model and a button that moves it. For the old model in a new video, pick
+  Kling 2.6 at 720p under **Models**, or a cheaper mode.
+
 ## 0.9.0
 
 ### Clips

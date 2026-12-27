@@ -898,6 +898,9 @@ impl LocalizationHandler {
             project.format = Some(source.format(source_channel.details.format()));
             // And its length: a version tells the same video.
             project.length = source.length;
+            // Its clips are copies of the source's: the ones still to make
+            // match them (#862).
+            project.hook_model = source.hook_model;
             // And its style: the images it carries were drawn in it, and
             // the ones drawn next must belong with them (#259).
             project.style = Some(source.style(source_channel.details.style()));
@@ -1945,6 +1948,10 @@ mod tests {
         };
         app.set_default_style(source.channel.unwrap(), Some(used))
             .unwrap();
+        // And its hook was made with the model from before (#862).
+        app.themes
+            .set_project_hook_model(source.id, bardo_domain::HookModel::Kling26)
+            .unwrap();
         let before = app.versions(source.id).unwrap();
         assert_eq!(before.blocked, None);
         assert_eq!(before.source, None);
@@ -1998,6 +2005,7 @@ mod tests {
         assert_eq!(version.title, "The Probe That Never Came Home");
         // The source's channel makes long videos; the English one short.
         assert_eq!(version.format, Some(bardo_domain::VideoFormat::Long));
+        assert_eq!(version.hook_model, bardo_domain::HookModel::Kling26);
         assert_eq!(
             app.video_projects(channel.id).unwrap(),
             std::slice::from_ref(version)

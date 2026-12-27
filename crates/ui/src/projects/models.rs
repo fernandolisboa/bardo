@@ -87,12 +87,11 @@ impl ProjectsScreen {
     /// names, under the mode.
     pub(super) fn over_mode_note(&self, bardo: &Bardo, cx: &App) -> Option<AnyElement> {
         let view = self.models.as_ref()?;
-        let mode = self.production.as_ref()?.mode;
         let own = view
             .clip
             .as_ref()
             .filter(|_| view.clip_from == ModelFrom::Video)?;
-        mode.clip_model()?;
+        self.production.as_ref()?.mode_model()?;
         let model = clip_title(bardo, view, own);
         Some(
             div()
@@ -468,7 +467,7 @@ impl ProjectsScreen {
         let mode = self
             .production
             .as_ref()
-            .and_then(|production| production.mode.clip_model());
+            .and_then(|production| production.mode_model());
         let follow = if mode.is_some() && view.clip_followed == mode {
             Text::VideoModelsFollowMode
         } else {
