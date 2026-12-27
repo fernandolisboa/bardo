@@ -461,6 +461,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Styles, Narrators, Products and Themes: they stay in the navigation, in
   Costs, in a video's line and in the question before a job that passes
   them.
+- **A video's whole title** (#900): the channel left its place before
+  the title and is now the first fact after it, so a title of 30 letters
+  is whole in the default window in every style. The menu beside the
+  title goes to another channel's videos, and the settings of the video
+  name its channel. What the video costs now leaves the header after its
+  length and its look, so a wide window always shows it. In Palco the
+  toolbar has a line of its own, under the notices: the stages keep their
+  names, and the gallery's pictures fill the row beside the inspector.
 
 ### Jobs
 

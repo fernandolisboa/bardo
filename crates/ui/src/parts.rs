@@ -508,13 +508,9 @@ impl Notice {
 /// help button, the *more* menu and the actions, the one that creates
 /// last. Nothing wraps: the title shortens, then facts wait behind "+N".
 pub struct Header {
-    /// The way here, before the title: "Videos", a channel's picker.
+    /// The way here, before the title: "Videos", a channel's picker. It
+    /// never yields.
     pub trail: Vec<AnyElement>,
-    /// How narrow the last step of the way here may get, in px at 100%
-    /// interface size, once every fact has left and before the title goes
-    /// under its least (#639): a picker, which shortens its label. With
-    /// none, the way here never yields.
-    pub trail_at_least: Option<f32>,
     /// The title; may hold a switcher.
     pub title: AnyElement,
     /// What is true of what the screen shows: a video's format, narrator
@@ -673,7 +669,6 @@ impl Header {
     pub fn new(title: impl IntoElement) -> Self {
         Self {
             trail: Vec::new(),
-            trail_at_least: None,
             title: title.into_any_element(),
             facts: Vec::new(),
             on_facts: None,

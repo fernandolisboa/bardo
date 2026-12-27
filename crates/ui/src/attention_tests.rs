@@ -4,7 +4,7 @@
 
 use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
 use bardo_app::{Destination, GuidePlace, ShowcasePlace};
-use gpui_kit::{Modifiers, TestAppContext, size};
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
 use crate::shell::Shell;
 use crate::{appearance, kit, layout};
@@ -27,9 +27,39 @@ fn the_attention_line_in_caderno(cx: &mut TestAppContext) {
     one_line(UiStyle::Caderno, cx);
 }
 
-fn one_line(style: UiStyle, cx: &mut TestAppContext) {
+/// Issue #900: in Palco the toolbar shared the stages' row, or stood over
+/// the line where it did not fit there.
+#[gpui_kit::test]
+fn the_bars_stand_in_one_order_in_every_style_and_width(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
-    let bardo = crate::headless::showcase(folder.path());
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let scenes = ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes));
+    shell.update_in(cx, |shell, window, cx| shell.show_place(scenes, window, cx));
+    for style in [UiStyle::Palco, UiStyle::Bancada, UiStyle::Caderno] {
+        for form in [ScenesForm::Gallery, ScenesForm::Table] {
+            cx.update(|_, cx| layout::show(style, form, cx));
+            for width in [640., 1000., 1260., 1900.] {
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+                cx.run_until_parked();
+                let said = format!("{style:?}, {form:?} at {width}");
+                let [stages, line, tools] =
+                    ["stage-strip", "attention-line", "toolbar-bar"].map(|bar| {
+                        cx.debug_bounds(bar)
+                            .unwrap_or_else(|| panic!("{bar} {said}"))
+                    });
+                assert!(stages.bottom() <= line.top(), "{stages:?} {line:?} {said}");
+                assert!(line.bottom() <= tools.top(), "{line:?} {tools:?} {said}");
+            }
+        }
+    }
+}
+
+/// The shell over the showcase's data, in Bancada.
+fn shell_on<'a>(
+    folder: &std::path::Path,
+    cx: &'a mut TestAppContext,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    let bardo = crate::headless::showcase(folder);
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
@@ -41,6 +71,12 @@ fn one_line(style: UiStyle, cx: &mut TestAppContext) {
     });
     let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));
     shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
+    (shell, cx)
+}
+
+fn one_line(style: UiStyle, cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
     cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
 
     let scenes = ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes));

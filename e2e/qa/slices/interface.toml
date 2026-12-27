@@ -494,3 +494,41 @@ place = "Scenes, Clips, Render, Publish"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q900"
+title = "A video's whole title, and Palco's toolbar on its own line"
+issues = [900]
+built = true
+
+[[check]]
+id = "Q900.01"
+text = "At 1260 x 780, in the three interface styles and both languages, a video called *The probe that never came back* shows its whole title and the nine stages show their names. At 1000 and at 640 the facts wait behind **+N** before the title shortens."
+place = "Scenes, Script, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q900.02"
+text = "The first fact after a video's title is its channel. A click on it opens the video's settings, whose first line names the channel and says a video stays in it. The menu beside the title lists the channel's videos and, under them, **Videos of ...** (**Vídeos de ...**) for each other channel of the project, which opens a video of that channel; a channel with none says so and **Videos** goes back to the list. With one channel the menu has no such row; a loose video shows no channel."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q900.03"
+text = "At 1900 x 1040, in the three styles and both languages, a video with a cap shows what it costs against it in the header, not behind **+N**, with **Who appears** still there. As the window narrows, the length and the look leave before the cost does."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q900.04"
+text = "In Palco, at 640, 1000, 1260 and 1900 px, a video's Scenes reads from the top: the stages, the attention line, the toolbar, the scenes. In the gallery the pictures of a row fill it beside the inspector, wide and upright, with no empty column, and a last row's are as wide as the others."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

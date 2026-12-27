@@ -98,6 +98,8 @@ pub(crate) use highlight::on_screen_name;
 pub(crate) use post_review::open_notes;
 pub(crate) use scenes::{Frame, framed_picture};
 pub(crate) use upload::credits_line;
+#[cfg(test)]
+mod header_tests;
 mod stage_help;
 mod upload;
 mod versions;
@@ -108,11 +110,6 @@ use narration_ask::{NarrationAsk, NarrationWay};
 /// How often the screen checks the job queue for changes, and moves the
 /// highlighted word while the narration plays.
 const POLL_EVERY: Duration = Duration::from_millis(50);
-
-/// The least the channel's picker in a video's header narrows to, in px
-/// at 100% interface size, before the title goes under its least (#639):
-/// a few letters of the channel's name and the picker's chevron.
-const CHANNEL_AT_LEAST: f32 = 96.;
 
 /// One option of a select: a value and its name.
 #[derive(Clone)]
@@ -256,7 +253,6 @@ pub struct ProjectsScreen {
     /// The excerpt record being saved (#479).
     record_saving: excerpts::RecordSaving,
     channels: Vec<Channel>,
-    channel_select: ChoiceSelect<ChannelId>,
     /// The project's narrator: the channel's default (`None`) or a persona.
     narrator_select: ChoiceSelect<Option<PersonaId>>,
     /// The project's format: the channel's (`None`), Short or Long.
@@ -624,8 +620,6 @@ pub struct ProjectsScreen {
 
 impl ProjectsScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let channel_select =
-            cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let narrator_select = cx.new(|cx| {
             SelectState::new(SearchableVec::new(Vec::new()), None, window, cx).searchable(true)
         });
@@ -714,18 +708,6 @@ impl ProjectsScreen {
                     cx.notify();
                 }
             }),
-            cx.subscribe_in(
-                &channel_select,
-                window,
-                |this, _, event: &SelectEvent<SearchableVec<Choice<ChannelId>>>, window, cx| {
-                    let SelectEvent::Confirm(Some(id)) = event else {
-                        return;
-                    };
-                    if this.channel != Some(*id) {
-                        this.select_channel(*id, window, cx);
-                    }
-                },
-            ),
             cx.subscribe_in(
                 &narrator_select,
                 window,
@@ -935,7 +917,6 @@ impl ProjectsScreen {
             stretches_shown: None,
             record_saving: Default::default(),
             channels: Vec::new(),
-            channel_select,
             narrator_select,
             format_select,
             length_select,
@@ -1169,25 +1150,10 @@ impl ProjectsScreen {
             cx.notify();
             return;
         }
-        let choices = SearchableVec::new(
-            self.channels
-                .iter()
-                .map(|channel| Choice {
-                    value: channel.id,
-                    title: SharedString::from(channel.details.name().to_owned()),
-                })
-                .collect::<Vec<_>>(),
-        );
         let keep = self
             .channel
             .filter(|id| self.channels.iter().any(|c| c.id == *id));
         let target = keep.or_else(|| self.channels.first().map(|c| c.id));
-        self.channel_select.update(cx, |select, cx| {
-            select.set_items(choices, window, cx);
-            if let Some(id) = target {
-                select.set_selected_value(&id, window, cx);
-            }
-        });
         match target {
             Some(_) if keep.is_some() => {
                 self.load_projects(cx);
@@ -1257,9 +1223,6 @@ impl ProjectsScreen {
         }
         if self.channel != Some(channel) {
             self.channel = Some(channel);
-            self.channel_select.update(cx, |select, cx| {
-                select.set_selected_value(&channel, window, cx)
-            });
             self.load_projects(cx);
         }
         self.select_project(Some(project), window, cx);
@@ -2621,7 +2584,7 @@ impl ProjectsScreen {
         }
     }
 
-    /// The header: Projects › channel, the project and its switcher, and
+    /// The header: the way to the list, the project and its switcher, and
     /// the video's settings as its facts (#366, #399).
     fn header(&self, cx: &mut Context<Self>) -> Header {
         let screen = cx.entity().downgrade();
@@ -2629,12 +2592,6 @@ impl ProjectsScreen {
         let archived_item = self.archived_item(cx);
         let open_settings: OnClick =
             Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
-        // The channel's picker gives the title room as the window narrows.
-        let channel_width = match layout::window_class(cx) {
-            bardo_app::WindowClass::Narrow => 128.,
-            bardo_app::WindowClass::Medium => 160.,
-            bardo_app::WindowClass::Wide => 200.,
-        };
         let videos_link = self.list_link(
             tr(
                 self.bardo.read(cx),
@@ -2662,16 +2619,8 @@ impl ProjectsScreen {
                 self.loose_actions(&mut header, cx);
                 return header;
             }
-            header.trail = vec![
-                div()
-                    .w(kit::scaled(channel_width))
-                    .child(kit::channel_pick(
-                        kit::select(&self.channel_select),
-                        &self.channels,
-                        cx,
-                    ))
-                    .into_any_element(),
-            ];
+            // Its channel has no video to show: the list has the others'.
+            header.trail = vec![videos_link];
             return header;
         };
         let current = project.id;
@@ -2699,6 +2648,17 @@ impl ProjectsScreen {
                 (project.id, SharedString::from(title))
             })
             .collect();
+        // Under the channel's videos, the way to each other channel's.
+        let others: Vec<(ChannelId, SharedString)> = self
+            .channels
+            .iter()
+            .filter(|channel| !self.loose && self.channel != Some(channel.id))
+            .map(|channel| {
+                let name = channel.details.name();
+                let row = bardo.text_with(Text::ProjectSwitchChannel, &[("channel", name)]);
+                (channel.id, SharedString::from(row))
+            })
+            .collect();
         let switcher = kit::icon_button(
             "project-switcher",
             IconName::ChevronsUpDown,
@@ -2706,7 +2666,7 @@ impl ProjectsScreen {
             kit::Rank::Quiet,
         )
         .opening(move |menu, _, _| {
-            projects
+            let menu = projects
                 .iter()
                 .fold(menu.scrollable(true), |menu, (id, title)| {
                     let id = *id;
@@ -2723,7 +2683,17 @@ impl ProjectsScreen {
                                 });
                             }),
                     )
-                })
+                });
+            if others.is_empty() {
+                return menu;
+            }
+            others.iter().fold(menu.separator(), |menu, (id, row)| {
+                let id = *id;
+                let screen = screen.clone();
+                menu.item(kit::menu_item(row.clone()).on_click(move |_, window, cx| {
+                    let _ = screen.update(cx, |this, cx| this.select_channel(id, window, cx));
+                }))
+            })
         });
         let mut header = Header::new(
             kit::anchor(
@@ -2759,31 +2729,14 @@ impl ProjectsScreen {
             )
             .min_w_0(),
         );
-        header.trail = if self.loose {
-            // A loose video has no channel to pick (#341).
-            vec![videos_link]
-        } else {
-            vec![
-                videos_link,
-                div()
-                    .w(kit::scaled(channel_width))
-                    .min_w_0()
-                    .child(kit::channel_pick(
-                        kit::select(&self.channel_select),
-                        &self.channels,
-                        cx,
-                    ))
-                    .into_any_element(),
-            ]
-        };
-        // Once every fact has left, the channel's picker gives the title
-        // room down to a few letters of its name (#639).
-        if !self.loose {
-            header.trail_at_least = Some(CHANNEL_AT_LEAST);
-        }
-        // The facts: an ad leads with the product it is for, then the
-        // video's settings, then what it is about, its age and what it
+        header.trail = vec![videos_link];
+        // The facts: its channel (a loose video has none, #341), for an ad
+        // the product it is for, then the video's settings, then what it is about, its age and what it
         // has spent. The ones with no room wait behind "+N".
+        header.facts.extend(
+            self.channel_name()
+                .map(|name| Fact::new(name).tip(tr(bardo, Text::ProjectChannel))),
+        );
         if let Some(brief) = self.brief.as_ref().filter(|_| project.is_ad()) {
             header.facts.push(Fact::new(bardo.text_with(
                 Text::ProjectAdFor,
@@ -3048,9 +3001,17 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// The name of the channel the screen shows; `None` for the loose
+    /// videos, which have none (#341).
+    fn channel_name(&self) -> Option<SharedString> {
+        let open = self.channel.filter(|_| !self.loose)?;
+        let channel = self.channels.iter().find(|channel| channel.id == open)?;
+        Some(SharedString::from(channel.details.name().to_owned()))
+    }
+
     /// The video's settings as the header's facts (#366, #399): who
-    /// narrates it, who appears in it, its format, length and look, its mode and what the
-    /// whole video costs against its cap. Each names its setting on
+    /// narrates it, who appears in it, its format, its mode and what the
+    /// whole video costs against its cap, then its length and look. Each names its setting on
     /// hover, and a click on any opens every setting in a popup.
     fn summary_facts(&self, cx: &App) -> Vec<Fact> {
         let Some(summary) = self.summary.as_ref() else {
@@ -3093,8 +3054,6 @@ impl ProjectsScreen {
             Fact::new(tr(bardo, Text::VideoFormatBrief(summary.format)))
                 .tip(tr(bardo, Text::ProjectFormat))
                 .anchor(TourAnchor::Control(Control::ProjectFormat)),
-            Fact::new(length).tip(tr(bardo, Text::ProjectLength)),
-            Fact::new(style).tip(tr(bardo, Text::ProjectStyle)),
             Fact::new(tr(bardo, Text::ProductionModeName(summary.mode)))
                 .tip(tr(bardo, Text::ProjectMode))
                 .anchor(TourAnchor::Control(Control::ProjectMode)),
@@ -3115,7 +3074,10 @@ impl ProjectsScreen {
                     .warns(production.over_cap()),
             );
         }
-        // Last: the header puts its last facts away first.
+        // The header puts its last facts away first: what the video costs
+        // stays longer than its length and its look (#900).
+        facts.push(Fact::new(length).tip(tr(bardo, Text::ProjectLength)));
+        facts.push(Fact::new(style).tip(tr(bardo, Text::ProjectStyle)));
         facts.extend(self.models_fact(bardo));
         facts
     }
@@ -3267,6 +3229,18 @@ impl ProjectsScreen {
         let video = v_flex()
             .gap_2()
             .child(group_caption(bardo, Text::ProjectSettingsVideo, cx))
+            .children(self.channel_name().map(|name| {
+                // What the header's channel leads to: which channel the
+                // video follows. It is no choice (#900).
+                setting(
+                    Text::ProjectChannel,
+                    532.,
+                    v_flex()
+                        .child(div().text_body().child(name))
+                        .child(kit::field_note(tr(bardo, Text::ProjectChannelHint), cx))
+                        .into_any_element(),
+                )
+            }))
             .child(
                 h_flex()
                     .flex_wrap()

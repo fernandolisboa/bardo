@@ -47,9 +47,6 @@ pub struct Piece {
     /// The width it is held to; what it holds shortens to fit (see
     /// [`yielding`]).
     held_to: Option<Pixels>,
-    /// Laid where the next piece starts, and under it: it takes no room
-    /// on the line.
-    behind: bool,
     /// Starts the next line: what follows it starts at the start of the
     /// line under.
     breaks: bool,
@@ -61,7 +58,6 @@ impl Piece {
         Self {
             element: element.into_any_element(),
             held_to: None,
-            behind: false,
             breaks: false,
         }
     }
@@ -72,7 +68,6 @@ impl Piece {
         Self {
             element: gpui_kit::div().into_any_element(),
             held_to: None,
-            behind: false,
             breaks: true,
         }
     }
@@ -82,21 +77,6 @@ impl Piece {
         Self {
             element,
             held_to: Some(width),
-            behind: false,
-            breaks: false,
-        }
-    }
-
-    /// `element`, `width` wide, laid from where the next piece starts
-    /// and under the pieces that follow, taking no room of its own: a
-    /// frame around several pieces (what a tour lights), which cannot
-    /// hold them, since each piece is measured by itself. It is laid at
-    /// the top of its line, so it may be as high as the lines it frames.
-    pub fn behind(element: impl IntoElement, width: Pixels) -> Self {
-        Self {
-            element: element.into_any_element(),
-            held_to: Some(width),
-            behind: true,
             breaks: false,
         }
     }
@@ -278,17 +258,11 @@ impl Element for Line {
                     window,
                     cx,
                 );
-                let top = if piece.behind {
-                    line_top
-                } else {
-                    line_top + (self.height - needed.height) / 2.
-                };
+                let top = line_top + (self.height - needed.height) / 2.;
                 piece
                     .element
                     .prepaint_at(point(left.round(), top.round()), window, cx);
-                if !piece.behind {
-                    left += needed.width + self.gap;
-                }
+                left += needed.width + self.gap;
             }
         });
         self.placed = pieces

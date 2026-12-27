@@ -477,6 +477,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   orçamentos do mês saíram de Mundo, Estilos, Narradores, Produtos e
   Temas: ficam na navegação, em Custos, na linha do vídeo e na pergunta
   antes de uma tarefa que passe deles.
+- **O título inteiro do vídeo** (#900): o canal saiu da frente do título
+  e agora é o primeiro fato depois dele, então um título de 30 letras
+  aparece inteiro na janela padrão em todos os estilos. O menu ao lado do
+  título leva aos vídeos de outro canal, e as configurações do vídeo
+  dizem o canal dele. O custo do vídeo agora sai do cabeçalho depois da
+  duração e do visual, então uma janela larga sempre o mostra. No Palco a
+  barra de ferramentas tem uma linha própria, embaixo dos avisos: as
+  etapas mantêm os nomes, e as imagens da galeria enchem a linha ao lado
+  do inspetor.
 
 ### Tarefas
 
