@@ -1392,8 +1392,8 @@ impl ProjectsScreen {
     }
 
     /// *Write this one again*, where several networks have texts: what it
-    /// asks first stands in its place, and it stays, turning, while the
-    /// texts are written.
+    /// asks first stands in its place, and so does the word that Claude is
+    /// writing them. While another network's are written it is held.
     fn write_one_again(
         &self,
         view: &ExportView,
@@ -1412,6 +1412,17 @@ impl ProjectsScreen {
             }
         }
         let bardo = self.bardo.read(cx);
+        if view.writing.contains(&network) {
+            return vec![
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(div().text_body().child(tr(bardo, Text::MetadataRunning)))
+                    .debug_selector(|| "rewrite-running".into())
+                    .into_any_element(),
+            ];
+        }
         let error = self.rewrite_error.map(|error| {
             kit::notice(Tone::Danger, tr(bardo, error), cx)
                 .debug_selector(|| "rewrite-error".into())
@@ -1423,7 +1434,6 @@ impl ProjectsScreen {
             kit::Rank::Secondary,
             self.metadata_price(estimate, cx),
         )
-        .loading(view.writing.contains(&network))
         .held(running.then(|| tr(bardo, Text::MetadataRunning)))
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.ask_generate_metadata(of, window, cx);
