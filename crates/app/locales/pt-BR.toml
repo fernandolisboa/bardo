@@ -678,7 +678,7 @@ remove = "Remover"
 
 [decision_engine]
 label = "Motor de decisão"
-hint = "Ranqueia as ideias de vídeo e pontua as sugestões de corte, com a chave do provedor dele e nos custos desse provedor."
+hint = "Ranqueia as ideias de vídeo, pontua as sugestões de corte e escolhe o título de um vídeo entre três, com a chave do provedor dele e nos custos desse provedor."
 not_saved = "Não foi possível salvar o motor de decisão. Tente de novo."
 
 [decision_engine.name]
@@ -781,7 +781,7 @@ purpose = "Clipes interpretados com o Seedance 2.5 direto do ModelArk, com rascu
 placeholder = "Chave de API do ModelArk"
 
 [provider.typesafe]
-brief = "Ranqueia ideias e pontua cortes"
+brief = "Ranqueia ideias, pontua cortes e escolhe títulos"
 name = "TypeSafe (JEV)"
 purpose = "O motor de decisão que ranqueia temas, pontua cortes e escolhe um título entre três."
 placeholder = "Sua chave de API da TypeSafe"

@@ -678,7 +678,7 @@ remove = "Remove"
 
 [decision_engine]
 label = "Decision engine"
-hint = "Ranks video ideas and scores cut suggestions, with its provider's key and under that provider's costs."
+hint = "Ranks video ideas, scores cut suggestions and picks a video's title among three, with its provider's key and under that provider's costs."
 not_saved = "Couldn't save the decision engine. Try again."
 
 [decision_engine.name]
@@ -781,7 +781,7 @@ purpose = "Performed clips with Seedance 2.5 straight from ModelArk, with cheap 
 placeholder = "ModelArk API key"
 
 [provider.typesafe]
-brief = "Ranks ideas and scores cuts"
+brief = "Ranks ideas, scores cuts and picks titles"
 name = "TypeSafe (JEV)"
 purpose = "The decision engine that ranks themes, scores cuts and picks a title among three."
 placeholder = "Your TypeSafe API key"

@@ -45,7 +45,7 @@ The [decision engine](ai-providers.md#decision-engine) reads the script and pick
 
 Without a TypeSafe key, or when the engine does not answer, the first title written goes in the field and nothing stops. The pick is part of the price in the **Write metadata** button, and costs well under a cent. [Ads](brief.md) and [highlights](highlights.md) get one title, and so does a video written before this existed.
 
-**Testing them.** YouTube Studio, on a computer, can show up to three titles of a long video to different viewers and keep the one that brings the most watch time. Copy each title with the button beside it, then open the video in YouTube Studio and select **A/B Testing** beside the title. YouTube asks for its advanced features to be on, and does not test Shorts, private videos or videos made for kids; a test takes up to two weeks, and changing the title meanwhile stops it. See [YouTube's help](https://support.google.com/youtube/answer/16391400). Bardo cannot start the test for you: YouTube gives apps no way to.
+**Testing them.** YouTube Studio, on a computer, can show up to three titles of a long video to different viewers and keep the one that brings the most watch time. Copy each title with the button beside it, then open the video in YouTube Studio and select **A/B Testing** beside the title. YouTube asks for its advanced features to be on, and does not test Shorts, premieres, scheduled live streams, private videos, or videos made for kids or for mature audiences; a test takes up to two weeks, and changing the title meanwhile stops it. See [YouTube's help](https://support.google.com/youtube/answer/16391400). Bardo cannot start the test for you: YouTube gives apps no way to.
 
 <a id="thumbnail"></a>
 ## Thumbnail
