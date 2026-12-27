@@ -351,7 +351,7 @@ fn a_change_during_a_picture_job_composes_the_scenes_at_its_end() {
         let before = clips(&app, video.id);
         let fails = failure.is_some();
         *h.images.failure.lock().unwrap() = failure;
-        *h.images.delay.lock().unwrap() = std::time::Duration::from_millis(400);
+        h.images.gate.hold();
         let job = app
             .generate_scene_images(video.id, crate::BudgetConsent::Ask)
             .unwrap();
@@ -362,7 +362,7 @@ fn a_change_during_a_picture_job_composes_the_scenes_at_its_end() {
         }
         change_channel(&app, &video, other());
         assert_eq!(clips(&app, video.id), before);
-        *h.images.delay.lock().unwrap() = std::time::Duration::ZERO;
+        h.images.gate.let_go();
         let state = crate::scenes::tests::wait_done(&app, job).state();
         assert_eq!(state == bardo_domain::JobState::Failed, fails);
         settle(&app);

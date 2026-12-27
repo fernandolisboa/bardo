@@ -1964,7 +1964,7 @@ mod tests {
             .unwrap();
         assert_eq!(wait_done(&app, first).state(), JobState::Failed);
 
-        *h.text.delay.lock().unwrap() = Duration::from_millis(300);
+        h.text.hold();
         h.answer(sheet_answer(usual_claims()));
         let second = app
             .write_sheet_from_brief(product.id, BudgetConsent::Ask)
@@ -1976,11 +1976,11 @@ mod tests {
         let error = app.delete_product(product.id).unwrap_err();
         assert!(matches!(error, crate::ProductError::SheetBusy));
         assert_eq!(error.form_message(), Some(Text::SheetBusy));
+        h.text.let_go();
         done(&app, second);
         assert_eq!(h.text.requests().len(), 2);
 
         // Once the sheet is free, the failed job may run again.
-        *h.text.delay.lock().unwrap() = Duration::ZERO;
         h.answer(sheet_answer(usual_claims()));
         app.retry_job(first).unwrap();
         done(&app, first);
@@ -1992,7 +1992,7 @@ mod tests {
         let h = Harness::new();
         let app = h.start();
         let product = product(&app);
-        *h.text.delay.lock().unwrap() = Duration::from_millis(300);
+        h.text.hold();
         h.answer(sheet_answer(usual_claims()));
         let job = app
             .write_sheet_from_brief(product.id, BudgetConsent::Ask)
@@ -2010,6 +2010,7 @@ mod tests {
             app.product_sheet(product.id).unwrap().sheet.is_none(),
             "the sheet is the job's to write while it runs"
         );
+        h.text.let_go();
         done(&app, job);
         let sheet = sheet(&app, product.id);
         let typed = find(&sheet, "Made in Brazil");
@@ -2150,7 +2151,7 @@ mod tests {
         let mut app = h.start();
         let product = product(&app);
         app.start_product_sheet(product.id).unwrap();
-        *h.text.delay.lock().unwrap() = Duration::from_millis(300);
+        h.text.hold();
         h.answer(sheet_answer(usual_claims()));
         let job = app
             .write_sheet_from_brief(product.id, BudgetConsent::Ask)
@@ -2169,6 +2170,7 @@ mod tests {
             app.save_sheet_text(product.id, SheetText::default()),
             Err(SheetError::Busy)
         ));
+        h.text.let_go();
         done(&app, job);
         app.add_claim(product.id, "Ships in two days", ClaimKind::Offer)
             .unwrap();

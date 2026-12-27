@@ -1092,11 +1092,14 @@ mod tests {
             }),
             settings(),
         );
+        // Not started before the test has read how it was saved.
+        q.pause(true);
         let at = crate::publications::whole_millis(SystemTime::now() + Duration::from_millis(150));
         let id = q
             .enqueue(Job::scheduled(owner, JobKind::Countdown, "{}", at))
             .unwrap();
         assert_eq!(stored(&db, owner, id).run_at(), Some(at));
+        q.pause(false);
         wait_for(|| q.jobs(), id, |j| j.state() == JobState::Done);
         let started = started.lock().unwrap().unwrap();
         assert!(started >= at, "not before its time");
@@ -1183,6 +1186,9 @@ mod tests {
         let (db, owner) = memory_db();
         let runs = Arc::new(AtomicU32::new(0));
         let seen = Arc::clone(&runs);
+        let go = Arc::new(AtomicBool::new(false));
+        let let_go = Arc::clone(&go);
+        let until = SystemTime::now() + Duration::from_millis(150);
         let q = queue(
             &db,
             owner,
@@ -1190,8 +1196,12 @@ mod tests {
                 if seen.fetch_add(1, Ordering::SeqCst) == 0 {
                     cx.save_checkpoint("waiting", Progress::from_permille(500))
                         .unwrap();
-                    cx.defer(SystemTime::now() + Duration::from_millis(150));
+                    cx.defer(until);
+                    while !go.load(Ordering::SeqCst) {
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
                 } else {
+                    assert!(SystemTime::now() >= until, "not before its time");
                     assert_eq!(cx.checkpoint(), Some("waiting"));
                     assert_eq!(cx.attempt(), 1, "the wait spent no attempt");
                 }
@@ -1200,6 +1210,10 @@ mod tests {
             settings(),
         );
         let id = enqueue(&q, owner);
+        // Its second run waits until the test has seen it wait.
+        wait_for(|| q.jobs(), id, |j| j.state() == JobState::Running);
+        q.pause(true);
+        let_go.store(true, Ordering::SeqCst);
         let waiting = wait_for(
             || q.jobs(),
             id,
@@ -1207,6 +1221,7 @@ mod tests {
         );
         assert_eq!(waiting.failure(), None);
         assert_eq!(stored(&db, owner, id).state(), JobState::Queued);
+        q.pause(false);
         let done = wait_for(|| q.jobs(), id, |j| j.state() == JobState::Done);
         assert_eq!(runs.load(Ordering::SeqCst), 2);
         assert_eq!(done.attempts(), 1);
@@ -3473,6 +3488,7 @@ mod tests {
     #[test]
     fn the_test_job_shows_live_progress_and_finishes() {
         let app = start(&Arc::new(Database::open_in_memory().unwrap()));
+        app.jobs.hold_test_jobs(Some(2));
         let id = app.start_test_job(fast(5)).unwrap();
 
         let midway = wait_for(
@@ -3481,6 +3497,7 @@ mod tests {
             |j| j.state() == JobState::Running && j.progress() > Progress::ZERO,
         );
         assert!(midway.progress() < Progress::DONE);
+        app.jobs.hold_test_jobs(None);
         let done = wait_for(|| app.jobs(), id, |j| j.state() == JobState::Done);
         assert_eq!(done.checkpoint(), Some("5"));
         assert_eq!(app.job_groups().finished, [done]);
@@ -3506,8 +3523,10 @@ mod tests {
         );
         assert_eq!(app.job_groups().failed, [failed]);
 
+        // Paused, or it could fail again before the test looks.
+        app.jobs.pause(true);
         app.retry_job(id).unwrap();
-        assert_ne!(app.jobs()[0].state(), JobState::Failed);
+        assert_eq!(app.jobs()[0].state(), JobState::Queued);
     }
 
     #[test]
@@ -3517,21 +3536,19 @@ mod tests {
         let open = || Arc::new(Database::open(&path).unwrap());
 
         let app = start(&open());
-        let id = app.start_test_job(fast(30)).unwrap();
-        wait_for(
-            || app.jobs(),
-            id,
-            |j| j.checkpoint().and_then(|c| c.parse::<u32>().ok()) >= Some(3),
-        );
+        let owner = app.profile().id;
+        app.jobs.hold_test_jobs(Some(3));
+        let id = app.start_test_job(fast(5)).unwrap();
+        wait_for(|| app.jobs(), id, |j| j.checkpoint() == Some("3"));
         drop(app);
 
-        let restarted = start(&open());
-        let resumed = restarted.jobs().remove(0);
-        let at_close: u32 = resumed.checkpoint().unwrap().parse().unwrap();
-        assert!(at_close >= 3);
-        assert!(resumed.progress() >= Progress::of(3, 30));
-        assert!(resumed.state().is_active());
+        // What the next start resumes from, read before it does.
+        let closed = stored(&open(), owner, id);
+        assert_eq!(closed.checkpoint(), Some("3"));
+        assert_eq!(closed.progress(), Progress::of(3, 5));
+        assert!(closed.state().is_active());
 
+        let restarted = start(&open());
         let done = wait_for(|| restarted.jobs(), id, |j| j.state() == JobState::Done);
         assert_eq!(done.attempts(), 1);
     }

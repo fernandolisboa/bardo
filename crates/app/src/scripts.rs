@@ -1640,7 +1640,7 @@ mod tests {
         let project = project(&app);
         generate(&app, &project);
 
-        *h.text.delay.lock().unwrap() = Duration::from_millis(150);
+        h.text.hold();
         let id = app.generate_script(project.id, BudgetConsent::Ask).unwrap();
         let deadline = Instant::now() + PATIENCE;
         while h.text.requests().len() < 2 {
@@ -1649,6 +1649,7 @@ mod tests {
         }
         app.edit_script(project.id, "Edited during the call.")
             .unwrap();
+        h.text.let_go();
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
 
         let script = script(&app, &project);
@@ -1706,13 +1707,14 @@ mod tests {
         assert!(app.jobs().is_empty());
 
         app.save_provider_key(Provider::Claude, CLAUDE_KEY).unwrap();
-        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
+        h.text.hold();
         let id = app.generate_script(project.id, BudgetConsent::Ask).unwrap();
         let again = app
             .generate_script(project.id, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(again, ScriptError::Busy));
         assert_eq!(again.message(), Text::ScriptBusy);
+        h.text.let_go();
         wait_done(&app, id);
         assert!(app.generate_script(project.id, BudgetConsent::Ask).is_ok());
     }

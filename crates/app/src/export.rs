@@ -2841,7 +2841,7 @@ pub(crate) mod tests {
             Err(ExportError::MissingKey(Provider::Claude))
         ));
         app.save_provider_key(Provider::Claude, CLAUDE_KEY).unwrap();
-        *h.text.delay.lock().unwrap() = Duration::from_millis(200);
+        h.text.hold();
         h.text
             .answers
             .lock()
@@ -2856,6 +2856,7 @@ pub(crate) mod tests {
             app.generate_metadata(project.id, BudgetConsent::Ask),
             Err(ExportError::Busy)
         ));
+        h.text.let_go();
         done(&app, job);
         let view = app.export_view(project.id).unwrap();
         let kick = target(&view, Network::Kick);

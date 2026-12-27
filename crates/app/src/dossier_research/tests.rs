@@ -366,7 +366,7 @@ fn the_dossier_is_not_edited_while_a_run_is_at_work() {
     let h = Harness::new();
     let app = h.start();
     let video = started(&app, &[Mark::Fact]);
-    *h.text.delay.lock().unwrap() = std::time::Duration::from_millis(400);
+    h.text.hold();
     h.answer(plan(&[], &[]));
     h.answer(written(vec![]));
     let job = app
@@ -381,6 +381,7 @@ fn the_dossier_is_not_edited_while_a_run_is_at_work() {
         app.research_dossier(video.id, ResearchDepth::Quick, "", BudgetConsent::Ask),
         Err(DossierError::Busy)
     ));
+    h.text.let_go();
     done(&app, job);
     app.add_dossier_question(video.id, "Who built it?").unwrap();
 }

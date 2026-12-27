@@ -2192,7 +2192,7 @@ pub(crate) mod tests {
         app.save_provider_key(Provider::ElevenLabs, ELEVENLABS_KEY)
             .unwrap();
 
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(100);
+        h.speech.gate.hold();
         let id = app
             .generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
             .unwrap();
@@ -2201,6 +2201,7 @@ pub(crate) mod tests {
             .unwrap_err();
         assert!(matches!(busy, NarrationError::Busy));
         assert_eq!(busy.message(), Text::NarrationBusy);
+        h.speech.gate.let_go();
         wait_done(&app, id);
         assert!(
             app.generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)

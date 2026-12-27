@@ -899,7 +899,7 @@ mod tests {
             draft.kind = ProductKind::Idea;
             app.create_product(draft).unwrap()
         };
-        *h.images.delay.lock().unwrap() = std::time::Duration::from_millis(300);
+        h.images.gate.hold();
         h.answer(serde_json::json!({"prompt": "A loom"}).to_string());
         let job = app
             .draw_product_concept(product.id, BudgetConsent::Ask)
@@ -915,6 +915,7 @@ mod tests {
             ),
             "a product is not deleted under a drawing it pays for"
         );
+        h.images.gate.let_go();
         wait_done(&app, job);
 
         app.remove_provider_key(Provider::Gemini).unwrap();

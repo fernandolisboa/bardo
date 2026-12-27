@@ -438,14 +438,14 @@ pub(crate) mod testing {
     }
 
     /// Times each character of the text 50 ms (or `step`) after the one
-    /// before; `failure` wins when set. Keeps the requests. Answers after
-    /// `delay`, when set, so a test can see an import while it runs.
+    /// before; `failure` wins when set. Keeps the requests. `gate`
+    /// holds its answers, so a test can see an import while it runs.
     #[derive(Default)]
     pub(crate) struct FakeAligner {
         pub(crate) requests: Mutex<Vec<SeenAlignment>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) step: Mutex<Option<Duration>>,
-        pub(crate) delay: Mutex<Option<Duration>>,
+        pub(crate) gate: crate::testing::Gate,
     }
 
     impl FakeAligner {
@@ -472,10 +472,7 @@ pub(crate) mod testing {
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
-            let delay = *self.delay.lock().unwrap();
-            if let Some(delay) = delay {
-                std::thread::sleep(delay);
-            }
+            self.gate.pass();
             let step = self
                 .step
                 .lock()
@@ -822,7 +819,7 @@ pub(crate) mod tests {
         app.save_provider_key(Provider::ElevenLabs, ELEVENLABS_KEY)
             .unwrap();
 
-        *h.speech.delay.lock().unwrap() = Duration::from_millis(100);
+        h.speech.gate.hold();
         let generating = app
             .generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
             .unwrap();
@@ -835,10 +832,9 @@ pub(crate) mod tests {
             ),
             Err(NarrationError::Busy)
         ));
+        h.speech.gate.let_go();
         wait_done(&app, generating);
-        // The import must still be running when the narration is asked
-        // for: with nothing slowing it, it can end first.
-        *h.aligner.delay.lock().unwrap() = Some(Duration::from_millis(100));
+        h.aligner.gate.hold();
         let importing = app
             .import_narration(
                 project.id,
@@ -851,6 +847,7 @@ pub(crate) mod tests {
             app.generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask),
             Err(NarrationError::Busy)
         ));
+        h.aligner.gate.let_go();
         wait_done(&app, importing);
     }
 

@@ -299,6 +299,7 @@ mod tests {
     }
     use crate::editor::testing::FakeMedia;
     use crate::narrations::tests::{Harness, project};
+    use crate::testing::arriving::wait_until;
 
     const STARTER: &str = include_str!("../../domain/src/motion_guide/scenes/starter.json");
 
@@ -465,19 +466,15 @@ mod tests {
                 GuideRendererId::Rust,
             )
             .unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-        while !app
-            .jobs()
-            .iter()
-            .any(|j| j.id() == held.job && j.state() == JobState::Running)
-        {
-            assert!(std::time::Instant::now() < deadline, "never started");
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
+        wait_until("the sheet is drawn", || {
+            h.files.exists(project, &held.sheet)
+        });
         app.cancel_job(held.job).unwrap();
         h.media.composed_hold.store(false, Ordering::SeqCst);
         let job = finished(&app, held.job);
         assert_eq!(job.state(), JobState::Cancelled);
+        // It reads cancelled at once; its handler cleans up a moment later.
+        wait_until("the drawing stopped", || !app.jobs.runs_here(held.job));
         assert!(!h.files.exists(project, &held.file));
         assert!(!h.files.exists(project, &held.sheet));
     }

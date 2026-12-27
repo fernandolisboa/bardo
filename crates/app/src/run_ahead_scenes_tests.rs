@@ -482,7 +482,11 @@ fn a_draft_its_model_no_longer_finishes_halts_it_once() {
     priced(&app);
     let (video, _) = h.drawn_project(&app);
     channel_drafts(&app, &video, true);
+    // The run ahead stops looking before its drafts are made, or it would
+    // finish them at once.
+    app.jobs.pause(true);
     app.start_run_ahead(video.id, &to_finals()).unwrap();
+    app.jobs.pause(false);
     wait_until("its drafts are made", || {
         of_run(&app)
             .last()
