@@ -270,6 +270,16 @@ As built (#713), *Opening line*, *Bleep and mask words*, *Rhythm*, *Channel mark
 - **What the networks say about marks**, checked on 2026-12-23. TikTok's content sharing guidelines forbid an app to add a brand name, a logo, a watermark or promotional text to what it posts, so **TikTok's file is rendered without the mark and the end card**, from the same cut; its length and checks are its own. YouTube's developer policies and Instagram's say nothing against one's own mark (Instagram advises against other apps' marks), and nothing was found for X. The render review and both screens say so.
 - **With nothing heard** (a highlight made without captions) there are no words to go by, so pauses, fillers and covered words do nothing.
 
+As built (#863), *Opening line* on a narrated video:
+
+- **What of them it has.** The opening line alone, in the same tab, drawn by the same code. An ad has none: its texts on screen are its own.
+- **How it starts.** On for the first 3 seconds in a new Short whose idea has a first line, with that line. Off in a long video, in one with no first line, in one whose first 3 seconds have a composed or custom scene (it writes text of its own where the line goes; the words are kept, and the tab says so if it is turned on), and in every video from before, which the video itself remembers (`video_project.opening_text`), since a cut nobody edited is built again each time it is opened. A saved cut keeps what it has; a cut that starts over on a new narration keeps what the one before had.
+- **What fits** is 90 characters, a highlight's own limit: the sentences of the line that fit, unless they are under 30 characters, or as many words as fit and an ellipsis. In 9:16 that ends at about a third of the height in the widest letters, with the captions of every style from two thirds down; a test renders each style and compares.
+- **A clip's credit** of two rows or more reaches the line in a 16:9 frame, and the line then goes to its lower place, as under a source's credit.
+- **Repeated text.** The tab says so when the first caption under the line starts with the same words, marks and capitals aside. It holds nothing back.
+- **Covered words** cover the line and not the captions: the narrator says each word aloud, and nothing is bleeped. There is no switch, and an edit of the line takes the list as it is then.
+- **In another language** the line goes in the request that adapts the script (ADR-0023), covered, and comes back as one more field. With no answer for it, or one for a line changed since, the version starts with it off; in the same language it goes as it is.
+
 As built (#714), *Soundtrack*, *Clean the voice* and *Change the voice*:
 
 - **Where.** A *Sound* group in a batch's options, and a *Sound* card on the Highlight stage of a made one. **Make video** on a single highlight uses neither. A batch remembers the treatment, the narrator and the soundtrack with its other options, but never a speaker: a person's number means something only within one source.

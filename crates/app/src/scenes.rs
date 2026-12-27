@@ -4977,8 +4977,14 @@ pub(crate) mod tests {
 
         /// A project with a script and its narration.
         pub(crate) fn narrated_project(&self, app: &Bardo) -> VideoProject {
-            self.answer(SCRIPT.to_owned());
             let project = project(app);
+            self.narrate(app, &project);
+            project
+        }
+
+        /// Writes the script of `project` and narrates it.
+        fn narrate(&self, app: &Bardo, project: &VideoProject) {
+            self.answer(SCRIPT.to_owned());
             done(
                 app,
                 app.generate_script(project.id, BudgetConsent::Ask).unwrap(),
@@ -4988,32 +4994,42 @@ pub(crate) mod tests {
                 app.generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
                     .unwrap(),
             );
-            project
         }
 
         /// A narrated project with its scenes planned.
         pub(crate) fn planned_project(&self, app: &Bardo) -> (VideoProject, ScenePlan) {
             let project = self.narrated_project(app);
+            let plan = self.plan(app, &project);
+            (project, plan)
+        }
+
+        fn plan(&self, app: &Bardo, project: &VideoProject) -> ScenePlan {
             self.answer(plan_answer());
             done(
                 app,
                 app.plan_scenes(project.id, false, BudgetConsent::Ask)
                     .unwrap(),
             );
-            let plan = app.scenes(project.id).unwrap().plan.unwrap();
-            (project, plan)
+            app.scenes(project.id).unwrap().plan.unwrap()
         }
 
         /// A planned project with every scene drawn.
         pub(crate) fn drawn_project(&self, app: &Bardo) -> (VideoProject, ScenePlan) {
-            let (project, _) = self.planned_project(app);
+            let project = project(app);
+            let plan = self.draw(app, &project);
+            (project, plan)
+        }
+
+        /// Takes `project`, just started, up to every scene drawn.
+        pub(crate) fn draw(&self, app: &Bardo, project: &VideoProject) -> ScenePlan {
+            self.narrate(app, project);
+            self.plan(app, project);
             done(
                 app,
                 app.generate_scene_images(project.id, BudgetConsent::Ask)
                     .unwrap(),
             );
-            let plan = app.scenes(project.id).unwrap().plan.unwrap();
-            (project, plan)
+            app.scenes(project.id).unwrap().plan.unwrap()
         }
     }
 

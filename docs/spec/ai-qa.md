@@ -144,6 +144,7 @@ What is open today and what each will bring:
 | Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
 | Pacing | #475 | `pacing.toml`: journeys in the editor, the render review and Settings; local, no call and nothing for a person. The golden video judges the limits |
 | A Short's first ten seconds | #862 | `short-opening.toml`: journeys on recordings of the faster plan, the hook on Kling 3.0 in new videos and on Kling 2.6 in those from before; the capture run makes the golden video's hook on both, and Kling 2.6 comes back as the default if they look the same |
+| Opening text on narrated Shorts | #863 | `opening-text.toml`: journeys on a new Short, on a video from before and on a version in another language, with the file in each caption style |
 | Script for its format | #852 | `script.toml`: journeys on recordings of what each format is asked for, the openings of the last videos, and templates untouched, edited and put back; the golden video's script is judged against its shape in the capture run, at no cost of its own |
 | Script written again with a note | #854 | `script.toml`: journeys on recordings of what the writer is sent, a writing that stops, an ad, a dossier and a version |
 | Music prompt and thumbnail from the script | #855 | `script.toml`: journeys on recordings of what both requests carry and of templates untouched and edited; in the capture run, a music prompt and a thumbnail of a long video, each judged against its script |

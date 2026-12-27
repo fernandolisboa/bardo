@@ -1,13 +1,16 @@
 //! A highlight's text and rhythm (#713, `docs/spec/highlights.md`, *Text and
 //! rhythm*): the user's lists of words, each channel's mark, what a new
 //! highlight is made with, and changing it on a cut that is made. What each
-//! touch does to a cut is the domain's.
+//! touch does to a cut is the domain's. A narrated video has the opening line
+//! of them (#863), whose words start as its idea's first line.
 
 use std::path::Path;
 
 use bardo_domain::{
-    ChannelId, ContentLanguage, CutBasis, Edit, RepositoryError, SourceVideoId, TouchChoice,
-    Touches, VideoMetadata, VideoProjectId, WordList,
+    ChannelDetails, ChannelId, ContentLanguage, CutBasis, Edit, LocalizationRepository,
+    OpeningLine, RepositoryError, SavedTimeline, ScenePlan, SourceVideoId, ThemeRepository,
+    TouchChoice, Touches, VideoFormat, VideoMetadata, VideoProject, VideoProjectId, WordList,
+    opening_text,
 };
 use sha2::{Digest, Sha256};
 
@@ -58,7 +61,82 @@ pub struct HighlightHome {
     pub language: ContentLanguage,
 }
 
+/// The opening line the cut of `video` starts with when none is saved for it
+/// (#863), before its words are covered: its idea's first line while it is a
+/// new Short, the one a version took from its source, and nothing for a long
+/// video, one from before, an ad or a highlight, which has its own. Where the
+/// first scenes of `plan` write text of their own, the line waits, off.
+pub(crate) fn first_opening(
+    themes: &dyn ThemeRepository,
+    localizations: &dyn LocalizationRepository,
+    video: &VideoProject,
+    channel: Option<&ChannelDetails>,
+    plan: &ScenePlan,
+) -> Result<Touches, RepositoryError> {
+    if !takes_an_opening(video) {
+        return Ok(Touches::default());
+    }
+    if let Some(version) = localizations.localization(video.id)? {
+        return Ok(version.cut.opening);
+    }
+    let format = video.format(channel.map_or(VideoFormat::default(), ChannelDetails::format));
+    if !video.opening_text || format != VideoFormat::Short {
+        return Ok(Touches::default());
+    }
+    let theme = match video.theme {
+        Some(theme) => themes.theme(theme)?,
+        None => None,
+    };
+    let line = theme.as_ref().and_then(|theme| theme.idea().first_line());
+    let mut opening = line.map(Touches::opening_with).unwrap_or_default();
+    if (plan.first_text_at()).is_some_and(|at| at < bardo_domain::OPENING_LINE_START) {
+        opening.opening = OpeningLine::Off;
+    }
+    Ok(opening)
+}
+
+/// Whether `video` is narrated over scenes and may have an opening line: an
+/// ad's texts on screen are its own.
+pub(crate) fn takes_an_opening(video: &VideoProject) -> bool {
+    !video.is_ad() && !video.is_highlight()
+}
+
 impl Bardo {
+    /// The opening line a cut of scenes that starts over has (#863): the one
+    /// of the cut it replaces, on or off, else what `video` starts with, the
+    /// words of the user's list covered.
+    pub(crate) fn starting_opening(
+        &self,
+        video: &VideoProject,
+        channel: Option<&ChannelDetails>,
+        plan: &ScenePlan,
+        saved: Option<&SavedTimeline>,
+    ) -> Result<Touches, RepositoryError> {
+        match saved {
+            Some(saved) => Ok(saved.touches.clone()),
+            None => self.with_words_covered(first_opening(
+                &*self.themes,
+                &*self.localizations,
+                video,
+                channel,
+                plan,
+            )?),
+        }
+    }
+
+    /// `opening` of a narrated video with the user's covered words as they are
+    /// now. Nothing else of such a video is covered, so there is no switch.
+    pub(crate) fn with_words_covered(&self, opening: Touches) -> Result<Touches, RepositoryError> {
+        if opening.line.is_empty() {
+            return Ok(opening);
+        }
+        let words = self.word_list(WordList::Masked)?;
+        Ok(Touches {
+            masked: (!words.is_empty()).then_some(words),
+            ..opening
+        })
+    }
+
     /// Whose the highlights made of `source` are.
     pub fn highlight_home(&self, source: SourceVideoId) -> Result<HighlightHome, HighlightError> {
         let source = self.own_source(source)?;
@@ -247,8 +325,8 @@ impl Bardo {
             .collect())
     }
 
-    /// Switches the touches of the editor's highlight to `choice`: one edit,
-    /// undone whole.
+    /// Switches the touches of the editor's cut to `choice`: one edit, undone
+    /// whole. A narrated video takes its opening line alone.
     pub fn choose_touches(
         &self,
         editor: &mut Editor,
@@ -266,16 +344,39 @@ impl Bardo {
         {
             before.line = video.opening.clone();
         }
+        if !self.is_tied(editor) {
+            if choice.opening != Default::default()
+                && before.line.trim().is_empty()
+                && let Some(line) = self.video_first_line(project)?
+            {
+                before.line = opening_text(&line);
+            }
+            before.opening = choice.opening;
+            let touches = self.with_words_covered(before)?;
+            return self.set_touches(editor, touches);
+        }
         let touches = self.touched(before, choice, channel)?;
         self.keep_mark(id, channel, &touches)?;
         self.set_touches(editor, touches)
     }
 
-    /// Writes the opening line of the editor's highlight.
+    /// Writes the opening line of the editor's cut. On a narrated video it is
+    /// shortened to what fits, and the first one typed while it is off shows
+    /// from then on, over the first seconds.
     pub fn set_opening_line(&self, editor: &mut Editor, line: &str) -> Result<(), EditorError> {
         let Some(before) = self.touches_in_hand(editor) else {
             return Err(EditorError::NothingToCut);
         };
+        if !self.is_tied(editor) {
+            let mut touches = before;
+            let first = touches.line.trim().is_empty();
+            touches.line = opening_text(line);
+            if first && !touches.line.is_empty() && touches.opening == OpeningLine::Off {
+                touches.opening = OpeningLine::Start;
+            }
+            let touches = self.with_words_covered(touches)?;
+            return self.set_touches(editor, touches);
+        }
         let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
         self.set_touches(editor, Touches { line, ..before })
     }
@@ -334,8 +435,13 @@ impl Bardo {
     }
 
     fn touches_in_hand(&self, editor: &Editor) -> Option<Touches> {
-        let timeline = editor.view().timeline.as_ref()?;
-        timeline.is_tied().then(|| timeline.touches().clone())
+        let view = editor.view();
+        let timeline = view.timeline.as_ref()?;
+        (timeline.is_tied() || takes_an_opening(&view.project)).then(|| timeline.touches().clone())
+    }
+
+    fn is_tied(&self, editor: &Editor) -> bool {
+        (editor.view().timeline.as_ref()).is_some_and(bardo_domain::Timeline::is_tied)
     }
 
     fn set_touches(&self, editor: &mut Editor, touches: Touches) -> Result<(), EditorError> {

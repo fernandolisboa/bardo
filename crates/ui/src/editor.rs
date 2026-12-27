@@ -1194,10 +1194,12 @@ impl EditorScreen {
         });
         // A highlight is one piece of video, with no scenes to list.
         let tied = view.is_some_and(EditorView::voice_is_tied);
-        // Its text and rhythm are in their place.
+        // Its text and rhythm are in their place; a narrated video has its
+        // opening line there (#863), beside its scenes.
+        let touches = view.is_some_and(EditorView::takes_an_opening_line);
         let open = match self.bin_tab {
             BinTab::Scenes if tied => BinTab::Touches,
-            BinTab::Touches if !tied => BinTab::Scenes,
+            BinTab::Touches if !touches => BinTab::Scenes,
             open => open,
         };
         let tab = |id: &'static str, text: Text, which: BinTab| {
@@ -1221,7 +1223,7 @@ impl EditorScreen {
             .when(!tied, |tabs| {
                 tabs.child(tab("bin-scenes", Text::EditorBinScenes, BinTab::Scenes).flex_none())
             })
-            .when(tied, |tabs| {
+            .when(touches, |tabs| {
                 tabs.child(
                     tab("bin-touches", Text::TouchesTab, BinTab::Touches)
                         .flex_none()

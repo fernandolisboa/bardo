@@ -38,7 +38,7 @@ As cinco faixas dividem a altura da linha do tempo, então todas ficam à vista.
 
 Sem nada selecionado, o painel da direita trata do corte inteiro: a duração, os trechos citados e outras verificações quando há, o [acabamento](#finish) e o estilo das [legendas](#captions).
 
-O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela; uma cena ainda sem imagem diz **A compor** ou **Sem clipe**) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)). A filmagem que você comenta tem **Escolher um trecho citado…** no lugar ([Trechos citados](#excerpts)).
+O painel à esquerda lista as **Cenas** do projeto (clique numa para ir ao clipe dela; uma cena ainda sem imagem diz **A compor** ou **Sem clipe**) e a **Mídia**: **Importar arquivos…** traz arquivos de vídeo e áudio do seu computador, e os botões de cada arquivo o colocam numa faixa, no cursor de reprodução. A música gerada na etapa Roteiro aparece aqui depois que você a usa ([Música a partir do prompt](script.md#generated-music)), assim como cada clipe interpretado que você usa na etapa Captura ([Usar um clipe interpretado](capture.md#use)), cujo **Pôr no corte** o coloca em sincronia com a tomada ([Clipes interpretados](#performed)). **Abrir o mapa**, embaixo de um arquivo de vídeo, acha um trecho dele pela leitura ([Mapa da gravação](#footage-map)). A filmagem que você comenta tem **Escolher um trecho citado…** no lugar ([Trechos citados](#excerpts)). A terceira aba, **Texto e ritmo**, guarda o [texto de abertura na tela](#opening-text).
 
 <a id="cuts"></a>
 ## Cortar
@@ -200,6 +200,20 @@ Um corte com [legendas em outro idioma](highlight.md#languages) tem um segundo c
 **Mostrar legendas** liga ou desliga todas na prévia e no render; a [etapa Render](render.md#review) avisa quando estão desligadas.
 
 O [cartão final](scenes.md#end-card) de um anúncio já diz a chamada para ação: nenhuma legenda aparece enquanto ele está na tela, na prévia ou no render. Um corte novo de anúncio termina 1,5 segundo depois da última palavra, com o cartão na tela por pelo menos 2,5 segundos, e a música gerada é feita longa o bastante para continuar por baixo dele.
+
+<a id="opening-text"></a>
+## Texto de abertura na tela
+
+Muita gente assiste a um Short sem som e decide nos primeiros segundos. **Texto e ritmo**, ao lado de **Cenas** e **Mídia**, põe uma frase sobre a imagem nessa hora:
+
+- **Frase de abertura na tela**: **Não**, **Primeiros 3 segundos** ou **O tempo todo**.
+- **O que ela diz**: a frase, com no máximo 90 caracteres. Saia do campo para aplicar. Uma mais longa é encurtada para as frases que cabem, ou para as primeiras palavras.
+
+Um Short novo já começa com ela ligada por 3 segundos, com a primeira frase da [ideia](themes-ranking.md) dele, encurtada para caber. Ela começa desligada em um vídeo longo, em um cuja ideia não tem primeira frase, em um que tem nos primeiros 3 segundos uma cena [composta](scenes.md#composed) ou [livre](scenes.md#custom), que já traz texto, e em todo vídeo que você já tinha: ligue, ou escreva uma frase, e ela aparece. Ligar, desligar ou mudar a frase é um passo só de [Desfazer](#undo) e não custa nada.
+
+A frase fica perto do alto, abaixo do que as redes escrevem ali e bem acima das legendas, em qualquer estilo. Quando ela só repete a primeira legenda, palavra por palavra, a aba avisa: o mesmo texto apareceria duas vezes ao mesmo tempo. Avisa também quando uma cena embaixo da frase tem texto próprio. A sua lista de [palavras cobertas](highlights.md#touches) também vale para ela, e a aba mostra como ela fica na tela; as legendas de um vídeo narrado nunca são cobertas.
+
+Uma [versão em outro idioma](script.md#versions) recebe a frase adaptada junto com o roteiro, no mesmo pedido, quando as cenas dela são posicionadas. Uma versão feita sem essa adaptação começa com ela desligada. Um anúncio tem os próprios textos na tela e não tem frase de abertura; um corte tem mais opções nesta aba ([Texto e ritmo](highlights.md#touches)).
 
 <a id="framing"></a>
 ## Enquadramento: 16:9 ou 9:16

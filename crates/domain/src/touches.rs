@@ -12,6 +12,9 @@
 //!
 //! What is drawn or covered is read off the settings wherever the cut is
 //! played: nothing in the user's captions is overwritten.
+//!
+//! A narrated video's cut has one of them, the opening line (#863):
+//! [`Touches::of_scenes`].
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,6 +22,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::caption::shared_time;
+use crate::highlight::MAX_OPENING_LINE;
+use crate::source_video::one_line;
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
 use crate::{
@@ -247,6 +252,32 @@ impl Touches {
         }
     }
 
+    /// The touches a new narrated Short starts with (#863): the first line of
+    /// its idea over the first seconds, or nothing when it has none.
+    pub fn opening_with(first_line: &str) -> Touches {
+        let line = opening_text(first_line);
+        Touches {
+            opening: if line.is_empty() {
+                OpeningLine::Off
+            } else {
+                OpeningLine::Start
+            },
+            line,
+            ..Touches::default()
+        }
+    }
+
+    /// What of them a cut of scenes has (#863): the opening line, and the
+    /// words covered in it. The rest is a highlight's.
+    pub fn of_scenes(self) -> Touches {
+        Touches {
+            opening: self.opening,
+            line: self.line,
+            masked: self.masked,
+            ..Touches::default()
+        }
+    }
+
     /// `text` with the masked words covered.
     pub fn masked_text(&self, text: &str) -> String {
         mask_text(text, self.masked.as_deref().unwrap_or_default())
@@ -258,6 +289,60 @@ impl Touches {
             && self.fillers == other.fillers
             && (self.fillers.is_none() || self.language == other.language)
     }
+}
+
+/// `line` as the opening line of a narrated video (#863), on one line and
+/// within [`MAX_OPENING_LINE`], where it stays clear of the captions: the
+/// sentences of it that fit, or as many of its words, with an ellipsis.
+pub fn opening_text(line: &str) -> String {
+    let Some(line) = one_line(line, usize::MAX) else {
+        return String::new();
+    };
+    if line.chars().count() <= MAX_OPENING_LINE {
+        return line;
+    }
+    let mut whole: Option<usize> = None;
+    let mut words: Option<usize> = None;
+    for (length, (at, char)) in line.char_indices().enumerate() {
+        if char == ' ' {
+            let kept = &line[..at];
+            // A word or two alone say too little of the line.
+            let fits = (MAX_OPENING_LINE / 3..=MAX_OPENING_LINE).contains(&length);
+            if fits && ends_a_sentence(kept) {
+                whole = Some(at);
+            }
+            if length < MAX_OPENING_LINE {
+                words = Some(at);
+            }
+        }
+    }
+    match (whole, words) {
+        (Some(end), _) => line[..end].to_owned(),
+        (None, Some(end)) => format!("{}…", line[..end].trim_end_matches([',', ';', ':', ' '])),
+        // One word longer than the line.
+        (None, None) => {
+            let kept: String = line.chars().take(MAX_OPENING_LINE - 1).collect();
+            format!("{kept}…")
+        }
+    }
+}
+
+fn ends_a_sentence(text: &str) -> bool {
+    text.trim_end_matches(['"', '\'', '”', '’', '»', ')'])
+        .ends_with(['.', '!', '?', '…'])
+}
+
+/// The words of `text` as they sound: no marks, no capitals.
+fn plain_words(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .map(|word| {
+            word.chars()
+                .filter(|c| c.is_alphanumeric())
+                .flat_map(char::to_lowercase)
+                .collect::<String>()
+        })
+        .filter(|word| !word.is_empty())
+        .collect()
 }
 
 /// Persistence port for the small picture each channel puts in a corner of
@@ -503,12 +588,13 @@ fn without(item: &VideoItem, out: &[SourceRange]) -> Vec<VideoItem> {
 }
 
 impl Timeline {
-    /// What its text and rhythm are (#713); nothing on a cut of scenes.
+    /// What its text and rhythm are (#713); on a cut of scenes, its opening
+    /// line alone (#863).
     pub fn touches(&self) -> &Touches {
         &self.touches
     }
 
-    /// This timeline with `touches`, for a new cut of a highlight.
+    /// This timeline with `touches`, for a new cut.
     pub fn with_touches(mut self, touches: Touches) -> Timeline {
         self.retouch(touches);
         self
@@ -691,8 +777,28 @@ impl Timeline {
             OpeningLine::Start => OPENING_LINE_START.min(self.video_end()),
             OpeningLine::Throughout => self.video_end(),
         };
-        (self.is_tied() && !self.touches.line.trim().is_empty() && !shown.is_zero())
+        (!self.touches.line.trim().is_empty() && !shown.is_zero())
             .then_some((Duration::ZERO, shown))
+    }
+
+    /// Whether all the opening line says is what the first caption under it
+    /// says, word for word: the two then show the same text at once.
+    pub fn opening_repeats_a_caption(&self) -> bool {
+        let Some((at, length)) = self.opening_line_span() else {
+            return false;
+        };
+        if !self.captions.shown() {
+            return false;
+        }
+        let first = self.caption_spans().into_iter().next();
+        let Some(caption) = first
+            .filter(|span| span.at < at + length)
+            .and_then(|span| self.shown_caption(&span))
+        else {
+            return false;
+        };
+        let line = plain_words(&self.shown_opening_line());
+        !line.is_empty() && plain_words(&caption.text).starts_with(&line)
     }
 
     /// Gives the cut `touches` in place of those it has. Clips the rhythm
@@ -706,6 +812,7 @@ impl Timeline {
             sfx: self.sfx.clone(),
         };
         let Some(piece) = self.piece.clone() else {
+            self.touches = touches.of_scenes();
             return before;
         };
         let end = self.video_end() + self.end_card_time();
@@ -999,7 +1106,13 @@ impl Timeline {
             .map(|text| self.touches.masked_text(text))
             .filter(|text| !text.is_empty());
         Some(ShownCaption {
-            text: self.touches.masked_text(&text),
+            // A narrator is heard whole, so what they say is read whole: on a
+            // cut of scenes only the opening line is covered.
+            text: if self.is_tied() {
+                self.touches.masked_text(&text)
+            } else {
+                text
+            },
             starts,
             under,
         })

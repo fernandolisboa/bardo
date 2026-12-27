@@ -997,6 +997,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   model and a button that moves it. For the old model in a new video, pick
   Kling 2.6 at 720p under **Models**, or a cheaper mode.
 
+### Opening text on Shorts
+
+- **A new Short opens with its first line on screen** (#863): for 3 seconds,
+  near the top, the first line of its idea shows over the picture, shortened
+  to what fits, for whoever watches with the sound off. It keeps clear of
+  the captions, the credits and what the networks draw. **Text and rhythm**,
+  a new tab of the editor beside Scenes, changes what it says, keeps it on
+  the whole time or turns it off, each in one step of Undo, and says so when
+  the line only repeats the first caption. It is free.
+- **The videos you already have do not change** (#863): they, long videos
+  and ideas with no first line start without it, and so does a Short that
+  opens on a composed or custom scene, which has text of its own. You can
+  turn it on in any of them.
+- **A version in another language gets it adapted** (#863), with the script
+  and in the same request. The privacy policy now says what making a version
+  sends, so Bardo asks you to accept it again before using YouTube.
+
+
 ## 0.9.0
 
 ### Clips

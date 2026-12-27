@@ -151,6 +151,7 @@ At the end of the Script stage, **Versions in other languages** ([show me](bardo
 To translate a script word for word would not do, so Claude adapts it, from the **localization template** ([Templates](templates.md#kinds)): idioms, units, currencies, dates and references for the new country, the facts kept, each sentence about as long to say. It answers with a title and one adapted sentence for each sentence of the narration, so every scene can follow its sentence; any other answer fails the job and nothing is made. Only then does the version start as a project of that channel, with:
 
 - the adapted script and title, for you to review and edit like any script;
+- the [opening text on screen](editor.md#opening-text), adapted too, when the original shows one;
 - copies of the scene plan (current images and clips, prompts and video model picks) and of the project's media and generated music, each with where it came from;
 - what the cut did with them, for when its scenes are placed ([Placing the scenes on a version](scenes.md#place)).
 

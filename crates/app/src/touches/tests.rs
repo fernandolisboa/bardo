@@ -1,7 +1,8 @@
 //! A highlight's text and rhythm from the outside: switched on and off on a
 //! made one, in the file of each network, in the posts, and in what the
 //! next ones are made with. What each does to the words is tested in the
-//! domain, over fixed words.
+//! domain, over fixed words. The opening line of narrated videos (#863) is
+//! at the end.
 
 use std::time::Duration;
 
@@ -14,6 +15,7 @@ use bardo_domain::{
 use super::*;
 use crate::highlight_videos::tests::{Setup, in_a_channel, loose};
 use crate::render::tests::render_all;
+use crate::scenes::tests::Harness;
 use crate::source_videos::tests::secs;
 use crate::{BudgetConsent, EditAction};
 
@@ -395,4 +397,201 @@ fn a_file_that_is_no_picture_is_refused_as_a_mark_and_the_old_one_stays() {
     assert_eq!(s.app.channel_mark(channel).unwrap().unwrap(), logo(100));
     s.app.remove_channel_mark(channel).unwrap();
     assert_eq!(s.app.channel_mark(channel).unwrap(), None);
+}
+
+/// The idea's first line of every narrated video below.
+const LINE: &str = "Nobody heard the darned probe.";
+
+/// A narrated video whose idea opens on `line`, drawn, beside another one of
+/// the same channel, which makes long videos.
+fn narrated(h: &Harness, app: &Bardo, line: &str, format: Option<VideoFormat>) -> VideoProject {
+    let beside = crate::scenes::tests::project(app);
+    let mut theme = bardo_domain::Theme::suggested(
+        app.profile().id,
+        beside.channel.unwrap(),
+        beside.niche.clone(),
+        bardo_domain::ThemeIdea::opening_with("The second probe", "", line).unwrap(),
+        std::time::SystemTime::now(),
+        0,
+        None,
+    );
+    let project = theme.approve(std::time::SystemTime::now()).unwrap();
+    app.themes.start_project(&theme, &project).unwrap();
+    h.draw(app, &project);
+    app.set_project_format(project.id, format).unwrap()
+}
+
+/// Opened, its proxies built: until then the preview shows black.
+fn open(app: &Bardo, video: &VideoProject) -> Editor {
+    let mut editor = app.open_editor(video.id).unwrap();
+    let deadline = std::time::Instant::now() + secs(10);
+    loop {
+        app.refresh_editor(&mut editor).unwrap();
+        if !editor.view().is_building() {
+            return editor;
+        }
+        assert!(std::time::Instant::now() < deadline, "never settled");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// What the preview plays. The stills' depth maps come when they are ready,
+/// so they are left out of what is compared.
+fn played(editor: &Editor) -> bardo_media::ffmpeg::RenderPlan {
+    let mut plan = editor.preview_plan().unwrap();
+    for clip in &mut plan.video {
+        clip.depth = None;
+    }
+    plan
+}
+
+fn opening(editor: &Editor) -> (OpeningLine, String) {
+    let touches = editor.view().timeline.as_ref().unwrap().touches();
+    (touches.opening, touches.line.clone())
+}
+
+/// What the cut draws over the picture beside its captions.
+fn drawn(editor: &Editor) -> Vec<String> {
+    (played(editor).credits.into_iter())
+        .map(|text| text.lines.join(" "))
+        .collect()
+}
+
+fn opens(opening: OpeningLine) -> TouchChoice {
+    TouchChoice {
+        opening,
+        ..TouchChoice::default()
+    }
+}
+
+#[test]
+fn a_new_short_opens_on_its_ideas_first_line_and_off_is_one_undo() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = narrated(&h, &app, LINE, Some(VideoFormat::Short));
+    app.save_word_list(WordList::Masked, &["darned".into()])
+        .unwrap();
+    let mut editor = open(&app, &video);
+    assert!(editor.view().takes_an_opening_line());
+    assert_eq!(opening(&editor), (OpeningLine::Start, LINE.into()));
+    let shown = drawn(&editor);
+    assert_eq!(shown.len(), 1);
+    assert!(shown[0].starts_with("Nobody heard the d"), "{shown:?}");
+    assert!(!shown[0].contains("darned"), "covered: {shown:?}");
+    let first = played(&editor);
+
+    app.choose_touches(&mut editor, &opens(OpeningLine::Off))
+        .unwrap();
+    assert!(drawn(&editor).is_empty());
+    // The words stay for when it comes back on.
+    assert_eq!(opening(&editor), (OpeningLine::Off, LINE.into()));
+    // Off holds: the cut is the user's now.
+    assert_eq!(opening(&open(&app, &video)).0, OpeningLine::Off);
+    app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(played(&editor), first);
+
+    // A cut that starts over on another narration keeps what was chosen.
+    app.choose_touches(&mut editor, &opens(OpeningLine::Throughout))
+        .unwrap();
+    app.set_opening_line(&mut editor, "It answered once.")
+        .unwrap();
+    crate::scenes::tests::narrate_again(&h, &app, &video, secs(4));
+    let editor = open(&app, &video);
+    assert_eq!(
+        opening(&editor),
+        (OpeningLine::Throughout, "It answered once.".into())
+    );
+}
+
+#[test]
+fn a_video_from_before_a_long_one_and_one_without_a_line_start_without_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let short = narrated(&h, &app, LINE, Some(VideoFormat::Short));
+    let on = played(&open(&app, &short));
+    // As the migration leaves the videos that exist.
+    h.db.execute_for_tests(&format!(
+        "UPDATE video_project SET opening_text = 0 WHERE id = '{}'",
+        short.id
+    ))
+    .unwrap();
+    let mut editor = open(&app, &short);
+    assert_eq!(opening(&editor), (OpeningLine::Off, String::new()));
+    let before = played(&editor);
+    let mut without = on;
+    without.credits.clear();
+    assert_eq!(before, without, "all else is as it was");
+
+    // Turned on by hand it takes the idea's line.
+    app.choose_touches(&mut editor, &opens(OpeningLine::Start))
+        .unwrap();
+    assert_eq!(opening(&editor), (OpeningLine::Start, LINE.into()));
+
+    let long = narrated(&h, &app, LINE, None);
+    let editor = open(&app, &long);
+    assert!(editor.view().takes_an_opening_line());
+    assert_eq!(opening(&editor), (OpeningLine::Off, String::new()));
+
+    let silent = narrated(&h, &app, "", Some(VideoFormat::Short));
+    let mut editor = open(&app, &silent);
+    assert_eq!(opening(&editor), (OpeningLine::Off, String::new()));
+    // What is typed first shows from then on, shortened to what fits.
+    let long_line = "It answered once and then never again, ".repeat(5);
+    app.set_opening_line(&mut editor, &long_line).unwrap();
+    let (when, line) = opening(&editor);
+    assert_eq!(when, OpeningLine::Start);
+    assert_eq!(line, opening_text(&long_line));
+    app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(opening(&editor), (OpeningLine::Off, String::new()));
+}
+
+#[test]
+fn a_new_short_that_opens_on_a_scene_with_text_starts_without_it_and_says_why() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = narrated(&h, &app, LINE, Some(VideoFormat::Short));
+    let composed = |position: usize| {
+        h.db.execute_for_tests(&format!(
+            "UPDATE scene SET kind = 'drawn';
+             UPDATE scene SET kind = 'composed', composition = '{{\"format\":1,\"design\":\"title\",\"title\":\"1969\"}}'
+             WHERE position = {position}"
+        ))
+        .unwrap();
+    };
+    composed(0);
+    let mut editor = app.open_editor(video.id).unwrap();
+    assert_eq!(opening(&editor), (OpeningLine::Off, LINE.into()));
+    assert!(!editor.view().opening_meets_text());
+    app.choose_touches(&mut editor, &opens(OpeningLine::Start))
+        .unwrap();
+    assert!(editor.view().opening_meets_text());
+    assert_eq!(opening(&editor), (OpeningLine::Start, LINE.into()));
+}
+
+#[test]
+fn a_cut_already_made_does_not_change() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = narrated(&h, &app, LINE, Some(VideoFormat::Short));
+    h.db.execute_for_tests(&format!(
+        "UPDATE video_project SET opening_text = 0 WHERE id = '{}'",
+        video.id
+    ))
+    .unwrap();
+    let mut editor = open(&app, &video);
+    app.edit(
+        &mut editor,
+        EditAction::SetAspect(bardo_domain::AspectRatio::Landscape),
+    )
+    .unwrap();
+    let before = played(&editor);
+    // Even were the video a new one, its saved cut is what plays.
+    h.db.execute_for_tests(&format!(
+        "UPDATE video_project SET opening_text = 1 WHERE id = '{}'",
+        video.id
+    ))
+    .unwrap();
+    let editor = open(&app, &video);
+    assert_eq!(played(&editor), before);
+    assert!(before.credits.is_empty());
 }

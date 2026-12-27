@@ -151,6 +151,7 @@ No fim da etapa Roteiro, **Versões em outros idiomas** ([mostrar](bardo:show/vi
 O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Modelos](templates.md#kinds)): expressões, unidades, moedas, datas e referências do novo país, com os fatos mantidos e cada frase com mais ou menos o mesmo tempo de fala. Ele responde com um título e uma frase adaptada para cada frase da narração, para que cada cena siga a sua frase; qualquer outra resposta faz o job falhar e nada é criado. Só então a versão começa como um projeto desse canal, com:
 
 - o roteiro e o título adaptados, para você revisar e editar como qualquer roteiro;
+- o [texto de abertura na tela](editor.md#opening-text), também adaptado, quando o original mostra um;
 - cópias do plano de cenas (imagens e clipes atuais, prompts e modelos de vídeo escolhidos) e das mídias e músicas geradas do projeto, cada uma com a sua origem;
 - o que o corte fazia com elas, para quando as cenas forem posicionadas ([Posicionar as cenas numa versão](scenes.md#place)).
 

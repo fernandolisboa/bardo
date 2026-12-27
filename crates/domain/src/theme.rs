@@ -444,6 +444,7 @@ impl Theme {
             format: self.format,
             production: None,
             hook_model: HookModel::default(),
+            opening_text: true,
             spend_cap: SpendCap::Default,
             length: None,
             style: None,
@@ -493,6 +494,9 @@ pub struct VideoProject {
     /// The model *Animated hook* makes its clips with (#862): a new video
     /// starts with today's, one from before keeps its own.
     pub hook_model: HookModel,
+    /// Whether, as a Short, its cut starts with its idea's first line on
+    /// screen (#863): a new video's does, one from before stays as it was.
+    pub opening_text: bool,
     /// What it may cost before Bardo asks (#248, #268).
     pub spend_cap: SpendCap,
     /// How long its script runs instead of its format's length (#253);
@@ -608,6 +612,7 @@ impl VideoProject {
             format: None,
             production: None,
             hook_model: HookModel::default(),
+            opening_text: true,
             spend_cap: SpendCap::Default,
             length: None,
             style: None,

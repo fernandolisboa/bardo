@@ -4518,7 +4518,7 @@ body = "Clique no cabeçalho de uma faixa de áudio para ajustar o volume, ou us
 
 [tour.editor-more.captions]
 title = "Legendas"
-body = "As legendas seguem as palavras da narração. Selecione uma para editar no inspetor o texto, o tempo, o estilo e a cor em que acende a palavra falada; esta chave desliga todas."
+body = "As legendas seguem as palavras da narração. Selecione uma para editar no inspetor o texto, o tempo, o estilo e a cor em que acende a palavra falada; esta chave desliga todas. Texto e ritmo, ao lado de Cenas, põe uma frase de abertura no alto da imagem: um Short novo já começa com a primeira frase da ideia ali por 3 segundos."
 
 [tour.editor-more.framing]
 title = "16:9 ou 9:16"
@@ -10206,6 +10206,10 @@ tab = "Texto e ritmo"
 opening_label = "Frase de abertura na tela"
 line = "O que ela diz"
 line_empty = "Escreva a frase: sem ela, nada aparece."
+line_off = "Escreva uma frase, e ela aparece nos primeiros 3 segundos."
+line_repeats = "A primeira legenda diz o mesmo, palavra por palavra, e o texto aparece duas vezes ao mesmo tempo. Mude a frase ou desligue."
+line_over_text = "Uma cena embaixo dela tem texto próprio, e os dois podem se sobrepor. Confira na prévia."
+line_covered = "Ela tem uma palavra que você cobre, e na tela aparece: {line}"
 line_translation_hint = "É o que aparece na tela. Em branco, vale a tradução feita ou, antes dela, a frase como foi escrita."
 progress_bar = "Barra de progresso"
 progress_bar_hint = "Uma linha fina embaixo que se enche enquanto o vídeo toca."

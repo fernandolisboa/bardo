@@ -4519,7 +4519,7 @@ body = "Click an audio track's header to set its level, or use M and S to mute i
 
 [tour.editor-more.captions]
 title = "Captions"
-body = "Captions follow the narration's words. Select one to edit its text, timing, style and the color the spoken word lights up in, in the inspector; this switch turns them all off."
+body = "Captions follow the narration's words. Select one to edit its text, timing, style and the color the spoken word lights up in, in the inspector; this switch turns them all off. Text and rhythm, beside Scenes, puts an opening line at the top of the picture: a new Short starts with its idea's first line there for 3 seconds."
 
 [tour.editor-more.framing]
 title = "16:9 or 9:16"
@@ -10207,6 +10207,10 @@ tab = "Text and rhythm"
 opening_label = "Opening line on screen"
 line = "What it says"
 line_empty = "Write the line: with none, nothing shows."
+line_off = "Write a line, and it shows for the first 3 seconds."
+line_repeats = "The first caption says the same, word for word, so the text shows twice at once. Change the line or turn it off."
+line_over_text = "A scene under it has text of its own, and the two may overlap. Look at the preview."
+line_covered = "It has a word you cover, so the screen shows: {line}"
 line_translation_hint = "This is what shows on screen. Blank, it shows what was translated or, before that, the line as written."
 progress_bar = "Progress bar"
 progress_bar_hint = "A thin line along the bottom that fills as the video plays."

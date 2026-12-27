@@ -1161,8 +1161,17 @@ impl Timeline {
         touches: &Touches,
         tracks: Option<&CutTracks>,
     ) -> Result<Edit, EditError> {
+        // On a cut of scenes they move no track.
         if !self.is_tied() {
-            return Err(EditError::WrongTrack);
+            let touches = touches.clone().of_scenes();
+            if self.touches == touches {
+                return Err(EditError::NoChange);
+            }
+            let before = std::mem::replace(&mut self.touches, touches);
+            return Ok(Edit::Retouch {
+                touches: Box::new(before),
+                tracks: None,
+            });
         }
         let (touches, tracks) = match tracks {
             Some(tracks) => {
