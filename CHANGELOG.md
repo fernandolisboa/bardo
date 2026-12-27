@@ -706,6 +706,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   have no first line; the other three weigh in the same proportions, so
   some may change places. The privacy policy says what of an idea is
   sent, so Bardo asks you to accept it again.
+- **Ideas learn from your channel's own results** (#860): **Suggest
+  themes** now tells the provider that writes the ideas how your last
+  videos did in their first week, 40 at most, so it proposes more of what
+  the best ones share and copies none of them. A line under the button
+  says how many videos count; with none, the request is as before. The
+  titles, niches and views of your own videos go to that provider, and
+  the privacy policy says so, so Bardo asks you to accept it again.
 - **Research counts its cost in searches** (#892): YouTube now gives a
   project 100 searches a day by default, apart from its 10,000 units for
   other calls, so Research says how many of the 100 a run uses, one per

@@ -980,9 +980,13 @@ impl ThemesScreen {
                     Some(rank) => row.child(suggest).child(kit::with_mark(rank, info)),
                     None => row.child(kit::with_mark(suggest, info)),
                 };
+                let learns_from = view.map_or(0, |view| view.learns_from);
                 panel.child(kit::anchor(
                     TourAnchor::Control(Control::ThemesSuggest),
-                    row,
+                    v_flex()
+                        .gap_2()
+                        .child(row)
+                        .children(learning(bardo, cx, learns_from)),
                 ))
             })
             .children(in_line)
@@ -1671,6 +1675,22 @@ fn past_performance(
                 .child(tr(bardo, Text::ThemePerformance)),
         )
         .child(line)
+}
+
+/// That new ideas take the channel's last results into account (#860), and
+/// of how many videos; nothing while no video has any.
+fn learning(bardo: &Bardo, cx: &App, videos: usize) -> Option<impl IntoElement> {
+    let line = match videos {
+        0 => return None,
+        1 => tr(bardo, Text::ThemesLearnFromOne),
+        n => SharedString::from(bardo.text_with(Text::ThemesLearnFrom, &[("n", &n.to_string())])),
+    };
+    Some(
+        div()
+            .text_caption()
+            .text_color(cx.theme().muted_foreground)
+            .child(line),
+    )
 }
 
 /// The niche's research scores, as on the research screen, and which

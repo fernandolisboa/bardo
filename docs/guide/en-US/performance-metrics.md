@@ -54,4 +54,4 @@ Posts are linked at a project's [Publish](bardo:go/videos/publish) stage. A vide
 <a id="ranking"></a>
 ## How your numbers rank ideas
 
-Each post's views seven days after it went live, its **first week**, are what the theme ranking compares. Bardo reads them from the syncs around day seven, or projects them from the first days. Once a published video is two days old and synced, past performance joins the ranking of new ideas on [Themes](themes-ranking.md#reasons), and ideas ranked before can be ranked again to include it.
+Each post's views seven days after it went live, its **first week**, are what the theme ranking compares. Bardo reads them from the syncs around day seven, or projects them from the first days. Once a published video is two days old and synced, past performance joins the ranking of new ideas on [Themes](themes-ranking.md#reasons), and ideas ranked before can be ranked again to include it. New ideas [learn from the same videos](themes-ranking.md#learning): the request says how each did.

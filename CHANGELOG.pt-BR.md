@@ -736,6 +736,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   os outros três pesam nas mesmas proporções, então algumas podem trocar
   de lugar. A política de privacidade diz o que de uma ideia é enviado,
   então o Bardo pede que você a aceite de novo.
+- **As ideias aprendem com os resultados do seu canal** (#860): **Sugerir
+  temas** agora conta ao provedor que escreve as ideias como foram os
+  seus últimos vídeos na primeira semana, 40 no máximo, para ele propor
+  mais do que os melhores têm em comum, sem copiar nenhum. Uma linha
+  abaixo do botão diz quantos vídeos contam; sem nenhum, o pedido é o
+  mesmo de antes. Os títulos, os nichos e as visualizações dos seus
+  próprios vídeos vão para esse provedor, e a política de privacidade diz
+  isso, então o Bardo pede que você a aceite de novo.
 - **A Pesquisa conta o custo em buscas** (#892): agora o YouTube dá a um
   projeto 100 buscas por dia, por padrão, à parte das 10.000 unidades das
   outras chamadas, então a Pesquisa diz quantas das 100 vai usar, uma por
