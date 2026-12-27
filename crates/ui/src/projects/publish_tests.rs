@@ -141,7 +141,7 @@ fn one_networks_texts_ask_before_they_replace_what_is_typed(cx: &mut TestAppCont
 /// The top of the stage is out of sight from the button, so what happens
 /// after it is pressed is said where it is.
 #[gpui_kit::test]
-fn one_networks_button_stays_while_its_texts_are_written(cx: &mut TestAppContext) {
+fn one_networks_rewrite_says_beside_its_texts_how_it_goes(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
     cx.simulate_resize(size(kit::fixed(1400.), kit::fixed(4000.)));
@@ -160,6 +160,14 @@ fn one_networks_button_stays_while_its_texts_are_written(cx: &mut TestAppContext
         view.writing = vec![Network::YouTube];
         cx.notify();
     });
+    assert!(shows("rewrite-running", cx));
+    assert!(!button(cx));
+    // Another network's button waits in its place.
+    screen.update(cx, |screen, cx| {
+        screen.export_view.as_mut().unwrap().writing = vec![Network::TikTok];
+        cx.notify();
+    });
+    assert!(!shows("rewrite-running", cx));
     assert!(button(cx));
 
     // Without a key it cannot start, and says so there and only there.
