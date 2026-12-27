@@ -313,6 +313,7 @@ impl ProjectsScreen {
             // What was asked of the network left goes with it.
             self.confirm_metadata.take_if(|of| *of != Rewrite::All);
             self.metadata_ask.take_if(|(of, _)| *of != Rewrite::All);
+            self.rewrite_error = None;
             self.export_notice = None;
             self.upload_draft = None;
             self.upload_error = None;
@@ -450,6 +451,7 @@ impl ProjectsScreen {
     ) {
         self.confirm_metadata = None;
         self.metadata_ask = None;
+        self.rewrite_error = None;
         self.export_notice = None;
         let Some(id) = self.project else {
             return;
@@ -459,13 +461,18 @@ impl ProjectsScreen {
             Rewrite::All => bardo.generate_metadata(id, consent),
             Rewrite::One(network) => bardo.rewrite_metadata(id, network, consent),
         };
-        self.export_error = match started {
+        let error = match started {
             Ok(_) => None,
             Err(ExportError::OverBudget(estimate)) => {
                 self.metadata_ask = Some((of, estimate));
                 None
             }
             Err(error) => Some(error.message()),
+        };
+        // Said where the button is: one network's is far from the top.
+        (self.export_error, self.rewrite_error) = match of {
+            Rewrite::All => (error, None),
+            Rewrite::One(_) => (None, error),
         };
         self.load(window, cx);
         cx.notify();
@@ -1385,42 +1392,50 @@ impl ProjectsScreen {
     }
 
     /// *Write this one again*, where several networks have texts: what it
-    /// asks first stands in its place.
+    /// asks first stands in its place, and it stays, turning, while the
+    /// texts are written.
     fn write_one_again(
         &self,
         view: &ExportView,
         network: Network,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        let Some(estimate) =
-            one_estimate(view, network).filter(|_| !is_running(view.metadata_job.as_ref()))
-        else {
+        let Some(estimate) = one_estimate(view, network) else {
             return Vec::new();
         };
         let of = Rewrite::One(network);
-        let asked = self.rewrite_questions(view, of, cx);
-        if !asked.is_empty() {
-            return asked;
+        let running = is_running(view.metadata_job.as_ref());
+        if !running {
+            let asked = self.rewrite_questions(view, of, cx);
+            if !asked.is_empty() {
+                return asked;
+            }
         }
         let bardo = self.bardo.read(cx);
-        vec![
-            kit::paid(
-                "metadata-rewrite-one",
-                tr(bardo, Text::MetadataRegenerateOne),
-                kit::Rank::Secondary,
-                self.metadata_price(estimate, cx),
-            )
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.ask_generate_metadata(of, window, cx);
-            }))
-            .mark(guide::info(
-                bardo,
-                "metadata-one-info",
-                tr(bardo, Text::MetadataRegenerateOneHint),
-                guide::refs::UPLOADING_METADATA,
-            ))
-            .into_any_element(),
-        ]
+        let error = self.rewrite_error.map(|error| {
+            kit::notice(Tone::Danger, tr(bardo, error), cx)
+                .debug_selector(|| "rewrite-error".into())
+                .into_any_element()
+        });
+        let button = kit::paid(
+            "metadata-rewrite-one",
+            tr(bardo, Text::MetadataRegenerateOne),
+            kit::Rank::Secondary,
+            self.metadata_price(estimate, cx),
+        )
+        .loading(view.writing.contains(&network))
+        .held(running.then(|| tr(bardo, Text::MetadataRunning)))
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.ask_generate_metadata(of, window, cx);
+        }))
+        .mark(guide::info(
+            bardo,
+            "metadata-one-info",
+            tr(bardo, Text::MetadataRegenerateOneHint),
+            guide::refs::UPLOADING_METADATA,
+        ))
+        .into_any_element();
+        std::iter::once(button).chain(error).collect()
     }
 
     /// The picked network: whether it exports, its post to edit with live

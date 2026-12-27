@@ -517,6 +517,8 @@ pub struct ProjectsScreen {
     /// Where the project's exports stand, for its Publish stage.
     export_summary: Option<ExportSummary>,
     export_error: Option<Text>,
+    /// Why the picked network's texts could not start being written again.
+    rewrite_error: Option<Text>,
     /// Reading the Publish stage failed; cleared by the next good read.
     export_load_error: Option<Text>,
     export_notice: Option<Text>,
@@ -1065,6 +1067,7 @@ impl ProjectsScreen {
             post_retention: None,
             export_summary: None,
             export_error: None,
+            rewrite_error: None,
             export_load_error: None,
             export_notice: None,
             metadata_ask: None,
@@ -1374,6 +1377,7 @@ impl ProjectsScreen {
         self.confirm_render = false;
         self.render_error = None;
         self.export_error = None;
+        self.rewrite_error = None;
         self.export_load_error = None;
         self.export_notice = None;
         self.metadata_ask = None;

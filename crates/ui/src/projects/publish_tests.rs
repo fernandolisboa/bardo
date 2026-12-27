@@ -2,7 +2,7 @@
 //! says of itself keeps its words whole in a narrow window (issue #874).
 
 use bardo_app::bardo_domain::{
-    CaptionStyle, Network, ScenesForm, UiLanguage, UiStyle, VideoProject,
+    CaptionStyle, Job, JobKind, Network, ScenesForm, UiLanguage, UiStyle, VideoProject,
 };
 use bardo_app::{Bardo, EditAction, TextRole};
 use gpui_kit::{AppContext as _, Entity, FontWeight, TestAppContext, VisualTestContext, size};
@@ -135,6 +135,45 @@ fn one_networks_texts_ask_before_they_replace_what_is_typed(cx: &mut TestAppCont
         screen.pick_network(Network::TikTok, window, cx);
         assert_eq!(screen.confirm_metadata, None);
         screen.use_title("x".to_owned(), window, cx);
+    });
+}
+
+/// The top of the stage is out of sight from the button, so what happens
+/// after it is pressed is said where it is.
+#[gpui_kit::test]
+fn one_networks_button_stays_while_its_texts_are_written(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    cx.simulate_resize(size(kit::fixed(1400.), kit::fixed(4000.)));
+    let button = |cx: &mut VisualTestContext| {
+        shows("metadata-rewrite-one", cx) || shows("priced-metadata-rewrite-one", cx)
+    };
+    screen.update_in(cx, |screen, window, cx| {
+        screen.export_summary.as_mut().unwrap().rendered = 1;
+        screen.pick_network(Network::YouTube, window, cx);
+    });
+    assert!(button(cx));
+    screen.update(cx, |screen, cx| {
+        let view = screen.export_view.as_mut().unwrap();
+        let owner = screen.bardo.read(cx).profile().id;
+        view.metadata_job = Some(Job::new(owner, JobKind::Metadata, "{}"));
+        view.writing = vec![Network::YouTube];
+        cx.notify();
+    });
+    assert!(button(cx));
+
+    // Without a key it cannot start, and says so there and only there.
+    screen.update_in(cx, |screen, window, cx| {
+        screen.export_view.as_mut().unwrap().metadata_job = None;
+        screen.ask_generate_metadata(Rewrite::One(Network::YouTube), window, cx);
+        assert!(screen.rewrite_error.is_some());
+        assert_eq!(screen.export_error, None);
+        screen.export_summary.as_mut().unwrap().rendered = 1;
+    });
+    assert!(shows("rewrite-error", cx));
+    screen.update_in(cx, |screen, window, cx| {
+        screen.pick_network(Network::TikTok, window, cx);
+        assert_eq!(screen.rewrite_error, None);
     });
 }
 

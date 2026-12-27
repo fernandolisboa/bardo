@@ -432,6 +432,8 @@ pub struct ExportView {
     pub variety: Option<crate::VarietyNotice>,
     /// The project's latest metadata job.
     pub metadata_job: Option<Job>,
+    /// The networks whose texts that job is writing now.
+    pub writing: Vec<Network>,
     /// The project's latest export job.
     pub export_job: Option<Job>,
     /// The template version the next generation uses.
@@ -557,6 +559,18 @@ struct MetadataPayload {
     /// ad, a highlight and a job queued before there were any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     titles: Option<TitleOrder>,
+}
+
+/// The networks whose texts `job` writes, while it runs.
+fn being_written(job: &Job) -> Vec<Network> {
+    if !job.state().is_active() {
+        return Vec::new();
+    }
+    let payload = serde_json::from_str::<MetadataPayload>(job.payload());
+    let networks = payload.map(|payload| payload.networks).unwrap_or_default();
+    (networks.iter())
+        .filter_map(|code| code.parse().ok())
+        .collect()
 }
 
 fn is_zero(n: &u64) -> bool {
@@ -1810,6 +1824,7 @@ impl Bardo {
             variety: None,
             texts_review: None,
             review_follows: order.review_follows,
+            writing: metadata_job.as_ref().map_or_else(Vec::new, being_written),
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             long: self.video_format(&project)? == VideoFormat::Long,
@@ -2697,6 +2712,12 @@ pub(crate) mod tests {
             .rewrite_metadata(s.project.id, Network::TikTok, BudgetConsent::Ask)
             .unwrap();
         done(&s.app, job);
+        // Only that one is shown as being written, and only while it is.
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert!(view.writing.is_empty());
+        let ran = view.metadata_job.unwrap();
+        let queued = Job::new(ran.owner(), JobKind::Metadata, ran.payload());
+        assert_eq!(being_written(&queued), [Network::TikTok]);
         let request = s.h.text.requests().pop().unwrap();
         assert!(request.prompt.contains("- tiktok (@archives)"));
         assert!(!request.prompt.contains("- youtube (@archives)"));
