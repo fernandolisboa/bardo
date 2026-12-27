@@ -3634,34 +3634,29 @@ impl ProjectsScreen {
                     .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
                     .when(!running, |body| {
                         body.child(
-                            h_flex()
-                                .gap_1()
-                                .child(tagged(
-                                    TourAnchor::Control(Control::ScriptEstimate),
-                                    kit::paid(
-                                        "generate-script",
-                                        tr(bardo, Text::GenerateScript),
-                                        kit::Lead::NextStep,
-                                        price,
-                                    )
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.generate(BudgetConsent::Ask, window, cx)
-                                    }))
-                                    .into_any_element(),
-                                ))
-                                .child(guide::info(
-                                    bardo,
-                                    "generate-script-info",
-                                    SharedString::from(bardo.text_with(
-                                        if view.template.body.kind() == TemplateKind::AdScript {
-                                            Text::GenerateAdScriptHint
-                                        } else {
-                                            Text::GenerateScriptHint
-                                        },
-                                        &[("n", &view.template.number.to_string())],
-                                    )),
-                                    guide::refs::SCRIPT_WRITE,
+                            kit::paid(
+                                "generate-script",
+                                tr(bardo, Text::GenerateScript),
+                                kit::Lead::NextStep,
+                                price,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.generate(BudgetConsent::Ask, window, cx)
+                            }))
+                            .anchor(TourAnchor::Control(Control::ScriptEstimate), scroll)
+                            .mark(guide::info(
+                                bardo,
+                                "generate-script-info",
+                                SharedString::from(bardo.text_with(
+                                    if view.template.body.kind() == TemplateKind::AdScript {
+                                        Text::GenerateAdScriptHint
+                                    } else {
+                                        Text::GenerateScriptHint
+                                    },
+                                    &[("n", &view.template.number.to_string())],
                                 )),
+                                guide::refs::SCRIPT_WRITE,
+                            )),
                         )
                     })
                     .into_any_element(),
@@ -4295,20 +4290,19 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .items_center()
                                 .when(can_generate, |row| {
-                                    row.child(tagged(
-                                        TourAnchor::Control(Control::NarrationGenerate),
-                                        h_flex()
-                                            .gap_1()
-                                            .items_center()
-                                            .child(generate)
-                                            .child(guide::info(
+                                    row.child(
+                                        generate
+                                            .anchor(
+                                                TourAnchor::Control(Control::NarrationGenerate),
+                                                scroll,
+                                            )
+                                            .mark(guide::info(
                                                 bardo,
                                                 "generate-narration-info",
                                                 hint.clone(),
                                                 guide::refs::NARRATION_GENERATE,
-                                            ))
-                                            .into_any_element(),
-                                    ))
+                                            )),
+                                    )
                                 })
                                 .when(can_import, |row| {
                                     row.child(div().w(kit::scaled(8.))).child(tagged(
@@ -4627,26 +4621,17 @@ impl ProjectsScreen {
                 )
             })
             .child(
-                kit::buttons()
-                    .child(
-                        kit::paid(
-                            "use-recording",
-                            tr(bardo, Text::UseRecording),
-                            kit::Lead::Decision,
-                            self.checked_price(estimate, true, cx),
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.import_recording(
-                                    PicturesConsent::Ask,
-                                    BudgetConsent::Ask,
-                                    window,
-                                    cx,
-                                )
-                            },
-                        )),
+                kit::buttons().child(
+                    kit::paid(
+                        "use-recording",
+                        tr(bardo, Text::UseRecording),
+                        kit::Lead::Decision,
+                        self.checked_price(estimate, true, cx),
                     )
-                    .child(
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.import_recording(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
+                    }))
+                    .beside(
                         kit::button(
                             "cancel-recording",
                             tr(bardo, Text::CancelRecording),
@@ -4656,6 +4641,7 @@ impl ProjectsScreen {
                             cx.listener(|this, _: &ClickEvent, _, cx| this.cancel_recording(cx)),
                         ),
                     ),
+                ),
             )
             .into_any_element()
     }

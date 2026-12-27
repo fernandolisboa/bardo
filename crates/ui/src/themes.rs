@@ -794,31 +794,27 @@ impl ThemesScreen {
                 kit::select(select).into_any_element(),
             ))
             .child(
-                kit::buttons()
-                    .child(
-                        kit::paid(
-                            "in-line-start",
-                            tr(bardo, Text::InLineStart),
-                            kit::Lead::Decision,
-                            self.view
-                                .as_ref()
-                                .and_then(|view| usual_price(bardo, &view.suggest_estimate)),
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                // Read when clicked: picking a style
-                                // redraws the pick, not this screen.
-                                let style = this
-                                    .in_line
-                                    .as_ref()
-                                    .and_then(|select| select.read(cx).selected_value().copied());
-                                if let Some(style) = style {
-                                    this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
-                                }
-                            },
-                        )),
+                kit::buttons().child(
+                    kit::paid(
+                        "in-line-start",
+                        tr(bardo, Text::InLineStart),
+                        kit::Lead::Decision,
+                        self.view
+                            .as_ref()
+                            .and_then(|view| usual_price(bardo, &view.suggest_estimate)),
                     )
-                    .child(
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        // Read when clicked: picking a style
+                        // redraws the pick, not this screen.
+                        let style = this
+                            .in_line
+                            .as_ref()
+                            .and_then(|select| select.read(cx).selected_value().copied());
+                        if let Some(style) = style {
+                            this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
+                        }
+                    }))
+                    .beside(
                         kit::button(
                             "in-line-cancel",
                             tr(bardo, Text::InLineCancel),
@@ -832,6 +828,7 @@ impl ThemesScreen {
                             },
                         )),
                     ),
+                ),
             )
             .into_any_element()
     }
@@ -984,8 +981,8 @@ impl ThemesScreen {
                 // wraps they go to the next line together (#636).
                 let row = h_flex().gap_2().flex_wrap();
                 let row = match rank {
-                    Some(rank) => row.child(suggest).child(kit::with_mark(rank, info)),
-                    None => row.child(kit::with_mark(suggest, info)),
+                    Some(rank) => row.child(suggest).child(rank.mark(info)),
+                    None => row.child(suggest.mark(info)),
                 };
                 let learns_from = view.map_or(0, |view| view.learns_from);
                 panel.child(kit::anchor(

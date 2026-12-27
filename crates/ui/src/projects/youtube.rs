@@ -423,16 +423,12 @@ impl ProjectsScreen {
                 this.thumbnail_call(ThumbnailCall::Write, BudgetConsent::Ask, window, cx)
             }));
 
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(button)
-                .child(guide::info(
-                    bardo,
-                    "thumbnail-write-info",
-                    tr(bardo, view.write_hint()),
-                    guide::refs::UPLOADING_THUMBNAIL,
-                ))
+            button.mark(guide::info(
+                bardo,
+                "thumbnail-write-info",
+                tr(bardo, view.write_hint()),
+                guide::refs::UPLOADING_THUMBNAIL,
+            ))
         });
 
         // Where the text sits: a 3 × 2 grid laid out like the frame.
@@ -722,12 +718,8 @@ impl ProjectsScreen {
                     this.write_chapters(BudgetConsent::Ask, window, cx)
                 }));
 
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .flex_wrap()
-                    .child(button)
-                    .child(guide::info(
+                button
+                    .mark(guide::info(
                         bardo,
                         "chapters-write-info",
                         tr(bardo, Text::ChaptersWriteHint),

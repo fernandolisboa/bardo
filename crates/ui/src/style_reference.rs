@@ -1645,29 +1645,22 @@ impl Render for ReferenceSection {
                 // Offered once the style has an analysis (#388).
                 let rewrite = view.rewrite.as_ref().filter(|_| !busy).map(|estimate| {
                     v_flex().gap_1().child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(
-                                kit::paid(
-                                    "style-write-again",
-                                    tr(bardo, Text::StyleWriteAgain),
-                                    kit::Rank::Secondary,
-                                    ceiling_price(bardo, estimate, None),
-                                )
-                                .disabled(self.ask.is_some())
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.write_again(BudgetConsent::Ask, cx)
-                                    },
-                                )),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "style-write-again-info",
-                                tr(bardo, Text::StyleWriteAgainHint),
-                                guide::refs::STYLES_WRITE_AGAIN,
-                            )),
+                        kit::paid(
+                            "style-write-again",
+                            tr(bardo, Text::StyleWriteAgain),
+                            kit::Rank::Secondary,
+                            ceiling_price(bardo, estimate, None),
+                        )
+                        .disabled(self.ask.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.write_again(BudgetConsent::Ask, cx)
+                        }))
+                        .mark(guide::info(
+                            bardo,
+                            "style-write-again-info",
+                            tr(bardo, Text::StyleWriteAgainHint),
+                            guide::refs::STYLES_WRITE_AGAIN,
+                        )),
                     )
                 });
                 let add = self.add.is_none().then(|| {

@@ -1428,35 +1428,31 @@ impl ProjectsScreen {
                         .child(SharedString::from(lost.question(bardo))),
                 )
                 .child(
-                    kit::buttons()
-                        .child(
-                            kit::paid(
-                                "confirm-replan-scenes",
-                                tr(bardo, lost.confirm()),
-                                kit::Rank::Danger,
-                                including(
-                                    bardo,
-                                    view.plan_estimate
-                                        .as_ref()
-                                        .and_then(|estimate| usual_price(bardo, estimate)),
-                                    view.plan_reviews.follows,
-                                    Text::PlanReviewIncluded,
-                                ),
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::Plan {
-                                            discard_images: true,
-                                        },
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    )
-                                },
-                            )),
+                    kit::buttons().child(
+                        kit::paid(
+                            "confirm-replan-scenes",
+                            tr(bardo, lost.confirm()),
+                            kit::Rank::Danger,
+                            including(
+                                bardo,
+                                view.plan_estimate
+                                    .as_ref()
+                                    .and_then(|estimate| usual_price(bardo, estimate)),
+                                view.plan_reviews.follows,
+                                Text::PlanReviewIncluded,
+                            ),
                         )
-                        .child(
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.run_scene(
+                                SceneAction::Plan {
+                                    discard_images: true,
+                                },
+                                BudgetConsent::Ask,
+                                window,
+                                cx,
+                            )
+                        }))
+                        .beside(
                             kit::button(
                                 "cancel-replan-scenes",
                                 tr(bardo, Text::CancelReplanScenes),
@@ -1469,6 +1465,7 @@ impl ProjectsScreen {
                                 },
                             )),
                         ),
+                    ),
                 )
                 .into_any_element()
         });
@@ -1559,24 +1556,23 @@ impl ProjectsScreen {
                         ),
                     )
                     .child(
-                        kit::paid("clips-paid-anew", anew, kit::Rank::Quiet, whole).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::paid("clips-paid-anew", anew, kit::Rank::Quiet, whole)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.answer_paid_clips(true, window, cx);
-                            }),
-                        ),
-                    )
-                    .child(
-                        kit::button(
-                            "clips-paid-cancel",
-                            tr(bardo, Text::ClipsPaidCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.clips_paid_ask = None;
-                                cx.notify();
-                            },
-                        )),
+                            }))
+                            .beside(
+                                kit::button(
+                                    "clips-paid-cancel",
+                                    tr(bardo, Text::ClipsPaidCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.clips_paid_ask = None;
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
                     ),
             );
         Some(card.into_any_element())
@@ -3193,23 +3189,16 @@ impl ProjectsScreen {
                         usual_price(bardo, &kinds.backdrop_estimate),
                     )
                     .disabled(waiting)
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.run_scene(
-                                SceneAction::DrawBackdrop,
-                                BudgetConsent::Ask,
-                                window,
-                                cx,
-                            );
-                        },
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.run_scene(SceneAction::DrawBackdrop, BudgetConsent::Ask, window, cx);
+                    }))
+                    .mark(guide::info(
+                        bardo,
+                        ("draw-shot-backdrop-info", index),
+                        tr(bardo, Text::DrawShotBackdropHint),
+                        guide::refs::SCENES_SHOT_LOOK,
                     )),
                 )
-                .child(guide::info(
-                    bardo,
-                    ("draw-shot-backdrop-info", index),
-                    tr(bardo, Text::DrawShotBackdropHint),
-                    guide::refs::SCENES_SHOT_LOOK,
-                ))
                 .into_any_element()
         };
         let backdrop = v_flex()
@@ -4876,18 +4865,16 @@ impl ProjectsScreen {
                                 full_price.clone(),
                             )
                             .held(self.held(cx))
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.animate(SceneAction::AnimateFull(index), window, cx);
-                                },
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.animate(SceneAction::AnimateFull(index), window, cx);
+                            }))
+                            .mark(guide::info(
+                                bardo,
+                                ("animate-scene-full-info", index),
+                                tr(bardo, Text::AnimateSceneFullHint),
+                                guide::refs::CLIPS_DRAFTS,
                             )),
                         )
-                        .child(guide::info(
-                            bardo,
-                            ("animate-scene-full-info", index),
-                            tr(bardo, Text::AnimateSceneFullHint),
-                            guide::refs::CLIPS_DRAFTS,
-                        ))
                     },
                 )
         });
@@ -4933,28 +4920,7 @@ impl ProjectsScreen {
                         row.child(kit::chip(Tone::Warning, tr(bardo, Text::DraftExpired), cx))
                     } else {
                         let price = offer.price.map(|price| amount_price(bardo, price, false));
-                        row.when(!view.is_busy() && scene.pending_clip().is_none(), |row| {
-                            row.child(
-                                kit::paid(
-                                    ("make-scene-final", index),
-                                    tr(bardo, Text::MakeFinal),
-                                    kit::Rank::Secondary,
-                                    price,
-                                )
-                                .held(self.held(cx))
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.run_scene(
-                                            SceneAction::Finish(index),
-                                            BudgetConsent::Ask,
-                                            window,
-                                            cx,
-                                        );
-                                    },
-                                )),
-                            )
-                        })
-                        .child(guide::info(
+                        let info = guide::info(
                             bardo,
                             ("make-scene-final-info", index),
                             tr(
@@ -4965,7 +4931,29 @@ impl ProjectsScreen {
                                 },
                             ),
                             guide::refs::CLIPS_DRAFTS,
-                        ))
+                        );
+                        if view.is_busy() || scene.pending_clip().is_some() {
+                            row.child(info)
+                        } else {
+                            row.child(
+                                kit::paid(
+                                    ("make-scene-final", index),
+                                    tr(bardo, Text::MakeFinal),
+                                    kit::Rank::Secondary,
+                                    price,
+                                )
+                                .held(self.held(cx))
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.run_scene(
+                                        SceneAction::Finish(index),
+                                        BudgetConsent::Ask,
+                                        window,
+                                        cx,
+                                    );
+                                }))
+                                .mark(info),
+                            )
+                        }
                     }
                 })
                 .when(scene.is_clip_stale(), |row| {

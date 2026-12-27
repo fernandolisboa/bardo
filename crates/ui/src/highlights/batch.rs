@@ -1684,8 +1684,7 @@ impl HighlightsScreen {
                 .gap_2()
                 .items_center()
                 .children(keys)
-                .child(start)
-                .child(self.batch_close(cx))
+                .child(start.beside(self.batch_close(cx)))
         });
         vec![
             v_flex()

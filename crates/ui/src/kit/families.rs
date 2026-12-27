@@ -31,7 +31,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, SharedString, Window, div,
+    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, ScrollHandle, SharedString,
+    Window, div,
 };
 
 use super::{Asked, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
@@ -1020,12 +1021,31 @@ pub fn action(action: &Action, cx: &App) -> Div {
     drawn_action(action, false, false, cx)
 }
 
+fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div {
+    priced_row(action, drawn_button(action, pulled, shortens, cx), cx)
+}
+
+/// `button` with the rest of its price beside it, or under it where the
+/// two do not fit (#636).
+fn priced_row(action: &Action, button: AnyElement, cx: &App) -> Div {
+    let rest = action.price.as_ref().and_then(|price| price.rest.clone());
+    h_flex()
+        .flex_none()
+        .max_w_full()
+        .flex_wrap()
+        .gap_x_2()
+        .gap_y_1()
+        .items_center()
+        .child(button)
+        .children(rest.map(|rest| beside_a_button(rest, cx)))
+}
+
+/// An action's button, never wider than what holds it: where it does not
+/// hold the amount, that goes under it.
+///
 /// `shortens`: the name of a button without an amount shortens ("…") in a
 /// column too narrow for it; elsewhere its row gives it the room it needs.
-fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div {
-    // Never wider than what holds it: where the rest of the price does
-    // not fit beside the button it goes under it (#636), and where the
-    // button does not hold the amount either, that goes under it too.
+fn drawn_button(action: &Action, pulled: bool, shortens: bool, cx: &App) -> AnyElement {
     let amount = action.price.as_ref().and_then(|price| price.amount.clone());
     let button = if amount.is_none() && !shortens {
         action_button(action, None, false, pulled).into_any_element()
@@ -1045,16 +1065,7 @@ fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div 
             .last_wraps()
             .into_any_element()
     };
-    let rest = action.price.as_ref().and_then(|price| price.rest.clone());
-    h_flex()
-        .flex_none()
-        .max_w_full()
-        .flex_wrap()
-        .gap_x_2()
-        .gap_y_1()
-        .items_center()
-        .child(lit(action, button))
-        .children(rest.map(|rest| beside_a_button(rest, cx)))
+    lit(action, button)
 }
 
 /// An action on a bar, which never wraps: `bare` as its icon alone (its
@@ -1165,6 +1176,9 @@ fn action_button(
 #[derive(IntoElement)]
 pub struct Paid {
     action: Action,
+    anchor: Option<(TourAnchor, Option<ScrollHandle>)>,
+    mark: Option<AnyElement>,
+    beside: Vec<AnyElement>,
 }
 
 /// See [`Paid`].
@@ -1174,14 +1188,17 @@ pub fn paid(
     asked: impl Into<Asked>,
     price: Option<Price>,
 ) -> Paid {
-    Paid {
-        action: Action::on(id, label, asked, |_, _, _| {}).price(price),
-    }
+    paid_action(Action::on(id, label, asked, |_, _, _| {}).price(price))
 }
 
 /// [`paid`] of an action a screen has as data already.
 pub fn paid_action(action: Action) -> Paid {
-    Paid { action }
+    Paid {
+        action,
+        anchor: None,
+        mark: None,
+        beside: Vec::new(),
+    }
 }
 
 impl Paid {
@@ -1209,20 +1226,68 @@ impl Paid {
         self.action.loading = loading;
         self
     }
+
+    /// What a tour or a pointer lights the button as, inside `scroll`
+    /// (see [`super::anchor_in`]).
+    pub fn anchor(mut self, anchor: TourAnchor, scroll: Option<&ScrollHandle>) -> Self {
+        self.anchor = Some((anchor, scroll.cloned()));
+        self
+    }
+
+    /// The info mark that tells about it. It goes in here, not after it
+    /// in the row: what stands under the button would push it away.
+    pub fn mark(mut self, mark: impl IntoElement) -> Self {
+        self.mark = Some(mark.into_any_element());
+        self
+    }
+
+    /// A button that goes with it (*Cancel*), over the budgets it passes.
+    pub fn beside(mut self, other: impl IntoElement) -> Self {
+        self.beside.push(other.into_any_element());
+        self
+    }
 }
 
 impl RenderOnce for Paid {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let crossings = (self.action.price.iter())
             .flat_map(|price| price.crossings.iter().cloned())
-            .map(|crossing| super::notice(Tone::Warning, crossing, cx).text_caption())
+            .map(|crossing| {
+                super::notice(Tone::Warning, crossing, cx)
+                    .text_caption()
+                    // As wide as the row, which its words do not widen.
+                    .w_0()
+                    .min_w_full()
+                    .debug_selector(|| "crossing".to_owned())
+            })
             .collect::<Vec<_>>();
+        let button = drawn_button(&self.action, false, true, cx);
+        let button = match self.anchor {
+            Some((anchor, scroll)) => {
+                super::anchor_in(anchor, button, scroll.as_ref()).into_any_element()
+            }
+            None => button,
+        };
+        // Level with the button also where its amount is under it.
+        let button = match self.mark {
+            Some(mark) => h_flex()
+                .min_w_0()
+                .max_w_full()
+                .gap_1()
+                .items_start()
+                .child(div().flex().min_w_0().child(button))
+                .child(h_flex().flex_none().h(look(cx).tokens.control).child(mark))
+                .into_any_element(),
+            None => button,
+        };
+        let row = priced_row(&self.action, button, cx).children(self.beside);
         v_flex()
             .min_w_0()
             .max_w_full()
-            .items_start()
             .gap_1()
-            .child(drawn_action(&self.action, false, true, cx))
+            // A line of its own, for the budgets to wrap in.
+            .when(!crossings.is_empty(), |paid| paid.w_full())
+            .child(row)
             .children(crossings)
     }
 }

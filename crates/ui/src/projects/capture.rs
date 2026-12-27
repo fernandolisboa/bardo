@@ -977,29 +977,18 @@ impl ProjectsScreen {
                 },
             )
             .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .child(
-                        kit::paid(
-                            "use-capture",
-                            tr(bardo, Text::UseCapture),
-                            kit::lead_if(ready, kit::Lead::Decision),
-                            self.checked_price(estimate, true, cx),
-                        )
-                        .disabled(!ready)
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.import_capture(
-                                    PicturesConsent::Ask,
-                                    BudgetConsent::Ask,
-                                    window,
-                                    cx,
-                                )
-                            },
-                        )),
+                h_flex().gap_2().flex_wrap().child(
+                    kit::paid(
+                        "use-capture",
+                        tr(bardo, Text::UseCapture),
+                        kit::lead_if(ready, kit::Lead::Decision),
+                        self.checked_price(estimate, true, cx),
                     )
-                    .child(
+                    .disabled(!ready)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.import_capture(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
+                    }))
+                    .beside(
                         kit::button(
                             "cancel-capture",
                             tr(bardo, Text::CancelRecording),
@@ -1009,6 +998,7 @@ impl ProjectsScreen {
                             cx.listener(|this, _: &ClickEvent, _, cx| this.cancel_capture(cx)),
                         ),
                     ),
+                ),
             )
             .into_any_element()
     }

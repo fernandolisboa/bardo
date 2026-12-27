@@ -132,6 +132,7 @@ impl ProjectsScreen {
             kit::Rank::Secondary,
             price,
         )
+        .anchor(TourAnchor::Control(Control::ScriptEstimate), None)
         .disabled(held.is_some())
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.generate(BudgetConsent::Ask, window, cx)
@@ -144,21 +145,12 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .items_end()
                     .child(field.flex_1().min_w(kit::scaled(260.)))
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(kit::anchor(
-                                TourAnchor::Control(Control::ScriptEstimate),
-                                button,
-                            ))
-                            .child(guide::info(
-                                bardo,
-                                "regenerate-script-info",
-                                tr(bardo, Text::RegenerateScriptHint),
-                                guide::refs::SCRIPT_REVIEW,
-                            )),
-                    ),
+                    .child(button.mark(guide::info(
+                        bardo,
+                        "regenerate-script-info",
+                        tr(bardo, Text::RegenerateScriptHint),
+                        guide::refs::SCRIPT_REVIEW,
+                    ))),
             )
             .children(held)
             .into_any_element()

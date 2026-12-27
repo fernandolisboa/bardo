@@ -150,13 +150,15 @@ impl ProjectsScreen {
                     .border_color(cx.theme().warning)
                     .child(div().text_body().child(SharedString::from(question)))
                     .child(
-                        h_flex().gap_2().flex_wrap().child(confirm).child(
-                            kit::button(
-                                ElementId::Name(format!("{id}-pictures-cancel").into()),
-                                tr(bardo, Text::NarrationOutdatesCancel),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cancel),
+                        h_flex().gap_2().flex_wrap().child(
+                            confirm.beside(
+                                kit::button(
+                                    ElementId::Name(format!("{id}-pictures-cancel").into()),
+                                    tr(bardo, Text::NarrationOutdatesCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cancel),
+                            ),
                         ),
                     )
                     .into_any_element()

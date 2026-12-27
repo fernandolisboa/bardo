@@ -1084,18 +1084,12 @@ impl HighlightsScreen {
             v_flex()
                 .gap_1()
                 .children(stopped)
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(button)
-                        .child(guide::info(
-                            bardo,
-                            "posting-texts-info",
-                            tr(bardo, Text::PostReviewInfo),
-                            guide::refs::AI_REVIEWS_POST_TEXTS,
-                        )),
-                )
+                .child(button.mark(guide::info(
+                    bardo,
+                    "posting-texts-info",
+                    tr(bardo, Text::PostReviewInfo),
+                    guide::refs::AI_REVIEWS_POST_TEXTS,
+                )))
                 .child(kit::field_note(tr(bardo, Text::PostReviewBatchReads), cx))
                 .children(
                     self.posting

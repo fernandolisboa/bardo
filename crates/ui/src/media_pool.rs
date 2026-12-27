@@ -816,13 +816,8 @@ impl MediaPoolPanel {
         .disabled(plan.is_none() || reviewing || self.review_ask.is_some())
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)));
 
-        h_flex()
-            .flex_wrap()
-            .gap(kit::scaled(6.))
-            .items_center()
-            .child(button)
-            // The review spends money: its ⓘ stays.
-            .child(guide::info(
+        button
+            .mark(guide::info(
                 bardo,
                 "pool-review-info",
                 tr(bardo, Text::ReviewHint),

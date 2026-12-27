@@ -190,31 +190,24 @@ impl ProjectsScreen {
                 };
                 let channel = target.channel;
                 let make = (!busy).then(|| {
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            kit::paid(
-                                SharedString::from(format!("make-version-{channel}")),
-                                tr(bardo, Text::MakeVersion),
-                                kit::Rank::Secondary,
-                                usual_price(bardo, &target.estimate),
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.make_version(channel, BudgetConsent::Ask, window, cx)
-                                },
-                            )),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            SharedString::from(format!("make-version-info-{channel}")),
-                            SharedString::from(bardo.text_with(
-                                Text::MakeVersionHint,
-                                &[("n", &target.template.to_string())],
-                            )),
-                            guide::refs::SCRIPT_VERSIONS,
-                        ))
+                    kit::paid(
+                        SharedString::from(format!("make-version-{channel}")),
+                        tr(bardo, Text::MakeVersion),
+                        kit::Rank::Secondary,
+                        usual_price(bardo, &target.estimate),
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.make_version(channel, BudgetConsent::Ask, window, cx)
+                    }))
+                    .mark(guide::info(
+                        bardo,
+                        SharedString::from(format!("make-version-info-{channel}")),
+                        SharedString::from(bardo.text_with(
+                            Text::MakeVersionHint,
+                            &[("n", &target.template.to_string())],
+                        )),
+                        guide::refs::SCRIPT_VERSIONS,
+                    ))
                 });
                 kit::well(cx)
                     .flex_row()

@@ -812,7 +812,7 @@ impl ProjectsScreen {
         }));
         section
             .children_body(left)
-            .body(kit::buttons().child(kit::paid_action(go_on)).child(discard))
+            .body(kit::buttons().child(kit::paid_action(go_on).beside(discard)))
             .children_body(
                 self.no_browser(cx)
                     .map(|why| self.browser_note(index, why, cx)),
@@ -1154,9 +1154,7 @@ impl ProjectsScreen {
             .children((form.wrong).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
             .child(
-                kit::buttons()
-                    .child(kit::paid_action(send))
-                    .child(self.cancel_button(index, cx)),
+                kit::buttons().child(kit::paid_action(send).beside(self.cancel_button(index, cx))),
             )
             .children(
                 self.no_browser(cx)

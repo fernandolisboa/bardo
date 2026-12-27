@@ -672,13 +672,12 @@ impl ProjectsScreen {
             }));
             row = row
                 // The stage's next step is the export, in the toolbar.
-                .child(button)
-                .child(guide::info(
+                .child(button.mark(guide::info(
                     bardo,
                     "metadata-info",
                     hint.into(),
                     guide::refs::UPLOADING_METADATA,
-                ));
+                )));
         }
         if !view.exportable().is_empty() && !exporting {
             row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(

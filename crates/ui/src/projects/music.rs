@@ -341,16 +341,12 @@ impl ProjectsScreen {
 
         // A running generation shows its spinner instead of the button.
         let generate = (!running).then(|| {
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(generate)
-                .child(guide::info(
-                    bardo,
-                    "music-prompt-info",
-                    hint,
-                    guide::refs::SCRIPT_MUSIC,
-                ))
+            generate.mark(guide::info(
+                bardo,
+                "music-prompt-info",
+                hint,
+                guide::refs::SCRIPT_MUSIC,
+            ))
         });
         let body: AnyElement = match prompt {
             None => v_flex()
@@ -555,16 +551,12 @@ impl ProjectsScreen {
                     )
                     .children(reasons)
                     .children((!self.track_running()).then(|| {
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(button)
-                            .child(guide::info(
-                                bardo,
-                                "music-track-info",
-                                hint,
-                                guide::refs::SCRIPT_MUSIC_TRACK,
-                            ))
+                        button.mark(guide::info(
+                            bardo,
+                            "music-track-info",
+                            hint,
+                            guide::refs::SCRIPT_MUSIC_TRACK,
+                        ))
                     }))
                     .into_any_element()
             }

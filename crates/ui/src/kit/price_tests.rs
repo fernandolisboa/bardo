@@ -201,6 +201,101 @@ fn a_bar_keeps_the_price_of_each_of_its_buttons(cx: &mut TestAppContext) {
     }
 }
 
+/// A paid button that passes a budget, with its info mark and a second
+/// button, in a column `0` px wide, held in each of the ways screens do.
+struct Passing(f32, usize);
+
+const HELD_IN: usize = 5;
+
+impl Render for Passing {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let price = Price {
+            crossings: vec![
+                "Passes Claude's budget for the month ($14.45 of $14.46): pressing asks first"
+                    .into(),
+            ],
+            ..price()
+        };
+        let named = |name: &'static str, width: f32| {
+            div()
+                .debug_selector(move || name.to_owned())
+                .flex_none()
+                .w(fixed(width))
+                .h(fixed(16.))
+        };
+        let button = paid("draw", "Draw portrait again", Rank::Secondary, Some(price))
+            .mark(named("mark", 16.))
+            .beside(named("cancel", 60.));
+        let column = div()
+            .w(fixed(self.0))
+            .debug_selector(|| "column".to_owned());
+        match self.1 {
+            0 => column.child(button),
+            1 => column.child(h_flex().child(button)),
+            2 => column.child(h_flex().gap_2().flex_wrap().items_center().child(button)),
+            3 => column.child(v_flex().gap_1().child(super::buttons().child(button))),
+            _ => column.child(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .child(named("other", 60.))
+                    .child(button),
+            ),
+        }
+    }
+}
+
+/// The budget wraps inside the column, and the mark and *Cancel* stay by
+/// the button, whose amount may be under it.
+#[gpui_kit::test]
+fn a_budget_it_passes_wraps_and_pushes_nothing_away(cx: &mut TestAppContext) {
+    init(cx);
+    let (shown, cx) = cx.add_window_view(|_, _| Passing(900., 0));
+    cx.simulate_resize(size(fixed(1200.), fixed(800.)));
+    for &style in UiStyle::ALL {
+        cx.update(|_, cx| appearance::restyle(style, cx));
+        for held in 0..HELD_IN {
+            let mut heights = Vec::new();
+            for width in [900., 420., 240.] {
+                shown.update(cx, |shown, cx| {
+                    *shown = Passing(width, held);
+                    cx.notify();
+                });
+                cx.run_until_parked();
+                let at = format!("{style:?}, held in {held}, {width} px");
+                let mut of = |name| {
+                    cx.debug_bounds(name)
+                        .unwrap_or_else(|| panic!("{name}, {at}"))
+                };
+                let (column, budget) = (of("column"), of("crossing"));
+                let (mark, cancel) = (of("mark"), of("cancel"));
+                let button = cx
+                    .debug_bounds("priced-draw")
+                    .or_else(|| cx.debug_bounds("draw"));
+                let button = button.unwrap();
+                for piece in [budget, mark, cancel, button] {
+                    assert!(
+                        piece.right() <= column.right() + fixed(0.5),
+                        "{at}: {piece:?}"
+                    );
+                }
+                let apart = mark.left() - button.right();
+                assert!(apart >= fixed(0.) && apart < fixed(12.), "{at}: {apart:?}");
+                assert!(
+                    (mark.center().y - button.center().y).abs() < fixed(3.),
+                    "{at}"
+                );
+                assert!(
+                    budget.top() >= cancel.bottom(),
+                    "{at}: the budget goes last"
+                );
+                heights.push(budget.size.height);
+            }
+            assert!(heights[2] > heights[0], "{style:?}, {held}: {heights:?}");
+        }
+    }
+}
+
 /// A paid button in a column `0` px wide.
 struct Column(f32);
 
