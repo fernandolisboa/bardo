@@ -4121,6 +4121,33 @@ mod tests {
     }
 
     #[test]
+    fn a_suggestion_in_the_line_of_a_style_learns_from_the_channel_too() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        published(
+            &h,
+            &app,
+            &channel,
+            Post {
+                niche: "deep sea",
+                title: "The abyss",
+                days_ago: 10,
+                age: Some(7 * DAY),
+                views: 9_000,
+            },
+        );
+        let style = line_style(&h, &app, &channel, "Quiet", TERRITORY, &[], &[]);
+        suggest_in_line(&app, &channel, &style);
+
+        let prompt = &h.text.requests()[0].prompt;
+        let list = prompt.find("\"The abyss\" (niche: deep sea)").unwrap();
+        let kept = prompt.find("within the territory given below").unwrap();
+        let territory = prompt.find("<style_themes>").unwrap();
+        assert!(list < kept && kept < territory, "{prompt}");
+    }
+
+    #[test]
     fn a_style_without_themes_or_with_a_name_it_refuses_there_suggests_nothing() {
         let h = Harness::new();
         let app = h.start_with_keys();
