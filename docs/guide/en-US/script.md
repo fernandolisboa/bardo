@@ -115,7 +115,7 @@ The **Script check** card has the model of your AI checks read how the script ho
 <a id="music"></a>
 ## The music prompt
 
-Below the script, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the video's length. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
+Below the script, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price beside the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
 
 <a id="generated-music"></a>
 ## Music from the prompt
