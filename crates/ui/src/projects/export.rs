@@ -87,6 +87,24 @@ fn rewrite_all(view: &ExportView) -> Text {
     }
 }
 
+/// That Claude is writing the texts, the words beside their spinner on as
+/// many lines as the room asks for.
+fn writing_line(bardo: &Bardo, id: &'static str) -> gpui_kit::Div {
+    h_flex()
+        .max_w_full()
+        .min_w_0()
+        .gap_2()
+        .items_center()
+        .child(div().flex_none().child(Spinner::new().small()))
+        .child(
+            div()
+                .min_w_0()
+                .text_body()
+                .child(tr(bardo, Text::MetadataRunning))
+                .debug_selector(move || id.into()),
+        )
+}
+
 fn one_estimate(view: &ExportView, network: Network) -> Option<&SpendEstimate> {
     (view.one_estimates.iter())
         .find(|(of, _)| *of == network)
@@ -717,9 +735,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let mut row = h_flex().gap_2().flex_wrap().items_center();
         if writing {
-            row = row
-                .child(Spinner::new().small())
-                .child(div().text_body().child(tr(bardo, Text::MetadataRunning)));
+            row = row.child(writing_line(bardo, "metadata-running"));
         } else if !view.targets.is_empty() && self.confirm_metadata != Some(Rewrite::All) {
             let generated = view.generation().is_some();
             let template = view.template.number.to_string();
@@ -1414,12 +1430,13 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         if view.writing.contains(&network) {
             return vec![
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(Spinner::new().small())
-                    .child(div().text_body().child(tr(bardo, Text::MetadataRunning)))
-                    .debug_selector(|| "rewrite-running".into())
+                // One box over the whole column, so the line knows where to
+                // break.
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .child(writing_line(bardo, "rewrite-running"))
+                    .debug_selector(|| "rewrite-column".into())
                     .into_any_element(),
             ];
         }
