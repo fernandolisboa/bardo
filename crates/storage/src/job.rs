@@ -513,8 +513,9 @@ mod tests {
         let waiting = job(owner);
         let mut cancelled = job(owner);
         cancelled.cancel().unwrap();
-        // The database keeps whole milliseconds.
-        let before = SystemTime::now() - Duration::from_millis(1);
+        // The database keeps whole milliseconds, and on Windows it reads a
+        // clock that moves in steps of about 16 ms, behind this one.
+        let before = SystemTime::now() - Duration::from_millis(100);
         for job in [&waiting, &cancelled] {
             JobRepository::save(&db, job).unwrap();
         }
