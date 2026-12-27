@@ -52,7 +52,7 @@ use crate::projects::{
 };
 use crate::research::{OpenNicheIdeas, ResearchScreen};
 use crate::runs_ahead::{RunsAhead, RunsMoved};
-use crate::settings::SettingsScreen;
+use crate::settings::{SettingsScreen, TestJobStarted};
 use crate::styles::StylesScreen;
 use crate::templates::TemplatesScreen;
 use crate::themes::{OpenResearch, OpenRunForm, ThemesScreen};
@@ -236,6 +236,16 @@ impl Shell {
                     this.projects.update(cx, |projects, cx| {
                         projects.open_variety_place(place, window, cx)
                     });
+                },
+            ),
+            cx.subscribe_in(
+                &settings,
+                window,
+                |this, _, _: &TestJobStarted, window, cx| {
+                    this.jobs
+                        .update(cx, |jobs, cx| jobs.show_no_project(window, cx));
+                    this.jobs_open = true;
+                    cx.notify();
                 },
             ),
             cx.subscribe_in(&overview, window, |this, _, _: &OpenIdeas, window, cx| {
@@ -2483,7 +2493,6 @@ fn jobs_line(bardo: &Bardo, jobs: usize) -> SharedString {
 /// the headless one of [`crate::text_roles`] follows.
 #[cfg(any(test, feature = "showcase"))]
 impl Shell {
-    #[cfg(feature = "showcase")]
     pub(crate) fn bardo(&self) -> Entity<Bardo> {
         self.bardo.clone()
     }

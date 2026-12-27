@@ -357,10 +357,17 @@ impl OverviewScreen {
     }
 
     /// Where the stage of a video's next step stands, and what nobody
-    /// looked at: "Clips: 7 of 14 · Unseen: 9".
+    /// looked at: "Clips: 7 of 14 · Unseen: 9". What the step beside it
+    /// says already is left out.
     fn stage_line(&self, video: &VideoInProgress, cx: &App) -> Option<SharedString> {
         let bardo = self.bardo.read(cx);
-        let stage = video.status.map(|status| {
+        // A step to take that says as much is beside it (#880).
+        let told = |status: &bardo_app::StageStatus| {
+            matches!(video.next, NextStep::Do(_))
+                && !self.runs.contains_key(&video.id)
+                && status.note.told_by_its_step()
+        };
+        let stage = video.status.filter(|status| !told(status)).map(|status| {
             format!(
                 "{}: {}",
                 bardo.text(Text::StageName(status.stage)),

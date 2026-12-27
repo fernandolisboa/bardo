@@ -105,9 +105,9 @@ A name of the style's list can be an ordinary word, or a subject the **Themes** 
 
 When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. A line at the top of the **Text** tab counts the texts waiting and takes you to each. Pending text reaches no prompt.
 
-When the field already has text, the box says **what it changes in the field's text**, sentence by sentence: what it **adds** and what it **drops**, or that it holds the same sentences in another order. When the field is empty, it says that all of it is new. A field Bardo wrote just as it already reads, but for case and spacing, gets no new box.
+When the field already has text, the box takes its place and shows **one text**, the field's with Bardo's changes in it: the sentences that go are struck out, and the ones that come in are underlined on a tint. **Edit** opens the new text to change it, and **Show the changes** goes back. When the field has changes you did not save, it stays, with the box below it. When the field is empty, it says that all of it is new. A field Bardo wrote just as it already reads, but for case and spacing, gets no new box.
 
-In each box you can edit the text, then:
+In each box:
 
 - **Accept**: it becomes the field's text, which you can still edit and save as usual. A field you changed on the form and did not save is saved or undone first, because accepting replaces its text. Text that holds a name is marked as in [Names stay out](#names) and cannot be accepted until the name is gone or allowed.
 - **Discard**: the pending text goes; the field's own text does not change.

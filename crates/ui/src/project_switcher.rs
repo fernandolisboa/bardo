@@ -5,13 +5,14 @@
 //! the recent ones and all the others by name, then *New project…*,
 //! whose name and color form opens the new project.
 //!
-//! For the open project it also offers *Archive project…* and *Delete
-//! project…*, and *Archived projects* lists the archived ones to bring
-//! back or delete (issue #336, the dialog in `removal`).
+//! What is done to the open project (its folder, keys, *Export project…*,
+//! *Archive project…*, *Delete project…*) is in the menu of its own row
+//! (#880), and *Archived projects*, while there are any, lists them to
+//! bring back or delete (issue #336, the dialog in `removal`).
 //!
 //! *Export project…* writes the open project's package, *Import a project
-//! package…* brings one in as a new project after a dialog that names it
-//! and shows what it holds, and *Open a project from a folder…* relinks a
+//! package…*, under *Open or import…*, brings one in as a new project after
+//! a dialog that names it and shows what it holds, and *Open a project from a folder…* relinks a
 //! moved project or brings a deleted one back (issue #342).
 //!
 //! The list and its rules live in `bardo_app` (`project_list`,
@@ -20,6 +21,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Project, ProjectColor, ProjectDraft, ProjectId, TemplateKind, package_file_name,
@@ -35,12 +37,13 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{Disableable as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, SharedString,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString,
     Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _};
+use crate::parts::{More, MoreItem};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
 
@@ -96,6 +99,9 @@ pub struct ProjectSwitcher {
     picking: Option<Task<()>>,
     /// *Archived projects* is open instead of the list.
     archived: bool,
+    /// A menu of the list is open: a click on it, outside the popover, does
+    /// not close the popover.
+    menu_open: bool,
     /// The archive or delete dialog, while open.
     removal: Option<(Entity<RemovalPanel>, Subscription)>,
     /// The folder the new project or import form shows.
@@ -156,6 +162,7 @@ impl ProjectSwitcher {
             problem: None,
             picking: None,
             archived: false,
+            menu_open: false,
             removal: None,
             preview: FolderPreview::default(),
             _subscriptions: subscriptions,
@@ -176,6 +183,7 @@ impl ProjectSwitcher {
         self.notice = None;
         self.problem = None;
         self.archived = false;
+        self.menu_open = false;
         self.removal = None;
         if open {
             // A drive plugged in or out since: the list says so.
@@ -920,10 +928,140 @@ impl ProjectSwitcher {
             )
             .children(up)
             .children(star)
+            .children(selected.then(|| self.open_project_menu(project, unreachable, cx)))
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.switch(id, window, cx);
             }))
             .into_any_element()
+    }
+
+    /// Keeps the popover open while a menu of it is.
+    fn while_menu_open(&self, cx: &mut Context<Self>) -> kit::OnOpen {
+        let this = cx.entity().downgrade();
+        Rc::new(move |open, _, cx| {
+            let _ = this.update(cx, |this, cx| {
+                this.menu_open = open;
+                cx.notify();
+            });
+        })
+    }
+
+    /// What is done to the open project, on its row.
+    fn open_project_menu(
+        &self,
+        project: &Project,
+        unreachable: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let on_open = self.while_menu_open(cx);
+        let weak = cx.entity().downgrade();
+        let run = move |act: fn(&mut Self, ProjectId, String, &mut Window, &mut Context<Self>)| {
+            let (this, id, name) = (weak.clone(), project.id, project.name().to_owned());
+            move |window: &mut Window, cx: &mut App| {
+                let name = name.clone();
+                let _ = this.update(cx, |this, cx| act(this, id, name, window, cx));
+            }
+        };
+        let bardo = self.bardo.read(cx);
+        let folder = bardo.project_folder(project.id).filter(|_| !unreachable);
+        let exporting = bardo.project_export_job(project.id).is_some();
+        let mut items = Vec::new();
+        if let Some(folder) = folder {
+            items.push(MoreItem::new(
+                tr(bardo, Text::ShowFolder),
+                IconName::FolderOpen,
+                move |_, cx| cx.open_with_system(&folder),
+            ));
+        }
+        items.extend([
+            MoreItem::new(
+                tr(bardo, Text::SwitcherProjectKeys),
+                IconName::Settings,
+                run(|this, _, _, window, cx| {
+                    this.set_open(false, window, cx);
+                    crate::guide::go(
+                        bardo_app::GuidePlace::Settings(bardo_app::SettingsTab::Project),
+                        window,
+                        cx,
+                    );
+                }),
+            ),
+            MoreItem::new(
+                tr(bardo, Text::SwitcherExportProject),
+                IconName::ArrowUp,
+                run(|this, id, name, _, cx| this.export(id, &name, cx)),
+            )
+            .disabled(exporting.then(|| tr(bardo, Text::SwitcherExporting))),
+            MoreItem::new(
+                tr(bardo, Text::SwitcherArchiveProject),
+                IconName::Inbox,
+                run(|this, id, name, window, cx| {
+                    this.start_removal(id, name, RemovalMode::Archive, window, cx)
+                }),
+            ),
+            MoreItem::new(
+                tr(bardo, Text::SwitcherDeleteProject),
+                IconName::Delete,
+                run(|this, id, name, window, cx| {
+                    this.start_removal(id, name, RemovalMode::Delete, window, cx)
+                }),
+            )
+            .separated(),
+        ]);
+        let menu = kit::more_menu_in_panel(
+            More {
+                id: "project-more".into(),
+                name: tr(bardo, Text::VideoMoreActions),
+                items,
+            },
+            on_open,
+        );
+        // The row opens its project on a click; its menu does not.
+        div()
+            .id("project-more-box")
+            .debug_selector(|| "project-more".into())
+            .flex_none()
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(menu)
+            .into_any_element()
+    }
+
+    /// *Open or import…*: a project from its folder or from a package.
+    fn open_or_import(&self, cx: &mut Context<Self>) -> Div {
+        let on_open = self.while_menu_open(cx);
+        let this = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let folder = tr(bardo, Text::SwitcherOpenFolder);
+        let package = tr(bardo, Text::SwitcherImportPackage);
+        let button = kit::button_with_icon(
+            "project-open-or-import",
+            IconName::FolderOpen,
+            tr(bardo, Text::SwitcherOpenOrImport),
+            kit::Rank::Quiet,
+        )
+        .disabled(self.picking.is_some());
+        kit::menu_line_start(
+            kit::menu_button(
+                button,
+                "project-open-or-import",
+                tr(bardo, Text::SwitcherOpenOrImportTip),
+                move |menu, _, _| {
+                    let (from_folder, from_package) = (this.clone(), this.clone());
+                    menu.item(
+                        kit::menu_item(folder.clone()).on_click(move |_, window, cx| {
+                            let _ = from_folder.update(cx, |this, cx| this.open_folder(window, cx));
+                        }),
+                    )
+                    .item(
+                        kit::menu_item(package.clone()).on_click(move |_, window, cx| {
+                            let _ =
+                                from_package.update(cx, |this, cx| this.start_import(window, cx));
+                        }),
+                    )
+                },
+            )
+            .on_open(on_open),
+        )
     }
 
     fn group(&self, title: Text, rows: Vec<AnyElement>, cx: &App) -> Option<AnyElement> {
@@ -1037,158 +1175,54 @@ impl ProjectSwitcher {
             .clone()
             .map(|notice| kit::notice(kit::Tone::Info, notice, cx));
         let new_label = tr(bardo, Text::SwitcherNewProject);
-        let folder = open.and_then(|id| Some((id, bardo.project_folder(id)?)));
-        let folder_part = folder.map(|(id, folder)| {
-            let missing = unreachable.contains(&id);
-            let show = folder.clone();
+        let missing = open
+            .filter(|id| lost(*id))
+            .and_then(|id| Some((id, bardo.project_folder(id)?)));
+        let missing_part = missing.map(|(id, folder)| {
             v_flex()
                 .gap_2()
-                .when(missing, |part| {
-                    part.child(kit::notice(
-                        kit::Tone::Warning,
-                        bardo.text_with(
-                            Text::FolderNotFoundHint,
-                            &[("folder", &folder.display().to_string())],
-                        ),
-                        cx,
-                    ))
-                })
+                .child(kit::notice(
+                    kit::Tone::Warning,
+                    bardo.text_with(
+                        Text::FolderNotFoundHint,
+                        &[("folder", &folder.display().to_string())],
+                    ),
+                    cx,
+                ))
                 .child(
                     h_flex()
                         .gap_2()
                         .flex_wrap()
-                        .when(missing, |row| {
-                            row.child(
-                                kit::button(
-                                    "project-locate",
-                                    tr(bardo, Text::LocateFolder),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.locate(id, window, cx);
-                                    },
-                                )),
+                        .child(
+                            kit::button(
+                                "project-locate",
+                                tr(bardo, Text::LocateFolder),
+                                kit::Rank::Secondary,
                             )
-                            .child(
-                                kit::button(
-                                    "project-make-new-folder",
-                                    tr(bardo, Text::NewProjectFolder),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.make_new_folder(id, window, cx);
-                                    },
-                                )),
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.locate(id, window, cx);
+                                },
+                            )),
+                        )
+                        .child(
+                            kit::button(
+                                "project-make-new-folder",
+                                tr(bardo, Text::NewProjectFolder),
+                                kit::Rank::Quiet,
                             )
-                        })
-                        .when(!missing, |row| {
-                            row.child(
-                                kit::button_with_icon(
-                                    "project-show-folder",
-                                    IconName::FolderOpen,
-                                    tr(bardo, Text::ShowFolder),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(move |_, _, cx| cx.open_with_system(&show)),
-                            )
-                        }),
-                )
-                .when(missing, |part| {
-                    part.child(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::NewProjectFolderHint)),
-                    )
-                })
-        });
-        let open_name = open.and_then(|id| {
-            bardo
-                .projects()
-                .ok()?
-                .into_iter()
-                .find(|project| project.id == id)
-                .map(|project| (id, project.name().to_owned()))
-        });
-        let removal_part = open_name.map(|(id, name)| {
-            let archive_name = name.clone();
-            let export_name = name.clone();
-            let exporting = bardo.project_export_job(id).is_some();
-            h_flex()
-                .gap_1()
-                .flex_wrap()
-                .child(kit::line_start(
-                    kit::button_with_icon(
-                        "project-keys",
-                        IconName::Settings,
-                        tr(bardo, Text::SwitcherProjectKeys),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.set_open(false, window, cx);
-                            crate::guide::go(
-                                bardo_app::GuidePlace::Settings(bardo_app::SettingsTab::Project),
-                                window,
-                                cx,
-                            );
-                        },
-                    )),
-                ))
-                .child(
-                    kit::button_with_icon(
-                        "project-export",
-                        IconName::ArrowUp,
-                        tr(
-                            bardo,
-                            if exporting {
-                                Text::SwitcherExporting
-                            } else {
-                                Text::SwitcherExportProject
-                            },
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.make_new_folder(id, window, cx);
+                                },
+                            )),
                         ),
-                        kit::Rank::Quiet,
-                    )
-                    .disabled(exporting || self.picking.is_some())
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            this.export(id, &export_name, cx);
-                        },
-                    )),
                 )
                 .child(
-                    kit::button_with_icon(
-                        "project-archive",
-                        IconName::Inbox,
-                        tr(bardo, Text::SwitcherArchiveProject),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.start_removal(
-                                id,
-                                archive_name.clone(),
-                                RemovalMode::Archive,
-                                window,
-                                cx,
-                            );
-                        },
-                    )),
-                )
-                .child(
-                    kit::button_with_icon(
-                        "project-delete",
-                        IconName::Delete,
-                        tr(bardo, Text::SwitcherDeleteProject),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
-                        },
-                    )),
+                    div()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(tr(bardo, Text::NewProjectFolderHint)),
                 )
         });
         let archived_count = bardo
@@ -1223,13 +1257,11 @@ impl ProjectSwitcher {
             )
             .children(problem)
             .children(notice)
+            .children(missing_part)
             .child(div().h(t.border_width).bg(t.border))
-            .children(folder_part)
-            .children(removal_part)
             .child(
-                h_flex()
-                    .gap_1()
-                    .flex_wrap()
+                v_flex()
+                    .items_start()
                     .child(kit::line_start(
                         kit::button_with_icon(
                             "project-new",
@@ -1243,47 +1275,23 @@ impl ProjectSwitcher {
                             },
                         )),
                     ))
-                    .child(
-                        kit::button_with_icon(
-                            "project-archived",
-                            IconName::Inbox,
-                            archived_label,
-                            kit::Rank::Quiet,
+                    .child(self.open_or_import(cx))
+                    .children((archived_count > 0).then(|| {
+                        kit::line_start(
+                            kit::button_with_icon(
+                                "project-archived",
+                                IconName::Inbox,
+                                archived_label,
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.show_archived(true, cx);
+                                },
+                            )),
                         )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.show_archived(true, cx);
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button_with_icon(
-                            "project-import",
-                            IconName::ArrowDown,
-                            tr(bardo, Text::SwitcherImportPackage),
-                            kit::Rank::Quiet,
-                        )
-                        .disabled(self.picking.is_some())
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.start_import(window, cx);
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button_with_icon(
-                            "project-open-folder",
-                            IconName::FolderOpen,
-                            tr(bardo, Text::SwitcherOpenFolder),
-                            kit::Rank::Quiet,
-                        )
-                        .disabled(self.picking.is_some())
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.open_folder(window, cx);
-                            },
-                        )),
-                    ),
+                        .debug_selector(|| "project-archived".into())
+                    })),
             )
             .into_any_element()
     }
@@ -1781,6 +1789,7 @@ impl Render for ProjectSwitcher {
         let on_change = cx.entity().downgrade();
         let popover = Popover::new("project-switcher-popover")
             .open(self.open)
+            .overlay_closable(!self.menu_open)
             .on_open_change(move |open, window, cx| {
                 let open = *open;
                 let _ = on_change.update(cx, |this, cx| this.set_open(open, window, cx));
@@ -1807,5 +1816,68 @@ impl Render for ProjectSwitcher {
                 )
                 .children(count),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{Modifiers, TestAppContext, VisualTestContext};
+
+    use super::*;
+
+    /// The switcher open over the showcase's projects, one of them open.
+    fn open<'a>(
+        folder: &std::path::Path,
+        cx: &'a mut TestAppContext,
+    ) -> (Entity<ProjectSwitcher>, &'a mut VisualTestContext) {
+        let bardo = crate::headless::showcase(folder);
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let choices = crate::appearance::Choices::of(&bardo);
+            crate::appearance::init(bardo_app::bardo_domain::UiStyle::Bancada, choices, cx);
+            crate::layout::follow(&bardo, cx);
+        });
+        let (switcher, cx) = cx.add_window_view(|window, cx| {
+            let bardo = cx.new(|_| bardo);
+            ProjectSwitcher::new(bardo, window, cx)
+        });
+        switcher.update_in(cx, |this, window, cx| this.set_open(true, window, cx));
+        cx.run_until_parked();
+        (switcher, cx)
+    }
+
+    /// Issue #880: the list ended in nine buttons of one weight, *Archived
+    /// projects (0)* among them.
+    #[gpui_kit::test]
+    fn the_archived_projects_are_offered_while_there_are_some(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let (switcher, cx) = open(folder.path(), cx);
+        assert!(cx.debug_bounds("project-archived").is_none());
+
+        switcher.update(cx, |this, cx| {
+            this.bardo.update(cx, |bardo, cx| {
+                let id = bardo.open_project().unwrap().unwrap().id;
+                bardo.archive_project(id, false).unwrap();
+                cx.notify();
+            });
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("project-archived").is_some());
+    }
+
+    #[gpui_kit::test]
+    fn the_open_projects_menu_keeps_the_list_open(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let (switcher, cx) = open(folder.path(), cx);
+        let more = cx.debug_bounds("project-more").expect("the row's menu");
+        cx.simulate_click(more.center(), Modifiers::default());
+        cx.run_until_parked();
+        switcher.read_with(cx, |this, _| assert!(this.open && this.menu_open));
+
+        // Closing the menu leaves the list as it was.
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        switcher.read_with(cx, |this, _| assert!(this.open && !this.menu_open));
     }
 }

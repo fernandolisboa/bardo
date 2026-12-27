@@ -29,7 +29,7 @@ Cada projeto tem uma pasta, escolhida quando você o cria ([Um projeto novo](you
 - `Boards`, para as imagens dos [murais](styles.md#boards) dos estilos aprendidos dele, só para você ver e nunca empacotadas num pacote de projeto.
 - `bardo-project.json`, que diz ao Bardo de quem é a pasta.
 
-O Bardo recusa um lugar tão fundo que os arquivos de dentro passariam do limite de caminho do Windows, e pede um mais curto. **Mostrar pasta**, no [seletor de projetos](your-projects.md#switcher) e num vídeo, abre a pasta no Explorer.
+O Bardo recusa um lugar tão fundo que os arquivos de dentro passariam do limite de caminho do Windows, e pede um mais curto. **Mostrar pasta**, no menu **⋯** do projeto aberto no [seletor de projetos](your-projects.md#switcher) e num vídeo, abre a pasta no Explorer.
 
 <a id="moving-media"></a>
 ## Mudança de mídia

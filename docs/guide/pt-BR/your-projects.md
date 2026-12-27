@@ -20,7 +20,7 @@ A barra de título mostra o projeto aberto ao lado do logo do Bardo: a cor, o no
 - **Recentes** lista os oito últimos projetos que você abriu, do mais recente, sem os favoritos.
 - **Todos** lista os demais pelo nome.
 
-Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele da próxima vez. **Mostrar pasta** abre a pasta do projeto aberto no Explorer, e **Chaves e orçamentos…** as [chaves próprias](project-keys.md) dele. Um projeto cuja pasta não é encontrada aparece com **Pasta não encontrada**, com **Localizar…** e, para uma pasta perdida de vez, **Criar uma pasta nova aqui…** ([Pasta não encontrada](storage.md#not-found)). A estrela ao lado de um projeto o coloca nos favoritos ou tira de lá. O seletor não aparece com o editor aberto: feche o editor para trocar.
+Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele da próxima vez. O que se faz com o projeto aberto está no menu **⋯** da linha dele: **Mostrar pasta** abre a pasta no Explorer, **Chaves e orçamentos…** as [chaves próprias](project-keys.md) dele, e depois **Exportar projeto…**, **Arquivar projeto…** e **Excluir projeto…**. Um projeto cuja pasta não é encontrada aparece com **Pasta não encontrada**, com **Localizar…** e, para uma pasta perdida de vez, **Criar uma pasta nova aqui…** ([Pasta não encontrada](storage.md#not-found)). A estrela ao lado de um projeto o coloca nos favoritos ou tira de lá. O seletor não aparece com o editor aberto: feche o editor para trocar.
 
 <a id="no-project"></a>
 ## Sem projeto
@@ -35,16 +35,16 @@ Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele d
 <a id="archive"></a>
 ## Arquivar um projeto
 
-**Arquivar projeto…** no seletor guarda o projeto aberto: ele sai do seletor, de Recentes e de Favoritos, e fica só para leitura, então nenhuma tarefa dele roda e nada dele é publicado. As publicações dele continuam sincronizando as métricas, e as contas das redes continuam conectadas. Outro projeto abre no lugar.
+**Arquivar projeto…**, no menu **⋯** do projeto aberto no seletor, guarda o projeto aberto: ele sai do seletor, de Recentes e de Favoritos, e fica só para leitura, então nenhuma tarefa dele roda e nada dele é publicado. As publicações dele continuam sincronizando as métricas, e as contas das redes continuam conectadas. Outro projeto abre no lugar.
 
 **Compactar mídia** junta as pastas dos vídeos em **Videos.zip** na pasta do projeto, numa tarefa ([Tarefas](jobs.md)); o Bardo relê o arquivo para conferi-lo antes de remover as pastas. A pasta **World** nunca é compactada.
 
-**Projetos arquivados**, no fim do seletor, lista os arquivados, marcados com **Mídia compactada** quando for o caso. **Desarquivar** traz um de volta, com a estrela se ele tinha; um compactado é descompactado antes, e volta quando essa tarefa termina.
+**Projetos arquivados**, no fim do seletor quando há algum, lista os arquivados, marcados com **Mídia compactada** quando for o caso. **Desarquivar** traz um de volta, com a estrela se ele tinha; um compactado é descompactado antes, e volta quando essa tarefa termina.
 
 <a id="delete"></a>
 ## Excluir um projeto
 
-**Excluir projeto…** no seletor (ou a lixeira ao lado de um projeto arquivado) pede que você digite o nome do projeto. Ele remove o projeto com os canais, ideias e vídeos, desconecta as contas das redes como **Desconectar** faz ([Contas das redes](network-accounts.md)) e manda a pasta para a Lixeira. O diálogo avisa antes quando a pasta será excluída de vez: num drive removível ou de rede, quando a Lixeira do drive está desativada, ou quando a pasta é maior do que essa Lixeira comporta. **Excluir de vez** pula a Lixeira de propósito. Uma pasta que o Bardo não alcança fica como está, e só os registros saem.
+**Excluir projeto…** no menu **⋯** do projeto aberto (ou a lixeira ao lado de um projeto arquivado) pede que você digite o nome do projeto. Ele remove o projeto com os canais, ideias e vídeos, desconecta as contas das redes como **Desconectar** faz ([Contas das redes](network-accounts.md)) e manda a pasta para a Lixeira. O diálogo avisa antes quando a pasta será excluída de vez: num drive removível ou de rede, quando a Lixeira do drive está desativada, ou quando a pasta é maior do que essa Lixeira comporta. **Excluir de vez** pula a Lixeira de propósito. Uma pasta que o Bardo não alcança fica como está, e só os registros saem.
 
 Antes de a pasta de um projeto ir para a Lixeira, o Bardo grava nela os registros do projeto, em **bardo-project.db**. Restaurada da Lixeira, a pasta abre de novo com **Abrir projeto de uma pasta…** ([Abrir um projeto de uma pasta](#open-folder)). Se os registros não puderem ser gravados, nada é excluído. Uma pasta excluída de vez não leva registros.
 
@@ -59,7 +59,7 @@ Arquivar e excluir são recusados enquanto algo está pendente, e o diálogo lis
 <a id="export"></a>
 ## Exportar um projeto
 
-**Exportar projeto…** no seletor grava o projeto aberto num único arquivo **.bardo-project**, onde você escolher, como uma tarefa com progresso e **Cancelar** ([Tarefas](jobs.md)). O pacote leva:
+**Exportar projeto…**, no menu **⋯** do projeto aberto no seletor, grava o projeto aberto num único arquivo **.bardo-project**, onde você escolher, como uma tarefa com progresso e **Cancelar** ([Tarefas](jobs.md)). O pacote leva:
 
 - os canais, ideias, vídeos, mundo, narradores, produtos e modelos do projeto, com as publicações como histórico;
 - cópias dos narradores, produtos, personagens e modelos globais que o projeto usa, para ele abrir completo em outro lugar;
@@ -71,7 +71,7 @@ Ele nunca leva chaves de API, credenciais de app, logins nas redes ou tokens, cu
 <a id="import"></a>
 ## Importar um pacote de projeto
 
-**Importar pacote de projeto…** pede um arquivo **.bardo-project**, mostra o que ele traz, quando e por qual versão do Bardo foi gravado, e pede o nome, a cor e a pasta do projeto novo. O nome é o do pacote, numerado quando você já tem um projeto com esse nome. **Importar** traz o projeto como uma tarefa; ele aparece no seletor quando a tarefa termina.
+**Importar pacote de projeto…**, em **Abrir ou importar…** no fim do seletor, pede um arquivo **.bardo-project**, mostra o que ele traz, quando e por qual versão do Bardo foi gravado, e pede o nome, a cor e a pasta do projeto novo. O nome é o do pacote, numerado quando você já tem um projeto com esse nome. **Importar** traz o projeto como uma tarefa; ele aparece no seletor quando a tarefa termina.
 
 - Ele sempre entra como um **projeto novo**, com pasta própria e ids novos: importar um pacote no perfil de onde ele saiu cria um segundo projeto ao lado do primeiro.
 - Os canais vêm sem as conexões com as redes: conecte de novo em [Contas de rede](network-accounts.md). Um canal com um nome que você já usa ganha o nome do projeto depois dele.
@@ -82,7 +82,7 @@ Ele nunca leva chaves de API, credenciais de app, logins nas redes ou tokens, cu
 <a id="open-folder"></a>
 ## Abrir um projeto de uma pasta
 
-**Abrir projeto de uma pasta…** pede a pasta de um projeto (a que tem **bardo-project.json**) e abre o projeto dela:
+**Abrir projeto de uma pasta…**, também em **Abrir ou importar…**, pede a pasta de um projeto (a que tem **bardo-project.json**) e abre o projeto dela:
 
 - um projeto que o Bardo conhece, cuja pasta você moveu, passa a usar o lugar novo, como **Localizar…** faz ([Pasta não encontrada](storage.md#not-found));
 - a pasta de um projeto excluído, restaurada da Lixeira, volta como um projeto novo a partir dos registros que guarda, com a mídia onde está. Um cuja mídia foi compactada volta arquivado: **Desarquivar** descompacta a mídia.

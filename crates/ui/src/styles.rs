@@ -17,9 +17,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem, LibraryKind,
-    PendingChange, PendingText, ProjectId, ReferenceVideoDraft, Sharing, StyleChoice, StyleField,
-    StyleFieldError, StyleProblem, StyleSection, TourId, VisualStyle, field_problem,
+    ChangedSentence, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText,
+    LibraryItem, LibraryKind, PendingChange, PendingText, ProjectId, ReferenceVideoDraft,
+    SentenceFate, Sharing, StyleChoice, StyleField, StyleFieldError, StyleProblem, StyleSection,
+    TourId, VisualStyle, field_problem,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuideRef, LearnedStyleError, LearnedStyleUse,
@@ -33,10 +34,12 @@ use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, Pixels, ScrollHandle,
-    SharedString, Subscription, Window, canvas, div, point, px,
+    AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, HighlightStyle, Pixels,
+    ScrollHandle, SharedString, StrikethroughStyle, StyledText, Subscription, UnderlineStyle,
+    Window, canvas, div, point, px,
 };
 
+use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
@@ -92,6 +95,43 @@ enum Notice {
 /// The fields that take pending text, in the order of
 /// [`PendingText::fields`]: the render line, then the six sections.
 const PENDING_FIELDS: usize = 7;
+
+/// A changed text as one: what goes struck out, what comes underlined on
+/// a tint, so neither is told by its color alone.
+fn marked_text(sentences: &[ChangedSentence], cx: &App) -> StyledText {
+    let t = &look(cx).tokens;
+    let mut text = String::new();
+    let mut marks = Vec::new();
+    for sentence in sentences {
+        if !text.is_empty() {
+            text.push(if sentence.starts_line { '\n' } else { ' ' });
+        }
+        let start = text.len();
+        text.push_str(&sentence.text);
+        let mark = match sentence.fate {
+            SentenceFate::Stays => continue,
+            SentenceFate::Goes => HighlightStyle {
+                color: Some(t.danger),
+                strikethrough: Some(StrikethroughStyle {
+                    thickness: t.border_width,
+                    color: Some(t.danger),
+                }),
+                ..HighlightStyle::default()
+            },
+            SentenceFate::Comes => HighlightStyle {
+                background_color: Some(t.success_bg),
+                underline: Some(UnderlineStyle {
+                    thickness: t.border_width,
+                    color: Some(t.success),
+                    wavy: false,
+                }),
+                ..HighlightStyle::default()
+            },
+        };
+        marks.push((start..text.len(), mark));
+    }
+    StyledText::new(text).with_highlights(marks)
+}
 
 /// The room left over a field *go to* scrolls to: its label shows over
 /// the text the spot is.
@@ -161,6 +201,8 @@ pub struct StylesScreen {
     pending_of: Option<LearnedStyleId>,
     /// What the names check says of each field's pending text as edited.
     pending_problems: [Option<StyleProblem>; PENDING_FIELDS],
+    /// The pending texts open to edit, in place of what they change.
+    pending_open: [bool; PENDING_FIELDS],
     /// *Import from another project* and *Open item file…*.
     import: Entity<ImportPanel>,
     /// How the listed styles take part in sharing, for their tags.
@@ -248,6 +290,7 @@ impl StylesScreen {
             pending_areas,
             pending_of: None,
             pending_problems: Default::default(),
+            pending_open: Default::default(),
             import,
             shared: HashMap::new(),
             _subscriptions: subscriptions,
@@ -498,6 +541,7 @@ impl StylesScreen {
                 let text = review.pending.text.clone();
                 self.pending_areas[ix].update(cx, |area, cx| area.set_value(text, window, cx));
                 self.pending_problems[ix] = review.problem;
+                self.pending_open[ix] = false;
             }
         }
     }
@@ -1073,9 +1117,34 @@ impl StylesScreen {
             .into_any_element()
     }
 
-    /// The field's pending text: written by Bardo, to edit, then accept
-    /// or discard. Accepting is held while the field has unsaved changes
-    /// or the text holds a name.
+    /// What the field's pending text, as edited, changes in its saved
+    /// text (#388); `None` while no text waits for the field.
+    fn pending_change(&self, field: StyleField, cx: &App) -> Option<PendingChange> {
+        let ix = pending_ix(field)?;
+        self.pending
+            .iter()
+            .find(|review| review.pending.field == field)?;
+        let saved = self.filled.as_ref()?.field(field);
+        let pending = self.pending_areas[ix].read(cx).value();
+        Some(PendingChange::between(saved, &pending))
+    }
+
+    /// Whether the field's pending text stands in the field's place: it
+    /// shows the saved text with what changes in it, so the saved text is
+    /// not said a second time (#880). A field with something of its own to
+    /// say, unsaved changes or an error, keeps its place.
+    fn pending_stands_in(&self, field: StyleField, cx: &App) -> bool {
+        matches!(
+            self.pending_change(field, cx),
+            Some(PendingChange::Changed(_))
+        ) && !self.field_dirty(field, cx)
+            && !self.field_errors.iter().any(|error| error.field == field)
+    }
+
+    /// The field's pending text: written by Bardo, to accept or discard.
+    /// Over a field with text it is one text with what changes marked in
+    /// it, and *Edit* opens it to type in; accepting is held while the
+    /// field has unsaved changes or the text holds a name.
     fn pending_card(&self, field: StyleField, cx: &mut Context<Self>) -> Option<AnyElement> {
         let ix = pending_ix(field)?;
         let review = self
@@ -1088,8 +1157,34 @@ impl StylesScreen {
             .map(|problem| self.problem_line(field, &problem, "pending", cx));
         let unsaved = self.field_dirty(field, cx);
         let blocked = unsaved || self.pending_problems[ix].is_some();
+        let change = self.pending_change(field, cx)?;
+        // A text with a name to take out is open to edit.
+        let open = self.pending_open[ix] || self.pending_problems[ix].is_some();
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
+        let caption = |text: Text| {
+            div()
+                .text_caption()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, text))
+        };
+        let (note, text, toggle) = match &change {
+            PendingChange::Changed(sentences) if !open => (
+                Some(Text::PendingChangeMarks),
+                div()
+                    .text_body()
+                    .child(marked_text(sentences, cx))
+                    .into_any_element(),
+                Some(Text::PendingTextEdit),
+            ),
+            _ => (
+                (change == PendingChange::New).then_some(Text::PendingChangeNew),
+                kit::text_area(&self.pending_areas[ix]).into_any_element(),
+                (matches!(change, PendingChange::Changed(_))
+                    && self.pending_problems[ix].is_none())
+                .then_some(Text::PendingTextShowChanges),
+            ),
+        };
         Some(
             kit::well(cx)
                 .p_3()
@@ -1122,17 +1217,10 @@ impl StylesScreen {
                                 ))),
                         ),
                 )
-                .children(Self::pending_change(bardo, &review.change, cx))
-                .child(kit::text_area(&self.pending_areas[ix]))
+                .children(note.map(caption))
+                .child(text)
                 .children(problem)
-                .when(unsaved, |well| {
-                    well.child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(tr(bardo, Text::PendingTextUnsaved)),
-                    )
-                })
+                .children(unsaved.then(|| caption(Text::PendingTextUnsaved)))
                 .child(
                     kit::buttons()
                         .child(
@@ -1152,67 +1240,38 @@ impl StylesScreen {
                             kit::button(
                                 SharedString::from(format!("pending-discard-{code}")),
                                 tr(bardo, Text::PendingTextDiscard),
-                                kit::Rank::Quiet,
+                                kit::Rank::Secondary,
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
                                     this.discard_pending(field, window, cx)
                                 },
                             )),
-                        ),
+                        )
+                        .children(toggle.map(|label| {
+                            kit::button(
+                                SharedString::from(format!("pending-edit-{code}")),
+                                tr(bardo, label),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.toggle_pending(ix, window, cx)
+                                },
+                            ))
+                        })),
                 )
                 .into_any_element(),
         )
     }
 
-    /// What a field's pending text changes in its saved text (#388),
-    /// sentence by sentence; nothing when it changes nothing.
-    fn pending_change(bardo: &Bardo, change: &PendingChange, cx: &App) -> Option<AnyElement> {
-        let theme = cx.theme();
-        let line = |text: SharedString| {
-            div()
-                .text_caption()
-                .text_color(theme.muted_foreground)
-                .child(text)
-                .into_any_element()
-        };
-        match change {
-            PendingChange::Same => None,
-            PendingChange::New => Some(line(tr(bardo, Text::PendingChangeNew))),
-            PendingChange::Changed { added, dropped } if added.is_empty() && dropped.is_empty() => {
-                Some(line(tr(bardo, Text::PendingChangeOrder)))
-            }
-            PendingChange::Changed { added, dropped } => {
-                let list = |label: Text, sentences: &[String]| {
-                    (!sentences.is_empty()).then(|| {
-                        v_flex()
-                            .gap_1()
-                            .child(div().text_caption().font_semibold().child(tr(bardo, label)))
-                            .children(sentences.iter().map(|sentence| {
-                                h_flex()
-                                    .gap_1()
-                                    .items_start()
-                                    .text_caption()
-                                    .child(div().text_color(theme.muted_foreground).child("•"))
-                                    .child(div().flex_1().min_w_0().child(sentence.clone()))
-                            }))
-                    })
-                };
-                Some(
-                    v_flex()
-                        .gap_1()
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, Text::PendingChangeTitle)),
-                        )
-                        .children(list(Text::PendingChangeAdds, added))
-                        .children(list(Text::PendingChangeDrops, dropped))
-                        .into_any_element(),
-                )
-            }
+    /// Opens a pending text to edit, or shows what it changes again.
+    fn toggle_pending(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending_open[ix] = !self.pending_open[ix];
+        if self.pending_open[ix] {
+            self.pending_areas[ix].update(cx, |area, cx| area.focus(window, cx));
         }
+        cx.notify();
     }
 
     /// The names the style's analyses met, with where each is allowed.
@@ -1648,19 +1707,32 @@ impl StylesScreen {
             ))
     }
 
-    /// What belongs to a field under its error or hint: *Allow* where a
-    /// listed name is held in a section, then the field's pending text.
-    fn field_after(&self, field: StyleField, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// The field's own box and what belongs under its error or hint:
+    /// *Allow* where a listed name is held in a section, then the field's
+    /// pending text, which may stand in the box's place.
+    fn field_parts(
+        &self,
+        field: StyleField,
+        area: &Entity<TextareaState>,
+        cx: &mut Context<Self>,
+    ) -> (Div, Vec<AnyElement>) {
+        if self.pending_stands_in(field, cx)
+            && let Some(card) = self.pending_card(field, cx)
+        {
+            return (self.spot(field, card), Vec::new());
+        }
+        let own = self.spot(field, kit::text_area(area));
         let allow = self
             .field_errors
             .iter()
             .find(|error| error.field == field)
             .and_then(|error| self.allow_button(field, &error.problem, "field", cx))
             .map(|allow| h_flex().child(allow).into_any_element());
-        allow
+        let after = allow
             .into_iter()
             .chain(self.pending_card(field, cx))
-            .collect()
+            .collect();
+        (own, after)
     }
 
     /// A style's text as groups: what it is (the name and the render
@@ -1674,50 +1746,46 @@ impl StylesScreen {
         cx: &mut Context<Self>,
     ) -> Vec<FormGroup> {
         let name = self.name_field(window, cx);
-        let line_after = self.field_after(StyleField::RenderLine, cx);
-        let section_after: Vec<Vec<AnyElement>> = StyleSection::ALL
+        let (line_box, line_after) =
+            self.field_parts(StyleField::RenderLine, &self.render_line, cx);
+        let section_parts: Vec<(Div, Vec<AnyElement>)> = StyleSection::ALL
             .into_iter()
-            .map(|section| self.field_after(StyleField::Section(section), cx))
+            .zip(&self.sections)
+            .map(|(section, area)| self.field_parts(StyleField::Section(section), area, cx))
             .collect();
         let on_line = kit::holds_focus(&self.render_line, window, cx);
         let bardo = self.bardo.read(cx);
-        let line = FormField::new(
-            tr(bardo, Text::LearnedStyleRenderLine),
-            self.spot(StyleField::RenderLine, kit::text_area(&self.render_line)),
-        )
-        .error(self.error_text(StyleField::RenderLine, cx))
-        .hint(guide::hint(
-            bardo,
-            tr(bardo, Text::LearnedStyleRenderLineHint),
-            guide::refs::STYLES_RENDER_LINE,
-            on_line,
-        ))
-        .after(line_after)
-        .after(accept_change)
-        .wide()
-        .anchor(TourAnchor::Control(Control::StyleRenderLine));
-        let sections = StyleSection::ALL
-            .into_iter()
-            .zip(&self.sections)
-            .zip(section_after)
-            .map(|((section, area), after)| {
-                let field = StyleField::Section(section);
-                // Pending text has a list of changes to read: its section
-                // takes the row.
-                let wide = !after.is_empty();
-                let section = FormField::new(
-                    tr(bardo, Text::StyleSectionName(section)),
-                    self.spot(field, kit::text_area(area)),
-                )
-                .error(self.error_text(field, cx))
-                // What to write there: always in sight.
-                .hint(FieldHint::always(tr(
-                    bardo,
-                    Text::StyleSectionHint(section),
-                )))
-                .after(after);
-                if wide { section.wide() } else { section }
-            });
+        let line = FormField::new(tr(bardo, Text::LearnedStyleRenderLine), line_box)
+            .error(self.error_text(StyleField::RenderLine, cx))
+            .hint(guide::hint(
+                bardo,
+                tr(bardo, Text::LearnedStyleRenderLineHint),
+                guide::refs::STYLES_RENDER_LINE,
+                on_line,
+            ))
+            .after(line_after)
+            .after(accept_change)
+            .wide()
+            .anchor(TourAnchor::Control(Control::StyleRenderLine));
+        let sections =
+            StyleSection::ALL
+                .into_iter()
+                .zip(section_parts)
+                .map(|(section, (own, after))| {
+                    let field = StyleField::Section(section);
+                    // Pending text has its changes to read: its section takes
+                    // the row.
+                    let wide = !after.is_empty() || self.pending_stands_in(field, cx);
+                    let section = FormField::new(tr(bardo, Text::StyleSectionName(section)), own)
+                        .error(self.error_text(field, cx))
+                        // What to write there: always in sight.
+                        .hint(FieldHint::always(tr(
+                            bardo,
+                            Text::StyleSectionHint(section),
+                        )))
+                        .after(after);
+                    if wide { section.wide() } else { section }
+                });
         vec![
             FormGroup::unnamed().field(name).field(line),
             FormGroup::new(tr(bardo, Text::LearnedStyleSectionsTitle))

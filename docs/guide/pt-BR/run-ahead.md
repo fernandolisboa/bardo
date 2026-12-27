@@ -21,7 +21,7 @@ group: production
 
 Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca uma caixa de aceite. Com **Publicação** como última etapa, o formulário também pergunta [onde postar](#post).
 
-Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou em que não resta nada para o Bardo fazer, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.
+Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o botão fica desligado, a dica dele diz qual é o caso, e uma linha sob as etapas também, com **Desarquivar** ou **Localizar…** quando isso resolve. Um vídeo postado, ou em que não resta nada para o Bardo fazer, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.
 
 <a id="strip"></a>
 ## Enquanto adianta

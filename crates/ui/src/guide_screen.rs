@@ -240,6 +240,10 @@ fn one_line(text: &str, most: usize) -> String {
     cut
 }
 
+/// A field's outline, its focus ring and the caret, over its padding, in
+/// px at 100% interface size.
+const FIELD_EDGE: f32 = 12.;
+
 impl GuideScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx));
@@ -1761,8 +1765,21 @@ impl GuideScreen {
                     .position(|known| *known == AnswerAction::FollowUp);
                 let focused = at.is_some() && self.answer_at == at;
                 let t = look(cx).tokens;
+                // The field keeps its placeholder whole: where the panel
+                // does not hold the button beside it, it goes under (#880).
+                let rem = window.rem_size();
+                let asks = kit::text_width(
+                    &tr(self.bardo.read(cx), Text::HelpAnswerFollowUp),
+                    bardo_app::TextRole::Body,
+                    gpui_kit::FontWeight::NORMAL,
+                    None,
+                    window,
+                    cx,
+                ) + t.control_pad.to_pixels(rem) * 2.
+                    + kit::scaled(FIELD_EDGE).to_pixels(rem);
                 let field = div()
-                    .flex_1()
+                    .flex_grow(1.)
+                    .flex_basis(asks)
                     .min_w_0()
                     .rounded(t.radius)
                     .when(focused, |ring| ring.border_2().border_color(t.focus))
@@ -1781,6 +1798,7 @@ impl GuideScreen {
                     this.ask_follow_up(BudgetConsent::Ask, window, cx);
                 }));
                 h_flex()
+                    .flex_wrap()
                     .gap_2()
                     .items_center()
                     .child(field)

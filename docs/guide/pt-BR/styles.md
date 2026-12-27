@@ -105,9 +105,9 @@ Um nome da lista do estilo pode ser uma palavra comum, ou um assunto de que a se
 
 Quando o Bardo escreve um estilo a partir dos vídeos de referência, o que ele escreveu não vira o texto do estilo. Cada campo que ele escreveu (a linha de renderização e cada seção) ganha um quadro abaixo dele, **Escrito pelo Bardo, esperando por você**, com a data em que foi escrito. Uma linha no topo da aba **Texto** conta os textos que esperam e leva a cada um. Texto pendente não entra em nenhum prompt.
 
-Quando o campo já tem texto, o quadro diz **o que muda no texto do campo**, frase por frase: o que ele **acrescenta** e o que ele **tira**, ou que traz as mesmas frases em outra ordem. Quando o campo está vazio, ele diz que tudo é novo. Um campo que o Bardo escreveu exatamente como já está, a não ser por maiúsculas e espaços, não ganha quadro novo.
+Quando o campo já tem texto, o quadro fica no lugar dele e mostra **um texto só**, o do campo com as mudanças do Bardo: as frases que saem aparecem riscadas, e as que entram, sublinhadas sobre um fundo. **Editar** abre o texto novo para você mudar, e **Ver as mudanças** volta. Quando o campo tem mudanças que você não salvou, ele continua ali, com o quadro abaixo. Quando o campo está vazio, ele diz que tudo é novo. Um campo que o Bardo escreveu exatamente como já está, a não ser por maiúsculas e espaços, não ganha quadro novo.
 
-Em cada quadro você pode editar o texto e depois:
+Em cada quadro:
 
 - **Aceitar**: ele vira o texto do campo, que você ainda pode editar e salvar como sempre. Um campo que você mudou no formulário e não salvou precisa ser salvo ou desfeito antes, porque aceitar substitui o texto dele. Um texto com um nome fica marcado como em [Os nomes ficam de fora](#names) e não pode ser aceito até o nome sair ou ser permitido.
 - **Descartar**: o texto pendente vai embora; o texto do campo não muda.

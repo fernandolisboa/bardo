@@ -2871,6 +2871,7 @@ impl ProjectsScreen {
                     },
                 )
                 .icon(Lucide::ChevronsRight)
+                .disabled(self.run_ahead.read(cx).refused(cx))
                 .anchor(TourAnchor::Control(Control::RunAhead)),
             );
         }
@@ -4702,12 +4703,23 @@ impl Render for ProjectsScreen {
         // that it exports files and is never published (#341).
         let bardo = self.bardo.read(cx);
         if self.project.is_some_and(|id| self.archived.contains(&id)) {
-            parts.attention.notices.push(Notice::new(
-                "archived",
-                Tone::Info,
-                tr(bardo, Text::AttentionArchived),
-                tr(bardo, Text::VideoArchivedNotice),
-            ));
+            let unarchive = cx.entity().downgrade();
+            parts.attention.notices.push(
+                Notice::new(
+                    "archived",
+                    Tone::Info,
+                    tr(bardo, Text::AttentionArchived),
+                    tr(bardo, Text::VideoArchivedNotice),
+                )
+                .action(Action::on(
+                    "video-unarchive",
+                    tr(bardo, Text::Unarchive),
+                    kit::Rank::Secondary,
+                    move |_, window, cx| {
+                        let _ = unarchive.update(cx, |this, cx| this.unarchive(window, cx));
+                    },
+                )),
+            );
         }
         if self.loose && current == Stage::Publish {
             parts.attention.notices.push(Notice::new(

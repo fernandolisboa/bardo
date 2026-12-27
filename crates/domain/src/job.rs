@@ -4,7 +4,7 @@
 //! This module holds the job state machine. Running the work, threads and
 //! timing belong to the queue in `app`; time comes in as arguments.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::str::FromStr;
 use std::time::{Duration, SystemTime};
@@ -1605,6 +1605,12 @@ pub trait JobRepository: Send + Sync {
     /// order, for an adapter without transactions.
     fn save_all(&self, jobs: &[Job]) -> Result<(), RepositoryError> {
         jobs.iter().try_for_each(|job| self.save(job))
+    }
+
+    /// When each of the owner's jobs that ended (done, failed or cancelled)
+    /// was last saved, which is when it ended. The default knows none.
+    fn ended(&self, _owner: ProfileId) -> Result<HashMap<JobId, SystemTime>, RepositoryError> {
+        Ok(HashMap::new())
     }
 
     // Runners (`crate::runner`). The defaults suit an adapter only one
