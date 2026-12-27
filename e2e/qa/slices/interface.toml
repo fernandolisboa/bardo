@@ -435,7 +435,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q899.03"
-text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; in a narrow window it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
+text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; where it does not fit it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
 place = "Scenes, World, Styles, Narrators, Products, Themes, Costs"
 route = "journey"
 ticket = 533

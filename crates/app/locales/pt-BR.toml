@@ -4250,7 +4250,7 @@ name = "Tour das Cenas"
 
 [tour.scenes.who]
 title = "Quem aparece"
-body = "Ao lado do título, ou atrás do **+N** dali quando a janela é estreita, quem este vídeo mostra; clique e escolha nas configurações do vídeo: os personagens do mundo, cada um com uma instrução para este vídeo. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
+body = "Ao lado do título, ou atrás do +N dali quando não cabe, quem este vídeo mostra; clique e escolha nas configurações do vídeo: os personagens do mundo, cada um com uma instrução para este vídeo. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
 
 [tour.scenes.plan]
 title = "Planeje e desenhe"
