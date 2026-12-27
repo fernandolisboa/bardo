@@ -469,7 +469,7 @@ impl ProjectsScreen {
 
         // The pictures it can sit on.
         let strip: AnyElement = if view.backgrounds.is_empty() {
-            muted(cx, tr(bardo, Text::ThumbnailBackgroundsEmpty)).into_any_element()
+            muted(cx, tr(bardo, view.no_backgrounds())).into_any_element()
         } else {
             h_flex()
                 .gap_2()
@@ -665,7 +665,7 @@ impl ProjectsScreen {
                     ))
                     .child(field(
                         Text::ThumbnailBackground,
-                        Some(Text::ThumbnailBackgroundHint),
+                        view.background_hint(),
                         strip,
                     ))
                     .child(field(
@@ -725,8 +725,8 @@ impl ProjectsScreen {
             "chapters-failure",
             cx,
         );
-        let write: Option<AnyElement> = if !view.has_narration {
-            Some(muted(cx, tr(bardo, Text::ChaptersNoNarration)).into_any_element())
+        let write: Option<AnyElement> = if let Some(why) = view.why_not_written() {
+            Some(muted(cx, tr(bardo, why)).into_any_element())
         } else {
             (!running).then(|| {
                 let button = kit::button(

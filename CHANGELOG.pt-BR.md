@@ -215,6 +215,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   foi encontrado no que aparece, porque o momento pode estar nelas.
   Criar vídeo em um corte só faz o mesmo até o canal criar o primeiro
   lote.
+- **Publicar um corte longo não pede mais narração nem cenas** (#909): um
+  corte não tem essas etapas. O cartão Capítulos agora diz como digitar
+  os tempos na descrição por conta própria, e o Fundo da miniatura
+  oferece o que um corte pode ter, um fundo desenhado.
 
 ### Legendas
 
