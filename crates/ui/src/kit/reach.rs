@@ -27,18 +27,46 @@ use gpui_kit::component::checkbox::Checkbox as LibraryCheckbox;
 use gpui_kit::component::menu::DropdownMenu;
 use gpui_kit::component::searchable_list::SearchableListDelegate;
 use gpui_kit::component::select::Select;
-use gpui_kit::component::{Disableable, Icon, Selectable, Sizable, Size};
+use gpui_kit::component::{ActiveTheme as _, Disableable, Icon, Selectable, Sizable, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, Div, Element, ElementId, FocusHandle, GlobalElementId,
-    InspectorElementId, Interactivity, LayoutId, Length, List, ListState, Pixels, ScrollHandle,
-    SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
+    AnyElement, App, Bounds, ClickEvent, ContentMask, Corners, Div, Element, ElementId,
+    FocusHandle, GlobalElementId, InspectorElementId, Interactivity, LayoutId, Length, List,
+    ListState, Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement,
+    WeakFocusHandle, Window, point,
 };
 
-use super::fixed;
+use super::{fixed, scaled_px, tokens};
 
 /// How far the library draws a control's ring past its edge.
 const LIBRARY_RING: f32 = 3.;
+/// How strong the library draws it.
+const LIBRARY_RING_ALPHA: f32 = 0.5;
+/// How far a control may stand out of the fixed bar that holds it, in px
+/// at 100%.
+const OUT_OF_A_BAR: f32 = 6.;
+
+/// Where the ring of `width` at `ringed` is drawn when what shows of the
+/// screen, `mask`, would cut it: just inside the edge. A box flush with its
+/// controls, or a bar no taller than they are, then shows it whole with
+/// nothing moved to make room. `None` when nothing cuts it, or when it is
+/// the control itself that is out of sight.
+pub(super) fn ring_within(
+    ringed: Bounds<Pixels>,
+    width: f32,
+    mask: Bounds<Pixels>,
+) -> Option<Bounds<Pixels>> {
+    let (least, most) = (fixed(0.5), fixed(width) + scaled_px(OUT_OF_A_BAR));
+    let (from, to) = (ringed.origin, ringed.bottom_right());
+    let cuts = [
+        mask.left() - from.x,
+        mask.top() - from.y,
+        to.x - mask.right(),
+        to.y - mask.bottom(),
+    ];
+    let cut = cuts.iter().any(|cut| *cut > least) && cuts.iter().all(|cut| *cut <= most);
+    cut.then(|| ringed.intersect(&mask))
+}
 
 #[derive(Default)]
 struct Following {
@@ -60,8 +88,9 @@ thread_local! {
 }
 
 /// Starts a frame of the window. The window's root calls it as it renders,
-/// before anything is laid out.
-pub fn begin_frame(window: &Window, cx: &App) {
+/// before anything is laid out; `home` is its own focus.
+pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
+    super::stops::begin_frame(home, window, cx);
     let focused = window.focused(cx).map(|focus| focus.downgrade());
     let by_key = window.last_input_was_keyboard();
     FOLLOWING.with_borrow_mut(|following| {
@@ -78,6 +107,11 @@ pub fn begin_frame(window: &Window, cx: &App) {
 /// Says that `focus` is at `bounds`, its ring included: when the keyboard
 /// just moved there, the scrolls around it bring it into view.
 pub(super) fn ask(focus: &FocusHandle, bounds: Bounds<Pixels>, window: &Window) {
+    ask_for(focus, bounds, false, window);
+}
+
+fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, link: bool, window: &Window) {
+    super::stops::note(focus, bounds, link);
     if !focus.is_focused(window) {
         return;
     }
@@ -239,6 +273,9 @@ enum Held {
 pub struct Reached<T: IntoElement + 'static> {
     control: T,
     held: Held,
+    link: bool,
+    /// Its corners, where they are not a field's.
+    corner: Option<Pixels>,
 }
 
 /// The kit's button: the library's, [`Reached`].
@@ -256,6 +293,8 @@ pub fn reached<T: IntoElement + 'static>(
     Reached {
         control,
         held: Held::State(Box::new(move |cx| state.focus_handle(cx))),
+        link: false,
+        corner: None,
     }
 }
 
@@ -267,6 +306,8 @@ impl<T: IntoElement + 'static> Reached<T> {
                 component: std::any::type_name::<T>(),
                 id,
             },
+            link: false,
+            corner: None,
         }
     }
 
@@ -292,7 +333,11 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
         };
         Around {
             child: self.control.into_any_element(),
-            what: What::Control(focus),
+            what: What::Control {
+                focus,
+                link: self.link,
+                corner: self.corner.unwrap_or_else(|| tokens().radius),
+            },
         }
     }
 }
@@ -364,6 +409,13 @@ impl Button {
         self.with(|button| button.on_click(handler))
     }
 
+    /// A link in a line of text: a field it was reached from keeps its hint
+    /// ([`super::holds_focus`]).
+    pub(super) fn linked(mut self) -> Self {
+        self.link = true;
+        self
+    }
+
     pub fn loading(self, loading: bool) -> Self {
         self.with(|button| button.loading(loading))
     }
@@ -376,7 +428,11 @@ impl Button {
         self.with(|button| button.accessibility_label(label))
     }
 
-    pub fn rounded(self, rounded: impl Into<ButtonRounded>) -> Self {
+    pub fn rounded(mut self, rounded: impl Into<ButtonRounded>) -> Self {
+        let rounded = rounded.into();
+        if let ButtonRounded::Size(corner) = rounded {
+            self.corner = Some(corner);
+        }
         self.with(|button| button.rounded(rounded))
     }
 
@@ -435,13 +491,35 @@ impl<D: SearchableListDelegate + 'static> Reached<Select<D>> {
 enum What {
     Scroll(ScrollHandle),
     List(ListState),
-    Control(FocusHandle),
+    Control {
+        focus: FocusHandle,
+        link: bool,
+        corner: Pixels,
+    },
+    /// Something over the screen, which holds what is focused in it, and
+    /// whether it keeps the focus ([`super::stops`]).
+    Over(FocusHandle, bool),
+}
+
+/// A stock control at `bounds` with the library's ring round it.
+fn ringed(bounds: Bounds<Pixels>) -> Bounds<Pixels> {
+    let ring = point(fixed(LIBRARY_RING), fixed(LIBRARY_RING));
+    Bounds::from_corners(bounds.origin - ring, bounds.bottom_right() + ring)
 }
 
 /// `child` as it is, with no box of its own.
-struct Around {
+pub(super) struct Around {
     child: AnyElement,
     what: What,
+}
+
+impl Around {
+    pub(super) fn over(child: AnyElement, focus: FocusHandle, keeps: bool) -> Self {
+        Self {
+            child,
+            what: What::Over(focus, keeps),
+        }
+    }
 }
 
 impl IntoElement for Around {
@@ -485,18 +563,26 @@ impl Element for Around {
     ) {
         let before = asks();
         #[cfg(test)]
-        let _inside = (!matches!(self.what, What::Control(_))).then(seen::enter);
-        self.child.prepaint(window, cx);
+        let _inside = (matches!(self.what, What::Scroll(_) | What::List(_))).then(seen::enter);
+        if let What::Over(focus, keeps) = &self.what {
+            super::stops::note_over(focus, bounds, *keeps);
+        }
         match &self.what {
+            What::Scroll(_) | What::List(_) => {
+                super::stops::in_view(bounds, || {
+                    self.child.prepaint(window, cx);
+                });
+            }
+            What::Control { .. } | What::Over(..) => {
+                self.child.prepaint(window, cx);
+            }
+        }
+        match &self.what {
+            What::Over(..) => {}
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
-            What::Control(focus) => {
-                let ring = fixed(LIBRARY_RING);
-                let ringed = Bounds::from_corners(
-                    bounds.origin - point(ring, ring),
-                    bounds.bottom_right() + point(ring, ring),
-                );
-                ask(focus, ringed, window);
+            What::Control { focus, link, .. } => {
+                ask_for(focus, ringed(bounds), *link, window);
             }
         }
     }
@@ -505,13 +591,54 @@ impl Element for Around {
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
         (): &mut (),
         (): &mut (),
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.child.paint(window, cx);
+        let ring = match &self.what {
+            What::Control { focus, corner, .. } if focus.is_focused(window) => {
+                let mask = window.content_mask().bounds;
+                ring_within(ringed(bounds), LIBRARY_RING, mask).map(|ring| (ring, *corner))
+            }
+            _ => None,
+        };
+        let Some((ring, corner)) = ring else {
+            self.child.paint(window, cx);
+            return;
+        };
+        // The library's own ring is all outside the control: what is left
+        // of it goes, for one that closes.
+        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+            self.child.paint(window, cx);
+        });
+        let outside = ringed(bounds);
+        // Round as the control where an edge holds it in, and as the
+        // library's where it stands clear.
+        let round = |at: Point<Pixels>, whole: Point<Pixels>| {
+            let clear = at == whole;
+            let corner = if clear {
+                corner + fixed(LIBRARY_RING)
+            } else {
+                corner
+            };
+            corner.min(ring.size.height / 2.).min(ring.size.width / 2.)
+        };
+        let corners = Corners {
+            top_left: round(ring.origin, outside.origin),
+            top_right: round(ring.top_right(), outside.top_right()),
+            bottom_right: round(ring.bottom_right(), outside.bottom_right()),
+            bottom_left: round(ring.bottom_left(), outside.bottom_left()),
+        };
+        window.paint_quad(gpui_kit::quad(
+            ring,
+            corners,
+            gpui_kit::transparent_black(),
+            fixed(LIBRARY_RING),
+            cx.theme().ring.alpha(LIBRARY_RING_ALPHA),
+            gpui_kit::BorderStyle::default(),
+        ));
     }
 }
 
@@ -529,6 +656,8 @@ pub(crate) mod seen {
         pub(crate) bounds: Bounds<Pixels>,
         /// What the boxes around it leave in sight.
         pub(crate) mask: Bounds<Pixels>,
+        /// Where its ring is drawn.
+        ring: Bounds<Pixels>,
         /// Whether something around it scrolls.
         pub(crate) scrolls: bool,
     }
@@ -558,6 +687,7 @@ pub(crate) mod seen {
             focus: focus.downgrade(),
             bounds,
             mask,
+            ring: ring_within(bounds, LIBRARY_RING, mask).unwrap_or(bounds),
             scrolls: INSIDE.get() > 0,
         }));
     }
@@ -571,6 +701,16 @@ pub(crate) mod seen {
             it.top() >= view.top() - slack
                 && (it.bottom() <= view.bottom() + slack
                     || (it.size.height > view.size.height && it.top() < view.bottom()))
+        }
+    }
+
+    impl Seen {
+        /// Whether nothing cuts its ring.
+        pub(crate) fn whole(&self) -> bool {
+            let slack = point(fixed(0.5), fixed(0.5));
+            let view =
+                Bounds::from_corners(self.mask.origin - slack, self.mask.bottom_right() + slack);
+            self.ring.is_contained_within(&view)
         }
     }
 
@@ -594,10 +734,7 @@ pub(crate) mod seen {
                 }),
                 cx,
             );
-            match back {
-                true => window.focus_prev(cx),
-                false => window.focus_next(cx),
-            }
+            super::super::stops::tab(back, window, cx);
         });
         let seen = cx.update(|window, cx| focused(window, cx));
         if seen.as_ref().is_none_or(Seen::in_sight) {

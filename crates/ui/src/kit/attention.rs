@@ -159,7 +159,11 @@ pub fn attention(
                 .filter(|notice| alone && notice.actions.len() == 1 && !open)
                 .map(|notice| on_line(&notice.actions[0])),
         )
-        .children(unseen.as_ref().map(on_line))
+        .children(
+            unseen
+                .as_ref()
+                .map(|unseen| on_line(unseen).debug_selector(|| "attention-unseen".into())),
+        )
         .when(more, |end| {
             end.child(
                 div()

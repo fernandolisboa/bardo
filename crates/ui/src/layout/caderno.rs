@@ -72,14 +72,17 @@ pub(super) fn shell(
         (
             // A press beside the column puts it away, unless a tour
             // holds it open to light a place.
-            div()
-                .id("nav-menu-away")
-                .absolute()
-                .inset_0()
-                .occlude()
-                .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                    super::close_navigation_menu(cx);
-                }),
+            kit::behind(
+                div()
+                    .id("nav-menu-away")
+                    .absolute()
+                    .inset_0()
+                    .occlude()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                        super::close_navigation_menu(cx);
+                    }),
+                super::navigation_menu_focus(cx),
+            ),
             div()
                 .id("nav-menu-column")
                 .absolute()

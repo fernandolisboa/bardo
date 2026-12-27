@@ -726,7 +726,7 @@ impl ProjectsScreen {
                 bottom: kit::scaled_px(FLOAT_GAP),
                 left: kit::scaled_px(FLOAT_GAP),
             })
-            .child(float)
+            .child(crate::kit::lies_over("scene-chat-lies", div().child(float)))
             .into_any_element()
     }
 

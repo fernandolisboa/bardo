@@ -1964,8 +1964,15 @@ impl Render for Shell {
         crate::tour::begin_frame(window, cx);
         // Who may be the primary action is settled a frame at a time (#397).
         kit::lead::begin_frame(window, cx);
-        // Where the keyboard just moved the focus is brought in sight (#886).
-        kit::reach::begin_frame(window, cx);
+        // Where the keyboard just moved the focus is brought in sight (#886),
+        // and what an open panel covers takes no focus (#931). Keys go to
+        // the root alone while nothing on screen has the keyboard (nothing
+        // focused yet, or the focused button was on a screen that is gone),
+        // which would miss the shell's F1: the shell takes it then.
+        // Everything Bardo draws, popovers included, sits inside the shell;
+        // a dialog opened through the kit's root (`open_dialog`,
+        // `open_sheet`) would sit beside it and lose the keyboard to this.
+        kit::reach::begin_frame(&self.focus, window, cx);
         // The screen about to be drawn offers its actions to the command
         // palette (#407).
         crate::command_palette::begin_frame();
@@ -2036,20 +2043,6 @@ impl Render for Shell {
                 })),
             }
         });
-        // Keys go to the root alone while nothing on screen has the keyboard
-        // (nothing focused yet, or the focused button was on a screen that
-        // is gone), which would miss the shell's F1. Everything Bardo draws,
-        // popovers included, sits inside the shell; a dialog opened through
-        // the kit's root (`open_dialog`, `open_sheet`) would sit beside it
-        // and lose the keyboard to this.
-        if !self.focus.contains_focused(window, cx) {
-            let focus = self.focus.clone();
-            window.on_next_frame(move |window, cx| {
-                if !focus.contains_focused(window, cx) {
-                    window.focus(&focus, cx);
-                }
-            });
-        }
         let (colors, content) = match &self.editor {
             Some(_) if self.guide_over_editor => (
                 title_bar::Colors::interface(cx),
@@ -2105,6 +2098,9 @@ impl Render for Shell {
             .relative()
             .size_full()
             .track_focus(&self.focus)
+            .key_context(kit::SHELL_CONTEXT)
+            .on_action(|_: &kit::NextStop, window, cx| kit::tab(false, window, cx))
+            .on_action(|_: &kit::PreviousStop, window, cx| kit::tab(true, window, cx))
             .on_action(cx.listener(Self::on_open_guide))
             .on_action(cx.listener(Self::on_tour_this_screen))
             .on_action(cx.listener(Self::on_ask_bardo))
@@ -2178,26 +2174,20 @@ impl Shell {
         let body = self
             .guide_screen
             .update(cx, |screen, cx| screen.panel(following, window, cx));
-        div()
-            .absolute()
-            .top_0()
-            .right_0()
-            .bottom_0()
-            .p_2()
-            .child(
-                kit::overlay(cx)
-                    .id("ask-panel-frame")
-                    .occlude()
-                    .h_full()
-                    .w(kit::scaled(t.columns.inspector_in(class)))
-                    .p(t.panel)
-                    // Esc in the empty field, or on the panel: it closes.
-                    .on_action(cx.listener(|this, _: &InputEscape, _, cx| {
-                        this.close_ask_panel(cx);
-                    }))
-                    .child(body),
-            )
-            .into_any_element()
+        let frame = div().absolute().top_0().right_0().bottom_0().p_2().child(
+            kit::overlay(cx)
+                .id("ask-panel-frame")
+                .occlude()
+                .h_full()
+                .w(kit::scaled(t.columns.inspector_in(class)))
+                .p(t.panel)
+                // Esc in the empty field, or on the panel: it closes.
+                .on_action(cx.listener(|this, _: &InputEscape, _, cx| {
+                    this.close_ask_panel(cx);
+                }))
+                .child(body),
+        );
+        kit::lies_over("ask-panel", frame).into_any_element()
     }
 
     /// The Ask panel folded to a bar while a step is followed: the step's
@@ -2343,7 +2333,7 @@ impl Shell {
             BarEdge::Top => row.top(crate::title_bar::height()).pt_2(),
             BarEdge::Bottom => row.bottom_0().pb_4(),
         }
-        .child(bar)
+        .child(kit::lies_over("ask-bar-lies", div().min_w_0().child(bar)))
         .into_any_element()
     }
 }
@@ -2525,6 +2515,11 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn tour_step(&self, cx: &App) -> Option<bardo_app::TourStepView> {
         self.bardo.read(cx).tour_step(false)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
+        self.projects.clone()
     }
 
     /// Shows `place` the way a guide link does, with the jobs panel, the

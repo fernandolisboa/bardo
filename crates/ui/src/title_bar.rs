@@ -238,6 +238,9 @@ impl RenderOnce for TitleBar {
             .flex_none()
             .w_full()
             .h(kit::scaled(HEIGHT))
+            // Some styles' buttons are taller than the bar: the ring of one
+            // closes inside it.
+            .overflow_hidden()
             .bg(colors.background)
             .border_b(colors.border_width)
             .border_color(colors.border)
