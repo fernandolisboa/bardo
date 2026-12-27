@@ -194,7 +194,7 @@ alone, filmed by a browser on your computer and checked on its frames
 
 **Thumbnail**: the 1280 × 720 picture YouTube shows before a long video plays: a background with big text, saved in Bardo and sent with the upload.
 
-**Chapters**: named parts of a long video's YouTube progress bar, from timestamps in the description. Each starts at a sentence of the narration.
+**Chapters**: named parts of a long video's YouTube progress bar, from timestamps in the description. Those Bardo writes start at a sentence of the narration.
 
 **Export**: a folder per network with the rendered file and a text file to copy from, for posting by hand.
 

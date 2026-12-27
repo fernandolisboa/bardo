@@ -116,9 +116,9 @@ pub struct ThumbnailView {
     /// Only long videos get a thumbnail of their own: YouTube takes a
     /// Short's from its frames.
     pub long: bool,
-    /// Whether it is written from a script: every video's but a
-    /// highlight's, which has none of the user's (#855).
-    pub from_script: bool,
+    /// A highlight, which has no script to be written from (#855) and no
+    /// scenes: its backgrounds are only drawn.
+    pub is_highlight: bool,
     /// What the user designed; the channel's look before anything else.
     pub thumbnail: Thumbnail,
     /// Drawn backgrounds, newest first, then the scenes' images in order.
@@ -140,10 +140,10 @@ pub struct ThumbnailView {
 impl ThumbnailView {
     /// What the button that writes it says it does.
     pub fn write_hint(&self) -> Text {
-        if self.from_script {
-            Text::ThumbnailWriteHint
-        } else {
+        if self.is_highlight {
             Text::ThumbnailWriteHintNoScript
+        } else {
+            Text::ThumbnailWriteHint
         }
     }
 
@@ -153,6 +153,27 @@ impl ThumbnailView {
             .into_iter()
             .flatten()
             .any(|job| job.state().is_active())
+    }
+
+    /// Where a background can come from, under the strip. A highlight's
+    /// empty strip says it by itself.
+    pub fn background_hint(&self) -> Option<Text> {
+        if !self.is_highlight {
+            Some(Text::ThumbnailBackgroundHint)
+        } else if self.backgrounds.is_empty() {
+            None
+        } else {
+            Some(Text::ThumbnailBackgroundHintHighlight)
+        }
+    }
+
+    /// What the strip says while it has no picture.
+    pub fn no_backgrounds(&self) -> Text {
+        if self.is_highlight {
+            Text::ThumbnailBackgroundsEmptyHighlight
+        } else {
+            Text::ThumbnailBackgroundsEmpty
+        }
     }
 
     /// The picked background's file, when it is still there.
@@ -687,7 +708,7 @@ impl Bardo {
         Ok(ThumbnailView {
             project: project.id,
             long: self.is_long(&project)?,
-            from_script: !project.is_highlight(),
+            is_highlight: project.is_highlight(),
             backgrounds: self.background_choices(project.id)?,
             picture,
             thumbnail,

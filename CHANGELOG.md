@@ -208,6 +208,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   last. Pauses are left alone when a highlight was found in what is
   seen, since the moment may be in them. Make video on a single
   highlight does the same until the channel makes its first batch.
+- **Publishing a long highlight no longer asks for a narration or scenes**
+  (#909): a highlight has neither stage. Its Chapters card now says how to
+  type the times in the description yourself, and its thumbnail's
+  Background offers what a highlight can have, a drawn one.
 
 ### Captions
 
@@ -455,6 +459,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is really waiting for its next attempt says that Bardo retries it.
   In a narrow window, the reason under a stopped stage wraps instead of
   running past the edge.
+- **A control video is not built twice** (#912): changing a take's
+  mode or set and changing it back while its control video was being
+  built started the same build again beside the first. The second now
+  waits for the first and uses it.
 
 ### Settings
 

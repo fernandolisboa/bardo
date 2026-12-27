@@ -20,8 +20,9 @@
 //! approval holds for that fingerprint only, so any change asks for a new
 //! review.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
@@ -45,6 +46,9 @@ use serde::{Deserialize, Serialize};
 use crate::captures::CaptureError;
 use crate::jobs::{JobContext, JobHandler};
 use crate::{Bardo, Text};
+
+/// How long a build waits while another job makes the very same one.
+const BUILD_WAIT: Duration = Duration::from_secs(1);
 
 /// A control video job's payload: the take, by its place in the capture.
 /// The job builds the take as it is when it runs.
@@ -314,11 +318,45 @@ enum Ground {
     Picture(Vec<u8>),
 }
 
+/// The builds at work, by their fingerprint. A take whose mode or set is
+/// changed and changed back is asked for again while its first build, which
+/// is right again, still runs.
+#[derive(Default)]
+pub(crate) struct BuildsAtWork(Mutex<HashSet<String>>);
+
+impl BuildsAtWork {
+    /// Takes the build of `fingerprint` until the answer is dropped; `None`
+    /// while another job makes it.
+    fn take(&self, fingerprint: &str) -> Option<BuildAtWork<'_>> {
+        let mut at_work = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        at_work.insert(fingerprint.to_owned()).then(|| BuildAtWork {
+            builds: self,
+            fingerprint: fingerprint.to_owned(),
+        })
+    }
+}
+
+struct BuildAtWork<'a> {
+    builds: &'a BuildsAtWork,
+    fingerprint: String,
+}
+
+impl Drop for BuildAtWork<'_> {
+    fn drop(&mut self) {
+        self.builds
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&self.fingerprint);
+    }
+}
+
 /// Runs control video jobs.
 pub(crate) struct ControlVideoHandler {
     pub(crate) captures: Arc<dyn CaptureRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
+    pub(crate) at_work: BuildsAtWork,
 }
 
 impl JobHandler for ControlVideoHandler {
@@ -332,6 +370,12 @@ impl JobHandler for ControlVideoHandler {
             .map_err(unexpected)?
         else {
             // The take went, or waits for an analysis that queues it.
+            return Ok(());
+        };
+        // Taken before looking for a finished build: one that ends in
+        // between has saved it by the time it lets go.
+        let Some(_at_work) = self.at_work.take(&build.fingerprint) else {
+            cx.defer(SystemTime::now() + BUILD_WAIT);
             return Ok(());
         };
         let existing = self
@@ -855,6 +899,15 @@ impl Bardo {
                         approved: built.approved_at.is_some(),
                     },
                     (Some(_), None, Some(job)) => match job.state() {
+                        // It waits for the job that makes this very build.
+                        JobState::Queued if job.run_at().is_some() => jobs
+                            .iter()
+                            .find(|(job, payload)| {
+                                payload.position == position && job.state() == JobState::Running
+                            })
+                            .map_or(ControlStatus::Queued, |(job, _)| ControlStatus::Building {
+                                progress: job.progress(),
+                            }),
                         JobState::Queued => ControlStatus::Queued,
                         JobState::Running => ControlStatus::Building {
                             progress: job.progress(),
@@ -1443,6 +1496,7 @@ pub(crate) mod tests {
     use crate::CaptureVoiceChoice;
     use crate::captures::tests::{Setup, setup};
     use crate::narrations::tests::project;
+    use crate::testing::arriving::wait_until;
 
     /// A landscape recording at the smallest size a capture may have, so
     /// drawing its frames stays quick.
@@ -1855,6 +1909,48 @@ pub(crate) mod tests {
         s.app.build_control_video(project, 0).unwrap();
         let views = settled(&s.app, project);
         assert_eq!(views[0].status, ControlStatus::Ready { approved: false });
+    }
+
+    #[test]
+    fn a_mode_left_and_taken_back_mid_build_is_not_built_twice() {
+        let s = setup(13);
+        let (project, _) = imported(&s);
+        settled(&s.app, project);
+        s.h.media.control_hold.store(true, Ordering::SeqCst);
+        // Mesh and Depth are modes of the video edit model.
+        s.app
+            .set_take_model(project, 0, Some(crate::testing::FakeTakes::edit()))
+            .unwrap();
+        let mesh = s.app.take_controls(project).unwrap()[0].job.unwrap();
+        // It decodes the recording once the build is its own.
+        wait_until("the mesh is being drawn", || {
+            !s.h.media.control_decoded.lock().unwrap().is_empty()
+        });
+        // Paused, so no depth build starts and holds the queue's last place.
+        s.app.jobs.pause(true);
+        s.app.set_take_mode(project, 0, TakeMode::Depth).unwrap();
+        s.app.set_take_mode(project, 0, TakeMode::Mesh).unwrap();
+        s.app.jobs.pause(false);
+        let again = s.app.take_controls(project).unwrap()[0].job.unwrap();
+        assert_ne!(again, mesh, "asked for again");
+        wait_until("the second job waits for the first", || {
+            let job = s.app.jobs().into_iter().find(|j| j.id() == again);
+            job.is_some_and(|job| job.state() == JobState::Queued && job.run_at().is_some())
+        });
+        wait_until("the take reads as being built", || {
+            let view = s.app.take_controls(project).unwrap().remove(0);
+            matches!(view.status, ControlStatus::Building { .. })
+        });
+        s.h.media.control_hold.store(false, Ordering::SeqCst);
+
+        let views = settled(&s.app, project);
+        assert_eq!(views[0].status, ControlStatus::Ready { approved: false });
+        assert_eq!(views[0].built.as_ref().unwrap().job, Some(mesh));
+        let drawn = calls(&s)
+            .into_iter()
+            .filter(|call| call.recording.is_none())
+            .count();
+        assert_eq!(drawn, 1);
     }
 
     #[test]

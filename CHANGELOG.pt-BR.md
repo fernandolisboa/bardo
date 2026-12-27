@@ -215,6 +215,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   foi encontrado no que aparece, porque o momento pode estar nelas.
   Criar vídeo em um corte só faz o mesmo até o canal criar o primeiro
   lote.
+- **Publicar um corte longo não pede mais narração nem cenas** (#909): um
+  corte não tem essas etapas. O cartão Capítulos agora diz como digitar
+  os tempos na descrição por conta própria, e o Fundo da miniatura
+  oferece o que um corte pode ter, um fundo desenhado.
 
 ### Legendas
 
@@ -471,6 +475,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   daqui a pouco, e só uma tarefa que está mesmo esperando a próxima
   tentativa diz que o Bardo tenta de novo. Numa janela estreita, o motivo
   embaixo de uma etapa parada quebra de linha em vez de passar da borda.
+- **Um vídeo de controle não é gerado duas vezes** (#912): mudar o
+  modo ou o cenário de uma tomada e voltar atrás enquanto o vídeo de
+  controle era gerado começava a mesma geração de novo, ao lado da
+  primeira. Agora a segunda espera a primeira e usa o resultado dela.
 
 ### Configurações
 
