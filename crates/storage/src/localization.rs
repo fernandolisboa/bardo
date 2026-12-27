@@ -3,8 +3,8 @@ use std::time::Duration;
 use bardo_domain::{
     AudioLane, CarriedAudio, CarriedCut, Ducking, ExcerptMix, Finish, GenerationId, LaneMix,
     Localization, LocalizationRepository, Mix, NewVersion, ProfileId, RepositoryError,
-    SavedTimeline, SceneLook, ScenePlan, ScenePlanId, Script, SourceSentence, VideoProject,
-    VideoProjectId,
+    SavedTimeline, SceneLook, ScenePlan, ScenePlanId, Script, SourceSentence, Touches,
+    VideoProject, VideoProjectId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -57,6 +57,7 @@ struct LocalizationRow {
     finish: String,
     excerpts_muted: bool,
     excerpts_gain: i64,
+    opening: String,
     duck_music: bool,
     duck_depth: i64,
     created_at: i64,
@@ -238,9 +239,9 @@ fn insert_localization(
         "INSERT INTO localization (project_id, profile_id, source_project_id, source_title,
              source_language, source_country, source_length_ms, plan_id, aspect,
              caption_style, caption_highlight, captions_shown, duck_music, duck_depth_tenths,
-             created_at, finish, excerpts_muted, excerpts_gain_tenths)
+             created_at, finish, excerpts_muted, excerpts_gain_tenths, opening)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-             ?17, ?18)",
+             ?17, ?18, ?19)",
         params![
             project,
             localization.owner.to_string(),
@@ -260,6 +261,7 @@ fn insert_localization(
             cut.finish.code(),
             cut.mix.excerpts.muted,
             cut.mix.excerpts.gain.tenths(),
+            cut.opening.to_json(),
         ],
     )
     .map_err(boxed)?;
@@ -382,7 +384,7 @@ impl LocalizationRepository for Database {
                 "SELECT profile_id, source_project_id, source_title, source_language,
                      source_country, source_length_ms, plan_id, aspect, caption_style,
                      caption_highlight, captions_shown, duck_music, duck_depth_tenths, created_at,
-                     finish, excerpts_muted, excerpts_gain_tenths
+                     finish, excerpts_muted, excerpts_gain_tenths, opening
                  FROM localization WHERE project_id = ?1",
                 [&id],
                 |row| {
@@ -404,6 +406,7 @@ impl LocalizationRepository for Database {
                         finish: row.get(14)?,
                         excerpts_muted: row.get(15)?,
                         excerpts_gain: row.get(16)?,
+                        opening: row.get(17)?,
                     })
                 },
             )
@@ -448,6 +451,7 @@ impl LocalizationRepository for Database {
                 captions_shown: row.captions_shown,
                 // A finish of a newer Bardo grades nothing.
                 finish: Finish::from_code(&row.finish).unwrap_or_default(),
+                opening: Touches::from_json(&row.opening),
             },
             created_at: from_unix_millis(row.created_at),
         }))
@@ -793,6 +797,7 @@ mod tests {
                 caption_highlight: CaptionHighlight::default(),
                 captions_shown: false,
                 finish: Finish::Vivid,
+                opening: bardo_domain::Touches::opening_with("Nobody heard it."),
             },
             created_at: time(1_800_000_015),
         };

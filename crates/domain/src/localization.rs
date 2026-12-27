@@ -14,9 +14,9 @@ use crate::narration::key;
 use crate::{
     AspectRatio, AudioItem, AudioLane, CaptionHighlight, CaptionStyle, ContentLanguage, Country,
     Finish, Framing, GenerationId, MediaAsset, MediaKind, Mix, Motion, MusicTrack, Narration,
-    Picture, ProfileId, RepositoryError, Scene, ScenePlan, ScenePlanId, ScenePlanRecord, Script,
-    Sentence, Theme, Timeline, Transition, VideoProject, VideoProjectId, VideoSource, min_length,
-    spoken_words,
+    OpeningLine, Picture, ProfileId, RepositoryError, Scene, ScenePlan, ScenePlanId,
+    ScenePlanRecord, Script, Sentence, Theme, Timeline, Touches, Transition, VideoProject,
+    VideoProjectId, VideoSource, min_length, opening_text, spoken_words,
 };
 
 /// The most word pairs the script and its narration are matched over
@@ -77,6 +77,17 @@ pub struct CarriedCut {
     pub captions_shown: bool,
     /// The source cut's finish (#445).
     pub finish: Finish,
+    /// Its opening line (#863), in the version's language; off when it has
+    /// none there.
+    pub opening: Touches,
+}
+
+/// The source's opening line as an adaptation has it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AdaptedOpening<'a> {
+    /// The line that was adapted.
+    pub of: &'a str,
+    pub text: &'a str,
 }
 
 impl CarriedCut {
@@ -134,7 +145,34 @@ impl CarriedCut {
             caption_highlight: timeline.captions.highlight,
             captions_shown: timeline.captions.shown,
             finish: timeline.finish(),
+            opening: Touches::default(),
         }
+    }
+
+    /// With the opening line `source` has (#863), as `adapted` says it. One
+    /// that was not adapted, or was changed since, goes as it is to a version
+    /// in the same language, and stays off in any other.
+    pub fn with_opening(
+        mut self,
+        source: &Touches,
+        adapted: Option<AdaptedOpening<'_>>,
+        other_language: bool,
+    ) -> CarriedCut {
+        let line = match adapted.filter(|adapted| adapted.of == source.line) {
+            Some(adapted) => opening_text(adapted.text),
+            None if other_language => String::new(),
+            None => source.line.clone(),
+        };
+        self.opening = Touches {
+            opening: if line.is_empty() {
+                OpeningLine::Off
+            } else {
+                source.opening
+            },
+            line,
+            ..Touches::default()
+        };
+        self
     }
 }
 
@@ -599,7 +637,8 @@ pub fn localized_cut(
     let mut timeline = Timeline::rough_cut(plan, narration, cut.aspect)
         .with_caption_style(cut.caption_style)
         .with_caption_highlight(cut.caption_highlight)
-        .with_finish(cut.finish);
+        .with_finish(cut.finish)
+        .with_touches(cut.opening.clone());
     timeline.captions.shown = cut.captions_shown;
     timeline.mix = cut.mix;
     let shown = |scene: Option<usize>| match scene {
@@ -1167,6 +1206,7 @@ mod tests {
             caption_highlight: CaptionHighlight::default(),
             captions_shown: false,
             finish: Finish::Aged,
+            opening: Touches::opening_with("Um dois três."),
         };
         let map = localization(&source).time_map(&[ms(0), ms(1_500), ms(2_000)], ms(4_000));
         let media = [
@@ -1217,6 +1257,7 @@ mod tests {
         assert_eq!(timeline.captions().style(), CaptionStyle::Punch);
         assert!(!timeline.captions().shown());
         assert_eq!(timeline.finish(), Finish::Aged);
+        assert_eq!(timeline.shown_opening_line(), "Um dois três.");
         let kept: Vec<_> = timeline.video().iter().map(|i| i.kept_as_is).collect();
         assert_eq!(kept, [true, false], "each scene kept as the source kept it");
 
@@ -1241,6 +1282,43 @@ mod tests {
             "an SFX keeps its length within its file; one without its file stays out"
         );
         assert_eq!(timeline.music()[0].fade_in, ms(100));
+    }
+
+    #[test]
+    fn a_version_takes_the_opening_line_in_its_language_or_none() {
+        let source = Touches {
+            opening: OpeningLine::Throughout,
+            line: "Nobody heard it.".into(),
+            masked: Some(vec!["heard".into()]),
+            ..Touches::default()
+        };
+        let plan = drawn_plan();
+        let carried = |adapted: Option<(&'static str, &'static str)>, other: bool| {
+            let rough = Timeline::rough_cut(&plan, &narrated(SOURCE, 500), AspectRatio::Vertical);
+            let adapted = adapted.map(|(of, text)| AdaptedOpening { of, text });
+            let opening = CarriedCut::of(&rough, &plan)
+                .with_opening(&source, adapted, other)
+                .opening;
+            assert_eq!(opening.masked, None, "covered by the list of then");
+            (opening.opening, opening.line)
+        };
+        let off = (OpeningLine::Off, String::new());
+        let same = (OpeningLine::Throughout, source.line.clone());
+        let adapted = ("Nobody heard it.", " Ninguém  ouviu. ");
+        assert_eq!(
+            carried(Some(adapted), true),
+            (OpeningLine::Throughout, "Ninguém ouviu.".into())
+        );
+        // No translation, an empty one, or one of a line changed since.
+        assert_eq!(carried(None, true), off);
+        assert_eq!(carried(Some(("Nobody heard it.", " ")), true), off);
+        assert_eq!(carried(Some(("Someone did.", "Alguém ouviu.")), true), off);
+        // The same language needs none.
+        assert_eq!(carried(None, false), same);
+        assert_eq!(
+            carried(Some(("Someone did.", "Somebody did.")), false),
+            same
+        );
     }
 
     #[test]

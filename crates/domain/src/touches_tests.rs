@@ -425,18 +425,135 @@ fn touches_are_saved_with_the_cut_and_read_whatever_is_missing() {
     assert_eq!(restored.duration(), timeline.duration());
 }
 
+const NARRATED: &str = "The radio went quiet. Nobody in the room moved for a minute.";
+
+/// A narrated cut of ten seconds, captioned.
+fn scenes_cut() -> Timeline {
+    let words: Vec<WordTiming> = spoken_words(NARRATED)
+        .into_iter()
+        .enumerate()
+        .map(|(at, text)| WordTiming {
+            text,
+            start: ms(at as u64 * 400),
+            end: ms(at as u64 * 400 + 400),
+        })
+        .collect();
+    let mut narration = crate::timeline::tests::narration(10_000);
+    narration.text = ScriptText::new(NARRATED).unwrap();
+    narration.words = WordTimings::restore(NARRATED, words).unwrap();
+    Timeline::rough_cut(
+        &crate::timeline::tests::plan(vec![crate::timeline::tests::scene(0, 10_000)]),
+        &narration,
+        AspectRatio::Vertical,
+    )
+}
+
+fn captions_of(timeline: &Timeline) -> Vec<String> {
+    timeline
+        .caption_spans()
+        .iter()
+        .filter_map(|span| timeline.shown_caption(span))
+        .map(|caption| caption.text)
+        .collect()
+}
+
 #[test]
-fn a_cut_of_scenes_takes_no_touches() {
-    let mut timeline = Timeline::rough_cut(
-        &crate::timeline::tests::plan(vec![crate::timeline::tests::scene(0, 5_000)]),
-        &crate::timeline::tests::narration(5_000),
-        AspectRatio::Landscape,
-    );
+fn a_cut_of_scenes_takes_the_opening_line_alone_and_undoes_it_whole() {
+    let plain = scenes_cut();
+    let asked = Touches {
+        opening: OpeningLine::Start,
+        line: "Damn, the radio".into(),
+        masked: list(&["damn", "radio"]),
+        progress_bar: true,
+        mark: Some("mark-1.png".into()),
+        end_card: true,
+        pauses: true,
+        fillers: list(&["um"]),
+        strongest: true,
+        two_windows: true,
+        closer: true,
+        ..Touches::default()
+    };
+    let mut timeline = plain.clone();
+    let mut history = History::default();
     let edit = Edit::Retouch {
+        touches: Box::new(asked.clone()),
+        tracks: None,
+    };
+    history.apply(&mut timeline, &edit).unwrap();
+    assert_eq!(timeline.touches(), &asked.clone().of_scenes());
+    assert_eq!(timeline.touches().choice().opening, OpeningLine::Start);
+    assert!(!timeline.touches().progress_bar && !timeline.touches().pauses);
+    assert_eq!(timeline.video(), plain.video());
+    assert_eq!(timeline.duration(), plain.duration());
+    assert_eq!(timeline.opening_line_span(), Some((ms(0), ms(3_000))));
+    // The list covers the line; what the narrator says stays readable.
+    assert!(!timeline.shown_opening_line().contains("Damn"));
+    assert_eq!(captions_of(&timeline), captions_of(&plain));
+    assert_eq!(timeline.apply(&edit), Err(EditError::NoChange));
+
+    assert!(history.undo(&mut timeline).unwrap());
+    assert_eq!(timeline, plain);
+    assert!(history.redo(&mut timeline).unwrap());
+    assert_eq!(timeline.touches(), &asked.of_scenes());
+
+    let mut tied = cut();
+    let nothing = Edit::Retouch {
         touches: Box::default(),
         tracks: None,
     };
-    assert_eq!(timeline.apply(&edit), Err(EditError::WrongTrack));
-    let mut tied = cut();
-    assert_eq!(tied.apply(&edit), Err(EditError::NoChange));
+    assert_eq!(tied.apply(&nothing), Err(EditError::NoChange));
+}
+
+#[test]
+fn an_opening_text_is_what_fits_of_the_line() {
+    assert_eq!(opening_text("  Nobody \n heard   it. "), "Nobody heard it.");
+    assert_eq!(opening_text(" \n "), "");
+    // The sentences that fit, whole.
+    let sentence = "The probe answered one last time in March.";
+    let long = format!("{sentence} Then came forty years of silence that nobody could explain.");
+    assert_eq!(opening_text(&long), sentence);
+    // A very short sentence says too little: words, and an ellipsis.
+    let words = opening_text(&format!("Listen. {}", "the silence, ".repeat(12)));
+    assert!(words.starts_with("Listen. the silence"), "{words}");
+    assert!(words.ends_with('…'), "{words}");
+    assert!(words.chars().count() <= MAX_OPENING_LINE);
+    // One word longer than the line, by characters and not by bytes.
+    let cut = opening_text(&"é".repeat(200));
+    assert_eq!(cut.chars().count(), MAX_OPENING_LINE);
+    // What fits exactly is left alone, and shortening twice changes nothing.
+    let exact = "a".repeat(MAX_OPENING_LINE);
+    assert_eq!(opening_text(&exact), exact);
+    assert_eq!(opening_text(&words), words);
+    for length in 80..100 {
+        let line = "word ".repeat(length / 5) + &"x".repeat(length % 5);
+        assert!(opening_text(&line).chars().count() <= MAX_OPENING_LINE);
+    }
+}
+
+#[test]
+fn a_new_short_opens_with_its_ideas_line_or_with_nothing() {
+    let opened = Touches::opening_with("Nobody heard it.");
+    assert_eq!(opened.opening, OpeningLine::Start);
+    assert_eq!(opened.line, "Nobody heard it.");
+    assert_eq!(Touches::opening_with("  "), Touches::default());
+}
+
+#[test]
+fn an_opening_line_that_repeats_the_first_caption_is_told() {
+    let with = |opening: OpeningLine, line: &str| {
+        scenes_cut().with_touches(Touches {
+            opening,
+            line: line.into(),
+            ..Touches::default()
+        })
+    };
+    let repeats = |line: &str| with(OpeningLine::Start, line).opening_repeats_a_caption();
+    let first = captions_of(&scenes_cut()).remove(0);
+    assert!(repeats(&first));
+    assert!(repeats("the RADIO went"), "marks and capitals aside");
+    assert!(!repeats("The radio lied"));
+    assert!(!repeats("Nobody moved"));
+    assert!(!repeats("…"));
+    assert!(!with(OpeningLine::Off, &first).opening_repeats_a_caption());
 }

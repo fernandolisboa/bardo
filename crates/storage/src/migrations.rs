@@ -179,6 +179,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0175_research_format.sql"),
     include_str!("../migrations/0176_theme_first_line.sql"),
     include_str!("../migrations/0177_hook_model.sql"),
+    include_str!("../migrations/0178_opening_text.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -884,6 +885,45 @@ mod tests {
             profile("x"),
             stored("bancada", "style", "system:paper:graphite")
         );
+    }
+
+    #[test]
+    fn videos_from_before_the_opening_text_start_without_it() {
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ADD COLUMN opening_text"))
+            .expect("the migration that adds the opening text");
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('space', 'p', 'Space', 'gold', 1);
+             INSERT INTO channel (id, profile_id, owner_project_id, name, niche,
+                 aesthetic_notes, language, country)
+             VALUES ('c', 'p', 'space', 'Space', '', '', 'en', 'US');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at,
+                 video_format)
+             VALUES ('short', 'p', 'c', 'space', 'One', 1, 'short'),
+                    ('follows', 'p', 'c', 'space', 'Two', 2, NULL);",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let without: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM video_project WHERE opening_text = 0",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(without, 2);
     }
 
     #[test]
