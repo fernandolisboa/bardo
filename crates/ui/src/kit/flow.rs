@@ -18,7 +18,8 @@ use bardo_app::flow_lines;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ElementId, GlobalElementId, InspectorElementId,
-    LayoutId, Pixels, SharedString, Size, Style, Window, div, point, px, size,
+    LayoutId, Pixels, SharedString, Size, Style, TextStyle, Window, WrappedLine, div, point, px,
+    size,
 };
 
 use super::scaled_px;
@@ -91,6 +92,76 @@ fn dotted_parts(parts: impl IntoIterator<Item = impl Into<SharedString>>) -> Flo
     let mut flow = flow(items, || div().flex_none().child("·").into_any_element());
     flow.texts = parts.into_iter().map(Some).collect();
     flow
+}
+
+/// `text` as it wraps in `room`: its lines, each with its own breaks.
+fn shaped(
+    text: &SharedString,
+    style: &TextStyle,
+    room: Pixels,
+    window: &Window,
+) -> Vec<WrappedLine> {
+    let font_size = style.font_size.to_pixels(window.rem_size());
+    let run = style.to_run(text.len());
+    window
+        .text_system()
+        .shape_text(
+            text.clone(),
+            font_size,
+            &[run],
+            Some(room),
+            style.line_clamp,
+        )
+        .map(|lines| lines.into_iter().collect())
+        .unwrap_or_default()
+}
+
+/// `text`, which wraps in `room`, with no "?" alone at the start of a line.
+/// GPUI breaks before one, as an address may break there: the word before
+/// it goes with it to the next line.
+fn marks_kept(
+    text: &SharedString,
+    style: &TextStyle,
+    room: Pixels,
+    window: &Window,
+) -> SharedString {
+    if !text.contains('?') {
+        return text.clone();
+    }
+    let mut kept = text.clone();
+    // Each word moved may move the breaks after it.
+    for _ in 0..text.matches('?').count() {
+        let mut start = 0;
+        let mut breaks = Vec::new();
+        for line in shaped(&kept, style, room, window) {
+            breaks.extend(
+                line.wrap_boundaries().iter().map(|at| {
+                    start + line.unwrapped_layout.runs[at.run_ix].glyphs[at.glyph_ix].index
+                }),
+            );
+            start += line.text.len() + 1;
+        }
+        let Some(space) = lone_mark(&kept, &breaks) else {
+            break;
+        };
+        let mut text = kept.to_string();
+        text.replace_range(space..=space, "\n");
+        kept = text.into();
+    }
+    kept
+}
+
+/// The space before the word that a line's end parts from its "?": one of
+/// `breaks`, where the lines after the first start. `None` where the word
+/// has its line to itself, so moving it gains nothing.
+fn lone_mark(text: &str, breaks: &[usize]) -> Option<usize> {
+    breaks.iter().enumerate().find_map(|(ix, &at)| {
+        let line = text.get(at..)?;
+        let parted = line.starts_with('?') && !text[..at].ends_with(char::is_whitespace);
+        let space = text[..at].rfind([' ', '\n']).filter(|_| parted)?;
+        let from = ix.checked_sub(1).map_or(0, |before| breaks[before]);
+        (space > from && text[space..].starts_with(' ')).then_some(space)
+    })
 }
 
 fn widths(sizes: &[Size<Pixels>]) -> Vec<f32> {
@@ -196,19 +267,11 @@ impl Element for Flow {
                     continue;
                 }
                 if let Some(text) = &texts[ix] {
-                    let run = text_style.to_run(text.len());
-                    if let Ok(wrapped) = window.text_system().shape_text(
-                        text.clone(),
-                        font_size,
-                        &[run],
-                        Some(Pixels::from(room)),
-                        text_style.line_clamp,
-                    ) {
-                        height.height = wrapped
-                            .iter()
-                            .map(|line| line.size(text_line_height).height)
-                            .fold(px(0.), |sum, line| sum + line);
-                    }
+                    let text = marks_kept(text, &text_style, Pixels::from(room), window);
+                    height.height = shaped(&text, &text_style, Pixels::from(room), window)
+                        .iter()
+                        .map(|line| line.size(text_line_height).height)
+                        .fold(px(0.), |sum, line| sum + line);
                 }
             }
             let width = lines
@@ -265,6 +328,12 @@ impl Element for Flow {
                 let mut needed = self.item_sizes[ix];
                 if needed.width > room {
                     let held = size(AvailableSpace::Definite(room), AvailableSpace::MaxContent);
+                    if let Some(text) = &self.texts[ix] {
+                        let kept = marks_kept(text, &window.text_style(), room, window);
+                        if kept != *text {
+                            self.items[ix] = div().child(kept).into_any_element();
+                        }
+                    }
                     needed = self.items[ix].layout_as_root(held, window, cx);
                 }
                 sizes.push(needed);
@@ -318,6 +387,18 @@ mod tests {
 
     use super::*;
     use crate::kit::fixed;
+
+    #[test]
+    fn a_word_goes_with_the_mark_a_line_would_part_it_from() {
+        let text = "home, and why so late?";
+        assert_eq!(lone_mark(text, &[21]), Some(16), "late?");
+        assert_eq!(lone_mark(text, &[17]), None, "whole already");
+        assert_eq!(lone_mark(text, &[6, 21]), Some(16));
+        // Alone on its line, the word has nowhere better to be.
+        assert_eq!(lone_mark(text, &[17, 21]), None);
+        assert_eq!(lone_mark("late?", &[4]), None);
+        assert_eq!(lone_mark("why ? now", &[4]), None, "apart as written");
+    }
 
     /// A line counted where none was drawn left a blank one under the
     /// parts, in the themes whose letters are all as wide.
