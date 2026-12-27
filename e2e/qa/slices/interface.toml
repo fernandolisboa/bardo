@@ -231,7 +231,7 @@ built = true
 
 [[check]]
 id = "Q868.01"
-text = "In each interface style, in a light, a dark and both high contrast themes, at 1260 x 780 and 640 x 600, in both languages: the choice in force stands raised with heavier text beside the others, never gray like a disabled button nor filled like an action, and with a check in high contrast. Seen on the depth on the dossier's **Research** tab and in **Settings › Dossier**, on what a scene shows, on a render's quality presets, on an end card's look and text, on a thumbnail's text position and look, and on the size and side of a character in a scene. No name is cut: where the choices do not fit a line they wrap, or the name itself does."
+text = "In each interface style, in a light, a dark and both high contrast themes, at 1260 x 780 and 640 x 600, in both languages: the choice in force stands raised with heavier text beside the others, never gray like a disabled button nor filled like an action, and with a check in high contrast (an outline on a thumbnail's text position, whose columns have no room for it). Seen on the depth on the dossier's **Research** tab and in **Settings › Dossier**, on what a scene shows, on a render's quality presets, on an end card's look and text, on a thumbnail's text position and look, and on the size and side of a character in a scene. No name is cut: where the choices do not fit a line they wrap, or the name itself does."
 place = "Dossier, Scenes, Render, Publish, Settings"
 route = "journey"
 ticket = 535
@@ -257,6 +257,20 @@ evidence = ["screen"]
 id = "Q868.04"
 text = "In each interface style, with **Interface size** at 90, 100 and 125%: the options of an open select, and what is typed to search them, have the size of the text in its field. Seen on the project filter of **Jobs** and on a channel's visual style."
 place = "Jobs, Channels"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
+id = "Q915"
+title = "Text position keeps its words whole"
+issues = [915]
+built = true
+
+[[check]]
+id = "Q915.01"
+text = "A long video's thumbnail on **Publish**, with the window 640 px wide, in each interface style, in both languages, in Paper, Black gold and both high contrast themes: each of the six names of **Text position** wraps only between words, whichever is chosen, and the six places still stand three to a line, like the frame. The chosen one is raised, and in high contrast has an outline."
+place = "Publish"
 route = "journey"
 ticket = 535
 evidence = ["screen"]

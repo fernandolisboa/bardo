@@ -634,6 +634,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   oferta** no cartão final de um anúncio é uma caixa de seleção.
 - **Uma lista aberta tem o texto do tamanho do campo** (#868): as
   opções ficavam maiores que o campo na Bancada e menores no Caderno.
+- **Posição do texto não quebra mais as palavras numa janela estreita**
+  (#915): na Publicação, os seis lugares do texto de uma miniatura
+  quebravam no meio da palavra em português (*esquer / da*) no Palco e no
+  Caderno. As colunas agora deixam mais espaço para os nomes, e no alto
+  contraste o escolhido tem um contorno em vez de um visto.
 - **Os orçamentos de Custos fecham a conta** (#873): a linha de um
   provedor agora mostra o que a chave do app gastou, o mesmo valor que a
   barra e a porcentagem medem; antes incluía o que as chaves próprias de

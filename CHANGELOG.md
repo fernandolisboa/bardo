@@ -609,6 +609,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **An open list has text the size of its field** (#868): the
   options of a select were larger than its field in Bancada and smaller
   in Caderno.
+- **Text position keeps its words whole in a narrow window** (#915):
+  on Publish, the six places a thumbnail's text can sit broke inside a
+  word in Portuguese (*esquer / da*) in Palco and Caderno. Their columns
+  now leave more room to the names, and in high contrast the chosen one
+  has an outline instead of a check.
 - **Costs' budgets add up** (#873): a provider's row now shows what the
   app's key spent, the same amount its bar and percentage measure, where
   it showed what projects' own keys paid too (*$14.45 of $10.00 · 79%*).
