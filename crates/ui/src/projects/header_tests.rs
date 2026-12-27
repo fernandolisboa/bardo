@@ -41,7 +41,7 @@ fn a_videos_channel_leads_and_its_cost_outlasts_its_length_and_look(cx: &mut Tes
             assert_eq!(header.facts[0].value.as_ref(), channel);
             // The way back to the list, and nothing that takes the title's
             // room.
-            assert_eq!(header.trail.len(), 1);
+            assert!(header.back.is_some() && header.trail.is_empty());
 
             let bardo = bardo.read(cx);
             let at = |text: Text| {
@@ -53,6 +53,7 @@ fn a_videos_channel_leads_and_its_cost_outlasts_its_length_and_look(cx: &mut Tes
             };
             capped += 1;
             assert!(at(Text::WhoAppearsTitle).unwrap() < cost);
+            assert!(cost < at(Text::ProjectMode).unwrap());
             assert!(cost < at(Text::ProjectLength).unwrap());
             assert!(cost < at(Text::ProjectStyle).unwrap());
         });

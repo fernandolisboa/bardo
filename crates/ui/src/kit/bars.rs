@@ -83,6 +83,7 @@ pub fn title_on_screen() -> (f32, f32) {
 /// goes under its ease (#660); with none left the title shortens.
 pub fn header_line(
     height: Pixels,
+    back: Option<AnyElement>,
     trail: Vec<AnyElement>,
     title: AnyElement,
     facts: Vec<Fact>,
@@ -95,11 +96,23 @@ pub fn header_line(
         let mut pieces = Vec::new();
         let mut before = px(0.);
         // What the header starts with, for the test of a page's edge.
-        let alone = trail.is_empty();
+        let alone = back.is_none() && trail.is_empty();
+        let trail_starts = back.is_none();
         let starts = || "screen-start".to_owned();
+        if let Some(back) = back {
+            let mut back = div()
+                .debug_selector(starts)
+                .flex_none()
+                .child(back)
+                .into_any_element();
+            before += needs(&mut back, window, cx) + gap;
+            pieces.push(Piece::whole(back));
+        }
         for (ix, crumb) in trail.into_iter().enumerate() {
             let mut crumb = h_flex()
-                .when(ix == 0, |crumb| crumb.debug_selector(starts))
+                .when(trail_starts && ix == 0, |crumb| {
+                    crumb.debug_selector(starts)
+                })
                 .flex_none()
                 .gap_2()
                 .text_body()

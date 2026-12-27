@@ -17,7 +17,7 @@ Videos starts on the list: every video of the open project, across its channels,
 
 The rows show at once, and each row's stages and miniature fill in as Bardo reads them, so a long list scrolls while they arrive. **Show archived**, in the **⋯** menu, lists the archived videos instead.
 
-From an open video, the link with the screen's name before the video's ([show me](bardo:show/videos#video-list)) brings the list back, and so does **Videos** in the navigation while the screen is on it. Coming from another screen, Videos shows what you left: the list, or the video that was open.
+From an open video, the arrow before its name ([show me](bardo:show/videos#video-list)) brings the list back, and so does **Videos** in the navigation while the screen is on it. Coming from another screen, Videos shows what you left: the list, or the video that was open.
 
 <a id="switch"></a>
 ## Picking a project
@@ -40,7 +40,7 @@ Neither is possible while something is pending, and the dialog lists what to cle
 <a id="settings"></a>
 ## The video's settings
 
-Beside the project's name, the header's facts sum up what the video is and how it is made: its channel, who narrates it, [who appears](scenes.md#who-appears), its format, its mode and what the whole video will cost against its cap (with a warning mark and color when it goes over), then its length and visual style. Point at a fact to see which setting it is. The facts that do not fit wait behind **+N**: point at it to read them. Each value is the video's own or, when it chose none, its channel's.
+Beside the project's name, the header's facts sum up what the video is and how it is made: its channel, who narrates it, [who appears](scenes.md#who-appears), its format, what the whole video will cost against its cap (with a warning mark and color when it goes over), then its mode, length and visual style. Point at a fact to see which setting it is. The facts that do not fit wait behind **+N**: point at it to read them. Each value is the video's own or, when it chose none, its channel's.
 
 **Edit**, the pencil after the facts, opens the settings in a popup over the screen, and so does a click on any fact. **Video** says which channel the video is in, whose settings it follows where you choose none (a video stays in its channel), and has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style), then come its [models](#models) and [Style for this video](#learned-style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it; what explains the narrator, the format, the length or the visual style shows under the four of them while you are in that field, with **More in the guide**, and the mode keeps its ⓘ, since it sets what the video costs. The facts follow every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
 

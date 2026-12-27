@@ -2592,17 +2592,7 @@ impl ProjectsScreen {
         let archived_item = self.archived_item(cx);
         let open_settings: OnClick =
             Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
-        let videos_link = self.list_link(
-            tr(
-                self.bardo.read(cx),
-                if self.loose {
-                    Text::LooseTitle
-                } else {
-                    Text::DestinationName(Destination::Videos)
-                },
-            ),
-            cx,
-        );
+        let back = self.list_link(cx);
         let bardo = self.bardo.read(cx);
         let more_name = tr(bardo, Text::VideoMoreActions);
         let Some(project) = self.view.as_ref().map(|view| &view.project) else {
@@ -2620,7 +2610,7 @@ impl ProjectsScreen {
                 return header;
             }
             // Its channel has no video to show: the list has the others'.
-            header.trail = vec![videos_link];
+            header.back = Some(back);
             return header;
         };
         let current = project.id;
@@ -2729,10 +2719,11 @@ impl ProjectsScreen {
             )
             .min_w_0(),
         );
-        header.trail = vec![videos_link];
+        header.back = Some(back);
         // The facts: its channel (a loose video has none, #341), for an ad
-        // the product it is for, then the video's settings, then what it is about, its age and what it
-        // has spent. The ones with no room wait behind "+N".
+        // the product it is for, then the video's settings, then what it
+        // is about, its age and what it has spent. The ones with no room
+        // wait behind "+N".
         header.facts.extend(
             self.channel_name()
                 .map(|name| Fact::new(name).tip(tr(bardo, Text::ProjectChannel))),
@@ -3054,9 +3045,6 @@ impl ProjectsScreen {
             Fact::new(tr(bardo, Text::VideoFormatBrief(summary.format)))
                 .tip(tr(bardo, Text::ProjectFormat))
                 .anchor(TourAnchor::Control(Control::ProjectFormat)),
-            Fact::new(tr(bardo, Text::ProductionModeName(summary.mode)))
-                .tip(tr(bardo, Text::ProjectMode))
-                .anchor(TourAnchor::Control(Control::ProjectMode)),
         ];
         if let Some(production) = self.production.as_ref() {
             let total = bardo.money(production.total(production.mode).unwrap_or_default());
@@ -3075,7 +3063,13 @@ impl ProjectsScreen {
             );
         }
         // The header puts its last facts away first: what the video costs
-        // stays longer than its length and its look (#900).
+        // stays longer than its mode, whose names are the longest here, its
+        // length and its look (#900).
+        facts.push(
+            Fact::new(tr(bardo, Text::ProductionModeName(summary.mode)))
+                .tip(tr(bardo, Text::ProjectMode))
+                .anchor(TourAnchor::Control(Control::ProjectMode)),
+        );
         facts.push(Fact::new(length).tip(tr(bardo, Text::ProjectLength)));
         facts.push(Fact::new(style).tip(tr(bardo, Text::ProjectStyle)));
         facts.extend(self.models_fact(bardo));

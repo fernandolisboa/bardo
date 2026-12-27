@@ -511,7 +511,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q900.02"
-text = "The first fact after a video's title is its channel. A click on it opens the video's settings, whose first line names the channel and says a video stays in it. The menu beside the title lists the channel's videos and, under them, **Videos of ...** (**Vídeos de ...**) for each other channel of the project, which opens a video of that channel; a channel with none says so and **Videos** goes back to the list. With one channel the menu has no such row; a loose video shows no channel."
+text = "The first fact after a video's title is its channel. A click on it opens the video's settings, whose first line names the channel and says a video stays in it. The menu beside the title lists the channel's videos and, under them, **Videos of ...** (**Vídeos de ...**) for each other channel of the project, which opens a video of that channel; a channel with none says so and the arrow before the title goes back to the list. With one channel the menu has no such row; a loose video shows no channel."
 place = "Videos"
 route = "journey"
 ticket = 533
@@ -519,7 +519,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q900.03"
-text = "At 1900 x 1040, in the three styles and both languages, a video with a cap shows what it costs against it in the header, not behind **+N**, with **Who appears** still there. As the window narrows, the length and the look leave before the cost does."
+text = "At 1900 x 1040, in the three styles and both languages, a video with a cap shows what it costs against it in the header, not behind **+N**, with **Who appears** still there. As the window narrows, the mode, the length and the look leave before the cost does."
 place = "Scenes"
 route = "journey"
 ticket = 533

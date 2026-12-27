@@ -787,6 +787,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
 pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let Header {
+        back,
         trail,
         title,
         facts,
@@ -816,7 +817,15 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         WindowClass::Medium => !facts.is_empty(),
         WindowClass::Wide => false,
     };
-    let start = kit::header_line(height, trail, title, facts, on_facts, super::facts_more(cx));
+    let start = kit::header_line(
+        height,
+        back,
+        trail,
+        title,
+        facts,
+        on_facts,
+        super::facts_more(cx),
+    );
     let end = h_flex()
         .flex_none()
         .h_full()

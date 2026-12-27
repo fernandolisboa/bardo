@@ -17,7 +17,7 @@ Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais
 
 As linhas aparecem de uma vez, e as etapas e a miniatura de cada uma vão sendo preenchidas conforme o Bardo as lê, então uma lista longa rola enquanto elas chegam. **Mostrar arquivados**, no menu **⋯**, lista os vídeos arquivados no lugar.
 
-Com um vídeo aberto, o link com o nome da tela antes do nome do vídeo ([mostre para mim](bardo:show/videos#video-list)) traz a lista de volta, e **Vídeos** na navegação também, enquanto a tela está nela. Vindo de outra tela, Vídeos mostra o que você deixou: a lista ou o vídeo que estava aberto.
+Com um vídeo aberto, a seta antes do nome dele ([mostre para mim](bardo:show/videos#video-list)) traz a lista de volta, e **Vídeos** na navegação também, enquanto a tela está nela. Vindo de outra tela, Vídeos mostra o que você deixou: a lista ou o vídeo que estava aberto.
 
 <a id="switch"></a>
 ## Escolher um projeto
@@ -40,7 +40,7 @@ Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o 
 <a id="settings"></a>
 ## As configurações do vídeo
 
-Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: o canal, quem narra, [quem aparece](scenes.md#who-appears), o formato, o modo e quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele), depois a duração e o estilo visual. Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
+Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: o canal, quem narra, [quem aparece](scenes.md#who-appears), o formato e quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele), depois o modo, a duração e o estilo visual. Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
 
 **Editar**, o lápis depois dos fatos, abre as configurações numa janela por cima da tela, e um clique em qualquer fato também. **Vídeo** diz em que canal o vídeo está, cujas configurações ele segue onde você não escolhe nenhuma (um vídeo fica no canal dele), e tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois vêm os [modelos](#models) e o [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima; o que explica o narrador, o formato, a duração ou o estilo visual aparece embaixo dos quatro enquanto você está nesse campo, com **Mais no guia**, e o modo mantém o seu ⓘ, porque define quanto o vídeo custa. Os fatos acompanham cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
 

@@ -13,9 +13,10 @@
 pub const TITLE_AT_LEAST: f32 = 160.;
 
 /// How many times its least a title keeps while a fact is still on the
-/// line (#660): about two dozen letters, which holds most titles whole.
+/// line (#660): about thirty letters in the widest of the themes' fonts
+/// (#900), which holds most titles whole.
 /// A longer one shortens to this before the facts leave.
-pub const TITLE_AT_EASE: f32 = 2.;
+pub const TITLE_AT_EASE: f32 = 2.5;
 
 /// The text size [`TITLE_AT_LEAST`] is for, in px at 100% interface size.
 pub const TITLE_AT_LEAST_SIZE: f32 = 18.;
@@ -429,7 +430,7 @@ mod tests {
     #[test]
     fn facts_leave_before_the_title_goes_under_its_ease() {
         // With both facts the title would get 186 and with one 216, under
-        // the 300 it needs (its ease is 320); with none, 50 + 30 and two
+        // the 300 it needs (its ease is 400); with none, 50 + 30 and two
         // gaps take 96 of 400: the title is whole.
         let fit = fit_header(400., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
@@ -452,13 +453,13 @@ mod tests {
 
     #[test]
     fn a_long_title_shortens_to_its_ease_and_keeps_the_facts() {
-        // 50 + 80 + 60 and three gaps take 214 of 540: the title gets 326,
-        // over its ease of 320, and both facts stay.
-        let fit = fit_header(540., 50., 900., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        // 50 + 80 + 60 and three gaps take 214 of 620: the title gets 406,
+        // over its ease of 400, and both facts stay.
+        let fit = fit_header(620., 50., 900., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
-                title: 326.,
+                title: 406.,
                 facts: 2,
             }
         );

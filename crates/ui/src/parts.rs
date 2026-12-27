@@ -508,8 +508,11 @@ impl Notice {
 /// help button, the *more* menu and the actions, the one that creates
 /// last. Nothing wraps: the title shortens, then facts wait behind "+N".
 pub struct Header {
-    /// The way here, before the title: "Videos", a channel's picker. It
-    /// never yields.
+    /// The way back to what this was opened from: an arrow, first in the
+    /// line. It never yields.
+    pub back: Option<AnyElement>,
+    /// The way here, before the title: "Settings", a channel's picker, each
+    /// followed by a mark. It never yields.
     pub trail: Vec<AnyElement>,
     /// The title; may hold a switcher.
     pub title: AnyElement,
@@ -668,6 +671,7 @@ impl gpui_kit::Global for ShownPlace {}
 impl Header {
     pub fn new(title: impl IntoElement) -> Self {
         Self {
+            back: None,
             trail: Vec::new(),
             title: title.into_any_element(),
             facts: Vec::new(),

@@ -18,7 +18,7 @@ use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window,
 
 use super::ProjectsScreen;
 use crate::appearance::look;
-use crate::kit::{self, TextRoles as _, Tipped as _, Tone};
+use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
@@ -328,40 +328,22 @@ impl ProjectsScreen {
         layout::screen(parts, cx)
     }
 
-    /// The way back to the list, in a video's header: the screen's name
-    /// before the video's.
-    pub(super) fn list_link(&self, label: SharedString, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
+    /// The way back to the list, in a video's header: an arrow alone in
+    /// every window, since words there are room the video's title needs
+    /// (#660, #900). Its tooltip says where it leads.
+    pub(super) fn list_link(&self, cx: &mut Context<Self>) -> AnyElement {
         let back = cx.listener(|this, _: &ClickEvent, _, cx| this.show_list(cx));
-        // In any window but a wide one the arrow alone leads back: its
-        // words are room the video's title needs (#660, #506).
-        if layout::window_class(cx) != bardo_app::WindowClass::Wide {
-            return kit::anchor(
-                TourAnchor::Control(Control::VideoList),
-                kit::icon_line_start(
-                    kit::icon_button(
-                        "videos-back",
-                        IconName::ChevronLeft,
-                        tr(bardo, Text::VideoListAll),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(back),
-                ),
-            )
-            .into_any_element();
-        }
         kit::anchor(
             TourAnchor::Control(Control::VideoList),
-            kit::line_start(
-                kit::button_with_icon(
+            kit::icon_line_start(
+                kit::icon_button(
                     "videos-back",
                     IconName::ChevronLeft,
-                    label,
+                    tr(self.bardo.read(cx), Text::VideoListAll),
                     kit::Rank::Quiet,
                 )
                 .on_click(back),
-            )
-            .tip(tr(bardo, Text::VideoListAll)),
+            ),
         )
         .into_any_element()
     }

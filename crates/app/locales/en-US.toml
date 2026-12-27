@@ -4171,7 +4171,7 @@ name = "Videos tour"
 
 [tour.projects.switcher]
 title = "Your video"
-body = "The video you are working on, with the menu that switches to another video of the channel. Videos, before its name, brings back the list of every video of the project, each with its miniature. Under the channel's videos, the menu has a way to the videos of each other channel. The first fact beside the title says which channel this one is in. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
+body = "The video you are working on, with the menu that switches to another video of the channel. The arrow before its name brings back the list of every video of the project, each with its miniature. Under the channel's videos, the menu has a way to the videos of each other channel. The first fact beside the title says which channel this one is in. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
 
 [tour.projects.narrator]
 title = "Who narrates it"

@@ -4170,7 +4170,7 @@ name = "Tour dos Vídeos"
 
 [tour.projects.switcher]
 title = "Seu vídeo"
-body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. Vídeos, antes do nome, traz de volta a lista de todos os vídeos do projeto, cada um com a miniatura. Abaixo dos vídeos do canal, o menu leva aos vídeos de cada outro canal. O primeiro fato ao lado do título diz em que canal este está. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
+body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. A seta antes do nome traz de volta a lista de todos os vídeos do projeto, cada um com a miniatura. Abaixo dos vídeos do canal, o menu leva aos vídeos de cada outro canal. O primeiro fato ao lado do título diz em que canal este está. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
 
 [tour.projects.narrator]
 title = "Quem narra"
