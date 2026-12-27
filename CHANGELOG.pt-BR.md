@@ -491,6 +491,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   modo ou o cenário de uma tomada e voltar atrás enquanto o vídeo de
   controle era gerado começava a mesma geração de novo, ao lado da
   primeira. Agora a segunda espera a primeira e usa o resultado dela.
+- **Salvar espera o agente em segundo plano** (#899): salvar algo enquanto
+  o agente gravava podia falhar na hora com "database is locked". Agora
+  espera a vez.
 
 ### Configurações
 

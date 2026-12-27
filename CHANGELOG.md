@@ -475,6 +475,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   mode or set and changing it back while its control video was being
   built started the same build again beside the first. The second now
   waits for the first and uses it.
+- **Saving waits for the background agent** (#899): saving something while
+  the agent was writing could fail at once with "database is locked". It
+  now waits its turn.
 
 ### Settings
 
