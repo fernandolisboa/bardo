@@ -4287,7 +4287,7 @@ impl ProjectsScreen {
                         .child(
                             h_flex()
                                 .flex_wrap()
-                                .gap_1()
+                                .gap_2()
                                 .items_center()
                                 .when(can_generate, |row| {
                                     row.child(
@@ -4305,7 +4305,7 @@ impl ProjectsScreen {
                                     )
                                 })
                                 .when(can_import, |row| {
-                                    row.child(div().w(kit::scaled(8.))).child(tagged(
+                                    row.child(tagged(
                                         TourAnchor::Control(Control::NarrationImport),
                                         h_flex()
                                             .gap_1()
@@ -4321,7 +4321,7 @@ impl ProjectsScreen {
                                     ))
                                 })
                                 .when_some(capture_button, |row, button| {
-                                    row.child(div().w(kit::scaled(8.))).child(tagged(
+                                    row.child(tagged(
                                         TourAnchor::Control(Control::NarrationCapture),
                                         button,
                                     ))
