@@ -11,6 +11,9 @@
 //! that end up on the same line. Where the lines break is
 //! [`bardo_app::flow_lines`], tested without a window.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use bardo_app::flow_lines;
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -41,6 +44,9 @@ pub struct Flow {
     /// asks for its layout.
     item_sizes: Vec<Size<Pixels>>,
     separator_sizes: Vec<Size<Pixels>>,
+    /// The widths the layout measured it in, in px: the one it settled on
+    /// is where its lines were counted.
+    rooms: Rc<RefCell<Vec<f32>>>,
     /// What prepaint placed, painted in that order.
     placed: Vec<usize>,
     placed_separators: Vec<usize>,
@@ -57,6 +63,7 @@ pub fn flow(items: Vec<AnyElement>, separator: impl Fn() -> AnyElement) -> Flow 
         separators,
         item_sizes: Vec::new(),
         separator_sizes: Vec::new(),
+        rooms: Rc::default(),
         placed: Vec::new(),
         placed_separators: Vec::new(),
     }
@@ -162,6 +169,8 @@ impl Element for Flow {
             window.pixel_snap(text_style.line_height.to_pixels(font_size.into(), rem));
         let wraps = text_style.white_space == gpui_kit::WhiteSpace::Normal;
         let texts = self.texts.clone();
+        let rooms = self.rooms.clone();
+        rooms.borrow_mut().clear();
         let item_widths = widths(&item_sizes);
         let separator_widths = widths(&self.separator_sizes);
         let gap_x = f32::from(scaled_px(GAP_X));
@@ -179,6 +188,7 @@ impl Element for Flow {
                 AvailableSpace::MaxContent => None,
             });
             let room = room.map_or(f32::INFINITY, f32::from);
+            rooms.borrow_mut().push(room);
             let lines = flow_lines(&item_widths, &separator_widths, gap_x, room);
             let mut heights = item_sizes.clone();
             for (ix, height) in heights.iter_mut().enumerate() {
@@ -229,15 +239,20 @@ impl Element for Flow {
     ) {
         let gap_x = scaled_px(GAP_X);
         let gap_y = scaled_px(GAP_Y);
-        let room = bounds.size.width;
-        // The bounds are snapped to the screen's pixels and may be a
-        // fraction narrower than the room the layout measured the lines
-        // in: the same lines, so the height it said holds.
+        // The bounds are snapped to the screen's pixels, a fraction off the
+        // room the layout counted the lines in. The same room again gives
+        // the same lines, so the height it said holds.
+        let snapped = f32::from(bounds.size.width);
+        let off = |room: f32| (room - snapped).abs();
+        let room = (self.rooms.borrow().iter().copied())
+            .filter(|room| off(*room) < 1.)
+            .min_by(|one, other| off(*one).total_cmp(&off(*other)))
+            .map_or(bounds.size.width, Pixels::from);
         let lines = flow_lines(
             &widths(&self.item_sizes),
             &widths(&self.separator_sizes),
             f32::from(gap_x),
-            f32::from(room + super::fixed(1.)),
+            f32::from(room),
         );
         self.placed.clear();
         self.placed_separators.clear();
@@ -293,6 +308,47 @@ impl Element for Flow {
         }
         for &ix in &self.placed {
             self.items[ix].paint(window, cx);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{TestAppContext, point, size};
+
+    use super::*;
+    use crate::kit::fixed;
+
+    /// A line counted where none was drawn left a blank one under the
+    /// parts, in the themes whose letters are all as wide.
+    #[gpui_kit::test]
+    fn the_height_is_that_of_the_lines_it_draws_at_any_width(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        for step in 0..80 {
+            let width = 180. + step as f32 * 0.25;
+            let part = |ix: usize| {
+                div()
+                    .w(fixed(50.))
+                    .h(fixed(10.))
+                    .debug_selector(move || format!("part-{ix}"))
+                    .into_any_element()
+            };
+            cx.draw(
+                point(fixed(0.3), fixed(0.)),
+                size(fixed(400.), fixed(400.)),
+                |_, _| {
+                    div()
+                        .w(fixed(width))
+                        .debug_selector(|| "flow".into())
+                        .child(flow((0..5).map(part).collect(), || {
+                            div().w(fixed(4.)).h(fixed(10.)).into_any_element()
+                        }))
+                },
+            );
+            let whole = cx.debug_bounds("flow").unwrap();
+            let last = cx.debug_bounds("part-4").unwrap();
+            let blank = f32::from(whole.bottom() - last.bottom());
+            assert!(blank.abs() < 1., "{blank} px under it at {width}");
         }
     }
 }
