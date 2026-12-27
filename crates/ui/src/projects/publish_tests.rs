@@ -237,6 +237,27 @@ fn a_networks_line_and_its_notes_break_between_words(cx: &mut TestAppContext) {
                     acts.left() >= note.right() || acts.top() >= note.bottom(),
                     "{acts:?} over {note:?} in {said}"
                 );
+                // That Claude is writing them, here and at the top.
+                let write = |on: bool, cx: &mut VisualTestContext| {
+                    screen.update(cx, |screen, cx| {
+                        let owner = screen.bardo.read(cx).profile().id;
+                        let view = screen.export_view.as_mut().unwrap();
+                        view.metadata_job = on.then(|| Job::new(owner, JobKind::Metadata, "{}"));
+                        view.writing = on.then_some(Network::YouTube).into_iter().collect();
+                        cx.notify();
+                    });
+                    cx.run_until_parked();
+                };
+                write(true, cx);
+                let column = cx.debug_bounds("rewrite-column").unwrap();
+                for line in ["rewrite-running", "metadata-running"] {
+                    let line = cx.debug_bounds(line).unwrap();
+                    assert!(
+                        line.right() <= column.right() + kit::fixed(0.5),
+                        "{line:?} past {column:?} in {said}"
+                    );
+                }
+                write(false, cx);
             }
         }
     }
