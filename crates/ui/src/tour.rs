@@ -33,8 +33,12 @@ const MARGIN: f32 = 12.;
 /// beside what is lit, and how wide to stand above or below it.
 const NARROWEST: f32 = 260.;
 const WIDEST: f32 = 560.;
-/// The least height left to a card whose text then scrolls.
-const SHORTEST: f32 = 160.;
+/// The least height left to a card whose text then scrolls: its title and
+/// buttons, and three lines of the text in the style with the tallest ones.
+const SHORTEST: f32 = 224.;
+/// A line of a card's text. A card that hides no more than this may be
+/// shorter still.
+const LINE: f32 = 24.;
 /// How long the light takes to move to the next component.
 pub(crate) const MOVE: Duration = Duration::from_millis(150);
 
@@ -731,7 +735,11 @@ fn arrange(
         .iter()
         .max_by(|(_, a), (_, b)| f32::from(a.height).total_cmp(&f32::from(b.height)));
     if let Some((side, given)) = tallest
-        && given.height >= crate::kit::scaled_px(SHORTEST)
+        && {
+            let whole = measure(size(given.width, whole.height)).height;
+            given.height >= crate::kit::scaled_px(SHORTEST)
+                || whole - given.height <= crate::kit::scaled_px(LINE)
+        }
     {
         return Stand {
             side: *side,
@@ -871,10 +879,20 @@ mod tests {
         assert_eq!(card.size.width, px(560.), "wider below a card");
         assert!(card.top() >= wide.bottom());
 
-        let high = rect(60., 40., 560., 290.);
+        let high = rect(60., 40., 560., 260.);
         let card = stand_tall(px(400.), layer, Some(high), Side::Right);
-        assert_eq!(card.size, size(px(560.), px(206.)), "its text scrolls");
+        assert_eq!(card.size, size(px(560.), px(236.)), "its text scrolls");
         assert!(card.top() >= high.bottom());
+
+        // Shorter than its text needs, but for less than a line.
+        let higher = rect(60., 40., 560., 290.);
+        let card = stand_tall(px(330.), layer, Some(higher), Side::Right);
+        assert_eq!(card.size.height, px(206.));
+        assert!(card.top() >= higher.bottom());
+        // With too little of its text left, it covers some instead.
+        let card = stand_tall(px(400.), layer, Some(higher), Side::Right);
+        assert!(card.size.height > px(250.));
+        assert!(card.top() < higher.bottom());
 
         let most = rect(60., 40., 560., 400.);
         let card = stand(layer, Some(most), Side::Right);
