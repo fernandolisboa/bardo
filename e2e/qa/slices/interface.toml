@@ -600,3 +600,11 @@ place = "Themes, Research, Scenes, Clips"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q876.04"
+text = "The last step of the Research tour (Next: themes) lights **Ideas** in the sidebar, and the steps about accounts in the tours of Channels and of Settings > Networks light **Channels and accounts**. In Caderno in a narrow window the sidebar opens for it and closes after."
+place = "Research, Channels, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

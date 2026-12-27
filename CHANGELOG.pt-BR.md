@@ -502,6 +502,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Um passo de tour e um *mostrar* só abrem o painel para o que está nele,
   então o que eles destacam nunca fica atrás dele, e o cartão deles sai de
   cima do que destaca quando a janela é pequena.
+- **Todo passo de tour destaca algo** (#927): os passos sobre Temas e
+  Contas, que agora são abas, destacam a entrada da barra lateral que as
+  contém.
 
 ### Tarefas
 

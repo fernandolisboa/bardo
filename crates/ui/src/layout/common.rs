@@ -382,10 +382,17 @@ pub(super) fn nav_rows_as(
                 }
             })
             .children(group.places.iter().map(|item| {
-                row(item, item.holds(nav.current), count_tip(item), None, None).tour_anchor(
-                    TourAnchor::NavPlace(item.home),
-                    Side::Right,
-                    Some(&nav.scroll),
+                // An entry stands for every place under its tabs: a tour
+                // names Themes or Accounts, and this is the way there.
+                item.places.iter().fold(
+                    row(item, item.holds(nav.current), count_tip(item), None, None),
+                    |row, place| {
+                        row.tour_anchor(
+                            TourAnchor::NavPlace(*place),
+                            Side::Right,
+                            Some(&nav.scroll),
+                        )
+                    },
                 )
             }))
             .tour_anchor(

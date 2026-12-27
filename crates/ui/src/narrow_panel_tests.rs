@@ -280,6 +280,24 @@ fn every_step_over_the_reading_view_shows_what_it_lights(cx: &mut TestAppContext
     }
 }
 
+/// A tour or a pointer may name any place, a tab of an entry too: the
+/// navigation has what to light for each.
+#[gpui_kit::test]
+fn every_place_has_something_to_light_in_the_navigation(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut screen = screen(folder.path(), cx);
+    screen.wide(1260.);
+    for style in UiStyle::ALL {
+        screen.style(*style);
+        for place in Destination::ALL {
+            assert!(
+                screen.lit(TourAnchor::NavPlace(place)).is_some(),
+                "{place:?} in {style:?}"
+            );
+        }
+    }
+}
+
 #[gpui_kit::test]
 fn a_pointer_shows_what_it_lights_and_leaves_the_inspector_as_it_was(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();

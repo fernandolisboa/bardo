@@ -1085,7 +1085,7 @@ mod tests {
                 if pinned {
                     "TourAnchor::NavPlace(".to_owned()
                 } else {
-                    "TourAnchor::NavPlace(item.home)".to_owned()
+                    "TourAnchor::NavPlace(*place)".to_owned()
                 }
             }
             part => format!("TourAnchor::{part:?}"),

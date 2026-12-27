@@ -484,6 +484,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   place stays as you left it while Bardo is open. A tour's step and a
   *show me* open the panel only for what is in it, so what they frame is
   never behind it, and their card moves off it where the window is small.
+- **Every tour step lights something** (#927): the steps about Themes and
+  Accounts, which are tabs now, light the sidebar's entry that holds them.
 
 ### Jobs
 

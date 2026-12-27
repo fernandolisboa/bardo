@@ -1423,7 +1423,7 @@ pub struct NavItem {
     /// Where a click goes: the entry's place, or the tab last shown under
     /// it.
     pub place: Destination,
-    /// The entry's first place: its icon, its id and what tours light.
+    /// The entry's first place: its icon and its id.
     pub home: Destination,
     /// Every place the entry shows; it reads as current on any of them.
     pub places: &'static [Destination],
