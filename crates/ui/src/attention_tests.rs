@@ -3,7 +3,7 @@
 //! the window.
 
 use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
-use bardo_app::{Destination, GuidePlace, ShowcasePlace};
+use bardo_app::{Bardo, Destination, GuidePlace, ShowcasePlace};
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
 use crate::shell::Shell;
@@ -63,7 +63,13 @@ pub(crate) fn shell_on<'a>(
     folder: &std::path::Path,
     cx: &'a mut TestAppContext,
 ) -> (Entity<Shell>, &'a mut VisualTestContext) {
-    let bardo = crate::headless::showcase(folder);
+    shell_over(crate::headless::showcase(folder), cx)
+}
+
+pub(crate) fn shell_over(
+    bardo: Bardo,
+    cx: &mut TestAppContext,
+) -> (Entity<Shell>, &mut VisualTestContext) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);

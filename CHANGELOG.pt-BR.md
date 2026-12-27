@@ -504,6 +504,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Antes ele abria um diálogo com uma frase.
 - **A Visão geral diz o próximo passo uma vez** (#880): *Dossiê: 2
   esperando* não aparece mais ao lado do passo que pede para revisá-las.
+- **O preço fica com o botão** (#875): todo botão que começa algo pago
+  diz quanto custa depois do nome (**Gerar roteiro · cerca de
+  US$ 0,21**), em Roteiro, Música, Temas, Narração, Cenas, Clipes,
+  Mundo, Estilos, no dossiê, nas revisões da IA e no editor. O máximo que
+  pode custar e quem confere ficam ao lado. **Planejar cenas** tem o
+  preço mesmo quando não é o próximo passo, e uma barra estreita não tira
+  mais o preço de **Animar**: os nomes das ações menores saem primeiro.
+  *Custo estimado* agora só aparece na revisão antes de um passo grande.
 
 ### Tarefas
 

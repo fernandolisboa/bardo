@@ -9,7 +9,6 @@
 //! video player until the editor has its own.
 
 use crate::kit::TextRoles as _;
-use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChangeOf,
     ChatTarget, ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobId,
@@ -22,11 +21,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsAsked, Control, CostLine, CustomOrder, CustomSceneError, GuideOffer,
+    Bardo, BudgetConsent, ClipsAsked, Control, CustomOrder, CustomSceneError, GuideOffer,
     GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError, SceneGuideView,
     SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states, step_selection,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex,
@@ -46,11 +44,15 @@ use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::parts::{
     Action, Collection, CollectionKeys, CollectionKind, Column, Fact, Headings, Inspector,
-    InspectorHeading, InspectorSection, Notice, NoticeLine, ScreenParts, State, Tile, Toolbar,
+    InspectorHeading, InspectorSection, Notice, NoticeLine, Price, ScreenParts, State, Tile,
+    Toolbar,
 };
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
-use crate::spend::{budget_question_about, check_refusal, estimate_note, written_and_checked_note};
+use crate::spend::{
+    amount_price, budget_question_about, check_refusal, crossing_notes, including, usual_price,
+    written_and_checked_price,
+};
 
 /// A scene action that starts a paid job.
 #[derive(Clone, Copy)]
@@ -585,7 +587,7 @@ impl ProjectsScreen {
         states: &[SceneState],
         cx: &mut Context<Self>,
     ) -> (Toolbar, Vec<AnyElement>) {
-        let (actions, estimate, info) = if stage == Stage::Clips {
+        let (actions, info) = if stage == Stage::Clips {
             self.clips_actions(view, cx)
         } else {
             self.scenes_actions(view, cx)
@@ -780,10 +782,17 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         tools.actions = actions;
         tools.info = Some(info);
-        let mut under: Vec<AnyElement> = estimate
-            .as_ref()
-            .map(|line| crate::spend::crossing_notes(bardo, line, cx))
-            .unwrap_or_default();
+        // Two actions may pass the same budget: said once.
+        let mut crossings: Vec<SharedString> = Vec::new();
+        for crossing in (tools.actions.iter())
+            .flat_map(|action| &action.price)
+            .flat_map(|price| &price.crossings)
+        {
+            if !crossings.contains(crossing) {
+                crossings.push(crossing.clone());
+            }
+        }
+        let mut under = crossing_notes(crossings, cx);
         // Nothing to animate under the economy mode: said where the
         // estimate would be.
         if stage == Stage::Clips
@@ -813,7 +822,7 @@ impl ProjectsScreen {
         &self,
         view: &ScenesView,
         cx: &mut Context<Self>,
-    ) -> (Vec<Action>, Option<CostLine>, AnyElement) {
+    ) -> (Vec<Action>, AnyElement) {
         let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy();
@@ -832,25 +841,11 @@ impl ProjectsScreen {
         // scenes can be fitted, which keeps their pictures.
         let plans_first = (plan.is_none() || (stale && !can_place && !view.can_fit)) && can_plan;
         let draws = missing > 0 && !busy;
-        // The cost line of the action that leads.
-        let estimate = if !can_plan && !draws {
-            None
-        } else if plans_first {
-            view.plan_estimate.as_ref()
-        } else if missing > 0 {
-            view.images_estimate.as_ref()
-        } else {
-            None
-        }
-        .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
-        let (checked, included) = if plans_first {
-            (view.plan_reviews.follows, Text::PlanReviewIncluded)
-        } else {
-            (view.reviews.follows, Text::PictureReviewIncluded)
+        // Each action says its own price, whichever leads (#875).
+        let priced = |estimate: Option<&bardo_app::SpendEstimate>, checked: bool, with: Text| {
+            let price = estimate.and_then(|estimate| usual_price(bardo, estimate));
+            including(bardo, price, checked, with)
         };
-        let cost = estimate
-            .as_ref()
-            .map(|line| cost_with(bardo, line, checked, included));
         let plan_action = can_plan.then(|| {
             Action::on(
                 "plan-scenes",
@@ -876,7 +871,11 @@ impl ProjectsScreen {
             )
             .icon(IconName::RefreshCw)
             .anchor(TourAnchor::Control(Control::ScenesPlan))
-            .estimate(cost.clone().filter(|_| plans_first))
+            .price(priced(
+                view.plan_estimate.as_ref(),
+                view.plan_reviews.follows,
+                Text::PlanReviewIncluded,
+            ))
         });
         // Only composed pictures are missing: making them is free, so
         // the action asks for no key and shows no cost. Shown beside
@@ -911,7 +910,11 @@ impl ProjectsScreen {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);
                 }),
             )
-            .estimate(cost.clone().filter(|_| !plans_first))
+            .price(priced(
+                view.images_estimate.as_ref(),
+                view.reviews.follows,
+                Text::PictureReviewIncluded,
+            ))
             .disabled(held)
         });
         let hint = match (view.narration, plan) {
@@ -952,7 +955,7 @@ impl ProjectsScreen {
         } else {
             kit::anchor(TourAnchor::Control(Control::ScenesPlan), info).into_any_element()
         };
-        (actions, estimate, info)
+        (actions, info)
     }
 
     /// Animate every scene without a clip, as the stage's action, with
@@ -961,7 +964,7 @@ impl ProjectsScreen {
         &self,
         view: &ScenesView,
         cx: &mut Context<Self>,
-    ) -> (Vec<Action>, Option<CostLine>, AnyElement) {
+    ) -> (Vec<Action>, AnyElement) {
         let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let missing = view.clips.missing.len();
@@ -971,10 +974,8 @@ impl ProjectsScreen {
             AnimatedScenes::None | AnimatedScenes::All => Text::AnimateMissingClips,
         };
         let animates = missing > 0 && !view.is_busy();
-        let estimate = animates
-            .then_some(view.clips.missing_estimate.as_ref())
-            .flatten()
-            .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
+        let price = (view.clips.missing_estimate.as_ref())
+            .and_then(|estimate| usual_price(bardo, estimate));
         let action = animates.then(|| {
             Action::on(
                 "animate-missing-clips",
@@ -985,14 +986,15 @@ impl ProjectsScreen {
                 }),
             )
             .anchor(TourAnchor::Control(Control::ClipsAnimate))
-            .estimate(match &estimate {
-                Some(line) => Some(cost_with(
+            .price(match price {
+                None => (view.clips.missing_paid > 0)
+                    .then(|| Price::said(tr(bardo, Text::ClipsPaidFree))),
+                price => including(
                     bardo,
-                    line,
+                    price,
                     view.clip_reviews.follows,
                     Text::ClipReviewIncluded,
-                )),
-                None => (view.clips.missing_paid > 0).then(|| tr(bardo, Text::ClipsPaidFree)),
+                ),
             })
             .disabled(held)
         });
@@ -1009,13 +1011,7 @@ impl ProjectsScreen {
         } else {
             kit::anchor(TourAnchor::Control(Control::ClipsAnimate), info).into_any_element()
         };
-        (action.into_iter().collect(), estimate, info)
-    }
-
-    /// A button that pays for an image or a clip: off, and saying why,
-    /// while the scenes are out of date (#262).
-    pub(super) fn paid(&self, button: Button, cx: &App) -> Button {
-        button.disabled(self.held(cx).is_some())
+        (action.into_iter().collect(), info)
     }
 
     /// Why scene `index`'s picture was not drawn. It shows while the job
@@ -1028,8 +1024,8 @@ impl ProjectsScreen {
             })
     }
 
-    /// Why what [`Self::paid`] guards is held back, for the button's
-    /// tooltip; `None` while it can run.
+    /// Why a button that pays for an image or a clip is held back, for its
+    /// tooltip: the scenes are out of date (#262). `None` while it can run.
     pub(super) fn held(&self, cx: &App) -> Option<SharedString> {
         let view = self.scenes.as_ref().filter(|view| view.stale)?;
         let placed = view
@@ -1252,7 +1248,7 @@ impl ProjectsScreen {
         let estimate = outdated
             .estimate
             .filter(|_| !busy)
-            .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
+            .and_then(|estimate| usual_price(bardo, estimate));
         let action = outdated.action;
         let mut notice =
             Notice::brief(outdated.id, Tone::Warning, outdated.title).body(guide::note(
@@ -1263,8 +1259,8 @@ impl ProjectsScreen {
                 cx,
             ));
         // What pressing passes for the first time, over the button.
-        if let Some(line) = &estimate {
-            for crossing in crate::spend::crossing_notes(bardo, line, cx) {
+        if let Some(price) = &estimate {
+            for crossing in crossing_notes(price.crossings.clone(), cx) {
                 notice = notice.body(crossing);
             }
         }
@@ -1280,10 +1276,12 @@ impl ProjectsScreen {
                     this.run_scene(action, BudgetConsent::Ask, window, cx)
                 }),
             )
-            .estimate(estimate.as_ref().map(|line| {
-                let checked = view.reviews.follows;
-                cost_with(bardo, line, checked, Text::PictureReviewIncluded)
-            }))
+            .price(including(
+                bardo,
+                estimate,
+                view.reviews.follows,
+                Text::PictureReviewIncluded,
+            ))
             .disabled(held),
         )
     }
@@ -1430,27 +1428,31 @@ impl ProjectsScreen {
                         .child(SharedString::from(lost.question(bardo))),
                 )
                 .child(
-                    kit::buttons()
-                        .child(
-                            kit::button(
-                                "confirm-replan-scenes",
-                                tr(bardo, lost.confirm()),
-                                kit::Rank::Danger,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::Plan {
-                                            discard_images: true,
-                                        },
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    )
-                                },
-                            )),
+                    kit::buttons().child(
+                        kit::paid(
+                            "confirm-replan-scenes",
+                            tr(bardo, lost.confirm()),
+                            kit::Rank::Danger,
+                            including(
+                                bardo,
+                                view.plan_estimate
+                                    .as_ref()
+                                    .and_then(|estimate| usual_price(bardo, estimate)),
+                                view.plan_reviews.follows,
+                                Text::PlanReviewIncluded,
+                            ),
                         )
-                        .child(
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.run_scene(
+                                SceneAction::Plan {
+                                    discard_images: true,
+                                },
+                                BudgetConsent::Ask,
+                                window,
+                                cx,
+                            )
+                        }))
+                        .beside(
                             kit::button(
                                 "cancel-replan-scenes",
                                 tr(bardo, Text::CancelReplanScenes),
@@ -1463,6 +1465,7 @@ impl ProjectsScreen {
                                 },
                             )),
                         ),
+                    ),
                 )
                 .into_any_element()
         });
@@ -1506,15 +1509,10 @@ impl ProjectsScreen {
             kit::notice(Tone::Warning, tr(bardo, Text::ScenesNarrationTooLong), cx)
                 .into_any_element()
         });
-        let write_cost = match stage {
-            Stage::Scenes => self.custom_write_cost(cx),
-            _ => None,
-        };
-        let bardo = self.bardo.read(cx);
+
         self.scenes_error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element())
             .into_iter()
-            .chain(write_cost)
             .chain(no_narration)
             .chain(too_long)
             .chain(confirm)
@@ -1528,15 +1526,8 @@ impl ProjectsScreen {
         let (_, clips) = self.clips_paid_ask.as_ref()?;
         let bardo = self.bardo.read(cx);
         let (fetch, anew) = bardo.clips_paid_choices(clips);
-        let priced = |label: String, estimate: Option<&bardo_app::SpendEstimate>| {
-            let line = estimate.and_then(|estimate| estimate.cost_line(Text::EstimateCost));
-            SharedString::from(match line {
-                Some(line) => format!("{label} · {}", brief_cost(bardo, &line)),
-                None => label,
-            })
-        };
-        let fetch = priced(fetch, clips.rest.as_ref());
-        let anew = priced(anew, Some(&clips.anew));
+        let rest = (clips.rest.as_ref()).and_then(|rest| usual_price(bardo, rest));
+        let whole = usual_price(bardo, &clips.anew);
         let why = match clips.paid.len() {
             1 => Text::ClipsPaidIt,
             _ => Text::ClipsPaidThem,
@@ -1558,31 +1549,30 @@ impl ProjectsScreen {
                     .gap_2()
                     .flex_wrap()
                     .child(
-                        kit::button("clips-paid-fetch", fetch, kit::Lead::Decision).on_click(
+                        kit::paid("clips-paid-fetch", fetch, kit::Lead::Decision, rest).on_click(
                             cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.answer_paid_clips(false, window, cx);
                             }),
                         ),
                     )
                     .child(
-                        kit::button("clips-paid-anew", anew, kit::Rank::Quiet).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::paid("clips-paid-anew", anew, kit::Rank::Quiet, whole)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.answer_paid_clips(true, window, cx);
-                            }),
-                        ),
-                    )
-                    .child(
-                        kit::button(
-                            "clips-paid-cancel",
-                            tr(bardo, Text::ClipsPaidCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.clips_paid_ask = None;
-                                cx.notify();
-                            },
-                        )),
+                            }))
+                            .beside(
+                                kit::button(
+                                    "clips-paid-cancel",
+                                    tr(bardo, Text::ClipsPaidCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.clips_paid_ask = None;
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
                     ),
             );
         Some(card.into_any_element())
@@ -2221,10 +2211,11 @@ impl ProjectsScreen {
             .scenes
             .as_ref()
             .is_some_and(|view| view.reviews.follows);
-        let redraw_estimate = self
+        let redraw_price = self
             .scenes
             .as_ref()
-            .and_then(|view| view.image_estimates.get(index));
+            .and_then(|view| view.image_estimates.get(index))
+            .and_then(|estimate| usual_price(bardo, estimate));
 
         let failure = scene.failure().map(|kind| {
             InspectorSection::of([kit::notice(
@@ -2359,25 +2350,18 @@ impl ProjectsScreen {
                     this.run_scene(SceneAction::Redraw(index), BudgetConsent::Ask, window, cx);
                 }),
             )
-            .estimate(
-                redraw_estimate
-                    .and_then(|estimate| estimate.cost_line(Text::EstimateCost))
-                    .map(|line| cost_with(bardo, &line, checked, Text::PictureReviewIncluded)),
-            )
+            .price(including(
+                bardo,
+                redraw_price,
+                checked,
+                Text::PictureReviewIncluded,
+            ))
             .disabled(held);
             prompt = prompt.body(kit::anchor_in(
                 TourAnchor::Control(Control::SceneRedraw),
-                kit::action(&redraw, cx),
+                kit::paid_action(redraw),
                 Some(&self.inspector_scroll),
             ));
-            // What drawing again passes for the first time.
-            for crossing in redraw_estimate
-                .and_then(|estimate| estimate.cost_line(Text::EstimateCost))
-                .map(|line| crate::spend::crossing_notes(bardo, &line, cx))
-                .unwrap_or_default()
-            {
-                prompt = prompt.body(crossing);
-            }
         }
 
         let place = self.scene_place_section(index, scene, open, busy, cx);
@@ -2588,10 +2572,16 @@ impl ProjectsScreen {
                     ),
                 ))
         });
-        let estimate = view
+        let price = view
             .image_estimates
             .get(index)
-            .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateRedraw, cx));
+            .and_then(|estimate| usual_price(bardo, estimate));
+        let price = including(
+            bardo,
+            price,
+            view.reviews.follows,
+            Text::PictureReviewIncluded,
+        );
         Some(
             kit::anchor(
                 TourAnchor::Control(Control::ProductCheck),
@@ -2654,27 +2644,24 @@ impl ProjectsScreen {
                                 )),
                             )
                             .child(
-                                self.paid(
-                                    kit::button(
-                                        ("product-draw-again", index),
-                                        tr(bardo, Text::ProductDrawAgain),
-                                        kit::Rank::Secondary,
-                                    )
-                                    .disabled(locked || editing || scene.pending().is_some()),
-                                    cx,
+                                kit::paid(
+                                    ("product-draw-again", index),
+                                    tr(bardo, Text::ProductDrawAgain),
+                                    kit::Rank::Secondary,
+                                    price,
                                 )
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::Redraw(index),
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    );
-                                }))
-                                .tip_if(
-                                    gpui_kit::ElementId::from(("product-draw-again", index)),
-                                    self.held(cx),
-                                ),
+                                .disabled(locked || editing || scene.pending().is_some())
+                                .held(self.held(cx))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.run_scene(
+                                            SceneAction::Redraw(index),
+                                            BudgetConsent::Ask,
+                                            window,
+                                            cx,
+                                        );
+                                    },
+                                )),
                             )
                             .child(
                                 kit::button(
@@ -2703,8 +2690,7 @@ impl ProjectsScreen {
                                     },
                                 )),
                             ),
-                    )
-                    .children(estimate),
+                    ),
             )
             .into_any_element(),
         )
@@ -3196,35 +3182,23 @@ impl ProjectsScreen {
                     // One backdrop waits for its review before another
                     // is paid for. Drawing one does not follow the
                     // narration, so a stale plan does not hold it.
-                    kit::button(
+                    kit::paid(
                         ("draw-shot-backdrop", index),
                         tr(bardo, Text::DrawShotBackdrop),
                         kit::Rank::Secondary,
+                        usual_price(bardo, &kinds.backdrop_estimate),
                     )
                     .disabled(waiting)
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.run_scene(
-                                SceneAction::DrawBackdrop,
-                                BudgetConsent::Ask,
-                                window,
-                                cx,
-                            );
-                        },
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.run_scene(SceneAction::DrawBackdrop, BudgetConsent::Ask, window, cx);
+                    }))
+                    .mark(guide::info(
+                        bardo,
+                        ("draw-shot-backdrop-info", index),
+                        tr(bardo, Text::DrawShotBackdropHint),
+                        guide::refs::SCENES_SHOT_LOOK,
                     )),
                 )
-                .child(guide::info(
-                    bardo,
-                    ("draw-shot-backdrop-info", index),
-                    tr(bardo, Text::DrawShotBackdropHint),
-                    guide::refs::SCENES_SHOT_LOOK,
-                ))
-                .children(estimate_note(
-                    bardo,
-                    &kinds.backdrop_estimate,
-                    Text::EstimateCost,
-                    cx,
-                ))
                 .into_any_element()
         };
         let backdrop = v_flex()
@@ -3422,10 +3396,12 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let theme = cx.theme();
-        let sheet_estimate = self
+        // A portrait and a three-view sheet are one picture each.
+        let picture_price = self
             .scenes
             .as_ref()
-            .and_then(|view| view.sheet_estimate.as_ref());
+            .and_then(|view| view.sheet_estimate.as_ref())
+            .and_then(|estimate| usual_price(bardo, estimate));
         let rows = members.into_iter().zip(editors).zip(marks).map(
             |(((member, cast), editor), unseen)| {
                 let portrait = div()
@@ -3603,14 +3579,13 @@ impl ProjectsScreen {
                                 && (cast.portrait().is_some() || cast.failure().is_some()),
                             |row| {
                                 row.child(
-                                    self.paid(
-                                        kit::button(
-                                            ("redraw-portrait", member),
-                                            tr(bardo, texts.redraw),
-                                            kit::Rank::Secondary,
-                                        ),
-                                        cx,
+                                    kit::paid(
+                                        ("redraw-portrait", member),
+                                        tr(bardo, texts.redraw),
+                                        kit::Rank::Secondary,
+                                        picture_price.clone(),
                                     )
+                                    .held(self.held(cx))
                                     .on_click(cx.listener(
                                         move |this, _: &ClickEvent, window, cx| {
                                             this.run_scene(
@@ -3620,11 +3595,7 @@ impl ProjectsScreen {
                                                 cx,
                                             );
                                         },
-                                    ))
-                                    .tip_if(
-                                        gpui_kit::ElementId::from(("redraw-portrait", member)),
-                                        self.held(cx),
-                                    ),
+                                    )),
                                 )
                             },
                         )
@@ -3664,33 +3635,30 @@ impl ProjectsScreen {
                             .flex_wrap()
                             .items_center()
                             .child(
-                                self.paid(
-                                    kit::button(
-                                        ("draw-cast-sheet", member),
-                                        tr(
-                                            bardo,
-                                            if drawn.is_some() {
-                                                Text::CastSheetRedraw
-                                            } else {
-                                                Text::CastSheetDraw
-                                            },
-                                        ),
-                                        kit::Rank::Secondary,
+                                kit::paid(
+                                    ("draw-cast-sheet", member),
+                                    tr(
+                                        bardo,
+                                        if drawn.is_some() {
+                                            Text::CastSheetRedraw
+                                        } else {
+                                            Text::CastSheetDraw
+                                        },
                                     ),
-                                    cx,
+                                    kit::Rank::Secondary,
+                                    picture_price.clone(),
                                 )
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::DrawSheet(member),
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    );
-                                }))
-                                .tip_if(
-                                    gpui_kit::ElementId::from(("draw-cast-sheet", member)),
-                                    self.held(cx),
-                                ),
+                                .held(self.held(cx))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.run_scene(
+                                            SceneAction::DrawSheet(member),
+                                            BudgetConsent::Ask,
+                                            window,
+                                            cx,
+                                        );
+                                    },
+                                )),
                             )
                             .when(drawn.is_some(), |row| {
                                 row.child(
@@ -3709,19 +3677,12 @@ impl ProjectsScreen {
                                 )
                             })
                     });
-                    // Its price before paying, on a line of its own: the
-                    // inspector's column is too narrow to hold it beside
-                    // the button.
-                    let price = buttons.as_ref().and(sheet_estimate).and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::EstimateSheet, cx)
-                    });
                     v_flex()
                         .gap_1()
                         .min_w_0()
                         .child(label)
                         .children(picture)
                         .children(buttons)
-                        .children(price)
                 });
                 h_flex()
                     .gap_2()
@@ -4043,16 +4004,18 @@ impl ProjectsScreen {
                         }),
                     }
                 };
+                let price = written_and_checked_price(bardo, estimate, *usual, self.checker_name());
                 let buttons: Vec<AnyElement> = choices
                     .into_iter()
                     .map(|id| {
-                        kit::button(
+                        kit::paid(
                             ElementId::NamedInteger(
                                 format!("scene-guide-make-{}", id.code()).into(),
                                 index as u64,
                             ),
                             label(id),
                             kit::Rank::Secondary,
+                            price.clone(),
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.guide_action(index, window, cx, |bardo, project| {
@@ -4088,14 +4051,6 @@ impl ProjectsScreen {
                                 })
                                 .children(buttons),
                         )
-                        .children(written_and_checked_note(
-                            bardo,
-                            estimate,
-                            *usual,
-                            Text::MotionGuideCost,
-                            self.checker_name(),
-                            cx,
-                        ))
                         .children(
                             self.guide_refused
                                 .filter(|(at, _)| *at == index)
@@ -4281,25 +4236,17 @@ impl ProjectsScreen {
                     });
                 let action: Option<AnyElement> = match shot.fix.refused {
                     None if !making => {
-                        let label = match &shot.estimate {
-                            Some(estimate)
-                                if !estimate.total().is_zero() && !estimate.is_partial() =>
-                            {
-                                SharedString::from(bardo.text_with(
-                                    Text::MotionGuideFixShot,
-                                    &[("price", &bardo.money(estimate.total()))],
-                                ))
-                            }
-                            _ => tr(bardo, Text::MotionGuideFixShotUnpriced),
-                        };
+                        let price = (shot.estimate.as_ref())
+                            .and_then(|estimate| usual_price(bardo, estimate));
                         let shot_index = span.index;
-                        kit::button(
+                        kit::paid(
                             ElementId::NamedInteger(
                                 format!("scene-guide-fix-shot-{shot_index}").into(),
                                 index as u64,
                             ),
-                            label,
+                            tr(bardo, Text::MotionGuideFixShot),
                             kit::Rank::Quiet,
+                            price,
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.run_scene(
@@ -4613,14 +4560,8 @@ impl ProjectsScreen {
                         ),
                     ],
                 ),
-                (Some(price), None) => bardo.text_with(
-                    // An extension's price is the most it may be (#494).
-                    match view.price_up_to {
-                        true => Text::SceneClipPlanUpTo,
-                        false => Text::SceneClipPlan,
-                    },
-                    &[("seconds", &seconds), ("price", &bardo.money(price))],
-                ),
+                // Its price is in the button (#875).
+                (Some(_), None) => bardo.text_with(Text::SceneClipPlan, &[("seconds", &seconds)]),
                 (None, _) => bardo.text_with(Text::SceneClipPlanUnpriced, &[("seconds", &seconds)]),
             };
             div()
@@ -4628,6 +4569,13 @@ impl ProjectsScreen {
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(text))
         });
+        // What the buttons say: a clip paid for already is asked about
+        // first, and an extension's price is the most it may be (#494).
+        let next_price = (view.price.filter(|_| !paid))
+            .map(|price| amount_price(bardo, price, view.price_up_to));
+        let full_price = view
+            .full_price
+            .map(|price| amount_price(bardo, price, false));
         let paid_note = paid.then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::SceneClipPaidNext), cx).text_caption()
         });
@@ -4878,30 +4826,27 @@ impl ProjectsScreen {
                     !view.is_busy() && view.model.is_some() && scene.pending_clip().is_none(),
                     |row| {
                         row.child(
-                            self.paid(
-                                kit::button(
-                                    ("animate-scene", index),
-                                    tr(
-                                        bardo,
-                                        if view.step == ClipStep::Draft {
-                                            Text::AnimateSceneDraft
-                                        } else if scene.clip().is_some() {
-                                            Text::AnimateSceneAgain
-                                        } else {
-                                            Text::AnimateScene
-                                        },
-                                    ),
-                                    kit::Rank::Secondary,
+                            kit::paid(
+                                ("animate-scene", index),
+                                tr(
+                                    bardo,
+                                    if view.step == ClipStep::Draft {
+                                        Text::AnimateSceneDraft
+                                    } else if scene.clip().is_some() {
+                                        Text::AnimateSceneAgain
+                                    } else {
+                                        Text::AnimateScene
+                                    },
                                 ),
-                                cx,
+                                kit::Rank::Secondary,
+                                next_price.clone(),
                             )
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.animate(SceneAction::Animate(index), window, cx);
-                            }))
-                            .tip_if(
-                                gpui_kit::ElementId::from(("animate-scene", index)),
-                                self.held(cx),
-                            ),
+                            .held(self.held(cx))
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.animate(SceneAction::Animate(index), window, cx);
+                                },
+                            )),
                         )
                     },
                 )
@@ -4913,26 +4858,23 @@ impl ProjectsScreen {
                         && scene.pending_clip().is_none(),
                     |row| {
                         row.child(
-                            self.paid(
-                                kit::button(
-                                    ("animate-scene-full", index),
-                                    tr(bardo, Text::AnimateSceneFull),
-                                    kit::Rank::Quiet,
-                                ),
-                                cx,
+                            kit::paid(
+                                ("animate-scene-full", index),
+                                tr(bardo, Text::AnimateSceneFull),
+                                kit::Rank::Quiet,
+                                full_price.clone(),
                             )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.animate(SceneAction::AnimateFull(index), window, cx);
-                                },
+                            .held(self.held(cx))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.animate(SceneAction::AnimateFull(index), window, cx);
+                            }))
+                            .mark(guide::info(
+                                bardo,
+                                ("animate-scene-full-info", index),
+                                tr(bardo, Text::AnimateSceneFullHint),
+                                guide::refs::CLIPS_DRAFTS,
                             )),
                         )
-                        .child(guide::info(
-                            bardo,
-                            ("animate-scene-full-info", index),
-                            tr(bardo, Text::AnimateSceneFullHint),
-                            guide::refs::CLIPS_DRAFTS,
-                        ))
                     },
                 )
         });
@@ -4977,35 +4919,8 @@ impl ProjectsScreen {
                     } else if offer.expired {
                         row.child(kit::chip(Tone::Warning, tr(bardo, Text::DraftExpired), cx))
                     } else {
-                        let label = match offer.price {
-                            Some(price) => {
-                                bardo.text_with(Text::MakeFinal, &[("price", &bardo.money(price))])
-                            }
-                            None => tr(bardo, Text::MakeFinalUnpriced).to_string(),
-                        };
-                        row.when(!view.is_busy() && scene.pending_clip().is_none(), |row| {
-                            row.child(
-                                self.paid(
-                                    kit::button(
-                                        ("make-scene-final", index),
-                                        SharedString::from(label),
-                                        kit::Rank::Secondary,
-                                    ),
-                                    cx,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.run_scene(
-                                            SceneAction::Finish(index),
-                                            BudgetConsent::Ask,
-                                            window,
-                                            cx,
-                                        );
-                                    },
-                                )),
-                            )
-                        })
-                        .child(guide::info(
+                        let price = offer.price.map(|price| amount_price(bardo, price, false));
+                        let info = guide::info(
                             bardo,
                             ("make-scene-final-info", index),
                             tr(
@@ -5016,7 +4931,29 @@ impl ProjectsScreen {
                                 },
                             ),
                             guide::refs::CLIPS_DRAFTS,
-                        ))
+                        );
+                        if view.is_busy() || scene.pending_clip().is_some() {
+                            row.child(info)
+                        } else {
+                            row.child(
+                                kit::paid(
+                                    ("make-scene-final", index),
+                                    tr(bardo, Text::MakeFinal),
+                                    kit::Rank::Secondary,
+                                    price,
+                                )
+                                .held(self.held(cx))
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.run_scene(
+                                        SceneAction::Finish(index),
+                                        BudgetConsent::Ask,
+                                        window,
+                                        cx,
+                                    );
+                                }))
+                                .mark(info),
+                            )
+                        }
                     }
                 })
                 .when(scene.is_clip_stale(), |row| {
@@ -5406,22 +5343,6 @@ fn scene_state(bardo: &Bardo, state: SceneState, composed: bool) -> Option<State
         Some(tone) => State::toned(tone, word),
         None => State::to_do(word),
     })
-}
-
-/// An action's cost beside it, in few words: the cost line without its
-/// label ("about $0.03 · asks first").
-fn brief_cost(bardo: &Bardo, line: &CostLine) -> SharedString {
-    SharedString::from(bardo.cost_line_text(&line.clone().bare()))
-}
-
-/// `brief_cost` of drawing or animating, saying so in `with`'s words when
-/// the check that follows by itself is in it (#791, #792).
-fn cost_with(bardo: &Bardo, line: &CostLine, checked: bool, with: Text) -> SharedString {
-    let cost = brief_cost(bardo, line);
-    if !checked {
-        return cost;
-    }
-    SharedString::from(format!("{cost} · {}", bardo.text(with)))
 }
 
 /// A small label over a field of the inspector.

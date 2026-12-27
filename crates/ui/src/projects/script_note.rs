@@ -2,8 +2,8 @@
 //! change, in the user's own words, beside the button that asks for it.
 
 use bardo_app::bardo_domain::{JobId, ScriptNote};
-use bardo_app::{BudgetConsent, Text};
-use gpui_kit::component::{Disableable as _, h_flex, v_flex};
+use bardo_app::{BudgetConsent, Control, Text, TourAnchor};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Window};
 
@@ -11,6 +11,7 @@ use super::ProjectsScreen;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::Price;
 use crate::shell::tr;
 
 /// A note, and the job it was sent with.
@@ -111,7 +112,12 @@ impl ProjectsScreen {
     }
 
     /// What should change, and the button that writes the script again.
-    pub(super) fn render_rewrite(&self, note: &str, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn render_rewrite(
+        &self,
+        note: &str,
+        price: Option<Price>,
+        cx: &Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let held = self.note_held(note, cx);
         let field = kit::field(
@@ -120,11 +126,13 @@ impl ProjectsScreen {
             kit::text_area(&self.script_note).into_any_element(),
             None,
         );
-        let button = kit::button(
+        let button = kit::paid(
             "regenerate-script",
             tr(bardo, Text::RegenerateScript),
             kit::Rank::Secondary,
+            price,
         )
+        .anchor(TourAnchor::Control(Control::ScriptEstimate), None)
         .disabled(held.is_some())
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.generate(BudgetConsent::Ask, window, cx)
@@ -137,18 +145,12 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .items_end()
                     .child(field.flex_1().min_w(kit::scaled(260.)))
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(button)
-                            .child(guide::info(
-                                bardo,
-                                "regenerate-script-info",
-                                tr(bardo, Text::RegenerateScriptHint),
-                                guide::refs::SCRIPT_REVIEW,
-                            )),
-                    ),
+                    .child(button.mark(guide::info(
+                        bardo,
+                        "regenerate-script-info",
+                        tr(bardo, Text::RegenerateScriptHint),
+                        guide::refs::SCRIPT_REVIEW,
+                    ))),
             )
             .children(held)
             .into_any_element()

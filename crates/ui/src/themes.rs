@@ -30,7 +30,7 @@ use crate::kit::{self, Tone};
 use crate::kit::{TextRoles as _, Tipped as _};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::{guide, layout};
 
 /// How often the screen checks the job queue for changes.
@@ -759,9 +759,11 @@ impl ThemesScreen {
             // column is too narrow for that, the whole in its tooltip (#636).
             let form = |id: &'static str, label: Text| {
                 kit::with_mark(
-                    kit::button(id, tr(bardo, label), kit::Rank::Secondary).on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| this.open_in_line(window, cx),
-                    )),
+                    kit::button(id, tr(bardo, label), kit::Rank::Secondary)
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.open_in_line(window, cx)
+                        }))
+                        .max_w_full(),
                     info(),
                 )
             };
@@ -792,28 +794,27 @@ impl ThemesScreen {
                 kit::select(select).into_any_element(),
             ))
             .child(
-                kit::buttons()
-                    .child(
-                        kit::button(
-                            "in-line-start",
-                            tr(bardo, Text::InLineStart),
-                            kit::Lead::Decision,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                // Read when clicked: picking a style
-                                // redraws the pick, not this screen.
-                                let style = this
-                                    .in_line
-                                    .as_ref()
-                                    .and_then(|select| select.read(cx).selected_value().copied());
-                                if let Some(style) = style {
-                                    this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
-                                }
-                            },
-                        )),
+                kit::buttons().child(
+                    kit::paid(
+                        "in-line-start",
+                        tr(bardo, Text::InLineStart),
+                        kit::Lead::Decision,
+                        self.view
+                            .as_ref()
+                            .and_then(|view| usual_price(bardo, &view.suggest_estimate)),
                     )
-                    .child(
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        // Read when clicked: picking a style
+                        // redraws the pick, not this screen.
+                        let style = this
+                            .in_line
+                            .as_ref()
+                            .and_then(|select| select.read(cx).selected_value().copied());
+                        if let Some(style) = style {
+                            this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
+                        }
+                    }))
+                    .beside(
                         kit::button(
                             "in-line-cancel",
                             tr(bardo, Text::InLineCancel),
@@ -827,6 +828,7 @@ impl ThemesScreen {
                             },
                         )),
                     ),
+                ),
             )
             .into_any_element()
     }
@@ -945,19 +947,22 @@ impl ThemesScreen {
             // Nothing to suggest for without a niche; a running job shows
             // its progress instead of the buttons.
             .when(has_niche && !running, |panel| {
-                let suggest = kit::button(
+                let suggest = kit::paid(
                     "suggest-themes",
                     tr(bardo, Text::SuggestThemes),
                     kit::Lead::NextStep,
+                    view.and_then(|view| usual_price(bardo, &view.suggest_estimate)),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
                 }));
                 let rank = (waiting > 0).then(|| {
-                    kit::button(
+                    kit::paid(
                         "rank-themes",
                         tr(bardo, Text::RankThemes),
                         kit::Rank::Secondary,
+                        view.and_then(|view| view.rank_estimate.as_ref())
+                            .and_then(|estimate| usual_price(bardo, estimate)),
                     )
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.suggest(Run::Rank, BudgetConsent::Ask, cx)
@@ -976,8 +981,8 @@ impl ThemesScreen {
                 // wraps they go to the next line together (#636).
                 let row = h_flex().gap_2().flex_wrap();
                 let row = match rank {
-                    Some(rank) => row.child(suggest).child(kit::with_mark(rank, info)),
-                    None => row.child(kit::with_mark(suggest, info)),
+                    Some(rank) => row.child(suggest).child(rank.mark(info)),
+                    None => row.child(suggest.mark(info)),
                 };
                 let learns_from = view.map_or(0, |view| view.learns_from);
                 panel.child(kit::anchor(
@@ -989,9 +994,6 @@ impl ThemesScreen {
                 ))
             })
             .children(in_line)
-            .children(view.filter(|_| has_niche && !running).and_then(|view| {
-                estimate_note(bardo, &view.suggest_estimate, Text::EstimateCost, cx)
-            }))
             .when(unranked > 0, |panel| {
                 panel.child(kit::notice(
                     Tone::Warning,
@@ -1009,11 +1011,6 @@ impl ThemesScreen {
                     cx,
                 ))
             })
-            .children(
-                view.and_then(|view| view.rank_estimate.as_ref())
-                    .filter(|_| waiting > 0 && !running)
-                    .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
-            )
             .children(self.budget_ask.as_ref().map(|(run, estimate)| {
                 let run = *run;
                 budget_question(

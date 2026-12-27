@@ -192,7 +192,7 @@ Um estilo que já tem texto pode continuar aprendendo: **Adicionar vídeos de re
 <a id="write-again"></a>
 ## Escrever de novo
 
-**Escrever de novo**, abaixo dos vídeos de referência, escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do Claude, cujo custo máximo aparece abaixo do botão. Ele aparece quando o estilo tem pelo menos um vídeo de referência analisado e roda como uma tarefa de **Aprendizado de estilo** em [Tarefas](jobs.md). Precisa de uma chave do Claude, não do Gemini. O que ela escreve chega como [texto pendente](#pending), com o que muda no texto de cada campo; nada é substituído até você aceitar. Serve depois que você removeu um vídeo de referência, ou para ter outra escrita para escolher.
+**Escrever de novo**, abaixo dos vídeos de referência, escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do Claude, cujo custo máximo está no botão. Ele aparece quando o estilo tem pelo menos um vídeo de referência analisado e roda como uma tarefa de **Aprendizado de estilo** em [Tarefas](jobs.md). Precisa de uma chave do Claude, não do Gemini. O que ela escreve chega como [texto pendente](#pending), com o que muda no texto de cada campo; nada é substituído até você aceitar. Serve depois que você removeu um vídeo de referência, ou para ter outra escrita para escolher.
 
 Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto. Uma cópia desvinculada começa sem vídeos de referência: adicione um para ela continuar aprendendo, e **Escrever de novo** aparece quando ela tiver uma análise.
 

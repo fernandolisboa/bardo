@@ -16,7 +16,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 impl ProjectsScreen {
     pub(super) fn load_versions(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
@@ -190,30 +190,24 @@ impl ProjectsScreen {
                 };
                 let channel = target.channel;
                 let make = (!busy).then(|| {
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            kit::button(
-                                SharedString::from(format!("make-version-{channel}")),
-                                tr(bardo, Text::MakeVersion),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.make_version(channel, BudgetConsent::Ask, window, cx)
-                                },
-                            )),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            SharedString::from(format!("make-version-info-{channel}")),
-                            SharedString::from(bardo.text_with(
-                                Text::MakeVersionHint,
-                                &[("n", &target.template.to_string())],
-                            )),
-                            guide::refs::SCRIPT_VERSIONS,
-                        ))
+                    kit::paid(
+                        SharedString::from(format!("make-version-{channel}")),
+                        tr(bardo, Text::MakeVersion),
+                        kit::Rank::Secondary,
+                        usual_price(bardo, &target.estimate),
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.make_version(channel, BudgetConsent::Ask, window, cx)
+                    }))
+                    .mark(guide::info(
+                        bardo,
+                        SharedString::from(format!("make-version-info-{channel}")),
+                        SharedString::from(bardo.text_with(
+                            Text::MakeVersionHint,
+                            &[("n", &target.template.to_string())],
+                        )),
+                        guide::refs::SCRIPT_VERSIONS,
+                    ))
                 });
                 kit::well(cx)
                     .flex_row()
@@ -231,13 +225,7 @@ impl ProjectsScreen {
                                     .font_semibold()
                                     .child(SharedString::from(target.name.clone())),
                             )
-                            .child(muted(cx, SharedString::from(line)))
-                            .children(estimate_note(
-                                bardo,
-                                &target.estimate,
-                                Text::EstimateCost,
-                                cx,
-                            )),
+                            .child(muted(cx, SharedString::from(line))),
                     )
                     .children(make)
                     .into_any_element()

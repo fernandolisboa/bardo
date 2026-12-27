@@ -40,6 +40,55 @@ pub type OnPick<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 /// What a key or a menu's row runs.
 pub type OnKey = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// What pressing a paid button costs, as data (#875): the kit puts the
+/// amount in the button's label and the rest beside it, so no price is
+/// read apart from the button that spends it.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct Price {
+    /// "about $0.21", in the label; `None` while no rate says it, and for
+    /// a step that costs nothing.
+    pub amount: Option<SharedString>,
+    /// The amount in fewer letters ("~$0.21"), for a bar whose words have
+    /// no room.
+    pub brief: Option<SharedString>,
+    /// The most it can cost, what is in the price and that pressing asks,
+    /// beside the button.
+    pub rest: Option<SharedString>,
+    /// The budgets pressing passes for the first time, a line each under
+    /// the button.
+    pub crossings: Vec<SharedString>,
+}
+
+impl Price {
+    /// Words that stand beside a button: no amount for its label.
+    pub fn said(text: impl Into<SharedString>) -> Self {
+        Self {
+            rest: Some(text.into()),
+            ..Self::default()
+        }
+    }
+
+    /// The price with one more thing said beside the button.
+    pub fn with(mut self, text: impl AsRef<str>) -> Self {
+        let text = text.as_ref();
+        self.rest = Some(match self.rest {
+            Some(rest) => format!("{rest} · {text}").into(),
+            None => text.to_owned().into(),
+        });
+        self
+    }
+
+    /// The amount and the rest in one line, for a tooltip or a list.
+    pub fn whole(&self) -> SharedString {
+        let parts: Vec<&str> = [&self.amount, &self.rest]
+            .into_iter()
+            .flatten()
+            .map(AsRef::as_ref)
+            .collect();
+        parts.join(" · ").into()
+    }
+}
+
 /// Something the user can run, as data: the kit draws it
 /// ([`crate::kit::action`]), so every action reads as a button of its
 /// rank wherever a style puts it (issue #397).
@@ -51,9 +100,8 @@ pub struct Action {
     /// Its rank, or the lead it claims: a screen has one primary action,
     /// so an action never names the primary rank itself.
     pub asked: Asked,
-    /// What running it is expected to cost or take ("about $1.40"),
-    /// beside the button.
-    pub estimate: Option<SharedString>,
+    /// What running it costs, in its label and beside it.
+    pub price: Option<Price>,
     /// Why it cannot run now; `None` while it can. Shown as its tooltip.
     pub disabled: Option<SharedString>,
     /// What it does beyond its name, as its tooltip while it can run.
@@ -61,6 +109,8 @@ pub struct Action {
     /// It cannot run now and what is on screen already says why (a
     /// dialog is open).
     pub held: bool,
+    /// What it started is at work.
+    pub loading: bool,
     /// What a tour or a pointer lights it as.
     pub anchor: Option<TourAnchor>,
     pub on_click: OnClick,
@@ -78,10 +128,11 @@ impl Action {
             label: label.into(),
             icon: None,
             asked: asked.into(),
-            estimate: None,
+            price: None,
             disabled: None,
             tip: None,
             held: false,
+            loading: false,
             anchor: None,
             on_click,
         }
@@ -117,9 +168,15 @@ impl Action {
         self
     }
 
-    pub fn estimate(mut self, estimate: Option<SharedString>) -> Self {
-        self.estimate = estimate;
+    pub fn price(mut self, price: Option<Price>) -> Self {
+        self.price = price;
         self
+    }
+
+    /// Words beside the button that are no price of pressing it (what the
+    /// place it opens will cost, "Free").
+    pub fn estimate(self, estimate: Option<SharedString>) -> Self {
+        self.price(estimate.map(Price::said))
     }
 
     pub fn disabled(mut self, reason: Option<SharedString>) -> Self {

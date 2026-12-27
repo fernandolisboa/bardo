@@ -487,6 +487,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   to open a dialog with one sentence.
 - **Overview says a next step once** (#880): *Dossier: 2 waiting* no
   longer stands beside *review the dossier's waiting entries*.
+- **A price sits with its button** (#875): every button that starts
+  something paid says what it costs after its name (**Generate script ·
+  about $0.21**), in Script, Music, Themes, Narration, Scenes, Clips,
+  World, Styles, the dossier, the AI checks and the editor. The most it
+  can cost and who checks stand beside it. **Plan scenes** has its price
+  even when it is not the next step, and a narrow bar no longer drops the
+  price of **Animate**: the names of the smaller actions leave first.
+  *Estimated cost* is now only in the review before a large step.
 
 ### Jobs
 

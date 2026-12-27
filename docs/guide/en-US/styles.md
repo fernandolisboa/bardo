@@ -192,7 +192,7 @@ A style that has text can be learned further: **Add reference videos** analyses 
 <a id="write-again"></a>
 ## Write again
 
-**Write again**, under the reference videos, writes the style anew from every analysis it holds, without analysing any video again: one writing by Claude, whose most it can cost shows below the button. It is offered once the style has at least one analysed reference video, and runs as a **Style learning** job on [Jobs](jobs.md). It needs a Claude key, not a Gemini key. What it writes arrives as [pending text](#pending), with what it changes in each field's text; nothing is replaced until you accept it. It is useful after you removed a reference video, or to have another writing to choose from.
+**Write again**, under the reference videos, writes the style anew from every analysis it holds, without analysing any video again: one writing by Claude, at the most it can cost, which the button says. It is offered once the style has at least one analysed reference video, and runs as a **Style learning** job on [Jobs](jobs.md). It needs a Claude key, not a Gemini key. What it writes arrives as [pending text](#pending), with what it changes in each field's text; nothing is replaced until you accept it. It is useful after you removed a reference video, or to have another writing to choose from.
 
 A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own. An unlinked copy starts with no reference videos: add one to learn it further, and **Write again** is offered once it has an analysis.
 

@@ -34,7 +34,7 @@ use crate::sound::{
     SoundtrackChosen, SoundtrackDeleted, SoundtrackPicker, Under, VoiceAsked, VoiceFields,
     speaker_name,
 };
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 use crate::touches::touches_on;
 
 /// What is said shows in this many lines, and all of it when asked for,
@@ -1178,11 +1178,18 @@ impl ProjectsScreen {
             )
         });
         let (no_key, keys) = keys.unzip();
-        let button = kit::button("treat-voice", tr(bardo, says), kit::Rank::Secondary)
-            .disabled(plan.missing_key)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.treat_voice(false, BudgetConsent::Ask, window, cx)
-            }));
+        let button = kit::paid(
+            "treat-voice",
+            tr(bardo, says),
+            kit::Rank::Secondary,
+            (!made)
+                .then(|| usual_price(bardo, &plan.estimate))
+                .flatten(),
+        )
+        .disabled(plan.missing_key)
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.treat_voice(false, BudgetConsent::Ask, window, cx)
+        }));
         Some(
             v_flex()
                 .gap_2()
@@ -1241,17 +1248,14 @@ impl ProjectsScreen {
                 kit::notice(Tone::Warning, says, cx).into_any_element()
             };
         }
-        v_flex()
-            .gap_1()
-            .child(kit::field_note(
-                bardo.text_with(
-                    Text::SoundSends,
-                    &[("length", &length), ("provider", &provider)],
-                ),
-                cx,
-            ))
-            .children(estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
-            .into_any_element()
+        kit::field_note(
+            bardo.text_with(
+                Text::SoundSends,
+                &[("length", &length), ("provider", &provider)],
+            ),
+            cx,
+        )
+        .into_any_element()
     }
 
     /// The part of a cut that grew which still plays as filmed, under the
@@ -1269,10 +1273,11 @@ impl ProjectsScreen {
             _ if working => None,
             Some((estimate, true)) => Some(self.voice_budget(estimate, true, cx)),
             ask => {
-                let button = kit::button(
+                let button = kit::paid(
                     "finish-voice",
                     tr(bardo, Text::SoundRest),
                     kit::Rank::Secondary,
+                    usual_price(bardo, &plan.estimate),
                 )
                 .disabled(plan.missing_key || ask.is_some())
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -1608,7 +1613,7 @@ impl ProjectsScreen {
                 )
             })
             .unzip();
-        let button = kit::button(
+        let button = kit::paid(
             "translate-captions",
             tr(
                 bardo,
@@ -1619,6 +1624,7 @@ impl ProjectsScreen {
                 },
             ),
             kit::Rank::Secondary,
+            usual_price(bardo, &plan.estimate),
         )
         .disabled(plan.missing_key.is_some())
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -1628,12 +1634,7 @@ impl ProjectsScreen {
             v_flex()
                 .gap_2()
                 .children(ended)
-                .child(
-                    v_flex()
-                        .gap_1()
-                        .child(kit::field_note(sends, cx))
-                        .children(estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)),
-                )
+                .child(kit::field_note(sends, cx))
                 .children(no_key)
                 .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
                 .into_any_element(),

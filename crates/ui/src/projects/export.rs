@@ -654,7 +654,7 @@ impl ProjectsScreen {
             } else {
                 hint
             };
-            let button = kit::button(
+            let button = kit::paid(
                 "metadata-generate",
                 tr(
                     bardo,
@@ -665,19 +665,19 @@ impl ProjectsScreen {
                     },
                 ),
                 kit::Rank::Secondary,
+                self.metadata_price(&view.estimate, cx),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.ask_generate_metadata(window, cx);
             }));
             row = row
                 // The stage's next step is the export, in the toolbar.
-                .child(button.outline())
-                .child(guide::info(
+                .child(button.mark(guide::info(
                     bardo,
                     "metadata-info",
                     hint.into(),
                     guide::refs::UPLOADING_METADATA,
-                ));
+                )));
         }
         if !view.exportable().is_empty() && !exporting {
             row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
@@ -803,7 +803,6 @@ impl ProjectsScreen {
             && !is_running(view.metadata_job.as_ref())
         {
             notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
-            notices.extend(self.metadata_estimate(&view.estimate, cx));
         }
         if view.targets.is_empty() {
             notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
@@ -901,7 +900,6 @@ impl ProjectsScreen {
                     .text_color(t.text2)
                     .child(tr(bardo, Text::PlacementTextsReplaced))
             }))
-            .children(self.metadata_estimate(&view.estimate, cx))
             .child(
                 kit::buttons()
                     .justify_end()
@@ -919,10 +917,11 @@ impl ProjectsScreen {
                         )),
                     )
                     .child(
-                        kit::button(
+                        kit::paid(
                             "metadata-confirm",
                             tr(bardo, Text::MetadataRegenerate),
                             kit::Lead::Decision,
+                            self.metadata_price(&view.estimate, cx),
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {

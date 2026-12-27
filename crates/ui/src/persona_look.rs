@@ -30,7 +30,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 /// How often a drawing in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -692,13 +692,12 @@ impl LookSection {
                         &[("n", &view.template.number.to_string())],
                     ))),
             )
-            .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        kit::button(
+                        kit::paid(
                             "draw-look",
                             tr(
                                 bardo,
@@ -709,6 +708,7 @@ impl LookSection {
                                 },
                             ),
                             kit::Rank::Secondary,
+                            usual_price(bardo, &view.estimate),
                         )
                         .loading(drawing)
                         .disabled(drawing || self.ask.is_some())

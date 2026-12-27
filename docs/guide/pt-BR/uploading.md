@@ -62,7 +62,7 @@ Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve 
 <a id="texts-check"></a>
 ## Uma segunda opinião sobre os textos
 
-**Pedir revisão da IA**, sob os campos de cada rede ([mostrar](bardo:show/videos/publish#publish-texts-check)), faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler os textos de todas as redes, a miniatura e os capítulos ao lado do que é dito no vídeo. Ele deixa notas sobre o que não funciona: uma promessa que o vídeo não cumpre, uma primeira linha desperdiçada, tags de outro assunto, um capítulo com o nome errado. O preço fica sob o botão. As notas não mudam nada, e nenhuma exportação ou envio espera por elas. Veja [A revisão dos textos do post](ai-reviews.md#post-texts).
+**Pedir revisão da IA**, sob os campos de cada rede ([mostrar](bardo:show/videos/publish#publish-texts-check)), faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler os textos de todas as redes, a miniatura e os capítulos ao lado do que é dito no vídeo. Ele deixa notas sobre o que não funciona: uma promessa que o vídeo não cumpre, uma primeira linha desperdiçada, tags de outro assunto, um capítulo com o nome errado. O botão diz o preço. As notas não mudam nada, e nenhuma exportação ou envio espera por elas. Veja [A revisão dos textos do post](ai-reviews.md#post-texts).
 
 <a id="disclosure"></a>
 ## Conteúdo sintético

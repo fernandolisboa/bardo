@@ -164,8 +164,12 @@ impl Element for Fitting {
         if let Some(ix) = self.shown {
             let form = &mut self.forms[ix];
             let mut needed = self.needs[ix];
-            if !shows_in(needed.width, room) {
-                if let Some(noted) = self.on_held.filter(|_| !self.last_wraps) {
+            let fits = shows_in(needed.width, room);
+            // A last form that wraps takes the room there is, also where a
+            // row left it more than it needs.
+            let takes_room = self.last_wraps && ix > 0 && ix + 1 == widths.len();
+            if !fits || takes_room {
+                if let Some(noted) = self.on_held.filter(|_| !fits && !self.last_wraps) {
                     noted();
                 }
                 needed = form.layout_as_root(

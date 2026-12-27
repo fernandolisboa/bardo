@@ -33,7 +33,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note};
+use crate::spend::{budget_question, ceiling_price};
 
 /// How often a learning in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1341,12 +1341,11 @@ impl ReferenceSection {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let new = self.style.is_none();
-        let estimate = form.estimate.as_ref().map(|estimate| match estimate {
-            Ok(estimate) => {
-                ceiling_note(bardo, estimate, None, cx).unwrap_or_else(|| div().into_any_element())
-            }
-            Err(error) => kit::notice(Tone::Danger, tr(bardo, *error), cx).into_any_element(),
-        });
+        let (price, no_price) = match &form.estimate {
+            Some(Ok(estimate)) => (ceiling_price(bardo, estimate, None), None),
+            Some(Err(error)) => (None, Some(kit::notice(Tone::Danger, tr(bardo, *error), cx))),
+            None => (None, None),
+        };
         // *Make a board* shows on an entry that can be used.
         let boards = form.entries.iter().any(|entry| entry.length.is_ok());
         let files = form
@@ -1483,7 +1482,7 @@ impl ReferenceSection {
                         ),
                 )
             })
-            .children(estimate)
+            .children(no_price)
             .when(files || !links, |card| {
                 // Files go where Settings › Video analysis says (#588).
                 let sent = match bardo.video_analysis_provider() {
@@ -1524,10 +1523,11 @@ impl ReferenceSection {
                     .gap_2()
                     .items_center()
                     .child(
-                        kit::button(
+                        kit::paid(
                             "reference-start-add",
                             tr(bardo, action),
                             kit::lead_if(!block.is_some(), kit::Lead::Decision),
+                            price,
                         )
                         .disabled(block.is_some())
                         .on_click(cx.listener(
@@ -1627,54 +1627,41 @@ impl Render for ReferenceSection {
             }
             Some(view) => {
                 let waiting = view.waiting.as_ref().filter(|_| !busy).map(|estimate| {
-                    v_flex()
-                        .gap_1()
-                        .child(
-                            h_flex().child(
-                                kit::button(
-                                    "reference-analyse-waiting",
-                                    tr(bardo, Text::ReferenceVideoAnalyseWaiting),
-                                    kit::Rank::Secondary,
-                                )
-                                .disabled(self.ask.is_some())
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.analyse(BudgetConsent::Ask, cx)
-                                    },
-                                )),
-                            ),
-                        )
-                        .children(ceiling_note(bardo, estimate, None, cx))
+                    v_flex().gap_1().child(
+                        h_flex().child(
+                            kit::paid(
+                                "reference-analyse-waiting",
+                                tr(bardo, Text::ReferenceVideoAnalyseWaiting),
+                                kit::Rank::Secondary,
+                                ceiling_price(bardo, estimate, None),
+                            )
+                            .disabled(self.ask.is_some())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.analyse(BudgetConsent::Ask, cx),
+                            )),
+                        ),
+                    )
                 });
                 // Offered once the style has an analysis (#388).
                 let rewrite = view.rewrite.as_ref().filter(|_| !busy).map(|estimate| {
-                    v_flex()
-                        .gap_1()
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .items_center()
-                                .child(
-                                    kit::button(
-                                        "style-write-again",
-                                        tr(bardo, Text::StyleWriteAgain),
-                                        kit::Rank::Secondary,
-                                    )
-                                    .disabled(self.ask.is_some())
-                                    .on_click(cx.listener(
-                                        |this, _: &ClickEvent, _, cx| {
-                                            this.write_again(BudgetConsent::Ask, cx)
-                                        },
-                                    )),
-                                )
-                                .child(guide::info(
-                                    bardo,
-                                    "style-write-again-info",
-                                    tr(bardo, Text::StyleWriteAgainHint),
-                                    guide::refs::STYLES_WRITE_AGAIN,
-                                )),
+                    v_flex().gap_1().child(
+                        kit::paid(
+                            "style-write-again",
+                            tr(bardo, Text::StyleWriteAgain),
+                            kit::Rank::Secondary,
+                            ceiling_price(bardo, estimate, None),
                         )
-                        .children(ceiling_note(bardo, estimate, None, cx))
+                        .disabled(self.ask.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.write_again(BudgetConsent::Ask, cx)
+                        }))
+                        .mark(guide::info(
+                            bardo,
+                            "style-write-again-info",
+                            tr(bardo, Text::StyleWriteAgainHint),
+                            guide::refs::STYLES_WRITE_AGAIN,
+                        )),
+                    )
                 });
                 let add = self.add.is_none().then(|| {
                     v_flex()

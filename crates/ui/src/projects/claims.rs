@@ -5,9 +5,7 @@
 use bardo_app::bardo_domain::JobKind;
 use bardo_app::{Bardo, BudgetConsent, ClaimsCheckView, ScriptError, Text};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
@@ -16,7 +14,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal};
+use crate::spend::{budget_question, check_price, check_refusal};
 
 /// Whether a check found no statement about the product at all.
 fn states_nothing(check: &ClaimsCheckView) -> bool {
@@ -206,7 +204,7 @@ impl ProjectsScreen {
         // The check reads the script as saved, so edits come first.
         let unsaved = self.script_unsaved(cx);
         let again = (!self.running()).then(|| {
-            let button = kit::button(
+            let button = kit::paid(
                 "check-claims",
                 tr(
                     bardo,
@@ -217,21 +215,17 @@ impl ProjectsScreen {
                     },
                 ),
                 kit::Rank::Secondary,
+                (!unsaved)
+                    .then(|| check_price(bardo, &claims.estimate, self.checker_name()))
+                    .flatten(),
             )
             .disabled(unsaved)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.check_claims(BudgetConsent::Ask, window, cx)
             }));
-            let note = if unsaved {
-                Some(
-                    kit::notice(Tone::Info, tr(bardo, Text::ScriptClaimsSaveFirst), cx)
-                        .text_caption()
-                        .into_any_element(),
-                )
-            } else {
-                check_note(bardo, &claims.estimate, self.checker_name(), cx)
-                    .map(IntoElement::into_any_element)
-            };
+            let note = unsaved.then(|| {
+                kit::notice(Tone::Info, tr(bardo, Text::ScriptClaimsSaveFirst), cx).text_caption()
+            });
             v_flex()
                 .gap_1()
                 .child(h_flex().child(button))

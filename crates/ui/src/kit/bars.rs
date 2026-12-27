@@ -18,6 +18,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, Styled
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, Hsla, Pixels, SharedString, Window, div, px};
 
+use super::families::action_on_bar;
 use super::line::{Line, Piece, laid_slack, line, lines, needs, yielding};
 use super::{Asked, IconButton, TextRoles as _, fixed, scaled, scaled_px, tip};
 use crate::appearance::{look, tokens};
@@ -520,8 +521,9 @@ fn tab(
 
 /// A toolbar's line (issue #401): its controls at the start, its facts
 /// and actions at the end. While the line is too short the facts leave,
-/// then the actions that do not lead show as their icons, then the
-/// leading action's estimate goes to its tooltip (`fit_toolbar`). Shorter
+/// then the actions that do not lead show as their icons, then what
+/// stands beside the leading action's price goes to its tooltip
+/// (`fit_toolbar`); the amount stays in its label (#875). Shorter
 /// still, the controls take their shorter form (a view switch as one
 /// button with a menu), and then the facts and actions go to a second
 /// line, so the leading action and its info mark are never cut (#637,
@@ -773,31 +775,33 @@ impl ToolbarParts {
     }
 }
 
-/// An action on a toolbar in `form`: whole, as its icon when it does not
-/// lead and the bar is short, and without its estimate (which its
-/// tooltip then says) when the bar is shorter still.
+/// An action on a toolbar in `form`: whole; as its icon when it does not
+/// lead and the bar is short; and, when the bar is shorter still, the
+/// leading one with its amount alone. An amount never leaves before its
+/// button does (#875): only what stands beside it goes to the tooltip, and
+/// the words around the amount of an action that does not lead.
 fn toolbar_action(action: &Action, form: ToolbarForm, cx: &App) -> AnyElement {
     let leads = matches!(action.asked, Asked::Lead(_));
+    let priced = (action.price.as_ref()).is_some_and(|price| price.amount.is_some());
     match form {
         ToolbarForm::Whole | ToolbarForm::Actions => super::action(action, cx).into_any_element(),
         ToolbarForm::Lead if leads => super::action(action, cx).into_any_element(),
         ToolbarForm::Lead | ToolbarForm::Icons | ToolbarForm::Cut => {
             if !leads && action.icon.is_some() {
-                return super::action_icon(action, cx);
+                return match priced {
+                    true => action_on_bar(action, true, form != ToolbarForm::Lead),
+                    false => super::action_icon(action, cx),
+                };
             }
-            let Some(estimate) = action.estimate.clone() else {
+            let Some(rest) = action.price.as_ref().and_then(|price| price.rest.clone()) else {
                 return super::action(action, cx).into_any_element();
             };
-            let mut bare = action.clone();
-            bare.estimate = None;
             div()
                 .id((action.id.clone(), "estimate"))
                 .flex_none()
-                .child(super::action(&bare, cx))
+                .child(action_on_bar(action, false, false))
                 // An action that cannot run says why in its own tooltip.
-                .when(action.disabled.is_none(), |boxed| {
-                    boxed.tooltip(tip(estimate))
-                })
+                .when(action.disabled.is_none(), |boxed| boxed.tooltip(tip(rest)))
                 .into_any_element()
         }
     }

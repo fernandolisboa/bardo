@@ -42,6 +42,8 @@ mod held;
 pub mod lead;
 mod line;
 mod miniature;
+#[cfg(test)]
+mod price_tests;
 mod sections;
 mod sought;
 mod stock;
@@ -63,8 +65,8 @@ pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
     choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
-    focus_ring, focus_ring_while, in_group, labelled, one_of, segmented, segmented_menu,
-    target_choice, toggle_chip,
+    focus_ring, focus_ring_while, in_group, labelled, one_of, paid, paid_action, segmented,
+    segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -317,6 +319,21 @@ pub fn button_with_icon(
     stock_button(id, rank)
         .icon(icon.into())
         .accessibility_label(label.clone())
+        .child(button_label(label))
+}
+
+/// [`button_with_icon`] whose label is only part of what it is called:
+/// a bar's paid action as its icon and its price (#875).
+fn button_named(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    label: SharedString,
+    name: SharedString,
+    rank: impl Into<Asked>,
+) -> Button {
+    stock_button(id, rank)
+        .icon(icon.into())
+        .accessibility_label(name)
         .child(button_label(label))
 }
 

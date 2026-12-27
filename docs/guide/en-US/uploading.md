@@ -62,7 +62,7 @@ A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters
 <a id="texts-check"></a>
 ## A second opinion on the texts
 
-**Check the post texts**, under each network's fields ([show me](bardo:show/videos/publish#publish-texts-check)), has the model of your [AI checks](ai-providers.md#checks) read every network's texts, the thumbnail and the chapters beside what is said in the video. It leaves notes on what does not work: a promise the video does not keep, a wasted first line, tags about something else, a misnamed chapter. The price is under the button. Notes change nothing, and no export or upload waits for them. See [The post texts check](ai-reviews.md#post-texts).
+**Check the post texts**, under each network's fields ([show me](bardo:show/videos/publish#publish-texts-check)), has the model of your [AI checks](ai-providers.md#checks) read every network's texts, the thumbnail and the chapters beside what is said in the video. It leaves notes on what does not work: a promise the video does not keep, a wasted first line, tags about something else, a misnamed chapter. The button says the price. Notes change nothing, and no export or upload waits for them. See [The post texts check](ai-reviews.md#post-texts).
 
 <a id="disclosure"></a>
 ## Synthetic content

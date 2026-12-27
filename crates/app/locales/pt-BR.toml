@@ -1299,7 +1299,6 @@ test_first = "Faça e aprove uma tomada de teste antes: rascunhos e versões fin
 make_final_skip_draft = "Fazer versão final sem rascunho"
 draft_optional_note = "Um rascunho mais barato é opcional: faça um para conferir a tomada, ou faça a versão final direto."
 making_test = "{provider} está fazendo o teste…"
-skip_draft_cost = "Versão final sem rascunho"
 
 [capture.performed.blocked]
 no_model = "Nenhum modelo de tomada é oferecido."
@@ -1446,12 +1445,12 @@ close = "Voltar para a cena"
 title = "Ajustar a imagem"
 hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do template de chat da cena."
 placeholder = "ex.: deixe a xícara da mesa branca"
-send = "Enviar · {price}"
+send = "Enviar"
 answering = "O Claude está olhando a cena…"
 you = "Você"
 claude = "Claude"
 empty = "Nenhuma mensagem ainda. Peça uma mudança nesta imagem."
-apply = "Aplicar · {price}"
+apply = "Aplicar"
 recommended = "Recomendado"
 working = "Desenhando a edição…"
 review = "A nova imagem espera sua revisão."
@@ -1473,7 +1472,6 @@ placeholder_clip = "ex.: câmera mais lenta, ela vira para a janela"
 empty_clip = "Nenhuma mensagem ainda. Peça uma mudança neste clipe."
 two_step_note = "A nova imagem espera sua revisão primeiro; o clipe começa quando você a usar, pelo preço mostrado."
 edit_clip_note = "O Gemini Omni muda o próprio clipe: o movimento, o ritmo e a imagem da cena continuam como estão."
-apply_unpriced = "Aplicar"
 animating = "Fazendo o novo clipe…"
 clip_review = "O novo clipe espera sua revisão."
 clip_used = "Você usou o novo clipe."
@@ -1537,8 +1535,7 @@ model_channel = "Padrão ({model})"
 model_gone = "O modelo de vídeo desta cena não é mais oferecido. Escolha outro."
 model_replaced = "O modelo de vídeo desta cena, {old}, foi descontinuado pelo provedor. Os novos clipes usam {new}."
 channel_model_replaced = "O modelo de vídeo do canal, {old}, foi descontinuado pelo provedor. Os novos clipes usam {new}; salvar o canal mantém essa escolha."
-plan = "Próximo clipe: {seconds} s · {price}"
-plan_up_to = "Próximo clipe: {seconds} s · até {price}"
+plan = "Próximo clipe: {seconds} s"
 price_up_to = "até {price}"
 plan_unpriced = "Próximo clipe: {seconds} s · sem tarifa para este modelo"
 paid_next = "Animar oferece buscar esse clipe sem custo novo."
@@ -1583,7 +1580,6 @@ guide_title = "Guia de movimento"
 guide_hint = "Uma animação cinza de formas simples, desenhada neste computador de graça, que define a câmera, a lente, o enquadramento e o tempo do clipe. O modelo de texto a escreve a partir da cena, e o modelo de Revisão por IA a confere uma vez na folha de contato. Ela só vai com o clipe depois que você aprova."
 guide_make = "Criar guia de movimento"
 guide_make_again = "Criar o guia de novo"
-guide_cost = "Escrever e conferir o guia"
 guide_draw_with = "Desenhar com"
 guide_cpp_tall = "O C++ desenha só 1920 × 1080, não o formato deste vídeo. Desenhe este guia com o Rust."
 guide_making = "Escrevendo, desenhando e conferindo o guia…"
@@ -1603,8 +1599,7 @@ guide_not_made = "O guia de movimento não pôde ser feito agora: o renderizador
 guide_shots = "Planos"
 guide_shots_hint = "Corrija um plano sem refazer o clipe inteiro: um clipe novo do tamanho desse plano, começando no quadro do clipe onde o plano começa e enviado com esse plano do guia, troca só esse trecho. O resultado espera sua revisão."
 guide_shot_line = "{n}. {name} · {from}–{to} s"
-guide_fix_shot = "Corrigir este plano · {price}"
-guide_fix_shot_unpriced = "Corrigir este plano"
+guide_fix_shot = "Corrigir este plano"
 guide_shot_not_fixable = "Este plano não pode ser corrigido sozinho agora."
 guide_shot_one_shot = "O guia tem um plano só: anime a cena de novo."
 guide_shot_not_approved = "Aprove o guia para corrigir os planos um a um."
@@ -1640,8 +1635,7 @@ animate_full = "Em resolução final"
 animate_full_hint = "Pula o rascunho: um clipe novo na resolução do próprio modelo, pelo preço cheio. É uma nova geração, então o movimento e a atuação mudam em relação a qualquer rascunho anterior."
 plan_draft = "Próximo clipe: rascunho de {seconds} s em {resolution} · {price} + final {final} · direto na resolução final {full}"
 draft_tag = "Rascunho"
-make_final = "Fazer o final · {price}"
-make_final_unpriced = "Fazer o final"
+make_final = "Fazer o final"
 final_finishes_hint = "O modelo finaliza este rascunho em 1080p a partir do próprio pedido do rascunho: o mesmo movimento, mais nítido. Nada é gerado de novo. O final aguarda revisão ao lado do rascunho."
 final_upscale_hint = "Este rascunho passa por upscale para 1080p no Topaz: os mesmos quadros, mais nítidos. Nada é gerado de novo. O preço é uma estimativa até um upscale real ser medido. O final aguarda revisão ao lado do rascunho."
 draft_expired = "Antigo demais para o modelo finalizar: faça um clipe novo"
@@ -2194,13 +2188,16 @@ model_has_spaces = "Nomes de modelo não têm espaços."
 cost = "Custo estimado"
 labeled = "{label}: {cost}"
 about = "cerca de {amount}"
+about_brief = "~{amount}"
 about_most = "cerca de {amount}, no máximo {most}"
 most = "até {most}"
 unpriced = "{line}, mais chamadas sem tarifa"
 asks = "{line} · pergunta antes"
+asks_first = "pergunta antes"
+ceiling = "no máximo {most}"
+unpriced_rest = "mais chamadas sem tarifa"
+unpriced_all = "preço desconhecido: nenhuma tarifa cobre este modelo"
 unknown = "Custo estimado desconhecido: nenhuma tarifa cobre este modelo; adicione uma na tela Custos"
-redraw = "Desenhar uma cena de novo"
-sheet = "Desenhar uma folha de três vistas"
 project_spent = "Este vídeo até agora: {amount}"
 provider_own_key = "{provider} (chave deste projeto)"
 
@@ -2364,7 +2361,7 @@ model = "Modelo"
 length = "Duração"
 note = "Recado para o modelo (opcional)"
 note_placeholder = "Deixe mais natural, uma panorâmica lenta…"
-price = "Custa cerca de {price}, cobrado quando o provedor aceita."
+price = "Cobrado quando o provedor aceita."
 no_price = "Nenhuma tarifa cobre este modelo ainda: o custo aparece em Custos depois do envio."
 make = "Fazer ponte"
 cancel = "Cancelar"
@@ -4238,7 +4235,7 @@ body = "Gerar de novo escreve um novo roteiro sem mexer no seu. Diga o que deve 
 
 [tour.script.cost]
 title = "Quanto custa"
-body = "Antes de gerar, o Bardo estima quanto a chamada vai custar pelas tarifas do provedor. Uma chamada que passaria de um orçamento pergunta antes."
+body = "O botão diz quanto a chamada vai custar, antes de você clicar, pelas tarifas do provedor. Uma chamada que passaria de um orçamento pergunta antes."
 
 [tour.script.details]
 title = "De onde ele veio"
@@ -4257,7 +4254,7 @@ name = "Tour da Narração"
 
 [tour.narration.generate]
 title = "Gere a narração"
-body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa. Acima dela, o Bardo avisa quando o roteiro é bem mais curto ou longo do que o vídeo busca, e quando nenhuma checagem leu o que ele afirma."
+body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e o botão quanto isso custa. Acima dele, o Bardo avisa quando o roteiro é bem mais curto ou longo do que o vídeo busca, e quando nenhuma checagem leu o que ele afirma."
 
 [tour.narration.play]
 title = "Ouça"
@@ -4265,7 +4262,7 @@ body = "A palavra falada fica destacada enquanto a narração toca. Clique em qu
 
 [tour.narration.check]
 title = "Compare com o roteiro"
-body = "O que se ouve na narração é comparado com o roteiro, palavra por palavra. Cada diferença mostra o tempo, com um botão para tocar dali. Uma voz do Google já foi ouvida ao ser gerada, então nada é enviado; para as outras, o preço fica sob o botão."
+body = "O que se ouve na narração é comparado com o roteiro, palavra por palavra. Cada diferença mostra o tempo, com um botão para tocar dali. Uma voz do Google já foi ouvida ao ser gerada, então nada é enviado; para as outras, o botão diz o preço."
 
 [tour.narration.stale]
 title = "Desatualizada"
@@ -4319,7 +4316,7 @@ body = "Ao lado do título, ou atrás do +N dali quando não cabe, quem este ví
 
 [tour.scenes.plan]
 title = "Planeje e desenhe"
-body = "Planejar cenas transforma a narração num storyboard: cenas pelas frases, uma continuando a outra, as pessoas, os lugares e os objetos que voltam e um prompt de imagem para cada cena. Depois desenhe as imagens que faltam de uma vez, cada uma com as anteriores como referência; a estimativa fica ao lado do botão. Quando a narração é feita de novo, Ajustar à narração mantém todas as imagens e clipes se o roteiro não mudou; senão, Planejar de novo substitui as cenas, e pergunta antes."
+body = "Planejar cenas transforma a narração num storyboard: cenas pelas frases, uma continuando a outra, as pessoas, os lugares e os objetos que voltam e um prompt de imagem para cada cena. Depois desenhe as imagens que faltam de uma vez, cada uma com as anteriores como referência; o botão diz quanto a rodada custa. Quando a narração é feita de novo, Ajustar à narração mantém todas as imagens e clipes se o roteiro não mudou; senão, Planejar de novo substitui as cenas, e pergunta antes."
 
 [tour.scenes.list]
 title = "As cenas"
@@ -4667,7 +4664,7 @@ body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. Edite aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, com o preço sob o botão."
+body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. Edite aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
@@ -5061,7 +5058,7 @@ appearance_button = "Botão Aparência"
 
 [pointer_body]
 scene_custom = "Torna a cena escolhida um desenho que se move, escrito para ela por um modelo e filmado por um navegador deste computador. Desligado enquanto nenhum navegador passa no teste, e em anúncios. O que a cena tinha fica nela."
-scene_custom_write = "Diga em uma a três frases o que a cena deve mostrar. Embaixo do campo fica quanto escrever costuma custar e o máximo que pode custar; Escrever pede a escrita, e Guardar para depois só guarda as palavras."
+scene_custom_write = "Diga em uma a três frases o que a cena deve mostrar. Escrever diz quanto a escrita costuma custar, com o máximo que pode custar ao lado, e pede a escrita; Guardar para depois só guarda as palavras."
 scene_custom_clip = "O clipe de uma cena livre, quem a escreveu, quem conferiu os quadros e quantas correções foram precisas. Reproduza, peça uma mudança com as suas palavras ou escreva do zero: a nova versão espera ao lado desta."
 scenes_write_custom = "Aparece enquanto cenas livres esperam ser escritas: escreve uma depois da outra e continua as que pararam, depois dos dois valores de custo."
 scene_writing = "Qual modelo escreve e corrige as cenas livres: o mesmo que escreve o texto, a não ser que você escolha outro. Ao lado de cada modelo está quanto uma cena costuma custar com ele."
@@ -5072,7 +5069,7 @@ source_search = "Encontra uma palavra ou frase no que é dito e leva você até 
 source_link = "O endereço do original no YouTube, TikTok, X ou Vimeo. O Bardo pergunta a essa rede quem o fez, e só isso."
 source_highlights = "O que foi encontrado ou marcado no vídeo de origem. Reproduza cada um, mova o início e o fim, mude o título, e mantenha ou descarte."
 source_results = "Os vídeos criados dos cortes que você manteve. Reproduza um depois do outro, abra um, ou continue um que parou."
-publish_texts_check = "Faz o modelo da sua revisão por IA ler os textos de cada rede, a miniatura e os capítulos ao lado do que é dito no vídeo, e deixar notas. O preço fica sob o botão, e nada espera por ela."
+publish_texts_check = "Faz o modelo da sua revisão por IA ler os textos de cada rede, a miniatura e os capítulos ao lado do que é dito no vídeo, e deixar notas. O botão diz o preço, e nada espera por ela."
 loose_new_ad = "Com Sem projeto aberto: lista os produtos globais prontos para um anúncio, não arquivados e com uma afirmação confirmada, e abre o escolhido na aba Ângulos de anúncio, para um público que você descreve."
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
@@ -5945,7 +5942,6 @@ suggest = "Propor ângulos de anúncio"
 suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do template Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
 unranked = "{n} esperando ranqueamento: um ângulo editado perde o ranqueamento até ser ranqueado de novo."
-rank_cost = "Ranquear esses"
 running = "Propondo e ranqueando ângulos de anúncio…"
 stopped = "A última execução parou antes de terminar."
 empty = "Ainda não há ângulos para este canal."
@@ -8557,7 +8553,7 @@ pixabay = "Imagens e filmagens sob a licença de conteúdo do Pixabay. Precisa d
 
 [review]
 title = "Revisar os candidatos"
-hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um. O preço ao lado do botão é o máximo que uma revisão pode custar, com cada miniatura no maior tamanho e todo o espaço para responder."
+hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um. O preço no botão é o máximo que uma revisão pode custar, com cada miniatura no maior tamanho e todo o espaço para responder."
 run = "Revisar {count} candidatos"
 run_one = "Revisar 1 candidato"
 left = "Mais {count} aguardam uma próxima revisão: cada uma lê no máximo 120."
@@ -8630,7 +8626,7 @@ body = "Busca em cada acervo ligado, de graça, com os termos de mídia acima de
 
 [tour.dossier-media.review]
 title = "Revisar os candidatos"
-body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. O máximo que pode custar fica ao lado do botão; você ainda aprova cada um."
+body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. O botão diz o máximo que pode custar; você ainda aprova cada um."
 
 [tour.dossier-media.pool]
 title = "Candidatos"
@@ -9034,7 +9030,6 @@ nothing = "Não há mais com o que fazer isso nesta cena. Ela pode ter acabado d
 newer = "Um Bardo mais novo fez esta cena. O clipe dela toca, e ela não pode ser editada aqui."
 writer_gone = "O modelo escolhido em Escrita de cenas não é mais oferecido. Escolha outro em Configurações › Quem faz o trabalho."
 go_on = "Continuar"
-left = "Falta pagar"
 left_nothing = "Nada mais a pagar: só falta filmar."
 discard_change = "Descartar a mudança"
 discard_writing = "Descartar o que foi escrito"
@@ -10510,7 +10505,7 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 
 [tour.highlights.find]
 title = "Encontrar cortes"
-body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o vídeo é lido, ou no que aparece, sem leitura. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Você também pode marcar um à mão com os botões do player, sem custo. Criar vídeo transforma um que você manteve em um vídeo próprio."
+body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o vídeo é lido, ou no que aparece, sem leitura. Diga quantos, de que duração e o que procurar; o que é enviado fica embaixo das escolhas, e quanto custa, no botão. Então reproduza cada um, ajuste, e mantenha ou descarte. Você também pode marcar um à mão com os botões do player, sem custo. Criar vídeo transforma um que você manteve em um vídeo próprio."
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
