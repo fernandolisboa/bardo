@@ -2476,7 +2476,7 @@ mod tests {
     #[test]
     fn a_user_edit_during_ranking_wins() {
         let h = Harness::new();
-        *h.decisions.delay.lock().unwrap() = Duration::from_millis(150);
+        h.decisions.gate.hold();
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
         let id = app
@@ -2494,6 +2494,7 @@ mod tests {
         app.edit_theme(theme.id, "Idea 2, rewritten", "").unwrap();
         let other = app.themes(channel.id, None).unwrap().themes[0].id;
         app.discard_theme(other).unwrap();
+        h.decisions.gate.let_go();
         assert_eq!(wait_done(&app, id).state(), JobState::Done);
 
         let view = app.themes(channel.id, None).unwrap();
@@ -2578,7 +2579,7 @@ mod tests {
     #[test]
     fn one_theme_job_per_channel_at_a_time() {
         let h = Harness::new();
-        *h.decisions.delay.lock().unwrap() = Duration::from_millis(100);
+        h.decisions.gate.hold();
         let app = h.start_with_keys();
         let channel = channel(&app, "space history");
 
@@ -2596,6 +2597,7 @@ mod tests {
             app.suggest_themes(other.id, "deep sea", BudgetConsent::Ask)
                 .is_ok()
         );
+        h.decisions.gate.let_go();
         wait_done(&app, id);
         assert!(
             app.suggest_themes(channel.id, "space history", BudgetConsent::Ask)

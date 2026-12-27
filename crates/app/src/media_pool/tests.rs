@@ -242,11 +242,13 @@ fn a_keyed_bank_whose_key_went_says_so_in_the_tally() {
         app.set_media_bank_on(bank, false).unwrap();
     }
     let video = with_terms(&app, &["moon"]);
+    app.jobs.pause(true);
     let job = app.search_media_banks(video.id, &[]).unwrap();
     // Gone from Credential Manager between the click and the run.
     app.bank_keys
         .delete_bank_key(app.profile().id, BankCode::Pixabay)
         .unwrap();
+    app.jobs.pause(false);
     done(&app, job);
     let pool = app.media_pool(video.id).unwrap();
     assert_eq!(pool.tally.failed, [(BankCode::Pixabay, BankFailure::NoKey)]);

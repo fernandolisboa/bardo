@@ -62,6 +62,10 @@ impl JobHandler for Countdown {
         let tick = job.step / TICKS_PER_STEP;
 
         while done < job.steps {
+            #[cfg(test)]
+            if !cx.held_at(done) {
+                return Ok(());
+            }
             if job.fail_at_step == Some(done) {
                 return Err(JobFailure::new(
                     JobFailureKind::Simulated,

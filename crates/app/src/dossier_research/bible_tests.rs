@@ -235,7 +235,7 @@ fn a_story_bible_is_offered_while_the_video_uses_fiction_and_the_dossier_is_free
 
     // One run at a time, and nothing edits the dossier meanwhile.
     let both = started(&app, &[Mark::Fact, Mark::Fiction]);
-    *h.text.delay.lock().unwrap() = std::time::Duration::from_millis(400);
+    h.text.hold();
     h.answer(bible(vec![]));
     let job = app
         .write_story_bible(both.id, "", BudgetConsent::Ask)
@@ -253,6 +253,7 @@ fn a_story_bible_is_offered_while_the_video_uses_fiction_and_the_dossier_is_free
         app.add_dossier_question(both.id, "Who?"),
         Err(DossierError::Busy)
     ));
+    h.text.let_go();
     done(&app, job);
 }
 

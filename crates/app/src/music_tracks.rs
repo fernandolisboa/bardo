@@ -1024,7 +1024,7 @@ mod tests {
 
         app.save_provider_key(Provider::ElevenLabs, crate::scenes::tests::ELEVENLABS_KEY)
             .unwrap();
-        *h.music.delay.lock().unwrap() = Duration::from_millis(100);
+        h.music.gate.hold();
         let id = app
             .generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
             .unwrap();
@@ -1032,6 +1032,7 @@ mod tests {
             app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask),
             Err(MusicTrackError::Busy)
         ));
+        h.music.gate.let_go();
         wait_done(&app, id);
         assert!(
             app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)

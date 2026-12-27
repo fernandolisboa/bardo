@@ -2920,9 +2920,11 @@ pub(crate) mod ad_tests {
             text_place: CardTextPlace::Below,
             logo_place: CardLogoPlace::WithText,
         };
+        app.jobs.pause(true);
         let job = app.save_end_card(project.id, &draft).unwrap().unwrap();
         assert!(app.end_card(project.id).unwrap().unwrap().out_of_date);
         assert!(app.scenes(project.id).unwrap().missing_shots.contains(&3));
+        app.jobs.pause(false);
         done(&app, job);
         let view = app.end_card(project.id).unwrap().unwrap();
         assert_eq!(crate::CardDraft::from(&view.design), draft);

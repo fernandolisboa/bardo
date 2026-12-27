@@ -760,7 +760,6 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::Ordering;
-    use std::time::Duration;
 
     use bardo_domain::{
         CostRepository, ImageFormat, JobState, LookSource, ProviderFailure, ProviderFailureKind,
@@ -1066,7 +1065,7 @@ mod tests {
             Err(LookError::NotFound)
         ));
 
-        *h.text.delay.lock().unwrap() = Duration::from_millis(300);
+        h.text.hold();
         let first = app
             .draw_look(persona, DESCRIPTION, BudgetConsent::Ask)
             .unwrap();
@@ -1075,8 +1074,8 @@ mod tests {
             Err(LookError::Busy)
         ));
         assert!(app.persona_look(persona).unwrap().is_drawing());
+        h.text.let_go();
         wait_done(&app, first);
-        *h.text.delay.lock().unwrap() = Duration::ZERO;
 
         app.remove_provider_key(Provider::Gemini).unwrap();
         let error = app
@@ -1109,7 +1108,7 @@ mod tests {
         assert_eq!(failed.state(), JobState::Failed);
         *h.images.failure.lock().unwrap() = None;
         draw(&h, &app, persona);
-        *h.images.delay.lock().unwrap() = Duration::from_millis(300);
+        h.images.gate.hold();
         app.retry_job(failed.id()).unwrap();
         let view = app.persona_look(persona).unwrap();
         assert_eq!(view.job.as_ref().map(Job::id), Some(failed.id()));
@@ -1118,6 +1117,7 @@ mod tests {
             app.draw_look(persona, DESCRIPTION, BudgetConsent::Ask),
             Err(LookError::Busy)
         ));
+        h.images.gate.let_go();
         wait_done(&app, failed.id());
     }
 

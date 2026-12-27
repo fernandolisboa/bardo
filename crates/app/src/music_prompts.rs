@@ -822,7 +822,7 @@ mod tests {
         assert_eq!(error.message(), Text::MusicPromptMissingKey);
 
         app.save_provider_key(Provider::Claude, CLAUDE_KEY).unwrap();
-        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
+        h.text.hold();
         let id = app
             .generate_music_prompt(project.id, BudgetConsent::Ask)
             .unwrap();
@@ -830,6 +830,7 @@ mod tests {
             .generate_music_prompt(project.id, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(again, MusicPromptError::Busy));
+        h.text.let_go();
         wait_done(&app, id);
         // Once that job is done, generating again works.
         assert!(

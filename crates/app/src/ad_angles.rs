@@ -2863,7 +2863,7 @@ mod tests {
         let product = product(&app);
         let channel = channel(&app);
         let other = super::testing::channel(&app);
-        *h.text.delay.lock().unwrap() = Duration::from_millis(150);
+        h.text.hold();
         h.answer(angles_answer(&TITLES, &[1]));
         h.answer(angles_answer(&TITLES, &[1]));
 
@@ -2882,6 +2882,7 @@ mod tests {
         let second = app
             .suggest_ad_angles(product.id, other.id, BudgetConsent::Ask)
             .unwrap();
+        h.text.let_go();
         done(&app, first);
         done(&app, second);
         assert_eq!(view(&app, &product, &other).angles.len(), AD_ANGLES_PER_RUN);
@@ -3267,7 +3268,7 @@ mod tests {
                 .unwrap(),
         );
         *h.decisions.failure.lock().unwrap() = None;
-        *h.decisions.delay.lock().unwrap() = Duration::from_millis(200);
+        h.decisions.gate.hold();
         let row = view(&app, &product, &channel).angles.remove(0);
 
         let job = app
@@ -3286,6 +3287,7 @@ mod tests {
             },
         )
         .unwrap();
+        h.decisions.gate.let_go();
         done(&app, job);
 
         let view = view(&app, &product, &channel);

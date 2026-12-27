@@ -1,7 +1,5 @@
 //! The dossier check of a video's script (#438).
 
-use std::time::Duration;
-
 use bardo_domain::{
     DossierFlag, EntryDraft, EntryKind, EntryState, JobState, Mark, Marks, ProviderFailure,
     ProviderFailureKind, TextFormat,
@@ -528,15 +526,15 @@ fn a_check_waits_for_the_script_job_and_a_key() {
     let h = Harness::new();
     let mut app = h.start();
     let video = checked(&h, &app);
-    *h.text.delay.lock().unwrap() = Duration::from_millis(200);
+    h.text.hold();
     h.answer(SCRIPT.to_owned());
     let writing = app.generate_script(video.id, BudgetConsent::Ask).unwrap();
     assert!(matches!(
         app.check_script_dossier(video.id, BudgetConsent::Ask),
         Err(ScriptError::Busy)
     ));
+    h.text.let_go();
     wait_done(&app, writing);
-    *h.text.delay.lock().unwrap() = Duration::ZERO;
     app.remove_provider_key(Provider::Claude).unwrap();
     assert!(matches!(
         app.check_script_dossier(video.id, BudgetConsent::Ask),

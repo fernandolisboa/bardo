@@ -240,7 +240,9 @@ fn a_video_whose_folder_is_away_is_refused_and_one_going_waits_for_it() {
         marks: Marks::of(&[Mark::Fact]),
         ..through_script()
     };
+    app.jobs.pause(true);
     app.start_run_ahead(going.id, &order(choices)).unwrap();
+    app.jobs.pause(false);
     done(&app, of_run(&app)[0].id());
 
     let owner = app.open_project().unwrap().unwrap().id;
@@ -928,7 +930,11 @@ fn an_archived_video_ends_its_run_ahead_for_good() {
         marks: Marks::of(&[Mark::Fact]),
         ..through_script()
     };
+    // The run ahead stops looking before its research ends, or it would go
+    // on to the script at once.
+    app.jobs.pause(true);
     app.start_run_ahead(video.id, &order(choices)).unwrap();
+    app.jobs.pause(false);
     done(&app, of_run(&app)[0].id());
     app.archive_video(video.id).unwrap();
     app.advance_runs_ahead();
