@@ -1297,7 +1297,6 @@ test_first = "Make and approve a test take first: drafts and finals wait for it.
 make_final_skip_draft = "Make final without a draft"
 draft_optional_note = "A cheaper draft is optional: make one to check the take, or make the final straight away."
 making_test = "{provider} is making the test…"
-skip_draft_cost = "A final without a draft"
 
 [capture.performed.blocked]
 no_model = "No take model is offered."
@@ -1444,12 +1443,12 @@ close = "Back to the scene"
 title = "Adjust the image"
 hint = "Write what should change, in your own words. Claude answers with what it understood and what applying it costs; nothing is drawn or animated until you apply it. Replies use scene chat template version {n}."
 placeholder = "e.g. make the cup on the table white"
-send = "Send · {price}"
+send = "Send"
 answering = "Claude is looking at the scene…"
 you = "You"
 claude = "Claude"
 empty = "No messages yet. Ask for a change to this image."
-apply = "Apply · {price}"
+apply = "Apply"
 recommended = "Recommended"
 working = "Drawing the edit…"
 review = "The new image waits for your review."
@@ -1471,7 +1470,6 @@ placeholder_clip = "e.g. slower camera, she turns to the window"
 empty_clip = "No messages yet. Ask for a change to this clip."
 two_step_note = "The new image waits for your review first; its clip starts once you use it, at the price shown."
 edit_clip_note = "Gemini Omni changes the clip itself: its motion, its timing and the scene's image stay."
-apply_unpriced = "Apply"
 animating = "Making the new clip…"
 clip_review = "The new clip waits for your review."
 clip_used = "You used the new clip."
@@ -1535,8 +1533,7 @@ model_channel = "Default ({model})"
 model_gone = "This scene's video model is no longer offered. Pick another one."
 model_replaced = "This scene's video model, {old}, was retired by its provider. New clips use {new}."
 channel_model_replaced = "The channel's video model, {old}, was retired by its provider. New clips use {new}; saving the channel keeps it."
-plan = "Next clip: {seconds} s · {price}"
-plan_up_to = "Next clip: {seconds} s · up to {price}"
+plan = "Next clip: {seconds} s"
 price_up_to = "up to {price}"
 plan_unpriced = "Next clip: {seconds} s · no rate for this model"
 paid_next = "Animate offers to fetch it at no new cost."
@@ -1581,7 +1578,6 @@ guide_title = "Motion guide"
 guide_hint = "A grey animation of simple shapes, drawn on this computer for free, that sets the clip's camera, lens, framing and timing. The text model writes it from the scene, and the model under AI checks checks it once on its contact sheet. It goes with the clip only after you approve it."
 guide_make = "Make a motion guide"
 guide_make_again = "Make the guide again"
-guide_cost = "Writing and checking the guide"
 guide_draw_with = "Draw with"
 guide_cpp_tall = "C++ draws 1920 × 1080 only, not this video's shape. Draw this guide with Rust instead."
 guide_making = "Writing, drawing and checking the guide…"
@@ -1601,8 +1597,7 @@ guide_not_made = "The motion guide could not be made now: its renderer is off or
 guide_shots = "Shots"
 guide_shots_hint = "Fix one shot without making the whole clip again: a new clip of that shot's length, started from the clip's frame where the shot begins and sent with that shot of the guide, replaces only that stretch. The result waits for your review."
 guide_shot_line = "{n}. {name} · {from}–{to} s"
-guide_fix_shot = "Fix this shot · {price}"
-guide_fix_shot_unpriced = "Fix this shot"
+guide_fix_shot = "Fix this shot"
 guide_shot_not_fixable = "This shot cannot be fixed on its own now."
 guide_shot_one_shot = "The guide has one shot: animate the scene again instead."
 guide_shot_not_approved = "Approve the guide to fix its shots one by one."
@@ -1638,8 +1633,7 @@ animate_full = "Full resolution instead"
 animate_full_hint = "Skips the draft: a new clip at the model's own resolution, at its full price. It is a new generation, so the motion and acting change from any draft before it."
 plan_draft = "Next clip: a {seconds} s draft at {resolution} · {price} + final {final} · full resolution {full}"
 draft_tag = "Draft"
-make_final = "Make the final · {price}"
-make_final_unpriced = "Make the final"
+make_final = "Make the final"
 final_finishes_hint = "The model finishes this draft at 1080p from the draft's own request: the same motion, sharper. Nothing is generated again. The final waits for review beside the draft."
 final_upscale_hint = "This draft is upscaled to 1080p by Topaz: the very same frames, sharper. Nothing is generated again. The price is an estimate until a real upscale is measured. The final waits for review beside the draft."
 draft_expired = "Too old for its model to finish: make a new clip"
@@ -2192,13 +2186,16 @@ model_has_spaces = "Model names have no spaces."
 cost = "Estimated cost"
 labeled = "{label}: {cost}"
 about = "about {amount}"
+about_brief = "~{amount}"
 about_most = "about {amount}, at most {most}"
 most = "up to {most}"
 unpriced = "{line}, plus calls without a rate"
 asks = "{line} · asks first"
+asks_first = "asks first"
+ceiling = "at most {most}"
+unpriced_rest = "plus calls without a rate"
+unpriced_all = "price unknown: no rate covers this model"
 unknown = "Estimated cost unknown: no rate covers this model; add one on the Costs screen"
-redraw = "Drawing one scene again"
-sheet = "Drawing a three-view sheet"
 project_spent = "This video so far: {amount}"
 provider_own_key = "{provider} (this project's key)"
 
@@ -2362,7 +2359,7 @@ model = "Model"
 length = "Length"
 note = "Note for the model (optional)"
 note_placeholder = "Make it more natural, a slow pan across…"
-price = "Costs about {price}, charged when the provider takes it."
+price = "Charged when the provider takes it."
 no_price = "No rate covers this model yet: what it costs shows in Costs once it is sent."
 make = "Make bridge"
 cancel = "Cancel"
@@ -4237,7 +4234,7 @@ body = "Regenerate writes a new script without touching yours. Say what should c
 
 [tour.script.cost]
 title = "What it costs"
-body = "Before you generate, Bardo estimates what the call will cost at the provider's rates. A call that would go past a budget asks you first."
+body = "The button says what the call will cost, before you press it, at the provider's rates. A call that would go past a budget asks you first."
 
 [tour.script.details]
 title = "Where it came from"
@@ -4256,7 +4253,7 @@ name = "Narration tour"
 
 [tour.narration.generate]
 title = "Generate it"
-body = "The narrator reads the current script with their voice and presets, from ElevenLabs or Google. The ⓘ says how many characters it reads before you start, and the estimate what that costs. Above it, Bardo warns when the script is much shorter or longer than the video aims at, and when no check read what it states."
+body = "The narrator reads the current script with their voice and presets, from ElevenLabs or Google. The ⓘ says how many characters it reads before you start, and the button what that costs. Above it, Bardo warns when the script is much shorter or longer than the video aims at, and when no check read what it states."
 
 [tour.narration.play]
 title = "Play it"
@@ -4264,7 +4261,7 @@ body = "The word being spoken is highlighted as the narration plays. Click any w
 
 [tour.narration.check]
 title = "Check it against the script"
-body = "What is heard in the narration is compared with the script, word by word. Each difference shows its time, with a button that plays it from there. A Google voice was already heard as it was made, so nothing is sent; for the others, the price is under the button."
+body = "What is heard in the narration is compared with the script, word by word. Each difference shows its time, with a button that plays it from there. A Google voice was already heard as it was made, so nothing is sent; for the others, the button says the price."
 
 [tour.narration.stale]
 title = "Out of date"
@@ -4318,7 +4315,7 @@ body = "Beside the video's title, or behind the +N there when it does not fit, w
 
 [tour.scenes.plan]
 title = "Plan and draw"
-body = "Plan scenes turns the narration into a storyboard: scenes on its sentences that follow one another, the people, places and objects that come back, and an image prompt for each scene. Then draw the missing images in one run, each one with the earlier ones as references; the estimate is beside the button. When the narration is made again, Fit to the narration keeps every image and clip if the script did not change; otherwise Plan again replaces the scenes, and asks first."
+body = "Plan scenes turns the narration into a storyboard: scenes on its sentences that follow one another, the people, places and objects that come back, and an image prompt for each scene. Then draw the missing images in one run, each one with the earlier ones as references; the button says what the run costs. When the narration is made again, Fit to the narration keeps every image and clip if the script did not change; otherwise Plan again replaces the scenes, and asks first."
 
 [tour.scenes.list]
 title = "The scenes"
@@ -4666,7 +4663,7 @@ body = "Each network account of the channel gets its own post from its rendered 
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. Edit them here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, with its price under the button."
+body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. Edit them here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
@@ -5060,7 +5057,7 @@ appearance_button = "Appearance button"
 
 [pointer_body]
 scene_custom = "Makes the picked scene a drawing that moves, written for it by a model and filmed by a browser on this computer. Off while no browser passes the test, and in an ad. What the scene had stays on it."
-scene_custom_write = "Say in one to three sentences what the scene must show. Under the field is what writing usually costs and the most it can cost; Write it asks for it, and Save for later only keeps the words."
+scene_custom_write = "Say in one to three sentences what the scene must show. Write it says what writing usually costs, with the most it can cost beside it, and asks for it; Save for later only keeps the words."
 scene_custom_clip = "The clip of a custom scene, who wrote it, who checked its frames and how many corrections it took. Play it, ask for a change in your own words, or write it from scratch: the new version waits beside this one."
 scenes_write_custom = "Shown while custom scenes wait to be written: writes them one after the other and goes on with those that stopped, after both cost figures."
 scene_writing = "Which model writes and corrects custom scenes: the one that writes the text, unless you pick another. Beside each model is what a scene usually costs with it."
@@ -5071,7 +5068,7 @@ source_search = "Finds a word or a phrase in what is said, and takes you to it."
 source_link = "The address of the original on YouTube, TikTok, X or Vimeo. Bardo asks that network who made it, and nothing else."
 source_highlights = "What was found or marked in the source. Play each one, move its start and end, change its title, and keep or discard it."
 source_results = "The videos made of the highlights you kept. Play them one after the other, open one, or take on one that stopped."
-publish_texts_check = "Has the model of your AI checks read every network's texts, the thumbnail and the chapters beside what is said in the video, and leave notes. The price is under the button, and nothing waits for it."
+publish_texts_check = "Has the model of your AI checks read every network's texts, the thumbnail and the chapters beside what is said in the video, and leave notes. The button says the price, and nothing waits for it."
 loose_new_ad = "With No project open: lists the global products ready for an ad, not archived and with a confirmed claim, and opens the one you pick on its Ad angles tab, for an audience you describe."
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
@@ -5944,7 +5941,6 @@ suggest = "Propose ad angles"
 suggest_hint = "Claude proposes {n} angles with version {version} of the Ad angles template, from the confirmed claims only. The decision engine then ranks them by hook, audience fit and clarity."
 rank = "Rank angles"
 unranked = "{n} waiting for a ranking: an edited angle loses its ranking until it is ranked again."
-rank_cost = "Ranking those"
 running = "Proposing and ranking ad angles…"
 stopped = "The last run stopped before it finished."
 empty = "No angles for this channel yet."
@@ -8555,7 +8551,7 @@ pixabay = "Pictures and footage under the Pixabay content license. Needs a free 
 
 [review]
 title = "Review the candidates"
-hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one. The price beside the button is the most a run can cost, with every thumbnail at its largest and all the room to answer."
+hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one. The price in the button is the most a run can cost, with every thumbnail at its largest and all the room to answer."
 run = "Review {count} candidates"
 run_one = "Review 1 candidate"
 left = "{count} more wait for a later run: a run reads at most 120."
@@ -8628,7 +8624,7 @@ body = "Searches every bank switched on, for free, with the media terms above it
 
 [tour.dossier-media.review]
 title = "Review the candidates"
-body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. The most it can cost stands beside the button; you still approve each one."
+body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. The button says the most it can cost; you still approve each one."
 
 [tour.dossier-media.pool]
 title = "Candidates"
@@ -9032,7 +9028,6 @@ nothing = "There is nothing left to do that with on this scene. It may have just
 newer = "A newer Bardo made this scene. Its clip plays, and it cannot be edited here."
 writer_gone = "The model picked in Scene writing is no longer offered. Pick another in Settings › Who does the work."
 go_on = "Go on"
-left = "Left to pay"
 left_nothing = "Nothing left to pay: only the filming is missing."
 discard_change = "Discard the change"
 discard_writing = "Discard what was written"
@@ -10508,7 +10503,7 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 
 [tour.highlights.find]
 title = "Find highlights"
-body = "Bardo suggests the best moments here: in what is said, once the video is read, or in what is seen, with no reading. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. You can also mark one yourself with the player's buttons, for free. Make video turns one you kept into a video of its own."
+body = "Bardo suggests the best moments here: in what is said, once the video is read, or in what is seen, with no reading. Say how many, how long and what to look for; what it sends is under the choices, and what it costs is in the button. Then play each one, adjust it, and keep or discard it. You can also mark one yourself with the player's buttons, for free. Make video turns one you kept into a video of its own."
 
 [tour.highlights.batch]
 title = "Make them all at once"

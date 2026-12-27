@@ -6,7 +6,6 @@
 //! editor's Media tab. Generating the prompt again replaces it, edits
 //! included.
 
-use crate::kit::Leading as _;
 use bardo_app::bardo_domain::{JobState, MediaAssetId, Provider, TemplateKind, VideoProjectId};
 use bardo_app::{
     BudgetConsent, Control, GeneratedTrack, MusicMark, MusicPromptError, MusicTrackError,
@@ -24,7 +23,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 impl ProjectsScreen {
     pub(super) fn load_music(
@@ -322,7 +321,8 @@ impl ProjectsScreen {
             )
             .into(),
         };
-        let generate = kit::button(
+        // Until there is a script, writing it is the page's next step.
+        let generate = kit::paid(
             "generate-music-prompt",
             tr(
                 bardo,
@@ -332,34 +332,26 @@ impl ProjectsScreen {
                     Text::MusicPromptGenerate
                 },
             ),
-            kit::Rank::Secondary,
+            kit::lead_if(prompt.is_none() && scripted, kit::Lead::NextStep),
+            usual_price(bardo, &view.estimate),
         )
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.generate_music(BudgetConsent::Ask, window, cx)
         }));
-        let generate = generate.leading(
-            "generate-music-prompt",
-            // Until there is a script, writing it is the page's next step.
-            kit::lead_if(prompt.is_none() && scripted, kit::Lead::NextStep),
-        );
+
         // A running generation shows its spinner instead of the button.
         let generate = (!running).then(|| {
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(generate)
-                .child(guide::info(
-                    bardo,
-                    "music-prompt-info",
-                    hint,
-                    guide::refs::SCRIPT_MUSIC,
-                ))
+            generate.mark(guide::info(
+                bardo,
+                "music-prompt-info",
+                hint,
+                guide::refs::SCRIPT_MUSIC,
+            ))
         });
         let body: AnyElement = match prompt {
             None => v_flex()
                 .gap_2()
                 .child(muted(cx, tr(bardo, Text::MusicPromptEmpty)))
-                .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
                 .children(generate)
                 .into_any_element(),
             Some(_) => v_flex()
@@ -403,7 +395,6 @@ impl ProjectsScreen {
                         .child(div().flex_1())
                         .children(generate),
                 )
-                .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
                 .into_any_element(),
         };
         // Music is made from a prompt, so it shows once there is one.
@@ -481,7 +472,7 @@ impl ProjectsScreen {
                 } else {
                     hint.into()
                 };
-                let button = kit::button(
+                let button = kit::paid(
                     "generate-music-track",
                     tr(
                         bardo,
@@ -491,7 +482,10 @@ impl ProjectsScreen {
                             Text::MusicTrackGenerate
                         },
                     ),
-                    kit::Rank::Secondary,
+                    kit::lead_if(!any, kit::Lead::NextStep),
+                    view.offer(provider)
+                        .and_then(|offer| offer.estimate.as_ref())
+                        .and_then(|estimate| usual_price(bardo, estimate)),
                 )
                 .disabled(
                     view.offer(provider)
@@ -500,10 +494,7 @@ impl ProjectsScreen {
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.generate_track(provider, BudgetConsent::Ask, window, cx)
                 }));
-                let button = button.leading(
-                    "generate-music-track",
-                    kit::lead_if(!any, kit::Lead::NextStep),
-                );
+
                 let offers = view.offers.clone();
                 let segments = offers.iter().map(|offer| {
                     let name = bardo.text(Text::MusicProviderName(offer.provider));
@@ -542,7 +533,7 @@ impl ProjectsScreen {
                     };
                     Some(muted(cx, tr(bardo, reason)))
                 });
-                let chosen = view.offer(provider);
+
                 v_flex()
                     .gap_1()
                     .child(
@@ -560,20 +551,13 @@ impl ProjectsScreen {
                     )
                     .children(reasons)
                     .children((!self.track_running()).then(|| {
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(button)
-                            .child(guide::info(
-                                bardo,
-                                "music-track-info",
-                                hint,
-                                guide::refs::SCRIPT_MUSIC_TRACK,
-                            ))
+                        button.mark(guide::info(
+                            bardo,
+                            "music-track-info",
+                            hint,
+                            guide::refs::SCRIPT_MUSIC_TRACK,
+                        ))
                     }))
-                    .children(chosen.and_then(|offer| offer.estimate.as_ref()).and_then(
-                        |estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx),
-                    ))
                     .into_any_element()
             }
         };

@@ -208,6 +208,9 @@ pub struct PerformedTakeView {
     /// Where the next step is a draft the model does not require: what a
     /// final made without it would cost.
     pub skip_draft: Option<SpendEstimate>,
+    /// What each step costs when it is made now, also one that is not
+    /// next (its draft made again): the price of that step's own button.
+    pub prices: Vec<(PerformedStep, SpendEstimate)>,
     /// The free checks of the take against its model and the look, once
     /// it has a model; and whether the user chose to send it anyway, for
     /// its approved control video.
@@ -237,6 +240,14 @@ impl PerformedTakeView {
         self.model
             .as_ref()
             .is_some_and(|model| model.draft.is_some())
+    }
+
+    /// What making `step` now costs.
+    pub fn price_of(&self, step: PerformedStep) -> Option<&SpendEstimate> {
+        self.prices
+            .iter()
+            .find(|(priced, _)| *priced == step)
+            .map(|(_, estimate)| estimate)
     }
 
     /// Whether a failed preflight check holds its paid steps back.
@@ -2267,6 +2278,18 @@ impl Bardo {
                 }
                 _ => None,
             };
+            let mut prices = Vec::new();
+            if let (Some(model), None) = (&model, block) {
+                let drafts = model.draft_optional() || model.draft_required();
+                let steps = [
+                    Some(PerformedStep::Prompt),
+                    drafts.then_some(PerformedStep::Make(TakeStep::Draft)),
+                    Some(PerformedStep::Make(TakeStep::Final)),
+                ];
+                for step in steps.into_iter().flatten() {
+                    prices.push((step, estimate_of(model, step)?));
+                }
+            }
             // What is still to pay for this take: its prompt, a draft its
             // model requires, and its final, until each is made.
             if let Some(model) = &model {
@@ -2326,6 +2349,7 @@ impl Bardo {
                 next,
                 estimate,
                 skip_draft,
+                prices,
                 preflight,
                 overridden,
                 length: take.length(),

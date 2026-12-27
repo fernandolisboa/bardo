@@ -33,7 +33,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::InspectorSection;
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal};
+use crate::spend::{budget_question, check_price, check_refusal};
 
 /// What a check looks at: each on the stage that makes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -419,20 +419,23 @@ impl ProjectsScreen {
                     Text::ClipReviewCheck,
                 )
             };
-            kit::button(
+            kit::paid(
                 SharedString::from(format!("check-{}s", of.id())),
                 tr(bardo, label),
                 kit::Rank::Secondary,
+                reviews
+                    .estimate
+                    .as_ref()
+                    .filter(|_| !at_work)
+                    .and_then(|estimate| {
+                        check_price(bardo, estimate, self.checker_name_of(of, cx))
+                    }),
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.check_made(of, BudgetConsent::Ask, window, cx)
             }))
         });
-        let price = reviews
-            .estimate
-            .as_ref()
-            .filter(|_| !at_work)
-            .and_then(|estimate| check_note(bardo, estimate, self.checker_name_of(of, cx), cx));
+
         // The bridges are read with the clips, and their notes are in the
         // editor, where each waits on its cut.
         let bridges = Some(reviews.bridges_to_look_at())
@@ -509,15 +512,7 @@ impl ProjectsScreen {
                     ),
                 )
             }))
-            // Together, so the price never wraps away from its button.
-            .children(act.map(|act| {
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .flex_wrap()
-                    .child(act)
-                    .children(price)
-            }));
+            .children(act);
         let held = reviews.held.filter(|_| !at_work).map(|held| {
             let title = of.pick(
                 Text::PlanReviewHeldTitle,

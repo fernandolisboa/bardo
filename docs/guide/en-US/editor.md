@@ -96,7 +96,7 @@ A narration taken from your own [recording](capture.md) shows that recording at 
 
 **What it costs.** Opening the map, playing the file and marking a stretch cost nothing and send nothing. Reading has two choices:
 
-- **Read speech and shots** sends the file's sound to the provider under [Transcription](ai-providers.md#transcription) and finds the changes of shot on your computer. The price is above the button before you select it, and over a budget Bardo asks first. The picture is never sent.
+- **Read speech and shots** sends the file's sound to the provider under [Transcription](ai-providers.md#transcription) and finds the changes of shot on your computer. The button says the price, and over a budget Bardo asks first. The picture is never sent.
 - **Only find the shots, free** runs on your computer and sends nothing. A file with no sound has only this one. You can read the speech later.
 
 The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept as each is done, so stopping it, closing Bardo or a failure never pays for a part twice. What is read is kept with the file: it is there when you open Bardo again, it serves the same file in another video or in [Highlights](highlights.md#reading), it travels in the video's package, and it goes when nothing uses the file any more. If you put another file in its place, the map notices when it opens and starts unread.
@@ -326,7 +326,7 @@ In a 9:16 cut, a clip whose model keeps your framing starts with its crop window
 <a id="suggestions"></a>
 ## Cut suggestions
 
-**AI cut suggestions** shows where a cut would land well. **Suggest cuts** sends the points where a sentence ends, the narrator pauses or the scene changes to the decision engine (TypeSafe, with your own key), which scores each one; the estimate beside the button says what it costs. Nothing changes until you accept one.
+**AI cut suggestions** shows where a cut would land well. **Suggest cuts** sends the points where a sentence ends, the narrator pauses or the scene changes to the decision engine (TypeSafe, with your own key), which scores each one; the button says what it costs. Nothing changes until you accept one.
 
 Each suggestion is a pin on the ruler with its score. Click a pin to see why (**Sentence end**, a pause, **Scene change**, **Topic shift**), then **Accept (A)** to split there or **Reject (R)** to drop it; **Tab** moves to the next one. While suggestions show, the list replaces the inspector: **Accept all above** a score, **Show from** to hide weak ones, and **Undo** on any row you decided. **Suggest again** scores the points without a cut and replaces the list.
 

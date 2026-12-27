@@ -23,7 +23,7 @@ use crate::highlights::{Choice, Picker, how_it_goes, open_keys};
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::shell::tr;
 use crate::sound::{fill, picker};
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, usual_price};
 
 /// How many letters of what the highlight says show under a text.
 const SAID_SHOWN: usize = 160;
@@ -637,19 +637,15 @@ impl PartFields {
         } else {
             rank
         };
-        let act = kit::button(id, tr(bardo, says), act_rank)
+        let price = usual_price(bardo, &plan.estimate);
+        let act = kit::paid(id, tr(bardo, says), act_rank, price)
             .disabled(missing || self.ask.is_some())
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.step(step, BudgetConsent::Ask, cx)
             }));
         v_flex()
             .gap_2()
-            .child(
-                v_flex()
-                    .gap_1()
-                    .child(kit::field_note(sends, cx))
-                    .children(estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)),
-            )
+            .child(kit::field_note(sends, cx))
             .children(missing.then(|| kit::notice(Tone::Warning, tr(bardo, no_key), cx)))
             .child(
                 row.children(missing.then(|| open_keys(keys, rank, bardo)))

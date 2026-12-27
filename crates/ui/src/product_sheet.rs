@@ -33,7 +33,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, ceiling_note, estimate_note};
+use crate::spend::{budget_question, ceiling_price, usual_price};
 
 /// How often a run in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -785,7 +785,7 @@ impl SheetSection {
             .gap_1()
             .child(
                 h_flex().child(
-                    kit::button(
+                    kit::paid(
                         "research-product",
                         tr(
                             bardo,
@@ -796,6 +796,7 @@ impl SheetSection {
                             },
                         ),
                         kit::lead_if(!held, kit::Lead::NextStep),
+                        ceiling_price(bardo, &view.research, view.research_usual),
                     )
                     .loading(busy)
                     .disabled(held)
@@ -815,19 +816,17 @@ impl SheetSection {
             ))))
             .when(!has_link, |column| {
                 column.child(hint(tr(bardo, Text::SheetResearchNoLink)))
-            })
-            .children(ceiling_note(bardo, &view.research, view.research_usual, cx));
+            });
         let from_brief = v_flex()
             .gap_1()
             .child(
                 h_flex().child(
-                    kit::button(
+                    kit::paid(
                         "sheet-from-brief",
                         tr(bardo, Text::SheetFromBrief),
                         kit::Rank::Secondary,
+                        usual_price(bardo, &view.from_brief),
                     )
-                    .debug_selector(|| "sheet-from-brief".to_owned())
-                    .max_w_full()
                     .disabled(held)
                     .on_click(cx.listener(
                         |this, _: &ClickEvent, window, cx| {
@@ -836,13 +835,7 @@ impl SheetSection {
                     )),
                 ),
             )
-            .child(hint(tr(bardo, Text::SheetFromBriefHint)))
-            .children(estimate_note(
-                bardo,
-                &view.from_brief,
-                Text::EstimateCost,
-                cx,
-            ));
+            .child(hint(tr(bardo, Text::SheetFromBriefHint)));
         let by_hand =
             view.sheet.is_none().then(|| {
                 v_flex()

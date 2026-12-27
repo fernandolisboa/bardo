@@ -532,3 +532,41 @@ place = "Scenes, Clips"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q875"
+title = "The price sits with its button"
+issues = [875]
+built = true
+
+[[check]]
+id = "Q875.01"
+text = "In each interface style, both languages and at 640, 1000, 1260 and 1900 px, the toolbar of Scenes with no plan, with pictures missing and with the plan out of date, and of Clips with clips missing: every action that spends has its amount in the button (**Plan scenes · about $0.21**). Where the bar is short, an action that does not lead is its icon and its amount, with its name in the tooltip, and what stood beside the leading one is in its tooltip. No amount leaves the bar while its button is there."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q875.02"
+text = "On Script, Music, Themes, Narration, Publish, World, Styles, Narrators, the dossier and each AI check, every button that starts something paid says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
+place = "Script, Music, Themes, Narration, Publish, World, Styles, Narrators, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q875.03"
+text = "At 640 x 600, at 100% and 125% interface size, in both languages and in the three styles, a picked scene on Scenes and on Clips (**Draw again**, **Draw portrait again**, a three-view sheet, a motion guide, **Animate scene**), and its chat: where the button has no room for the amount, the amount is right under it, whole, and no name is cut."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q875.04"
+text = "The review before a batch of highlights, before posting them, before a post on X and before an upload with a paid part says the total under *Estimated cost* or its own name, and its button says the same amount. A step that would be the first to pass a budget says so once, under its button or under the bar. A model with no rate puts no amount in the button and says beside it that the price is unknown."
+place = "Highlights, Publish, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

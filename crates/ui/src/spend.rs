@@ -1,17 +1,17 @@
-//! What a generation will cost, shown in one line beside the button that
-//! starts it; the month's budgets, said in a video's line; and the question
-//! asked when a generation would reach a provider's monthly budget. The
-//! estimate, the budget rules and the lines' texts live in `bardo_app`.
+//! What a generation will cost, for the button that starts it (#875); the
+//! month's budgets, said in a video's line; and the question asked when a
+//! generation would reach a provider's monthly budget. The estimate, the
+//! budget rules and the lines' texts live in `bardo_app`.
 
 use bardo_app::bardo_domain::{BudgetLevel, Money};
 use bardo_app::{Bardo, BudgetStanding, CostLine, ProviderEstimate, SpendEstimate, Text};
-use gpui_kit::component::{ActiveTheme as _, StyledExt as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::Notice;
+use crate::parts::{Notice, Price};
 use crate::shell::tr;
 
 /// The budgets past 80% or reached this month, kept by the shell as the
@@ -28,56 +28,95 @@ pub(crate) fn refresh_budgets(bardo: &Entity<Bardo>, cx: &mut App) {
     cx.set_global(MonthBudgets(budgets));
 }
 
-/// The cost line of an action whose estimate is what it usually costs,
-/// under `label` (`Text::EstimateCost` where the button needs no other).
-/// Nothing when the estimate calls nobody.
-pub(crate) fn estimate_note(
-    bardo: &Bardo,
-    estimate: &SpendEstimate,
-    label: Text,
-    cx: &App,
-) -> Option<AnyElement> {
-    Some(cost_note(bardo, &estimate.cost_line(label)?, cx))
-}
-
-/// [`estimate_note`] for an AI check, with who will do it (#787): it may
-/// not be who did the last one.
-pub(crate) fn check_note(
-    bardo: &Bardo,
-    estimate: &SpendEstimate,
-    checker: Option<String>,
-    cx: &App,
-) -> Option<AnyElement> {
-    let line = estimate.cost_line(Text::EstimateCost)?;
-    let said = bardo.cost_line_text(&line);
-    let said = match checker {
-        Some(checker) => format!("{said} · {checker}"),
-        None => said,
+/// What a paid button costs, from its cost line (#875): its amount goes in
+/// the label, the rest beside it. `kit::paid` and an `Action` take it, and
+/// nothing else on a screen says a price beside a button.
+pub(crate) fn line_price(bardo: &Bardo, line: &CostLine) -> Price {
+    let parts = bardo.cost_parts(line);
+    let price = Price {
+        amount: parts.amount.map(SharedString::from),
+        brief: parts.brief.map(SharedString::from),
+        rest: None,
+        crossings: (line.crossings.iter())
+            .map(|crossing| SharedString::from(bardo.crossing_text(crossing)))
+            .collect(),
     };
-    Some(cost_said(bardo, &line, said, cx))
+    parts.rest.iter().fold(price, Price::with)
 }
 
-/// The cost line of work that writes and then checks (#788): the usual
-/// and the most when a model apart from the writer checks, with its name;
-/// one amount, as `estimate_note`, when the writer checks.
-pub(crate) fn written_and_checked_note(
+/// The price of an action whose estimate is what it usually costs. Nothing
+/// when the estimate calls nobody.
+pub(crate) fn usual_price(bardo: &Bardo, estimate: &SpendEstimate) -> Option<Price> {
+    Some(line_price(bardo, &estimate.cost_line(Text::EstimateCost)?))
+}
+
+/// The price of an action whose amount is known apart from an estimate:
+/// a clip's, or the most it may be.
+pub(crate) fn amount_price(bardo: &Bardo, amount: Money, at_most: bool) -> Price {
+    Price {
+        amount: Some(bardo.amount_text(amount, at_most).into()),
+        ..Price::default()
+    }
+}
+
+/// The price of an action whose estimate is the most it can cost, with
+/// what such a run usually costs when that is known.
+pub(crate) fn ceiling_price(
     bardo: &Bardo,
     estimate: &SpendEstimate,
     usual: Option<Money>,
-    label: Text,
+) -> Option<Price> {
+    let line = estimate.ceiling_line(Text::EstimateCost, usual)?;
+    Some(line_price(bardo, &line))
+}
+
+/// [`usual_price`] of an AI check, with who will do it (#787): it may not
+/// be who did the last one.
+pub(crate) fn check_price(
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
     checker: Option<String>,
-    cx: &App,
-) -> Option<AnyElement> {
+) -> Option<Price> {
+    let price = usual_price(bardo, estimate)?;
+    Some(match checker {
+        Some(checker) => price.with(checker),
+        None => price,
+    })
+}
+
+/// The price of work that writes and then checks (#788): the usual and
+/// the most when a model apart from the writer checks, with its name; one
+/// amount, as [`usual_price`], when the writer checks.
+pub(crate) fn written_and_checked_price(
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
+    usual: Option<Money>,
+    checker: Option<String>,
+) -> Option<Price> {
     let Some(usual) = usual else {
-        return estimate_note(bardo, estimate, label, cx);
+        return usual_price(bardo, estimate);
     };
-    let line = estimate.ceiling_line(label, Some(usual))?;
-    let mut said = bardo.cost_line_text(&line);
-    if let Some(checker) = checker {
-        let by = bardo.text_with(Text::MotionGuideCheckedBy, &[("model", &checker)]);
-        said = format!("{said} · {by}");
-    }
-    Some(cost_said(bardo, &line, said, cx))
+    let price = ceiling_price(bardo, estimate, Some(usual))?;
+    Some(match checker {
+        Some(checker) => {
+            price.with(bardo.text_with(Text::MotionGuideCheckedBy, &[("model", &checker)]))
+        }
+        None => price,
+    })
+}
+
+/// `price`, saying in `with`'s words what else it pays for when `included`
+/// (the check that follows by itself).
+pub(crate) fn including(
+    bardo: &Bardo,
+    price: Option<Price>,
+    included: bool,
+    with: Text,
+) -> Option<Price> {
+    price.map(|price| match included {
+        true => price.with(bardo.text(with)),
+        false => price,
+    })
 }
 
 /// Why a check asked for by hand did not start, under its button.
@@ -87,66 +126,33 @@ pub(crate) fn check_refusal(bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// The cost line of an action whose estimate is the most it can cost,
-/// with what such a run usually costs when that is known.
-pub(crate) fn ceiling_note(
+/// The cost line of the review before a large step (a batch, a post),
+/// under `label`: the total among what is about to happen. Its button says
+/// its price too, as every paid button does.
+pub(crate) fn review_cost(
     bardo: &Bardo,
     estimate: &SpendEstimate,
-    usual: Option<Money>,
+    label: Text,
     cx: &App,
 ) -> Option<AnyElement> {
-    ceiling_note_with(bardo, estimate, usual, None, cx)
-}
-
-/// [`ceiling_note`], naming beside the price what else it pays for.
-pub(crate) fn ceiling_note_with(
-    bardo: &Bardo,
-    estimate: &SpendEstimate,
-    usual: Option<Money>,
-    with: Option<Text>,
-    cx: &App,
-) -> Option<AnyElement> {
-    let line = estimate.ceiling_line(Text::EstimateCost, usual)?;
-    let mut said = bardo.cost_line_text(&line);
-    if let Some(with) = with {
-        said = format!("{said} · {}", bardo.text(with));
-    }
-    Some(cost_said(bardo, &line, said, cx))
-}
-
-/// The one line beside a paid action (#462): what it usually costs, then
-/// the most it can cost. Under it, only what pressing passes for the
-/// first time (a provider's budget), which says that pressing asks.
-pub(crate) fn cost_note(bardo: &Bardo, line: &CostLine, cx: &App) -> AnyElement {
-    cost_said(bardo, line, bardo.cost_line_text(line), cx)
-}
-
-fn cost_said(bardo: &Bardo, line: &CostLine, said: String, cx: &App) -> AnyElement {
-    let theme = cx.theme();
-    v_flex()
-        .gap(kit::scaled(2.))
-        .child(
-            div()
-                .text_caption()
-                .text_color(theme.muted_foreground)
-                .child(SharedString::from(said)),
-        )
-        .children(crossing_notes(bardo, line, cx))
-        .into_any_element()
+    let line = estimate.cost_line(label)?;
+    Some(
+        div()
+            .text_caption()
+            .text_color(cx.theme().muted_foreground)
+            .child(SharedString::from(bardo.cost_line_text(&line)))
+            .into_any_element(),
+    )
 }
 
 /// The budgets pressing passes for the first time, one line each.
-pub(crate) fn crossing_notes(bardo: &Bardo, line: &CostLine, cx: &App) -> Vec<AnyElement> {
-    line.crossings
-        .iter()
+pub(crate) fn crossing_notes(crossings: Vec<SharedString>, cx: &App) -> Vec<AnyElement> {
+    crossings
+        .into_iter()
         .map(|crossing| {
-            kit::notice(
-                Tone::Warning,
-                SharedString::from(bardo.crossing_text(crossing)),
-                cx,
-            )
-            .text_caption()
-            .into_any_element()
+            kit::notice(Tone::Warning, crossing, cx)
+                .text_caption()
+                .into_any_element()
         })
         .collect()
 }

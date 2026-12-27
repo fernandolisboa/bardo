@@ -99,7 +99,7 @@ pub(crate) fn offer(parts: &ScreenParts) {
         .filter(|action| !action.held)
         .map(|action| Offer {
             label: action.label.clone(),
-            estimate: action.estimate.clone(),
+            estimate: action.price.as_ref().map(crate::parts::Price::whole),
             disabled: action.disabled.clone(),
             run: Run::Click(action.on_click.clone()),
         });

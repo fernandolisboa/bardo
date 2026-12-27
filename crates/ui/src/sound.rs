@@ -27,7 +27,7 @@ use crate::highlights::{Choice, Picker, called, how_it_goes, open_keys};
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::budget_question;
+use crate::spend::{budget_question, usual_price};
 
 /// How often a soundtrack that plays is looked at.
 const TICK: Duration = Duration::from_millis(250);
@@ -716,6 +716,9 @@ impl SoundtrackPicker {
             })
             .collect::<Vec<_>>();
         let offer = offers.iter().find(|offer| offer.provider == self.provider);
+        let price = offer
+            .and_then(|offer| offer.estimate.as_ref())
+            .and_then(|estimate| usual_price(bardo, estimate));
         let at = offers
             .iter()
             .position(|offer| offer.provider == self.provider);
@@ -786,10 +789,11 @@ impl SoundtrackPicker {
                 .flex_wrap()
                 .gap_2()
                 .child(
-                    kit::button(
+                    kit::paid(
                         "compose-soundtrack",
                         tr(bardo, Text::SoundtrackComposeStart),
                         kit::Rank::Secondary,
+                        price,
                     )
                     .disabled(held.is_some())
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {

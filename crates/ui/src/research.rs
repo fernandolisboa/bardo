@@ -490,7 +490,7 @@ impl ResearchScreen {
                                 );
                                 match &cost {
                                     Some(cost) => kit::with_mark(
-                                        button,
+                                        button.max_w_full(),
                                         guide::info(
                                             bardo,
                                             "research-cost-info",

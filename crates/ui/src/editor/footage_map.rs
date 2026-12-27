@@ -40,7 +40,7 @@ use crate::guide;
 use crate::highlights::{Player, how_it_goes, in_sight, reveal};
 use crate::icons::Lucide;
 use crate::shell::tr;
-use crate::spend::budget_question;
+use crate::spend::{budget_question, usual_price};
 
 /// How far past the screen moments are drawn.
 const OVERDRAW: f32 = 300.;
@@ -1548,21 +1548,18 @@ impl EditorScreen {
             let says = ReadingError::MissingKey(provider).message();
             lines.push(small(tr(bardo, says), TEXT).into_any_element());
         }
-        let cost = plan.estimate.cost_line(Text::EstimateCost);
-        if let Some(cost) = cost.filter(|_| hears) {
-            lines.push(small(bardo.cost_line_text(&cost), TEXT_2).into_any_element());
-            lines.extend(
-                (cost.crossings.iter()).map(|crossing| {
-                    small(bardo.crossing_text(crossing), WARNING).into_any_element()
-                }),
-            );
-        }
-        let button = |id: &'static str, text: Text, enabled: bool, leads: bool| {
+        // The amount in the button, the rest beside it (#875).
+        let price = usual_price(bardo, &plan.estimate).filter(|_| hears);
+        let (rest, crossings) = match &price {
+            Some(price) => (price.rest.clone(), price.crossings.clone()),
+            None => Default::default(),
+        };
+        let button = |id: &'static str, label: SharedString, enabled: bool, leads: bool| {
             tool_button(id, enabled, leads)
                 .when(!leads, |button| {
                     button.border_1().border_color(color(OUTLINE))
                 })
-                .child(tr(bardo, text))
+                .child(label)
         };
         let read = |what: FootageReading| {
             cx.listener(move |this: &mut Self, _: &ClickEvent, _, cx| {
@@ -1578,14 +1575,20 @@ impl EditorScreen {
                 Text::FootageRead
             };
             let can = missing_key.is_none() && map.ask.is_none();
-            button("map-read", text, can, true).when(can, |button| {
+            let label = match price.as_ref().and_then(|price| price.amount.as_ref()) {
+                Some(amount) => format!("{} · {amount}", bardo.text(text)).into(),
+                None => tr(bardo, text),
+            };
+            button("map-read", label, can, true).when(can, |button| {
                 button.on_click(read(FootageReading::SpeechAndShots))
             })
         });
         let keys = missing_key.map(|_| {
-            button("map-keys", Text::ReadingOpenKeys, true, false).on_click(|_, window, cx| {
-                guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
-            })
+            button("map-keys", tr(bardo, Text::ReadingOpenKeys), true, false).on_click(
+                |_, window, cx| {
+                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
+                },
+            )
         });
         // On its own when there is nothing to hear.
         let shots = (!shots_found).then(|| {
@@ -1594,17 +1597,22 @@ impl EditorScreen {
             } else {
                 Text::FootageFindShots
             };
-            button("map-shots", text, true, !hears).on_click(read(FootageReading::Shots))
+            button("map-shots", tr(bardo, text), true, !hears).on_click(read(FootageReading::Shots))
         });
         lines.push(
             h_flex()
                 .relative()
                 .flex_wrap()
                 .gap_2()
+                .items_center()
                 .children(keys)
                 .children(speech)
+                .children(rest.map(|rest| small(rest, TEXT_2)))
                 .children(shots)
                 .into_any_element(),
+        );
+        lines.extend(
+            (crossings.into_iter()).map(|crossing| small(crossing, WARNING).into_any_element()),
         );
         lines
     }

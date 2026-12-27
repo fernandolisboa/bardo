@@ -30,11 +30,14 @@ use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, SharedString, Window, div};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, ScrollHandle, SharedString,
+    Window, div,
+};
 
 use super::{Asked, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
 use crate::appearance::{Tokens, look, tokens};
-use crate::parts::{Action, Fact};
+use crate::parts::{Action, Fact, Price};
 
 /// A state: icon, short label and color on its tint, never color alone,
 /// and never clickable.
@@ -876,7 +879,7 @@ pub fn choice_row(
 /// title needs the room. An action that says why it cannot run keeps its
 /// whole form, since its tooltip is the reason.
 pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
-    if action.disabled.is_some() || action.estimate.is_some() {
+    if action.disabled.is_some() || action.price.is_some() {
         return self::action(action, cx).into_any_element();
     }
     let asked = match action.asked {
@@ -1008,68 +1011,283 @@ pub fn chosen_mark(cx: &App) -> Icon {
 /// padding ([`super::line_start`]).
 pub fn action_at_start(action: &Action, cx: &App) -> Div {
     let quiet = action.asked == Asked::Rank(Rank::Quiet);
-    drawn_action(action, quiet, cx)
+    drawn_action(action, quiet, false, cx)
 }
 
-/// An action, drawn: a button of its rank, its estimate beside it in the
-/// quieter ink, and why it cannot run as its tooltip while it cannot.
+/// An action, drawn: a button of its rank with what it costs in its
+/// label (#875), the rest of its price beside it in the quieter ink, and
+/// why it cannot run as its tooltip while it cannot.
 pub fn action(action: &Action, cx: &App) -> Div {
-    drawn_action(action, false, cx)
+    drawn_action(action, false, false, cx)
 }
 
-fn drawn_action(action: &Action, pulled: bool, cx: &App) -> Div {
-    let t = &look(cx).tokens;
-    // An action that cannot run never leads the screen.
-    let asked = match action.asked {
-        Asked::Lead(_) if action.disabled.is_some() || action.held => Asked::Rank(Rank::Secondary),
-        asked => asked,
-    };
-    let button = match action.icon.clone() {
-        Some(icon) => super::button_with_icon(action.id.clone(), icon, action.label.clone(), asked),
-        None => super::button(action.id.clone(), action.label.clone(), asked),
-    };
-    let on_click = action.on_click.clone();
-    let button = button
-        .disabled(action.disabled.is_some() || action.held)
-        .on_click(move |event, window, cx| on_click(event, window, cx))
-        .when(pulled, |button| button.px(scaled(super::START_PAD)));
-    // Never wider than what holds it: where the estimate does not fit
-    // beside the button it goes under it (#636).
-    let row = h_flex()
+fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div {
+    priced_row(action, drawn_button(action, pulled, shortens, cx), cx)
+}
+
+/// `button` with the rest of its price beside it, or under it where the
+/// two do not fit (#636).
+fn priced_row(action: &Action, button: AnyElement, cx: &App) -> Div {
+    let rest = action.price.as_ref().and_then(|price| price.rest.clone());
+    h_flex()
         .flex_none()
         .max_w_full()
         .flex_wrap()
         .gap_x_2()
         .gap_y_1()
-        .items_center();
-    let says = action.disabled.clone().or_else(|| action.tip.clone());
+        .items_center()
+        .child(button)
+        .children(rest.map(|rest| beside_a_button(rest, cx)))
+}
+
+/// An action's button, never wider than what holds it: where it does not
+/// hold the amount, that goes under it.
+///
+/// `shortens`: the name of a button without an amount shortens ("…") in a
+/// column too narrow for it; elsewhere its row gives it the room it needs.
+fn drawn_button(action: &Action, pulled: bool, shortens: bool, cx: &App) -> AnyElement {
+    let amount = action.price.as_ref().and_then(|price| price.amount.clone());
+    let button = if amount.is_none() && !shortens {
+        action_button(action, None, false, pulled).into_any_element()
+    } else {
+        let priced = amount
+            .as_ref()
+            .map(|amount| action_button(action, Some(amount), false, pulled).into_any_element());
+        // The button fills the room it is held to: it shortens there, and
+        // an info mark after it stays at its side.
+        let held = v_flex()
+            .w_full()
+            .gap_1()
+            .child(action_button(action, None, false, pulled))
+            .children(amount.map(|amount| beside_a_button(amount, cx)))
+            .into_any_element();
+        super::first_fitting(priced.into_iter().chain([held]).collect())
+            .last_wraps()
+            .into_any_element()
+    };
+    lit(action, button)
+}
+
+/// An action on a bar, which never wraps: `bare` as its icon alone (its
+/// name goes to the tooltip), and always with its amount, since a price
+/// leaves a bar no sooner than its button (#875). The rest of the price
+/// is in the tooltip too.
+///
+/// `brief`: the amount in its fewer letters, when it has them.
+pub(super) fn action_on_bar(action: &Action, bare: bool, brief: bool) -> AnyElement {
+    let amount = action
+        .price
+        .as_ref()
+        .and_then(|price| (price.brief.clone().filter(|_| brief)).or_else(|| price.amount.clone()));
+    lit(
+        action,
+        action_button(action, amount.as_ref(), bare, false).into_any_element(),
+    )
+}
+
+/// What a tour or a pointer lights is the button, not what stands beside
+/// it.
+fn lit(action: &Action, button: AnyElement) -> AnyElement {
+    match action.anchor {
+        Some(anchor) => super::anchor(anchor, button).into_any_element(),
+        None => button,
+    }
+}
+
+/// What stands beside a button: the rest of its price.
+fn beside_a_button(text: SharedString, cx: &App) -> Div {
+    use gpui_kit::component::ActiveTheme as _;
+    div()
+        .max_w_full()
+        .text_caption()
+        .text_color(look(cx).tokens.text2)
+        .font_family(cx.theme().mono_font_family.clone())
+        .child(text)
+}
+
+/// An action's button, `amount` after its name; `bare` shows its icon and
+/// the amount alone, its name in the tooltip and to screen readers.
+fn action_button(
+    action: &Action,
+    amount: Option<&SharedString>,
+    bare: bool,
+    pulled: bool,
+) -> AnyElement {
+    // An action that cannot run never leads the screen.
+    let asked = match action.asked {
+        Asked::Lead(_) if action.disabled.is_some() || action.held => Asked::Rank(Rank::Secondary),
+        asked => asked,
+    };
+    let priced: SharedString = match amount {
+        Some(amount) => format!("{} · {amount}", action.label).into(),
+        None => action.label.clone(),
+    };
+    let button = match (action.icon.clone(), amount) {
+        (Some(icon), Some(amount)) if bare => super::button_named(
+            action.id.clone(),
+            icon,
+            amount.clone(),
+            priced.clone(),
+            asked,
+        ),
+        (Some(icon), _) => super::button_with_icon(action.id.clone(), icon, priced.clone(), asked),
+        (None, _) => super::button(action.id.clone(), priced.clone(), asked),
+    };
+    let on_click = action.on_click.clone();
+    let (id, says_it) = (action.id.clone(), amount.is_some());
+    let button = button
+        .debug_selector(move || match says_it {
+            true => format!("priced-{id}"),
+            false => id.to_string(),
+        })
+        .loading(action.loading)
+        .disabled(action.disabled.is_some() || action.held)
+        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .when(pulled, |button| button.px(scaled(super::START_PAD)));
+    // On a bar the tooltip says what the bar leaves out.
+    let left_out = bare.then(|| match action.price.as_ref() {
+        Some(price) => format!("{} · {}", action.label, price.whole()).into(),
+        None => action.label.clone(),
+    });
+    let says = (action.disabled.clone())
+        .or(left_out)
+        .or_else(|| action.tip.clone());
     let button = match says {
         Some(says) => button
             .tip_as((action.id.clone(), "why"), says)
             .into_any_element(),
         None => button.into_any_element(),
     };
-    // The estimate under it, if it goes there, starts where its words do.
-    let button = if pulled {
+    // What goes under it starts where its words do.
+    if pulled {
         h_flex()
             .ml(-scaled(super::START_PAD))
             .child(button)
             .into_any_element()
     } else {
         button
-    };
-    // What a tour or a pointer lights is the button, not its estimate.
-    let row = match action.anchor {
-        Some(anchor) => row.child(super::anchor(anchor, button)),
-        None => row.child(button),
-    };
-    row.children(action.estimate.clone().map(|estimate| {
-        use gpui_kit::component::ActiveTheme as _;
-        div()
-            .flex_none()
-            .text_caption()
-            .text_color(t.text2)
-            .font_family(cx.theme().mono_font_family.clone())
-            .child(estimate)
-    }))
+    }
+}
+
+/// A button that spends money, with its price (#875): built like
+/// [`super::button`], and the only way a screen draws a price beside one.
+/// The amount is in the label, what else there is to say beside it, and
+/// the budgets it passes for the first time under it.
+#[derive(IntoElement)]
+pub struct Paid {
+    action: Action,
+    anchor: Option<(TourAnchor, Option<ScrollHandle>)>,
+    mark: Option<AnyElement>,
+    beside: Vec<AnyElement>,
+}
+
+/// See [`Paid`].
+pub fn paid(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    asked: impl Into<Asked>,
+    price: Option<Price>,
+) -> Paid {
+    paid_action(Action::on(id, label, asked, |_, _, _| {}).price(price))
+}
+
+/// [`paid`] of an action a screen has as data already.
+pub fn paid_action(action: Action) -> Paid {
+    Paid {
+        action,
+        anchor: None,
+        mark: None,
+        beside: Vec::new(),
+    }
+}
+
+impl Paid {
+    pub fn on_click(
+        mut self,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.action.on_click = Rc::new(on_click);
+        self
+    }
+
+    /// Off, where the screen says why.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.action.held |= disabled;
+        self
+    }
+
+    /// Off while there is a reason, which its tooltip says.
+    pub fn held(mut self, why: Option<SharedString>) -> Self {
+        self.action.disabled = why;
+        self
+    }
+
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.action.loading = loading;
+        self
+    }
+
+    /// What a tour or a pointer lights the button as, inside `scroll`
+    /// (see [`super::anchor_in`]).
+    pub fn anchor(mut self, anchor: TourAnchor, scroll: Option<&ScrollHandle>) -> Self {
+        self.anchor = Some((anchor, scroll.cloned()));
+        self
+    }
+
+    /// The info mark that tells about it. It goes in here, not after it
+    /// in the row: what stands under the button would push it away.
+    pub fn mark(mut self, mark: impl IntoElement) -> Self {
+        self.mark = Some(mark.into_any_element());
+        self
+    }
+
+    /// A button that goes with it (*Cancel*), over the budgets it passes.
+    pub fn beside(mut self, other: impl IntoElement) -> Self {
+        self.beside.push(other.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for Paid {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let crossings = (self.action.price.iter())
+            .flat_map(|price| price.crossings.iter().cloned())
+            .map(|crossing| {
+                super::notice(Tone::Warning, crossing, cx)
+                    .text_caption()
+                    // As wide as the row, which its words do not widen.
+                    .w_0()
+                    .min_w_full()
+                    .debug_selector(|| "crossing".to_owned())
+            })
+            .collect::<Vec<_>>();
+        let button = drawn_button(&self.action, false, true, cx);
+        let button = match self.anchor {
+            Some((anchor, scroll)) => {
+                super::anchor_in(anchor, button, scroll.as_ref()).into_any_element()
+            }
+            None => button,
+        };
+        // Level with the button also where its amount is under it.
+        let button = match self.mark {
+            Some(mark) => h_flex()
+                .min_w_0()
+                .max_w_full()
+                .gap_1()
+                .items_start()
+                .child(div().flex().min_w_0().child(button))
+                .child(h_flex().flex_none().h(look(cx).tokens.control).child(mark))
+                .into_any_element(),
+            None => button,
+        };
+        let row = priced_row(&self.action, button, cx).children(self.beside);
+        v_flex()
+            .min_w_0()
+            .max_w_full()
+            .gap_1()
+            // A line of its own, for the budgets to wrap in.
+            .when(!crossings.is_empty(), |paid| paid.w_full())
+            .child(row)
+            .children(crossings)
+    }
 }

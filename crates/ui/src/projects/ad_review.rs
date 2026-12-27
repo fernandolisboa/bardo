@@ -10,9 +10,7 @@
 use bardo_app::bardo_domain::{CommercialDisclosure, Network};
 use bardo_app::{AdPublishing, Bardo, BudgetConsent, ExportError, Text, UploadReview};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
@@ -21,7 +19,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, check_note, check_refusal};
+use crate::spend::{budget_question, check_price, check_refusal};
 
 /// A small heading inside a card.
 fn heading(bardo: &Bardo, text: Text) -> Div {
@@ -223,10 +221,14 @@ impl ProjectsScreen {
             let unsaved = self.metadata_dirty(cx);
             column = column.child(
                 h_flex().child(
-                    kit::button(
+                    kit::paid(
                         "posts-check-run",
                         tr(bardo, Text::PostsCheckRun),
                         kit::Rank::Secondary,
+                        ad.check_estimate
+                            .as_ref()
+                            .filter(|_| !unsaved)
+                            .and_then(|estimate| check_price(bardo, estimate, self.checker_name())),
                     )
                     .disabled(unsaved)
                     .on_click(cx.listener(
@@ -236,18 +238,9 @@ impl ProjectsScreen {
                     )),
                 ),
             );
-            column = column.children(if unsaved {
-                Some(
-                    kit::notice(Tone::Info, tr(bardo, Text::PostsCheckSaveFirst), cx)
-                        .text_caption()
-                        .into_any_element(),
-                )
-            } else {
-                ad.check_estimate
-                    .as_ref()
-                    .and_then(|estimate| check_note(bardo, estimate, self.checker_name(), cx))
-                    .map(IntoElement::into_any_element)
-            });
+            column = column.children(unsaved.then(|| {
+                kit::notice(Tone::Info, tr(bardo, Text::PostsCheckSaveFirst), cx).text_caption()
+            }));
         }
         column = column.children(self.check_refused.map(|why| check_refusal(bardo, why, cx)));
         if let Some(estimate) = &self.posts_check_ask {

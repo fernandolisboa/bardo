@@ -64,7 +64,7 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="cost"></a>
 ## What it costs
 
-Before you generate, the estimate under the buttons says what the call will cost at the provider's rates; with something under **What should change**, it counts your script and the note too. For an ad, it includes the claims check that follows the script; for a video whose [dossier](dossier.md) has a confirmed entry, the dossier check that follows it. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
+Before you generate, the button says what the call will cost at the provider's rates; with something under **What should change**, it counts your script and the note too. For an ad, it includes the claims check that follows the script; for a video whose [dossier](dossier.md) has a confirmed entry, the dossier check that follows it. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
 
 <a id="claims"></a>
 ## The claims check
@@ -74,9 +74,9 @@ Only an ad has one; a video is checked against its dossier instead ([The dossier
 - **Everything it states is backed**, or how many statements have no backing. Each of those is listed with the sentence that makes it and, under it, what it states. A script that states nothing about the product reads **States nothing about the product**.
 - **Claims this script uses**, and **Sensitive claims this script uses** apart from them: the ones marked [sensitive](products.md#claims) on the product, which need care.
 
-A statement without backing locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its estimate when the script it is about to read has such statements, or was not checked as it reads now ([Narration](narration.md#generate)).
+A statement without backing locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its button when the script it is about to read has such statements, or was not checked as it reads now ([Narration](narration.md#generate)).
 
-A check belongs to the script and the brief it read. Save an edit, change the brief, or change the product's own must-say words, and the card reads **Out of date**; **Check again** checks the saved script and replaces the earlier check. It is a small paid call, with its estimate under the button. The check reads the script as saved: while the editor holds edits you have not saved, the button waits and a line asks you to save first. A script that has no check yet (an ad written before the check existed, or a check that failed) reads **This script was not checked yet**, and the button is **Check claims**.
+A check belongs to the script and the brief it read. Save an edit, change the brief, or change the product's own must-say words, and the card reads **Out of date**; **Check again** checks the saved script and replaces the earlier check. It is a small paid call, at the price in the button. The check reads the script as saved: while the editor holds edits you have not saved, the button waits and a line asks you to save first. A script that has no check yet (an ad written before the check existed, or a check that failed) reads **This script was not checked yet**, and the button is **Check claims**.
 
 A new script waiting for review shows its own check inside its card, above **Accept new script**, and accepting the script keeps that check with it. A check follows the text it read: accept a new script and the current one's check goes with the script it belonged to.
 
@@ -94,9 +94,9 @@ Only a video with a [dossier](dossier.md) has one, and only once the dossier has
 
 A statement a fact backs is fine however the sentence tells it, and one [fiction](dossier.md#story-bible) backs is the story's to tell. The chip reads **Everything it states is backed**, how many statements to look at, or **States nothing about the world**. Each flagged statement is listed with the sentence that makes it and, under it, what it states.
 
-A flag locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its estimate how many statements are flagged, or that the script was not checked as it reads now ([Narration](narration.md#generate)).
+A flag locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its button how many statements are flagged, or that the script was not checked as it reads now ([Narration](narration.md#generate)).
 
-A check belongs to the script and the confirmed entries it read. Save an edit, or confirm, edit, re-mark, reject or delete a confirmed entry or add one confirmed, and the card reads **Out of date** (a waiting entry changes nothing); **Check again** checks the saved script and replaces the earlier check. It is a paid call, with its estimate under the button, and it is recorded in Costs as **Dossier check**. While the editor holds edits you have not saved, the button waits. A dossier with no confirmed entry has nothing to check against, and the card says so.
+A check belongs to the script and the confirmed entries it read. Save an edit, or confirm, edit, re-mark, reject or delete a confirmed entry or add one confirmed, and the card reads **Out of date** (a waiting entry changes nothing); **Check again** checks the saved script and replaces the earlier check. It is a paid call, at the price in the button, and it is recorded in Costs as **Dossier check**. While the editor holds edits you have not saved, the button waits. A dossier with no confirmed entry has nothing to check against, and the card says so.
 
 A new script waiting for review shows its own check inside its card, and accepting the script keeps that check with it. If the job wrote the script and then failed in its check, the stage says **The script was written, but its dossier check stopped**; running the job again from [Jobs](jobs.md) pays for the check only. A [version in another language](#versions) is not checked when it is adapted: check it by hand.
 
@@ -115,7 +115,7 @@ The **Script check** card has the model of your AI checks read how the script ho
 <a id="music"></a>
 ## The music prompt
 
-Below the script, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price beside the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
+Below the script, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price in the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
 
 <a id="generated-music"></a>
 ## Music from the prompt
