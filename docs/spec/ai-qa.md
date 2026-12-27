@@ -145,6 +145,7 @@ What is open today and what each will bring:
 | Pacing | #475 | `pacing.toml`: journeys in the editor, the render review and Settings; local, no call and nothing for a person. The golden video judges the limits |
 | A Short's first ten seconds | #862 | `short-opening.toml`: journeys on recordings of the faster plan, the hook on Kling 3.0 in new videos and on Kling 2.6 in those from before; the capture run makes the golden video's hook on both, and Kling 2.6 comes back as the default if they look the same |
 | Opening text on narrated Shorts | #863 | `opening-text.toml`: journeys on a new Short, on a video from before and on a version in another language, with the file in each caption style |
+| Three titles for YouTube | #861 | `titles.toml`: journeys on recordings of the pick, the swap, an engine that fails and a template of the user's own; in the capture run, the three titles of a Short and of a long video, each judged against its script |
 | Script for its format | #852 | `script.toml`: journeys on recordings of what each format is asked for, the openings of the last videos, and templates untouched, edited and put back; the golden video's script is judged against its shape in the capture run, at no cost of its own |
 | Script written again with a note | #854 | `script.toml`: journeys on recordings of what the writer is sent, a writing that stops, an ad, a dossier and a version |
 | Music prompt and thumbnail from the script | #855 | `script.toml`: journeys on recordings of what both requests carry and of templates untouched and edited; in the capture run, a music prompt and a thumbnail of a long video, each judged against its script |
@@ -285,6 +286,7 @@ What came later adds to it:
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name | `ai-checks.toml` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes.toml` | US$ 9.00–24.00 |
 | The music prompt and the thumbnail of a long video, written from its script (#855) | `script.toml` | US$ 0.04–0.10 |
+| The post texts of a Short and of a long video, with three titles each, and the title picked (#861) | `titles.toml` | US$ 0.04–0.10 |
 | The golden video's hook made once more with Kling 2.6, to judge it beside Kling 3.0 (#862) | `short-opening.toml` | US$ 0.60–0.85 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 41–74** |

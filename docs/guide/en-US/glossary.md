@@ -233,7 +233,7 @@ alone, filmed by a browser on your computer and checked on its frames
 
 **Lost answer**: a paid request that was sent and never answered. The provider may have charged for it, so Bardo does not send it again by itself and counts an estimate in Costs. See [A paid request got no answer](troubleshooting.md#answer-lost).
 
-**Decision engine**: the AI that ranks and scores (ideas, cuts) with typed answers and a confidence. It never writes content. You pick it in [Settings › Who does the work](ai-providers.md#decision-engine).
+**Decision engine**: the AI that ranks and scores (ideas, cuts, titles) with typed answers and a confidence. It never writes content. You pick it in [Settings › Who does the work](ai-providers.md#decision-engine).
 
 <a id="interface"></a>
 ## The app

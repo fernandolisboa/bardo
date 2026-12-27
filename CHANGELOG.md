@@ -1061,6 +1061,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and in the same request. The privacy policy now says what making a version
   sends, so Bardo asks you to accept it again before using YouTube.
 
+### Three titles for YouTube
+
+- **Write metadata brings three titles for YouTube** (#861), written for a
+  Short or for a long video, each taking its own road: what is at stake, the
+  question the video answers, and its strongest fact said plainly. The
+  decision engine (JEV) picks the one your audience would choose and the
+  video pays off, and it goes in the field. The others are under it, with
+  **Use** beside each, and stay there when you pick one or type your own.
+- **Nothing waits for the pick** (#861): with no TypeSafe key, or when the
+  engine does not answer, the first title is used. The pick is in the price
+  of the button and costs well under a cent. The privacy policy (version 52)
+  says what the engine reads.
+- **A long video's titles can be copied for a test in YouTube Studio**
+  (#861), which compares up to three and keeps the one with the most watch
+  time.
+- Ads and highlights still get one title. A metadata template you edited
+  keeps its text, and one that brings a single title works as before.
+
 
 ## 0.9.0
 

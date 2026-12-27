@@ -680,7 +680,7 @@ remove = "Remove"
 
 [decision_engine]
 label = "Decision engine"
-hint = "Ranks video ideas and scores cut suggestions, with its provider's key and under that provider's costs."
+hint = "Ranks video ideas, scores cut suggestions and picks a video's title among three, with its provider's key and under that provider's costs."
 not_saved = "Couldn't save the decision engine. Try again."
 
 [decision_engine.name]
@@ -783,9 +783,9 @@ purpose = "Performed clips with Seedance 2.5 straight from ModelArk, with cheap 
 placeholder = "ModelArk API key"
 
 [provider.typesafe]
-brief = "Ranks ideas and scores cuts"
+brief = "Ranks ideas, scores cuts and picks titles"
 name = "TypeSafe (JEV)"
-purpose = "The decision engine that ranks themes and scores cuts."
+purpose = "The decision engine that ranks themes, scores cuts and picks a title among three."
 placeholder = "Your TypeSafe API key"
 
 [provider.youtube-data]
@@ -1786,6 +1786,7 @@ script_shape = "How a script of the video's format is built. A Short opens insid
 first_line = "The first line the idea was approved with: how the script opens. When a template does not place it, Bardo adds it at the end. \"not set\" for an idea without one."
 past_openings = "The first words of the scripts of the channel's last videos (rendered or posted, as many as the variety notice compares), so that the new one opens another way. \"none yet\" for a channel with none and for a video without a channel."
 scene_pace = "When the scene plan changes the picture, from the video's format. A Short changes it about every 2 to 4 seconds until second 10, with the first scene showing what the first words say, and about every 4 to 8 after that. A long video, about every 4 to 8 seconds. A project with its own length gets the Short's."
+video_format = "Whether the video is a Short or a long one, and what that asks of its title: short and quick to read over a Short that is already playing, or a reason to choose the video in a list, up front."
 frame_shape = "The shape of the pictures, from the video's format: tall (9:16) for a Short, wide (16:9) for a long video."
 video_title = "The video's title on YouTube once the metadata is written, else its working title."
 source_language = "The language the version is adapted from: the source channel's."
@@ -3160,7 +3161,7 @@ outdated_hint = "The render or the metadata changed after this export. Export ag
 [metadata]
 generate = "Write metadata"
 regenerate = "Write again"
-generate_hint = "Claude writes every network's title, description and tags from what the video says and each account's defaults (language, default tags, footer), using version {n} of the metadata template."
+generate_hint = "Claude writes every network's title, description and tags from what the video says and each account's defaults (language, default tags, footer), using version {n} of the metadata template. For YouTube it writes three titles, and the decision engine, when its key is saved, picks the one that goes in the field; ads and highlights get one."
 regenerate_hint = "Writing again replaces every network's metadata, edits included."
 running = "Claude is writing the metadata…"
 stopped = "Writing the metadata stopped."
@@ -3190,6 +3191,9 @@ copied = "Copied. Paste it in the network's upload form."
 preview = "As posted"
 cost_unpriced = "No rate yet"
 chapters_note = "The chapters go after the description."
+other_titles = "Other titles"
+use_title = "Use"
+titles_test = "On a computer, YouTube Studio can test up to three titles of a long video and keep the one that brings the most watch time."
 
 [disclosure.how]
 youtube = "On YouTube, answer Yes to \"Altered or synthetic content\" in the upload's Details."
@@ -4668,7 +4672,7 @@ body = "Each network account of the channel gets its own post from its rendered 
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. Edit them here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
+body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
@@ -4819,7 +4823,7 @@ body = "Claude or OpenAI searches the web for dossiers and product sheets, each 
 
 [tour.work-settings.engine]
 title = "Decision engine"
-body = "The engine that ranks video ideas and scores cut suggestions, with its provider's key: JEV, the only engine for now, uses the TypeSafe key."
+body = "The engine that ranks video ideas, scores cut suggestions and picks a video's title among three, with its provider's key: JEV, the only engine for now, uses the TypeSafe key."
 
 [tour.work-settings.pictures]
 title = "Picture model"

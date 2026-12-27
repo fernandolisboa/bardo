@@ -93,9 +93,9 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 <a id="decision-engine"></a>
 ## Motor de decisão
 
-**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Temas](themes-ranking.md) e pontua as [sugestões de corte](editor.md) no editor. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
+**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Temas](themes-ranking.md), pontua as [sugestões de corte](editor.md) no editor e escolhe o [título](uploading.md#titles) de um vídeo entre três. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
 
-Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento ou pontuação; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
+Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento, pontuação ou escolha; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
 
 <a id="pictures"></a>
 ## Modelo de imagem

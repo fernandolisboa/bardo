@@ -24,7 +24,7 @@ Each provider is a row: its name, what it is for, whether its key is saved, and 
 - **Higgsfield plan** makes video clips paid from the credits of your higgsfield.ai plan instead of an API key. You sign in to it in the browser ([below](#higgsfield-plan)).
 - **Kling** makes video clips straight from Kling's own models (Kling 4.0, 4.0 Flash, 3.0, 3.0 Omni, 2.6 and 2.5 Turbo), and performed clips with Kling 3.0 Motion Control ([Performance capture](capture.md#kling)). You need it only if you pick its models.
 - **BytePlus ModelArk** makes video clips straight from ModelArk's Seedance models (Seedance 2.6, 2.6 Flash, 2.5, 2.5 Flash and 2.0, with the scene's references), and performed clips with Seedance 2.5, whose final finishes the approved draft. You need it only if you pick its models. Its field takes the ModelArk key and an object storage bucket of yours for the take's files.
-- **TypeSafe (JEV)** is the decision engine: it ranks video ideas and scores cut suggestions. You need it to rank ideas and suggest cuts.
+- **TypeSafe (JEV)** is the decision engine: it ranks video ideas, scores cut suggestions and picks a video's title among three. You need it to rank ideas and suggest cuts; without it, the first title is used.
 - **YouTube Data API** gives niche research and public video statistics. You need it for research and your posts' public numbers.
 - **Firecrawl** gives a dossier's research [leads](dossier-settings.md#index-leads) from its two free indexes: research papers and US government publications. It is optional, its free plan is enough and the lookups use no credits; without the key, research works as it always has.
 

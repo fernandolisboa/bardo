@@ -595,6 +595,9 @@ pub enum CostPurpose {
     Music,
     /// Claude writing each network's title, description and tags.
     Metadata,
+    /// The decision engine picking which of a video's titles goes in the
+    /// field (#861).
+    TitlePick,
     /// The decision engine scoring cut points in the editor.
     CutSuggestions,
     /// A short sentence read to hear a persona's voice and presets.
@@ -780,7 +783,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 62] = [
+    pub const ALL: [CostPurpose; 63] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -793,6 +796,7 @@ impl CostPurpose {
         CostPurpose::MusicPrompt,
         CostPurpose::Music,
         CostPurpose::Metadata,
+        CostPurpose::TitlePick,
         CostPurpose::CutSuggestions,
         CostPurpose::VoiceSample,
         CostPurpose::Post,
@@ -860,6 +864,7 @@ impl CostPurpose {
             CostPurpose::MusicPrompt => "music_prompt",
             CostPurpose::Music => "music",
             CostPurpose::Metadata => "metadata",
+            CostPurpose::TitlePick => "title_pick",
             CostPurpose::CutSuggestions => "cut_suggestions",
             CostPurpose::VoiceSample => "voice_sample",
             CostPurpose::Post => "post",

@@ -1,0 +1,69 @@
+# Three titles for a video's YouTube post (#861). Guarded by `qa_plan` in
+# crates/e2e.
+
+[[line]]
+id = "Q861"
+title = "Three titles for YouTube"
+issues = [861]
+built = true
+
+[[check]]
+id = "Q861.01"
+text = "**Write metadata** on a Short and on a long video, on recordings: the prompt of each says its format and what that asks of a title, and asks for three titles for YouTube. The one the decision engine picks is in **Title**, the other two under **Other titles**, and TikTok, Reels, X and Kick are as before. The price on the button holds the pick, and Costs lists it under TypeSafe."
+place = "Publish, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q861.02"
+text = "**Use** on another title puts it in the field, with **Save** and **Revert** showing, and the one that was there joins the others. Saved, and with Bardo closed and opened, it is still the title, and the three are still there. With a title typed by hand, all three show under it. **Write again** asks first, since the post was edited, and brings three new ones."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q861.03"
+text = "With no TypeSafe key, with the key refused, and with an engine that does not answer: the job ends done, the first title written is in the field and the other two are under it. A run ahead up to Publish does not halt in any of the three, and with an engine that answers it exports with the title picked."
+place = "Publish, Run ahead"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q861.04"
+text = "On a long video each title under the field has a copy button that puts that title, whole, on the clipboard, and a line says what YouTube Studio can test and opens the guide at *Three titles for YouTube*. A Short has neither."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q861.05"
+text = "A profile of 0.9.0: its untouched metadata template moves on to a new version and one with both parts edited stays. With the edited one, an answer with a single title shows no **Other titles**. A post written before the update shows none either, and an ad and a highlight get one title and ask the engine nothing."
+place = "Templates, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q861.06"
+text = "YouTube's post with three titles of about 95 characters in Bancada, Palco and Caderno, in a light, a dark and a terminal theme, in both languages, at 1260 and 640 wide: every title is whole, on as many lines as it needs, and its buttons are in the panel."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q861.07"
+text = "The three titles of a Short and of a ten-minute video, written and picked for real: they take three different roads, each keeps to its script and gives no ending away, the Short's are short, and the one picked is one the script pays off."
+place = "Publish"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+account = "anthropic"
+what = "The post texts of a Short and of a ten-minute video, each with three titles for YouTube"
+estimate_usd = [0.04, 0.10]

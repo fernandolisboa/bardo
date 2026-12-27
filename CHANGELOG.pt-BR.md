@@ -1112,6 +1112,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   uma versão envia, e por isso o Bardo pede que você a aceite de novo antes
   de usar o YouTube.
 
+### Três títulos para o YouTube
+
+- **Escrever metadados traz três títulos para o YouTube** (#861), escritos
+  para um Short ou para um vídeo longo, cada um por um caminho: o que está em
+  jogo, a pergunta que o vídeo responde e o fato mais forte dito de forma
+  direta. O motor de decisão (JEV) escolhe o que o seu público escolheria e o
+  vídeo cumpre, e ele vai para o campo. Os outros ficam embaixo, cada um com
+  o botão **Usar**, e continuam lá quando você escolhe um ou digita o seu.
+- **Nada espera pela escolha** (#861): sem a chave da TypeSafe, ou quando o
+  motor não responde, vale o primeiro título. A escolha está no preço do
+  botão e custa bem menos de um centavo de dólar. A política de privacidade
+  (versão 52) diz o que o motor lê.
+- **Os títulos de um vídeo longo podem ser copiados para um teste no YouTube
+  Studio** (#861), que compara até três e fica com o que traz mais tempo de
+  exibição.
+- Anúncios e cortes continuam com um título. Um modelo de metadados que você
+  editou mantém o texto dele, e um que traz um título só funciona como antes.
+
 
 ## 0.9.0
 

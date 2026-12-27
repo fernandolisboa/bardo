@@ -100,6 +100,8 @@ pub(crate) use upload::credits_line;
 #[cfg(test)]
 mod header_tests;
 mod stage_help;
+#[cfg(test)]
+mod titles_tests;
 mod upload;
 mod versions;
 mod youtube;

@@ -754,6 +754,10 @@ impl Bardo {
                 project.scene_pace(format).to_owned(),
             ),
             (
+                TemplateVariable::VideoFormat,
+                format.title_context().to_owned(),
+            ),
+            (
                 TemplateVariable::FrameShape,
                 format.frame_shape().to_owned(),
             ),

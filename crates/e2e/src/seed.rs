@@ -51,6 +51,13 @@ const DAY: Duration = Duration::from_secs(24 * 3600);
 
 /// The project the media job renders and exports.
 pub const PROJECT_TITLE: &str = "The probe that never came back";
+/// Its three YouTube titles: what is at stake, a question and the plain
+/// fact. The longest is close to the limit of 100.
+pub const OFFERED_TITLES: [&str; 3] = [
+    PROJECT_TITLE,
+    "Who answered when a probe silent since 1977 called home, and why did it take the antennas decades?",
+    "A probe launched in 1977 was heard again",
+];
 
 /// The narration's words, read over [`NARRATION_MS`].
 const NARRATION: &str = "In 1977 a small probe left Earth on a mission nobody expected to last. \
@@ -2084,6 +2091,12 @@ fn render_ready(
                 written.clone(),
                 now,
             )
+            // YouTube's was picked from three (#861).
+            .offering(if network == Network::YouTube {
+                OFFERED_TITLES.map(str::to_owned).to_vec()
+            } else {
+                Vec::new()
+            })
         })
         .collect();
     db.save_video_metadata(&metadata)?;
