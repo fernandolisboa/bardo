@@ -11,27 +11,57 @@ tour: appearance
 [Configurações](bardo:go/settings/appearance) guarda o que o Bardo precisa de você uma única vez, e como ele aparece. Cada configuração pertence ao seu perfil do Bardo e é salva assim que você muda. [Mostre a Aparência](bardo:tour/appearance).
 
 <a id="tabs"></a>
-## As abas
+## Os lugares das Configurações
 
-As abas ficam no alto da tela e passam para outra linha quando a janela é estreita, cada aba inteira.
+As Configurações são uma lista de lugares em cinco grupos, no lado da tela, e o lugar que você escolhe ao lado dela. ↑ e ↓ andam na lista, e Enter ou Tab entra no lugar.
 
-- **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
-- **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
-- **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, o tamanho da interface, a barra lateral, a tela inicial, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
-- **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
-- **Dossiê**: como um dossiê é pesquisado e quais licenças a mídia encontrada pode ter. Veja [Configurações do dossiê](dossier-settings.md).
-- **Checagens**: quando o Bardo avisa de material de terceiros, trechos citados, variedade e ritmo. Veja [Configurações das checagens](checks-settings.md).
-- **Acervos de mídia**: onde a mídia de um dossiê é buscada. Veja [Acervos de mídia](media-banks.md).
-- **Guias de movimento**: quais renderizadores desenham guias de movimento e qual desenha por padrão. Veja [Guias de movimento](motion-guide-settings.md).
-- **Cenas livres**: qual navegador filma as cenas livres, e o teste dele. Veja [Cenas livres](custom-scene-settings.md).
+**Geral**
+
+- **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, o tamanho da interface, a barra lateral, a tela inicial, como as cenas aparecem e onde o chat da cena abre, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
+- **Idioma e ajuda**: o idioma da interface, o modelo que responde o Pergunte ao Bardo e as dicas. Veja [Idioma e ajuda](language-and-help.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
 - **Sobre**: a versão do Bardo, as atualizações, o FFmpeg que vem com ele, os avisos de terceiros e a exportação de diagnóstico. Veja [Sobre o Bardo](about.md).
 
-As abas ficam numa linha sob o cabeçalho; as que não cabem numa janela estreita esperam no **⋯** do fim dela. Cada aba tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o da aba em que você está.
+**IA**
 
-Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. **Mais no guia**, ao lado do nome de um grupo, abre a seção sobre ele. A linha embaixo de um campo diz o que a sua escolha faz; quando uma configuração precisa de mais palavras que o nome, aponte para o nome para ler. Um número é digitado: Enter, ou sair do campo, salva o mais próximo que a configuração aceita. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Tema** reúne o modo, os temas e o destaque; **Espaço na tela**, a densidade, o tamanho da interface e a barra lateral; **Ao trabalhar**, as dicas, a visualização das cenas, a tela inicial e o chat da cena; e **Idioma e ajuda**, o idioma da interface e o modelo do Pergunte ao Bardo.
+- **Chaves e planos**: uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows, e os planos em que você faz login no lugar de uma chave. Veja [Suas chaves de API](api-keys.md).
+- **Quem faz o trabalho**: quem escreve, revisa, pesquisa, desenha, transcreve e ranqueia, e se quem paga é uma chave ou um plano. Veja [Escolher quem faz o trabalho de IA](ai-providers.md).
+- **Checagens**: quando o Bardo avisa de material de terceiros, trechos citados, variedade e ritmo. Veja [Configurações das checagens](checks-settings.md).
+
+**Produção**
+
+- **Dossiê**: como um dossiê é pesquisado e quais licenças a mídia encontrada pode ter. Veja [Configurações do dossiê](dossier-settings.md).
+- **Acervos de mídia**: onde a mídia de um dossiê é buscada. Veja [Acervos de mídia](media-banks.md).
+- **Guias de movimento**: quais renderizadores desenham guias de movimento e qual desenha por padrão. Veja [Guias de movimento](motion-guide-settings.md).
+- **Cenas livres**: qual navegador filma as cenas livres, e o teste dele. Veja [Cenas livres](custom-scene-settings.md).
+
+**Publicação**
+
+- **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
+- **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
+- **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
+
+**Este projeto**
+
+- **Este projeto**: as chaves e os orçamentos próprios do projeto aberto. Veja [As chaves próprias de um projeto](project-keys.md).
+
+<a id="search"></a>
+## Buscar nas configurações
+
+O campo em cima da lista busca toda opção pelo nome, não só os lugares: digite *densidade*, *vozes* ou *rota do claude*. Uma palavra acha uma opção pelo nome dela, pelo lugar ou pelo que ela faz; acentos e maiúsculas não contam. Escolha um resultado, ou aperte ↓ e Enter, e o lugar abre naquela opção, com um contorno em volta dela por um momento; a linha de uma chave também se abre. Esc limpa a busca e traz a lista de volta.
+
+<a id="narrow"></a>
+## Numa janela estreita
+
+Onde um lugar ficaria com pouco espaço ao lado da lista, a lista é uma página própria: um lugar abre por cima dela, e **Configurações**, antes do nome do lugar no cabeçalho, volta para a lista, como Esc. Um link para uma configuração abre o lugar dela direto.
+
+<a id="forms"></a>
+## Dentro de um lugar
+
+Cada lugar tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o do lugar em que você está.
+
+Um lugar é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando há espaço e um embaixo do outro quando não há. **Mais no guia**, ao lado do nome de um grupo, abre a seção sobre ele. A linha embaixo de um campo diz o que a sua escolha faz; quando uma configuração precisa de mais palavras que o nome, aponte para o nome para ler. Um número é digitado: Enter, ou sair do campo, salva o mais próximo que a configuração aceita. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Tema** reúne o modo, os temas e o destaque; **Espaço na tela**, a densidade, o tamanho da interface e a barra lateral; e **Ao trabalhar**, a visualização das cenas, a tela inicial e o chat da cena.
 
 <a id="interface-style"></a>
 ## Estilo da interface
@@ -109,11 +139,6 @@ Se a barra lateral mostra os lugares pelo nome ou como uma coluna de ícones ([m
 - **Sempre inteira**: pelo nome em qualquer janela. Numa janela estreita a tela ao lado fica com o que sobra.
 - **Sempre recolhida**: só ícones em qualquer janela, para a tela ter o espaço. Aponte para um ícone para ver o nome.
 
-<a id="tours"></a>
-## Dicas
-
-Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começa sozinho. Com **Oferecer tours em telas novas** ligado, o botão de ajuda de uma tela mostra **Tour desta tela** até você fazer ou pular o tour dela (numa janela a partir de 960 px de largura), e o tour aparece como **Novo** no menu de ajuda; desligado, o botão é sempre só o **?** e os tours continuam no menu dele. **Reiniciar tours**, no menu de ajuda, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo.
-
 <a id="scenes-view"></a>
 ## Visualização das cenas
 
@@ -142,19 +167,9 @@ Onde **Ajustar com IA** abre o [chat da cena](scenes.md#chat), nas etapas Cenas 
 
 Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher outra cena mostra o chat dela. O cabeçalho do chat tem a mesma escolha, no menu ao lado de **Voltar para a cena**, e qualquer um dos dois lugares salva a escolha no seu perfil. Numa janela pequena (com menos de 960 pixels de largura ou 700 de altura) o painel e a caixa cobririam as cenas, então o chat aparece ao lado da cena e avisa; aumentar a janela o põe de volta onde você escolheu.
 
-<a id="language"></a>
-## Idioma da interface
-
-O idioma da interface define as palavras do próprio Bardo: as telas, as mensagens e este guia. Num perfil novo ele segue o Windows quando o Windows está em português, e fica em inglês nos outros casos. Ele não muda o que o Claude escreve para um canal: isso segue o idioma do próprio canal, definido em [Canais](channels.md#market).
-
-<a id="help-model"></a>
-## Pergunte ao Bardo
-
-Qual modelo responde o [Pergunte ao Bardo](ask-bardo.md): o **modelo rápido** (o padrão), que responde em poucos segundos por uma fração de centavo por pergunta, ou o **modelo principal**, com que o Bardo escreve todo o resto, mais lento e alguns centavos por pergunta. Os dois são pagos com a chave do Claude do app, e cada pergunta mostra o preço antes de você perguntar. [Mostre para mim](bardo:show/settings/appearance#appearance-help-model).
-
 <a id="appearance-button"></a>
 ## O botão Aparência
 
-Na barra de título de toda tela, e sobre o editor, o botão **Aparência** ([mostrar](bardo:show/settings/appearance#appearance-button)) abre um painel pequeno com as escolhas que mais se experimentam: o estilo da interface, o modo, o tema do modo à mostra, o destaque e a densidade. Cada escolha vale na hora e fica salva; o painel continua aberto para você tentar outra, e a tela embaixo dele mantém o lugar, a seleção e o que você estava digitando. A última linha, **Todas as opções em Configurações › Aparência**, abre esta aba. O [Buscar ou ir para](what-bardo-is.md#search) também abre o painel, e oferece cada uma das escolhas dele pelo nome. Numa janela com menos de 960 px de largura o botão mostra só o ícone.
+Na barra de título de toda tela, e sobre o editor, o botão **Aparência** ([mostrar](bardo:show/settings/appearance#appearance-button)) abre um painel pequeno com as escolhas que mais se experimentam: o estilo da interface, o modo, o tema do modo à mostra, o destaque e a densidade. Cada escolha vale na hora e fica salva; o painel continua aberto para você tentar outra, e a tela embaixo dele mantém o lugar, a seleção e o que você estava digitando. A última linha, **Todas as opções em Configurações › Aparência**, abre este lugar. O [Buscar ou ir para](what-bardo-is.md#search) também abre o painel, e oferece cada uma das escolhas dele pelo nome. Numa janela com menos de 960 px de largura o botão mostra só o ícone.
 
 Pelo teclado: Tab chega ao botão e aos grupos do painel, as setas andam dentro de um grupo, Enter ou Espaço escolhe, e Esc fecha o painel e volta para o botão. Sobre o editor o painel diz **O editor mantém a própria aparência**: o editor desenha nas próprias cores, mais escuras, em qualquer tema.

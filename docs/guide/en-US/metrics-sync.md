@@ -8,7 +8,7 @@ tour: metrics-sync
 
 # Syncing metrics
 
-Bardo reads your posts' numbers from each network as a job: a **sync**. [Settings › Metrics](bardo:go/settings/metrics) says when it does that by itself. [Show me the tab](bardo:tour/metrics-sync).
+Bardo reads your posts' numbers from each network as a job: a **sync**. [Settings › Metrics](bardo:go/settings/metrics) says when it does that by itself. [Show me around](bardo:tour/metrics-sync).
 
 <a id="what"></a>
 ## What a sync reads

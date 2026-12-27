@@ -8,12 +8,12 @@ tour: project-keys
 
 # As chaves próprias de um projeto
 
-[Configurações › Este projeto](bardo:go/settings/project) dá ao projeto aberto uma chave de API própria para um provedor, e um orçamento mensal para o que essa chave paga. **Chaves e orçamentos…** no [seletor de projetos](your-projects.md#switcher) também abre a aba. [Mostre a aba](bardo:tour/project-keys).
+[Configurações › Este projeto](bardo:go/settings/project) dá ao projeto aberto uma chave de API própria para um provedor, e um orçamento mensal para o que essa chave paga. **Chaves e orçamentos…** no [seletor de projetos](your-projects.md#switcher) também abre a página. [Mostre para mim](bardo:tour/project-keys).
 
 <a id="own-keys"></a>
 ## Chaves próprias
 
-Cada provedor tem um campo. Sem chave própria, o estado ao lado do nome do provedor diz **Usa a chave do app**: o trabalho do projeto chama o provedor com a chave de [Configurações › Chaves de API](api-keys.md), como antes. Salvar uma chave aqui faz toda chamada deste projeto usá-la: as etapas que você inicia nos vídeos dele, os visuais dos narradores, os produtos e o mundo dele, e os trabalhos que o [agente em segundo plano](background-agent.md) roda para ele. Um trabalho enfileirado antes de você salvar a chave usa a chave nova quando roda.
+Cada provedor tem um campo. Sem chave própria, o estado ao lado do nome do provedor diz **Usa a chave do app**: o trabalho do projeto chama o provedor com a chave de [Configurações › Chaves e planos](api-keys.md), como antes. Salvar uma chave aqui faz toda chamada deste projeto usá-la: as etapas que você inicia nos vídeos dele, os visuais dos narradores, os produtos e o mundo dele, e os trabalhos que o [agente em segundo plano](background-agent.md) roda para ele. Um trabalho enfileirado antes de você salvar a chave usa a chave nova quando roda.
 
 A chave fica no Gerenciador de Credenciais do Windows, só para este projeto, nunca no banco de dados do Bardo, e esse estado mostra só os últimos caracteres. **Testar chave** confere a chave com o provedor, **Substituir chave** salva outra e **Remover** volta para a chave do app. Quando este computador não consegue ler uma chave salva (depois de uma [restauração](backup.md#restore), por exemplo), o campo avisa e o trabalho do projeto com aquele provedor para até você salvá-la de novo: o Bardo nunca passa para a chave do app sem avisar.
 

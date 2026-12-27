@@ -620,56 +620,56 @@ pub enum Control {
     JobCancel,
     /// Jobs: the first Retry.
     JobRetry,
-    /// Settings › API keys: which decision engine ranks and scores.
+    /// Settings › Who does the work: which decision engine ranks and scores.
     DecisionEngine,
-    /// Settings › API keys: the analysis limit, the most minutes of one
+    /// Settings › Who does the work: the analysis limit, the most minutes of one
     /// reference video Bardo analyses (#384). Lit by pointers only.
     AnalysisLimit,
-    /// Settings › API keys: where the keys are kept.
+    /// Settings › Keys and plans: where the keys are kept.
     KeysKept,
-    /// Settings › API keys: the first provider's card.
+    /// Settings › Keys and plans: the first provider's card.
     KeyCard,
-    /// Settings › API keys: the first card's Step by step.
+    /// Settings › Keys and plans: the first card's Step by step.
     KeySetup,
-    /// Settings › API keys: the first Test key.
+    /// Settings › Keys and plans: the first Test key.
     KeyTest,
-    /// Settings › API keys: the first plan Bardo signs in to (ADR-0028).
+    /// Settings › Keys and plans: the first plan Bardo signs in to (ADR-0028).
     PlanCard,
-    /// Settings › API keys: the Claude plan's card (ADR-0060).
+    /// Settings › Keys and plans: the Claude plan's card (ADR-0060).
     ClaudePlanCard,
-    /// Settings › API keys: the Google AI plan's card (#577).
+    /// Settings › Keys and plans: the Google AI plan's card (#577).
     GooglePlanCard,
-    /// Settings › API keys: the ChatGPT plan's card (#571, on since #590).
+    /// Settings › Keys and plans: the ChatGPT plan's card (#571, on since #590).
     ChatGptPlanCard,
-    /// Settings › API keys: which way Claude text goes, key or plan (#548).
+    /// Settings › Who does the work: which way Claude text goes, key or plan (#548).
     ClaudeRoute,
-    /// Settings › API keys: which way Google's text goes, Gemini key or
+    /// Settings › Who does the work: which way Google's text goes, Gemini key or
     /// Google AI plan (#578).
     GoogleRoute,
-    /// Settings › API keys: which way OpenAI's text goes, OpenAI key or
+    /// Settings › Who does the work: which way OpenAI's text goes, OpenAI key or
     /// ChatGPT plan (#572, on since #590).
     OpenAiRoute,
-    /// Settings › API keys: who writes the text (#570).
+    /// Settings › Who does the work: who writes the text (#570).
     TextProvider,
-    /// Settings › API keys: who does the AI checks (#787).
+    /// Settings › Who does the work: who does the AI checks (#787).
     AiChecks,
-    /// Settings › API keys: who writes custom scenes (#742).
+    /// Settings › Who does the work: who writes custom scenes (#742).
     SceneWriting,
-    /// Settings › API keys: which model of theirs reads the scenes'
+    /// Settings › Who does the work: which model of theirs reads the scenes'
     /// pictures (#791).
     PictureCheckModel,
-    /// Settings › API keys: who researches on the web (#570).
+    /// Settings › Who does the work: who researches on the web (#570).
     ResearchProvider,
-    /// Settings › API keys: the picture model (#573).
+    /// Settings › Who does the work: the picture model (#573).
     PictureModel,
-    /// Settings › API keys: whether each video can have its own models
+    /// Settings › Who does the work: whether each video can have its own models
     /// (#607).
     ModelsPerVideo,
-    /// Settings › API keys: who transcribes recordings (#574).
+    /// Settings › Who does the work: who transcribes recordings (#574).
     TranscriptionProvider,
-    /// Settings › API keys: the model ElevenLabs' voices read with (#732).
+    /// Settings › Who does the work: the model ElevenLabs' voices read with (#732).
     NarrationModel,
-    /// Settings › API keys: who analyses reference videos' files (#588).
+    /// Settings › Who does the work: who analyses reference videos' files (#588).
     VideoAnalysisProvider,
     /// Settings › Appearance: the interface styles.
     AppearanceStyle,
@@ -1798,10 +1798,10 @@ pub const NETWORKS: Tour = {
     const CARDS: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Networks,
-        version: 4,
+        version: 5,
         place: Some(AT),
         steps: &[
-            TourStep::at("tab", TourAnchor::Toolbar)
+            TourStep::at("tab", TourAnchor::Content)
                 .on(AT)
                 .learn(PAGE, "networks"),
             TourStep::at("why", control(Control::CredentialsWhy))
@@ -1966,24 +1966,28 @@ pub const JOBS: Tour = {
     }
 };
 
-/// Settings › API keys: one key per provider, testing it, where it is
-/// kept, what of it shows, and which decision engine uses its key.
+/// Settings › Keys and plans: the list of places, where the keys are kept,
+/// a key's row, which opens for its Step by step and its test, and the
+/// plans.
 pub const KEYS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Keys);
     const PAGE: &str = "api-keys";
     const CARD: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::KeyCard));
     Tour {
         id: TourId::Keys,
-        version: 8,
+        version: 9,
         place: Some(AT),
         steps: &[
-            TourStep::at("tab", TourAnchor::Toolbar)
-                .on(AT)
-                .learn(PAGE, "providers"),
-            TourStep::at("engine", control(Control::DecisionEngine))
+            // In a narrow window the list shows in place of the keys while
+            // this step is on.
+            TourStep::at("tab", TourAnchor::Collection)
                 .on(AT)
                 .missing(WhenMissing::LightPart(TourAnchor::Content))
-                .learn(PAGE, "decision-engine"),
+                .learn(PAGE, "providers"),
+            TourStep::at("kept", control(Control::KeysKept))
+                .on(AT)
+                .missing(WhenMissing::LightPart(TourAnchor::Content))
+                .learn(PAGE, "where-kept"),
             TourStep::at("card", control(Control::KeyCard))
                 .on(AT)
                 .missing(WhenMissing::LightPart(TourAnchor::Content))
@@ -1996,14 +2000,9 @@ pub const KEYS: Tour = {
                 .on(AT)
                 .missing(CARD)
                 .learn(PAGE, "testing"),
-            TourStep::at("kept", control(Control::KeysKept))
-                .on(AT)
-                .missing(CARD)
-                .learn(PAGE, "where-kept"),
-            // Every plan in one step (a place tour has at most seven):
-            // the Claude plan's card is always there; the Higgsfield
-            // plan's sits above it. The step that also names the ChatGPT
-            // plan comes only with that route on.
+            // Every plan in one step: the Claude plan's row is always
+            // there; the Higgsfield plan's sits above it. The step that
+            // also names the ChatGPT plan comes only with that route on.
             if crate::CHATGPT_PLAN_ROUTE_ON {
                 TourStep::at("plan-chatgpt", control(Control::ClaudePlanCard))
                     .on(AT)
@@ -2019,21 +2018,62 @@ pub const KEYS: Tour = {
     }
 };
 
+/// Settings › Who does the work: who writes, checks, researches, draws and
+/// ranks, and which way Claude's text is paid. The other choices of the
+/// place are named by pointers on their own.
+pub const WORK_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::Work);
+    const PAGE: &str = "ai-providers";
+    const PLACE: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::WorkSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("text", control(Control::TextProvider))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "text"),
+            TourStep::at("checks", control(Control::AiChecks))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "checks"),
+            TourStep::at("research", control(Control::ResearchProvider))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "research"),
+            TourStep::at("engine", control(Control::DecisionEngine))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "decision-engine"),
+            TourStep::at("pictures", control(Control::PictureModel))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "pictures"),
+            TourStep::at("route", control(Control::ClaudeRoute))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "routes"),
+        ],
+    }
+};
+
 /// Settings › Appearance: the interface style, the mode, the themes, the
-/// accent, the density (whose step names the interface size beside it),
-/// and the "new" mark on screens' tours. The other choices of the tab,
-/// the interface size among them, are named by pointers on their own.
+/// accent and the density (whose step names the interface size beside it).
+/// The other choices of the place, the interface size among them, are
+/// named by pointers on their own.
 pub const APPEARANCE: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Appearance);
     const PAGE: &str = "settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 5,
+        version: 6,
         place: Some(AT),
         steps: &[
-            TourStep::at("tab", TourAnchor::Toolbar)
+            TourStep::at("tab", TourAnchor::Collection)
                 .on(AT)
+                .missing(TAB)
                 .learn(PAGE, "tabs"),
             TourStep::at("style", control(Control::AppearanceStyle))
                 .on(AT)
@@ -2055,9 +2095,32 @@ pub const APPEARANCE: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "density"),
+        ],
+    }
+};
+
+/// Settings › Language and help: Bardo's own language, which model answers
+/// *Ask Bardo*, and the "new" mark on screens' tours.
+pub const LANGUAGE_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::Language);
+    const PAGE: &str = "language-and-help";
+    const PLACE: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::LanguageSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("language", control(Control::AppearanceLanguage))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "language"),
+            TourStep::at("help-model", control(Control::AppearanceHelpModel))
+                .on(AT)
+                .missing(PLACE)
+                .learn(PAGE, "help-model"),
             TourStep::at("tours", control(Control::AppearanceTours))
                 .on(AT)
-                .missing(TAB)
+                .missing(PLACE)
                 .learn(PAGE, "tours"),
         ],
     }
@@ -2069,10 +2132,10 @@ pub const METRICS_SYNC: Tour = {
     const PAGE: &str = "metrics-sync";
     Tour {
         id: TourId::MetricsSync,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
-            TourStep::at("tab", TourAnchor::Toolbar)
+            TourStep::at("tab", TourAnchor::Content)
                 .on(AT)
                 .learn(PAGE, "what"),
             TourStep::at("on-start", control(Control::MetricsSync))
@@ -2094,10 +2157,10 @@ pub const BACKGROUND_AGENT: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::BackgroundAgent,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
-            TourStep::at("tab", TourAnchor::Toolbar)
+            TourStep::at("tab", TourAnchor::Content)
                 .on(AT)
                 .learn(PAGE, "what"),
             TourStep::at("switch", control(Control::AgentSwitch))
@@ -2490,7 +2553,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 49] = [
+    pub const ALL: [&'static Tour; 51] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2527,6 +2590,8 @@ impl Tour {
         &JOBS,
         &KEYS,
         &APPEARANCE,
+        &WORK_SETTINGS,
+        &LANGUAGE_SETTINGS,
         &METRICS_SYNC,
         &BACKGROUND_AGENT,
         &ABOUT,
@@ -2579,6 +2644,8 @@ impl Tour {
             TourId::Jobs => &JOBS,
             TourId::Keys => &KEYS,
             TourId::Appearance => &APPEARANCE,
+            TourId::WorkSettings => &WORK_SETTINGS,
+            TourId::LanguageSettings => &LANGUAGE_SETTINGS,
             TourId::MetricsSync => &METRICS_SYNC,
             TourId::BackgroundAgent => &BACKGROUND_AGENT,
             TourId::About => &ABOUT,
@@ -3701,6 +3768,8 @@ mod tests {
             (SettingsTab::Keys, TourId::Keys),
             (SettingsTab::Networks, TourId::Networks),
             (SettingsTab::Appearance, TourId::Appearance),
+            (SettingsTab::Work, TourId::WorkSettings),
+            (SettingsTab::Language, TourId::LanguageSettings),
             (SettingsTab::Metrics, TourId::MetricsSync),
             (SettingsTab::Publishing, TourId::BackgroundAgent),
             (SettingsTab::About, TourId::About),
@@ -4121,10 +4190,10 @@ mod tests {
     fn the_keys_tour_lights_the_first_card_before_any_key_is_saved() {
         let mut run = TourRun::new(&KEYS, 2, Destination::Videos);
         let card = control(Control::KeyCard);
-        // No key saved: no Test key to light.
         assert_eq!(run.spot(|anchor| anchor == card), Spot::Lit(card));
         run.next();
         run.next();
+        // No key saved: no Test key to light.
         assert_eq!(run.spot(|anchor| anchor == card), Spot::Lit(card));
     }
 

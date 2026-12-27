@@ -8,7 +8,7 @@ tour: custom-scene-settings
 
 # Cenas livres
 
-Uma [cena livre](scenes.md#custom) é um desenho que se move, escrito para uma cena por um modelo e filmado por um navegador deste computador. [Configurações › Cenas livres](bardo:go/settings/custom-scenes) mostra quais navegadores conseguem fazer isso e escolhe o que faz. Testar e filmar é grátis. Quem escreve as cenas é uma escolha à parte, **Escrita de cenas**, em [Configurações › Chaves de API](ai-providers.md#scene-writing). [Mostre a aba](bardo:tour/custom-scene-settings).
+Uma [cena livre](scenes.md#custom) é um desenho que se move, escrito para uma cena por um modelo e filmado por um navegador deste computador. [Configurações › Cenas livres](bardo:go/settings/custom-scenes) mostra quais navegadores conseguem fazer isso e escolhe o que faz. Testar e filmar é grátis. Quem escreve as cenas é uma escolha à parte, **Escrita de cenas**, em [Configurações › Quem faz o trabalho](ai-providers.md#scene-writing). [Mostre para mim](bardo:tour/custom-scene-settings).
 
 <a id="browsers"></a>
 ## Os navegadores deste computador
@@ -30,12 +30,12 @@ Um navegador só filma depois de passar em um teste. O Bardo faz com que ele fil
 <a id="test"></a>
 ## Testar de novo
 
-O teste roda sozinho na primeira vez que o Bardo precisa de um navegador depois de aberto, e quando você abre esta aba. **Testar de novo** ([mostrar](bardo:show/settings/custom-scenes#settings-browser-test)) o roda em todos os navegadores encontrados: depois de uma atualização, de instalar outro ou de uma política mudar. Leva até um minuto por navegador. Um navegador que foi atualizado é testado de novo antes de filmar; os clipes já feitos ficam como estão.
+O teste roda sozinho na primeira vez que o Bardo precisa de um navegador depois de aberto, e quando você abre esta página. **Testar de novo** ([mostrar](bardo:show/settings/custom-scenes#settings-browser-test)) o roda em todos os navegadores encontrados: depois de uma atualização, de instalar outro ou de uma política mudar. Leva até um minuto por navegador. Um navegador que foi atualizado é testado de novo antes de filmar; os clipes já feitos ficam como estão.
 
 <a id="choice"></a>
 ## Qual deles filma
 
-**Filmar com** começa em **Automático**: o primeiro que passar, na ordem Edge, Chrome, Brave, Helium. Se um deixa de passar, o próximo toma o lugar dele. Escolha um navegador e só ele filma: quando ele deixa de passar, a filmagem para e avisa, e o Bardo nunca põe outro no lugar. A aba também avisa quando o escolhido não passou e outro passou: escolha **Automático** ou esse outro.
+**Filmar com** começa em **Automático**: o primeiro que passar, na ordem Edge, Chrome, Brave, Helium. Se um deixa de passar, o próximo toma o lugar dele. Escolha um navegador e só ele filma: quando ele deixa de passar, a filmagem para e avisa, e o Bardo nunca põe outro no lugar. A página também avisa quando o escolhido não passou e outro passou: escolha **Automático** ou esse outro.
 
 **Usar outro…** escolhe o programa de qualquer outro navegador feito com o Chromium. Ele é testado como os outros.
 

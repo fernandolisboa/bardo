@@ -907,6 +907,8 @@ impl RowLook {
 /// How far outside a row's edge its focus ring is drawn, and how wide.
 const RING_GAP: f32 = 1.;
 const RING_WIDTH: f32 = 2.;
+/// How far a focus ring goes past what it is around, in px.
+pub(super) const RING_OUT: f32 = RING_GAP + RING_WIDTH;
 
 /// The focus ring of the row (or card) it is a child of, which has to be
 /// `relative`: 2 px in `color`, outside the row's own edge with a hair of

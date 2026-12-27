@@ -8,12 +8,12 @@ tour: project-keys
 
 # A project's own keys
 
-[Settings › This project](bardo:go/settings/project) gives the open project its own API key for a provider, and a monthly budget for what that key pays. **Keys and budgets…** in the [project switcher](your-projects.md#switcher) opens it too. [Show me the tab](bardo:tour/project-keys).
+[Settings › This project](bardo:go/settings/project) gives the open project its own API key for a provider, and a monthly budget for what that key pays. **Keys and budgets…** in the [project switcher](your-projects.md#switcher) opens it too. [Show me around](bardo:tour/project-keys).
 
 <a id="own-keys"></a>
 ## Own keys
 
-Each provider has a field. Without a key of its own, the state beside the provider's name says **Uses the app's key**: the project's work calls the provider with the key in [Settings › API keys](api-keys.md), as before. Saving a key here makes every call for this project use it instead: the steps you start on its videos, its narrators' looks, its products and its world, and the jobs the [background agent](background-agent.md) runs for it. A job queued before you saved the key uses the new key when it runs.
+Each provider has a field. Without a key of its own, the state beside the provider's name says **Uses the app's key**: the project's work calls the provider with the key in [Settings › Keys and plans](api-keys.md), as before. Saving a key here makes every call for this project use it instead: the steps you start on its videos, its narrators' looks, its products and its world, and the jobs the [background agent](background-agent.md) runs for it. A job queued before you saved the key uses the new key when it runs.
 
 The key is kept in Windows Credential Manager for this project only, never in Bardo's database, and that state shows only its last characters. **Test key** checks it with the provider, **Replace key** saves another one and **Remove** goes back to the app's key. When this computer cannot read a saved key (after a [restore](backup.md#restore), for example), the field says so and the project's work for that provider stops until you save it again: Bardo never falls back to the app's key without telling you.
 

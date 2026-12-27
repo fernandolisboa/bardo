@@ -8,7 +8,7 @@ tour: custom-scene-settings
 
 # Custom scenes
 
-A [custom scene](scenes.md#custom) is a drawing that moves, written for one scene by a model and filmed by a browser on this computer. [Settings › Custom scenes](bardo:go/settings/custom-scenes) shows which browsers can do it and picks the one that does. Testing and filming are free. Who writes the scenes is a choice of its own, **Scene writing**, in [Settings › API keys](ai-providers.md#scene-writing). [Show me the tab](bardo:tour/custom-scene-settings).
+A [custom scene](scenes.md#custom) is a drawing that moves, written for one scene by a model and filmed by a browser on this computer. [Settings › Custom scenes](bardo:go/settings/custom-scenes) shows which browsers can do it and picks the one that does. Testing and filming are free. Who writes the scenes is a choice of its own, **Scene writing**, in [Settings › Who does the work](ai-providers.md#scene-writing). [Show me around](bardo:tour/custom-scene-settings).
 
 <a id="browsers"></a>
 ## The browsers on this computer
@@ -30,12 +30,12 @@ A browser films only after it passes a test. Bardo has it film a page it knows a
 <a id="test"></a>
 ## Testing again
 
-The test runs by itself the first time Bardo needs a browser after it opens, and when you open this tab. **Test again** ([show me](bardo:show/settings/custom-scenes#settings-browser-test)) runs it in every browser found: after an update, after installing another, or after a policy changed. It takes up to a minute for each. A browser that was updated is tested again before it films; the clips already made stay as they are.
+The test runs by itself the first time Bardo needs a browser after it opens, and when you open this page. **Test again** ([show me](bardo:show/settings/custom-scenes#settings-browser-test)) runs it in every browser found: after an update, after installing another, or after a policy changed. It takes up to a minute for each. A browser that was updated is tested again before it films; the clips already made stay as they are.
 
 <a id="choice"></a>
 ## Which one films
 
-**Film with** starts on **Automatic**: the first that passes, in the order Edge, Chrome, Brave, Helium. If one stops passing, the next takes its place. Pick a browser and only that one films: when it stops passing, filming stops and says so, and Bardo never puts another in its place. The tab says so too when the one you picked did not pass and another did: pick **Automatic** or that one.
+**Film with** starts on **Automatic**: the first that passes, in the order Edge, Chrome, Brave, Helium. If one stops passing, the next takes its place. Pick a browser and only that one films: when it stops passing, filming stops and says so, and Bardo never puts another in its place. The page says so too when the one you picked did not pass and another did: pick **Automatic** or that one.
 
 **Use another…** picks the program of any other browser built on Chromium. It is tested like the others.
 

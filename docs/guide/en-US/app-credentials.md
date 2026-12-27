@@ -8,7 +8,7 @@ tour: networks
 
 # Network app credentials
 
-To upload to a network and read its numbers, Bardo signs in to it with an app you register on that network. [Settings › Networks](bardo:go/settings/networks) keeps those apps' credentials. [Show me the tab](bardo:tour/networks).
+To upload to a network and read its numbers, Bardo signs in to it with an app you register on that network. [Settings › Networks](bardo:go/settings/networks) keeps those apps' credentials. [Show me around](bardo:tour/networks).
 
 <a id="networks"></a>
 ## One app per network
@@ -37,7 +37,7 @@ Setting an app up takes a few minutes per network, once:
 <a id="step-by-step"></a>
 ## Step by step for each app
 
-Each network's **Step by step** opens a screen with that network's setup: each step on the network's developer site, with a link straight to the page it happens on, and the app's fields at the end to paste the ID and secret into and save. **Back** returns to the tab. The steps are the first sections of the network's guide.
+Each network's **Step by step** opens a screen with that network's setup: each step on the network's developer site, with a link straight to the page it happens on, and the app's fields at the end to paste the ID and secret into and save. **Back** returns to the networks. The steps are the first sections of the network's guide.
 
 <a id="audits"></a>
 ## Audits and reviews

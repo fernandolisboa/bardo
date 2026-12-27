@@ -177,6 +177,19 @@ pub fn yielding(piece: impl IntoElement) -> AnyElement {
         .into_any_element()
 }
 
+/// What of a line shows: its bounds, and before them the room a button
+/// that starts it is pulled into ([`super::line_start`]), with the ring it
+/// wears in focus.
+fn shown(bounds: Bounds<Pixels>) -> ContentMask<Pixels> {
+    let before = super::scaled_px(super::START_PAD) + super::fixed(super::families::RING_OUT);
+    ContentMask {
+        bounds: Bounds::from_corners(
+            point(bounds.left() - before, bounds.top()),
+            bounds.bottom_right(),
+        ),
+    }
+}
+
 impl IntoElement for Line {
     type Element = Self;
 
@@ -249,7 +262,7 @@ impl Element for Line {
         let mut pieces = arrange(bounds.size.width, window, cx);
         let mut left = bounds.left();
         let mut line_top = bounds.top();
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        window.with_content_mask(Some(shown(bounds)), |window| {
             for piece in &mut pieces {
                 if piece.breaks {
                     left = bounds.left();
@@ -295,7 +308,7 @@ impl Element for Line {
         window: &mut Window,
         cx: &mut App,
     ) {
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        window.with_content_mask(Some(shown(bounds)), |window| {
             for piece in &mut self.placed {
                 piece.paint(window, cx);
             }

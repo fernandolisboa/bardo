@@ -8,7 +8,7 @@ tour: background-agent
 
 # Publicar com o Bardo fechado
 
-O Instagram não aceita horário de publicação vindo de apps, então o próprio Bardo posta o Reel agendado no horário marcado ([Agendamento](uploading.md#schedule)). Sozinho, isso exige o Bardo aberto nesse horário. [Configurações › Publicação](bardo:go/settings/publishing) pode adicionar um **agente em segundo plano**, leve, que envia esses posts com o Bardo fechado. Ele fica desligado até você ligar. [Mostre a aba](bardo:tour/background-agent).
+O Instagram não aceita horário de publicação vindo de apps, então o próprio Bardo posta o Reel agendado no horário marcado ([Agendamento](uploading.md#schedule)). Sozinho, isso exige o Bardo aberto nesse horário. [Configurações › Publicação](bardo:go/settings/publishing) pode adicionar um **agente em segundo plano**, leve, que envia esses posts com o Bardo fechado. Ele fica desligado até você ligar. [Mostre para mim](bardo:tour/background-agent).
 
 <a id="what"></a>
 ## O que o agente envia

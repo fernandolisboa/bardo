@@ -297,7 +297,7 @@ fn unavailable(outcome: &GooglePlanOutcome) -> String {
             }
         },
     };
-    format!("Google AI plan unavailable: {why}; see Settings › API keys")
+    format!("Google AI plan unavailable: {why}; see Settings › Keys and plans")
 }
 
 impl RoutedText {
@@ -437,7 +437,7 @@ impl RoutedText {
         let Some(program) = google.program() else {
             return Err(plan_failure(
                 ProviderFailureKind::NotAllowed,
-                "Google AI plan unavailable: no Antigravity command line was found; see Settings › API keys",
+                "Google AI plan unavailable: no Antigravity command line was found; see Settings › Keys and plans",
             ));
         };
         if !google.terms() {

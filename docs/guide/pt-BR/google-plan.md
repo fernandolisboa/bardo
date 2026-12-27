@@ -13,7 +13,7 @@ Isto é opcional e vem com um risco que você deve ler antes: veja [O que os ter
 <a id="card"></a>
 ## O cartão do plano Google AI
 
-Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com login**, o campo **Plano Google AI** ([mostrar](bardo:show/settings/keys#google-plan-card)) mostra:
+Em [Configurações › Chaves e planos](bardo:go/settings/keys), em **Planos com login**, o campo **Plano Google AI** ([mostrar](bardo:show/settings/keys#google-plan-card)) mostra:
 
 - qual linha de comando do Antigravity o Bardo usa, e se ele a **encontrou** ou se **você a escolheu**;
 - a versão, os modelos Gemini que o seu plano lista e a cota do plano: quanto resta de cada parte e quando ela se renova, até onde o programa informa;
@@ -35,7 +35,7 @@ O cartão diz por que o plano não pode ser usado quando:
 <a id="route"></a>
 ## A rota do Google
 
-Logo abaixo do cartão, **Rota do Google** ([mostrar](bardo:show/settings/keys#google-route)) diz por onde vão os textos do Bardo enquanto o Google os escreve (veja [Quem escreve os textos](ai-providers.md#text)):
+Em [Configurações › Quem faz o trabalho](bardo:go/settings/work), **Rota do Google** ([mostrar](bardo:show/settings/work#google-route)) diz por onde vão os textos do Bardo enquanto o Google os escreve (veja [Quem escreve os textos](ai-providers.md#text)):
 
 - **Chave do Gemini**, o padrão: a API do Gemini, paga em dólares pela sua chave do Gemini.
 - **Plano Google AI**: a cota do seu plano, pela linha de comando do Antigravity do cartão. Pode ser escolhido depois que a caixa dos termos é marcada e um **Conferir** passa; até lá o campo avisa.
@@ -91,7 +91,7 @@ Marque **Li isto e quero que o Bardo use o meu plano Google AI** para seguir. O 
 1. Abra o **PowerShell**.
 2. Instale a linha de comando com o comando da página de download do Google ([antigravity.google/download](https://antigravity.google/download)). Ela coloca o `agy.exe` em `%LOCALAPPDATA%\agy\bin`.
 3. Rode `agy --version`. O Bardo precisa da versão **1.5.22** ou mais nova; numa mais antiga, rode `agy update`.
-4. No Bardo, abra [Configurações › Chaves de API](bardo:go/settings/keys): o campo **Plano Google AI** diz onde encontrou o programa.
+4. No Bardo, abra [Configurações › Chaves e planos](bardo:go/settings/keys): o campo **Plano Google AI** diz onde encontrou o programa.
 
 O Bardo procura no `PATH` e em `%LOCALAPPDATA%\agy\bin` e usa o primeiro `agy.exe` que encontrar.
 

@@ -25,8 +25,8 @@ use crate::appearance::look;
 use crate::icons;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
-    Collection, CollectionKind, Figure, Header, Help, Inspector, NavItem, Navigation, ScreenParts,
-    Sections, Stages, Tile, Toolbar, VideoTile, scenes,
+    Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem, Navigation,
+    ScreenParts, Sections, Stages, Tile, Toolbar, VideoTile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -50,6 +50,9 @@ pub(super) const NAV_DOT: f32 = 6.;
 pub(super) const PAGE_PAD: f32 = 16.;
 /// The padding around a record beside its list.
 pub(super) const RECORD_PAD: f32 = 24.;
+/// The least a place of Settings is read at beside the list of places, in
+/// px at 100%: its choices keep their options on one line.
+const PLACE_AT_LEAST: f32 = 400.;
 /// The most of the main column's height that what leads a stage (its
 /// toolbar, its notices) takes over a table of scenes; past it the lead
 /// scrolls by itself, so the rows never lose their room.
@@ -173,11 +176,32 @@ impl Fit {
         (self.screen - self.list() - self.frame.start()).min(self.measure()) - 2. * RECORD_PAD
     }
 
-    /// The room a form has on a page with no list beside it (Settings),
+    /// The room a form has on a page with no list beside it,
     /// in px at 100%: the screen less its padding on each side, no wider
     /// than a page.
     pub(super) fn page(self) -> f32 {
         (self.screen - 2. * PAGE_PAD).min(self.measure())
+    }
+
+    /// Whether a place of Settings has room beside the list of places
+    /// (#906): with less, the list is the page and the place opens over it.
+    pub(super) fn place_beside(self) -> bool {
+        self.beside_names() >= PLACE_AT_LEAST
+    }
+
+    /// What a place keeps beside the list of names, less its padding.
+    fn beside_names(self) -> f32 {
+        self.screen - COMPACT_LIST_WIDTH - self.frame.start() - 2. * RECORD_PAD
+    }
+
+    /// The room the form of a Settings place has, in px at 100%: beside
+    /// the list of places, or a page's when the list gave way to it.
+    pub(super) fn place(self) -> f32 {
+        if self.place_beside() {
+            self.beside_names().min(self.measure() - 2. * RECORD_PAD)
+        } else {
+            self.page()
+        }
     }
 
     /// What the main column keeps of the screen's width with an
@@ -591,7 +615,15 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     };
 
     let body = match collection {
+        Some(collection)
+            if collection.kind == CollectionKind::List && collection.room == ListRoom::Page =>
+        {
+            list_column(collection, fit, cx)
+        }
         Some(collection) if collection.kind == CollectionKind::List => {
+            // Beside a list of places, what the open one holds is the
+            // screen's content, for a tour to light.
+            let places = collection.room == ListRoom::Names;
             // A pinned bar stays under the item's column, out of its scroll.
             let mut inspector = inspector;
             let pinned = inspector
@@ -607,6 +639,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .child(list_column(collection, fit, cx))
                 .child(
                     v_flex()
+                        .relative()
                         .flex_1()
                         .min_w_0()
                         .h_full()
@@ -657,7 +690,14 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                     .py_3()
                                     .child(pinned),
                             )
-                        })),
+                        }))
+                        .map(|record| {
+                            if places {
+                                record.tour_anchor(TourAnchor::Content, Side::Left, None)
+                            } else {
+                                record
+                            }
+                        }),
                 )
                 .when(!aside.is_empty(), |row| {
                     row.child(
@@ -1354,12 +1394,17 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     // Beside the page's edge, a row's card starts at it (#867); inside a
     // floating card, the card does.
     let floating = fit.frame == Frame::Floating;
+    let whole = collection.room == ListRoom::Page;
     let start = kit::scaled(PAGE_PAD);
+    // Places are read as the navigation is: row under row.
+    let places = collection.room != ListRoom::Column;
+    let mut first = true;
     let rows = collection.tiles.into_iter().flat_map(|mut tile| {
+        let top = std::mem::take(&mut first) && places;
         let heading = tile.group.take().map(|group| {
             div()
                 .when(floating, |heading| heading.px_2())
-                .pt_3()
+                .map(|heading| if top { heading.pt_1() } else { heading.pt_3() })
                 .pb_1()
                 .text_caption()
                 .font_semibold()
@@ -1375,15 +1420,24 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     let column = if floating {
         kit::floating(cx).overflow_hidden()
     } else {
-        v_flex()
-            .bg(t.surface)
-            .border_r(t.border_width)
-            .border_color(t.border)
+        // Alone on the page, the list has nothing to be parted from.
+        v_flex().bg(t.surface).when(!whole, |column| {
+            column.border_r(t.border_width).border_color(t.border)
+        })
+    };
+    let width = match collection.room {
+        ListRoom::Names => COMPACT_LIST_WIDTH,
+        ListRoom::Column | ListRoom::Page => fit.list(),
     };
     let column = column
-        .w(kit::scaled(fit.list()))
         .h_full()
-        .flex_none()
+        .map(|column| {
+            if whole {
+                column.w_full()
+            } else {
+                column.w(kit::scaled(width)).flex_none()
+            }
+        })
         .when(!collection.controls.is_empty(), |column| {
             column.child(
                 h_flex()
@@ -1403,7 +1457,8 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
                 .when_some(scroll, |list, scroll| list.track_scroll(&scroll))
                 .p_2()
                 .when(!floating, |list| list.pl(start))
-                .gap_1()
+                .when(places, |list| list.pt_0())
+                .when(!places, |list| list.gap_1())
                 .when(empty, |list| {
                     list.child(
                         div()
@@ -1419,8 +1474,14 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         .into_any_element();
     if floating {
         div()
-            .flex_none()
             .h_full()
+            .map(|around| {
+                if whole {
+                    around.w_full().pr(kit::scaled(fit.frame.start()))
+                } else {
+                    around.flex_none()
+                }
+            })
             .pl(kit::scaled(fit.frame.start()))
             .pb(gutter)
             .child(column)
@@ -1724,7 +1785,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                         )
                         // High contrast says what is chosen without
                         // color too: a check, and the strong weight.
-                        .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                        // A row with an icon has the check in its place.
+                        .children(
+                            (chosen.marked && tile.icon.is_none()).then(|| kit::chosen_mark(cx)),
+                        )
                         .children(tile.title.map(|title| {
                             div()
                                 .min_w_0()
@@ -1804,6 +1868,21 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .min_w_0()
                 .gap_2()
                 .items_center()
+                .children(tile.icon.map(|icon| {
+                    if chosen.marked {
+                        // The name stays where it was: the check adds no
+                        // width to the row.
+                        return kit::chosen_mark(cx).size(kit::scaled(NAV_ICON));
+                    }
+                    Icon::new(icon)
+                        .size(kit::scaled(NAV_ICON))
+                        .flex_none()
+                        .text_color(if tile.selected {
+                            t.accent_text
+                        } else {
+                            t.text2
+                        })
+                }))
                 .children(picture)
                 .child(lines),
         )

@@ -78,7 +78,7 @@ Um vídeo de origem salvo tem três abas: **Detalhes**, com tudo o que está aci
 - anota risadas, aplausos e outros sons;
 - encontra onde a câmera corta. Isso acontece no seu computador e é de graça.
 
-Antes de você clicar, a tela mostra quanto som é enviado, para quem, e quanto deve custar. Só o som do trecho escolhido sai do seu computador, em um arquivo pequeno feito para isso. A imagem nunca sai. O som vai para o provedor escolhido em [Configurações › Chaves de API](bardo:go/settings/keys), em **Transcrição**, com a sua própria chave. Se o custo passar de [um limite mensal que você definiu](costs.md#budgets), o Bardo pergunta antes.
+Antes de você clicar, a tela mostra quanto som é enviado, para quem, e quanto deve custar. Só o som do trecho escolhido sai do seu computador, em um arquivo pequeno feito para isso. A imagem nunca sai. O som vai para o provedor escolhido em [Configurações › Chaves e planos](bardo:go/settings/keys), em **Transcrição**, com a sua própria chave. Se o custo passar de [um limite mensal que você definiu](costs.md#budgets), o Bardo pergunta antes.
 
 Os dois provedores informam coisas diferentes. **ElevenLabs** diz quem fala e quais sons são ouvidos. **Google** diz quem fala e não diz os sons. A transcrição mostra o que falta e por quê.
 
@@ -124,7 +124,7 @@ O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa
 <a id="seen"></a>
 ## Encontrar o que aparece
 
-Alguns momentos têm pouca ou nenhuma fala: um gol, uma manobra, uma queda, um rosto que reage. Em **Procurar**, escolha **No que aparece**, e o Gemini, do Google, vê o vídeo em vez de ler as palavras. Isso pede uma chave do Gemini em [Configurações › Chaves de API](bardo:go/settings/keys) e nenhuma transcrição, então também funciona em um vídeo em que ninguém fala.
+Alguns momentos têm pouca ou nenhuma fala: um gol, uma manobra, uma queda, um rosto que reage. Em **Procurar**, escolha **No que aparece**, e o Gemini, do Google, vê o vídeo em vez de ler as palavras. Isso pede uma chave do Gemini em [Configurações › Chaves e planos](bardo:go/settings/keys) e nenhuma transcrição, então também funciona em um vídeo em que ninguém fala.
 
 - **O que é enviado**: uma cópia pequena do trecho que você escolheu, com o som, mais ou menos uma hora por vez. O Bardo pede ao Google que remova cada cópia assim que ela é vista. A tela diz isso, com o custo, antes de você clicar em **Encontrar cortes**.
 - **O que volta** entra na lista, com nota como os outros. **Quantos** e **Duração** valem aqui também; o modelo responde em segundos inteiros, então reproduza cada um e ajuste as pontas.

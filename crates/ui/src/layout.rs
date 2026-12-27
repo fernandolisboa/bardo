@@ -522,8 +522,19 @@ pub fn form_columns(cx: &App) -> usize {
     }
 }
 
-/// How many columns the fields of a form take on a page with no list
-/// beside it, in the style on screen (#551): Settings.
+/// Whether a place of Settings stands beside the list of places in the
+/// style on screen (#906); where it does not, the list is a page of its
+/// own and a place opens over it.
+pub fn place_beside(cx: &App) -> bool {
+    match current(cx) {
+        UiStyle::Bancada => bancada::place_beside(cx),
+        UiStyle::Palco => palco::place_beside(cx),
+        UiStyle::Caderno => caderno::place_beside(cx),
+    }
+}
+
+/// How many columns the fields of a form take in a place of Settings, in
+/// the style on screen (#551).
 pub fn page_form_columns(cx: &App) -> usize {
     match current(cx) {
         UiStyle::Bancada => bancada::page_form_columns(cx),
@@ -533,7 +544,7 @@ pub fn page_form_columns(cx: &App) -> usize {
 }
 
 /// How many of `count` cards to pick from, `gap` apart in px at 100%, a
-/// row takes on a page with no list beside it, in the style on screen
+/// row takes in a place of Settings, in the style on screen
 /// (#878): the themes of a mode.
 pub fn page_cards_in_row(gap: f32, count: usize, cx: &App) -> usize {
     match current(cx) {

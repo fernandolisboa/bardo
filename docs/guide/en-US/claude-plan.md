@@ -13,7 +13,7 @@ Set up and check Claude Code below, then choose the plan as the [Claude route](#
 <a id="card"></a>
 ## The Claude plan card
 
-In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, the **Claude plan** field ([show me](bardo:show/settings/keys#claude-plan-card)) shows:
+In [Settings › Keys and plans](bardo:go/settings/keys), under **Plans you sign in to**, the **Claude plan** field ([show me](bardo:show/settings/keys#claude-plan-card)) shows:
 
 - which Claude Code Bardo uses, and whether it **found** it or **you chose** it;
 - its version, and whether it is signed in to your plan, with the account and the date the sign-in ends;
@@ -25,7 +25,7 @@ There is no sign-in or sign-out button: those belong to Claude Code.
 <a id="route"></a>
 ## The Claude route
 
-Right under the card, **Claude route** ([show me](bardo:show/settings/keys#claude-route)) says which way Bardo's Claude text goes:
+In [Settings › Who does the work](bardo:go/settings/work), **Claude route** ([show me](bardo:show/settings/work#claude-route)) says which way Bardo's Claude text goes:
 
 - **API key**, the default: the Claude API, paid in dollars from your Claude key.
 - **Claude plan**: your plan's usage, through the Claude Code on the card. It can be picked once a **Check** passed; until then the field says so.
@@ -65,7 +65,7 @@ The **Claude plan** field shows the plan's limit as Claude Code last reported it
 1. Open **Windows Terminal** or **PowerShell**.
 2. Install Claude Code with the command on Anthropic's setup page ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)). The native installer puts `claude.exe` in `%USERPROFILE%\.local\bin`.
 3. Run `claude --version`. Bardo needs version **2.1.354** or later; on an older one, run `claude update`.
-4. In Bardo, open [Settings › API keys](bardo:go/settings/keys): the **Claude plan** field says where it found Claude Code.
+4. In Bardo, open [Settings › Keys and plans](bardo:go/settings/keys): the **Claude plan** field says where it found Claude Code.
 
 Bardo looks on `PATH` (for `claude.exe`, then `claude.cmd`) and in `%USERPROFILE%\.local\bin`, and uses the first one it finds.
 
@@ -101,4 +101,4 @@ Bardo reads this as allowing your own use, on your own computer, of the program 
 <a id="api-credits"></a>
 ## A shortcut: your plan's API credits
 
-Max, Ultra and Team plans include monthly API credits, spent with an API key from the Claude Console organization linked to your plan. Create a key there and save it as Bardo's **Claude** key in [Settings › API keys](bardo:go/settings/keys): your text is then paid from those credits through the key, with nothing else to set up.
+Max, Ultra and Team plans include monthly API credits, spent with an API key from the Claude Console organization linked to your plan. Create a key there and save it as Bardo's **Claude** key in [Settings › Keys and plans](bardo:go/settings/keys): your text is then paid from those credits through the key, with nothing else to set up.

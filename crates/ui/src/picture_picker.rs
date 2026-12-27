@@ -1,7 +1,7 @@
 //! The picture model picker (#573): one menu of every picture model Bardo
 //! offers, each named with its provider and what a picture with it costs.
 //! A model whose provider has no key saved is listed and cannot be
-//! picked; the menu says which key it needs. Settings › API keys picks the
+//! picked; the menu says which key it needs. Settings › Who does the work picks the
 //! default with it, and a channel its own.
 
 use bardo_app::bardo_domain::ImageModelRef;

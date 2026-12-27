@@ -8,14 +8,14 @@ tour: backup
 
 # Backup and restore
 
-[Settings › Backup](bardo:go/settings/backup) saves your work in one file, backs up the database by itself every week, and brings a backup back. [Show me the tab](bardo:tour/backup).
+[Settings › Backup](bardo:go/settings/backup) saves your work in one file, backs up the database by itself every week, and brings a backup back. [Show me around](bardo:tour/backup).
 
 <a id="back-up"></a>
 ## Backing up
 
-**Back up…** ([show me](bardo:show/settings/backup#backup-create)) asks where to save a `.zip` file (Documents, unless you pick another folder) and makes it as a job, with its progress on the tab and on [Jobs](jobs.md). Bardo stays open and keeps working meanwhile: the database is copied in one consistent moment, even while the [background agent](background-agent.md) sends a post.
+**Back up…** ([show me](bardo:show/settings/backup#backup-create)) asks where to save a `.zip` file (Documents, unless you pick another folder) and makes it as a job, with its progress on the page and on [Jobs](jobs.md). Bardo stays open and keeps working meanwhile: the database is copied in one consistent moment, even while the [background agent](background-agent.md) sends a post.
 
-The backup holds the [database](data-and-keys.md#database): your channels, personas, products with their images and logo, templates, projects, scripts, research, posts and schedules, costs and settings. Tick **Include media** to take the [project folders](data-and-keys.md#projects) too, each one with the place it came from: the narration, images, clips, music, imported files and renders. The tab says how big they are. A project whose folder cannot be found is left out: its media stays where it is. The editor's preview copies are left out, because the editor makes them again when a project opens, and so are the voice sample cache, the logs and the [exports](data-and-keys.md#exports), which are your own files already.
+The backup holds the [database](data-and-keys.md#database): your channels, personas, products with their images and logo, templates, projects, scripts, research, posts and schedules, costs and settings. Tick **Include media** to take the [project folders](data-and-keys.md#projects) too, each one with the place it came from: the narration, images, clips, music, imported files and renders. The page says how big they are. A project whose folder cannot be found is left out: its media stays where it is. The editor's preview copies are left out, because the editor makes them again when a project opens, and so are the voice sample cache, the logs and the [exports](data-and-keys.md#exports), which are your own files already.
 
 A backup leaves out the YouTube data Bardo may keep only for 30 days: niche research, theme rankings, and the numbers of YouTube posts whose channel is not connected. A connected channel's own numbers stay ([Privacy policy](privacy.md#kept)).
 
@@ -24,7 +24,7 @@ A backup never holds a key, an app credential or a sign-in: they are in [Windows
 <a id="automatic"></a>
 ## Automatic backups
 
-With **Back up the database every week** on, as it is at first, the first time Bardo opens in a week it backs up the database, without media, to `%LOCALAPPDATA%\Bardo\backups`, and keeps the last four. They are listed on the tab, newest first, each with **Restore**; **Open folder** shows them in File Explorer.
+With **Back up the database every week** on, as it is at first, the first time Bardo opens in a week it backs up the database, without media, to `%LOCALAPPDATA%\Bardo\backups`, and keeps the last four. They are listed on the page, newest first, each with **Restore**; **Open folder** shows them in File Explorer.
 
 They live on the same disk as your data: they protect against a mistake or a bad update, not against a failed disk or a lost computer. Keep a backup with media somewhere else too.
 
@@ -47,7 +47,7 @@ Type a password of at least 10 characters twice and select **Save file…**. Bar
 
 A file made by a newer Bardo opens if its format is one this Bardo knows; values or parts this Bardo does not know are listed and left out. Update Bardo to import them. A file of a newer format asks you to update Bardo first ([Updating](install.md#update)).
 
-The first time a new copy of Bardo opens, a bar over the screens offers to import a settings file; **Not now** closes it, and the tab offers the same at any time. The installer can take a settings file too ([Setting it up](install.md#setup)).
+The first time a new copy of Bardo opens, a bar over the screens offers to import a settings file; **Not now** closes it, and the page offers the same at any time. The installer can take a settings file too ([Setting it up](install.md#setup)).
 
 <a id="restore"></a>
 ## Restoring
@@ -56,7 +56,7 @@ The first time a new copy of Bardo opens, a bar over the screens offers to impor
 
 Restoring replaces everything in Bardo with the backup: work done since it was made is lost. A backup without media keeps the project folders on this computer as they are. With media, each project folder goes back where it came from; when that place is gone (another computer, a drive not plugged in) or another folder is there now, it goes under the [base folder](storage.md#base-folder) and the project points there. A folder that is not the project's own is never replaced. Each folder is unpacked beside where it goes, and all of them are swapped in together, or none. A backup made before project folders puts its media in the old folder, and Bardo then [moves it](storage.md#moving-media) into the project folders. While jobs are running the restore waits: let them end, or cancel them on [Jobs](jobs.md). It does not wait for the weekly automatic backup.
 
-**Restore and restart** unpacks and checks the backup beside your data, waits for the background agent to finish what it is sending, and restarts Bardo, which puts the backup in place before it opens anything. If the files cannot be replaced, Bardo puts everything back and opens your data as it was, saying so. In the rare case it cannot put a file back, nothing is deleted: the tab says which folder holds your earlier data. Only one Bardo window restores: with two open, restore from the first.
+**Restore and restart** unpacks and checks the backup beside your data, waits for the background agent to finish what it is sending, and restarts Bardo, which puts the backup in place before it opens anything. If the files cannot be replaced, Bardo puts everything back and opens your data as it was, saying so. In the rare case it cannot put a file back, nothing is deleted: the page says which folder holds your earlier data. Only one Bardo window restores: with two open, restore from the first.
 
 Scheduled posts come back as they were in the backup. A post whose time came while it was being sent, or after the backup was made, shows as [missed](missed-posts.md), so Bardo checks with the network before anything goes and never sends it again on its own. An upload that was waiting or sending when the backup was made, and that Bardo does not schedule itself (YouTube, TikTok, or an Instagram post sent at once), shows as failed instead of starting again, because it may have gone after the backup: check the network and retry it if the post is not there. A post you sent by hand after the backup was made shows as scheduled again: cancel it.
 

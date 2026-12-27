@@ -8,7 +8,7 @@ tour: 3d-scene-settings
 
 # Cenas 3D
 
-As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda aqui, e nada é enviado a lugar nenhum. [Mostre a aba](bardo:tour/3d-scene-settings).
+As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda aqui, e nada é enviado a lugar nenhum. [Mostre para mim](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
 ## O seu Blender

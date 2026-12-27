@@ -11,7 +11,7 @@ What Bardo's messages mean when something stops, and what to do. A job that stop
 <a id="missing-key"></a>
 ## A key is missing
 
-"Save a … key under Settings" means the step needs a provider whose key is not saved yet. Save it in [Settings › API keys](bardo:go/settings/keys), then do the step again or **Retry** its job. "The provider rejected the key" means it was saved but is wrong, revoked or lacks a permission: **Test key** says which, and [Testing a key](api-keys.md#testing) says what each answer means.
+"Save a … key under Settings" means the step needs a provider whose key is not saved yet. Save it in [Settings › Keys and plans](bardo:go/settings/keys), then do the step again or **Retry** its job. "The provider rejected the key" means it was saved but is wrong, revoked or lacks a permission: **Test key** says which, and [Testing a key](api-keys.md#testing) says what each answer means.
 
 <a id="budget"></a>
 ## A budget is reached

@@ -387,7 +387,7 @@ impl Bardo {
     }
 
     /// Saves the BytePlus card's five fields together as the project's
-    /// key, as Settings › API keys does (ADR-0025).
+    /// key, as Settings › Keys and plans does (ADR-0025).
     pub fn save_project_byteplus_key(
         &mut self,
         project: ProjectId,

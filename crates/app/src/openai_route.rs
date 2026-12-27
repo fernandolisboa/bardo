@@ -83,11 +83,11 @@ fn token_failure(error: &PlanError) -> ProviderFailure {
     match error {
         PlanError::NotConnected(_) => plan_failure(
             ProviderFailureKind::NotAllowed,
-            "the ChatGPT plan is not signed in; see Settings › API keys",
+            "the ChatGPT plan is not signed in; see Settings › Keys and plans",
         ),
         PlanError::ReconnectNeeded(_) | PlanError::PlanNotGranted(_) => plan_failure(
             ProviderFailureKind::NotAllowed,
-            "the ChatGPT plan needs to sign in again; see Settings › API keys",
+            "the ChatGPT plan needs to sign in again; see Settings › Keys and plans",
         ),
         error if error.is_transient() => plan_failure(
             ProviderFailureKind::Unreachable,
@@ -271,7 +271,7 @@ impl RoutedText {
                             plan_failure(
                                 ProviderFailureKind::NotAllowed,
                                 format!(
-                                    "the ChatGPT plan needs to sign in again; see Settings › API keys ({})",
+                                    "the ChatGPT plan needs to sign in again; see Settings › Keys and plans ({})",
                                     failure.detail
                                 ),
                             )

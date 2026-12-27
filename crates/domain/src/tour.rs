@@ -80,10 +80,16 @@ pub enum TourId {
     Costs,
     /// The Jobs panel's tour.
     Jobs,
-    /// The tour of Settings › API keys.
+    /// The tour of Settings › Keys and plans.
     Keys,
     /// The tour of Settings › Appearance.
     Appearance,
+    /// Settings › Who does the work: the providers, the models and the
+    /// routes (#906).
+    WorkSettings,
+    /// Settings › Language and help: the language, *Ask Bardo* and the
+    /// hints (#906).
+    LanguageSettings,
     /// The tour of Settings › Metrics: when metrics sync by themselves.
     MetricsSync,
     /// The tour of Settings › Publishing: the background agent.
@@ -122,7 +128,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 49] = [
+    pub const ALL: [TourId; 51] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -157,6 +163,8 @@ impl TourId {
         TourId::Jobs,
         TourId::Keys,
         TourId::Appearance,
+        TourId::WorkSettings,
+        TourId::LanguageSettings,
         TourId::MetricsSync,
         TourId::BackgroundAgent,
         TourId::About,
@@ -210,6 +218,8 @@ impl TourId {
             TourId::Jobs => "jobs",
             TourId::Keys => "keys",
             TourId::Appearance => "appearance",
+            TourId::WorkSettings => "work-settings",
+            TourId::LanguageSettings => "language-settings",
             TourId::MetricsSync => "metrics-sync",
             TourId::BackgroundAgent => "background-agent",
             TourId::About => "about",

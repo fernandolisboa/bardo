@@ -94,7 +94,7 @@ answer = "settings#theme"
 [[question]]
 language = "en-US"
 text = "change the interface language"
-answer = "settings#language"
+answer = "language-and-help#language"
 
 [[question]]
 language = "en-US"
@@ -149,7 +149,7 @@ answer = "themes-ranking#own-idea"
 [[question]]
 language = "en-US"
 text = "what is the decision engine"
-answer = "api-keys#decision-engine"
+answer = "ai-providers#decision-engine"
 
 [[question]]
 language = "en-US"
@@ -528,7 +528,7 @@ answer = "settings#theme"
 [[question]]
 language = "pt-BR"
 text = "mudar o idioma da interface"
-answer = "settings#language"
+answer = "language-and-help#language"
 
 [[question]]
 language = "pt-BR"
@@ -583,7 +583,7 @@ answer = "themes-ranking#own-idea"
 [[question]]
 language = "pt-BR"
 text = "o que é o motor de decisão"
-answer = "api-keys#decision-engine"
+answer = "ai-providers#decision-engine"
 
 [[question]]
 language = "pt-BR"

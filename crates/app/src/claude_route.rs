@@ -620,7 +620,7 @@ fn unavailable(outcome: &ClaudePlanOutcome) -> String {
             | bardo_domain::ClaudeCodeFailureKind::Failed => "the check's run did not answer",
         },
     };
-    format!("Claude plan unavailable: {why}; see Settings › API keys")
+    format!("Claude plan unavailable: {why}; see Settings › Keys and plans")
 }
 
 fn plan_refused(kind: ProviderFailureKind, detail: String) -> ProviderFailure {
@@ -741,7 +741,7 @@ impl RoutedText {
         let Some(program) = self.route.program() else {
             return Err(plan_refused(
                 ProviderFailureKind::NotAllowed,
-                "Claude plan unavailable: no Claude Code was found; see Settings › API keys"
+                "Claude plan unavailable: no Claude Code was found; see Settings › Keys and plans"
                     .to_owned(),
             ));
         };

@@ -8,7 +8,7 @@ tour: background-agent
 
 # Publishing while Bardo is closed
 
-Instagram takes no publish time from apps, so Bardo posts a scheduled Reel itself at its time ([Scheduling](uploading.md#schedule)). On its own, that needs Bardo open at that time. [Settings › Publishing](bardo:go/settings/publishing) can add a lightweight **background agent** that sends those posts while Bardo is closed. It is off until you turn it on. [Show me the tab](bardo:tour/background-agent).
+Instagram takes no publish time from apps, so Bardo posts a scheduled Reel itself at its time ([Scheduling](uploading.md#schedule)). On its own, that needs Bardo open at that time. [Settings › Publishing](bardo:go/settings/publishing) can add a lightweight **background agent** that sends those posts while Bardo is closed. It is off until you turn it on. [Show me around](bardo:tour/background-agent).
 
 <a id="what"></a>
 ## What the agent sends
