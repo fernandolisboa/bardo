@@ -33,7 +33,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q506.04"
-text = "**Run ahead…** is refused, with the reason, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video and a highlight do not offer it, and neither does one already past Script."
+text = "**Run ahead…** is off, with the reason in its tooltip and in a line under the stages, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video and a highlight do not offer it, and neither does one already past Script."
 place = "Videos"
 route = "journey"
 ticket = 535

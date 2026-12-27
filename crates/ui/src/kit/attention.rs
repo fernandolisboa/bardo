@@ -96,13 +96,13 @@ pub fn attention(
         unseen,
     } = attention;
     let weights: Vec<_> = notices.iter().map(|notice| notice.weight).collect();
-    let shape = attention_line(&weights)?;
+    let shape = attention_line(&weights, notices.iter().position(|notice| notice.leads))?;
     let t = &look(cx).tokens;
     let control = Pixels::from(t.control.0 * f32::from(t.rem));
     let height =
         (control + scaled_px(AROUND)).min((scaled_px(AT_MOST) - t.border_width).max(control));
     let gap = scaled_px(GAP);
-    let worst = &notices[shape.named[0]];
+    let worst = &notices[shape.worst];
     let (ink, ground) = worst.tone.colors(cx);
     let alone = notices.len() == 1;
     // What the line starts with: the worst one's mark, and how many.

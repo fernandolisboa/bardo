@@ -1,7 +1,8 @@
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    Budget, ChannelId, Cost, CostPurpose, CostRecord, CostRecordId, CostRepository, JobId,
+    Budget, ChannelId, Cost, CostPurpose, CostRecord, CostRecordId, CostRepository, JobCost, JobId,
     KeyPayer, Meter, Metered, Money, ProfileId, ProjectBudget, ProjectId, Provider, Rate,
     RepositoryError, VideoProjectId,
 };
@@ -286,6 +287,34 @@ impl CostRepository for Database {
             "WHERE project_id = ?1 ORDER BY at, rowid",
             [project.to_string()],
         )
+    }
+
+    fn job_costs(&self, owner: ProfileId) -> Result<HashMap<JobId, JobCost>, RepositoryError> {
+        let conn = self.conn();
+        let rows = conn
+            .prepare(
+                "SELECT job_id, SUM(amount_micros), MAX(basis = 'unpriced') FROM cost_record
+                 WHERE profile_id = ?1 AND job_id IS NOT NULL GROUP BY job_id",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([owner.to_string()], |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, i64>(1)?,
+                            row.get::<_, bool>(2)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        rows.into_iter()
+            .map(|(id, micros, unpriced)| {
+                let id = JobId::from(Uuid::parse_str(&id).map_err(boxed)?);
+                let amount = Money::from_micros(u64::try_from(micros).map_err(boxed)?);
+                Ok((id, JobCost { amount, unpriced }))
+            })
+            .collect()
     }
 
     fn recent_costs(
@@ -780,6 +809,44 @@ mod tests {
             db.project_costs(estimated.project.unwrap()).unwrap(),
             [estimated]
         );
+    }
+
+    #[test]
+    fn a_jobs_cost_adds_its_records_and_says_when_one_has_no_rate() {
+        let (db, owner) = database();
+        let at = Month::new(2026, 10).unwrap().start();
+        let (priced, mixed) = (JobId::new(), JobId::new());
+        let paid = |cents| Cost::Estimated(Money::from_cents(cents));
+        for (job, cost) in [
+            (Some(priced), paid(20)),
+            (Some(priced), paid(1)),
+            (Some(mixed), paid(5)),
+            (Some(mixed), Cost::Unpriced),
+            (None, paid(90)),
+        ] {
+            let mut record = record(owner, CostPurpose::Script, cost, at);
+            record.job = job;
+            db.record_cost(&record).unwrap();
+        }
+        let costs = db.job_costs(owner).unwrap();
+        assert_eq!(costs.len(), 2);
+        assert_eq!(
+            costs[&priced],
+            JobCost {
+                amount: Money::from_cents(21),
+                unpriced: false,
+            }
+        );
+        assert_eq!(
+            costs[&mixed],
+            JobCost {
+                amount: Money::from_cents(5),
+                unpriced: true,
+            }
+        );
+        let other = UserProfile::new(UiLanguage::EnUs);
+        db.save(&other).unwrap();
+        assert!(db.job_costs(other.id).unwrap().is_empty());
     }
 
     #[test]

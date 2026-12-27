@@ -28,8 +28,8 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
     Control, Destination, DisplayInfo, GooglePlanOutcome, GpuInfo, GuideLink, GuidePlace, GuideRef,
-    KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text,
-    TourAnchor,
+    KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget,
+    TestJob, Text, TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -172,6 +172,11 @@ const CLIENT_SECRET_ERRORS: &[AppCredentialsFieldError] = &[
     AppCredentialsFieldError::ClientSecretRequired,
     AppCredentialsFieldError::ClientSecretInvalid,
 ];
+
+/// A test job was queued: the shell shows it in the Jobs panel.
+pub struct TestJobStarted;
+
+impl gpui_kit::EventEmitter<TestJobStarted> for SettingsScreen {}
 
 /// How the last diagnostics export ended.
 enum DiagnosticsNotice {
@@ -331,6 +336,8 @@ pub struct SettingsScreen {
     /// The save dialog or the diagnostics export in flight.
     diagnostics: Option<Task<()>>,
     diagnostics_notice: Option<DiagnosticsNotice>,
+    /// The last test job asked for could not be queued.
+    test_job_failed: bool,
     /// What the labels and pickers were last set from; other changes to
     /// Bardo leave them, and an open picker, alone.
     labeled: Option<UiLanguage>,
@@ -571,6 +578,7 @@ impl SettingsScreen {
             agent_work: None,
             diagnostics: None,
             diagnostics_notice: None,
+            test_job_failed: false,
             labeled: None,
             scroll,
             backup,
@@ -4168,9 +4176,19 @@ impl SettingsScreen {
         cx.notify();
     }
 
+    /// Starts a test job; the shell opens the Jobs panel on it.
+    fn start_test_job(&mut self, job: TestJob, cx: &mut Context<Self>) {
+        let started = self.bardo.read(cx).start_test_job(job).is_ok();
+        self.test_job_failed = !started;
+        if started {
+            cx.emit(TestJobStarted);
+        }
+        cx.notify();
+    }
+
     /// Bardo's version, the FFmpeg it ships with its license and source,
-    /// the third-party notices (issue #135) and the diagnostics export
-    /// (issue #140), as groups of one form; the updates and the privacy
+    /// the third-party notices (issue #135), the diagnostics export (issue
+    /// #140) and the test jobs (#880), as groups of one form; the updates and the privacy
     /// policy draw their own group between them.
     fn render_about(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -4337,6 +4355,40 @@ impl SettingsScreen {
                 }
             });
         }
+        let test = |id: &'static str, name: Text, job: fn() -> TestJob| {
+            kit::button(id, tr(bardo, name), kit::Rank::Secondary)
+                .max_w_full()
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.start_test_job(job(), cx);
+                }))
+        };
+        let mut test_jobs = FormGroup::new(tr(bardo, Text::TestJobsTitle))
+            .note(FieldHint::always(
+                bardo.text(Text::TestJobsHint).into_owned(),
+            ))
+            .more(guide::more(bardo, guide::refs::JOBS_TEST))
+            .body(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(test(
+                        "start-test-job",
+                        Text::StartTestJob,
+                        TestJob::succeeding,
+                    ))
+                    .child(test(
+                        "start-failing-test-job",
+                        Text::StartFailingTestJob,
+                        TestJob::failing,
+                    )),
+            );
+        if self.test_job_failed {
+            test_jobs = test_jobs.body(kit::notice(
+                Tone::Danger,
+                tr(bardo, Text::JobNotStarted),
+                cx,
+            ));
+        }
         // One form: the groups before and after the two panels that draw
         // their own, each set apart by its hairline.
         let group =
@@ -4350,6 +4402,7 @@ impl SettingsScreen {
             .child(group(ffmpeg, 3))
             .child(group(notices, 4))
             .child(group(diagnostics, 5))
+            .child(group(test_jobs, 6))
             .into_any_element()
     }
 
@@ -4615,8 +4668,10 @@ impl SettingsScreen {
                 .rounded(radius)
                 .bg(color)
         };
+        let corner = crate::appearance_choices::sample_corner(chosen, cx);
         let preview = h_flex()
             .h(kit::scaled(70.))
+            .rounded_t(corner)
             .bg(c(p.app))
             .child(
                 v_flex()
@@ -4624,6 +4679,7 @@ impl SettingsScreen {
                     .h_full()
                     .gap_1()
                     .p_2()
+                    .rounded_tl(corner)
                     .bg(c(p.surface))
                     .border_r_1()
                     .border_color(c(p.border))

@@ -379,8 +379,8 @@ pub use control_video::{
     merged_checks, needed_analyses,
 };
 pub use cost::{
-    Cost, CostPurpose, CostRecord, CostRecordId, CostRepository, Meter, Metered, Money, MoneyError,
-    Rate, RateFieldError, RateTable, Spend, UnknownCostPurpose, UnknownMeter, X_POST,
+    Cost, CostPurpose, CostRecord, CostRecordId, CostRepository, JobCost, Meter, Metered, Money,
+    MoneyError, Rate, RateFieldError, RateTable, Spend, UnknownCostPurpose, UnknownMeter, X_POST,
     X_POST_WITH_LINK, x_post_model,
 };
 pub use custom_scene::{
@@ -821,7 +821,8 @@ pub use staging::{StagedUpload, StagingRepository};
 pub use still_depth::StillDepth;
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
 pub use style_writing::{
-    PendingChange, PendingText, SuggestedSetting, SuggestedSettings, WrittenStyle,
+    ChangedSentence, PendingChange, PendingText, SentenceFate, SuggestedSetting, SuggestedSettings,
+    WrittenStyle,
 };
 pub use take_analysis::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, BLENDSHAPE_NAMES, DEPTH_FAR_PERMILLE, DEPTH_NEAR_PERMILLE,

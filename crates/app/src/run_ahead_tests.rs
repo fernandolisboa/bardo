@@ -322,6 +322,7 @@ fn a_video_past_its_stages_has_nothing_to_run_ahead_to() {
     assert!(!app.run_ahead_offered(video.id));
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(form.refusal, Some(RunRefusal::NothingAhead));
+    assert_eq!(app.run_ahead_refusal(video.id).unwrap(), form.refusal);
     assert!(form.last_stages.is_empty());
     assert!(matches!(
         app.start_run_ahead(video.id, &script_only()),

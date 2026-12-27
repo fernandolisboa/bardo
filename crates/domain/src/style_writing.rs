@@ -446,60 +446,83 @@ impl WrittenStyle {
 }
 
 /// What a field's pending text would change in its current text (#388),
-/// sentence by sentence, so the user sees it beside the field before
-/// accepting it.
+/// so the user sees it before accepting it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PendingChange {
     /// The field is empty now: all of it is new.
     New,
     /// The same text, but for spaces and case: nothing to accept.
     Same,
-    /// What it adds and what it drops. Both empty: the same sentences in
-    /// another order.
-    Changed {
-        added: Vec<String>,
-        dropped: Vec<String>,
-    },
+    /// Both texts as one, sentence by sentence and in reading order: what
+    /// stays, what goes and what comes in its place (#880).
+    Changed(Vec<ChangedSentence>),
+}
+
+/// A sentence of a changed text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangedSentence {
+    pub text: String,
+    pub fate: SentenceFate,
+    /// Whether it starts a new line, after another, in the text it is from.
+    pub starts_line: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SentenceFate {
+    Stays,
+    Goes,
+    Comes,
 }
 
 impl PendingChange {
-    /// What `pending` changes in `current`. Sentences are counted: one
-    /// that appears once more, or once less, is added or dropped.
+    /// What `pending` changes in `current`. A sentence that moved goes from
+    /// one place and comes in another.
     pub fn between(current: &str, pending: &str) -> Self {
         let current = sentences(current);
         if current.is_empty() {
             return Self::New;
         }
         let pending = sentences(pending);
-        let current_keys: Vec<String> = current.iter().map(|s| folded(s)).collect();
-        let pending_keys: Vec<String> = pending.iter().map(|s| folded(s)).collect();
-        if current_keys == pending_keys {
+        let keys = |of: &[Sentence]| of.iter().map(|s| folded(&s.text)).collect::<Vec<_>>();
+        let (old, new) = (keys(&current), keys(&pending));
+        if old == new {
             return Self::Same;
         }
-        Self::Changed {
-            added: unmatched(&pending, &pending_keys, &current_keys),
-            dropped: unmatched(&current, &current_keys, &pending_keys),
+        // The longest run of sentences both have, in order: `kept[i][j]` is
+        // its length from the i-th of the one and the j-th of the other.
+        let mut kept = vec![vec![0_usize; new.len() + 1]; old.len() + 1];
+        for i in (0..old.len()).rev() {
+            for j in (0..new.len()).rev() {
+                kept[i][j] = if old[i] == new[j] {
+                    kept[i + 1][j + 1] + 1
+                } else {
+                    kept[i + 1][j].max(kept[i][j + 1])
+                };
+            }
         }
+        let mut read = Vec::new();
+        let mut say = |sentence: &Sentence, fate| {
+            read.push(ChangedSentence {
+                text: sentence.text.clone(),
+                fate,
+                starts_line: sentence.starts_line,
+            });
+        };
+        let (mut i, mut j) = (0, 0);
+        while i < old.len() || j < new.len() {
+            if i < old.len() && j < new.len() && old[i] == new[j] {
+                say(&pending[j], SentenceFate::Stays);
+                (i, j) = (i + 1, j + 1);
+            } else if i < old.len() && (j == new.len() || kept[i + 1][j] >= kept[i][j + 1]) {
+                say(&current[i], SentenceFate::Goes);
+                i += 1;
+            } else {
+                say(&pending[j], SentenceFate::Comes);
+                j += 1;
+            }
+        }
+        Self::Changed(read)
     }
-}
-
-/// The sentences of `of` that `other` does not match, each sentence of
-/// `other` matching at most one.
-fn unmatched(of: &[String], keys: &[String], other: &[String]) -> Vec<String> {
-    let mut left: Vec<&String> = other.iter().collect();
-    of.iter()
-        .zip(keys)
-        .filter(
-            |(_, key)| match left.iter().position(|other| other == key) {
-                Some(at) => {
-                    left.swap_remove(at);
-                    false
-                }
-                None => true,
-            },
-        )
-        .map(|(sentence, _)| sentence.clone())
-        .collect()
 }
 
 /// A sentence as compared: lower case, spaces collapsed.
@@ -533,20 +556,38 @@ fn stop_ends(before: &str) -> bool {
     !ABBREVIATIONS.contains(&word.as_str())
 }
 
+/// A sentence of a text, and whether it starts a new line, after another.
+struct Sentence {
+    text: String,
+    starts_line: bool,
+}
+
 /// `text` cut into sentences: after `.`, `!`, `?` or `;` followed by a
 /// space (closing quotes and brackets may come between), and at line
 /// breaks. A full stop after an initial or a known abbreviation ends
 /// nothing. Each is trimmed; empty ones are dropped.
-fn sentences(text: &str) -> Vec<String> {
+fn sentences(text: &str) -> Vec<Sentence> {
     const CLOSING: [char; 7] = ['"', '\'', '”', '’', '»', ')', ']'];
     let chars: Vec<(usize, char)> = text.char_indices().collect();
-    let mut out = Vec::new();
+    let mut out: Vec<Sentence> = Vec::new();
+    let mut starts_line = false;
+    let mut push = |said: &str, starts_line: &mut bool| {
+        let said = said.trim();
+        if !said.is_empty() {
+            out.push(Sentence {
+                text: said.to_owned(),
+                starts_line: std::mem::take(starts_line),
+            });
+        }
+    };
     let mut start = 0;
     let mut ix = 0;
     while ix < chars.len() {
         let (at, ch) = chars[ix];
         if ch == '\n' {
-            out.push(text[start..at].trim().to_owned());
+            push(&text[start..at], &mut starts_line);
+            // Nothing said yet: the first sentence is where it was.
+            starts_line = !text[..at].trim().is_empty();
             start = at + 1;
         } else if matches!(ch, '.' | '!' | '?' | ';') {
             // Past the closing marks that belong to this sentence.
@@ -559,15 +600,14 @@ fn sentences(text: &str) -> Vec<String> {
                 .is_none_or(|(_, next)| next.is_whitespace());
             if at_space && (ch != '.' || stop_ends(&text[start..at])) {
                 let end = chars[last].0 + chars[last].1.len_utf8();
-                out.push(text[start..end].trim().to_owned());
+                push(&text[start..end], &mut starts_line);
                 start = end;
                 ix = last;
             }
         }
         ix += 1;
     }
-    out.push(text[start..].trim().to_owned());
-    out.retain(|sentence| !sentence.is_empty());
+    push(&text[start..], &mut starts_line);
     out
 }
 
@@ -762,47 +802,68 @@ mod tests {
             PendingChange::Same
         );
         assert_eq!(
-            PendingChange::between(
+            read(
                 "Scenes of four to six seconds. Slower at the end.",
                 "Scenes of four to six seconds. Quick cuts in the opening; a pause before the answer."
             ),
-            PendingChange::Changed {
-                added: vec![
-                    "Quick cuts in the opening;".to_owned(),
-                    "a pause before the answer.".to_owned()
-                ],
-                dropped: vec!["Slower at the end.".to_owned()],
-            }
+            [
+                "Scenes of four to six seconds.",
+                "-Slower at the end.",
+                "+Quick cuts in the opening;",
+                "+a pause before the answer.",
+            ]
         );
-        // A full stop inside a number ends nothing.
+        // A full stop inside a number ends nothing, and a line stays one.
         assert_eq!(
-            PendingChange::between(
+            read(
                 "Shots of 2.5 s on average.",
-                "Shots of 2.5 s on average.\nLonger at the end."
+                "Shots of 2.5 s on average.\n\nLonger at the end. Then still."
             ),
-            PendingChange::Changed {
-                added: vec!["Longer at the end.".to_owned()],
-                dropped: Vec::new(),
-            }
+            [
+                "Shots of 2.5 s on average.",
+                "+/Longer at the end.",
+                "+Then still."
+            ]
         );
+        // What stays holds its place between what goes and what comes.
         assert_eq!(
-            PendingChange::between("One. Two.", "Two. One."),
-            PendingChange::Changed {
-                added: Vec::new(),
-                dropped: Vec::new(),
-            }
+            read("One. Two. Three.", "Zero. Two. Four."),
+            ["-One.", "+Zero.", "Two.", "-Three.", "+Four."]
         );
+        // Moved: it goes from one place and comes in another.
+        assert_eq!(read("One. Two.", "Two. One."), ["-One.", "Two.", "+One."]);
     }
+
+    /// The changed text as lines: what goes after a "-", what comes after a
+    /// "+", what starts a new line after a "/".
+    fn read(current: &str, pending: &str) -> Vec<String> {
+        let PendingChange::Changed(sentences) = PendingChange::between(current, pending) else {
+            panic!("nothing changed");
+        };
+        sentences
+            .iter()
+            .map(|sentence| {
+                let mark = match sentence.fate {
+                    SentenceFate::Stays => "",
+                    SentenceFate::Goes => "-",
+                    SentenceFate::Comes => "+",
+                };
+                let line = if sentence.starts_line { "/" } else { "" };
+                format!("{mark}{line}{}", sentence.text)
+            })
+            .collect()
+    }
+
     #[test]
     fn sentences_are_counted_and_abbreviations_quotes_and_portuguese_are_read() {
-        // A sentence said once more is added, not "another order".
+        // A sentence said once more is added.
         assert_eq!(
-            PendingChange::between("Calm. Warm.", "Calm. Calm. Warm."),
-            PendingChange::Changed {
-                added: vec!["Calm.".to_owned()],
-                dropped: Vec::new(),
-            }
+            read("Calm. Warm.", "Calm. Calm. Warm."),
+            ["Calm.", "+Calm.", "Warm."]
         );
+        let sentences = |text: &str| -> Vec<String> {
+            super::sentences(text).into_iter().map(|s| s.text).collect()
+        };
         // An abbreviation or an initial ends no sentence.
         assert_eq!(
             sentences("Soft tones, e.g. beige. Dr. Silva style talk. J. R. reads it."),
@@ -826,12 +887,6 @@ mod tests {
             ]
         );
         assert_eq!(sentences("One.\r\nTwo..."), ["One.", "Two..."]);
-        assert_eq!(
-            PendingChange::between("Calm.", ""),
-            PendingChange::Changed {
-                added: Vec::new(),
-                dropped: vec!["Calm.".to_owned()],
-            }
-        );
+        assert_eq!(read("Calm.", ""), ["-Calm."]);
     }
 }

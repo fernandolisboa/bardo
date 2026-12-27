@@ -320,6 +320,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   cartoon, chalkboard, pencil, ink, manga, comic) stay without it unless
   you turn it on. Depth is read on this computer, once per still, at no
   cost; these stills take about 2 to 3 times as long to render.
+- **Why a channel cannot change projects reads as a list** (#880): in
+  **Move to another project…** the warning broke to one letter a line
+  beside its reasons. The reasons now stand under it.
 
 ### Editor
 
@@ -469,6 +472,21 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   mode, its length and its look, so a wide window always shows it. In Palco the
   toolbar has a line of its own, under the notices: the stages keep their
   names, and the gallery's pictures fill the row beside the inspector.
+- **What you do to a project is on its row** (#880): the project switcher
+  ended in nine buttons of one weight. The open project's folder, keys,
+  export, archive and delete are in the **⋯** menu of its row, and under
+  the list stand **New project…**, **Open or import…** and, while you
+  have any, **Archived projects**.
+- **A learned style's new text is read once** (#880): text that Bardo
+  proposes for a field showed three times. It is now one text in the
+  field's place, with what goes struck out and what comes underlined,
+  and **Edit** opens it to change.
+- **Run ahead says why it cannot start before you press it** (#880): the
+  button is off with the reason in its tooltip and in a line under the
+  stages, with **Unarchive** or **Locate…** where that solves it. It used
+  to open a dialog with one sentence.
+- **Overview says a next step once** (#880): *Dossier: 2 waiting* no
+  longer stands beside *review the dossier's waiting entries*.
 - **A price sits with its button** (#875): every button that starts
   something paid says what it costs after its name (**Generate script ·
   about $0.21**), in Script, Music, Themes, Narration, Scenes, Clips,
@@ -494,6 +512,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Saving waits for the background agent** (#899): saving something while
   the agent was writing could fail at once with "database is locked". It
   now waits its turn.
+- **A job that ended says when, and what it cost** (#880): each row under
+  **Failed** and **Finished** has its end and, where it paid a provider,
+  its price. The test jobs left the top of the panel for **Settings ›
+  About**.
 
 ### Settings
 
@@ -668,6 +690,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Palco the cards under the table stand side by side.
 - **Overview says which budget is closest to its limit** (#873), under
   the month's spending, with **Open Costs** beside it.
+- **Words and numbers stay whole in a narrow window** (#880): a figure's
+  card takes a row of its own rather than break its label inside a word,
+  the month's total never breaks inside the number, a budget's two
+  buttons stay side by side, the address X asks for stands on a line of
+  its own, and the field to ask Bardo again shows its whole hint.
+- **Every sample stays in its frame** (#880): Palco's drawing no longer
+  covers its name in the **Appearance** panel, and the samples of themes
+  and styles follow the round corners of their cards.
 
 ### Composed scenes
 

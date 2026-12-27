@@ -33,9 +33,11 @@ const NAMED: usize = 2;
 /// What the line shows of a screen's notices, each by its index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttentionLine {
-    /// Every notice, as *See all* lists them: worst first, those of one
-    /// weight in the order the screen gave them.
+    /// Every notice, as *See all* lists them: the one that leads, then the
+    /// worst first, those of one weight in the order the screen gave them.
     pub order: Vec<usize>,
+    /// The one that weighs the most, whose color the line takes.
+    pub worst: usize,
     /// How many there are, news aside.
     pub count: usize,
     /// The ones the line names: the first two that count, or the first
@@ -46,11 +48,14 @@ pub struct AttentionLine {
 }
 
 /// What the line shows of notices that weigh `weights`; `None` with none
-/// of them, when there is no line.
-pub fn attention_line(weights: &[NoticeWeight]) -> Option<AttentionLine> {
+/// of them, when there is no line. The one that `leads`, if any, says why a
+/// button in sight is off: it is named first, whatever it weighs (#880).
+pub fn attention_line(weights: &[NoticeWeight], leads: Option<usize>) -> Option<AttentionLine> {
     let mut order: Vec<usize> = (0..weights.len()).collect();
     order.sort_by_key(|ix| weights[*ix]);
-    let first = *order.first()?;
+    let worst = *order.first()?;
+    order.sort_by_key(|ix| leads != Some(*ix));
+    let first = order[0];
     let count = weights.iter().filter(|weight| weight.counts()).count();
     let news = order.get(count).copied();
     let (named, aside) = if count == 0 {
@@ -60,6 +65,7 @@ pub fn attention_line(weights: &[NoticeWeight]) -> Option<AttentionLine> {
     };
     Some(AttentionLine {
         order,
+        worst,
         count,
         named,
         aside,
@@ -144,26 +150,34 @@ mod tests {
 
     #[test]
     fn with_no_notice_there_is_no_line() {
-        assert_eq!(attention_line(&[]), None);
+        assert_eq!(attention_line(&[], None), None);
     }
 
     #[test]
     fn one_notice_is_the_line() {
-        let line = attention_line(&[Info]).expect("a line");
+        let line = attention_line(&[Info], None).expect("a line");
         assert_eq!((line.count, line.named, line.aside), (1, vec![0], None));
     }
 
     #[test]
     fn the_worst_comes_first_and_equals_keep_their_order() {
-        let line = attention_line(&[Info, Warning, Danger, Warning, Info]).expect("a line");
+        let line = attention_line(&[Info, Warning, Danger, Warning, Info], None).expect("a line");
         assert_eq!(line.order, [2, 1, 3, 0, 4]);
         assert_eq!(line.count, 5);
         assert_eq!(line.named, [2, 1]);
     }
 
     #[test]
+    fn why_a_button_is_off_is_named_before_what_weighs_more() {
+        let line = attention_line(&[Danger, Warning, Info, News], Some(2)).expect("a line");
+        assert_eq!(line.named, [2, 0]);
+        assert_eq!(line.order, [2, 0, 1, 3]);
+        assert_eq!((line.count, line.worst, line.aside), (3, 0, Some(3)));
+    }
+
+    #[test]
     fn news_is_said_but_never_counted() {
-        let line = attention_line(&[News, Info, Warning]).expect("a line");
+        let line = attention_line(&[News, Info, Warning], None).expect("a line");
         assert_eq!(line.count, 2);
         assert_eq!(line.named, [2, 1]);
         assert_eq!(line.aside, Some(0));
@@ -172,7 +186,7 @@ mod tests {
 
     #[test]
     fn news_alone_is_the_line() {
-        let line = attention_line(&[News, News]).expect("a line");
+        let line = attention_line(&[News, News], None).expect("a line");
         assert_eq!((line.count, line.named, line.aside), (0, vec![0], None));
         assert_eq!(line.order, [0, 1]);
     }

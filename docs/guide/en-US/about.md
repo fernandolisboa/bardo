@@ -69,3 +69,8 @@ When something goes wrong, **Export diagnostics** saves one `.zip` file, whereve
 Every key, secret and token Bardo knows is replaced by `[redacted]`, account names and network ids by `[account]`, and your Windows user folder by `%USERPROFILE%`. Nothing is sent anywhere: the file stays where you saved it until you attach it, and you can open it to see what it holds first. It works with Bardo open and the [background agent](background-agent.md) running.
 
 **Open logs folder** opens `%LOCALAPPDATA%\Bardo\logs`, where the logs are ([Logs](data-and-keys.md#logs)).
+
+<a id="test-jobs"></a>
+## Test jobs
+
+**Start test job** and **Start failing test job** try the [Jobs](jobs.md#test) panel without making or paying for anything. The panel opens on the job as it starts.

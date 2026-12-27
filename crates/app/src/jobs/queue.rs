@@ -1043,6 +1043,11 @@ impl JobQueue {
         self.shared.state().jobs.clone()
     }
 
+    /// When each job that ended did.
+    pub(crate) fn ended(&self) -> Result<HashMap<JobId, SystemTime>, RepositoryError> {
+        self.shared.repository.ended(self.shared.owner)
+    }
+
     pub(crate) fn settings(&self) -> JobSettings {
         self.shared.settings
     }

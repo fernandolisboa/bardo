@@ -570,3 +570,57 @@ place = "Highlights, Publish, Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q880"
+title = "Small polish across Jobs, Styles, the project menu and narrow windows"
+issues = [880]
+built = true
+
+[[check]]
+id = "Q880.01"
+text = "**Settings › About** (**Configurações › Sobre**) ends with **Test jobs** (**Tarefas de teste**); **Start test job** opens the Jobs panel on it. Once it ends, its row says when it ended and no price. A job that paid a provider says what it cost; the panel has no test jobs of its own."
+place = "Jobs, Settings › About"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q880.02"
+text = "In the project switcher the open project's row has a **⋯** menu with its folder, keys, export, archive and delete, and each opens what it names; a click on a row of the menu does not close the switcher first. Under the list stand **New project…**, **Open or import…** and, only after a project is archived, **Archived projects (1)**, one to a line."
+place = "Project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q880.03"
+text = "A learned style whose field has text and new text from Bardo shows one text there: what goes is struck out, what comes in is underlined, readable in a light, a dark and a high contrast theme. **Edit** opens it, **Show the changes** goes back, **Accept** saves the new text and **Discard** leaves the old one."
+place = "Styles"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q880.04"
+text = "On an archived video, and on one whose project folder was renamed outside Bardo, **Run ahead…** is off, its tooltip says why, and the line under the stages names it before any other notice, with **Unarchive** or **Locate…** beside it, or under **See all** when there are others. Either one turns the button on, and the video stays open."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q880.05"
+text = "At 640 px in pt-BR, in the three interface styles and in a high contrast theme: no label or number of a figure's card on Performance, Costs, Render and Publish breaks inside a word, a budget's pencil and bin are side by side, X's callback address on Settings › Networks is whole, and *Move to another project…* on a channel that cannot be moved lists its reasons under its sentence."
+place = "Performance, Costs, Render, Publish, Settings › Networks, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q880.06"
+text = "In the Appearance panel and in **Settings › Appearance**, in each interface style, every style's and theme's sample stays inside its card and follows its corners. The field under an answer of Ask Bardo shows its whole placeholder, in both languages."
+place = "Settings › Appearance, Ask Bardo"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
