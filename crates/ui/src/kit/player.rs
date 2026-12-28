@@ -38,6 +38,12 @@ const LINE: f32 = 4.;
 const MARK: f32 = 16.;
 /// A mark's dot, across.
 const DOT: f32 = 10.;
+/// How strong what was not played is. The two are told apart by this and
+/// not by their hue: in some themes the accent's edge is black, or gold
+/// beside brown.
+const AHEAD: f32 = 0.6;
+/// This close to the end is the end.
+const NEAR_END: Duration = Duration::from_millis(100);
 /// How far an arrow moves.
 const STEP: Duration = Duration::from_secs(5);
 
@@ -249,7 +255,9 @@ impl RenderOnce for Player {
             at,
             length,
         } = self.heard;
-        let at = held.map_or(at, |held| length.mul_f32(held)).min(length);
+        let at = held.map_or(at, |held| length.mul_f32(held));
+        // Playing stops a few moments short of a length that was rounded.
+        let at = if at + NEAR_END >= length { length } else { at };
         let along = share(at, length);
         let (time, said) = (self.time)(at);
         let (longest, _) = (self.time)(length);
@@ -393,7 +401,7 @@ impl RenderOnce for Player {
                 length,
                 along,
                 t.accent_edge,
-                t.border_strong,
+                t.text2.opacity(AHEAD),
             ))
             .children(stems)
             .child(upright(along, 2., t.text))
