@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 use std::time::Duration;
 
@@ -15705,7 +15706,7 @@ pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str 
 #[derive(Debug, Clone)]
 pub struct Catalog {
     language: UiLanguage,
-    strings: BTreeMap<String, String>,
+    strings: Arc<BTreeMap<String, String>>,
     /// The name `{text_provider}` stands for in a text that names who
     /// writes (#570): Claude until the user picks another.
     text_provider: &'static str,
@@ -15713,16 +15714,26 @@ pub struct Catalog {
 
 impl Catalog {
     /// Loads the embedded resource file. The files ship inside the binary and
-    /// are checked by tests, so a parse failure is a build defect.
+    /// are checked by tests, so a parse failure is a build defect. Each is
+    /// read once: a video that opens asks for the English one several times.
     pub fn load(language: UiLanguage) -> Self {
-        let table: toml::Table = source(language)
-            .parse()
-            .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
-        let mut strings = BTreeMap::new();
-        flatten("", &table, &mut strings);
+        static EN_US: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        static PT_BR: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        let read = match language {
+            UiLanguage::EnUs => &EN_US,
+            UiLanguage::PtBr => &PT_BR,
+        };
+        let strings = read.get_or_init(|| {
+            let table: toml::Table = source(language)
+                .parse()
+                .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
+            let mut strings = BTreeMap::new();
+            flatten("", &table, &mut strings);
+            Arc::new(strings)
+        });
         Self {
             language,
-            strings,
+            strings: strings.clone(),
             text_provider: TEXT_PROVIDER_NAMES[0],
         }
     }
@@ -23533,7 +23544,7 @@ mod tests {
     #[test]
     fn no_portuguese_text_can_break_inside_an_amount() {
         let pt = Catalog::load(UiLanguage::PtBr);
-        for (key, text) in &pt.strings {
+        for (key, text) in pt.strings.iter() {
             assert!(!text.contains("US$ "), "{key}: {text}");
         }
     }

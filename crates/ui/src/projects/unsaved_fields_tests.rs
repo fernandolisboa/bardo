@@ -76,6 +76,27 @@ fn make_an_ad(folder: &Path, video: VideoProjectId) {
     db.save_scene_plan(&plan).unwrap();
 }
 
+/// Gives the video a file for each network: Publish opens with one.
+fn render_it(folder: &Path, video: VideoProjectId) {
+    let raw = rusqlite::Connection::open(folder.join("bardo.db")).unwrap();
+    let rendered = raw
+        .execute(
+            "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect,
+                                 resolution, codec, bitrate_kbps, max_duration_secs,
+                                 loudness_tenths, file, encoder, duration_ns, size_bytes,
+                                 cut, rendered_at)
+             SELECT account.id, video.id, account.profile_id, account.id, account.network,
+                    '9:16', 1080, 'h264', 8000, 60, -140, account.network || '.mp4', 'e',
+                    27000000000, 1, 'c', 1
+             FROM network_account AS account
+             JOIN video_project AS video ON video.channel_id = account.channel_id
+             WHERE video.id = ?1",
+            [video.to_string()],
+        )
+        .unwrap();
+    assert!(rendered > 1);
+}
+
 /// Gives the first take of the video's recording a prompt, as Claude would
 /// have written it.
 fn write_a_take_prompt(folder: &Path, screen: &ProjectsScreen, cx: &gpui_kit::App) {
@@ -127,11 +148,12 @@ impl<'a> Open<'a> {
     fn new(folder: &Path, ad: bool, cx: &'a mut TestAppContext) -> Self {
         let bardo = crate::headless::showcase(folder);
         let video = render_ready(&bardo).id;
+        render_it(folder, video);
         if ad {
             make_an_ad(folder, video);
         }
         let (shell, cx) = crate::attention_tests::shell_over(bardo, cx);
-        cx.simulate_resize(size(kit::fixed(1400.), kit::fixed(1600.)));
+        cx.simulate_resize(size(kit::fixed(1400.), kit::fixed(4000.)));
         let screen = shell.read_with(cx, |shell, _| shell.videos().clone());
         let raw = rusqlite::Connection::open(folder.join("bardo.db")).unwrap();
         raw.execute_batch("PRAGMA foreign_keys = OFF;").unwrap();
@@ -156,6 +178,11 @@ impl<'a> Open<'a> {
     }
 
     fn video(&mut self, video: VideoProjectId, stage: Stage) {
+        // The Brief stage of a video that is no ad opens the newest ad.
+        let stage = match stage {
+            Stage::Brief if video != self.video => Stage::Script,
+            stage => stage,
+        };
         self.screen.update_in(self.cx, |screen, window, cx| {
             screen.show_project(video, window, cx);
             screen.show_stage(stage, window, cx);

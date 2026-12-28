@@ -153,7 +153,7 @@ The stages run across the top on one strip, in order: [Script](script.md), [Narr
 - **… to review** when a new version waits beside the current one.
 - **Out of date** when an earlier stage changed after it was made.
 - **After the …** when it is locked (below).
-- **not saved**, in place of the above, while it holds text you typed and did not save ([below](#unsaved)).
+- **not saved**, in place of the above, while it holds text you typed and did not save ([below](#unsaved)). Where a narrow window has no room for the words, the stage shows a pencil.
 
 **Run ahead…**, in the header, takes the next steps by itself up to a stage you choose, and says under the stages how far it is ([Run ahead](run-ahead.md)). What it made and you have not looked at counts after a stage's state as **Unseen**.
 

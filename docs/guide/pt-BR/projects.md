@@ -153,7 +153,7 @@ As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração
 - **… para revisar** quando uma nova versão espera ao lado da atual.
 - **Desatualizada** quando uma etapa anterior mudou depois que ela foi feita.
 - **Depois do …** ou **Depois da …** quando ela está bloqueada (abaixo).
-- **não salvo**, no lugar do que está acima, enquanto ela tem texto que você digitou e não salvou ([abaixo](#unsaved)).
+- **não salvo**, no lugar do que está acima, enquanto ela tem texto que você digitou e não salvou ([abaixo](#unsaved)). Onde uma janela estreita não tem espaço para as palavras, a etapa mostra um lápis.
 
 **Adiantar…**, no cabeçalho, dá os próximos passos sozinho até uma etapa que você escolhe, e diz sob as etapas em que ponto está ([Adiantar](run-ahead.md)). O que ele fez e você ainda não olhou aparece depois do estado da etapa como **Não vistos**.
 

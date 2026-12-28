@@ -639,7 +639,15 @@ impl ProjectsScreen {
             TypedText::Chapter(..) => {
                 return bardo.text_with(Text::UnsavedChapterName, &[("title", &unsaved.over)]);
             }
-            TypedText::Post(network, _) => return bardo.text(Text::NetworkName(network)).into(),
+            TypedText::Post(network, text) => {
+                let label = match text {
+                    PostText::Title => Text::MetadataFieldTitle,
+                    PostText::Description => Text::MetadataFieldDescription,
+                    PostText::Tags => Text::MetadataFieldTags,
+                };
+                let network = bardo.text(Text::NetworkName(network));
+                return format!("{network} · {}", bardo.text(label));
+            }
             TypedText::Brief(BriefWord::Offer) => Text::ProductOffer,
             TypedText::Brief(BriefWord::CallToAction) => Text::ProductCallToAction,
             TypedText::Brief(BriefWord::Link) => Text::BriefLink,
@@ -707,7 +715,13 @@ impl ProjectsScreen {
         cx: &App,
     ) -> Notice {
         let bardo = self.bardo.read(cx);
-        let name = self.name_of(field, unsaved, cx);
+        let name = match field {
+            // Out of sight, its texts are said together.
+            TypedText::Post(network, _) if text == Text::UnsavedAway => {
+                bardo.text(Text::NetworkName(network)).into()
+            }
+            field => self.name_of(field, unsaved, cx),
+        };
         Notice::new(
             SharedString::from(format!("unsaved-{}", field.code())),
             Tone::Warning,
