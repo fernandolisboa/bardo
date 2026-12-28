@@ -76,9 +76,17 @@ fn everywhere(bardo: Bardo, said: &str, does: impl Fn(usize) -> bool, cx: &mut T
     }
 }
 
+/// A Bardo with nothing made, its first steps skipped: until then they
+/// are what the Overview shows (`first_steps_tests`).
+fn fresh() -> Bardo {
+    let mut bardo = headless::bardo();
+    bardo.skip_first_steps(true).unwrap();
+    bardo
+}
+
 /// A Bardo whose open project has no channel.
 fn with_a_project() -> Bardo {
-    let bardo = headless::bardo();
+    let bardo = fresh();
     let project = bardo
         .create_project(ProjectDraft {
             name: "Deep sea".into(),
@@ -90,7 +98,7 @@ fn with_a_project() -> Bardo {
 }
 
 fn with_a_channel(niche: &str) -> Bardo {
-    let bardo = headless::bardo();
+    let bardo = fresh();
     bardo
         .create_channel(ChannelDraft {
             name: "Abyss".into(),
@@ -107,7 +115,7 @@ fn a_fresh_install_says_where_to_start(cx: &mut TestAppContext) {
     // itself.
     let passive = [Destination::Channels, Destination::Costs];
     everywhere(
-        headless::bardo(),
+        fresh(),
         "on a fresh install",
         |ix| !passive.contains(&PLACES[ix]),
         cx,
@@ -259,7 +267,7 @@ fn a_press_on_the_jobs_panel_does_not_reach_the_button_under_it(cx: &mut TestApp
 /// another place answers it.
 #[gpui_kit::test]
 fn the_tours_offer_leaves_with_the_place(cx: &mut TestAppContext) {
-    let (shell, cx) = shell_at_first(headless::bardo(), cx);
+    let (shell, cx) = shell_at_first(fresh(), cx);
     let bardo = shell.read_with(cx, |shell, _| shell.bardo());
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));

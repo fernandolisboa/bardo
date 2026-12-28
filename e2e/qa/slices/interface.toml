@@ -845,7 +845,7 @@ built = true
 
 [[check]]
 id = "Q869.01"
-text = "On a fresh install, and again in a project with no channel, in the three interface styles, at 1260 x 780 and 640 x 600: Overview, Research, Themes, Videos and Performance each show an icon, what goes there, why it is empty and one button in the accent color, **Create a channel**. It opens Channels on the form of a new channel with the cursor in its name. In a project with no channel, Overview says that the project has no channel, not that there is no project."
+text = "On a fresh install, after **Skip** on Overview's first steps, and again in a project with no channel, in the three interface styles, at 1260 x 780 and 640 x 600: Overview, Research, Themes, Videos and Performance each show an icon, what goes there, why it is empty and one button in the accent color, **Create a channel**. It opens Channels on the form of a new channel with the cursor in its name. In a project with no channel, Overview says that the project has no channel, not that there is no project."
 place = "Overview, Research, Themes, Videos, Performance"
 route = "journey"
 ticket = 533
@@ -853,7 +853,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.02"
-text = "With a channel and nothing else: Themes has **Suggest themes** with its price in the list, Videos and Overview have **Open Ideas**, Performance has **Open Videos**, and each opens what it names. A new video's Script, Narration, Scenes, Clips and Publish say what makes them, with the button for it or the way to the stage before. No screen has two buttons in the accent color."
+text = "With a channel and nothing else, Overview's first steps skipped: Themes has **Suggest themes** with its price in the list, Videos and Overview have **Open Ideas**, Performance has **Open Videos**, and each opens what it names. A new video's Script, Narration, Scenes, Clips and Publish say what makes them, with the button for it or the way to the stage before. No screen has two buttons in the accent color."
 place = "Themes, Videos, Performance, Scenes"
 route = "journey"
 ticket = 533
@@ -877,7 +877,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.05"
-text = "On a fresh install the welcome tour is offered in the bottom right corner, off the screen's button (at 640 x 600 too) and with no button in the accent color. Opening another screen puts it away, and it is back the next time Bardo opens. After **Create a channel**, typing goes to the channel's name."
+text = "On a fresh install whose first steps were skipped, open Bardo again: the welcome tour is offered in the bottom right corner, off the screen's button (at 640 x 600 too) and with no button in the accent color. Opening another screen puts it away, and it is back the next time Bardo opens. After **Create a channel**, typing goes to the channel's name."
 place = "Overview, Channels"
 route = "journey"
 ticket = 533
@@ -887,6 +887,52 @@ evidence = ["screen"]
 id = "Q869.06"
 text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open, Channels has **Open a project**, not a form to fill in."
 place = "Jobs, Themes, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q902"
+title = "The first use on Overview"
+issues = [902]
+built = true
+
+[[check]]
+id = "Q902.01"
+text = "On a fresh install, in the three interface styles, both languages, light, dark and a high contrast theme, at 1260 x 780 and 640 x 600: Overview shows three steps, each with its mark, its reason and one button, and under them the tour, the import and **Skip**. Only the first step not done has its button in the accent color, nothing is cut, and neither the tour's card nor the bar that offers to import settings is on screen."
+place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q902.02"
+text = "From a fresh install, with the steps' buttons alone and stand-in keys: **Create a channel** opens the form ready to type; back on Overview the step shows the channel's name with a check. **Connect** opens Settings on the keys. With Claude's key alone the step asks for TypeSafe's, and its button opens that key's row; with both, it is done. **Open Ideas** opens Themes. Approving an idea opens the video, and Overview then shows it with no steps."
+place = "Overview, Channels, Settings, Themes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q902.03"
+text = "With no key but OpenAI's saved, the second step says that OpenAI is connected but the text does not go to it yet, and its button opens **Who does the work**. Choosing OpenAI there moves the step on."
+place = "Overview, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q902.04"
+text = "**Skip** puts the steps away, and they stay away after Bardo opens again. In the guide, *bring the steps back* on the Overview page shows and lights them, with no project yet too. **Take the 2-minute tour** starts the welcome tour, and **Bring from another copy of Bardo** opens Settings > Backup on the file dialog."
+place = "Overview, Guide, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q902.05"
+text = "A profile with a video, archived or loose ones included, opens on Overview as before, with no steps, in a project with no channel too."
+place = "Overview"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

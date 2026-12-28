@@ -103,6 +103,9 @@ pub enum Begin {
     Channel,
     /// Work in a project: the switcher, open.
     Project,
+    /// Settings from another copy of Bardo: Settings › Backup, on the file
+    /// dialog (#902).
+    Import,
 }
 
 impl Global for GuideHooks {}
@@ -175,6 +178,7 @@ pub mod refs {
         GuideRef { page, section }
     }
 
+    pub const FIRST_STEPS: GuideRef = at("overview", "first-steps");
     pub const RESEARCH_SEEDS: GuideRef = at("niche-research", "seeds");
     pub const RESEARCH_RUN: GuideRef = at("niche-research", "run");
     pub const RESEARCH_SCORES: GuideRef = at("niche-research", "scores");
@@ -435,7 +439,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 230] = [
+    pub const ALL: [GuideRef; 231] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -451,6 +455,7 @@ pub mod refs {
         HIGHLIGHTS_MATCH,
         HIGHLIGHTS_REVIEW,
         HIGHLIGHTS_MARK,
+        FIRST_STEPS,
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,

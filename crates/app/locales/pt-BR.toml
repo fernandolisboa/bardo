@@ -5066,6 +5066,7 @@ needs_project = "Nenhum projeto está aberto, e este lugar mostra o trabalho do 
 needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 
 [pointer]
+overview_first_steps = "Do zero ao primeiro vídeo"
 scene_custom = "Livre"
 scene_custom_write = "O que deve mostrar"
 scene_custom_clip = "Cena livre"
@@ -5112,6 +5113,7 @@ appearance_chat_placement = "Chat da cena"
 appearance_button = "Botão Aparência"
 
 [pointer_body]
+overview_first_steps = "Até o primeiro vídeo existir, a Visão geral mostra três passos: um canal, a IA que vai trabalhar e uma primeira ideia. O próximo tem o botão na cor de destaque, e um passo feito em outra tela conta aqui. Pular guarda os passos."
 scene_custom = "Torna a cena escolhida um desenho que se move, escrito para ela por um modelo e filmado por um navegador deste computador. Desligado enquanto nenhum navegador passa no teste, e em anúncios. O que a cena tinha fica nela."
 scene_custom_write = "Diga em uma a três frases o que a cena deve mostrar. Escrever diz quanto a escrita costuma custar, com o máximo que pode custar ao lado, e pede a escrita; Guardar para depois só guarda as palavras."
 scene_custom_clip = "O clipe de uma cena livre, quem a escreveu, quem conferiu os quadros e quantas correções foram precisas. Reproduza, peça uma mudança com as suas palavras ou escreva do zero: a nova versão espera ao lado desta."
@@ -6963,6 +6965,28 @@ narrators = "Narradores padrão"
 no_narrator = "Nenhum canal tem narrador padrão."
 ad = "Anúncio"
 highlight = "Corte"
+
+[first_steps]
+title = "Do zero ao primeiro vídeo"
+why = "Três passos, e o Bardo já pode sugerir ideias. Dá para sair e voltar: o que você fez fica."
+channel = "Crie o primeiro canal"
+channel_why = "Nicho, idioma e país. É para esse público que tudo é escrito."
+ai = "Conecte a IA que vai trabalhar"
+ai_nothing = "Para sugerir ideias, o Bardo precisa de quem escreva (uma chave do Claude, da OpenAI ou do Gemini, ou um plano seu) e da chave da {engine}, que ranqueia. Voz e imagem podem esperar."
+ai_connect = "Conectar"
+ai_not_chosen = "{name}: conectado, mas o texto ainda não vai para ele. Escolha em Quem faz o trabalho."
+ai_choose = "Escolher quem escreve"
+ai_no_ranking = "{name} escreve. Para sugerir ideias, ainda falta a chave da {engine}, que ranqueia. Voz e imagem podem esperar."
+ai_add_key = "Adicionar a chave"
+ai_ready = "Já dá para escrever ideias e roteiros. Voz e imagem pedem as chaves delas na hora certa."
+idea = "Escolha a primeira ideia"
+idea_why = "Peça ideias para o nicho ou escreva a sua, que não precisa de chave. Aprovar uma abre o vídeo."
+idea_waiting = "Ideias esperando você: {n}. Aprovar uma abre o vídeo."
+tour = "Ver o tour de 2 minutos"
+import = "Trazer de outra cópia do Bardo"
+skip = "Pular"
+skip_tip = "Guarda estes passos. A página Visão geral do guia traz de volta."
+not_saved = "Não foi possível guardar os passos. Tente de novo."
 
 [overview.step]
 confirm_brief = "confirmar o briefing"

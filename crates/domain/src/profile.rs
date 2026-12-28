@@ -116,6 +116,9 @@ pub struct UserProfile {
     /// Whether a screen's "Tour this screen" button is marked new until its
     /// tour is completed or dismissed.
     pub offer_screen_tours: bool,
+    /// Whether the user put the steps of the first use away (#902): the
+    /// Overview shows them until the first video, unless this is on.
+    pub first_steps_skipped: bool,
     /// Whether the background agent publishes scheduled posts while Bardo
     /// is closed (ADR-0006). Off until the user turns it on.
     pub background_agent: bool,
@@ -265,6 +268,7 @@ impl UserProfile {
             cut_suggestion_floor: DEFAULT_CUT_FLOOR,
             decision_engine: DecisionEngineId::default(),
             offer_screen_tours: true,
+            first_steps_skipped: false,
             background_agent: false,
             auto_backup: true,
             update_check: true,

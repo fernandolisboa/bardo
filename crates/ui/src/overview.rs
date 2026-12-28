@@ -7,14 +7,15 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{BudgetLevel, RunAhead, RunState, VideoProjectId};
+use bardo_app::bardo_domain::{BudgetLevel, RunAhead, RunState, TourId, VideoProjectId};
 
 use bardo_app::{
-    Bardo, BudgetStanding, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text,
+    Bardo, BudgetStanding, Control, Destination, FirstAi, FirstStep, FirstStepState, FirstSteps,
+    GuidePlace, NextStep, OverviewView, SettingsTab, SetupTarget, Stage, StepRank, Text,
     TourAnchor, VarietyPlace, VideoInProgress,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString, Task,
@@ -23,13 +24,14 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::empties;
+use crate::guide::{self, Begin, refs};
 use crate::icons;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
     Action, EmptyState, Fact, FeaturedVideo, Header, Miniature, OnClick, ScreenParts, StageLine,
-    VideoTable, VideoTile,
+    StepRow, VideoTable, VideoTile,
 };
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
@@ -60,6 +62,10 @@ pub struct OverviewScreen {
     bardo: Entity<Bardo>,
     view: Option<OverviewView>,
     load_failed: bool,
+    /// The steps of the first use, until the first video (#902).
+    first_steps: Option<FirstSteps>,
+    /// The last *Skip* was not saved.
+    skip_failed: bool,
     /// Why the open project's folder was not located.
     locate_error: Option<Text>,
     /// The folder dialog of *Locate…* in flight.
@@ -88,6 +94,8 @@ impl OverviewScreen {
             bardo,
             view: None,
             load_failed: false,
+            first_steps: None,
+            skip_failed: false,
             locate_error: None,
             runs: HashMap::new(),
             unseen: HashMap::new(),
@@ -96,6 +104,17 @@ impl OverviewScreen {
             miniatures: MiniatureLoader::default(),
         };
         screen.reload(cx);
+        // A step done behind the screen (a plan's check that ends) shows.
+        cx.observe(&screen.bardo.clone(), |this, bardo, cx| {
+            if this.first_steps.is_none() {
+                return;
+            }
+            let steps = bardo.read(cx).first_steps().ok().flatten();
+            if steps != this.first_steps {
+                this.reload(cx);
+            }
+        })
+        .detach();
         screen
     }
 
@@ -262,6 +281,8 @@ impl OverviewScreen {
     /// Re-reads the open project: its videos moved on elsewhere.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         self.runs = self.bardo.read(cx).runs_ahead_shown();
+        self.first_steps = self.bardo.read(cx).first_steps().ok().flatten();
+        self.skip_failed = false;
         match self.bardo.read(cx).overview() {
             Ok(view) => {
                 let videos = view.featured().into_iter().chain(view.others());
@@ -290,11 +311,136 @@ impl OverviewScreen {
         cx.notify();
     }
 
-    /// Whether the tour has something to show: a project with a channel.
+    /// Whether the tour has something to show: a project with a channel,
+    /// once the steps of the first use are gone.
     pub fn has_content(&self) -> bool {
-        self.view
-            .as_ref()
-            .is_some_and(|view| !view.channels.is_empty())
+        self.first_steps.is_none()
+            && self
+                .view
+                .as_ref()
+                .is_some_and(|view| !view.channels.is_empty())
+    }
+
+    /// Whether the steps of the first use are what it shows.
+    pub fn shows_steps(&self) -> bool {
+        self.view.is_some() && self.first_steps.is_some()
+    }
+
+    /// Puts the steps of the first use away for good.
+    fn skip_steps(&mut self, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            cx.notify();
+            bardo.skip_first_steps(true)
+        });
+        self.reload(cx);
+        self.skip_failed = saved.is_err();
+    }
+
+    /// The first use (#902): what leads to the first video, each step with
+    /// what was made or its one button, and under them the tour, the
+    /// import and *Skip*.
+    fn steps(&self, first: &FirstSteps, cx: &mut Context<Self>) -> AnyElement {
+        let skip = cx.listener(|this, _: &ClickEvent, _, cx| this.skip_steps(cx));
+        let open_ideas = cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenIdeas));
+        let bardo = self.bardo.read(cx);
+        let asked = |step: FirstStep| match first.state(step) {
+            FirstStepState::Next => kit::Asked::from(kit::Lead::NextStep),
+            FirstStepState::Done | FirstStepState::Later => kit::Asked::from(kit::Rank::Secondary),
+        };
+        let channel = StepRow {
+            state: first.state(FirstStep::Channel),
+            title: tr(bardo, Text::FirstStepsChannel),
+            why: tr(bardo, Text::FirstStepsChannelWhy),
+            made: first.channel().map(SharedString::from),
+            action: first.channels.is_empty().then(|| Action {
+                asked: asked(FirstStep::Channel),
+                ..empties::first_channel(bardo)
+            }),
+        };
+        let (why, does) = ai_step(bardo, first.ai);
+        let ai = StepRow {
+            state: first.state(FirstStep::Ai),
+            title: tr(bardo, Text::FirstStepsAi),
+            why,
+            made: match first.ai {
+                FirstAi::Ready(writer) => Some(SharedString::from(
+                    bardo.text(Text::ProviderName(writer)).into_owned(),
+                )),
+                _ => None,
+            },
+            action: does.map(|(label, go)| {
+                Action::new("first-steps-ai", tr(bardo, label), asked(FirstStep::Ai), go)
+            }),
+        };
+        let idea = StepRow {
+            state: first.state(FirstStep::Idea),
+            title: tr(bardo, Text::FirstStepsIdea),
+            why: match first.ideas {
+                0 => tr(bardo, Text::FirstStepsIdeaWhy),
+                n => SharedString::from(
+                    bardo.text_with(Text::FirstStepsIdeaWaiting, &[("n", &n.to_string())]),
+                ),
+            },
+            made: None,
+            action: Some(Action::on(
+                "first-steps-idea",
+                tr(bardo, Text::OverviewOpenIdeas),
+                asked(FirstStep::Idea),
+                open_ideas,
+            )),
+        };
+        let tour = Action::on(
+            "first-steps-tour",
+            tr(bardo, Text::FirstStepsTour),
+            kit::Rank::Secondary,
+            |_, window, cx| guide::start_tour(TourId::Welcome, window, cx),
+        )
+        .icon(IconName::Play);
+        let import = Action::on(
+            "first-steps-import",
+            tr(bardo, Text::FirstStepsImport),
+            kit::Rank::Quiet,
+            |_, window, cx| guide::begin(Begin::Import, window, cx),
+        );
+        let skip = Action::on(
+            "first-steps-skip",
+            tr(bardo, Text::FirstStepsSkip),
+            kit::Rank::Quiet,
+            skip,
+        )
+        .tip(tr(bardo, Text::FirstStepsSkipTip));
+        kit::anchor(
+            TourAnchor::Control(Control::OverviewFirstSteps),
+            v_flex()
+                .w_full()
+                .gap_4()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::section_heading(tr(bardo, Text::FirstStepsTitle)))
+                        .child(
+                            div()
+                                .text_body()
+                                .text_color(look(cx).tokens.text2)
+                                .child(tr(bardo, Text::FirstStepsWhy)),
+                        ),
+                )
+                .child(kit::steps(vec![channel, ai, idea], cx))
+                .child(
+                    kit::buttons()
+                        .debug_selector(|| "first-steps-under".into())
+                        .child(kit::action(&tour, cx).debug_selector(|| "first-steps-tour".into()))
+                        .child(
+                            kit::action(&import, cx).debug_selector(|| "first-steps-import".into()),
+                        )
+                        .child(
+                            kit::action(&skip, cx)
+                                .debug_selector(|| "first-steps-skip".into())
+                                .ml_auto(),
+                        ),
+                ),
+        )
+        .into_any_element()
     }
 
     /// What opens `video` at `stage` (`None`: where it was left).
@@ -825,6 +971,42 @@ impl OverviewScreen {
     }
 }
 
+/// What the step of the AI says, and what its button is and does while
+/// something is missing.
+fn ai_step(bardo: &Bardo, ai: FirstAi) -> (SharedString, Option<(Text, OnClick)>) {
+    let name = |provider| bardo.text(Text::ProviderName(provider)).into_owned();
+    let go = |tab| -> OnClick {
+        Rc::new(move |_, window, cx| guide::go(GuidePlace::Settings(tab), window, cx))
+    };
+    let (why, does) = match ai {
+        FirstAi::Nothing => (
+            bardo.text_with(
+                Text::FirstStepsAiNothing,
+                &[("engine", &name(bardo.decision_engine().provider()))],
+            ),
+            Some((Text::FirstStepsAiConnect, go(SettingsTab::Keys))),
+        ),
+        FirstAi::NotChosen(connected) => (
+            bardo.text_with(Text::FirstStepsAiNotChosen, &[("name", &name(connected))]),
+            Some((Text::FirstStepsAiChoose, go(SettingsTab::Work))),
+        ),
+        FirstAi::NoRanking { writer, missing } => (
+            bardo.text_with(
+                Text::FirstStepsAiNoRanking,
+                &[("name", &name(writer)), ("engine", &name(missing))],
+            ),
+            Some((
+                Text::FirstStepsAiAddKey,
+                Rc::new(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                    guide::open_setup(SetupTarget::Key(missing), window, cx);
+                }) as OnClick,
+            )),
+        ),
+        FirstAi::Ready(_) => (bardo.text(Text::FirstStepsAiReady).into_owned(), None),
+    };
+    (SharedString::from(why), does)
+}
+
 /// The month's budget closest to its limit: whose it is, how far along,
 /// and its state from 80% on (#873).
 fn closest_budget(bardo: &Bardo, budget: &BudgetStanding, cx: &App) -> AnyElement {
@@ -870,6 +1052,7 @@ fn closest_budget(bardo: &Bardo, budget: &BudgetStanding, cx: &App) -> AnyElemen
 impl Render for OverviewScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = self.view.clone();
+        let first_steps = self.first_steps.clone();
         let (content, aside) = match &view {
             None => (
                 vec![
@@ -882,6 +1065,7 @@ impl Render for OverviewScreen {
                 ],
                 Vec::new(),
             ),
+            Some(_) if let Some(first) = &first_steps => (vec![self.steps(first, cx)], Vec::new()),
             // No project is open: the loose videos are under Videos.
             Some(_) if self.bardo.read(cx).loose_open() => {
                 let bardo = self.bardo.read(cx);
@@ -927,7 +1111,13 @@ impl Render for OverviewScreen {
             .run_error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
         let mut header = Header::place(bardo, Destination::Overview, cx);
-        header.help.explain(tr(bardo, Text::OverviewHint), None);
+        if first_steps.is_some() {
+            header
+                .help
+                .explain(tr(bardo, Text::FirstStepsWhy), Some(refs::FIRST_STEPS));
+        } else {
+            header.help.explain(tr(bardo, Text::OverviewHint), None);
+        }
         // What waits, beside the title: as many as the navigation counts.
         if let Some(view) = view.as_ref().filter(|view| !view.channels.is_empty()) {
             let n =
@@ -943,8 +1133,12 @@ impl Render for OverviewScreen {
                     .push(n(Text::NavIdeasCount, view.ideas.total()));
             }
         }
+        let skip_failed = self.skip_failed.then(|| {
+            kit::notice(Tone::Danger, tr(bardo, Text::FirstStepsNotSaved), cx).into_any_element()
+        });
         let mut parts = ScreenParts::new(header);
         parts.notices.extend(folder_notice);
+        parts.notices.extend(skip_failed);
         parts.notices.extend(run_error);
         parts.content = content;
         parts.aside = aside;

@@ -47,7 +47,7 @@ Digite duas vezes uma senha de pelo menos 10 caracteres e selecione **Salvar arq
 
 Um arquivo feito por um Bardo mais novo abre se o formato dele for um que este Bardo conhece; valores ou partes que este Bardo não conhece aparecem numa lista e ficam de fora. Atualize o Bardo para importá-los. Um arquivo de formato mais novo pede que você atualize o Bardo antes ([Atualizar](install.md#update)).
 
-Na primeira vez que uma cópia nova do Bardo abre, uma barra sobre as telas oferece importar um arquivo de configurações; **Agora não** a fecha, e a página oferece o mesmo a qualquer momento. O instalador também aceita um arquivo de configurações ([Instalação](install.md#setup)).
+Uma cópia nova do Bardo oferece importar um arquivo de configurações embaixo dos [passos até o primeiro vídeo](overview.md#first-steps), e a página oferece o mesmo a qualquer momento. O instalador também aceita um arquivo de configurações ([Instalação](install.md#setup)).
 
 <a id="restore"></a>
 ## Restaurar

@@ -150,6 +150,14 @@ The Render stage has a tour like the other stages ("something to show" is a cut 
 - The **Jobs panel** sits beside the screen, so its tour is its own button, **Tour this panel**, shown once the panel holds a job (Shift+F1 stays the screen's). A step on the panel opens it rather than toggling it, and a link to `bardo:go/jobs` does the same. The progress, Cancel and Retry steps light the first job that has one, else the panel; nothing is cancelled or retried.
 - Every **Settings** tab has a tour: API keys (one key per provider, testing, where keys are kept, what of a key shows), Networks, Appearance (interface style, scenes view, theme, following Windows, interface language, the "new" mark) and Metrics (syncing on start, where the numbers show).
 
+### The first use
+
+Until the profile's first video, Overview shows three steps (#902): create the first channel, connect the AI that does the work, choose the first idea. The rule is pure (`crates/app/src/first_steps.rs`):
+
+- The **channel** is one of the open project's. The **AI** is done when asking for ideas would not be refused for a missing key: a text route in force (a key, or a plan that was checked) and the decision engine's key, since the engine ranks what was written. A route that is connected but not chosen, and a writer without a ranking, are states of their own, each with the button that goes where it is settled. The **idea** is never done: approving one makes the first video, which ends the first use.
+- **Skip** is saved in the profile (`first_steps_skipped`, migration 0180). A `bardo:show/overview#overview-first-steps` link brings the steps back, with no project open yet too. *Reset tours* does not touch them.
+- While they show, the welcome tour's offer reads as *Not now* and the offer to import settings as taken: both are buttons under the steps. Overview's own tour is offered once they are gone and there is a channel.
+
 ### Coverage
 
 Every place has a guide page that names it as its `place` and a tour: each screen (the Guide itself aside, and the Settings screen, which always shows one of its tabs), each project stage with the editor, each Settings tab and the Jobs panel. A test in `bardo_app` fails on a place without both, in either language, so a new place or stage cannot ship without them. Every ⓘ in the app ends with **More in the guide**: the plain ⓘ is gone, and screens draw theirs with the guide section it opens.

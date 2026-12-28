@@ -47,7 +47,7 @@ Type a password of at least 10 characters twice and select **Save file…**. Bar
 
 A file made by a newer Bardo opens if its format is one this Bardo knows; values or parts this Bardo does not know are listed and left out. Update Bardo to import them. A file of a newer format asks you to update Bardo first ([Updating](install.md#update)).
 
-The first time a new copy of Bardo opens, a bar over the screens offers to import a settings file; **Not now** closes it, and the page offers the same at any time. The installer can take a settings file too ([Setting it up](install.md#setup)).
+A new copy of Bardo offers to import a settings file under the [steps to the first video](overview.md#first-steps), and the page offers the same at any time. The installer can take a settings file too ([Setting it up](install.md#setup)).
 
 <a id="restore"></a>
 ## Restoring
