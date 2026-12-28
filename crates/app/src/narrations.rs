@@ -876,6 +876,10 @@ impl Reader<'_> {
 /// How much of what comes before is heard first.
 const LEAD_IN: Duration = Duration::from_secs(1);
 
+/// How far from its end the last place to go is: a file has nothing to
+/// decode at the end itself.
+const LAST_MOMENT: Duration = Duration::from_millis(100);
+
 /// A narration loaded for playback, with the word being spoken. Lives with
 /// the view that plays it; not shared between threads.
 pub struct NarrationPlayer {
@@ -922,9 +926,10 @@ impl NarrationPlayer {
         self.narration.words.word_at(self.position())
     }
 
-    /// Moves playback to `at`, or to the end when it is past it.
+    /// Moves playback to `at`, or to the last moment when it is past it.
     pub fn seek(&mut self, at: Duration) -> Result<(), NarrationError> {
-        Ok(self.playback.seek(at.min(self.narration.duration))?)
+        let last = self.narration.duration.saturating_sub(LAST_MOMENT);
+        Ok(self.playback.seek(at.min(last))?)
     }
 
     /// Moves playback to where word `index` starts.
@@ -932,14 +937,14 @@ impl NarrationPlayer {
         let Some(word) = self.narration.words.as_slice().get(index) else {
             return Ok(());
         };
-        Ok(self.playback.seek(word.start)?)
+        let start = word.start;
+        self.seek(start)
     }
 
     /// Plays from `at`, or a moment before, so that what is there is heard
     /// coming.
     pub fn play_at(&mut self, at: Duration) -> Result<(), NarrationError> {
-        self.playback
-            .seek(at.saturating_sub(LEAD_IN).min(self.narration.duration))?;
+        self.seek(at.saturating_sub(LEAD_IN))?;
         Ok(self.playback.play()?)
     }
 }

@@ -102,7 +102,8 @@ impl ProjectsScreen {
         self.narration_check.ask = None;
         self.narration_check.refused = None;
         match self.bardo.read(cx).check_narration(id, consent) {
-            Ok(_) => {}
+            // Its notes will be others.
+            Ok(_) => self.narration_check.picked = None,
             Err(NarrationError::OverBudget(estimate)) => self.narration_check.ask = Some(estimate),
             Err(error) => self.narration_check.refused = Some(error.message()),
         }
@@ -136,6 +137,10 @@ impl ProjectsScreen {
     /// be out of sight.
     fn play_note(&mut self, index: usize, at: Duration, cx: &mut Context<Self>) {
         let pause = self.plays_note(index);
+        // The one picked on the wave gives way to another.
+        if (self.narration_check.picked.as_ref()).is_some_and(|picked| !picked.is(&index)) {
+            self.narration_check.picked = None;
+        }
         let done = self.player(cx).map(|player| {
             if pause {
                 player.toggle()

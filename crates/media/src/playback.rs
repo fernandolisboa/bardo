@@ -7,7 +7,7 @@
 //! before it ([`Floor`]).
 
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Read, Seek};
 use std::num::NonZero;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -35,7 +35,8 @@ pub trait Playback {
     fn pause(&mut self);
     /// Playing right now: not paused and not at the end.
     fn is_playing(&self) -> bool;
-    /// Moves to `position`; past the end means the end.
+    /// Moves to `position`, back or on; at the very end, or past it, some
+    /// files have nothing to go to and it fails.
     fn seek(&mut self, position: Duration) -> Result<(), PlaybackError>;
     /// Where playback is in the file.
     fn position(&self) -> Duration;
@@ -296,6 +297,25 @@ impl DeviceAudio {
     }
 }
 
+/// Decodes `data`, MP3 unless `format` says otherwise. It is told that the
+/// file can be read again from anywhere: without that it only seeks
+/// forward. Its size is not given: a joined MP3 says nothing of its length,
+/// and what the decoder would guess from the size cuts its end.
+fn decoder<R: Read + Seek + Send + Sync + 'static>(
+    data: R,
+    format: Option<AudioFormat>,
+) -> Result<Decoder<R>, PlaybackError> {
+    Decoder::builder()
+        .with_data(data)
+        .with_hint(match format {
+            Some(AudioFormat::Wav) => "wav",
+            Some(AudioFormat::Mp3) | None => "mp3",
+        })
+        .with_seekable(true)
+        .build()
+        .map_err(|error| PlaybackError::Unreadable(error.to_string()))
+}
+
 struct DevicePlayback {
     /// Dropping it closes the device; kept for as long as the player.
     _sink: MixerDeviceSink,
@@ -308,14 +328,9 @@ impl DevicePlayback {
     fn load(&mut self) -> Result<(), PlaybackError> {
         let file =
             File::open(&self.path).map_err(|error| PlaybackError::Unreadable(error.to_string()))?;
-        let reader = BufReader::new(file);
         let name = self.path.file_name().and_then(|name| name.to_str());
-        let decoder = match name.and_then(AudioFormat::from_file_name) {
-            Some(AudioFormat::Wav) => Decoder::new_wav(reader),
-            Some(AudioFormat::Mp3) | None => Decoder::new_mp3(reader),
-        }
-        .map_err(|error| PlaybackError::Unreadable(error.to_string()))?;
-        self.player.append(decoder);
+        let format = name.and_then(AudioFormat::from_file_name);
+        self.player.append(decoder(BufReader::new(file), format)?);
         Ok(())
     }
 
@@ -404,7 +419,7 @@ mod tests {
 
     /// Decodes without an output device and measures what a player hears.
     fn decoded_duration(bytes: Vec<u8>) -> Duration {
-        let decoder = Decoder::new_mp3(Cursor::new(bytes)).unwrap();
+        let decoder = decoder(Cursor::new(bytes), None).unwrap();
         let rate = decoder.sample_rate().get() as u64;
         let channels = decoder.channels().get() as u64;
         let samples = decoder.count() as u64;
@@ -441,7 +456,7 @@ mod tests {
     #[test]
     fn wav_decodes_to_the_length_its_header_says() {
         let wav = crate::audio::tests::silent_wav(2);
-        let decoder = Decoder::new_wav(Cursor::new(wav)).unwrap();
+        let decoder = decoder(Cursor::new(wav), Some(AudioFormat::Wav)).unwrap();
         let rate = decoder.sample_rate().get() as u64;
         let channels = decoder.channels().get() as u64;
         let samples = decoder.count() as u64;
@@ -449,6 +464,43 @@ mod tests {
             Duration::from_nanos(samples * 1_000_000_000 / (rate * channels)),
             Duration::from_secs(2)
         );
+    }
+
+    /// How much is left to hear from `at`, after what was heard before.
+    fn left_from(decoder: &mut Decoder<Cursor<Vec<u8>>>, at: Duration) -> Duration {
+        decoder
+            .try_seek(at)
+            .unwrap_or_else(|error| panic!("{at:?}: {error}"));
+        let per_second =
+            u64::from(decoder.sample_rate().get()) * u64::from(decoder.channels().get());
+        Duration::from_nanos(decoder.by_ref().count() as u64 * 1_000_000_000 / per_second)
+    }
+
+    #[test]
+    fn a_file_is_gone_through_back_and_on() {
+        let joined = mp3::join(&[TONE, TONE, TONE, TONE]).unwrap();
+        let wav = crate::audio::tests::silent_wav(4);
+        for (bytes, length, format) in [
+            (joined.bytes, joined.duration, AudioFormat::Mp3),
+            (wav, Duration::from_secs(4), AudioFormat::Wav),
+        ] {
+            let mut decoder = decoder(Cursor::new(bytes), Some(format)).unwrap();
+            // Each time everything is heard to the end first, so all but
+            // the last go back.
+            let near_end = length - Duration::from_millis(100);
+            for at in [2_500, 500, 3_000, 0]
+                .map(Duration::from_millis)
+                .into_iter()
+                .chain([near_end])
+            {
+                let left = left_from(&mut decoder, at);
+                let off = left.abs_diff(length - at);
+                assert!(
+                    off < Duration::from_millis(90),
+                    "{format:?} from {at:?}: {left:?}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -1181,7 +1181,7 @@ built = true
 
 [[check]]
 id = "Q904.01"
-text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words. A click on the wave while it plays goes on playing from there."
+text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
 place = "Narration"
 route = "journey"
 ticket = 533
@@ -1205,7 +1205,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q904.04"
-text = "With no mouse: Tab reaches the wave with a ring around it, Space plays and pauses, the arrows move 5 seconds, Home and End go to its ends. Narrator (Windows) says a slider with its position, as *0:05 of 3:20*."
+text = "With no mouse: Tab reaches the wave with a ring around it, Space plays and pauses, the arrows move 5 seconds, Home and End go to its ends, back and forth, and nothing says it cannot play. Narrator (Windows) says a slider with its position, as *0:05 of 3:20*."
 place = "Narration"
 route = "journey"
 ticket = 533

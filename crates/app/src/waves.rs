@@ -67,7 +67,7 @@ impl Wave {
                     .peaks
                     .get(from..to.min(self.peaks.len()))
                     .unwrap_or_default();
-                covered.iter().sum::<f32>() / covered.len().max(1) as f32
+                covered.iter().sum::<f32>() / (to - from) as f32
             })
             .collect();
         let loudest = bars.iter().copied().fold(0., f32::max);

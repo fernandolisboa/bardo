@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::{Bardo, Text, Wave};
-use gpui_kit::component::{IconName, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AccessibleAction, AnyElement, App, Bounds, DispatchPhase, Div, ElementId, FocusHandle, Hsla,
@@ -252,6 +252,7 @@ impl RenderOnce for Player {
         let at = held.map_or(at, |held| length.mul_f32(held)).min(length);
         let along = share(at, length);
         let (time, said) = (self.time)(at);
+        let (longest, _) = (self.time)(length);
         let on_act = self.on_act;
         let act = |what: PlayerAct| {
             let on_act = Rc::clone(&on_act);
@@ -281,15 +282,17 @@ impl RenderOnce for Player {
         let following = canvas(
             move |bounds, _, _| place.set(bounds),
             move |_, (), window, _| {
-                if held.is_none() {
-                    return;
-                }
+                // Listened to in every frame: a tap may press and let go
+                // before the next one is drawn.
                 let let_go = {
                     let dragged = dragged.clone();
                     move |window: &mut Window, cx: &mut App| {
                         let held = dragged.update(cx, |going, cx| {
-                            cx.notify();
-                            going.held.take()
+                            let held = going.held.take();
+                            if held.is_some() {
+                                cx.notify();
+                            }
+                            held
                         });
                         if let Some(held) = held {
                             go(PlayerAct::Go(length.mul_f32(held)), window, cx);
@@ -322,7 +325,10 @@ impl RenderOnce for Player {
         .absolute()
         .inset_0();
 
-        let stems = self.marks.iter().map(|mark| {
+        // Where two are close, the serious one is over the other.
+        let mut marks = self.marks;
+        marks.sort_by_key(|mark| (mark.picked, mark.serious));
+        let stems = marks.iter().map(|mark| {
             let (wide, ink) = match (mark.picked, mark.serious) {
                 (true, _) => (2., t.text),
                 (false, true) => (1., Tone::Warning.ink(cx)),
@@ -395,13 +401,13 @@ impl RenderOnce for Player {
             .child(focus_ring_while(focus, t.focus, true))
             .debug_selector(|| "player-wave".into());
 
-        let marks = (!self.marks.is_empty()).then(|| {
+        let marks = (!marks.is_empty()).then(|| {
             let half = scaled(-MARK / 2.);
             div()
                 .relative()
                 .w_full()
                 .h(scaled(MARK))
-                .children(self.marks.into_iter().map(|mark| {
+                .children(marks.into_iter().map(|mark| {
                     let pick = act(PlayerAct::Mark(mark.number));
                     let ink = match mark.serious {
                         true => Tone::Warning.ink(cx),
@@ -452,10 +458,15 @@ impl RenderOnce for Player {
                 .child(
                     beside().child(
                         div()
+                            .relative()
                             .whitespace_nowrap()
                             .text_body()
                             .font_semibold()
-                            .child(time)
+                            .font_family(cx.theme().mono_font_family.clone())
+                            // Room for the longest time, or the wave would
+                            // change its width under the pointer.
+                            .child(div().invisible().child(longest))
+                            .child(div().absolute().top_0().right_0().child(time))
                             .debug_selector(|| "player-time".into()),
                     ),
                 ),
@@ -552,6 +563,31 @@ pub(crate) mod tests {
         let none = Modifiers::default();
         cx.simulate_click(at(0.5), none);
         assert_eq!(asked(&acts), [PlayerAct::Go(LENGTH / 2)]);
+
+        // A tap lets go before another frame is drawn.
+        cx.update(|window, cx| {
+            let (position, click_count) = (at(0.25), 1);
+            let button = MouseButton::Left;
+            window.dispatch_event(
+                gpui_kit::PlatformInput::MouseDown(MouseDownEvent {
+                    button,
+                    position,
+                    click_count,
+                    ..Default::default()
+                }),
+                cx,
+            );
+            window.dispatch_event(
+                gpui_kit::PlatformInput::MouseUp(MouseUpEvent {
+                    button,
+                    position,
+                    click_count,
+                    ..Default::default()
+                }),
+                cx,
+            );
+        });
+        assert_eq!(asked(&acts), [PlayerAct::Go(LENGTH / 4)]);
 
         // A drag goes there once, where it ends, and past an end is the end.
         cx.simulate_mouse_down(at(0.2), MouseButton::Left, none);
