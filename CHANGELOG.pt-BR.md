@@ -242,6 +242,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   idiomas** agora são abas da etapa, e uma aba diz quando algo nela espera
   por você. Numa janela estreita, o texto vem primeiro e as checagens ficam
   embaixo dele.
+- **As edições do roteiro que você não salvou não se perdem mais** (#951):
+  abrir outro vídeo, ou fechar o Bardo, descartava tudo sem avisar. Agora
+  elas ficam com o vídeo, marcadas como **Não salvo**, até você salvar ou
+  descartar, e o mesmo vale para a nota do que deve mudar e para as suas
+  edições no prompt de música. Se o roteiro for trocado nesse meio-tempo, a
+  página avisa e mostra os dois. Escrever o prompt de música de novo e
+  **Gerar música** esperam você salvar ou descartar as edições dele.
 - **Um Short e um vídeo longo são escritos de jeitos diferentes** (#852):
   o roteiro de um Short abre já dentro da história, tem uma ideia só, uma
   virada, e para na frase que fecha. O de um vídeo longo faz uma promessa,

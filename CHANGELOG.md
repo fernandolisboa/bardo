@@ -235,6 +235,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   languages** are now tabs of the stage, and a tab says when something in
   it waits for you. In a narrow window the text comes first and the checks
   are under it.
+- **Script edits you did not save are no longer lost** (#951): opening
+  another video, or closing Bardo, dropped them without a word. They now
+  stay with their video, marked **Not saved**, until you save or discard
+  them, and so do the note of what should change and your edits of the
+  music prompt. If the script is replaced meanwhile, the page says so and
+  shows both. Writing the music prompt again and **Generate music** wait
+  until its edits are saved or discarded.
 - **A Short and a long video are written differently** (#852): a Short's
   script opens inside the story, holds one idea, turns and stops on the
   line that lands. A long video's makes a promise, opens each question

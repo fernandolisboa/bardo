@@ -207,6 +207,44 @@ route = "journey"
 ticket = 535
 evidence = ["screen"]
 
+[[line]]
+id = "Q951"
+title = "Script edits not saved"
+built = true
+issues = [951]
+
+[[check]]
+id = "Q951.01"
+text = "Words typed in a saved script and not saved: another video opened from the list, with Ctrl+K and from the menu beside the title, another screen, another tab of the stage and another project, each time coming back to the video. The words are on the page each time, marked **Not saved**, with **Save** and **Discard changes** above them, and the saved script and the narration's price are as before. After **Save**, and after **Discard changes** on other words, nothing comes back."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q951.02"
+text = "Words typed in the script, in **What should change** and in the music prompt, none saved, and Bardo closed at once by its close button; opened again, the video has all three. The same with Alt+F4, right after the last letter."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q951.03"
+text = "With edits not saved, a new script arrives, on recordings: **Keep current** leaves the edits with no notice. Again, and **Accept new script**: the page keeps the edits and says the script was replaced, **See the new script** shows it, and **Discard changes** puts it on the page. The notice, its button and the start of the text are in sight in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q951.04"
+text = "The music prompt edited and not saved, another screen opened and the video opened again, in the three interface styles: the prompt says **Not saved**, the tab says it from the other tabs, and **Generate again** and **Generate music** are off, each with the reason. After **Save** both are on. While a new prompt is written, on recordings, the text cannot be typed in."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
 [[capture]]
 account = "anthropic"
 what = "The music prompt of a ten-minute video, from its narration's sentences and times"

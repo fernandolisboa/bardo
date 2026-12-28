@@ -20,7 +20,7 @@ use bardo_domain::{
     ScriptFieldError, ScriptNote, ScriptNoteTooLong, ScriptRepository, ScriptText, SecretStore,
     SeenHow, Stop, TemplateBody, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable,
     TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest,
-    UiLanguage, VideoProject, VideoProjectId,
+    TypedText, UiLanguage, UnsavedText, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1099,6 +1099,30 @@ impl Bardo {
             self.scripts.save_script(&script)?;
         }
         Ok(script)
+    }
+
+    /// What was typed in `field` of the video and neither saved nor
+    /// discarded (#951). Only the screen that shows the field reads it:
+    /// narration, checks and prices go by what is saved.
+    pub fn unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+    ) -> Result<Option<UnsavedText>, ScriptError> {
+        let project = self.own_project(project)?;
+        Ok(self.scripts.unsaved_text(project.id, field)?)
+    }
+
+    /// Keeps what is typed in `field` until it is saved or discarded;
+    /// `None` once it was.
+    pub fn keep_unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+        unsaved: Option<&UnsavedText>,
+    ) -> Result<(), ScriptError> {
+        let project = self.own_project(project)?;
+        Ok(self.scripts.keep_unsaved_text(project.id, field, unsaved)?)
     }
 
     /// Makes the regenerated script the current one. Its claims check

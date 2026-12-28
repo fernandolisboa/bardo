@@ -121,6 +121,9 @@ mod settings_tests;
 mod stage_help;
 #[cfg(test)]
 mod titles_tests;
+mod unsaved;
+#[cfg(test)]
+mod unsaved_tests;
 mod upload;
 mod versions;
 mod youtube;
@@ -705,6 +708,8 @@ pub struct ProjectsScreen {
     loaded: Option<String>,
     /// The script as a page: its tabs, its lines and its marks (#903).
     page: ScriptPage,
+    /// What is typed on the stage and not saved (#951).
+    unsaved: unsaved::Unsaved,
     field_error: Option<ScriptFieldError>,
     error: Option<Text>,
     notice: Option<Text>,
@@ -993,11 +998,29 @@ impl ProjectsScreen {
                 cx.notify();
             }
         }));
+        subscriptions.push(
+            cx.subscribe(&music_editor, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.unsaved.touched();
+                    // Whether it says *Not saved*, and what waits for a save.
+                    cx.notify();
+                }
+            }),
+        );
+        // Bardo closing: by its window, or by itself for an update.
+        subscriptions.push(cx.on_release(|this, cx| {
+            this.keep_unsaved(cx);
+        }));
+        subscriptions.push(cx.on_app_quit(|this, cx| {
+            this.keep_unsaved(cx);
+            async {}
+        }));
         // The price, and whether the button waits, follow the note. A
         // question about the cost of another note goes (#854).
         subscriptions.push(
             cx.subscribe(&script_note, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
+                    this.unsaved.touched();
                     this.script_ask = None;
                     cx.notify();
                 }
@@ -1240,6 +1263,7 @@ impl ProjectsScreen {
             editor,
             loaded: None,
             page: ScriptPage::default(),
+            unsaved: Default::default(),
             field_error: None,
             error: None,
             notice: None,
@@ -1304,6 +1328,7 @@ impl ProjectsScreen {
             }
             Some(id) => self.select_channel(id, window, cx),
             None => {
+                self.leave_texts(cx);
                 self.channel = None;
                 self.projects.clear();
                 self.project = None;
@@ -1425,7 +1450,8 @@ impl ProjectsScreen {
             .update(cx, |bardo, _| bardo.close_video_settings());
         self.removal = None;
         self.move_form = None;
-        self.loaded = None;
+        // What is typed and not saved stays with the video it is of (#951).
+        self.leave_texts(cx);
         self.page.reset();
         self.page_scroll.set_offset(point(px(0.), px(0.)));
         // The cap box is filled again from the next project's own cap.
@@ -1466,7 +1492,6 @@ impl ProjectsScreen {
         self.import_ask = None;
         self.close_control(usize::MAX, window, cx);
         self.capture = capture::CaptureImport::default();
-        self.music_loaded = None;
         self.music_error = None;
         self.music_notice = None;
         self.music_ask = None;
@@ -1526,6 +1551,9 @@ impl ProjectsScreen {
         self.ensure_render_checked(cx);
         self.fill_narrator(window, cx);
         self.fill_format(window, cx);
+        if self.unsaved.holds_some() {
+            self.error = Some(Text::UnsavedNotKept);
+        }
         cx.notify();
     }
 
@@ -2218,6 +2246,7 @@ impl ProjectsScreen {
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let video = self.project;
         self.run_ahead.update(cx, |panel, cx| panel.show(video, cx));
+        self.enter_texts(video, cx);
         let Some(id) = self.project else {
             self.view = None;
             self.production = None;
@@ -2278,10 +2307,7 @@ impl ProjectsScreen {
                     .script
                     .as_ref()
                     .map(|script| script.text().as_str().to_owned());
-                if stored != self.loaded {
-                    self.loaded = stored;
-                    self.show_script_text(window, cx);
-                }
+                self.take_stored_script(stored, window, cx);
                 self.view = Some(view);
                 self.settle_script_note(window, cx);
             }
@@ -2328,6 +2354,13 @@ impl ProjectsScreen {
     }
 
     fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.unsaved.is_due() {
+            let said = self.error;
+            self.keep_unsaved(cx);
+            if self.error != said {
+                cx.notify();
+            }
+        }
         let revision = self.bardo.read(cx).jobs_revision();
         // The last request of a stopped making ends with no word of it.
         if revision != self.revision || self.reload_soon || self.highlight_stopping() {
@@ -2654,6 +2687,7 @@ impl ProjectsScreen {
         self.error = match self.bardo.read(cx).rewrite_script(id, &note, consent) {
             Ok(job) => {
                 self.note_sent = (!note.is_empty()).then_some((job, note));
+                self.unsaved.touched();
                 None
             }
             Err(ScriptError::OverBudget(estimate)) => {
@@ -2680,6 +2714,7 @@ impl ProjectsScreen {
                 // The editor already shows the saved text: only what was
                 // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
+                self.edits_start_here();
                 self.line_script_again(window, cx);
             }
             Err(error) => {
@@ -2689,14 +2724,16 @@ impl ProjectsScreen {
             }
         }
         self.load(window, cx);
+        self.keep_unsaved(cx);
         cx.notify();
     }
 
     fn revert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.loaded = None;
+        self.drop_script_edits();
         self.field_error = None;
         self.notice = None;
         self.load(window, cx);
+        self.keep_unsaved(cx);
         cx.notify();
     }
 

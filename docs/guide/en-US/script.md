@@ -64,7 +64,7 @@ The note is a direction, not a rule: an [ad](brief.md) still states only its bri
 
 The new script waits above yours as **New script to review**, with what you asked to change on it:
 
-- **Accept new script** replaces the current one, your edits included.
+- **Accept new script** replaces the current one, with the edits you saved in it. Edits you had [not saved](#unsaved) stay on the page.
 - **Keep current** throws the new one away.
 
 Until you choose, the Script stage reads **New version to review**.
@@ -73,6 +73,15 @@ Until you choose, the Script stage reads **New version to review**.
 ## Saving your edits
 
 **Save** keeps what you typed, and the script is marked **Edited**. **Discard changes** goes back to the script as last saved. Anything made from an earlier script, such as the narration, then shows as **Out of date** ([Narration](narration.md#stale)).
+
+<a id="unsaved"></a>
+## What you have not saved
+
+Text you typed and did not save stays with its video. Open another video or another project, go to another screen, or close Bardo: when you come back it is on the page as you left it, marked **Not saved**, with **Save** and **Discard changes** above it. The same goes for what you wrote under **What should change** and for your edits of the [music prompt](#music): **Generate again** and **Generate music** wait there until you save or discard them, since the first would replace them and the second works from the saved prompt.
+
+Until you save, everything else goes by the script as saved: the narration, the checks and the prices. A project you [export](your-projects.md) takes the saved script only.
+
+When the script itself is replaced while you have unsaved edits, for example because you accepted a new version, the page keeps your edits and a notice says so. **See the new script** shows the saved one to compare. **Save** puts your text in its place, and **Discard changes** shows the new script.
 
 <a id="cost"></a>
 ## What it costs
@@ -128,7 +137,7 @@ The check is not a template: its instructions are fixed, so no edit makes it loo
 <a id="music"></a>
 ## The music prompt
 
-On the **Music** tab, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price in the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
+On the **Music** tab, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price in the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your saved edits included, and the text cannot be edited while the new one is written. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
 
 <a id="generated-music"></a>
 ## Music from the prompt

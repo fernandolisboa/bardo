@@ -11,8 +11,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    FindingWeight, Job, JobState, TemplateKind, UnseenKind, breaks_after, lined_script,
-    sentence_places, unlined_part, unlined_script,
+    FindingWeight, Job, JobState, LinedScript, TemplateKind, UnseenKind, breaks_after,
+    lined_script, sentence_places, unlined_part, unlined_script,
 };
 use bardo_app::{BudgetConsent, Control, Text, TourAnchor};
 use gpui_kit::component::input::{RangeDecoration, RangeDecorationCollection};
@@ -95,7 +95,7 @@ struct Pointing {
 pub(super) struct ScriptPage {
     pub(super) tab: ScriptTab,
     /// The script as it reads back while nobody types.
-    saved: String,
+    pub(super) saved: String,
     /// The text shown, and where in it the breaks are that are not the
     /// script's.
     shown: SharedString,
@@ -285,6 +285,20 @@ impl ProjectsScreen {
         self.page.drawn = None;
     }
 
+    /// Puts another text on the page, over the script it was filled with.
+    pub(super) fn show_on_page(
+        &mut self,
+        lined: LinedScript,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let text = SharedString::from(lined.text);
+        self.page.shows(text.clone(), lined.breaks);
+        self.editor
+            .update(cx, |sheet, cx| sheet.set_value(text, window, cx));
+        self.page.drawn = None;
+    }
+
     /// Gives each sentence of the script just saved its line again, with
     /// the caret, what is in sight and the history where they were.
     pub(super) fn line_script_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -346,6 +360,7 @@ impl ProjectsScreen {
                 Self::reveal_caret(window, cx);
             }
             self.page.shows(text.clone(), breaks);
+            self.unsaved.touched();
         }
         if caret == self.page.caret || !self.editor.focus_handle(cx).is_focused(window) {
             return;
@@ -589,6 +604,10 @@ impl ProjectsScreen {
             self.music.as_ref().and_then(|music| music.job.as_ref()),
             self.tracks.as_ref().and_then(|tracks| tracks.job.as_ref()),
         ])
+        .or(
+            (self.page.tab != ScriptTab::Music && self.music_unsaved(cx))
+                .then_some(Text::ScriptTabUnsaved),
+        )
         .or(music)
         .or(unseen.then_some(Text::ScriptTabUnseen))
         .or(self.offers_music.then_some(Text::ScriptTabMissing));
@@ -696,6 +715,7 @@ impl ProjectsScreen {
         });
         let over: Vec<AnyElement> = std::iter::empty()
             .chain(self.render_brief_changed(cx))
+            .chain(self.render_edits_on_earlier(cx))
             .chain(version_of)
             .chain(job)
             .chain(ask)
@@ -774,6 +794,12 @@ impl ProjectsScreen {
             }))
             .when(edited, |row| {
                 row.child(kit::chip(Tone::Info, tr(bardo, Text::ScriptEdited), cx))
+            })
+            .when(self.script_unsaved(cx), |row| {
+                row.child(
+                    kit::chip(Tone::Warning, tr(bardo, Text::ScriptUnsaved), cx)
+                        .debug_selector(|| "script-unsaved".into()),
+                )
             })
             .when(saved, |row| {
                 row.child(kit::chip(Tone::Success, tr(bardo, Text::ScriptSaved), cx))
