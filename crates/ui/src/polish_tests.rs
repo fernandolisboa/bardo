@@ -135,7 +135,7 @@ fn a_notice_keeps_its_width_beside_what_it_lists(cx: &mut TestAppContext) {
 
 /// A video's strip as the narrow shell shows it: every stage has something
 /// nobody looked at, and the last is on screen.
-struct Strip(&'static str);
+struct Strip(&'static str, bool);
 
 impl Render for Strip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -144,6 +144,7 @@ impl Render for Strip {
             fact: "3 to review".into(),
             state: StageState::Attention,
             unseen: true,
+            unsaved: self.1,
             current: ix == 8,
             on_pick: None,
         };
@@ -170,7 +171,7 @@ fn the_stage_on_screen_shows_its_eye_whole_in_the_narrow_shell(cx: &mut TestAppC
         let choices = crate::appearance::Choices::of(&bardo);
         crate::appearance::init(UiStyle::Palco, choices, cx);
     });
-    let (view, cx) = cx.add_window_view(|_, _| Strip("Publish"));
+    let (view, cx) = cx.add_window_view(|_, _| Strip("Publish", false));
     for theme in [UiTheme::Graphite, UiTheme::HighContrastDark] {
         for name in ["Publish", "Publicação"] {
             cx.update(|_, cx| appearance::show(theme, cx));
@@ -187,6 +188,17 @@ fn the_stage_on_screen_shows_its_eye_whole_in_the_narrow_shell(cx: &mut TestAppC
             );
         }
     }
+    // A text not saved is said with a pencil in the eye's place (#953).
+    assert!(cx.debug_bounds("stage-unsaved-8").is_none());
+    view.update(cx, |view, cx| {
+        view.1 = true;
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let strip = cx.debug_bounds("strip").unwrap();
+    let pencil = cx.debug_bounds("stage-unsaved-8").expect("the pencil");
+    assert!(pencil.right() <= strip.right());
+    assert!(cx.debug_bounds("stage-on-screen-eye").is_none());
 }
 
 /// Issue #934: "US$ 47,25" broke inside the number in a wide font.

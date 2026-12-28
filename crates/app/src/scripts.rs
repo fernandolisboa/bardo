@@ -1101,16 +1101,15 @@ impl Bardo {
         Ok(script)
     }
 
-    /// What was typed in `field` of the video and neither saved nor
-    /// discarded (#951). Only the screen that shows the field reads it:
-    /// narration, checks and prices go by what is saved.
-    pub fn unsaved_text(
+    /// Every text of the video typed and neither saved nor discarded
+    /// (#951). Only the screen that shows their fields reads them: what
+    /// spends, checks, renders or publishes goes by what is saved.
+    pub fn unsaved_texts(
         &self,
         project: VideoProjectId,
-        field: TypedText,
-    ) -> Result<Option<UnsavedText>, ScriptError> {
+    ) -> Result<Vec<(TypedText, UnsavedText)>, ScriptError> {
         let project = self.own_project(project)?;
-        Ok(self.scripts.unsaved_text(project.id, field)?)
+        Ok(self.scripts.unsaved_texts(project.id)?)
     }
 
     /// Keeps what is typed in `field` until it is saved or discarded;

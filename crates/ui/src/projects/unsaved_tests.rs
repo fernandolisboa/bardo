@@ -20,6 +20,16 @@ use crate::{kit, layout};
 
 const TYPED: &str = "Água fria, e não era o fim. ";
 
+/// What is kept of `field` of `video` on disk.
+pub(super) fn kept_of(
+    db: &Database,
+    video: VideoProjectId,
+    field: TypedText,
+) -> Option<UnsavedText> {
+    let mut texts = db.unsaved_texts(video).unwrap().into_iter();
+    texts.find(|(of, _)| *of == field).map(|(_, text)| text)
+}
+
 /// The shell on the script of a video, with `TYPED` before it.
 struct Edited<'a> {
     shell: Entity<Shell>,
@@ -95,7 +105,7 @@ impl<'a> Edited<'a> {
     }
 
     fn kept(&self) -> Option<UnsavedText> {
-        self.db.unsaved_text(self.video, TypedText::Script).unwrap()
+        kept_of(&self.db, self.video, TypedText::Script)
     }
 
     /// The edits are on the page, said not to be saved, with both ways to
@@ -600,7 +610,7 @@ fn closing_bardo_keeps_them(cx: &mut TestAppContext) {
         db,
         cx,
     } = Edited::new(folder.path(), cx);
-    let kept = || db.unsaved_text(video, TypedText::Script).unwrap();
+    let kept = || kept_of(&db, video, TypedText::Script);
     let typed = format!("{TYPED}{saved}");
     assert_eq!(kept(), None, "not before its time");
     // The window goes: by its button or Alt+F4, nothing else is told.

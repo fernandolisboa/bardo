@@ -214,24 +214,34 @@ impl ScriptRepository for Database {
         tx.commit().map_err(boxed)
     }
 
-    fn unsaved_text(
+    fn unsaved_texts(
         &self,
         project: VideoProjectId,
-        field: TypedText,
-    ) -> Result<Option<UnsavedText>, RepositoryError> {
-        self.conn()
-            .query_row(
-                "SELECT text, typed_over FROM unsaved_text WHERE project_id = ?1 AND field = ?2",
-                params![project.to_string(), field.code()],
-                |row| {
-                    Ok(UnsavedText {
-                        text: row.get(0)?,
-                        over: row.get(1)?,
-                    })
-                },
+    ) -> Result<Vec<(TypedText, UnsavedText)>, RepositoryError> {
+        let conn = self.conn();
+        let mut statement = conn
+            .prepare(
+                "SELECT field, text, typed_over FROM unsaved_text
+                 WHERE project_id = ?1 ORDER BY rowid",
             )
-            .optional()
-            .map_err(boxed)
+            .map_err(boxed)?;
+        let rows = statement
+            .query_map(params![project.to_string()], |row| {
+                let field: String = row.get(0)?;
+                let unsaved = UnsavedText {
+                    text: row.get(1)?,
+                    over: row.get(2)?,
+                };
+                Ok((field, unsaved))
+            })
+            .map_err(boxed)?;
+        let mut texts = Vec::new();
+        for row in rows {
+            let (field, unsaved) = row.map_err(boxed)?;
+            // One this Bardo does not know stays where it is.
+            texts.extend(TypedText::from_code(&field).map(|field| (field, unsaved)));
+        }
+        Ok(texts)
     }
 
     fn keep_unsaved_text(
@@ -269,9 +279,9 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{
-        Channel, ChannelDetails, ChannelDraft, ChannelRepository, Niche, ProfileRepository,
-        Provider, TemplateBody, TemplateKind, TemplateRepository, TemplateVersion, Theme,
-        ThemeIdea, ThemeRepository, UiLanguage, UserProfile, VideoProject,
+        Channel, ChannelDetails, ChannelDraft, ChannelRepository, Network, Niche, PostText,
+        ProfileRepository, Provider, TemplateBody, TemplateKind, TemplateRepository,
+        TemplateVersion, Theme, ThemeIdea, ThemeRepository, UiLanguage, UserProfile, VideoProject,
     };
 
     use super::*;
@@ -383,7 +393,10 @@ mod tests {
             over: "Draft one.".into(),
         };
         let id = s.project.id;
-        let kept = |field| s.db.unsaved_text(id, field).unwrap();
+        let kept = |field| {
+            let mut texts = s.db.unsaved_texts(id).unwrap().into_iter();
+            texts.find(|(of, _)| *of == field).map(|(_, text)| text)
+        };
         for text in ["", "Draft one, açaí 🚀."] {
             s.db.keep_unsaved_text(id, TypedText::Script, Some(&typed(text)))
                 .unwrap();
@@ -393,6 +406,21 @@ mod tests {
             .unwrap();
         assert_eq!(kept(TypedText::ScriptNote), None);
         assert_eq!(s.db.script(id).unwrap(), Some(script));
+
+        // Each network's title is a text of its own.
+        let title = |network| TypedText::Post(network, PostText::Title);
+        s.db.keep_unsaved_text(id, title(Network::YouTube), Some(&typed("Cold.")))
+            .unwrap();
+        assert_eq!(kept(title(Network::TikTok)), None);
+        assert_eq!(kept(title(Network::YouTube)), Some(typed("Cold.")));
+        // One of a later Bardo is left alone, and hides none of the others.
+        s.db.conn()
+            .execute(
+                "UPDATE unsaved_text SET field = 'novel' WHERE field LIKE 'post:%'",
+                [],
+            )
+            .unwrap();
+        assert_eq!(s.db.unsaved_texts(id).unwrap().len(), 2);
 
         s.db.keep_unsaved_text(id, TypedText::Script, None).unwrap();
         assert_eq!(kept(TypedText::Script), None);

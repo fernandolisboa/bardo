@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 use std::time::Duration;
 
@@ -4813,6 +4814,7 @@ pub enum Text {
     UploadTitle,
     UploadHint,
     UploadOpenReview,
+    UploadSaveFirst,
     UploadReviewTitle,
     UploadFieldFile,
     UploadFieldChannel,
@@ -5895,6 +5897,19 @@ pub enum Text {
     ScriptTabUnsaved,
     ScriptUnsaved,
     UnsavedNotKept,
+    UnsavedSceneName,
+    UnsavedTakeName,
+    UnsavedChapterName,
+    UnsavedAwayShort,
+    UnsavedAway,
+    UnsavedShow,
+    UnsavedReplacedShort,
+    UnsavedReplaced,
+    UnsavedGoneShort,
+    UnsavedGone,
+    /// A paid button waits for the user to save or discard a text.
+    UnsavedPaidWaits,
+    UnsavedDiscard,
     ScriptEditsOnEarlier,
     ScriptSavedShow,
     ScriptSavedHide,
@@ -13662,6 +13677,7 @@ impl Text {
             Text::UploadTitle => "upload.title",
             Text::UploadHint => "upload.hint",
             Text::UploadOpenReview => "upload.open_review",
+            Text::UploadSaveFirst => "upload.save_first",
             Text::UploadReviewTitle => "upload.review_title",
             Text::UploadFieldFile => "upload.field.file",
             Text::UploadFieldChannel => "upload.field.channel",
@@ -14608,6 +14624,18 @@ impl Text {
             Text::ScriptTabUnsaved => "script.page.tab_unsaved",
             Text::ScriptUnsaved => "script.page.unsaved",
             Text::UnsavedNotKept => "script.page.not_kept",
+            Text::UnsavedSceneName => "unsaved.scene",
+            Text::UnsavedTakeName => "unsaved.take",
+            Text::UnsavedChapterName => "unsaved.chapter",
+            Text::UnsavedAwayShort => "unsaved.away_short",
+            Text::UnsavedAway => "unsaved.away",
+            Text::UnsavedShow => "unsaved.show",
+            Text::UnsavedReplacedShort => "unsaved.replaced_short",
+            Text::UnsavedReplaced => "unsaved.replaced",
+            Text::UnsavedGoneShort => "unsaved.gone_short",
+            Text::UnsavedGone => "unsaved.gone",
+            Text::UnsavedPaidWaits => "unsaved.paid_waits",
+            Text::UnsavedDiscard => "unsaved.discard",
             Text::ScriptEditsOnEarlier => "script.page.edits_on_earlier",
             Text::ScriptSavedShow => "script.page.saved_show",
             Text::ScriptSavedHide => "script.page.saved_hide",
@@ -15684,7 +15712,7 @@ pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str 
 #[derive(Debug, Clone)]
 pub struct Catalog {
     language: UiLanguage,
-    strings: BTreeMap<String, String>,
+    strings: Arc<BTreeMap<String, String>>,
     /// The name `{text_provider}` stands for in a text that names who
     /// writes (#570): Claude until the user picks another.
     text_provider: &'static str,
@@ -15703,16 +15731,26 @@ pub fn clock(seconds: u64) -> String {
 
 impl Catalog {
     /// Loads the embedded resource file. The files ship inside the binary and
-    /// are checked by tests, so a parse failure is a build defect.
+    /// are checked by tests, so a parse failure is a build defect. Each is
+    /// read once: a video that opens asks for the English one several times.
     pub fn load(language: UiLanguage) -> Self {
-        let table: toml::Table = source(language)
-            .parse()
-            .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
-        let mut strings = BTreeMap::new();
-        flatten("", &table, &mut strings);
+        static EN_US: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        static PT_BR: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        let read = match language {
+            UiLanguage::EnUs => &EN_US,
+            UiLanguage::PtBr => &PT_BR,
+        };
+        let strings = read.get_or_init(|| {
+            let table: toml::Table = source(language)
+                .parse()
+                .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
+            let mut strings = BTreeMap::new();
+            flatten("", &table, &mut strings);
+            Arc::new(strings)
+        });
         Self {
             language,
-            strings,
+            strings: strings.clone(),
             text_provider: TEXT_PROVIDER_NAMES[0],
         }
     }
@@ -20578,6 +20616,18 @@ mod tests {
             Text::ScriptTabUnsaved,
             Text::ScriptUnsaved,
             Text::UnsavedNotKept,
+            Text::UnsavedSceneName,
+            Text::UnsavedTakeName,
+            Text::UnsavedChapterName,
+            Text::UnsavedAwayShort,
+            Text::UnsavedAway,
+            Text::UnsavedShow,
+            Text::UnsavedReplacedShort,
+            Text::UnsavedReplaced,
+            Text::UnsavedGoneShort,
+            Text::UnsavedGone,
+            Text::UnsavedPaidWaits,
+            Text::UnsavedDiscard,
             Text::ScriptEditsOnEarlier,
             Text::ScriptSavedShow,
             Text::ScriptSavedHide,
@@ -21845,6 +21895,7 @@ mod tests {
         texts.push(Text::UploadTitle);
         texts.push(Text::UploadHint);
         texts.push(Text::UploadOpenReview);
+        texts.push(Text::UploadSaveFirst);
         texts.push(Text::UploadReviewTitle);
         texts.push(Text::UploadFieldFile);
         texts.push(Text::UploadFieldChannel);
@@ -23507,7 +23558,7 @@ mod tests {
     #[test]
     fn no_portuguese_text_can_break_inside_an_amount() {
         let pt = Catalog::load(UiLanguage::PtBr);
-        for (key, text) in &pt.strings {
+        for (key, text) in pt.strings.iter() {
             assert!(!text.contains("US$ "), "{key}: {text}");
         }
     }

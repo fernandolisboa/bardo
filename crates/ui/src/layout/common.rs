@@ -1074,6 +1074,7 @@ pub(super) fn strip_stages(stages: Stages) -> Vec<kit::StripStage> {
                 fact: item.note,
                 state: item.status.state,
                 unseen: item.unseen,
+                unsaved: item.unsaved,
                 current: stage == current,
                 on_pick: (item.status.state != StageState::Locked).then(|| {
                     Rc::new(move |window: &mut Window, cx: &mut App| on_pick(stage, window, cx))

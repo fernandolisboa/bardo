@@ -57,7 +57,7 @@ Na tabela e na galeria a cena escolhida abre ao lado das cenas; em todas as visu
 <a id="scene"></a>
 ## Uma cena
 
-A cena escolhida abre em seções, embaixo do número e do tempo: a imagem (a atual e a nova lado a lado enquanto uma espera revisão, com **Usar a nova imagem** e **Manter a atual** embaixo), a **narração** que ela cobre, o **prompt de imagem**, o lugar, as pessoas e os objetos, e **Ajustar com IA**. Em Cenas, uma cena que pode ter clipe diz como ele está numa linha com **Abrir em Clipes**; em Clipes, a imagem tem **Abrir em Cenas**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
+A cena escolhida abre em seções, embaixo do número e do tempo: a imagem (a atual e a nova lado a lado enquanto uma espera revisão, com **Usar a nova imagem** e **Manter a atual** embaixo), a **narração** que ela cobre, o **prompt de imagem**, o lugar, as pessoas e os objetos, e **Ajustar com IA**. Em Cenas, uma cena que pode ter clipe diz como ele está numa linha com **Abrir em Clipes**; em Clipes, a imagem tem **Abrir em Cenas**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. Uma edição que você deixa sem salvar [fica com a cena](projects.md#unsaved), e, como a imagem é desenhada a partir do prompt salvo, os botões que a desenham esperam até você salvar ou cancelar a edição. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
 
 <a id="found"></a>
 ## Mídia encontrada no plano
@@ -228,7 +228,7 @@ Seja qual for a aparência, a imagem do produto só é redimensionada: nunca est
 A última cena de um anúncio é o cartão final, feito como uma [thumbnail](uploading.md#thumbnail) e nunca por um modelo: o fundo, a imagem do produto que a cena mostra (inteira, só redimensionada), o [logo](products.md#pictures) do produto quando ele tem um, e até três linhas desenhadas nas fontes do Bardo. Um produto sem imagem recebe um cartão de texto, com o logo se tiver. Compor não custa nada e não exige chave, e nada disso é enviado para lugar nenhum. O editor fica no inspetor da cena, abaixo de **Tipo de cena**:
 
 - **Título**: começa como a chamada para ação do briefing; digite o seu, com até 40 caracteres.
-- **Segunda linha**: começa como o link ou @ do briefing, mantido como você digitar; até 60 caracteres, e pode ficar vazia. Um link mais longo começa sem os parâmetros e depois sem as últimas partes do caminho, para continuar funcionando. **Salvar cartão final** salva as duas linhas; as outras escolhas salvam na hora e mantêm nos campos as linhas que você ainda não salvou.
+- **Segunda linha**: começa como o link ou @ do briefing, mantido como você digitar; até 60 caracteres, e pode ficar vazia. Um link mais longo começa sem os parâmetros e depois sem as últimas partes do caminho, para continuar funcionando. **Salvar cartão final** salva as duas linhas, e **Descartar alterações** volta às salvas; as outras escolhas salvam na hora e mantêm nos campos as linhas que você ainda não salvou.
 - **Mostrar a oferta**: a linha de oferta só mostra a [oferta do briefing](brief.md), então, enquanto **Mostrar a oferta** estiver ligado, uma oferta nova lá aparece no cartão na hora. Sem oferta no briefing, não há linha de oferta, e uma oferta com mais de 60 caracteres fica de fora inteira em vez de ser cortada. O que você digita no cartão é seu: a [checagem de afirmações](script.md#claims) não lê esse texto.
 - **Visual**: **Forte**, **Amarelo** ou **Faixa**, os visuais das thumbnails.
 - **Texto**: **Acima da imagem** ou **Abaixo da imagem**; um cartão de texto põe as linhas no meio. As linhas diminuem para caber no lugar. **Logo**: **No canto** ou **Junto ao texto**. Todo lugar fica longe dos botões e das legendas das redes, em 9:16 e em 16:9.
@@ -331,7 +331,7 @@ As duas coisas esperam uma pela outra: enquanto uma narração está sendo feita
 <a id="replan"></a>
 ## Planejar de novo
 
-Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos; ele também pergunta, e diz quantas são, quando há cenas compostas que você fez ou editou à mão. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
+Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos; ele também pergunta, e diz quantas são, quando há cenas compostas que você fez ou editou à mão. Um prompt que você estava editando e não salvou não vai para nenhuma cena nova: um aviso o guarda, para copiar ou descartar. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
 
 <a id="place"></a>
 ## Posicionar as cenas numa versão

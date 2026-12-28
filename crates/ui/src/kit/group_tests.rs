@@ -30,6 +30,7 @@ impl Render for Page {
                 _ => StageState::Open,
             },
             unseen: false,
+            unsaved: false,
             current: ix == self.current,
             on_pick: (ix != 1).then(|| Rc::new(|_: &mut Window, _: &mut App| {}) as _),
         };

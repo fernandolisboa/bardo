@@ -11,14 +11,14 @@ use std::time::{Duration, Instant};
 use bardo_app::bardo_domain::{
     AnalysisPart, ApprovalBlock, BoundaryMove, BudgetLevel, Capture, CaptureVoice, ClipModelRef,
     Device, Job, JobFailureKind, JobState, LookFace, Money, Narration, Preflight, PreflightCheck,
-    PreflightOutcome, Provider, SetSource, TakeChecks, TakeFlag, TakeMode, TakeResult, TakeSet,
-    TakeSpend, TakeStep, VideoProjectId,
+    PreflightOutcome, Provider, Said, SetSource, TakeChecks, TakeFlag, TakeMode, TakeResult,
+    TakeSet, TakeSpend, TakeStep, TypedText, VideoProjectId,
 };
 use bardo_app::{
     AnalysisStatus, Bardo, BudgetConsent, CaptureError, CaptureVoiceChoice, ChosenCapture, Control,
-    ControlPlayer, ControlStatus, ControlVideoView, PerformedStep, PerformedTakeView,
-    PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene, SpendEstimate, Stage,
-    TakeAnalysisView, Text, TourAnchor, take_source,
+    ControlPlayer, ControlStatus, ControlVideoView, NarrationView, PerformedStep,
+    PerformedTakeView, PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene,
+    SpendEstimate, Stage, TakeAnalysisView, Text, TourAnchor, take_source,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -112,6 +112,12 @@ impl Default for CaptureImport {
             used: None,
         }
     }
+}
+
+/// The prompt of take `index` of a narration that is a capture's.
+fn take_prompt(view: &NarrationView, index: usize) -> Option<String> {
+    let take = view.performed.as_ref()?.takes.get(index)?;
+    take.prompt.as_ref().map(|prompt| prompt.text.clone())
 }
 
 /// What the video's performed takes cost so far and still need, against
@@ -609,7 +615,10 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Another model takes another prompt: what was typed for this one is
+        // kept until the user drops it (#953).
         if self.capture.editing_prompt == Some(index) {
+            self.keep_unsaved(cx);
             self.capture.editing_prompt = None;
         }
         self.performed_action(window, cx, |bardo, id| {
@@ -652,14 +661,52 @@ impl ProjectsScreen {
         }
     }
 
+    /// The prompt of take `index` as saved.
+    pub(super) fn take_prompt(&self, index: usize) -> Option<String> {
+        take_prompt(self.narration.as_ref()?, index)
+    }
+
+    /// The take whose prompt is open, and its prompt as saved.
+    pub(super) fn take_edited(&self) -> Option<(TypedText, String)> {
+        let index = self.capture.editing_prompt?;
+        Some((self.take_field(index)?, self.take_prompt(index)?))
+    }
+
+    pub(super) fn take_field(&self, index: usize) -> Option<TypedText> {
+        let capture = self.narration.as_ref()?.capture.as_ref()?;
+        let said = Said::of(&self.take_prompt(index)?);
+        Some(TypedText::Take(capture.id, index, said))
+    }
+
+    /// The narration is about to be `now`: an open prompt that went (a new
+    /// build or model) or was written again has no editor left, and what
+    /// was typed in it waits apart.
+    pub(super) fn leave_take_prompt(&mut self, now: &NarrationView, cx: &App) {
+        let Some(index) = self.capture.editing_prompt else {
+            return;
+        };
+        let capture = |view: &NarrationView| view.capture.as_ref().map(|capture| capture.id);
+        let was = self.narration.as_ref().and_then(capture);
+        let prompt = take_prompt(now, index);
+        if prompt.is_none() || capture(now) != was || prompt != self.take_prompt(index) {
+            self.keep_unsaved(cx);
+            self.capture.editing_prompt = None;
+        }
+    }
+
     /// Opens take `index`'s prompt in the editor.
-    fn edit_take_prompt(
+    pub(super) fn edit_take_prompt(
         &mut self,
         index: usize,
-        text: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let (Some(field), Some(saved)) = (self.take_field(index), self.take_prompt(index)) else {
+            return;
+        };
+        // Another's, being typed, waits for its turn.
+        self.keep_unsaved(cx);
+        let text = self.text_to_edit(field, saved);
         self.capture.editing_prompt = Some(index);
         self.take_prompt_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
@@ -670,11 +717,27 @@ impl ProjectsScreen {
         let Some(index) = self.capture.editing_prompt else {
             return;
         };
+        let field = self.take_field(index);
         let text = self.take_prompt_editor.read(cx).value().to_string();
         if self.performed_action(window, cx, |bardo, id| {
             bardo.edit_take_prompt(id, index, &text)
         }) {
-            self.capture.editing_prompt = None;
+            self.close_take_prompt(field);
+        }
+    }
+
+    /// Whether the open editor of a take's prompt holds edits.
+    fn take_unsaved(&self, cx: &App) -> bool {
+        let typed = self.take_prompt_editor.read(cx).value();
+        self.take_edited()
+            .is_some_and(|(_, saved)| saved.trim() != typed.trim())
+    }
+
+    /// Closes the editor of a prompt saved or left as it was.
+    fn close_take_prompt(&mut self, field: Option<TypedText>) {
+        self.capture.editing_prompt = None;
+        if let Some(field) = field {
+            self.settle_text(field);
         }
     }
 
@@ -1906,15 +1969,18 @@ impl ProjectsScreen {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.capture.editing_prompt = None;
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.close_take_prompt(this.take_field(index));
                                     cx.notify();
                                 },
                             )),
+                        )
+                        .children(
+                            self.take_unsaved(cx)
+                                .then(|| self.unsaved_chip("take-unsaved", cx)),
                         ),
                 );
         } else if let Some(prompt) = &view.prompt {
-            let text = prompt.text.clone();
             section = section
                 .child(small(SharedString::from(prompt.text.clone())))
                 .child(
@@ -1935,7 +2001,7 @@ impl ProjectsScreen {
                             .disabled(busy)
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_take_prompt(index, text.clone(), window, cx)
+                                    this.edit_take_prompt(index, window, cx)
                                 },
                             )),
                         ))

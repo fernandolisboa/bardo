@@ -21,9 +21,9 @@ use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job, JobId,
     JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource, Network,
     NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
-    SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice,
-    TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
-    VideoProjectId, lined_script,
+    SceneFieldError, ScenePlanId, SceneText, ScriptFieldError, SourceVideoId, SpendCap,
+    StyleChoice, TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft,
+    VideoProject, VideoProjectId, lined_script,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -122,6 +122,8 @@ mod stage_help;
 #[cfg(test)]
 mod titles_tests;
 mod unsaved;
+#[cfg(test)]
+mod unsaved_fields_tests;
 #[cfg(test)]
 mod unsaved_tests;
 mod upload;
@@ -436,7 +438,7 @@ pub struct ProjectsScreen {
     scenes_error: Option<Text>,
     /// The scene prompt open in `scene_editor`: which scene, and whether
     /// its image or motion prompt.
-    editing_scene: Option<(ScenePlanId, usize, scenes::ScenePromptField)>,
+    editing_scene: Option<(ScenePlanId, usize, SceneText)>,
     /// The in point scrubber of the found footage the inspector shows
     /// (#444).
     found_slider: Option<found_scenes::InPointSlider>,
@@ -557,7 +559,7 @@ pub struct ProjectsScreen {
     thumbnail_asked: Rc<Cell<bool>>,
     chapters_asked: Rc<Cell<bool>>,
     /// The chapter whose title is being typed, and its field.
-    chapter_editing: Option<usize>,
+    chapter_editing: Option<Duration>,
     chapter_title: Entity<InputState>,
     /// The Render stage's review of the project's cut.
     render_review: Option<RenderReview>,
@@ -998,15 +1000,33 @@ impl ProjectsScreen {
                 cx.notify();
             }
         }));
-        subscriptions.push(
-            cx.subscribe(&music_editor, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.unsaved.touched();
-                    // Whether it says *Not saved*, and what waits for a save.
-                    cx.notify();
-                }
-            }),
-        );
+        // Typed on a stage, kept a while after (#951, #953).
+        let areas = [
+            &music_editor,
+            &scene_editor,
+            &take_prompt_editor,
+            &thumbnail_prompt,
+            &metadata_description,
+            placements.primary(),
+        ];
+        for area in areas {
+            subscriptions.push(cx.subscribe(area, Self::kept_as_typed));
+        }
+        let lines = [
+            &thumbnail_text,
+            &chapter_title,
+            &metadata_title,
+            &metadata_tags,
+            &brief_offer,
+            &brief_call_to_action,
+            &brief_link,
+            &card_headline,
+            &card_second_line,
+            placements.headline(),
+        ];
+        for line in lines {
+            subscriptions.push(cx.subscribe(line, Self::kept_as_typed));
+        }
         // Bardo closing: by its window, or by itself for an update.
         subscriptions.push(cx.on_release(|this, cx| {
             this.keep_unsaved(cx);
@@ -1438,6 +1458,13 @@ impl ProjectsScreen {
         }
     }
 
+    fn kept_as_typed<T>(&mut self, _: Entity<T>, event: &InputEvent, cx: &mut Context<Self>) {
+        if matches!(event, InputEvent::Change) {
+            self.unsaved.touched();
+            cx.notify();
+        }
+    }
+
     fn select_project(
         &mut self,
         id: Option<VideoProjectId>,
@@ -1465,7 +1492,6 @@ impl ProjectsScreen {
         self.words_scroll.set_offset(point(px(0.), px(0.)));
         self.narration_error = None;
         self.scenes_error = None;
-        self.editing_scene = None;
         self.scene_field_error = None;
         self.scene_chat.reset();
         self.confirm_replan = false;
@@ -1500,7 +1526,6 @@ impl ProjectsScreen {
         self.track_notice = None;
         self.track_ask = None;
         self.music_provider = Provider::ElevenLabs;
-        self.thumbnail_loaded = None;
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
         self.thumbnail_notice = None;
@@ -1511,7 +1536,6 @@ impl ProjectsScreen {
         self.chapters_ask = None;
         self.thumbnail_asked.set(false);
         self.chapters_asked.set(false);
-        self.chapter_editing = None;
         self.render_found = None;
         self.render_checking = None;
         self.render_check_failed = false;
@@ -1530,13 +1554,10 @@ impl ProjectsScreen {
         self.confirm_metadata = None;
         self.export_choices.clear();
         self.selected_network = None;
-        self.metadata_loaded = None;
-        self.brief_loaded = None;
         self.brief_errors.clear();
         self.leave_highlight(cx);
         // Nor what was typed or said on another project's end card.
         self.end_card = None;
-        self.card_loaded = None;
         self.card_errors.clear();
         self.card_notice = None;
         self.brief_error = None;
@@ -2316,6 +2337,7 @@ impl ProjectsScreen {
                 self.error = Some(error.message());
             }
         }
+        self.reopen_editors(window, cx);
     }
 
     fn load_narration(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
@@ -2332,17 +2354,7 @@ impl ProjectsScreen {
                 {
                     self.player = None;
                 }
-                // A take prompt being edited that went (a new build or
-                // model) has nothing left to save.
-                if let Some(index) = self.capture.editing_prompt
-                    && view
-                        .performed
-                        .as_ref()
-                        .and_then(|performed| performed.takes.get(index))
-                        .is_none_or(|take| take.prompt.is_none())
-                {
-                    self.capture.editing_prompt = None;
-                }
+                self.leave_take_prompt(&view, cx);
                 self.narration = Some(view);
             }
             Err(error) => {
@@ -4973,6 +4985,7 @@ impl Render for ProjectsScreen {
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Scenes | Stage::Clips => {
+                self.open_kept_scene_text(current, window, cx);
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
                 self.prepare_custom_form(current, window, cx);
@@ -4982,6 +4995,10 @@ impl Render for ProjectsScreen {
             Stage::Publish => self.export_parts(&mut parts, cx),
             Stage::Edit => {}
         }
+        parts
+            .attention
+            .notices
+            .extend(self.unsaved_notices(current, cx));
         // After what the stage itself warns of: the budgets are the same
         // on every stage, so they never take a name on the line from it.
         parts.attention.notices.extend(self.budgets_warning(cx));
@@ -5002,10 +5019,12 @@ impl Render for ProjectsScreen {
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
         let unseen = self.run_ahead.read(cx).unseen();
+        let unsaved = self.unsaved_stages(cx);
         parts.stages = Some(
             Stages::new(bardo, &stages, current, move |stage, _, cx| {
                 let _ = screen.update(cx, |this, cx| this.pick_stage(stage, cx));
             })
+            .unsaved(&unsaved, tr(bardo, Text::ScriptTabUnsaved))
             .unseen(|stage| {
                 let count = unseen.at(stage).count();
                 (count > 0)
