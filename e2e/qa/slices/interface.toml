@@ -1232,3 +1232,33 @@ place = "Publish"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q957"
+title = "A composed scene's form not saved"
+built = true
+issues = [957]
+
+[[check]]
+id = "Q957.01"
+text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, whose **Draw again** waits meanwhile."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q957.02"
+text = "With a composed scene's form not saved, **Plan again**, on recordings: no new scene has it, and a notice shows its texts with **Copy** and **Discard changes**. With a new form filled in, another kind picked for the scene: a notice says that the form waits, and **Composed** brings it back whole."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q957.03"
+text = "A camera line being edited keeps its name over the field. On Publish, the row of each network with edits says **Not saved**, and **Write all again** says how many networks' words it replaces. **Run ahead** names the stages with edits. All of it, with the form's mark and notices, is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Scenes, Clips, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

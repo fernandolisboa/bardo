@@ -93,6 +93,8 @@ The form starts with **Design**. Each design asks for its own fields, and switch
 
 A footnote (a date, a source, an estimate) fits under every design. A field that cannot be kept says why under it (too long, a character the graphics cannot draw, more than one line, a number with a thousands separator), and **Save** keeps nothing until every field reads well: the form never saves what the scene could not compose.
 
+What you did in the form and did not save [stays with its scene](projects.md#unsaved), fields that do not read well included: look at another scene or another video, or close Bardo, and the form is as you left it, marked **Not saved**. The scene's clip, the render and the checks go by what you last saved. While a scene that is not composed yet holds such a form, the buttons that would draw, animate or write that scene wait until you save or cancel it. Pick another kind for the scene and the form waits, in a notice, until you pick **Composed** again.
+
 **Enters on** makes an element enter on a word of the narration: **Pick a word**, then click the word in the scene's narration. Cues never go back, so the words before an earlier element's cue are not offered. **With the scene** clears the cue; the elements without one enter with the scene, a moment apart. When the narration changes and the word moves, the element follows it; a cue whose word is gone reads **Pick the word again**. When an element would still be moving at the end of the scene, it enters earlier, and in a scene too short for that it is in place from the first frame: a number on screen is never cut while counting.
 
 **Source in the dossier** names the entry a value comes from; the entries that hold a number are listed first. Bardo's own check of each number, date and quotation against the [dossier](dossier.md)'s confirmed entries is free, reads what the scene keeps once saved, and locks nothing: a value no confirmed entry backs, one whose entry is a myth shown as fact, or one its entry does not say is flagged on the form, as **Values flagged** on the stage, and as a [warning](render.md#gates) in the render review.
@@ -331,7 +333,7 @@ The two wait for each other: while a narration is being made, scenes cannot be p
 <a id="replan"></a>
 ## Planning again
 
-When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. A prompt you were editing and did not save goes to no new scene: a notice keeps it, to copy or discard. **Plan again** is also there whenever you want a new storyboard for the same narration.
+When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. A prompt you were editing and did not save goes to no new scene: a notice keeps it, to copy or discard. So does a composed scene's form with edits you did not save; **Copy** takes its texts, one to a line. **Plan again** is also there whenever you want a new storyboard for the same narration.
 
 <a id="place"></a>
 ## Placing the scenes on a version

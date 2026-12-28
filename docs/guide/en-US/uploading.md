@@ -38,7 +38,7 @@ Edit each network's post in the inspector. YouTube's brings [three titles](#titl
 | X | none | 280 characters | as hashtags in the post |
 | Kick | 100 characters | none | up to 10 |
 
-YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved. Edits you leave without saving [stay with their network](projects.md#unsaved); **Export** and the upload review's confirm button wait until you save or revert them. The thumbnail's texts and a chapter's name are part of YouTube's post, so edits of those wait too. An upload review that is open shows the post as you saved it.
+YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved. Edits you leave without saving [stay with their network](projects.md#unsaved); **Export** and the upload review's confirm button wait until you save or revert them. The row of a network that holds such edits says **Not saved**. The thumbnail's texts and a chapter's name are part of YouTube's post, so edits of those wait too. An upload review that is open shows the post as you saved it.
 
 <a id="titles"></a>
 ## Three titles for YouTube

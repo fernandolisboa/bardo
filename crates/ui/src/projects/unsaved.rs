@@ -8,10 +8,10 @@
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BriefWord, CameraField, CardLine, Network, PlacementText, PostText, Scene, SceneText,
-    ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
+    BriefWord, CameraField, CardLine, Network, PlacementText, PostText, Scene, ScenePlanId,
+    SceneText, ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
 };
-use bardo_app::{PostLack, ScriptError, Stage, Text, scene_states};
+use bardo_app::{KeptDraft, PostLack, ScriptError, Stage, Text, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -98,7 +98,9 @@ fn stage_of(field: TypedText) -> Stage {
 pub(super) fn scene_stage(text: SceneText) -> Stage {
     match text {
         SceneText::Motion | SceneText::Camera(_) => Stage::Clips,
-        SceneText::Image | SceneText::Cast(_) | SceneText::Place(_) => Stage::Scenes,
+        SceneText::Image | SceneText::Cast(_) | SceneText::Place(_) | SceneText::Composed => {
+            Stage::Scenes
+        }
     }
 }
 
@@ -335,6 +337,7 @@ impl ProjectsScreen {
     /// What each field on the stages holds that is not saved.
     fn unsaved_in_fields(&self, cx: &App) -> Vec<(TypedText, Option<UnsavedText>)> {
         let mut fields = self.script_fields(cx);
+        fields.extend((self.composed_form.iter()).map(|form| (form.field(), form.unsaved())));
         fields.extend(
             self.fields_now(cx)
                 .into_iter()
@@ -413,6 +416,19 @@ impl ProjectsScreen {
         self.post_unsaved(|_| true, cx)
     }
 
+    /// Whether the post of `network` has texts not saved, shown or not.
+    pub(super) fn network_unsaved(&self, network: Network, cx: &App) -> bool {
+        self.post_unsaved(|of| of == network, cx)
+    }
+
+    /// As `network_unsaved`, for what is written with the post alone.
+    pub(super) fn post_texts_unsaved(&self, network: Network, cx: &App) -> bool {
+        (self.unsaved_now(cx).iter()).any(|(field, in_field, _)| {
+            matches!(field, TypedText::Post(of, _) if *of == network)
+                && self.stands(*field, *in_field) != Some(Stands::Gone)
+        })
+    }
+
     /// Whether the post on screen has texts not saved.
     pub(super) fn shown_post_unsaved(&self, cx: &App) -> bool {
         let view = self.export_view.as_ref();
@@ -479,7 +495,12 @@ impl ProjectsScreen {
 
     /// `field`, of an editor that closes, was saved or discarded.
     pub(super) fn settle_text(&mut self, field: TypedText) {
-        self.unsaved.set(field, None);
+        self.keep_text(field, None);
+    }
+
+    /// `text` is what is kept of `field`, which nothing on screen holds.
+    pub(super) fn keep_text(&mut self, field: TypedText, text: Option<UnsavedText>) {
+        self.unsaved.set(field, text);
         self.unsaved.touched();
     }
 
@@ -493,8 +514,9 @@ impl ProjectsScreen {
 
     /// Keeps the texts of the video in the fields, which is about to leave
     /// them. What cannot be kept now is held until it can.
-    pub(super) fn leave_texts(&mut self, cx: &App) {
+    pub(super) fn leave_texts(&mut self, cx: &mut Context<Self>) {
         self.keep_unsaved(cx);
+        self.drop_composed_form(cx);
         let Unsaved {
             of,
             kept,
@@ -524,7 +546,7 @@ impl ProjectsScreen {
 
     /// The fields are about to be filled for video `id`: what was kept of
     /// it is read. Nothing for the video already in them.
-    pub(super) fn enter_texts(&mut self, id: Option<VideoProjectId>, cx: &App) {
+    pub(super) fn enter_texts(&mut self, id: Option<VideoProjectId>, cx: &mut Context<Self>) {
         if self.unsaved.of == id {
             return;
         }
@@ -554,6 +576,24 @@ impl ProjectsScreen {
         for (_, field, text) in ours {
             self.unsaved.set(field, text);
         }
+        // A form another version of Bardo kept in a way this one cannot
+        // read is of no use to anyone: it goes, and the user is told.
+        let unreadable: Vec<TypedText> = (self.unsaved.kept.iter())
+            .filter(|kept| matches!(kept.field, TypedText::Scene(_, _, SceneText::Composed)))
+            .filter(|kept| {
+                (kept.text.as_ref()).is_some_and(|text| KeptDraft::read(&text.text).is_none())
+            })
+            .map(|kept| kept.field)
+            .collect();
+        for field in unreadable {
+            // Not `keep_unsaved`: the fields still hold the video before.
+            if kept(self.bardo.read(cx).keep_unsaved_text(id, field, None)) {
+                self.unsaved.kept.retain(|kept| kept.field != field);
+            } else {
+                self.settle_text(field);
+            }
+            self.error = Some(Text::UnsavedFormUnreadable);
+        }
         // Publish opens on a post that waits to be saved.
         if self.selected_network.is_none() {
             self.selected_network = self.unsaved.kept.iter().find_map(|kept| match kept.field {
@@ -575,9 +615,11 @@ impl ProjectsScreen {
             })
             .map(|(field, ..)| field)
             .collect();
+        // One scene is shown: the first with something kept.
+        let mut placed = false;
         for field in kept {
             let free = match field {
-                TypedText::Scene(..) => self.editing_scene.is_none(),
+                TypedText::Scene(..) => self.editing_scene.is_none() && !placed,
                 TypedText::Take(..) => self.capture.editing_prompt.is_none(),
                 TypedText::Chapter(..) => self.chapter_editing.is_none(),
                 _ => false,
@@ -586,7 +628,10 @@ impl ProjectsScreen {
                 _ if !free => {}
                 // Its editor alone: the page stays where the user left it.
                 TypedText::Chapter(start, _) => self.edit_chapter_title(start, window, cx),
-                field => self.open_field(field, window, cx),
+                field => {
+                    placed |= matches!(field, TypedText::Scene(..));
+                    self.open_field(field, window, cx);
+                }
             }
         }
     }
@@ -605,7 +650,10 @@ impl ProjectsScreen {
         let Some(shown) = shown else {
             return;
         };
-        let here = |index, text| index == shown && scene_stage(text) == stage;
+        // A composed scene's form opens by itself (`prepare_composed_form`).
+        let here = |index, text| {
+            index == shown && text != SceneText::Composed && scene_stage(text) == stage
+        };
         if (self.editing_scene).is_some_and(|(_, index, text)| here(index, text)) {
             return;
         }
@@ -711,7 +759,7 @@ impl ProjectsScreen {
                     || scene.is_found()
                     || scene.is_composed_scene()
                     || self.shows_custom(index, scene)
-                    || self.composed_form_open(index))
+                    || self.composing(index))
             }
         }
     }
@@ -744,6 +792,21 @@ impl ProjectsScreen {
     /// typed for could not be read.
     fn stands(&self, field: TypedText, in_field: bool) -> Option<Stands> {
         let there = match field {
+            TypedText::Scene(plan, index, SceneText::Composed) => {
+                let scenes = self.scenes.as_ref()?;
+                let ours = (scenes.plan.as_ref()).is_some_and(|now| now.id == plan)
+                    && (self
+                        .composed_form
+                        .as_ref()
+                        .is_some_and(|form| form.field() == field)
+                        || self.takes_kept_form(plan, index));
+                let shown = self.shown_scene_index(&scene_states(scenes, Stage::Scenes));
+                return Some(match ours {
+                    false => Stands::Gone,
+                    true if in_field && shown == Some(index) => Stands::InField,
+                    true => Stands::Away,
+                });
+            }
             TypedText::Scene(plan, index, text) => {
                 let scenes = self.scenes.as_ref()?;
                 let ours = scenes.plan.as_ref().is_some_and(|now| now.id == plan);
@@ -820,6 +883,7 @@ impl ProjectsScreen {
                     SceneText::Camera(CameraField::Lens) => Text::CameraLens,
                     SceneText::Camera(CameraField::Movement) => Text::CameraMovement,
                     SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
+                    SceneText::Composed => Text::ComposedTitle,
                 };
                 return format!("{scene} · {}", bardo.text(label));
             }
@@ -877,6 +941,15 @@ impl ProjectsScreen {
             let Some(stands) = self.stands(field, *in_field) else {
                 continue;
             };
+            if let TypedText::Scene(plan, index, SceneText::Composed) = field {
+                let name = self.name_of(field, unsaved, cx);
+                notices.extend(match stands {
+                    Stands::InField => self.composition_changed(field, &name, cx),
+                    Stands::Away => Some(self.out_of_sight(field, name, cx)),
+                    Stands::Gone => Some(self.form_left_over(field, (plan, index), unsaved, cx)),
+                });
+                continue;
+            }
             let now = (saved.iter().find(|(of, ..)| *of == field))
                 .map(|(_, _, saved)| saved.as_str())
                 .filter(|saved| !same(field, saved, &unsaved.over));
@@ -928,53 +1001,108 @@ impl ProjectsScreen {
     }
 
     fn out_of_sight(&self, field: TypedText, name: String, cx: &Context<Self>) -> Notice {
-        let says = (Text::UnsavedAwayShort, Text::UnsavedAway);
-        self.unsaved_notice(field, &name, says, cx)
-            .action(Action::on(
-                SharedString::from(format!("show-{}", field.code())),
-                tr(self.bardo.read(cx), Text::UnsavedShow),
-                kit::Rank::Secondary,
-                cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_field(field, window, cx);
-                    if let TypedText::Scene(_, index, _) = field {
-                        this.pick_scene(index, cx);
-                    }
-                    crate::layout::fold_attention(cx);
-                    cx.notify();
-                }),
-            ))
+        let says = match field {
+            TypedText::Scene(_, _, SceneText::Composed) => Text::UnsavedFormAway,
+            _ => Text::UnsavedAway,
+        };
+        self.unsaved_notice(field, &name, (Text::UnsavedAwayShort, says), cx)
+            .action(self.show_field(field, cx))
+    }
+
+    /// A notice's *Show*.
+    fn show_field(&self, field: TypedText, cx: &Context<Self>) -> Action {
+        Action::on(
+            SharedString::from(format!("show-{}", field.code())),
+            tr(self.bardo.read(cx), Text::UnsavedShow),
+            kit::Rank::Secondary,
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.open_field(field, window, cx);
+                if let TypedText::Scene(_, index, _) = field {
+                    this.pick_scene(index, cx);
+                }
+                crate::layout::fold_attention(cx);
+                cx.notify();
+            }),
+        )
+    }
+
+    /// The composition of a scene changed while its form holds edits: what
+    /// is new in its texts, where any is.
+    fn composition_changed(&self, field: TypedText, name: &str, cx: &App) -> Option<Notice> {
+        let texts = self.changed_under_the_form(cx)?;
+        let says = (Text::UnsavedReplacedShort, Text::UnsavedFormReplaced);
+        let notice = self.unsaved_notice(field, name, says, cx);
+        Some(match texts.is_empty() {
+            true => notice,
+            false => notice.body(quoted(field, "saved", &texts, cx)),
+        })
+    }
+
+    /// A form with no scene to be on: its scene went when the scenes were
+    /// planned again, or shows something else.
+    fn form_left_over(
+        &self,
+        field: TypedText,
+        (plan, index): (ScenePlanId, usize),
+        unsaved: &UnsavedText,
+        cx: &Context<Self>,
+    ) -> Notice {
+        let there = (self.scenes.as_ref())
+            .and_then(|view| view.plan.as_ref())
+            .is_some_and(|now| now.id == plan && now.scene(index).is_ok());
+        let says = match there {
+            true => (Text::UnsavedAwayShort, Text::UnsavedFormAside),
+            false => (Text::UnsavedGoneShort, Text::UnsavedFormGone),
+        };
+        let texts = self.form_texts(unsaved, cx);
+        let mut notice = self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx);
+        if !texts.is_empty() {
+            notice = notice.body(quoted(field, "left", &texts, cx));
+        }
+        if there {
+            notice = notice.action(self.show_field(field, cx));
+        } else if !texts.is_empty() {
+            notice = notice.action(self.copy_left_over(field, texts, cx));
+        }
+        notice.action(self.discard_left_over(field, cx))
     }
 
     fn left_over(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
         let says = (Text::UnsavedGoneShort, Text::UnsavedGone);
-        let bardo = self.bardo.read(cx);
-        let text = unsaved.text.clone();
         self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
             .body(quoted(field, "left", &unsaved.text, cx))
-            .action(Action::on(
-                SharedString::from(format!("copy-{}", field.code())),
-                tr(bardo, Text::MetadataCopy),
-                kit::Rank::Secondary,
-                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                },
-            ))
-            .action(Action::on(
-                SharedString::from(format!("discard-{}", field.code())),
-                tr(bardo, Text::UnsavedDiscard),
-                kit::Rank::Quiet,
-                cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    if matches!(field, TypedText::Thumbnail(_)) {
-                        this.revert_thumbnail(window, cx);
-                    }
-                    if let TypedText::Scene(plan, index, text) = field {
-                        this.editing_scene.take_if(|of| *of == (plan, index, text));
-                    }
-                    this.settle_text(field);
-                    this.keep_unsaved(cx);
-                    cx.notify();
-                }),
-            ))
+            .action(self.copy_left_over(field, unsaved.text.clone(), cx))
+            .action(self.discard_left_over(field, cx))
+    }
+
+    fn copy_left_over(&self, field: TypedText, text: String, cx: &App) -> Action {
+        Action::on(
+            SharedString::from(format!("copy-{}", field.code())),
+            tr(self.bardo.read(cx), Text::MetadataCopy),
+            kit::Rank::Secondary,
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+            },
+        )
+    }
+
+    fn discard_left_over(&self, field: TypedText, cx: &Context<Self>) -> Action {
+        Action::on(
+            SharedString::from(format!("discard-{}", field.code())),
+            tr(self.bardo.read(cx), Text::UnsavedDiscard),
+            kit::Rank::Quiet,
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                if matches!(field, TypedText::Thumbnail(_)) {
+                    this.revert_thumbnail(window, cx);
+                }
+                if let TypedText::Scene(plan, index, text) = field {
+                    this.editing_scene.take_if(|of| *of == (plan, index, text));
+                }
+                this.settle_text(field);
+                this.keep_unsaved(cx);
+                cx.notify();
+            }),
+        )
     }
 
     /// The mark of a text not saved, beside its name or its *Save*.

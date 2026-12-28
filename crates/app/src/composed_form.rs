@@ -12,6 +12,8 @@ use bardo_domain::{
 };
 use serde_json::{Map, Value};
 
+pub use kept::KeptDraft;
+
 /// One item of a comparison, a ranked list or a timeline, as typed. Only
 /// the fields its design reads are used: a comparison's `label` and
 /// `value`, a list's `text`, a timeline's `when` and `text`. The others
@@ -242,6 +244,21 @@ impl ComposedDraft {
             item.value = shown(&item.value);
         }
         self.decimal = decimal;
+        self
+    }
+
+    /// The form as typed, whose numbers go from its decimal mark to
+    /// `decimal`.
+    pub fn typed_with(mut self, decimal: char) -> Self {
+        if self.decimal != decimal {
+            let from = self.decimal;
+            let shown = |value: &str| value.replace(from, &decimal.to_string());
+            self.value = shown(&self.value);
+            for item in &mut self.items {
+                item.value = shown(&item.value);
+            }
+            self.decimal = decimal;
+        }
         self
     }
 
@@ -537,6 +554,14 @@ impl ComposedDraft {
         }
         fields.push((DraftField::Footnote, limits::FOOTNOTE, false));
         fields
+    }
+
+    /// The text fields its design reads that hold something, with it.
+    pub fn filled(&self) -> Vec<(DraftField, &str)> {
+        (self.fields().into_iter())
+            .map(|(field, ..)| (field, self.text(field).trim()))
+            .filter(|(_, text)| !text.is_empty())
+            .collect()
     }
 
     /// The cue slots its design has, in the design's order: what the
@@ -910,5 +935,6 @@ fn cue(map: &mut Map<String, Value>, key: &str, cue: Option<&Cue>) {
     }
 }
 
+mod kept;
 #[cfg(test)]
 mod tests;

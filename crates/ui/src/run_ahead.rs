@@ -130,6 +130,8 @@ pub struct RunAheadPanel {
     error: Option<Text>,
     /// The spend cap, as the form's user types it.
     cap: Entity<InputState>,
+    /// The stages of the video that hold edits not saved.
+    unsaved: Vec<Stage>,
     /// The typed settings of the posts.
     post_fields: PostFields,
     focus: FocusHandle,
@@ -253,6 +255,7 @@ impl RunAheadPanel {
         let post_fields = PostFields::new(window, cx);
         Self {
             bardo,
+            unsaved: Vec::new(),
             video: None,
             offered: false,
             refused: None,
@@ -918,7 +921,8 @@ impl RunAheadPanel {
     }
 
     fn form_body(&self, open: &OpenForm, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut body = vec![self.last_stage(open, cx)];
+        let mut body: Vec<AnyElement> = self.goes_by_saved(cx).into_iter().collect();
+        body.push(self.last_stage(open, cx));
         if open.form.before_script {
             body.push(self.before_script(open, cx));
         }
@@ -940,6 +944,33 @@ impl RunAheadPanel {
         body.push(self.risks(open, cx));
         body.extend(self.posting_statement(open, cx));
         body
+    }
+
+    /// `stages` hold edits not saved, which a run does not read.
+    pub fn say_unsaved(&mut self, stages: Vec<Stage>) {
+        self.unsaved = stages;
+    }
+
+    /// Says which stages have edits the run would not go by (#957). It holds
+    /// nothing back.
+    fn goes_by_saved(&self, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let mut names: Vec<_> = Vec::new();
+        for stage in Stage::ALL {
+            if self.unsaved.contains(&stage) {
+                names.push(bardo.text(Text::StageName(stage)));
+            }
+        }
+        if names.is_empty() {
+            return None;
+        }
+        let says = bardo.text_with(Text::RunAheadUnsaved, &[("stages", &names.join(", "))]);
+        Some(
+            div()
+                .debug_selector(|| "run-ahead-unsaved".into())
+                .child(kit::notice(Tone::Warning, SharedString::from(says), cx))
+                .into_any_element(),
+        )
     }
 
     fn last_stage(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
