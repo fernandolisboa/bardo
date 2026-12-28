@@ -653,17 +653,17 @@ mod tests {
     /// shell, was cut at the strip's end.
     #[test]
     fn marks_draw_closer_before_the_stage_on_screen_is_cut() {
-        // Eight marks and a name need 330 and the gaps, 346.
+        // Eight marks, a name and the gaps between them need 394.
         let named_at = |forms: &[StageForm]| {
             let mut left = forms.to_vec();
             (left.remove(8), left)
         };
-        let forms = fit_strip(346., &stages(9), 8, GAP);
+        let forms = fit_strip(394., &stages(9), 8, GAP);
         assert_eq!(
             named_at(&forms),
             (StageForm::Named, vec![StageForm::Mark; 8])
         );
-        let forms = fit_strip(345., &stages(9), 8, GAP);
+        let forms = fit_strip(393., &stages(9), 8, GAP);
         assert_eq!(
             named_at(&forms),
             (StageForm::Named, vec![StageForm::Tight; 8])

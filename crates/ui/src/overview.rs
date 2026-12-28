@@ -696,7 +696,6 @@ impl OverviewScreen {
     /// default.
     fn project(&self, view: &OverviewView, cx: &mut Context<Self>) -> AnyElement {
         let open_costs = cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenCosts));
-        use gpui_kit::component::ActiveTheme as _;
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let label = |text: Text| {

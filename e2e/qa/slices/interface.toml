@@ -753,6 +753,14 @@ route = "journey"
 ticket = 533
 evidence = ["screen"]
 
+[[check]]
+id = "Q934.03"
+text = "In Caderno at 640 px, with the keyboard alone: Enter on the menu button opens the navigation, Tab and ↓ go to its first place, ↑ and ↓ walk the places with the ring whole and stop at the ends, Home and End go to the first and the last, Enter opens the place and closes the menu, and Esc closes it with the ring back on the button."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
 [[line]]
 id = "Q856"
 title = "Say when music, thumbnail or chapters are missing"

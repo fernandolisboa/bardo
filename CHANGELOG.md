@@ -722,6 +722,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scrolls around it moves just enough to show it whole, with its ring, on
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
+- In Caderno's navigation menu, in a narrow window, **Tab** and the arrow
+  keys go through the places, and **Enter** opens one (#934).
 - **Tab stays with what you can see** (#931): it no longer stops on what
   an open side panel, the jobs or the Ask Bardo panel covers, **Plan
   again** and its price included; it stays inside an open dialog until the

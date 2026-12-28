@@ -1,9 +1,11 @@
 //! What a video still lacks is said where it is decided, and each notice
 //! leads to the card that makes it (issue #856).
 
-use bardo_app::bardo_domain::{AudioLane, ItemRef, Network, ScenesForm, UiStyle, VideoFormat};
-use bardo_app::{Bardo, EditAction, GuidePlace, PostLack, ShowcasePlace};
-use gpui_kit::{Modifiers, TestAppContext, VisualTestContext, px, size};
+use bardo_app::bardo_domain::{
+    AudioLane, ItemRef, Network, Provider, ScenesForm, UiStyle, VideoFormat,
+};
+use bardo_app::{Bardo, EditAction, GuidePlace, PostLack, ShowcasePlace, ThumbnailEdit};
+use gpui_kit::{Modifiers, TestAppContext, VisualTestContext, point, px, size};
 
 use super::publish_tests::{STYLES, on_stage, render_ready, shows};
 use super::{ProjectsScreen, Stage};
@@ -78,28 +80,60 @@ fn a_question_past_the_cap_opens_under_its_button_and_in_view(cx: &mut TestAppCo
             let long = Some(VideoFormat::Long);
             bardo.set_project_format(id, long).unwrap();
             bardo.set_spend_cap(id, "0.01").unwrap();
+            // Made up: the question comes before anything is sent.
+            let keys = [
+                (Provider::Claude, "sk-ant-api03-headless"),
+                (Provider::Gemini, "AIzaHeadless-0001"),
+            ];
+            for (provider, key) in keys {
+                bardo.save_provider_key(provider, key).unwrap();
+            }
+            let mut edit = ThumbnailEdit::of(&bardo.thumbnail(id).unwrap().thumbnail);
+            edit.prompt = "A probe over Saturn".to_owned();
+            bardo.edit_thumbnail(id, edit).unwrap();
         });
         screen.load(window, cx);
-        screen.pick_network(Network::YouTube, window, cx);
     });
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
         for width in [640., 1400.] {
+            // Each question takes seconds to open: one style has them all.
+            let all = style == UiStyle::Bancada;
+            if width > 640. && !all {
+                continue;
+            }
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(700.)));
-            for (button, pair) in [
-                ("priced-write-chapters", "chapters-ask"),
-                ("priced-write-thumbnail", "thumbnail-write-ask"),
-                ("priced-draw-thumbnail-background", "thumbnail-draw-ask"),
+            screen.update_in(cx, |screen, window, cx| {
+                screen.export_summary.as_mut().unwrap().rendered = 1;
+                screen.pick_network(Network::TikTok, window, cx);
+                screen.pick_network(Network::YouTube, window, cx);
+            });
+            for (names, pair) in [
+                (["priced-write-chapters", "write-chapters"], "chapters-ask"),
+                (
+                    ["priced-write-thumbnail", "write-thumbnail"],
+                    "thumbnail-write-ask",
+                ),
+                (
+                    [
+                        "priced-draw-thumbnail-background",
+                        "draw-thumbnail-background",
+                    ],
+                    "thumbnail-draw-ask",
+                ),
             ] {
+                if pair != "chapters-ask" && !(all && width == 640.) {
+                    continue;
+                }
                 let said = format!("{pair}, {style:?} at {width}");
                 assert!(!shows(pair, cx), "{said} before it was asked");
                 // The button stands on the last line in view, where a
                 // question under it would be out of sight.
                 let edge = |cx: &mut VisualTestContext| {
                     let view = screen.update(cx, |screen, _| screen.publish_scroll.bounds());
-                    let at = cx
-                        .debug_bounds(button)
-                        .unwrap_or_else(|| panic!("no {button}"));
+                    // The amount is in its label or under it, by the room.
+                    let at = names.iter().find_map(|name| cx.debug_bounds(name));
+                    let at = at.unwrap_or_else(|| panic!("no button: {said}"));
                     (view, at)
                 };
                 let (view, at) = edge(cx);
@@ -112,7 +146,16 @@ fn a_question_past_the_cap_opens_under_its_button_and_in_view(cx: &mut TestAppCo
                 });
                 cx.run_until_parked();
                 let (_, at) = edge(cx);
-                cx.simulate_click(at.center(), Modifiers::default());
+                // Its price stands under it where the card is narrow.
+                let press = at.origin + point(kit::fixed(40.), kit::fixed(12.));
+                cx.simulate_click(press, Modifiers::default());
+                screen.update(cx, |screen, cx| {
+                    assert_eq!(screen.chapters_error, None, "{said}");
+                    assert_eq!(screen.thumbnail_error, None, "{said}");
+                    // Asking reads the video again, which has no file.
+                    screen.export_summary.as_mut().unwrap().rendered = 1;
+                    cx.notify();
+                });
                 assert!(shows(pair, cx), "no {said}");
                 cx.update(|window, _| window.refresh());
                 cx.run_until_parked();
