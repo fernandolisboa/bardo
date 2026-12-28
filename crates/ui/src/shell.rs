@@ -2156,7 +2156,9 @@ impl Render for Shell {
                 self.render_editor(editor, window),
             ),
             None => {
-                let navigation = navigation.unwrap_or_else(|| self.navigation(cx));
+                let navigation = navigation
+                    .unwrap_or_else(|| self.navigation(cx))
+                    .held(&layout::navigation_stops(cx), window);
                 (
                     title_bar::Colors::interface(cx),
                     self.render_screens(navigation, cx),
@@ -2259,6 +2261,7 @@ impl Render for Shell {
                     .children(open_panel),
             )
             .child(guide)
+            .child(kit::reach::presses())
             // Over the pointer's dimming, so *Next step* stays in reach.
             .children(folded_bar)
             .children(palette_layer)
