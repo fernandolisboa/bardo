@@ -2,10 +2,10 @@
 
 use bardo_app::SaveBar;
 use bardo_app::bardo_domain::{ProjectDraft, WorldItemFieldError};
-use gpui_kit::TestAppContext;
+use gpui_kit::{TestAppContext, size};
 
 use super::*;
-use crate::form_tests::{check, check_measures, press, screen};
+use crate::form_tests::{check, check_measures, press, screen, type_at_once};
 use crate::headless;
 
 const SAVE: &str = "save-character";
@@ -92,4 +92,33 @@ fn a_frame_of_a_saved_character_measures_each_part_a_few_times(cx: &mut TestAppC
     press(SAVE, cx);
     screen.read_with(cx, |screen, _| assert!(screen.editing.is_some()));
     check_measures(cx);
+}
+
+/// The letters typed right after *New* went nowhere (issue #947).
+#[gpui_kit::test]
+fn new_puts_the_keyboard_in_the_name_of_every_kind(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let make = |bardo, window: &mut Window, cx: &mut Context<WorldScreen>| {
+        WorldScreen::new(bardo, WorldScope::Project, window, cx)
+    };
+    let (screen, cx) = screen(bardo, make, cx);
+    // A new item's form is longer than this window, so it can stay scrolled.
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+    for kind in WorldKind::ALL {
+        screen.update_in(cx, |screen, window, cx| {
+            screen.switch_kind(kind, window, cx);
+            // Far down an item's form, the name is out of sight.
+            screen
+                .form_scroll
+                .set_offset(gpui_kit::point(kit::fixed(0.), kit::fixed(-300.)));
+        });
+        press("new-character", cx);
+        type_at_once("Rex", cx);
+        screen.read_with(cx, |screen, cx| {
+            assert_eq!(screen.editing, None, "{kind:?}");
+            assert_eq!(screen.name.read(cx).value(), "Rex", "{kind:?}");
+            assert_eq!(screen.form_scroll.offset().y, kit::fixed(0.), "{kind:?}");
+        });
+    }
 }
