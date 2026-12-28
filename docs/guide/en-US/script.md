@@ -8,7 +8,7 @@ tour: script
 
 # Script
 
-The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, with the video's music below it: its prompt and the tracks made from it. [Show me the stage](bardo:tour/script).
+The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, on a page of its own. Three tabs divide the stage: **Script**, **Music** (its prompt and the tracks made from it) and **Other languages**. A tab with something waiting says so in its name, such as **Music · to review**. [Show me the stage](bardo:tour/script).
 
 An ⓘ stays beside what costs money (**Generate script** and writing it again, the checks, the music prompt and its tracks, **Make version**) and beside the new version waiting, since accepting it replaces your script. What a version is and what **Versions in other languages** does are sentences of the help menu, behind the **?** in the header, while they are on screen; what **Use this track** does shows under a track that waits for your answer.
 
@@ -19,9 +19,22 @@ An ⓘ stays beside what costs money (**Generate script** and writing it again, 
 
 An [ad](brief.md) is written from the **ad script template** instead, with what its brief holds: the product, who the ad speaks to, the angle and its format, the brief's numbered claims, the offer, the call to action and what must and must never be said. The template asks for the hook in the first two seconds, the product named by the middle at the latest, short sentences of about four to nine words, and the call to action last, in your words, as a sentence of its own. An ad's script aims 2 seconds under the project's length, so the video ends on time: about 26 to 32 words for 15 seconds, 58 to 70 for 30. It may state only the brief's claims, and the [claims check](#claims) reads it as soon as it is written. For a product of kind *idea*, Claude is told it is a concept: the script speaks of what it would do, and never says it can be bought or used today.
 
-Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters. Beside the title, a line that follows what you type says how many words it has, [about how long it will run](#runs) and what the video aims at.
+Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters. Under the text, a line that follows what you type says how many words it has, [about how long it will run](#runs) and what the video aims at.
 
-A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**. Editing it marks it seen too.
+A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** under the text, with **Mark seen**. Editing it marks it seen too.
+
+<a id="page"></a>
+## Reading and correcting on the page
+
+The script is set at a reading size, with every sentence of the narration on a line of its own. The breaks are only there to read by: opening a script never changes it, and every break you type or paste is kept as part of the script. A break you delete between two sentences comes back when you save.
+
+What the checks have to say is beside the text, or under it in a narrow window, and each sentence a note points at is marked on the page:
+
+- Click a marked sentence, and its note comes into view beside the text. In a narrow window the note shows right under the text, in short.
+- Click a note, or its **Show in the text** button, and the text goes to the sentence.
+- A note whose sentence you rewrote or deleted says **These words are no longer in the text**. The other marks stay on their sentences while you type.
+
+Notes about the whole script mark nothing. The marks are never part of the script, and nothing of them is sent. What you copy is the script as you wrote it, without the marks or the lines the page added. **Tab** leaves the text for the next control; undo, copy and paste work as in any field, also from the right-click menu.
 
 <a id="shape"></a>
 ## Built for its format
@@ -69,7 +82,7 @@ Before you generate, the button says what the call will cost at the provider's r
 <a id="claims"></a>
 ## The claims check
 
-Only an ad has one; a video is checked against its dossier instead ([The dossier check](#dossier-check)). With every ad script Claude writes, the same job makes a second, small call, to the model of your [AI checks](ai-providers.md#checks), that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. The **Claims check** card under the script shows the result:
+Only an ad has one; a video is checked against its dossier instead ([The dossier check](#dossier-check)). With every ad script Claude writes, the same job makes a second, small call, to the model of your [AI checks](ai-providers.md#checks), that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. **Claims check**, beside the script, shows the result:
 
 - **Everything it states is backed**, or how many statements have no backing. Each of those is listed with the sentence that makes it and, under it, what it states. A script that states nothing about the product reads **States nothing about the product**.
 - **Claims this script uses**, and **Sensitive claims this script uses** apart from them: the ones marked [sensitive](products.md#claims) on the product, which need care.
@@ -87,7 +100,7 @@ The check is not a template: its instructions are fixed, so no edit makes it loo
 <a id="dossier-check"></a>
 ## The dossier check
 
-Only a video with a [dossier](dossier.md) has one, and only once the dossier has a confirmed entry. With every script Claude writes for such a video, the same job makes a second call, to the model of your [AI checks](ai-providers.md#checks) and with no web search, that reads the script and the dossier's confirmed entries and lists what the script states about the world: who did what, when and where, what happened, any name, date, number, cause or record. Each statement is tied to the confirmed entry that backs it, or to none, and the check says how the sentence tells it: **as true**, **as a claim or legend** ("legend has it", "some say"), or **as story**. The **Dossier check** card under the script shows what needs a look:
+Only a video with a [dossier](dossier.md) has one, and only once the dossier has a confirmed entry. With every script Claude writes for such a video, the same job makes a second call, to the model of your [AI checks](ai-providers.md#checks) and with no web search, that reads the script and the dossier's confirmed entries and lists what the script states about the world: who did what, when and where, what happened, any name, date, number, cause or record. Each statement is tied to the confirmed entry that backs it, or to none, and the check says how the sentence tells it: **as true**, **as a claim or legend** ("legend has it", "some say"), or **as story**. **Dossier check**, beside the script, shows what needs a look:
 
 - **No confirmed entry backs this**: a statement no confirmed entry says, or one that says more than its entry does (another date or number, a stronger word, a detail the entry does not hold).
 - **A myth told as fact**: a statement a [myth](dossier.md#marks) backs, told as true. Tell it as a legend or a claim, or leave it out.
@@ -105,7 +118,7 @@ The check is not a template: its instructions are fixed, so no edit makes it loo
 <a id="script-check"></a>
 ## The script check
 
-The **Script check** card has the model of your AI checks read how the script holds together and sounds, sentence by sentence, and leave notes you can dismiss or send back to the writer. It does not judge facts. It is on every video, runs when you ask, and by itself where you switched it on: see [AI checks of your work](ai-reviews.md).
+**Script check**, beside the script, has the model of your AI checks read how the script holds together and sounds, sentence by sentence, and leave notes you can dismiss or send back to the writer. It does not judge facts. It is on every video, runs when you ask, and by itself where you switched it on: see [AI checks of your work](ai-reviews.md).
 
 <a id="details"></a>
 ## Where it came from
@@ -115,7 +128,7 @@ The **Script check** card has the model of your AI checks read how the script ho
 <a id="music"></a>
 ## The music prompt
 
-Below the script, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price in the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
+On the **Music** tab, **Generate music prompt** asks Claude for a prompt for the video's music, from the **music prompt template**, the channel, the theme and the script. Once the video is [narrated](narration.md), Claude also gets when each sentence is spoken and how long the video runs, so the prompt can say at what times the music lifts, holds back and settles; before that it says about how far in. If you wrote it before the narration, generate it again after. The price in the button counts the script. Edit the prompt and **Save**; **Generate again** replaces it, your edits included. Make the music from it right below ([Music from the prompt](#generated-music)), or **Copy** it into a tool you have the rights to use and import the track in the editor's Media tab.
 
 <a id="generated-music"></a>
 ## Music from the prompt
@@ -148,7 +161,7 @@ A track composed while the video [ran ahead](run-ahead.md#extras) goes under the
 <a id="versions"></a>
 ## Versions in other languages
 
-At the end of the Script stage, **Versions in other languages** ([show me](bardo:show/videos/script#script-versions)) makes the same video again for another channel of yours whose language or country differs, such as an English channel for the United States and a Portuguese one for Brazil. The video needs its narration and its scenes planned on that narration first. Each channel it can go to is listed with its language, country and narrator (the channel's default persona) and what the adaptation costs; **Make version** starts the job.
+On the **Other languages** tab, **Versions in other languages** ([show me](bardo:show/videos/script#script-versions)) makes the same video again for another channel of yours whose language or country differs, such as an English channel for the United States and a Portuguese one for Brazil. The video needs its narration and its scenes planned on that narration first. Each channel it can go to is listed with its language, country and narrator (the channel's default persona) and what the adaptation costs; **Make version** starts the job.
 
 To translate a script word for word would not do, so Claude adapts it, from the **localization template** ([Templates](templates.md#kinds)): idioms, units, currencies, dates and references for the new country, the facts kept, each sentence about as long to say. It answers with a title and one adapted sentence for each sentence of the narration, so every scene can follow its sentence; any other answer fails the job and nothing is made. Only then does the version start as a project of that channel, with:
 

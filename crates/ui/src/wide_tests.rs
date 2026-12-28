@@ -176,7 +176,8 @@ fn what_is_read_stands_in_the_middle(
     shell: &Entity<Shell>,
     cx: &mut VisualTestContext,
 ) {
-    for stage in [Stage::Script, Stage::Dossier] {
+    // A script has a measure of its own, beside its checks (#903).
+    for stage in [Stage::Narration, Stage::Dossier] {
         show(ShowcasePlace::Place(GuidePlace::Stage(stage)), shell, cx);
         let said = format!("{stage:?} in {style:?}");
         widen(UNDER, cx);

@@ -233,6 +233,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Roteiro
 
+- **O roteiro é uma página para ler** (#903): em tamanho de leitura, uma
+  frase da narração por linha, com as checagens ao lado. O que uma nota
+  aponta fica marcado no texto; clique na nota para ir à frase, ou na
+  frase para ver a nota. Uma nota cujas palavras você mudou diz isso.
+  Quanto o roteiro dura fica embaixo do texto. As quebras de linha só
+  aparecem na tela: abrir um roteiro nunca o altera. **Música** e **Outros
+  idiomas** agora são abas da etapa, e uma aba diz quando algo nela espera
+  por você. Numa janela estreita, o texto vem primeiro e as checagens ficam
+  embaixo dele.
 - **Um Short e um vídeo longo são escritos de jeitos diferentes** (#852):
   o roteiro de um Short abre já dentro da história, tem uma ideia só, uma
   virada, e para na frase que fecha. O de um vídeo longo faz uma promessa,

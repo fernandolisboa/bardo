@@ -1073,6 +1073,24 @@ save_first = "Salve as edições antes: o roteiro é reescrito a partir da vers�
 too_long = "Diga o que deve mudar em até 500 caracteres."
 sent = "O que você pediu para mudar"
 
+[script.page]
+tab_music = "Música"
+tab_languages = "Outros idiomas"
+tab_says = "{tab} · {state}"
+tab_running = "em andamento"
+tab_review = "para revisar"
+tab_unseen = "não vista"
+tab_unsaved = "não salvo"
+tab_stopped = "parou"
+tab_missing = "faltando"
+checks = "Checagens"
+show = "Mostrar no texto"
+gone = "Estas palavras não estão mais no texto."
+cut = "Recortar"
+copy = "Copiar"
+paste = "Colar"
+select_all = "Selecionar tudo"
+
 [script.pending]
 title = "Novo roteiro para revisar"
 hint = "Aceitar substitui o roteiro atual, inclusive as suas edições."
@@ -4288,7 +4306,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Ao lado do título, uma linha diz quanto ele dura e o que o vídeo busca. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
@@ -6568,7 +6586,7 @@ not_checked = "O roteiro, como está agora, ainda não foi conferido com as afir
 
 [tour.script.claims]
 title = "As checagens do roteiro"
-body = "O modelo da revisão por IA lê o roteiro e deixa notas. Revisão do roteiro diz como ele funciona e soa, em qualquer vídeo. Acima dela, um anúncio é conferido com as afirmações do briefing, e um vídeo com dossiê, com as entradas confirmadas. Você decide o que fazer com cada frase."
+body = "O modelo da revisão por IA lê o roteiro e deixa notas. Revisão do roteiro diz como ele funciona e soa, em qualquer vídeo. Acima dela, um anúncio é conferido com as afirmações do briefing, e um vídeo com dossiê, com as entradas confirmadas. Clique numa nota para ir à frase dela, ou numa frase marcada para ver a nota. Você decide o que fazer com cada uma."
 
 [scenes.kind]
 label = "Tipo de cena"

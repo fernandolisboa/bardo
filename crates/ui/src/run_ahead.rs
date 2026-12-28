@@ -505,6 +505,11 @@ impl RunAheadPanel {
         )
     }
 
+    /// Whether something of a `kind` that a run ahead made is unseen.
+    pub fn holds_unseen(&self, kind: UnseenKind) -> bool {
+        (self.unseen.items.iter()).any(|item| item.thing.kind == kind)
+    }
+
     /// The one thing of a `kind` a run ahead made, where the stage shows it:
     /// *Unseen* and what marks it seen.
     pub fn unseen_mark(&self, kind: UnseenKind, cx: &mut Context<Self>) -> Option<AnyElement> {

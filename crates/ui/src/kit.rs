@@ -55,6 +55,7 @@ pub mod reach;
 #[cfg(test)]
 mod reach_tests;
 mod sections;
+mod sheet;
 mod sought;
 mod steps;
 mod stock;
@@ -121,6 +122,7 @@ pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
+pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};
 pub use steps::steps;
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
@@ -195,7 +197,7 @@ pub trait TextRoles: Styled + Sized {
     fn text_role(self, role: TextRole) -> Self {
         let sized = self.text_size(tokens().text(role));
         match role {
-            TextRole::Caption | TextRole::Body => sized,
+            TextRole::Caption | TextRole::Body | TextRole::Reading => sized,
             TextRole::Heading | TextRole::Title | TextRole::Display => {
                 match crate::appearance::titles_family() {
                     Some(family) => sized.font_family(family),
@@ -228,6 +230,11 @@ pub trait TextRoles: Styled + Sized {
     /// A featured title or figure.
     fn text_display(self) -> Self {
         self.text_role(TextRole::Display)
+    }
+
+    /// A long text read and written on the page itself.
+    fn text_reading(self) -> Self {
+        self.text_role(TextRole::Reading)
     }
 }
 

@@ -59,6 +59,7 @@ icon_assets!(
         Sparkles,
         Table,
         TextAlignStart,
+        TextSearch,
         Trash,
         Tv,
         Webcam,

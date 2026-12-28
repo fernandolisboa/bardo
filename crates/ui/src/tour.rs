@@ -1025,11 +1025,12 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every style alike.
-    const SCREENS: [&str; 75] = [
+    const SCREENS: [&str; 76] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
         include_str!("projects.rs"),
+        include_str!("projects/script_page.rs"),
         include_str!("projects/brief.rs"),
         include_str!("projects/highlight.rs"),
         include_str!("dossier.rs"),

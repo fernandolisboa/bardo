@@ -625,6 +625,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         collection,
         inspector,
         mut content,
+        fill,
         aside,
         summary,
         sections,
@@ -679,7 +680,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     if barred
         && fit.inspector_over()
         && !opens_in_place(collection.as_ref(), cx)
-        && let Some(inspector) = &inspector
+        && let Some(inspector) = inspector.as_ref().filter(|inspector| !inspector.under)
     {
         let named = inspector.opener.clone();
         let (whole, short) = inspector_opener(named, cx);
@@ -862,10 +863,10 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .into_any_element()
         }
         collection @ Some(_) => main_with_inspector(
-            fit, bar, lead, notices, collection, content, inspector, scroll, cx,
+            fit, bar, lead, notices, collection, content, None, inspector, scroll, cx,
         ),
-        None if inspector.is_some() => main_with_inspector(
-            fit, bar, lead, notices, None, content, inspector, scroll, cx,
+        None if inspector.is_some() || fill.is_some() => main_with_inspector(
+            fit, bar, lead, notices, None, content, fill, inspector, scroll, cx,
         ),
         None => {
             // What is read stands in the middle, with what is said over it
@@ -911,7 +912,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .pb_6()
                 .pt_4()
                 .gap_4();
-            match read {
+            let page = match read {
                 Some(width) => page.items_center().child(
                     v_flex()
                         .w_full()
@@ -926,8 +927,18 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     .children(noticed(notices, true))
                     .child(row),
             }
-            .tour_anchor(TourAnchor::Content, Side::Right, None)
-            .into_any_element()
+            .tour_anchor(TourAnchor::Content, Side::Right, None);
+            match bar {
+                // The tabs of a stage stay over the page as it scrolls.
+                Some(bar) => v_flex()
+                    .w_full()
+                    .flex_1()
+                    .min_h_0()
+                    .child(bar)
+                    .child(page)
+                    .into_any_element(),
+                None => page.into_any_element(),
+            }
         }
     };
 
@@ -1300,6 +1311,35 @@ fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyEle
     (whole, short)
 }
 
+/// The least height of what fills a page beside its inspector, in px at
+/// 100%.
+const FILL_LEAST: f32 = 320.;
+
+/// The most of the window's height that least takes.
+const FILL_SHARE: f32 = 0.5;
+
+/// What the inspector holds, under what fills the page, in its column.
+fn inspector_under(inspector: Inspector, scroll: Option<&ScrollHandle>, cx: &App) -> AnyElement {
+    kit::reading_column()
+        .debug_selector(|| "inspector-under".to_owned())
+        .gap_3()
+        .children(
+            inspector
+                .heading
+                .map(|heading| kit::inspector_heading(heading, cx)),
+        )
+        .children(inspector.title)
+        .children(inspector.body)
+        .children(
+            inspector
+                .sections
+                .into_iter()
+                .map(|section| kit::inspector_section(section, scroll, cx)),
+        )
+        .children(inspector.footer)
+        .into_any_element()
+}
+
 /// The main column, with the inspector on the right when there is one.
 #[expect(
     clippy::too_many_arguments,
@@ -1312,6 +1352,7 @@ fn main_with_inspector(
     notices: Vec<AnyElement>,
     collection: Option<Collection>,
     content: Vec<AnyElement>,
+    fill: Option<AnyElement>,
     inspector: Option<Inspector>,
     scroll: Option<ScrollHandle>,
     cx: &App,
@@ -1319,6 +1360,25 @@ fn main_with_inspector(
     let t = &look(cx).tokens;
     let floating = fit.frame == Frame::Floating;
     let gutter = kit::scaled(fit.frame.gutter());
+    let (inspector, under) = match inspector {
+        Some(inspector) if inspector.under && fit.inspector_over() => {
+            (None, Some(inspector_under(inspector, scroll.as_ref(), cx)))
+        }
+        inspector => (inspector, None),
+    };
+    let fill = fill.map(|fill| {
+        let room = v_flex()
+            .debug_selector(|| "screen-fill".to_owned())
+            .w_full();
+        if under.is_some() {
+            // The page scrolls: it is as high as it says.
+            return room.flex_none().child(fill);
+        }
+        // As high as what is left, and never so low that it cannot be read:
+        // then the page scrolls.
+        let least = FILL_LEAST.min(crate::layout::room(cx).height * FILL_SHARE);
+        room.flex_1().min_h(kit::scaled(least)).child(fill)
+    });
     // A video's scenes as a table: what leads the stage keeps to the top
     // (and scrolls by itself when it is tall), the rows scroll under their
     // column names, and the inspector stays beside them.
@@ -1473,6 +1533,8 @@ fn main_with_inspector(
                         .children(noticed(notices, false))
                         .children(items)
                         .children(content)
+                        .children(fill)
+                        .children(under)
                         .child(last),
                 )
         }
@@ -1667,6 +1729,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         fill: _,
         second,
         wide,
+        under: _,
         opener: _,
     } = inspector;
     let scroll = scroll.as_ref();
