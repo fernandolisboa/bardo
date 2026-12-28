@@ -618,6 +618,8 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
         marks: Marks::of(&[crate::Mark::Fact, crate::Mark::Fiction]),
         halt_on_flags: false,
         finals: true,
+        music: false,
+        thumbnail: false,
         posting: PostSettings {
             youtube: YouTubePost {
                 visibility: Some(Visibility::Unlisted),
@@ -1216,4 +1218,187 @@ fn a_posting_reads_back_and_one_that_does_not_read_posts_nothing() {
     assert_eq!(RunPosting::from_json(&elsewhere), None);
     // What is remembered for the next video names no account.
     assert!(!RunAheadChoices::default().to_json().contains("account"));
+}
+
+/// A video about to be rendered with no music.
+fn without_music() -> RunFacts {
+    let mut facts = rendering(
+        StepKind::Render,
+        RenderFacts {
+            files: vec![file("one cut")],
+            ..RenderFacts::default()
+        },
+    );
+    facts.music.lacks = true;
+    facts
+}
+
+#[test]
+fn the_music_is_prompted_composed_and_placed_before_the_render() {
+    let choices = RunAheadChoices::default();
+    let mut facts = without_music();
+    assert_eq!(
+        choices.decide(&facts),
+        RunMove::Take(RunStep::WriteMusicPrompt)
+    );
+    facts.taken = vec![did(&RunStep::WriteMusicPrompt)];
+    facts.music.prompted = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::ComposeMusic));
+    facts.taken.push(did(&RunStep::ComposeMusic));
+    let track = MediaAssetId::new();
+    facts.music = MusicFacts {
+        lacks: false,
+        prompted: true,
+        to_place: Some(track),
+    };
+    let place = RunStep::PlaceMusic(track);
+    assert_eq!(choices.decide(&facts), RunMove::Take(place.clone()));
+    facts.taken.push(did(&place));
+    facts.music.to_place = None;
+    assert!(matches!(
+        choices.decide(&facts),
+        RunMove::Take(RunStep::Render(_))
+    ));
+
+    // With a prompt of the user's, only the track is paid for.
+    let mut facts = without_music();
+    facts.music.prompted = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::ComposeMusic));
+}
+
+#[test]
+fn without_the_choice_with_music_or_with_nothing_to_render_none_is_composed() {
+    let renders = |choices: RunAheadChoices, facts: &RunFacts| {
+        matches!(
+            choices.decide(facts),
+            RunMove::Take(RunStep::Render(_) | RunStep::ResumeRender(_))
+        )
+    };
+    let on = RunAheadChoices::default();
+    assert!(renders(
+        RunAheadChoices { music: false, ..on },
+        &without_music()
+    ));
+    let mut facts = without_music();
+    facts.music.lacks = false;
+    assert!(renders(on, &facts));
+    // A render that stopped goes on as it was.
+    let mut facts = without_music();
+    facts.render.stopped = facts.render.files.clone();
+    assert!(renders(on, &facts));
+    // Held or with every file blocked, nothing would play it.
+    let mut facts = without_music();
+    facts.render.held = Some(RenderHold::EndCard);
+    assert!(matches!(on.decide(&facts), RunMove::Halt(_)));
+    let mut facts = without_music();
+    facts.render.files.clear();
+    facts.render.blocked = 1;
+    assert!(matches!(on.decide(&facts), RunMove::Halt(_)));
+}
+
+#[test]
+fn a_music_step_that_failed_halts_once_and_is_never_paid_again() {
+    let choices = RunAheadChoices::default();
+    for step in [RunStep::WriteMusicPrompt, RunStep::ComposeMusic] {
+        let mut facts = without_music();
+        facts.music.prompted = step == RunStep::ComposeMusic;
+        let (mut taken, _) = did(&step);
+        facts.taken = vec![(taken.clone(), StepOutcome::Failed)];
+        assert_eq!(
+            choices.decide(&facts),
+            halted(HaltReason::JobFailed, step.kind())
+        );
+        taken.settled = true;
+        facts.taken = vec![(taken.clone(), StepOutcome::Failed)];
+        assert!(matches!(
+            choices.decide(&facts),
+            RunMove::Take(RunStep::Render(_))
+        ));
+        // Cancelled before it ran, nothing was paid: it is still to take.
+        facts.taken = vec![(taken, StepOutcome::NotStarted)];
+        assert_eq!(choices.decide(&facts), RunMove::Take(step));
+    }
+}
+
+#[test]
+fn the_thumbnail_is_made_after_the_texts_and_before_youtubes_export() {
+    let choices = through_publish();
+    let files = vec![
+        post(Network::YouTube, "its file"),
+        post(Network::TikTok, "its file"),
+    ];
+    let mut facts = publishing(
+        StepKind::Export,
+        ExportFacts {
+            write_texts: true,
+            ..ExportFacts::default()
+        },
+    );
+    facts.thumbnail = ThumbnailFacts::ToWrite;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WritePosts));
+    facts.export = ExportFacts {
+        files: files.clone(),
+        ..ExportFacts::default()
+    };
+    facts.taken = vec![did(&RunStep::WritePosts)];
+    for (thumbnail, step) in [
+        (ThumbnailFacts::ToWrite, RunStep::WriteThumbnail),
+        (ThumbnailFacts::ToDraw, RunStep::DrawThumbnail),
+        (ThumbnailFacts::ToSave, RunStep::SaveThumbnail),
+    ] {
+        facts.thumbnail = thumbnail;
+        assert_eq!(choices.decide(&facts), RunMove::Take(step.clone()));
+        facts.taken.push(did(&step));
+        // Once: what did not come of it is gone on without.
+        assert_eq!(
+            choices.decide(&facts),
+            RunMove::Take(RunStep::Export(files.clone()))
+        );
+    }
+
+    // Off, or with nothing left for YouTube, none is made.
+    facts.taken.clear();
+    facts.thumbnail = ThumbnailFacts::ToWrite;
+    let off = RunAheadChoices {
+        thumbnail: false,
+        ..choices
+    };
+    assert_eq!(
+        off.decide(&facts),
+        RunMove::Take(RunStep::Export(files.clone()))
+    );
+    facts.export.files.remove(0);
+    assert_eq!(
+        choices.decide(&facts),
+        RunMove::Take(RunStep::Export(files[1..].to_vec()))
+    );
+}
+
+#[test]
+fn a_run_ahead_from_before_makes_neither_and_a_form_starts_with_both() {
+    let before = r#"{"last":"publish","finals":true}"#;
+    let form = RunAheadChoices::from_json(before);
+    assert!(form.music && form.thumbnail);
+    let run = RunAheadChoices::of_run_json(before);
+    assert!(!run.music && !run.thumbnail && run.finals);
+    assert_eq!(run.last, Stage::Publish);
+    let on = RunAheadChoices::default();
+    assert_eq!(RunAheadChoices::of_run_json(&on.to_json()), on);
+}
+
+#[test]
+fn a_thumbnail_is_known_by_what_it_shows() {
+    let design = ThumbnailDesign {
+        text: "Three cities".into(),
+        placement: Default::default(),
+        look: Default::default(),
+        background: None,
+    };
+    let other = ThumbnailDesign {
+        text: "Four cities".into(),
+        ..design.clone()
+    };
+    let one = UnseenThing::thumbnail(&design);
+    assert_eq!(one, UnseenThing::thumbnail(&design));
+    assert_ne!(one, UnseenThing::thumbnail(&other));
 }

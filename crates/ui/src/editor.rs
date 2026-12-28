@@ -410,6 +410,12 @@ impl EditorScreen {
         self.poll_map(moved, cx);
     }
 
+    /// A run ahead took a step: it may have put its music in this cut (#865),
+    /// which is no job, and an edit of the cut as it was would lose it.
+    pub fn runs_moved(&mut self, cx: &mut Context<Self>) {
+        self.reload(cx);
+    }
+
     /// Reads the editor again now, for media imported meanwhile, and the
     /// YouTube post's curve, for a metrics sync.
     fn reload(&mut self, cx: &mut Context<Self>) {

@@ -26,7 +26,7 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     ApiKey, AssetSource, CostPurpose, EditError, Job, JobFailure, JobFailureKind, JobId, JobKind,
     MediaAsset, MediaAssetId, MediaKind, Metered, MusicGenerator, MusicRequest, MusicTrack,
-    MusicTrackRepository, ProfileId, ProjectFiles, Provider, RepositoryError, SecretStore,
+    MusicTrackRepository, ProfileId, ProjectFiles, Provider, RepositoryError, SecretStore, SeenHow,
     VideoProject, VideoProjectId, music_length,
 };
 use bardo_media::{Playback, PlaybackError, mp3};
@@ -199,6 +199,22 @@ impl MusicTracksView {
     pub fn offer(&self, provider: Provider) -> Option<&MusicOffer> {
         self.offers.iter().find(|offer| offer.provider == provider)
     }
+}
+
+/// Where a video stands with its music.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum MusicStands {
+    /// Its cut plays some, or was left without on purpose.
+    Has,
+    Composing,
+    /// This track waits for a yes, and the cut has no other.
+    Waits(Box<MusicTrack>),
+    Lacks,
+}
+
+/// The provider the music job `job` composes with.
+pub(crate) fn composer_of(job: &Job) -> Option<Provider> {
+    MusicPayload::parse(job.payload()).ok()?.provider().ok()
 }
 
 /// The call that composes `length` of music: ElevenLabs bills per second
@@ -620,16 +636,37 @@ impl Bardo {
         if project.is_highlight() || self.narrations.narration(project.id)?.is_none() {
             return Ok(false);
         }
-        let (tracks, _) = self.generated_tracks(project.id)?;
-        let composing = self
+        Ok(self.music_stands(&project)? == MusicStands::Lacks)
+    }
+
+    /// Where the video stands with its music, narrated or not yet.
+    pub(crate) fn music_stands(
+        &self,
+        project: &VideoProject,
+    ) -> Result<MusicStands, RepositoryError> {
+        let tracks = self.music_tracks.music_tracks(project.id)?;
+        if self
             .latest_music_job(project.id)
-            .is_some_and(|job| job.state().is_active());
-        if composing || tracks.in_use().is_some() || tracks.in_review().is_some() {
-            return Ok(false);
+            .is_some_and(|job| job.state().is_active())
+        {
+            return Ok(MusicStands::Composing);
         }
-        let view = self.editor_view(project.id)?;
+        if tracks.in_use().is_some() {
+            return Ok(MusicStands::Has);
+        }
+        let view = match self.editor_view(project.id) {
+            Ok(view) => view,
+            Err(EditorError::Repository(error)) => return Err(error),
+            Err(error) => return Err(RepositoryError(Box::new(error))),
+        };
         // Before the scenes are planned there is no cut to have any.
-        Ok(view.timeline.is_none() || view.lacks_music())
+        if view.timeline.is_some() && !view.lacks_music() {
+            return Ok(MusicStands::Has);
+        }
+        Ok(match tracks.in_review() {
+            Some(track) => MusicStands::Waits(Box::new(track.clone())),
+            None => MusicStands::Lacks,
+        })
     }
 
     /// Why `music` cannot compose a track of `length` now, if it cannot.
@@ -723,6 +760,26 @@ impl Bardo {
         project: VideoProjectId,
         asset: MediaAssetId,
     ) -> Result<(), MusicTrackError> {
+        let previous = self.place_music_track(project, asset)?;
+        // A track a run ahead composed (#865) is the user's from here on.
+        for (track, how) in [
+            (previous, SeenHow::Replaced),
+            (Some(asset), SeenHow::Edited),
+        ] {
+            if let Some(track) = track {
+                self.saw_music(project, track, how)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The same without the user: the track is still to be looked at. Says
+    /// which track it took the place of.
+    pub(crate) fn place_music_track(
+        &self,
+        project: VideoProjectId,
+        asset: MediaAssetId,
+    ) -> Result<Option<MediaAssetId>, MusicTrackError> {
         let project = self.music_project(project)?;
         let (tracks, assets) = self.generated_tracks(project.id)?;
         let track = tracks.get(asset).ok_or(MusicTrackError::NotFound)?;
@@ -733,10 +790,12 @@ impl Bardo {
             .iter()
             .find(|asset| asset.id == track.asset)
             .ok_or(MusicTrackError::NotFound)?;
-        let previous = tracks
+        let replaced = tracks
             .in_use()
-            .filter(|track| track.asset != asset)
-            .and_then(|track| assets.iter().find(|asset| asset.id == track.asset))
+            .map(|track| track.asset)
+            .filter(|used| *used != asset);
+        let previous = replaced
+            .and_then(|used| assets.iter().find(|asset| asset.id == used))
             .map(|asset| asset.file.clone());
         // Chosen first: should the cut not take it, it is in the media bin
         // to place by hand.
@@ -751,7 +810,7 @@ impl Bardo {
                 self.save_cut(project.id, &used, basis)?;
             }
         }
-        Ok(())
+        Ok(replaced)
     }
 
     /// Removes track `asset`, waiting for review, and its file.

@@ -898,9 +898,20 @@ impl ProjectsScreen {
                             this.dossier
                                 .update(cx, |dossier, cx| dossier.show_found(found, scroll, cx));
                         }
-                        None => {}
+                        Some(UnseenPick::Music | UnseenPick::Thumbnail) | None => {}
                     }
                     this.pick_stage(*stage, cx);
+                    // Their cards may be out of sight on that stage.
+                    match *pick {
+                        Some(UnseenPick::Music) => {
+                            this.show_music(window, cx);
+                            crate::layout::fold_attention(cx);
+                        }
+                        Some(UnseenPick::Thumbnail) => {
+                            this.show_lacking(PostLack::Thumbnail, window, cx)
+                        }
+                        _ => {}
+                    }
                 }
             },
         ));

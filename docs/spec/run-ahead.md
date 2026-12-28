@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #512 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)*, *As built (#510)*, *As built (#511)* and *As built (#512)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #512 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)*, *As built (#510)*, *As built (#511)* and *As built (#512)*. #865 added the music and the thumbnail (*As built (#865)*).
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -60,11 +60,12 @@ From top to bottom:
 3. **Checks**: *Halt when the script has flagged statements* (on unless unticked). On, open flags of the dossier check (or of an ad's claims check) on the script the run ahead wrote halt it before the narration; off, it goes on and lists them.
 4. **Money**: the video's spend cap (editable here, as on the video's settings), what the video has spent, and what the rest of the video would cost in its production mode (the whole-video estimate, plus the research ceiling and the post texts when they are in the run ahead). When the estimate passes the cap, the form says at which stage the run ahead would likely halt; it does not keep it from starting.
 4a. **Clip drafts** (shown when the video's channel asks for drafts first, #604): *Stop at drafts* (the default) or *Carry on to finals*. Stopping leaves each draft for the user to approve and finish; carrying on makes each accepted draft's final the way its model does (finish or upscale, never a new generation), priced in the estimate above. The form remembers the choice per channel.
+4b. **Music and thumbnail** (#865): *Compose the music*, for a video with a narration (or one to come) and no music, when the last stage is Render or later; *Make the thumbnail*, for a long video with none saved, when it is Publish. Both start on and are remembered per channel. Where one cannot be made (no key, a key that may not compose), its choice is off and the form says why. See *As built (#865)*.
 5. **Posting** (shown when the last stage is Publish and the video has a channel): one row per network account of the channel that a run ahead may post to, with the settings its upload review would ask (see *Posting*). X, Kick and a loose video have none: Publish exports only.
 6. **The risk statement**, then *I accept these risks*; with any account ticked for posting, the posting statement and *I accept that Bardo posts this video without my review*.
 7. *Start*, enabled once the ticks that apply are ticked.
 
-The form remembers its last choices per channel (last stage, the research choice and depth, the check, each account's posting settings). It never remembers which accounts were ticked for posting, nor a risk tick.
+The form remembers its last choices per channel (last stage, the research choice and depth, the check, the music and the thumbnail, each account's posting settings). It never remembers which accounts were ticked for posting, nor a risk tick.
 
 ### The risk statement
 
@@ -74,6 +75,8 @@ In the interface language, plain, and versioned (the version is kept with the ti
 - Before each paid step Bardo checks its estimate against the video's cap (*US$ 5.00*) and stops when it would pass it; an estimate can be short, so the video can end a little over. *Or, with no cap:* The video has no spend cap: only the monthly budgets you set stop the run, and a provider with no budget is not stopped at all.
 - A step whose answer is lost may still be charged, and is not sent again (as always).
 - What models write and draw is used as it comes: a fact can be wrong, a script can say what the dossier does not back, a picture can show a wrong face, stray text or a logo.
+- *With* Compose the music*:* The music it composes plays under the narration before you hear it: it can clash with the tone of the video.
+- *With* Make the thumbnail*:* The thumbnail it makes goes with the YouTube post before you see it: its text can promise what the video does not show.
 - Everything the run makes or accepts is marked *Unseen* and listed, so you can look at it afterwards.
 - You can stop it at any time.
 
@@ -111,8 +114,8 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 | Animate clips | Starts the clip job for the scenes the production mode animates. |
 | Make finals | Only with *Carry on to finals*: starts the final of each draft it accepted, as *Make the final* would; a draft its model can no longer finish halts it (*Yours to do*). With *Stop at drafts* it skips this. |
 | Build the cut | Halts (*Yours to do*): the video has no cut to render yet. |
-| Render, render again | Renders every target the render review would offer, under *Rendering* below. |
-| Export, export again | Writes the post texts first when they are missing, then exports every network, under *Writing the posts and exporting*. |
+| Render, render again | With *Compose the music*, first writes the music prompt, composes a track and puts it under the voice (*As built (#865)*). Then renders every target the render review would offer, under *Rendering* below. |
+| Export, export again | Writes the post texts first when they are missing, then, with *Make the thumbnail*, writes, draws and makes the thumbnail (*As built (#865)*), then exports every network, under *Writing the posts and exporting*. |
 | Resume a render or an export | Resumes it from its checkpoint (free). It is reached only after *Continue*, since the failure or cancel that left it halted the run ahead first. |
 | Export the rest | Halts (*Blocked*): a network was left out of the export, as the next sections say. |
 | Post | With posting chosen: starts the uploads of every ticked account at once, under *Posting*. Without: the run ahead has reached Publish. |
@@ -133,9 +136,10 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 | Script | the script (and its check) | an edit, a new script the user accepts, *Mark seen* |
 | Narration | the narration | a new narration, *Mark seen* |
 | Scenes | the plan, each cast portrait, each scene's picture, each custom scene's page or the attempt that did not come out right | an edit of the plan, a new picture the user accepts, *Mark seen* |
+| Script | the music it composed, on its card under the script (#865) | the user uses it, or another track, in its place, *Mark seen* |
 | Clips | each clip | a new clip the user accepts, *Mark seen* |
 | Render | each rendered file, with the warnings its gates raised | a new render the user confirms, *Mark seen* |
-| Publish | each network's post text; each post it made | an edit of the text; for a post, *Mark seen* only |
+| Publish | each network's post text; the thumbnail it made (#865); each post it made | an edit of the text or of the thumbnail; for a post, *Mark seen* only |
 
 The state belongs to the thing: a version copies it with what it copies, a project package and a backup carry it, and it goes when the thing goes. *Mark all seen* on the list asks first. Marking something seen changes nothing else.
 
@@ -172,7 +176,7 @@ A run ahead renders, in their presets, every network account of the channel (eve
 
 ### Writing the posts and exporting
 
-When the post texts are missing, the run ahead starts the metadata job, as *Write* on the Publish stage does; an ad's post-text check runs inside it. Chapters go in as the stage would put them; a long video's YouTube post takes the thumbnail only when one is saved (the run ahead draws none). Then it exports every network, one export job, replacing a last export as the stage does. A network whose text breaks a limit is left out of the export by the stage's own rule, so the run ahead halts (*Blocked*) until the text is fixed; so does an export the ad review or the attribution refuses.
+When the post texts are missing, the run ahead starts the metadata job, as *Write* on the Publish stage does; an ad's post-text check runs inside it. Chapters go in as the stage would put them; a long video's YouTube post takes the thumbnail only when one is saved, by the user or by the run ahead itself (#865). Then it exports every network, one export job, replacing a last export as the stage does. A network whose text breaks a limit is left out of the export by the stage's own rule, so the run ahead halts (*Blocked*) until the text is fixed; so does an export the ad review or the attribution refuses.
 
 ### Posting
 
@@ -343,7 +347,7 @@ Settled while building the fourth slice; where it differs from the sections abov
 - **Which networks.** Those whose file shows the cut as it is and whose last export is not of that file and post. One a render gate left without a current file is not exported, and does not keep the others from going on to Publish.
 - **What stands in the way comes last.** The networks nothing blocks are exported first, then the run ahead halts with the reason and the networks: no text, a text that breaks a rule of its network, credits that fit neither the text nor the file (ADR-0056). Fixed and continued, only those are exported.
 - **The ad review** (ADR-0045) halts it before anything is exported: the review is of the whole ad, and a run ahead passes no acknowledgement to the export, however it was asked to go. The user reviews and exports on the stage; *Continue* then ends as reached. An ad whose review asks nothing is exported as from the stage. The *Export for ads* is not a network's export and stays the user's.
-- **Chapters and the thumbnail** go with the export when they are saved. A run ahead writes no chapters and draws no thumbnail.
+- **Chapters and the thumbnail** go with the export when they are saved. A run ahead writes no chapters; since #865 it can make the thumbnail.
 - **A stopped export** is not resumed: *Continue* starts one for the networks that are not exported as they are now, which is the same work, for free.
 - **No step twice.** An export records its networks, each with the fingerprint of its file and post, so the same post of the same file is not exported twice without *Continue*, and one the user edited meanwhile is.
 - **Unseen.** Each network's post text, by the network and the generation all of them came from, so one is seen without the others. A change of its text saved by the user marks it seen. A post text is not carried to a version in another language, which gets its own. Only the posts of networks the stage shows are listed: a text left behind by an account that was removed has no row to be looked at on.
@@ -397,6 +401,23 @@ Settled while building the seventh slice.
 - **Over the rendered files** the unseen list adds the reuse notice, when the cut is above the reuse threshold, and the conditions of the licences the files show, whoever approved the media: one notice that says they are the user's to check, with a line for each. What a custom bank's description read a licence as stands apart, under the title it has on Publish.
 - **The risk statement** is version 3: with found media ticked it says that a picture or footage approved on an AI review can still be wrong, show a person or a logo, or carry a licence its bank got wrong. Ticking the option takes the acceptance off.
 - **The privacy policy** is unchanged: the search and the review send what the stage's own buttons send.
+
+## As built (#865)
+
+The run ahead composes the music and makes the thumbnail, where the user leaves both choices on. Where it differs from the sections above, this holds.
+
+- **Two choices, both on.** *Compose the music* and *Make the thumbnail* stand in the form under *Music and thumbnail*, each only when the last stage chosen gets that far and the video lacks it. The last ones are remembered per channel, with the others; a choice the form did not show, or had off for want of a key, leaves the remembered one as it was.
+- **Music is offered** for a narrated video, also before its narration exists. An ad and a highlight have a place of their own for theirs and are never offered it. A video with a track in use, with its empty music track muted (*none wanted*), with a track at work, or with one of the user's waiting for a yes is not offered any. ElevenLabs composes it: the provider the stage starts with, whose tracks are as long as a narration (up to 10 minutes).
+- **The thumbnail is offered** for a long video YouTube gets a file of, unless a picture is saved. A picture whose design the user changed since is the user's, and so is a text written with no background and no prompt: writing a prompt would replace that text. A design with a background is only made into its picture, for free; one with a prompt is only drawn.
+- **Where the steps stand.** The music comes last before the render, so the prompt is written from the narration as it is, and the track is as long: *write the music prompt*, *compose*, *place*. Placing is the call *Use this track* makes, with the same volume and ducking. The thumbnail comes after the post texts, and after an ad's review could halt it: *write the thumbnail*, *draw its background*, *make it*. The first two are the stage's jobs; the picture is made off the window's thread, as the check of a cut is, and only kept while the design is still that one.
+- **Each step once.** A run ahead takes each of the six at most once, *Continue* included. A failed one halts it as any job; *Continue* goes on without, and the line under the stages says *It went on without music* or *without a thumbnail* for as long as the video lacks it. The missing one is then in the unseen list with the others (#856). A job the user retries from Jobs is picked up from. A cap, a budget, a missing price or a missing key halts before the step is taken, so *Continue* takes it then.
+- **A track an earlier run ahead composed** and left waiting (it was stopped before placing it) is placed, not paid for again.
+- **What the form says before *Start*.** No key saved for one of its steps, or a picture model no longer offered: the choice is off and cannot be ticked. Whether an ElevenLabs key may compose cannot be read without a paid request, so the form goes by the last one: when the last music job on that key was refused for want of permission, the choice starts off, says so, and can still be ticked.
+- **The estimate and the cap** count both: the music by the narration's length, or by the length the video aims at before there is one.
+- **Unseen.** The track by its file, under Script, where its card is; the thumbnail by its design, under Publish. Changing the design or saving another marks the thumbnail seen; using the track or another one marks the music seen. A version in another language takes the music with the cut, but not its unseen state.
+- **The risk statement** has a line for each, so its version is 4. Ticking either takes *I accept these risks* off.
+- **Runs ahead from before** keep to what their form said: a stored run without the two choices makes neither. No migration.
+- **Chapters are not in it.** They do not come with the same step: they are a paid job of their own, so the unseen list keeps saying they are missing.
 
 ## Slices
 

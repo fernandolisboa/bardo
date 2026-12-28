@@ -50,6 +50,15 @@ pub(super) fn order(choices: RunAheadChoices) -> RunOrder {
     }
 }
 
+/// The choices of a first run ahead that makes no music and no thumbnail.
+pub(super) fn neither() -> RunAheadChoices {
+    RunAheadChoices {
+        music: false,
+        thumbnail: false,
+        ..RunAheadChoices::default()
+    }
+}
+
 pub(super) fn through_script() -> RunAheadChoices {
     RunAheadChoices {
         last: Stage::Script,
@@ -1166,17 +1175,35 @@ fn a_version_starts_with_what_is_unseen_in_its_source() {
 #[test]
 fn the_risks_are_stated_by_the_last_stage() {
     let (_h, app, _) = ready();
-    let dossier = app.risk_statement(Stage::Dossier, false, None);
-    let script = app.risk_statement(Stage::Script, false, None);
+    let through = |last, found_media| RunAheadChoices {
+        last,
+        found_media,
+        music: false,
+        thumbnail: false,
+        ..RunAheadChoices::default()
+    };
+    let dossier = app.risk_statement(&through(Stage::Dossier, false), None);
+    let script = app.risk_statement(&through(Stage::Script, false), None);
     assert!(!dossier.is_empty());
     assert!(script.len() >= dossier.len());
     // What nobody picked is said when it is asked for.
-    let found = app.risk_statement(Stage::Script, true, None);
+    let found = app.risk_statement(&through(Stage::Script, true), None);
     assert_eq!(found.len(), script.len() + 1);
     assert_ne!(
         script,
-        app.risk_statement(Stage::Script, false, Some(Money::parse("5").unwrap()))
+        app.risk_statement(
+            &through(Stage::Script, false),
+            Some(Money::parse("5").unwrap())
+        )
     );
+    let publish = through(Stage::Publish, false);
+    let plain = app.risk_statement(&publish, None).len();
+    let made = RunAheadChoices {
+        music: true,
+        thumbnail: true,
+        ..publish
+    };
+    assert_eq!(app.risk_statement(&made, None).len(), plain + 2);
 }
 
 #[test]

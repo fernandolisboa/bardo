@@ -581,6 +581,9 @@ impl Bardo {
                 (RunState::Going, Some(RunNow::Checking)) => {
                     RunFactState::Going(Some(RunStepKind::Render))
                 }
+                (RunState::Going, Some(RunNow::MakingThumbnail)) => {
+                    RunFactState::Going(Some(RunStepKind::SaveThumbnail))
+                }
                 (RunState::Going, Some(RunNow::CheckingPosts)) => {
                     RunFactState::Going(Some(RunStepKind::Post))
                 }

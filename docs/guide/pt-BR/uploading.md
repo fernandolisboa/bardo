@@ -63,6 +63,8 @@ O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bar
 
 A imagem salva vai junto com o envio para o YouTube (veja [a revisão](#review)) e na pasta do YouTube de uma [exportação](exporting.md#folder).
 
+Uma miniatura feita enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo traz **Não visto** ao lado do título, com **Marcar como visto**. Mudar a miniatura também marca como visto.
+
 <a id="chapters"></a>
 ## Capítulos
 

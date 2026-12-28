@@ -447,6 +447,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with a fit of 70 or more and a license Bardo offers. Each one is
   **Unseen** in the list until you look, and the credits go with every
   post as always. It is off until you tick it.
+- **Run ahead makes the music and the thumbnail** (#865): a video that
+  ran ahead used to end with no music and no thumbnail. The form now has
+  **Compose the music**, when the video has none, and **Make the
+  thumbnail**, for a long video with none saved. Both are on until you
+  turn them off, and both prices are in the estimate and count toward
+  the cap. The track goes under the voice before the render, and the
+  thumbnail with YouTube's export. Bardo never replaces yours, pays for
+  each once, and goes on without one that failed when you press
+  **Continue**. Both are listed as **Unseen**. When a key is missing the
+  form says so before you start.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or

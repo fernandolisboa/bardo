@@ -2,8 +2,9 @@
 //! texts when the video has none, then every network nothing blocks.
 //! Nothing is posted, and an ad's review is left to the user (ADR-0045).
 //!
-//! Chapters and a thumbnail the user saved go with the export, as from the
-//! Publish stage: a run ahead makes neither.
+//! Chapters go with the export as from the Publish stage: a run ahead makes
+//! none. So does the thumbnail, the user's or the one it made before
+//! ([`super::extras`]).
 
 use bardo_domain::{
     CostPurpose, ExportFacts, ExportHold, FileToExport, HaltReason, KeyOf, Network, Provider,

@@ -10,7 +10,9 @@ use bardo_domain::{
 use bardo_media::ffmpeg::{Encoders, VideoEncoder};
 use bardo_storage::MemoryExportFiles;
 
-use super::tests::{check, halt, halted_at, of_run, order, priced, ready, to_the_end, wait_until};
+use super::tests::{
+    check, halt, halted_at, neither, of_run, order, priced, ready, to_the_end, wait_until,
+};
 use super::*;
 use crate::PostLack;
 use crate::ad_angles::testing::TYPESAFE_KEY;
@@ -25,7 +27,7 @@ use crate::scenes::tests::{Harness, SCRIPT, cast_answer, done};
 pub(super) fn to_publish() -> RunOrder {
     order(RunAheadChoices {
         last: Stage::Publish,
-        ..RunAheadChoices::default()
+        ..neither()
     })
 }
 
@@ -76,9 +78,7 @@ fn a_run_ahead_ends_with_every_network_exported_and_nothing_posted() {
         .unwrap();
     assert_eq!(said.halt, None);
     assert!(!said.free);
-    let to_render = app
-        .run_ahead_estimate(video.id, &RunAheadChoices::default(), "")
-        .unwrap();
+    let to_render = app.run_ahead_estimate(video.id, &neither(), "").unwrap();
     assert!(said.estimate.total() > to_render.estimate.total());
 
     app.start_run_ahead(video.id, &to_publish()).unwrap();

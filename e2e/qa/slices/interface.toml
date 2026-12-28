@@ -755,7 +755,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q856.03"
-text = "A run ahead to Publish on a video with none of the three ends on its own, and the unseen list says the missing music over the files and the missing thumbnail and chapters under Publish."
+text = "A run ahead to Publish on a long video with none of the three, with **Compose the music** and **Make the thumbnail** off in its form, ends on its own, and the unseen list says the missing music over the files and the missing thumbnail and chapters under Publish."
 place = "Unseen list"
 route = "journey"
 ticket = 533

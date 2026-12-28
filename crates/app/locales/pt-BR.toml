@@ -6123,7 +6123,7 @@ body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos co
 
 [tour.dossier.run-ahead]
 title = "Adiantar"
-body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, da pesquisa à exportação, e até o post nas contas que você marcar. Ele também pode buscar imagens e filmagens nos acervos, se você pedir. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
+body = "Adiantar… deixa o Bardo dar sozinho os próximos passos deste vídeo, até uma etapa que você escolhe, da pesquisa à exportação, e até o post nas contas que você marcar. Ele também pode buscar nos acervos de mídia, se você pedir, e faz a música e a miniatura, a menos que você desligue. Antes de começar você vê quanto custaria e o que pode dar errado, e aceita. Ele para onde teria que perguntar algo a você, e lista o que fez como Não visto até você olhar."
 
 [tour.brief]
 name = "Tour do Briefing"
@@ -9814,6 +9814,15 @@ drafts_keep_hint = "O vídeo é renderizado com os rascunhos, na qualidade menor
 checking = "conferindo o corte antes de renderizar"
 last_publish_posts_hint = "O Bardo escreve os textos dos posts, se ainda não houver, e exporta uma pasta para cada rede. Ele só posta nas contas que você marcar abaixo."
 checking_posts = "conferindo os arquivos antes de postar"
+extras = "Música e miniatura"
+music = "Compor a música"
+music_hint = "A ElevenLabs compõe uma faixa com a duração da narração, e ela toca sob a voz antes de você ouvir."
+thumbnail = "Fazer a miniatura"
+thumbnail_hint = "O texto e o fundo são feitos a partir do roteiro, e ela vai com a exportação do YouTube antes de você ver."
+extra_no_key = "Não há chave para {provider}. Salve em Configurações › Chaves e planos e abra isto de novo."
+music_not_allowed = "Na última vez, a ElevenLabs não deixou esta chave compor. Dê a ela a permissão de música no site deles e marque aqui."
+no_music = "Ele seguiu sem música."
+no_thumbnail = "Ele seguiu sem miniatura."
 
 [run_ahead.error]
 going = "Este vídeo já está sendo adiantado."
@@ -9897,6 +9906,7 @@ failed_export = "Continuar exporta as redes que faltam, de graça."
 post = "Corrija o que está dito abaixo, e continue. Ou poste pela etapa Publicação."
 post_over = "Poste pela etapa Publicação, ou feche este aviso e adiante de novo com outro horário."
 failed_post = "O Bardo não envia o vídeo de novo para lá sozinho. Veja na etapa Publicação; Continuar só encerra este adiantamento."
+not_started_optional = "O cartão dela na etapa pode dizer por quê. Continuar segue sem ela."
 
 [run_ahead.risk]
 steps = "O Bardo dá os passos até {stage} sem mostrá-los a você, e paga por trabalho que ninguém olhou antes."
@@ -9908,6 +9918,8 @@ found = "Ele aprova imagens e filmagens encontradas com base numa revisão por I
 pictures = "O que os modelos desenham e animam também é usado como vem: uma imagem ou um clipe pode mostrar um rosto errado, texto solto ou um logotipo."
 unseen = "Tudo o que ele faz ou aceita fica marcado como Não visto e listado, para você olhar depois."
 stop = "Você pode parar quando quiser."
+music = "A música que ele compõe toca sob a narração antes de você ouvir: ela pode destoar do clima do vídeo."
+thumbnail = "A miniatura que ele faz vai com o post do YouTube antes de você ver: o texto dela pode prometer o que o vídeo não mostra."
 
 [run_ahead.unseen]
 narration = "Narração, {length}"
@@ -9945,6 +9957,8 @@ cut_unopened = "O corte foi renderizado sem que você tenha aberto o editor."
 drafts = "Estes arquivos mostram rascunhos dos clipes, na qualidade menor deles."
 licences = "As licenças das mídias encontradas neste corte pedem isto. O Bardo não confere:"
 post = "Post no {network}: {state}"
+music = "Música, {length}"
+thumbnail = "Miniatura do YouTube"
 
 [run_ahead.step]
 research = "pesquisando o assunto"
@@ -9967,6 +9981,12 @@ render = "renderizando os arquivos"
 write_posts = "escrevendo os textos dos posts"
 export = "exportando os arquivos"
 post = "enviando o vídeo"
+write_music_prompt = "escrevendo o prompt da música"
+compose_music = "compondo a música"
+place_music = "colocando a música"
+write_thumbnail = "escrevendo a miniatura"
+draw_thumbnail = "desenhando o fundo da miniatura"
+save_thumbnail = "fazendo a miniatura"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
@@ -9989,6 +10009,12 @@ render = "a renderização falhou"
 write_posts = "escrever os textos dos posts falhou"
 export = "a exportação falhou"
 post = "um envio falhou"
+write_music_prompt = "escrever o prompt da música falhou"
+compose_music = "compor a música falhou"
+place_music = "colocar a música falhou"
+write_thumbnail = "escrever a miniatura falhou"
+draw_thumbnail = "o fundo da miniatura não pôde ser desenhado"
+save_thumbnail = "a miniatura não pôde ser feita"
 
 [run_ahead.post]
 title = "Postagem"

@@ -16,9 +16,9 @@ use uuid::Uuid;
 
 use crate::{
     BlockedNetwork, CandidateId, CandidateState, ChannelId, DossierEntryId, GenerationId, JobId,
-    KeyOf, Marks, MediaCandidate, NarrationId, Network, NetworkAccountId, ProfileId, ProjectId,
-    PublicationId, RenderId, RepositoryError, ResearchDepth, ScenePlanId, Stage, StepKind,
-    VideoProjectId, Visibility,
+    KeyOf, Marks, MediaAssetId, MediaCandidate, NarrationId, Network, NetworkAccountId, ProfileId,
+    ProjectId, PublicationId, RenderId, RepositoryError, ResearchDepth, ScenePlanId, Stage,
+    StepKind, ThumbnailDesign, VideoProjectId, Visibility,
 };
 
 uuid_id!(
@@ -29,7 +29,7 @@ uuid_id!(
 /// The version of the risk statement the run form shows. A tick is kept
 /// with it: a statement that says something else takes a new number, and
 /// asks again.
-pub const RISK_STATEMENT: u32 = 3;
+pub const RISK_STATEMENT: u32 = 4;
 
 /// The version of the posting statement, which has a tick of its own.
 pub const POSTING_STATEMENT: u32 = 1;
@@ -93,6 +93,12 @@ pub struct RunAheadChoices {
     /// (#604): each draft it accepted is finished. Off, it stops at the
     /// drafts.
     pub finals: bool,
+    /// *Compose the music* (#865), for a video that would be rendered with
+    /// none.
+    pub music: bool,
+    /// *Make the thumbnail* (#865), for a long video exported to YouTube
+    /// with none saved.
+    pub thumbnail: bool,
     /// How each network's post goes, once the user ticks its account. Which
     /// accounts they ticked is not here: that is never remembered.
     pub posting: PostSettings,
@@ -171,6 +177,8 @@ impl Default for RunAheadChoices {
             marks: Marks::default(),
             halt_on_flags: true,
             finals: false,
+            music: true,
+            thumbnail: true,
             posting: PostSettings::default(),
         }
     }
@@ -190,6 +198,8 @@ struct StoredChoices {
     marks: Option<String>,
     halt_on_flags: Option<bool>,
     finals: Option<bool>,
+    music: Option<bool>,
+    thumbnail: Option<bool>,
     youtube_visibility: Option<String>,
     /// Milliseconds since 1970.
     youtube_at: Option<u64>,
@@ -232,6 +242,8 @@ impl RunAheadChoices {
             marks: Some(self.marks.codes()),
             halt_on_flags: Some(self.halt_on_flags),
             finals: Some(self.finals),
+            music: Some(self.music),
+            thumbnail: Some(self.thumbnail),
             youtube_visibility: self
                 .posting
                 .youtube
@@ -247,8 +259,24 @@ impl RunAheadChoices {
         .expect("choices become JSON")
     }
 
+    /// The choices a form starts with: what is missing is as in a first run
+    /// ahead.
     pub fn from_json(json: &str) -> Self {
+        Self::restored(serde_json::from_str(json).unwrap_or_default())
+    }
+
+    /// The choices of a run ahead that started already: it pays for nothing
+    /// its form did not ask about, so what came later and starts on is off.
+    pub fn of_run_json(json: &str) -> Self {
         let stored: StoredChoices = serde_json::from_str(json).unwrap_or_default();
+        Self::restored(StoredChoices {
+            music: Some(stored.music.unwrap_or(false)),
+            thumbnail: Some(stored.thumbnail.unwrap_or(false)),
+            ..stored
+        })
+    }
+
+    fn restored(stored: StoredChoices) -> Self {
         let first = Self::default();
         Self {
             last: stored
@@ -272,6 +300,8 @@ impl RunAheadChoices {
                 .unwrap_or(first.marks),
             halt_on_flags: stored.halt_on_flags.unwrap_or(first.halt_on_flags),
             finals: stored.finals.unwrap_or(first.finals),
+            music: stored.music.unwrap_or(first.music),
+            thumbnail: stored.thumbnail.unwrap_or(first.thumbnail),
             posting: PostSettings {
                 youtube: YouTubePost {
                     visibility: stored
@@ -418,10 +448,23 @@ pub enum RunStepKind {
     AnimateClips,
     /// Make the finals of the drafts it accepted.
     MakeFinals,
+    /// Write the prompt the music is composed from (#865).
+    WriteMusicPrompt,
+    /// Compose the music, as long as the narration.
+    ComposeMusic,
+    /// Put the track it composed in the cut, under the voice.
+    PlaceMusic,
     /// Render the cut's files, or go on with a render that stopped.
     Render,
     /// Write every network's post text.
     WritePosts,
+    /// Write the thumbnail's text and what its background is drawn from
+    /// (#865).
+    WriteThumbnail,
+    /// Draw the thumbnail's background.
+    DrawThumbnail,
+    /// Make the thumbnail's picture, which goes with YouTube's post.
+    SaveThumbnail,
     /// Export the files with their posts. Nothing is posted.
     Export,
     /// Upload or schedule the video to the accounts the user ticked.
@@ -429,7 +472,7 @@ pub enum RunStepKind {
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 20] = [
+    pub const ALL: [RunStepKind; 26] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -446,8 +489,14 @@ impl RunStepKind {
         RunStepKind::AcceptClips,
         RunStepKind::AnimateClips,
         RunStepKind::MakeFinals,
+        RunStepKind::WriteMusicPrompt,
+        RunStepKind::ComposeMusic,
+        RunStepKind::PlaceMusic,
         RunStepKind::Render,
         RunStepKind::WritePosts,
+        RunStepKind::WriteThumbnail,
+        RunStepKind::DrawThumbnail,
+        RunStepKind::SaveThumbnail,
         RunStepKind::Export,
         RunStepKind::Post,
     ];
@@ -470,8 +519,14 @@ impl RunStepKind {
             RunStepKind::AcceptClips => "accept_clips",
             RunStepKind::AnimateClips => "animate_clips",
             RunStepKind::MakeFinals => "make_finals",
+            RunStepKind::WriteMusicPrompt => "write_music_prompt",
+            RunStepKind::ComposeMusic => "compose_music",
+            RunStepKind::PlaceMusic => "place_music",
             RunStepKind::Render => "render",
             RunStepKind::WritePosts => "write_posts",
+            RunStepKind::WriteThumbnail => "write_thumbnail",
+            RunStepKind::DrawThumbnail => "draw_thumbnail",
+            RunStepKind::SaveThumbnail => "save_thumbnail",
             RunStepKind::Export => "export",
             RunStepKind::Post => "post",
         }
@@ -479,6 +534,33 @@ impl RunStepKind {
 
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|step| step.code() == code)
+    }
+
+    /// Whether the video does without it: a run ahead tries it once, and
+    /// *Continue* goes on without what a failed one would have made.
+    pub fn is_optional(self) -> bool {
+        matches!(
+            self,
+            RunStepKind::Research
+                | RunStepKind::StoryBible
+                | RunStepKind::SearchMedia
+                | RunStepKind::ReviewMedia
+        ) || self.is_of_music()
+            || self.is_of_thumbnail()
+    }
+
+    pub fn is_of_music(self) -> bool {
+        matches!(
+            self,
+            RunStepKind::WriteMusicPrompt | RunStepKind::ComposeMusic | RunStepKind::PlaceMusic
+        )
+    }
+
+    pub fn is_of_thumbnail(self) -> bool {
+        matches!(
+            self,
+            RunStepKind::WriteThumbnail | RunStepKind::DrawThumbnail | RunStepKind::SaveThumbnail
+        )
     }
 
     /// The stage it is taken in.
@@ -500,8 +582,17 @@ impl RunStepKind {
             RunStepKind::AcceptClips | RunStepKind::AnimateClips | RunStepKind::MakeFinals => {
                 Stage::Clips
             }
-            RunStepKind::Render => Stage::Render,
-            RunStepKind::WritePosts | RunStepKind::Export | RunStepKind::Post => Stage::Publish,
+            // The last thing the cut gets before it is rendered.
+            RunStepKind::WriteMusicPrompt
+            | RunStepKind::ComposeMusic
+            | RunStepKind::PlaceMusic
+            | RunStepKind::Render => Stage::Render,
+            RunStepKind::WritePosts
+            | RunStepKind::WriteThumbnail
+            | RunStepKind::DrawThumbnail
+            | RunStepKind::SaveThumbnail
+            | RunStepKind::Export
+            | RunStepKind::Post => Stage::Publish,
         }
     }
 }
@@ -560,6 +651,35 @@ pub struct ExportFacts {
     pub ad_review: bool,
     /// What keeps the others from being exported.
     pub held: Option<ExportHold>,
+}
+
+/// What a run ahead reads of the video's music before it renders, where the
+/// user chose *Compose the music*.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MusicFacts {
+    /// The video is narrated, with no music and none on its way.
+    pub lacks: bool,
+    /// It has a music prompt already.
+    pub prompted: bool,
+    /// The track its own job composed, waiting for a yes, of a video with no
+    /// other music.
+    pub to_place: Option<MediaAssetId>,
+}
+
+/// What a run ahead reads of a long video's thumbnail before the export,
+/// where the user chose *Make the thumbnail*: at most one is so, and none
+/// once a picture was saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThumbnailFacts {
+    /// It has a picture, or a text of the user's with nothing to draw from.
+    #[default]
+    Nothing,
+    /// Nothing of it is there yet.
+    ToWrite,
+    /// It has what to draw from, and no background.
+    ToDraw,
+    /// It has its background: the picture is to be made.
+    ToSave,
 }
 
 /// The least fit a candidate the media review read has for a run ahead to
@@ -657,10 +777,16 @@ pub enum RunStep {
     AnimateClips(Vec<SceneToMake>),
     /// By the generation of each draft.
     MakeFinals(Vec<GenerationId>),
+    WriteMusicPrompt,
+    ComposeMusic,
+    PlaceMusic(MediaAssetId),
     Render(Vec<FileToRender>),
     /// Goes on with the render of these that stopped, from where it was.
     ResumeRender(Vec<FileToRender>),
     WritePosts,
+    WriteThumbnail,
+    DrawThumbnail,
+    SaveThumbnail,
     Export(Vec<FileToExport>),
     Post(Vec<AccountToPost>),
 }
@@ -684,8 +810,14 @@ impl RunStep {
             RunStep::AcceptClips(_) => RunStepKind::AcceptClips,
             RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
             RunStep::MakeFinals(_) => RunStepKind::MakeFinals,
+            RunStep::WriteMusicPrompt => RunStepKind::WriteMusicPrompt,
+            RunStep::ComposeMusic => RunStepKind::ComposeMusic,
+            RunStep::PlaceMusic(_) => RunStepKind::PlaceMusic,
             RunStep::Render(_) | RunStep::ResumeRender(_) => RunStepKind::Render,
             RunStep::WritePosts => RunStepKind::WritePosts,
+            RunStep::WriteThumbnail => RunStepKind::WriteThumbnail,
+            RunStep::DrawThumbnail => RunStepKind::DrawThumbnail,
+            RunStep::SaveThumbnail => RunStepKind::SaveThumbnail,
             RunStep::Export(_) => RunStepKind::Export,
             RunStep::Post(_) => RunStepKind::Post,
         }
@@ -709,6 +841,7 @@ impl RunStep {
             RunStep::AcceptClips(clips) | RunStep::MakeFinals(clips) => {
                 clips.iter().map(ToString::to_string).collect()
             }
+            RunStep::PlaceMusic(track) => vec![track.to_string()],
             RunStep::Render(files) | RunStep::ResumeRender(files) => files
                 .iter()
                 .map(|file| format!("{}:{}", file.account, file.cut))
@@ -724,7 +857,12 @@ impl RunStep {
             RunStep::Research
             | RunStep::StoryBible
             | RunStep::SearchMedia
+            | RunStep::WriteMusicPrompt
+            | RunStep::ComposeMusic
             | RunStep::WritePosts
+            | RunStep::WriteThumbnail
+            | RunStep::DrawThumbnail
+            | RunStep::SaveThumbnail
             | RunStep::WriteScript
             | RunStep::RecordNarration
             | RunStep::PlanScenes
@@ -827,8 +965,10 @@ pub struct RunFacts {
     pub drafts: Vec<GenerationId>,
     /// Those whose final can no longer be made.
     pub lost_drafts: Vec<GenerationId>,
+    pub music: MusicFacts,
     pub render: RenderFacts,
     pub export: ExportFacts,
+    pub thumbnail: ThumbnailFacts,
     /// `None` without posting: it ends with everything exported.
     pub posting: Option<PostingFacts>,
     /// The steps it took, the first one first, and how each ended.
@@ -855,11 +995,21 @@ impl RunFacts {
             others_clips: 0,
             drafts: Vec::new(),
             lost_drafts: Vec::new(),
+            music: MusicFacts::default(),
             render: RenderFacts::default(),
             export: ExportFacts::default(),
+            thumbnail: ThumbnailFacts::default(),
             posting: None,
             taken: Vec::new(),
         }
+    }
+
+    /// Whether the run ahead took a step of `kind`, however it ended: one
+    /// cancelled before it ran is still to take.
+    fn has_taken(&self, kind: RunStepKind) -> bool {
+        self.taken
+            .iter()
+            .any(|(step, outcome)| step.kind == kind && *outcome != StepOutcome::NotStarted)
     }
 }
 
@@ -1181,12 +1331,7 @@ impl RunAheadChoices {
             RunNext::Working => return RunMove::Wait,
             RunNext::Posted => return self.post(facts),
         };
-        let taken = |kind| {
-            facts
-                .taken
-                .iter()
-                .any(|(step, outcome)| step.kind == kind && *outcome != StepOutcome::NotStarted)
-        };
+        let taken = |kind| facts.has_taken(kind);
         // What comes before the script when the user asked for it, each once
         // in a run ahead: one that failed is retried from Jobs, never paid
         // for again from here.
@@ -1287,7 +1432,10 @@ impl RunAheadChoices {
                 if !render.stopped.is_empty() {
                     RunStep::ResumeRender(render.stopped.clone())
                 } else if !render.files.is_empty() {
-                    RunStep::Render(render.files.clone())
+                    match self.music_step(facts) {
+                        Some(step) => return RunMove::Take(step),
+                        None => RunStep::Render(render.files.clone()),
+                    }
                 } else if self.last == Stage::Publish && render.current > 0 {
                     // What still asks for a render is what a gate left out:
                     // the files there are go on without it.
@@ -1334,6 +1482,39 @@ impl RunAheadChoices {
         self.take_once(facts, step)
     }
 
+    /// What the music still needs before the cut is rendered, each step once
+    /// in a run ahead: what failed is retried from Jobs or left out, never
+    /// paid for again from here.
+    fn music_step(&self, facts: &RunFacts) -> Option<RunStep> {
+        if !self.music {
+            return None;
+        }
+        let music = &facts.music;
+        if let Some(track) = music.to_place {
+            return (!facts.has_taken(RunStepKind::PlaceMusic))
+                .then_some(RunStep::PlaceMusic(track));
+        }
+        let step = match (music.lacks, music.prompted) {
+            (false, _) => return None,
+            (true, false) => RunStep::WriteMusicPrompt,
+            (true, true) => RunStep::ComposeMusic,
+        };
+        (!facts.has_taken(step.kind())).then_some(step)
+    }
+
+    /// What the thumbnail still needs before YouTube's post is exported,
+    /// each step once in a run ahead too.
+    fn thumbnail_step(&self, facts: &RunFacts) -> Option<RunStep> {
+        let step = match facts.thumbnail {
+            _ if !self.thumbnail => return None,
+            ThumbnailFacts::Nothing => return None,
+            ThumbnailFacts::ToWrite => RunStep::WriteThumbnail,
+            ThumbnailFacts::ToDraw => RunStep::DrawThumbnail,
+            ThumbnailFacts::ToSave => RunStep::SaveThumbnail,
+        };
+        (!facts.has_taken(step.kind())).then_some(step)
+    }
+
     /// The post texts when there are none, then the export of every network
     /// nothing blocks. An export that stopped needs no going on with: what
     /// it finished is current, and a new one makes the rest.
@@ -1351,6 +1532,13 @@ impl RunAheadChoices {
         if !export.files.is_empty() {
             if export.ad_review {
                 return held(ExportHold::AdReview);
+            }
+            // Its text is written from the title too, so after the posts.
+            let for_youtube = |file: &FileToExport| file.network == Network::YouTube;
+            if export.files.iter().any(for_youtube)
+                && let Some(step) = self.thumbnail_step(facts)
+            {
+                return RunMove::Take(step);
             }
             return self.take_once(facts, RunStep::Export(export.files.clone()));
         }
@@ -1422,16 +1610,20 @@ pub enum UnseenKind {
     Picture,
     /// A scene's clip.
     Clip,
+    /// The music it composed and put in the cut, by its track (#865).
+    Music,
     /// A rendered file.
     Render,
     /// A network's post text, by the generation it came from.
     PostText(Network),
+    /// The thumbnail it made, by what it shows (#865).
+    Thumbnail,
     /// A post it made, scheduled or sent as a draft, by its publication.
     Post,
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 16] = [
+    pub const ALL: [UnseenKind; 18] = [
         UnseenKind::DossierEntry,
         UnseenKind::FoundMedia,
         UnseenKind::Script,
@@ -1441,9 +1633,11 @@ impl UnseenKind {
         UnseenKind::CustomScene,
         UnseenKind::Picture,
         UnseenKind::Clip,
+        UnseenKind::Music,
         UnseenKind::Render,
         // What is out already comes before what its texts say.
         UnseenKind::Post,
+        UnseenKind::Thumbnail,
         UnseenKind::PostText(Network::YouTube),
         UnseenKind::PostText(Network::TikTok),
         UnseenKind::PostText(Network::InstagramReels),
@@ -1462,6 +1656,7 @@ impl UnseenKind {
             UnseenKind::CustomScene => "custom_scene",
             UnseenKind::Picture => "picture",
             UnseenKind::Clip => "clip",
+            UnseenKind::Music => "music",
             UnseenKind::Render => "render",
             // One generation writes them all, so the network is part of
             // what tells them apart.
@@ -1470,6 +1665,7 @@ impl UnseenKind {
             UnseenKind::PostText(Network::InstagramReels) => "post_text_instagram_reels",
             UnseenKind::PostText(Network::X) => "post_text_x",
             UnseenKind::PostText(Network::Kick) => "post_text_kick",
+            UnseenKind::Thumbnail => "thumbnail",
             UnseenKind::Post => "post",
         }
     }
@@ -1482,7 +1678,8 @@ impl UnseenKind {
     pub fn stage(self) -> Stage {
         match self {
             UnseenKind::DossierEntry | UnseenKind::FoundMedia => Stage::Dossier,
-            UnseenKind::Script => Stage::Script,
+            // The music's card is under the script.
+            UnseenKind::Script | UnseenKind::Music => Stage::Script,
             UnseenKind::Narration => Stage::Narration,
             UnseenKind::Plan
             | UnseenKind::Portrait
@@ -1490,7 +1687,7 @@ impl UnseenKind {
             | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
             UnseenKind::Render => Stage::Render,
-            UnseenKind::PostText(_) | UnseenKind::Post => Stage::Publish,
+            UnseenKind::PostText(_) | UnseenKind::Thumbnail | UnseenKind::Post => Stage::Publish,
         }
     }
 }
@@ -1525,6 +1722,21 @@ impl UnseenThing {
         Self {
             kind: UnseenKind::Narration,
             id: id.as_uuid(),
+        }
+    }
+
+    pub fn music(track: MediaAssetId) -> Self {
+        Self {
+            kind: UnseenKind::Music,
+            id: track.as_uuid(),
+        }
+    }
+
+    /// The picture of `design`: another design is another thing.
+    pub fn thumbnail(design: &ThumbnailDesign) -> Self {
+        Self {
+            kind: UnseenKind::Thumbnail,
+            id: design.id(),
         }
     }
 

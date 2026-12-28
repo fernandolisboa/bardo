@@ -11,8 +11,8 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView, Stage, Text,
-    UnseenItem, UnseenList,
+    Bardo, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder, RunRefusal, RunView,
+    Stage, Text, UnseenItem, UnseenList,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -53,6 +53,10 @@ pub enum UnseenPick {
     Entry(DossierEntryId),
     /// Found media, on the dossier's Media tab.
     Found(CandidateId),
+    /// The music's card, under the script.
+    Music,
+    /// The thumbnail's card, on YouTube's post.
+    Thumbnail,
 }
 
 impl UnseenPick {
@@ -63,6 +67,8 @@ impl UnseenPick {
             UnseenKind::Post => item.network.map(Self::Post),
             UnseenKind::DossierEntry => Some(Self::Entry(item.thing.id.into())),
             UnseenKind::FoundMedia => Some(Self::Found(item.thing.id.into())),
+            UnseenKind::Music => Some(Self::Music),
+            UnseenKind::Thumbnail => Some(Self::Thumbnail),
             _ => item.scene.map(Self::Scene),
         }
     }
@@ -365,7 +371,7 @@ impl RunAheadPanel {
             open.estimate = self
                 .bardo
                 .read(cx)
-                .run_ahead_estimate(video, &open.choices, &typed)
+                .run_ahead_estimate(video, &open.form.with_extras(open.choices), &typed)
                 .map_err(|error| error.message());
         }
     }
@@ -384,12 +390,15 @@ impl RunAheadPanel {
     /// more, the tick under it goes, and is asked for again.
     fn choose_risk(&mut self, change: impl FnOnce(&mut RunAheadChoices), cx: &mut Context<Self>) {
         let used = |this: &Self| match &this.dialog {
-            Some(Dialog::Form(open)) => open.choices.found_media,
-            _ => false,
+            Some(Dialog::Form(open)) => {
+                let made = open.form.with_extras(open.choices);
+                [made.found_media, made.music, made.thumbnail]
+            }
+            _ => [false; 3],
         };
         let before = used(self);
         self.choose(change, cx);
-        let more = used(self) && !before;
+        let more = (used(self).into_iter().zip(before)).any(|(now, before)| now && !before);
         if let Some(Dialog::Form(open)) = self.dialog.as_mut() {
             open.accepted &= !more;
         }
@@ -689,9 +698,12 @@ impl RunAheadPanel {
                 );
                 let notice = notice(Tone::Info, says);
                 let notice = match now {
-                    Some(RunNow::Step(..) | RunNow::Checking | RunNow::CheckingPosts) => {
-                        notice.working()
-                    }
+                    Some(
+                        RunNow::Step(..)
+                        | RunNow::Checking
+                        | RunNow::CheckingPosts
+                        | RunNow::MakingThumbnail,
+                    ) => notice.working(),
                     _ => notice.news(),
                 };
                 let detail = (now.as_ref())
@@ -747,6 +759,11 @@ impl RunAheadPanel {
         let lines = [spend, detail]
             .into_iter()
             .chain(view.found_none.map(|why| bardo.text(why).into_owned()))
+            .chain(
+                view.without
+                    .iter()
+                    .map(|what| bardo.text(*what).into_owned()),
+            )
             .chain(bardo.run_posts_at_halt(&view.run, view.job.as_deref()))
             .chain(bardo.run_left_out(&view.run))
             .chain(bardo.run_posts_left_out(&view.run))
@@ -900,6 +917,7 @@ impl RunAheadPanel {
         {
             body.push(self.drafts(open, cx));
         }
+        body.extend(self.extras(open, cx));
         body.extend(self.post_accounts(open, cx));
         body.push(self.money(open, cx));
         body.push(self.risks(open, cx));
@@ -917,7 +935,7 @@ impl RunAheadPanel {
             .collect();
         let pick = cx.listener(move |this, ix: &usize, _, cx| {
             if let Some(stage) = stages.get(*ix).copied() {
-                this.choose(|choices| choices.last = stage, cx);
+                this.choose_risk(|choices| choices.last = stage, cx);
             }
         });
         let hint = match open.choices.last {
@@ -1125,6 +1143,64 @@ impl RunAheadPanel {
             .into_any_element()
     }
 
+    /// The music and the thumbnail (#865), where the video lacks them and the
+    /// last stage chosen gets that far.
+    fn extras(&self, open: &OpenForm, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let last = open.choices.last;
+        let music = open.form.music_through(last);
+        let thumbnail = open.form.thumbnail_through(last);
+        if music.is_none() && thumbnail.is_none() {
+            return None;
+        }
+        let compose = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose_risk(|choices| choices.music = on, cx)
+        });
+        let make = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose_risk(|choices| choices.thumbnail = on, cx)
+        });
+        let bardo = self.bardo.read(cx);
+        // What keeps it from being made stands where it would say what it
+        // does: nothing else tells why the choice is off.
+        let hint = |extra: RunExtra, what: Text| match extra.lacks {
+            Some(lack) => SharedString::from(bardo.extra_lack_text(lack)),
+            None => tr(bardo, what),
+        };
+        Some(
+            v_flex()
+                .gap_2()
+                .child(part(tr(bardo, Text::RunAheadExtras), cx))
+                .children(music.map(|extra| {
+                    ticked(
+                        kit::checkbox(
+                            "run-ahead-music",
+                            tr(bardo, Text::RunAheadMusic),
+                            open.choices.music,
+                        )
+                        .disabled(!extra.can_tick())
+                        .on_click(compose),
+                        Some(hint(extra, Text::RunAheadMusicHint)),
+                        cx,
+                    )
+                }))
+                .children(thumbnail.map(|extra| {
+                    ticked(
+                        kit::checkbox(
+                            "run-ahead-make-thumbnail",
+                            tr(bardo, Text::RunAheadThumbnail),
+                            open.choices.thumbnail,
+                        )
+                        .disabled(!extra.can_tick())
+                        .on_click(make),
+                        Some(hint(extra, Text::RunAheadThumbnailHint)),
+                        cx,
+                    )
+                }))
+                .into_any_element(),
+        )
+    }
+
     /// What the steps to come would cost: in the foot, in sight while a
     /// choice above changes it.
     fn estimate_line(&self, open: &OpenForm, cx: &App) -> Option<AnyElement> {
@@ -1214,7 +1290,7 @@ impl RunAheadPanel {
             Ok(run) => run.cap,
             Err(_) => open.form.cap,
         };
-        let lines = bardo.risk_statement(open.choices.last, open.choices.found_media, cap);
+        let lines = bardo.risk_statement(&open.form.with_extras(open.choices), cap);
         v_flex()
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadRisks), cx))
