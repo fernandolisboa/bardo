@@ -112,6 +112,7 @@ pub fn form_group(
         anchor,
         head_anchor,
         fold,
+        reveal,
     } = group;
     let closed = fold.as_ref().is_some_and(|fold| !fold.open);
     let more = more.map(|(label, section)| {
@@ -182,6 +183,8 @@ pub fn form_group(
             .relative()
             .min_w_0()
             .gap_3()
+            // The name and the values of a closed group read as one.
+            .when(said.is_some(), |head| head.gap_1())
             .children(name_line)
             .children(said)
             .children(note);
@@ -201,7 +204,8 @@ pub fn form_group(
         .children(head)
         .children(rows.filter(|_| !closed))
         .children(body.into_iter().filter(|_| !closed))
-        .children(sought);
+        .children(sought)
+        .children(reveal.map(|pending| super::reveal_once(pending, scroll)));
     match anchor {
         Some(anchor) => drawn
             .tour_anchor(anchor, Side::Below, scroll)
@@ -228,6 +232,7 @@ fn fold_button(fold: Fold, name: SharedString) -> AnyElement {
         super::button_with_icon(id, icon, name, Rank::Quiet)
             .on_click(move |event, window, cx| on_toggle(event, window, cx)),
     )
+    .font_semibold()
     .debug_selector(move || selector.to_string())
     .into_any_element()
 }

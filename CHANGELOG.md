@@ -731,7 +731,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   save. While it is off, the line beside it says why: nothing changed, or
   which required field is empty. A saved item whose required field was
   emptied can no longer be sent to save. While the form of a new item is
-  open, the **New** button at the top gives up the accent color.
+  open, or holds edits not saved, the **New** button at the top gives up
+  the accent color. With no project open, a new channel says so from the
+  start.
 - The line under a product's **Kind** is about the kind picked; it spoke
   of ideas whatever the kind (#871).
 - **An empty screen says what goes there and has the button for it**

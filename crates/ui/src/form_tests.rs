@@ -51,10 +51,11 @@ pub fn check(
     cx: &mut VisualTestContext,
 ) {
     assert_eq!(bar, expected);
-    let leads = match (expected.enabled(), new) {
-        (true, _) => Some(Lead::Decision),
-        (false, true) => None,
-        (false, false) => Some(Lead::Create),
+    // Nor over edits of a saved one that *New* would throw away.
+    let leads = match (expected, new) {
+        (SaveBar::Changed, _) => Some(Lead::Decision),
+        (SaveBar::Unchanged, false) => Some(Lead::Create),
+        _ => None,
     };
     assert_eq!(leading(cx), leads, "{expected:?}, new: {new}");
     assert!(cx.debug_bounds(save).is_some(), "no {save}");

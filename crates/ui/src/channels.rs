@@ -10,6 +10,7 @@ use bardo_app::bardo_domain::{
     ReviewSwitches, StretchLimit, StyleChoice, TakeModel, ThumbnailLook, Transition,
     TransitionKind, VideoFormat, frame_time,
 };
+use std::cell::Cell;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
@@ -397,6 +398,9 @@ pub struct ChannelsScreen {
     picked: bool,
     /// The groups of a new channel's form that the user opened.
     opened: Vec<Extra>,
+    /// The group *Save* was refused for, and whether it still has to come
+    /// into view.
+    refused: Option<(Extra, Rc<Cell<bool>>)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -617,6 +621,7 @@ impl ChannelsScreen {
             project: None,
             picked: false,
             opened: Vec::new(),
+            refused: None,
             _subscriptions: subscriptions,
         };
         screen.project = screen.open_project(cx);
@@ -1546,7 +1551,10 @@ impl ChannelsScreen {
         let draft = self.draft(cx);
         if draft.graphics.is_none() {
             self.notice = Some(Notice::Error(Text::GraphicsColourInvalid));
-            self.opened.push(Extra::Graphics);
+            self.refuse(Extra::Graphics);
+            let scroll = self.form_scroll.clone();
+            self.graphics
+                .update(cx, |form, cx| form.show_wrong_colour(scroll, cx));
             cx.notify();
             return;
         }
@@ -1588,6 +1596,25 @@ impl ChannelsScreen {
     fn show_error(&mut self, error: &ChannelError) {
         self.field_errors = error.field_errors().to_vec();
         self.notice = error.form_message().map(Notice::Error);
+        let wrong = |fields: &[ChannelFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+        };
+        // The name and the niche stand over it.
+        if !wrong(NAME_ERRORS)
+            && !wrong(NICHE_ERRORS)
+            && Extra::Look.errors().iter().any(|fields| wrong(fields))
+        {
+            self.refuse(Extra::Look);
+        }
+    }
+
+    /// Opens the group that holds what *Save* was refused for and brings
+    /// it into view: it may be far from the button.
+    fn refuse(&mut self, extra: Extra) {
+        if !self.opened.contains(&extra) {
+            self.opened.push(extra);
+        }
+        self.refused = Some((extra, Rc::new(Cell::new(true))));
     }
 
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
@@ -1808,6 +1835,10 @@ impl ChannelsScreen {
     /// What the first required field left empty says; *Save* is off while
     /// there is one.
     fn missing(&self, cx: &App) -> Option<Text> {
+        // Nothing typed here could be saved until a project is open.
+        if self.editing.is_none() && empties::must_open_project(self.bardo.read(cx)) {
+            return Some(Text::ChannelNeedsProject);
+        }
         let nameless = self.name.read(cx).value().trim().is_empty();
         nameless.then_some(Text::ChannelFieldError(ChannelFieldError::NameRequired))
     }
@@ -2103,6 +2134,12 @@ impl ChannelsScreen {
         ];
         let of_niche = TourAnchor::Control(Control::ChannelNiche);
         let of_market = TourAnchor::Control(Control::ChannelMarket);
+        let reveal = |extra: Extra| {
+            let refused = self.refused.as_ref();
+            refused
+                .filter(|(group, _)| *group == extra)
+                .map(|(_, pending)| Rc::clone(pending))
+        };
         // A new channel starts with what it needs (#871).
         let mut groups = if new {
             vec![
@@ -2114,7 +2151,8 @@ impl ChannelsScreen {
                     .anchor(of_market),
                 FormGroup::new(tr(bardo, Text::FormGroupLookThemes))
                     .fields(look_fields)
-                    .fold(look),
+                    .fold(look)
+                    .reveal(reveal(Extra::Look)),
             ]
         } else {
             vec![
@@ -2122,6 +2160,7 @@ impl ChannelsScreen {
                 FormGroup::new(tr(bardo, Text::FormGroupNicheLook))
                     .field(niche)
                     .fields(look_fields)
+                    .reveal(reveal(Extra::Look))
                     .anchor(of_niche),
                 FormGroup::new(tr(bardo, Text::FormGroupMarket))
                     .fields(market)
@@ -2414,8 +2453,12 @@ impl Render for ChannelsScreen {
         header.actions.push(Action::on(
             "new-channel",
             tr(bardo, Text::NewChannel),
-            // While a new one's form is open, this is where the user is.
-            kit::lead_if(self.editing.is_some(), kit::Lead::Create),
+            // Not over a new one's form, where the user is, nor over
+            // edits it would throw away.
+            kit::lead_if(
+                self.editing.is_some() && !self.changed(cx),
+                kit::Lead::Create,
+            ),
             cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.start_new(window, cx);
                 this.begin_new(window, cx);

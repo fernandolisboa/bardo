@@ -762,7 +762,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Enquanto está apagado, a linha ao lado diz por quê: nada mudou, ou qual
   campo obrigatório está vazio. Um item salvo que ficou sem um campo
   obrigatório não pode mais ser enviado para salvar. Com o formulário de
-  um item novo aberto, o botão **Novo**, no topo, perde a cor de destaque.
+  um item novo aberto, ou com alterações não salvas, o botão **Novo**, no
+  topo, perde a cor de destaque. Sem projeto aberto, um canal novo avisa
+  isso desde o início.
 - A linha embaixo do **Tipo** de um produto fala do tipo escolhido; ela
   falava de ideias qualquer que fosse o tipo (#871).
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**

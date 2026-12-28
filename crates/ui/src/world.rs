@@ -2006,8 +2006,12 @@ impl Render for WorldScreen {
             Action::on(
                 "new-character",
                 tr(bardo, kind_texts(kind).new),
-                // While a new one's form is open, this is where the user is.
-                kit::lead_if(self.editing.is_some(), kit::Lead::Create),
+                // Not over a new one's form, where the user is, nor over
+                // edits it would throw away.
+                kit::lead_if(
+                    self.editing.is_some() && !self.changed(cx),
+                    kit::Lead::Create,
+                ),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
             .held(self.no_project),

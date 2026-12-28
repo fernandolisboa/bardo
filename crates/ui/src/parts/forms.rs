@@ -4,6 +4,9 @@
 //! interface style lays the fields in one column or two, by the room it
 //! has, and shapes the labels and the group names.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use bardo_app::{GuideRef, TourAnchor};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, SharedString};
@@ -83,6 +86,9 @@ pub struct FormGroup {
     /// It opens and closes by its name: a group a new record can do
     /// without (#871). `None` stands open, with nothing to press.
     pub fold: Option<Fold>,
+    /// Set while the group still has to scroll into view, once: a save was
+    /// refused for what it holds.
+    pub reveal: Option<Rc<Cell<bool>>>,
 }
 
 /// How a group that opens and closes stands.
@@ -152,6 +158,11 @@ impl FormGroup {
 
     pub fn fold(mut self, fold: Option<Fold>) -> Self {
         self.fold = fold;
+        self
+    }
+
+    pub fn reveal(mut self, pending: Option<Rc<Cell<bool>>>) -> Self {
+        self.reveal = pending;
         self
     }
 

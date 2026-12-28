@@ -2031,7 +2031,7 @@ save = "Salvar para todos"
 cancel = "Continuar editando"
 
 [persona.error]
-name_required = "Dê um nome à persona."
+name_required = "Dê um nome ao narrador."
 name_too_long = "Use no máximo 80 caracteres."
 voice_required = "Escolha uma voz."
 tone_too_long = "Use no máximo 1.000 caracteres."

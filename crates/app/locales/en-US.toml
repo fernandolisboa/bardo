@@ -2031,7 +2031,7 @@ save = "Save for all of them"
 cancel = "Keep editing"
 
 [persona.error]
-name_required = "Give the persona a name."
+name_required = "Give the narrator a name."
 name_too_long = "Use at most 80 characters."
 voice_required = "Choose a voice."
 tone_too_long = "Use at most 1,000 characters."

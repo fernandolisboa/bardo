@@ -4,6 +4,8 @@
 //! said beside its field. The same form stands on a channel's form and in
 //! a video's settings; the screen that holds it saves it.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
@@ -18,8 +20,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{Disableable as _, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, ObjectFit, RenderImage, SharedString,
-    Subscription, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ObjectFit, RenderImage, ScrollHandle,
+    SharedString, Subscription, Window, div, img,
 };
 
 use crate::channels::{Choice, ChoiceSelect};
@@ -135,6 +137,9 @@ pub struct GraphicsForm {
     ad: bool,
     notice: Option<(Tone, Text)>,
     sample: Sample,
+    /// Set while a colour a save was refused for still has to scroll into
+    /// view, in the scroll of the form that holds this one.
+    wrong: Option<(Rc<Cell<bool>>, ScrollHandle)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -268,6 +273,7 @@ impl GraphicsForm {
             ad: false,
             notice: None,
             sample: Sample::default(),
+            wrong: None,
             _subscriptions: subscriptions,
         }
     }
@@ -683,10 +689,21 @@ impl GraphicsForm {
         FormField::new(
             tr(bardo, colour.label()),
             h_flex()
+                .relative()
                 .gap_2()
                 .items_center()
                 .child(kit::colour_swatch(read, cx))
-                .child(div().flex_1().min_w_0().child(kit::input(input))),
+                .child(div().flex_1().min_w_0().child(kit::input(input)))
+                // The first wrong one takes it.
+                .children(
+                    self.wrong
+                        .as_ref()
+                        .filter(|_| read.is_none() && !empty)
+                        .map(|(pending, scroll)| {
+                            kit::reveal_once(Rc::clone(pending), Some(scroll))
+                        }),
+                )
+                .debug_selector(move || format!("graphics-colour-{index}")),
         )
         .error((read.is_none() && !empty).then(|| tr(bardo, Text::GraphicsColourInvalid)))
         .hint((colour == Colour::GroundEnd).then(|| {
@@ -821,6 +838,17 @@ impl GraphicsForm {
             );
         }
         group
+    }
+
+    /// Brings the first colour typed wrong into view in `scroll`, once.
+    pub fn show_wrong_colour(&mut self, scroll: ScrollHandle, cx: &mut Context<Self>) {
+        self.wrong = Some((Rc::new(Cell::new(true)), scroll));
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub fn type_a_wrong_colour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.colours[0].update(cx, |input, cx| input.set_value("zz", window, cx));
     }
 
     /// What the graphics start from, by name: a named one, or the user's

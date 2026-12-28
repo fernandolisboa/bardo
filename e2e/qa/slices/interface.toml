@@ -777,7 +777,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q871.02"
-text = "In Channels, World, Narrators, Products and Styles: **Save** is off with **No changes to save.** on an item just picked, is in the accent color after an edit, and is off naming the field after a required field is emptied. On the form of a new item it is off naming what is missing, and the **New** button at the top is not in the accent color. Never two buttons in the accent color, light, dark and high contrast."
+text = "In Channels, World, Narrators, Products and Styles: **Save** is off with **No changes to save.** on an item just picked, is in the accent color after an edit, and is off naming the field after a required field is emptied; over either edit the **New** button at the top is not in the accent color. In Channels with **No project** open, **Create channel** is off saying so, whatever is typed. On the form of a new item it is off naming what is missing, and the **New** button at the top is not in the accent color. Never two buttons in the accent color, light, dark and high contrast."
 place = "Channels, World, Narrators, Products, Styles"
 route = "journey"
 ticket = 533

@@ -2318,8 +2318,9 @@ impl Render for StylesScreen {
             header.actions.push(Action::on(
                 "new-learned-style",
                 tr(bardo, Text::NewLearnedStyle),
-                // While a new one's form is open, this is where the user is.
-                kit::lead_if(self.editing.is_some(), kit::Lead::Create),
+                // Not over a new one's form, where the user is, nor over
+                // edits it would throw away.
+                kit::lead_if(self.editing.is_some() && !self.dirty(cx), kit::Lead::Create),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             ));
         }

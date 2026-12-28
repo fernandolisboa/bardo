@@ -185,3 +185,53 @@ fn a_group_with_something_wrong_in_it_opens(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("channel-look").is_some());
     assert!(cx.debug_bounds("channel-look-values").is_none());
 }
+
+/// The colour that was refused opened its group far below, out of sight.
+#[gpui_kit::test]
+fn a_colour_refused_brings_its_group_into_view_and_it_still_closes(cx: &mut TestAppContext) {
+    let (screen, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+    name(&screen, "Abyss", cx);
+    screen.update_in(cx, |screen, window, cx| {
+        let graphics = screen.graphics.clone();
+        graphics.update(cx, |form, cx| form.type_a_wrong_colour(window, cx));
+    });
+    // Pressed again, it opens no twice over.
+    for _ in 0..2 {
+        screen.update(cx, |screen, _| {
+            screen.form_scroll.set_offset(point(px(0.), px(0.)))
+        });
+        press(SAVE, cx);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        let view = screen.read_with(cx, |screen, _| screen.form_scroll.bounds());
+        let colour = cx.debug_bounds("graphics-colour-0").unwrap();
+        assert!(
+            colour.top() >= view.top() && colour.bottom() <= view.bottom(),
+            "{colour:?} out of {view:?}"
+        );
+    }
+    // Its name is above the colour: back into view before the press.
+    let view = screen.read_with(cx, |screen, _| screen.form_scroll.bounds());
+    let up = view.top() - cx.debug_bounds("channel-graphics").unwrap().top();
+    screen.update(cx, |screen, cx| {
+        let offset = screen.form_scroll.offset() + point(px(0.), up);
+        screen.form_scroll.set_offset(offset);
+        cx.notify();
+    });
+    press("channel-graphics", cx);
+    assert!(cx.debug_bounds("channel-graphics-values").is_some());
+}
+
+#[gpui_kit::test]
+fn with_no_project_open_nothing_typed_turns_save_on(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    project(&bardo, "Science");
+    bardo.open_loose_videos().unwrap();
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    for typed in ["", "Abyss"] {
+        name(&screen, typed, cx);
+        let bar = screen.read_with(cx, |screen, cx| screen.bar(cx));
+        assert_eq!(bar, SaveBar::Missing(Text::ChannelNeedsProject));
+    }
+}
