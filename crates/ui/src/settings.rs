@@ -72,6 +72,8 @@ mod tests;
 #[path = "settings_three_d.rs"]
 mod three_d;
 
+pub(crate) use places::icon as place_icon;
+
 /// One choice of when a start syncs metrics.
 #[derive(Clone)]
 struct SyncChoice {

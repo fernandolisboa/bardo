@@ -1347,18 +1347,17 @@ impl Shell {
                 .update(cx, |highlights, cx| highlights.stop_playing(cx));
         }
         let over_editor = self.editor.is_some() && !self.guide_over_editor;
-        let on_videos = self.editor.is_none() && self.screen == Destination::Videos;
         let projects = self.projects.read(cx);
-        // A video counts as open where its stages show: on Videos, past
-        // the list, and in the editor, which works on it.
+        // A video counts as open until Videos goes back to its list,
+        // whatever screen is over it, and in the editor, which works on it.
         let video = projects
             .open_video()
-            .filter(|_| self.editor.is_some() || (on_videos && !projects.lists_videos()));
+            .filter(|_| self.editor.is_some() || !projects.lists_videos());
         let place = Where {
             place: if over_editor {
                 Some(GuidePlace::Stage(Stage::Edit))
-            } else if self.editor.is_some() {
-                None
+            } else if self.editor.is_some() || self.screen == Destination::Guide {
+                Some(GuidePlace::Screen(Destination::Guide))
             } else {
                 self.place(cx)
             },
@@ -1380,6 +1379,12 @@ impl Shell {
                     bardo.decline_tour_offer(false);
                 }
             });
+            // So do the title bar's own panels: they would stay behind the
+            // list, under a keyboard that left them.
+            self.switcher
+                .update(cx, |switcher, cx| switcher.put_away(window, cx));
+            self.appearance
+                .update(cx, |button, cx| button.put_away(window, cx));
         }
         self.palette
             .update(cx, |palette, cx| palette.toggle(place, window, cx));
@@ -1401,9 +1406,17 @@ impl Shell {
             PaletteEvent::Run(target) => target,
         };
         match target {
+            // As F1, which leaves the editor open under the Guide.
+            CommandTarget::Place(GuidePlace::Screen(Destination::Guide)) => {
+                self.open_guide(window, cx);
+            }
             CommandTarget::Place(place) => {
                 self.bardo.update(cx, |bardo, _| bardo.close_pointer());
                 self.go(place, window, cx);
+            }
+            CommandTarget::Entry(entry) => {
+                self.bardo.update(cx, |bardo, _| bardo.close_pointer());
+                self.go(GuidePlace::Screen(self.last_tab(entry)), window, cx);
             }
             CommandTarget::Video(video) => self.open_video(video, None, window, cx),
             CommandTarget::AppearancePanel => self
@@ -1950,15 +1963,20 @@ impl Shell {
         cx.notify();
     }
 
+    /// The place an entry of the navigation leads to: the tab last shown
+    /// under it, or its first.
+    fn last_tab(&self, entry: NavEntry) -> Destination {
+        match entry {
+            NavEntry::Ideas => self.ideas_tab,
+            NavEntry::ChannelsAndAccounts => self.channels_tab,
+            entry => entry.places()[0],
+        }
+    }
+
     fn navigation(&self, cx: &mut Context<Self>) -> Navigation {
         let shell = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
-        let (ideas_tab, channels_tab) = (self.ideas_tab, self.channels_tab);
-        let last = move |entry: NavEntry| match entry {
-            NavEntry::Ideas => ideas_tab,
-            NavEntry::ChannelsAndAccounts => channels_tab,
-            entry => entry.places()[0],
-        };
+        let last = |entry| self.last_tab(entry);
         let mut navigation = Navigation::new(bardo, self.screen, last, move |place, window, cx| {
             let _ = shell.update(cx, |shell, cx| shell.pick_in_navigation(place, window, cx));
         });
@@ -2589,6 +2607,43 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn palette_typed(&self, cx: &App) -> Option<String> {
         self.palette.read(cx).typed(cx)
+    }
+
+    /// The name of the row Enter runs in the open palette.
+    #[cfg(test)]
+    pub(crate) fn palette_lit(&self, cx: &App) -> Option<String> {
+        self.palette.read(cx).lit(cx).map(|row| row.label)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn palette_lit_is_paid(&self, cx: &App) -> Option<bool> {
+        self.palette.read(cx).lit(cx).map(|row| row.paid)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn text_for_tests(&self, text: Text, cx: &App) -> String {
+        self.bardo.read(cx).text(text).into_owned()
+    }
+
+    /// Opens the project switcher, or else the Appearance panel.
+    #[cfg(test)]
+    pub(crate) fn open_title_panel(
+        &mut self,
+        switcher: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if switcher {
+            self.switcher.update(cx, |list, cx| list.show(window, cx));
+        } else {
+            self.appearance
+                .update(cx, |button, cx| button.open_panel(window, cx));
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn appearance_open(&self, cx: &App) -> bool {
+        self.appearance.read(cx).is_open()
     }
 
     #[cfg(test)]

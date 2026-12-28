@@ -124,6 +124,16 @@ impl AppearanceButton {
         self.set_open(true, window, cx);
     }
 
+    /// Closes the panel: *Search or go to…* opens over it.
+    pub fn put_away(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_open(false, window, cx);
+    }
+
+    #[cfg(test)]
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// Opens or closes the panel, as the button does: for the showcase
     /// walk.
     #[cfg(any(test, feature = "showcase"))]

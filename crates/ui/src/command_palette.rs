@@ -20,8 +20,8 @@ use std::cell::RefCell;
 
 use bardo_app::bardo_domain::ThemeMode;
 use bardo_app::{
-    Bardo, CommandGround, CommandList, CommandRow, CommandTarget, Control, ScreenCommand, Text,
-    TourAnchor,
+    Bardo, CommandGround, CommandList, CommandRow, CommandTarget, Control, Destination, GuidePlace,
+    ScreenCommand, Text, TourAnchor,
 };
 use gpui_kit::component::command::{Command, CommandGroup, CommandItem, CommandState};
 use gpui_kit::component::{Disableable as _, Icon, IconName, IndexPath, h_flex, v_flex};
@@ -33,6 +33,7 @@ use gpui_kit::{
 
 use crate::appearance::{self, look};
 use crate::appearance_choices;
+use crate::icons::{self, Lucide};
 use crate::kit::{self, TextRoles as _};
 use crate::parts::{OnClick, OnKey, ScreenParts};
 use crate::shell::tr;
@@ -58,6 +59,17 @@ const LIST_HEIGHT: f32 = 372.;
 /// under a tooltip.
 const PRIORITY: usize = 150;
 
+/// The icons of the rows that are no place: an action with none of its own
+/// on a screen the catalog has not, a project, no project, an Appearance
+/// choice and a question.
+#[cfg(test)]
+pub(crate) const ICONS: [Lucide; 5] = [ACTION, PROJECT, NO_PROJECT, APPEARANCE, ASK];
+const ACTION: Lucide = Lucide::Circle;
+const PROJECT: Lucide = Lucide::Folder;
+const NO_PROJECT: Lucide = Lucide::Inbox;
+const APPEARANCE: Lucide = Lucide::Contrast;
+const ASK: Lucide = Lucide::CircleQuestionMark;
+
 /// What an offered action runs.
 #[derive(Clone)]
 enum Run {
@@ -71,7 +83,9 @@ enum Run {
 #[derive(Clone)]
 struct Offer {
     label: SharedString,
+    icon: Option<Icon>,
     estimate: Option<SharedString>,
+    paid: bool,
     disabled: Option<SharedString>,
     run: Run,
 }
@@ -99,7 +113,12 @@ pub(crate) fn offer(parts: &ScreenParts) {
         .filter(|action| !action.held)
         .map(|action| Offer {
             label: action.label.clone(),
+            icon: action.icon.clone(),
             estimate: action.price.as_ref().map(crate::parts::Price::whole),
+            paid: action
+                .price
+                .as_ref()
+                .is_some_and(crate::parts::Price::spends),
             disabled: action.disabled.clone(),
             run: Run::Click(action.on_click.clone()),
         });
@@ -110,7 +129,9 @@ pub(crate) fn offer(parts: &ScreenParts) {
         .flat_map(|more| more.items.iter())
         .map(|item| Offer {
             label: item.label.clone(),
+            icon: item.icon.clone().map(Icon::new),
             estimate: None,
+            paid: false,
             disabled: item.disabled.clone(),
             run: Run::Row(item.on_click.clone()),
         });
@@ -188,6 +209,10 @@ pub struct CommandPalette {
     /// The row picked could not run.
     problem: Option<Text>,
     over_editor: bool,
+    /// Something was typed and the first row is not lit yet: which time it
+    /// was, so an older lighting does not answer for a newer list.
+    settling: Option<usize>,
+    typings: usize,
     /// Holds the list and its field: the keyboard gone out of it (to a
     /// panel of the title bar, by Tab) closes the list, which has
     /// nothing left to listen with.
@@ -212,6 +237,8 @@ impl CommandPalette {
             back: None,
             problem: None,
             over_editor: false,
+            settling: None,
+            typings: 0,
             within,
             _left: left,
         }
@@ -246,6 +273,7 @@ impl CommandPalette {
         self.place = place;
         self.open = true;
         self.problem = None;
+        self.settling = None;
         // A list of its own each time: nothing typed, the first row lit,
         // scrolled to the top.
         self.state = cx.new(|cx| CommandState::new(window, cx));
@@ -272,23 +300,48 @@ impl CommandPalette {
     /// just typed is drawn: the library keeps the lit row's position
     /// from the list before, which may be a lower one.
     fn light_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.typings += 1;
+        let typing = self.typings;
+        self.settling = Some(typing);
         let this = cx.entity().downgrade();
         after_draw(window, move |window, cx| {
             let _ = this.update(cx, |this, cx| {
-                let first = this
-                    .list
-                    .sections
-                    .iter()
-                    .enumerate()
-                    .find_map(|(section, held)| {
-                        let row = held.rows.iter().position(|row| row.blocked.is_none())?;
-                        Some(IndexPath::default().section(section).row(row))
-                    });
+                if this.settling != Some(typing) {
+                    return;
+                }
+                this.settling = None;
+                let first = this.first();
                 this.state.update(cx, |state, cx| {
                     state.set_selected_index(first, window, cx);
                 });
             });
         });
+    }
+
+    /// Where the row Enter runs until another is picked is.
+    fn first(&self) -> Option<IndexPath> {
+        let (section, row) = self.list.lit()?;
+        Some(IndexPath::default().section(section).row(row))
+    }
+
+    /// Runs what was confirmed. Enter pressed right after a letter comes
+    /// before the first row is lit, while the library still holds the
+    /// position of the list before: the first row is what it meant.
+    fn confirm(&mut self, path: IndexPath, window: &mut Window, cx: &mut Context<Self>) {
+        let path = match self.settling {
+            Some(_) => self.first(),
+            None => Some(path),
+        };
+        if let Some(path) = path {
+            self.run(path, window, cx);
+        }
+    }
+
+    /// The row lit now.
+    #[cfg(test)]
+    pub fn lit(&self, cx: &App) -> Option<CommandRow> {
+        let at = self.state.read(cx).selected_index()?;
+        self.list.get(at.section, at.row).cloned()
     }
 
     /// Closes the list and gives the keyboard back to where it was.
@@ -328,6 +381,7 @@ impl CommandPalette {
                 .map(|offer| ScreenCommand {
                     label: offer.label.to_string(),
                     estimate: offer.estimate.as_ref().map(ToString::to_string),
+                    paid: offer.paid,
                     disabled: offer.disabled.as_ref().map(ToString::to_string),
                 })
                 .collect(),
@@ -410,6 +464,7 @@ impl CommandPalette {
                 Err(_) => Some(Text::LooseNotSaved),
             },
             target @ (CommandTarget::Place(_)
+            | CommandTarget::Entry(_)
             | CommandTarget::Video(_)
             | CommandTarget::AppearancePanel
             | CommandTarget::Ask(_)
@@ -440,6 +495,41 @@ impl CommandPalette {
         };
         let at = offered_now(&known(&self.offers), ix, &known(&now))?;
         Some(now[at].run.clone())
+    }
+
+    /// The icon of `row`: a place's is the navigation's, and an action's
+    /// its button's, or its screen's when the button has none.
+    fn icon(&self, row: &CommandRow) -> Icon {
+        let place = |place| match place {
+            GuidePlace::Screen(screen) => icons::destination(screen),
+            GuidePlace::Stage(_) => icons::destination(Destination::Videos),
+            GuidePlace::Settings(tab) => crate::settings::place_icon(tab),
+            GuidePlace::Library(tab) => icons::destination(tab.place()),
+        };
+        let icon = match &row.target {
+            CommandTarget::Screen(ix) => {
+                let own = self.offers.get(*ix).and_then(|offer| offer.icon.clone());
+                if let Some(own) = own {
+                    return own;
+                }
+                self.place.place.map_or(ACTION, place)
+            }
+            CommandTarget::Place(at) => place(*at),
+            CommandTarget::Entry(entry) => icons::destination(entry.places()[0]),
+            CommandTarget::Video(_) => icons::destination(Destination::Videos),
+            CommandTarget::Project(_) => PROJECT,
+            CommandTarget::NoProject => NO_PROJECT,
+            CommandTarget::AppearancePanel
+            | CommandTarget::Style(_)
+            | CommandTarget::Mode(_)
+            | CommandTarget::Theme(_)
+            | CommandTarget::Accent(_)
+            | CommandTarget::Density(_)
+            | CommandTarget::Size(_) => APPEARANCE,
+            CommandTarget::Ask(_) => ASK,
+            CommandTarget::Guide { .. } => icons::destination(Destination::Guide),
+        };
+        Icon::new(icon)
     }
 
     /// The field: a search icon, *Search or go to…* and the keys; the
@@ -540,7 +630,7 @@ impl CommandPalette {
                 });
             })
             .on_confirm(move |path, window, cx| {
-                let _ = on_confirm.update(cx, |this, cx| this.run(path, window, cx));
+                let _ = on_confirm.update(cx, |this, cx| this.confirm(path, window, cx));
             })
             .on_cancel(move |window, cx| {
                 let _ = on_cancel.update(cx, |this, cx| this.close(window, cx));
@@ -557,7 +647,7 @@ impl CommandPalette {
             command = command.group(
                 CommandGroup::new()
                     .label(tr(bardo, Text::CommandGroupName(section.group)))
-                    .items(section.rows.iter().map(item)),
+                    .items(section.rows.iter().map(|row| item(row, self.icon(row)))),
             );
         }
         let keys = tr(bardo, Text::CommandKeys);
@@ -611,9 +701,9 @@ impl CommandPalette {
     }
 }
 
-/// A row: its label, the check of a choice in use, and beside or under
+/// A row: its icon, its label, the check of a choice in use, and beside or under
 /// it what says more (an estimate, a channel, why it cannot run).
-fn item(row: &CommandRow) -> CommandItem {
+fn item(row: &CommandRow, icon: Icon) -> CommandItem {
     let label = SharedString::from(row.label.clone());
     let detail = row.detail.clone().map(SharedString::from);
     let blocked = row.blocked.clone().map(SharedString::from);
@@ -622,7 +712,7 @@ fn item(row: &CommandRow) -> CommandItem {
     CommandItem::new()
         .label(label.clone())
         .disabled(disabled)
-        .child(move |_, cx| {
+        .child(move |window, cx| {
             let t = look(cx).tokens;
             let first = h_flex()
                 .w_full()
@@ -653,7 +743,7 @@ fn item(row: &CommandRow) -> CommandItem {
                             .ml_auto(),
                     )
                 });
-            v_flex()
+            let words = v_flex()
                 .flex_1()
                 .min_w_0()
                 .child(first)
@@ -663,7 +753,20 @@ fn item(row: &CommandRow) -> CommandItem {
                         .text_caption()
                         .text_color(t.text2)
                         .child(reason)
-                }))
+                }));
+            // The icon stands by the name, whatever is said under it.
+            h_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_2()
+                .items_start()
+                .child(
+                    h_flex()
+                        .flex_none()
+                        .h(window.line_height())
+                        .child(icon.clone().size(kit::scaled(16.)).text_color(t.text2)),
+                )
+                .child(words)
         })
 }
 

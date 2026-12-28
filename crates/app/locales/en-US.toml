@@ -4113,7 +4113,7 @@ body = "A project holds the channels of one brand, with their ideas and videos. 
 
 [tour.welcome.search]
 title = "Search or go to"
-body = "Type here, or press Ctrl+K, to reach any screen, a video, another project, an Appearance choice or an action of the screen you are on. What you type also offers Ask Bardo and the guide. An action that costs money still asks first, as its own button does."
+body = "Type here, or press Ctrl+K, to reach any place by its name in the navigation, a video, another project, an Appearance choice or an action of the screen you are on. Before you type, the open video and its next step come first. What you type also offers Ask Bardo and the guide. An action that costs money still asks first, as its own button does."
 
 [tour.welcome.project]
 title = "Your project"
@@ -9289,9 +9289,11 @@ appearance = "Appearance…"
 choice = "{setting}: {choice}"
 ask = "Ask Bardo: “{question}”"
 ask_not_sent = "Opens Ask Bardo with the question typed. Nothing is sent yet."
+here = "You are here"
 not_done = "The screen changed and no longer offers that action. Here is what it offers now."
 
 [command.group]
+open_video = "Open video"
 screen = "On this screen"
 places = "Go to"
 videos = "Videos"

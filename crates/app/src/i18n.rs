@@ -3932,6 +3932,8 @@ pub enum Text {
     CommandChoice,
     CommandAsk,
     CommandAskNotSent,
+    /// Beside the place on display.
+    CommandHere,
     /// The action picked in the palette is no longer offered by the
     /// screen, which changed under the list.
     CommandNotDone,
@@ -12892,6 +12894,7 @@ impl Text {
             Text::CommandEmpty => "command.empty",
             Text::CommandKeys => "command.keys",
             Text::CommandGroupName(group) => match group {
+                crate::CommandGroup::OpenVideo => "command.group.open_video",
                 crate::CommandGroup::Screen => "command.group.screen",
                 crate::CommandGroup::Places => "command.group.places",
                 crate::CommandGroup::Videos => "command.group.videos",
@@ -12903,6 +12906,7 @@ impl Text {
             Text::CommandChoice => "command.choice",
             Text::CommandAsk => "command.ask",
             Text::CommandAskNotSent => "command.ask_not_sent",
+            Text::CommandHere => "command.here",
             Text::CommandNotDone => "command.not_done",
             Text::FormGroupRoom => "forms.room",
             Text::UiThemeNotSaved => "error.ui_theme_not_saved",
@@ -19474,6 +19478,7 @@ mod tests {
             Text::CommandChoice,
             Text::CommandAsk,
             Text::CommandAskNotSent,
+            Text::CommandHere,
             Text::CommandNotDone,
             Text::FormGroupRoom,
         ]);

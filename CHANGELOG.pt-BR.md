@@ -776,6 +776,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Canal** e vai até **Salvar**. O anel fecha dos quatro lados onde uma
   borda o cortava: na barra do título, nos avisos, em **Não vistos** e ao
   lado dos nomes de quem fala numa transcrição.
+- **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
+  (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
+  o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o
+  ícone da navegação, seguida das abas dele (*Ideias › Temas*), e o
+  **Guia** também está lá. Antes de você digitar, o vídeo aberto e o
+  próximo passo dele vêm primeiro. A primeira linha, a que o **Enter**
+  executa, é a melhor resposta: nunca uma ação que custa dinheiro nem o
+  Pergunte ao Bardo enquanto outra coisa responde.
+- **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
+  que estava aberto, em vez de deixá-lo atrás da lista (#870).
 
 ### Cenas compostas
 

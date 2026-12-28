@@ -85,7 +85,7 @@ impl Places {
 }
 
 /// The icon a place has in the list.
-pub(super) fn icon(tab: SettingsTab) -> Lucide {
+pub(crate) fn icon(tab: SettingsTab) -> Lucide {
     match tab {
         SettingsTab::Appearance => Lucide::Palette,
         SettingsTab::Language => Lucide::Languages,
