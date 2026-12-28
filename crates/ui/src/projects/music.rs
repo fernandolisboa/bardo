@@ -86,6 +86,13 @@ impl ProjectsScreen {
         }
     }
 
+    /// Whether the prompt on the page is not the one saved.
+    pub(super) fn music_unsaved(&self, cx: &App) -> bool {
+        self.music_loaded
+            .as_ref()
+            .is_some_and(|saved| saved.trim() != self.music_editor.read(cx).value().trim())
+    }
+
     /// The provider **Generate music** composes with: the one picked
     /// (ElevenLabs by default). It never changes by itself: one that
     /// cannot compose now leaves Generate off, with its reason.
@@ -106,7 +113,7 @@ impl ProjectsScreen {
 
     /// Composes with `provider`: the one in force, or the one whose
     /// estimate the budget question showed.
-    fn generate_track(
+    pub(super) fn generate_track(
         &mut self,
         provider: Provider,
         consent: BudgetConsent,
@@ -118,6 +125,11 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        // It would be composed, and paid for, from another prompt than the
+        // one on the page.
+        if self.music_unsaved(cx) {
+            return;
+        }
         self.track_error = match self.bardo.read(cx).generate_music(id, provider, consent) {
             Ok(_) => None,
             Err(MusicTrackError::OverBudget(estimate)) => {
@@ -225,7 +237,7 @@ impl ProjectsScreen {
             .is_some_and(|job| job.state().is_active())
     }
 
-    fn generate_music(
+    pub(super) fn generate_music(
         &mut self,
         consent: BudgetConsent,
         window: &mut Window,
@@ -236,6 +248,10 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        // The new prompt would take the place of the edits.
+        if self.music_unsaved(cx) {
+            return;
+        }
         self.music_error = match self.bardo.read(cx).generate_music_prompt(id, consent) {
             Ok(_) => None,
             Err(MusicPromptError::OverBudget(estimate)) => {
@@ -304,6 +320,7 @@ impl ProjectsScreen {
             .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Music, cx));
         let bardo = self.bardo.read(cx);
         let running = self.music_running();
+        let unsaved = self.music_unsaved(cx);
         let prompt = view.prompt.as_ref();
         let scripted = self.view.as_ref().is_some_and(|view| view.script.is_some());
 
@@ -318,6 +335,12 @@ impl ProjectsScreen {
                     tr(bardo, Text::MusicPromptEdited),
                     cx,
                 ))
+            })
+            .when(unsaved, |row| {
+                row.child(
+                    kit::chip(Tone::Warning, tr(bardo, Text::ScriptUnsaved), cx)
+                        .debug_selector(|| "music-unsaved".into()),
+                )
             })
             .children(unseen);
         let hint: SharedString = match prompt {
@@ -351,6 +374,7 @@ impl ProjectsScreen {
             kit::lead_if(prompt.is_none() && scripted, kit::Lead::NextStep),
             usual_price(bardo, &view.estimate),
         )
+        .disabled(unsaved)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
             this.generate_music(BudgetConsent::Ask, window, cx)
         }));
@@ -372,7 +396,9 @@ impl ProjectsScreen {
                 .into_any_element(),
             Some(_) => v_flex()
                 .gap_2()
-                .child(kit::text_area(&self.music_editor))
+                // What is being written takes the place of the text: typed
+                // meanwhile, it would be lost.
+                .child(kit::text_area(&self.music_editor).disabled(running))
                 .child(
                     h_flex()
                         .gap_2()
@@ -411,11 +437,16 @@ impl ProjectsScreen {
                         .child(div().flex_1())
                         .children(generate),
                 )
+                .children((unsaved && !running).then(|| {
+                    kit::notice(Tone::Info, tr(bardo, Text::MusicPromptSaveFirst), cx)
+                        .text_caption()
+                }))
                 .into_any_element(),
         };
         // Music is made from a prompt, so it shows once there is one.
         let tracks = tracks.filter(|_| prompt.is_some());
-        let ask = self.music_ask.as_ref().map(|estimate| {
+        let ask = self.music_ask.as_ref().filter(|_| !unsaved);
+        let ask = ask.map(|estimate| {
             budget_question(
                 "music-budget",
                 bardo,
@@ -467,6 +498,7 @@ impl ProjectsScreen {
             .as_ref()
             .map(|track| self.render_track(track, true, cx));
         let bardo = self.bardo.read(cx);
+        let unsaved = self.music_unsaved(cx);
         let any = view.in_use.is_some() || view.in_review.is_some();
         let generate = match view.length {
             None => muted(cx, tr(bardo, Text::MusicTrackNoNarration)).into_any_element(),
@@ -501,8 +533,10 @@ impl ProjectsScreen {
                         .and_then(|estimate| usual_price(bardo, estimate)),
                 )
                 .disabled(
-                    view.offer(provider)
-                        .is_none_or(|offer| offer.unavailable.is_some()),
+                    unsaved
+                        || view
+                            .offer(provider)
+                            .is_none_or(|offer| offer.unavailable.is_some()),
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.generate_track(provider, BudgetConsent::Ask, window, cx)
@@ -563,6 +597,10 @@ impl ProjectsScreen {
                             .child(picker),
                     )
                     .children(reasons)
+                    .children((unsaved && !self.track_running()).then(|| {
+                        kit::notice(Tone::Info, tr(bardo, Text::MusicTrackSaveFirst), cx)
+                            .text_caption()
+                    }))
                     .children((!self.track_running()).then(|| {
                         button.mark(guide::info(
                             bardo,
@@ -574,7 +612,8 @@ impl ProjectsScreen {
                     .into_any_element()
             }
         };
-        let ask = self.track_ask.as_ref().map(|(provider, estimate)| {
+        let ask = self.track_ask.as_ref().filter(|_| !unsaved);
+        let ask = ask.map(|(provider, estimate)| {
             let provider = *provider;
             budget_question(
                 "music-track-budget",

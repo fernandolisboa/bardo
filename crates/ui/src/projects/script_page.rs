@@ -604,6 +604,10 @@ impl ProjectsScreen {
             self.music.as_ref().and_then(|music| music.job.as_ref()),
             self.tracks.as_ref().and_then(|tracks| tracks.job.as_ref()),
         ])
+        .or(
+            (self.page.tab != ScriptTab::Music && self.music_unsaved(cx))
+                .then_some(Text::ScriptTabUnsaved),
+        )
         .or(music)
         .or(unseen.then_some(Text::ScriptTabUnseen))
         .or(self.offers_music.then_some(Text::ScriptTabMissing));

@@ -103,9 +103,8 @@ impl ProjectsScreen {
             }
             TypedText::MusicPrompt => {
                 let saved = self.music_loaded.as_ref()?;
-                let text = self.music_editor.read(cx).value();
-                (text.trim() != saved.trim()).then(|| UnsavedText {
-                    text: text.to_string(),
+                self.music_unsaved(cx).then(|| UnsavedText {
+                    text: self.music_editor.read(cx).value().to_string(),
                     over: saved.clone(),
                 })
             }
@@ -278,13 +277,21 @@ impl ProjectsScreen {
         };
         let saved = comparing.then(|| {
             let saved = self.loaded.as_deref().unwrap_or_default();
-            kit::well(cx)
-                .id("script-as-saved")
-                .debug_selector(|| "script-as-saved".into())
-                .max_h(kit::scaled(260.))
-                .scrolls_y()
-                .text_reading()
-                .child(SharedString::from(lined_script(saved).text))
+            let name = |text| div().text_caption().child(tr(bardo, text));
+            v_flex()
+                .w_full()
+                .gap_2()
+                .child(name(Text::ScriptSavedName))
+                .child(
+                    kit::well(cx)
+                        .id("script-as-saved")
+                        .debug_selector(|| "script-as-saved".into())
+                        .max_h(kit::scaled(260.))
+                        .scrolls_y()
+                        .text_reading()
+                        .child(SharedString::from(lined_script(saved).text)),
+                )
+                .child(name(Text::ScriptEditsName))
         });
         Some(
             v_flex()

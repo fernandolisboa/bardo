@@ -988,9 +988,11 @@ impl ProjectsScreen {
             }
         }));
         subscriptions.push(
-            cx.subscribe(&music_editor, |this, _, event: &InputEvent, _| {
+            cx.subscribe(&music_editor, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.unsaved.touched();
+                    // Whether it says *Not saved*, and what waits for a save.
+                    cx.notify();
                 }
             }),
         );

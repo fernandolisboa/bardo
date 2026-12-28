@@ -237,6 +237,14 @@ route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
 
+[[check]]
+id = "Q951.04"
+text = "The music prompt edited and not saved, another screen opened and the video opened again, in the three interface styles: the prompt says **Not saved**, the tab says it from the other tabs, and **Generate again** and **Generate music** are off, each with the reason. After **Save** both are on. While a new prompt is written, on recordings, the text cannot be typed in."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
 [[capture]]
 account = "anthropic"
 what = "The music prompt of a ten-minute video, from its narration's sentences and times"

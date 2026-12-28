@@ -4,11 +4,11 @@
 use std::path::Path;
 
 use bardo_app::bardo_domain::{
-    GeneratedScript, Generation, GenerationId, MusicPrompt, MusicPromptRepository as _,
-    RemovalRepository as _, ScenesForm, Script, ScriptRepository as _, TypedText, UnsavedText,
-    VideoProjectId,
+    GeneratedScript, Generation, GenerationId, Job, JobKind, MusicPrompt,
+    MusicPromptRepository as _, Provider, RemovalRepository as _, ScenesForm, Script,
+    ScriptRepository as _, TypedText, UnsavedText, VideoProjectId,
 };
-use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage, Text};
+use bardo_app::{BudgetConsent, Destination, GuidePlace, ShowcasePlace, Stage, Text};
 use bardo_storage::Database;
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
@@ -507,11 +507,47 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
         "Slow strings, then drums.".to_owned(),
     );
     assert_eq!(held(&mut e), both);
+    // The prompt says so on its tab, and nothing is written or composed
+    // from the one saved while the page shows another.
+    let press = |e: &mut Edited<'_>| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen.page.tab = ScriptTab::Music;
+            (screen.music_error, screen.track_error) = (None, None);
+            screen.generate_music(BudgetConsent::Ask, window, cx);
+            screen.generate_track(Provider::ElevenLabs, BudgetConsent::Ask, window, cx);
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        // This Bardo has no key: what is asked for is refused.
+        e.screen.read_with(e.cx, |screen, _| {
+            (screen.music_error.is_some(), screen.track_error.is_some())
+        })
+    };
+    assert_eq!(press(&mut e), (false, false));
+    assert!(shows("music-unsaved", e.cx));
     // Emptied and put back as saved, nothing of them returns.
     fill(&mut e, "", "Slow strings.");
     e.open(other);
     e.open(e.video);
     assert_eq!(held(&mut e), (String::new(), "Slow strings.".to_owned()));
+    assert_eq!(press(&mut e), (true, true));
+    assert!(!shows("music-unsaved", e.cx));
+    // While it is written again, nothing can be typed that it would replace.
+    for (running, typed) in [(true, "Slow strings."), (false, "Oh. Slow strings.")] {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            let owner = screen.bardo.read(cx).profile().id;
+            let job = Job::new(owner, JobKind::MusicPrompt, "{}");
+            screen.music.as_mut().unwrap().job = running.then_some(job);
+            screen.music_editor.update(cx, |input, cx| {
+                input.focus(window, cx);
+                input.set_selected_range(0..0, cx);
+            });
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.cx.simulate_input("Oh. ");
+        assert_eq!(held(&mut e).1, typed, "running: {running}");
+    }
 }
 
 /// A disk that is full for a while loses nothing.
