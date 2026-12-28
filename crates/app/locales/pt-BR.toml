@@ -1081,6 +1081,10 @@ tab_running = "em andamento"
 tab_review = "para revisar"
 tab_unseen = "não vista"
 tab_unsaved = "não salvo"
+unsaved = "Não salvo"
+edits_on_earlier = "O roteiro foi trocado enquanto estas edições não estavam salvas, e a página continua mostrando as suas edições. Salvar coloca as suas no lugar dele. Descartar alterações mostra o novo roteiro."
+saved_show = "Ver o novo roteiro"
+saved_hide = "Ocultar o novo roteiro"
 tab_stopped = "parou"
 tab_missing = "faltando"
 checks = "Checagens"
@@ -4305,7 +4309,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar guarda o que você digitou. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"

@@ -1,7 +1,7 @@
 //! Writing a video's script again (#854), on the Script stage: what should
 //! change, in the user's own words, beside the button that asks for it.
 
-use bardo_app::bardo_domain::{JobId, ScriptNote};
+use bardo_app::bardo_domain::{JobId, ScriptNote, TypedText};
 use bardo_app::{BudgetConsent, Control, Text, TourAnchor};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -59,11 +59,14 @@ impl ProjectsScreen {
         };
         let placeholder = tr(self.bardo.read(cx), Text::ScriptNotePlaceholder);
         let another = self.note_of.replace(view.project.id) != Some(view.project.id);
+        let kept = self.unsaved.kept(TypedText::ScriptNote);
+        let kept = kept.map_or_else(String::new, |kept| kept.text.clone());
         self.script_note.update(cx, |input, cx| {
             input.set_placeholder(placeholder, window, cx);
-            // A note says what to change in one video's script.
+            // A note says what to change in one video's script: another
+            // video has its own, as it was left (#951).
             if another {
-                input.set_value("", window, cx);
+                input.set_value(kept, window, cx);
             }
         });
         if another {

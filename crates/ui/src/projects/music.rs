@@ -7,7 +7,7 @@
 //! included.
 
 use bardo_app::bardo_domain::{
-    JobState, MediaAssetId, Provider, TemplateKind, UnseenKind, VideoProjectId,
+    JobState, MediaAssetId, Provider, TemplateKind, TypedText, UnseenKind, VideoProjectId,
 };
 use bardo_app::{
     BudgetConsent, Control, GeneratedTrack, MusicMark, MusicPromptError, MusicTrackError,
@@ -39,10 +39,19 @@ impl ProjectsScreen {
                 // Refilled only when the stored text changes, so typing stays.
                 let stored = view.prompt.as_ref().map(|prompt| prompt.text().to_owned());
                 if stored != self.music_loaded {
-                    let text = stored.clone().unwrap_or_default();
+                    // What was typed on this prompt and not saved comes
+                    // back with its video (#951); a prompt written again
+                    // since took its place.
+                    let kept = self.unsaved.kept(TypedText::MusicPrompt);
+                    let kept = kept.filter(|kept| {
+                        self.music_loaded.is_none() && Some(&kept.over) == stored.as_ref()
+                    });
+                    let text = kept.map(|kept| kept.text.clone());
+                    let text = text.or_else(|| stored.clone()).unwrap_or_default();
                     self.music_editor
                         .update(cx, |input, cx| input.set_value(text, window, cx));
                     self.music_loaded = stored;
+                    self.unsaved.touched();
                 }
                 self.music = Some(view);
             }
@@ -249,6 +258,7 @@ impl ProjectsScreen {
                 self.music_error = None;
                 self.music_notice = Some(Text::MusicPromptSaved);
                 self.music_loaded = Some(prompt.text().to_owned());
+                self.unsaved.touched();
             }
             Err(error) => {
                 self.music_error = Some(error.message());
@@ -263,6 +273,7 @@ impl ProjectsScreen {
         let text = self.music_loaded.clone().unwrap_or_default();
         self.music_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
+        self.unsaved.touched();
         self.music_error = None;
         self.music_notice = None;
         cx.notify();

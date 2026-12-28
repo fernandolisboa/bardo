@@ -786,7 +786,7 @@ pub use schedule::{
 };
 pub use script::{
     GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptNote, ScriptNoteTooLong,
-    ScriptRecord, ScriptRepository, ScriptText,
+    ScriptRecord, ScriptRepository, ScriptText, TypedText, UnsavedText,
 };
 pub use script_length::{LengthFit, TargetRange, spoken_length};
 pub use script_lines::{
