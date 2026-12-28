@@ -181,6 +181,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0177_hook_model.sql"),
     include_str!("../migrations/0178_opening_text.sql"),
     include_str!("../migrations/0179_title_choice.sql"),
+    include_str!("../migrations/0180_first_steps.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

@@ -648,6 +648,8 @@ pub enum Control {
     VideoList,
     /// Themes: *Write my own idea*.
     OwnIdea,
+    /// Overview: the steps of the first use (#902).
+    OverviewFirstSteps,
     /// Overview: the videos in progress.
     OverviewVideos,
     /// Overview: the featured video's next step and its Continue.

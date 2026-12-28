@@ -92,6 +92,11 @@ impl PlaceAnchor {
 /// places they are at. Add one where the help answers need to point at a
 /// control no tour step lights; the screen tags it with `kit::anchor`.
 const POINTER_ONLY: &[(GuidePlace, Control)] = &[
+    // Until the first video, when Overview's tour has nothing to show.
+    (
+        GuidePlace::Screen(Destination::Overview),
+        Control::OverviewFirstSteps,
+    ),
     (
         GuidePlace::Screen(Destination::Highlights),
         Control::SourceLink,
@@ -483,7 +488,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 310] = [
+    pub const ALL: [Control; 311] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -728,6 +733,7 @@ impl Control {
         Control::LooseNewAd,
         Control::VideoList,
         Control::OwnIdea,
+        Control::OverviewFirstSteps,
         Control::OverviewVideos,
         Control::OverviewNextStep,
         Control::OverviewVariety,
@@ -1045,6 +1051,7 @@ impl Control {
             Control::LooseNewAd => "loose-new-ad",
             Control::VideoList => "video-list",
             Control::OwnIdea => "own-idea",
+            Control::OverviewFirstSteps => "overview-first-steps",
             Control::OverviewVideos => "overview-videos",
             Control::OverviewNextStep => "overview-next-step",
             Control::OverviewVariety => "overview-variety",

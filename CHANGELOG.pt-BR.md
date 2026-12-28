@@ -763,6 +763,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diz mais que não há projeto quando um está aberto. Uma imagem ainda
   não feita tem o ícone de imagem no lugar dela. O tour de boas-vindas é
   oferecido num canto, e a oferta sai quando você abre outra tela.
+- **Um Bardo novo mostra o caminho até o primeiro vídeo** (#902): até ele
+  existir, a Visão geral tem três passos, **Crie o primeiro canal**,
+  **Conecte a IA que vai trabalhar** e **Escolha a primeira ideia**. Cada
+  um diz em que pé está e tem um botão, o próximo na cor de destaque, e
+  um passo feito em outra tela conta. O passo da IA diz qual chave ainda
+  falta, e que voz e imagem podem esperar. Embaixo ficam o tour de 2
+  minutos, trazer configurações de outra cópia do Bardo e **Pular**. Os
+  passos somem com o primeiro vídeo, e a página Visão geral do guia traz
+  de volta os que foram pulados. Quem já tem um vídeo nunca os vê.
 - Numa janela estreita, um clique no painel **Tarefas** aberto não aperta
   mais o botão da tela que está embaixo dele (#869).
 - No menu de navegação do Caderno, numa janela estreita, o **Tab** e as

@@ -103,6 +103,9 @@ pub enum Begin {
     Channel,
     /// Work in a project: the switcher, open.
     Project,
+    /// Settings from another copy of Bardo: Settings › Backup, on the file
+    /// dialog (#902).
+    Import,
 }
 
 impl Global for GuideHooks {}
@@ -175,6 +178,7 @@ pub mod refs {
         GuideRef { page, section }
     }
 
+    pub const FIRST_STEPS: GuideRef = at("overview", "first-steps");
     pub const RESEARCH_SEEDS: GuideRef = at("niche-research", "seeds");
     pub const RESEARCH_RUN: GuideRef = at("niche-research", "run");
     pub const RESEARCH_SCORES: GuideRef = at("niche-research", "scores");
@@ -435,7 +439,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 230] = [
+    pub const ALL: [GuideRef; 231] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -451,6 +455,7 @@ pub mod refs {
         HIGHLIGHTS_MATCH,
         HIGHLIGHTS_REVIEW,
         HIGHLIGHTS_MARK,
+        FIRST_STEPS,
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -1004,7 +1009,7 @@ impl Guide {
         if let Some(row) = self.menu {
             return Some(Layer::Menu(row));
         }
-        bardo.tour_offer().then_some(Layer::Offer)
+        (bardo.tour_offer() && !bardo.bar_over_screens()).then_some(Layer::Offer)
     }
 
     /// The menu's rows, in the keyboard's order: *More in the guide*
@@ -2031,6 +2036,8 @@ mod card_tests {
         let (guide, bardo, cx) = open(cx);
         bardo.update(cx, |bardo, _| {
             bardo.set_ui_language(UiLanguage::PtBr).unwrap();
+            // Its bar holds the offer back.
+            bardo.take_settings_offer();
             assert!(bardo.tour_offer());
         });
         for shortcuts in [false, true] {

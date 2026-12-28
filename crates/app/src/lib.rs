@@ -49,6 +49,7 @@ mod editor;
 mod end_cards;
 mod excerpts;
 mod export;
+mod first_steps;
 mod fit;
 mod flow;
 mod folders;
@@ -319,6 +320,7 @@ pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim, PostLack,
     export_job_networks,
 };
+pub use first_steps::{FirstAi, FirstStep, FirstStepState, FirstSteps};
 pub use fit::{
     FORM_TWO_FROM, HeaderFit, LaneHeights, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarFit,
     ToolbarForm, ToolbarNeeds, cards_in_row, fit_header, fit_lanes, fit_strip, fit_tabs,
