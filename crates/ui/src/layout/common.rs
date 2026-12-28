@@ -678,6 +678,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .as_mut()
                 .and_then(|inspector| inspector.fill.take());
             h_flex()
+                .w_full()
                 .flex_1()
                 .min_h_0()
                 .items_start()
@@ -691,6 +692,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                         .child(
                             v_flex()
                                 .id("screen-record")
+                                .w_full()
                                 .flex_1()
                                 .min_h_0()
                                 .scrolls_y()
@@ -698,11 +700,12 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .child(
                                     v_flex()
+                                        .w_full()
                                         .max_w(kit::scaled(fit.measure()))
                                         .p_6()
                                         .gap_4()
                                         .when(fill.is_some(), |record| {
-                                            record.w_full().flex_1().min_h_0().pb_0()
+                                            record.flex_1().min_h_0().pb_0()
                                         })
                                         .children(lead)
                                         .children(noticed(notices, true))
@@ -771,6 +774,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         ),
         None => v_flex()
             .id("screen-page")
+            .w_full()
             .flex_1()
             .min_h_0()
             .scrolls_y()
@@ -783,6 +787,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             .children(noticed(notices, true))
             .child(
                 h_flex()
+                    .w_full()
                     .gap_4()
                     .items_start()
                     .child(
@@ -1229,6 +1234,7 @@ fn main_with_inspector(
                     main.child(
                         v_flex()
                             .id("screen-lead")
+                            .w_full()
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .scrolls_y()
@@ -1283,6 +1289,7 @@ fn main_with_inspector(
                     main.child(
                         v_flex()
                             .id("screen-lead")
+                            .w_full()
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .scrolls_y()
@@ -1335,6 +1342,7 @@ fn main_with_inspector(
                 .child(
                     v_flex()
                         .id("screen-main-scroll")
+                        .w_full()
                         .flex_1()
                         .min_h_0()
                         .scrolls_y()
@@ -1358,6 +1366,7 @@ fn main_with_inspector(
     let over = fit.inspector_over() && inspector.is_some();
     if !over {
         return h_flex()
+            .w_full()
             .flex_1()
             .min_h_0()
             .items_start()
@@ -1447,6 +1456,7 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
         .child(
             v_flex()
                 .id("inspector")
+                .w_full()
                 .flex_1()
                 .min_h_0()
                 .scrolls_y()
@@ -1473,7 +1483,8 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 .children(inspector.body)
                 // Sections stand farther apart than what one holds.
                 .children(
-                    (!sections.is_empty()).then(|| v_flex().flex_none().gap_4().children(sections)),
+                    (!sections.is_empty())
+                        .then(|| v_flex().w_full().flex_none().gap_4().children(sections)),
                 )
                 .child(last),
         )
@@ -1530,6 +1541,7 @@ fn inspector_body(inspector: Inspector, fit: Fit, cx: &App) -> AnyElement {
     let scroll = inspector.scroll;
     let columns = bardo_app::form_columns(fit.record());
     v_flex()
+        .w_full()
         .gap_4()
         .children(
             inspector
@@ -1624,6 +1636,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         })
         .child(
             crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
+                .w_full()
                 .flex_1()
                 .min_h_0()
                 .scrolls_y()
@@ -1906,6 +1919,7 @@ pub(super) fn collection_body(
     // Its full height in the scrolling column: shrunk to the column's,
     // the cards' pictures collapse (issue #153).
     crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
+        .w_full()
         .flex_none()
         .gap_3()
         .children(controls)

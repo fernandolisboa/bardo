@@ -65,6 +65,26 @@ pub fn check(
     }
 }
 
+/// The most times a frame of a form may measure one gauge. It is 9 in
+/// World and in Channels; it was 15 and 45 when typing there was slow.
+const MEASURES: u32 = 12;
+
+/// Draws the window again, as a letter typed does, and holds how many times
+/// the frame measures what lies deepest in the form (issue #944).
+pub fn check_measures(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    kit::gauge::take_most();
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let measured = kit::gauge::take_most();
+    assert!(measured > 0, "no frame was drawn");
+    assert!(
+        measured <= MEASURES,
+        "a frame measures one leaf {measured} times: {}",
+        kit::gauge::ADVICE
+    );
+}
+
 /// Presses the button `id`.
 pub fn press(id: &'static str, cx: &mut VisualTestContext) {
     cx.run_until_parked();

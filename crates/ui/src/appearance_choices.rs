@@ -494,6 +494,7 @@ pub(crate) fn style_cards(
             )
             .child(
                 v_flex()
+                    .w_full()
                     .flex_1()
                     .px(kit::scaled(10.))
                     .py_2()
@@ -533,6 +534,7 @@ pub(crate) fn style_cards(
         });
     }
     h_flex()
+        .w_full()
         .flex_wrap()
         .items_stretch()
         .gap_3()

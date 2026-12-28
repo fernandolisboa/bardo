@@ -298,8 +298,7 @@ impl Extra {
     /// What a tour or a pointer lights in it: lit, it opens.
     fn control(self) -> Option<Control> {
         match self {
-            // What the niche's step tells of the look is in it.
-            Extra::Look => Some(Control::ChannelNiche),
+            Extra::Look => Some(Control::ChannelLook),
             Extra::Editing => None,
             Extra::Videos => Some(Control::ChannelFormat),
             Extra::Production => Some(Control::ChannelDefaults),
@@ -1552,9 +1551,8 @@ impl ChannelsScreen {
         if draft.graphics.is_none() {
             self.notice = Some(Notice::Error(Text::GraphicsColourInvalid));
             self.refuse(Extra::Graphics);
-            let scroll = self.form_scroll.clone();
             self.graphics
-                .update(cx, |form, cx| form.show_wrong_colour(scroll, cx));
+                .update(cx, |form, cx| form.show_wrong_colour(cx));
             cx.notify();
             return;
         }
@@ -2132,7 +2130,8 @@ impl ChannelsScreen {
             ))
             .anchor(TourAnchor::Control(Control::ChannelPersona)),
         ];
-        let of_niche = TourAnchor::Control(Control::ChannelNiche);
+        let niche = niche.anchor(TourAnchor::Control(Control::ChannelNiche));
+        let of_look = TourAnchor::Control(Control::ChannelLook);
         let of_market = TourAnchor::Control(Control::ChannelMarket);
         let reveal = |extra: Extra| {
             let refused = self.refused.as_ref();
@@ -2143,16 +2142,15 @@ impl ChannelsScreen {
         // A new channel starts with what it needs (#871).
         let mut groups = if new {
             vec![
-                FormGroup::unnamed()
-                    .field(name)
-                    .field(niche.wide().anchor(of_niche)),
+                FormGroup::unnamed().field(name).field(niche.wide()),
                 FormGroup::new(tr(bardo, Text::FormGroupMarket))
                     .fields(market)
                     .anchor(of_market),
                 FormGroup::new(tr(bardo, Text::FormGroupLookThemes))
                     .fields(look_fields)
                     .fold(look)
-                    .reveal(reveal(Extra::Look)),
+                    .reveal(reveal(Extra::Look))
+                    .anchor(of_look),
             ]
         } else {
             vec![
@@ -2161,7 +2159,7 @@ impl ChannelsScreen {
                     .field(niche)
                     .fields(look_fields)
                     .reveal(reveal(Extra::Look))
-                    .anchor(of_niche),
+                    .anchor(of_look),
                 FormGroup::new(tr(bardo, Text::FormGroupMarket))
                     .fields(market)
                     .anchor(of_market),
@@ -2422,7 +2420,7 @@ impl ChannelsScreen {
     /// The channel's default style (#383), in a card of its own with its
     /// own Save; a channel not created yet says to create it first.
     fn render_default_style(&self, cx: &mut Context<Self>) -> AnyElement {
-        let card = kit::card(cx).p_4().gap_2();
+        let card = kit::card(cx).w_full().p_4().gap_2();
         if self.editing.is_some() {
             return card.child(self.default_style.clone()).into_any_element();
         }
