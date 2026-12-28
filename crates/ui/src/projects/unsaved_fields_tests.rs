@@ -352,6 +352,14 @@ impl<'a> Open<'a> {
         self.settled(group, &typed, other, "saved");
     }
 
+    /// A notice's *Show*.
+    fn show(&mut self, field: TypedText) {
+        self.screen.update_in(self.cx, |screen, window, cx| {
+            screen.open_field(field, window, cx)
+        });
+        self.cx.run_until_parked();
+    }
+
     fn held(&mut self, group: &Group, typed: &[String], after: &str) {
         for (field, typed) in group.fields.iter().zip(typed) {
             assert_eq!(
@@ -359,6 +367,17 @@ impl<'a> Open<'a> {
                 Some(typed),
                 "{field:?} {after}"
             );
+        }
+        // The end card's scene is not the one a video opens on: a notice
+        // names the card once, and its button shows it.
+        if matches!(group.fields[0], TypedText::Card(_)) && !self.shows(group.chip) {
+            let first = group.fields[0];
+            assert_eq!(
+                self.notices(group.stage),
+                [format!("unsaved-{}", first.code())],
+                "{after}"
+            );
+            self.show(first);
         }
         for id in [group.chip, &group.save, &group.discard] {
             assert!(self.shows(id), "{id}: {after}");
@@ -581,6 +600,19 @@ fn the_thumbnails_and_a_chapters_stay_with_their_video(cx: &mut TestAppContext) 
         "apply-thumbnail",
         "revert-thumbnail",
     ));
+    // Another network's post has no thumbnail: a notice says it once.
+    let text = TypedText::Thumbnail(ThumbnailText::Text);
+    e.put(text, TYPED);
+    assert_eq!(e.notices(Stage::Publish), Vec::<String>::new());
+    e.edit(TypedText::Post(Network::TikTok, PostText::Description));
+    assert!(!e.shows("thumbnail-unsaved"));
+    assert_eq!(
+        e.notices(Stage::Publish),
+        [format!("unsaved-{}", text.code())]
+    );
+    e.show(text);
+    assert!(e.shows("thumbnail-unsaved"));
+    e.click("revert-thumbnail");
     let chapter = e.chapters()[1];
     e.check(&of(
         Stage::Publish,

@@ -11,7 +11,7 @@ use bardo_app::bardo_domain::{
     BriefWord, CardLine, Network, PlacementText, PostText, SceneText, ThumbnailText, TypedText,
     UnsavedText, VideoProjectId, lined_script,
 };
-use bardo_app::{ScriptError, Stage, Text, scene_states};
+use bardo_app::{PostLack, ScriptError, Stage, Text, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -540,15 +540,31 @@ impl ProjectsScreen {
     }
 
     /// Opens the field of a text kept, with it.
-    fn open_field(&mut self, field: TypedText, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn open_field(
+        &mut self,
+        field: TypedText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match field {
             TypedText::Scene(_, index, text) => {
                 self.edit_scene(index, text, window, cx);
                 self.selected_scene = Some(index);
             }
             TypedText::Take(_, index, _) => self.edit_take_prompt(index, window, cx),
-            TypedText::Chapter(start, _) => self.edit_chapter_title(start, window, cx),
+            TypedText::Chapter(start, _) => {
+                if self.chapter_editing != Some(start) {
+                    self.edit_chapter_title(start, window, cx);
+                }
+                self.show_lacking(PostLack::Chapters, window, cx);
+            }
+            TypedText::Thumbnail(_) => self.show_lacking(PostLack::Thumbnail, window, cx),
             TypedText::Post(network, _) => self.pick_network(network, window, cx),
+            TypedText::Card(_) => {
+                if let Some(index) = self.end_card_scene() {
+                    self.pick_scene(index, cx);
+                }
+            }
             _ => {}
         }
     }
@@ -575,6 +591,30 @@ impl ProjectsScreen {
             .is_some_and(|over| same(field, typed, over) && !same(field, over, saved))
     }
 
+    /// The scene of the ad's end card.
+    fn end_card_scene(&self) -> Option<usize> {
+        self.end_card.as_ref()?.scene
+    }
+
+    /// Whether `field`, which holds its text, is of a scene or a network
+    /// other than the one shown.
+    fn is_out_of_sight(&self, field: TypedText) -> bool {
+        match field {
+            TypedText::Card(_) => {
+                let shown = (self.scenes.as_ref()).and_then(|scenes| {
+                    self.shown_scene_index(&scene_states(scenes, Stage::Scenes))
+                });
+                shown != self.end_card_scene()
+            }
+            TypedText::Thumbnail(_) | TypedText::Chapter(..) => {
+                let view = self.export_view.as_ref();
+                (view.and_then(|view| self.shown_network(view)))
+                    .is_some_and(|target| target.network != Network::YouTube)
+            }
+            _ => false,
+        }
+    }
+
     /// Where the text typed for `field` is; `None` while what it was
     /// typed for could not be read.
     fn stands(&self, field: TypedText, in_field: bool) -> Option<Stands> {
@@ -591,7 +631,12 @@ impl ProjectsScreen {
                 }
                 ours && self.scene_text(index, text).is_some()
             }
-            _ if in_field => return Some(Stands::InField),
+            _ if in_field => {
+                return Some(match self.is_out_of_sight(field) {
+                    true => Stands::Away,
+                    false => Stands::InField,
+                });
+            }
             TypedText::Take(_, index, _) => {
                 self.narration.as_ref()?;
                 self.take_field(index) == Some(field)
@@ -664,6 +709,17 @@ impl ProjectsScreen {
         bardo.text(label).into()
     }
 
+    /// The name of what holds `field` with the texts beside it.
+    fn group_of(&self, field: TypedText, unsaved: &UnsavedText, cx: &App) -> String {
+        let label = match field {
+            TypedText::Post(network, _) => Text::NetworkName(network),
+            TypedText::Card(_) => Text::EndCardTitle,
+            TypedText::Thumbnail(_) => Text::ThumbnailTitle,
+            field => return self.name_of(field, unsaved, cx),
+        };
+        self.bardo.read(cx).text(label).into()
+    }
+
     /// What `stage` says of the texts not saved that their fields do not
     /// say: one changed under its edits, one out of sight, one left with
     /// nowhere to go.
@@ -676,7 +732,7 @@ impl ProjectsScreen {
             at => at == stage,
         };
         let saved = self.fields_now(cx);
-        let mut away: Vec<Network> = Vec::new();
+        let mut away: Vec<String> = Vec::new();
         let mut notices = Vec::new();
         for (field, in_field, unsaved) in texts.iter().filter(|(field, ..)| here(*field)) {
             let field = *field;
@@ -692,14 +748,12 @@ impl ProjectsScreen {
                     notices.push(self.changed_under(field, unsaved, now, cx));
                 }
                 (Stands::Away, _) => {
-                    // A post says it once for its three texts.
-                    if let TypedText::Post(network, _) = field {
-                        if away.contains(&network) {
-                            continue;
-                        }
-                        away.push(network);
+                    // The texts of one card or post say it once.
+                    let name = self.group_of(field, unsaved, cx);
+                    if !away.contains(&name) {
+                        notices.push(self.out_of_sight(field, name.clone(), cx));
+                        away.push(name);
                     }
-                    notices.push(self.out_of_sight(field, unsaved, cx));
                 }
                 (Stands::Gone, _) => notices.push(self.left_over(field, unsaved, cx)),
             }
@@ -710,23 +764,16 @@ impl ProjectsScreen {
     fn unsaved_notice(
         &self,
         field: TypedText,
-        unsaved: &UnsavedText,
+        name: &str,
         (short, text): (Text, Text),
         cx: &App,
     ) -> Notice {
         let bardo = self.bardo.read(cx);
-        let name = match field {
-            // Out of sight, its texts are said together.
-            TypedText::Post(network, _) if text == Text::UnsavedAway => {
-                bardo.text(Text::NetworkName(network)).into()
-            }
-            field => self.name_of(field, unsaved, cx),
-        };
         Notice::new(
             SharedString::from(format!("unsaved-{}", field.code())),
             Tone::Warning,
-            bardo.text_with(short, &[("name", &name)]),
-            bardo.text_with(text, &[("name", &name)]),
+            bardo.text_with(short, &[("name", name)]),
+            bardo.text_with(text, &[("name", name)]),
         )
     }
 
@@ -738,13 +785,13 @@ impl ProjectsScreen {
         cx: &App,
     ) -> Notice {
         let says = (Text::UnsavedReplacedShort, Text::UnsavedReplaced);
-        self.unsaved_notice(field, unsaved, says, cx)
+        self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
             .body(quoted(field, "saved", now, cx))
     }
 
-    fn out_of_sight(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
+    fn out_of_sight(&self, field: TypedText, name: String, cx: &Context<Self>) -> Notice {
         let says = (Text::UnsavedAwayShort, Text::UnsavedAway);
-        self.unsaved_notice(field, unsaved, says, cx)
+        self.unsaved_notice(field, &name, says, cx)
             .action(Action::on(
                 SharedString::from(format!("show-{}", field.code())),
                 tr(self.bardo.read(cx), Text::UnsavedShow),
@@ -764,7 +811,7 @@ impl ProjectsScreen {
         let says = (Text::UnsavedGoneShort, Text::UnsavedGone);
         let bardo = self.bardo.read(cx);
         let text = unsaved.text.clone();
-        self.unsaved_notice(field, unsaved, says, cx)
+        self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
             .body(quoted(field, "left", &unsaved.text, cx))
             .action(Action::on(
                 SharedString::from(format!("copy-{}", field.code())),
