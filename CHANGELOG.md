@@ -733,6 +733,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   open. A picture not made yet has a picture's icon in its place. The
   welcome tour is offered in a corner, and the offer leaves when you
   open another screen.
+- **A new Bardo shows the way to the first video** (#902): until there is
+  one, Overview has three steps, **Create the first channel**, **Connect
+  the AI that does the work** and **Choose the first idea**. Each says
+  where it stands and has one button, the next one in the accent color,
+  and one done on another screen counts. The step of the AI says which
+  key is still missing, and that voice and pictures can wait. Under them
+  are the 2-minute tour, bringing settings from another copy of Bardo,
+  and **Skip**. The steps go away with the first video, and the Overview
+  page of the guide brings back the ones skipped. Someone who has a
+  video never sees them.
 - In a narrow window, a click on the open **Jobs** panel no longer presses
   the button of the screen beneath it (#869).
 - In Caderno's navigation menu, in a narrow window, **Tab** and the arrow

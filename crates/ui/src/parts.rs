@@ -16,8 +16,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::JobFailure;
 use bardo_app::{
-    Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection,
-    NoticeWeight, Stage, StageStatus, Step, Text, TourAnchor,
+    Bardo, Control, Destination, FirstStepState, GuidePlace, GuideRef, LibraryTab, NavEntry,
+    NavSection, NoticeWeight, Stage, StageStatus, Step, Text, TourAnchor,
 };
 use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
@@ -863,6 +863,19 @@ impl Stages {
         }
         self
     }
+}
+
+/// A step of a list the user takes in order (#902), drawn by
+/// [`crate::kit::steps`]: where it stands, what it asks for and why, and
+/// at its end what was made or the button that takes it.
+pub struct StepRow {
+    pub state: FirstStepState,
+    pub title: SharedString,
+    pub why: SharedString,
+    /// What a done step made.
+    pub made: Option<SharedString>,
+    /// What takes it, while there is something to take.
+    pub action: Option<Action>,
 }
 
 /// What a place shows while it holds nothing (#869), drawn by

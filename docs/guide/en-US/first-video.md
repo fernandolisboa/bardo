@@ -6,7 +6,7 @@ group: getting-started
 
 # Your first video
 
-This page follows one video from an empty Bardo to a published post. Each step is a screen; the links open it. Save your [API keys](api-keys.md) first, since most steps call a provider.
+This page follows one video from an empty Bardo to a published post. Each step is a screen; the links open it. A new Bardo opens on three steps that lead to the first idea ([From zero to the first video](overview.md#first-steps)), and they say which [API keys](api-keys.md) that takes; the later stages ask for the keys of voice, pictures and clips.
 
 <a id="channel"></a>
 ## 1. Create a channel

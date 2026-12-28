@@ -29,6 +29,8 @@ mod empties;
 #[cfg(test)]
 mod empty_tests;
 mod findings;
+#[cfg(test)]
+mod first_steps_tests;
 mod graphics;
 mod guide;
 mod guide_screen;

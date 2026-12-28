@@ -33,10 +33,21 @@ In a window under 960 px wide the sidebar becomes a column of icons. Point at an
 
 **Also in progress** lists the project's other videos that are not posted yet, newest first, one row each: its miniature, its title, channel and format, its stages, and its next step.
 
-<a id="empty"></a>
-## Before the first video
+<a id="first-steps"></a>
+## From zero to the first video
 
-A place with nothing in it yet says what goes there, why it is empty and, in the accent color, the button that fills it. With no video in progress, Overview has **Open Ideas**: a video starts from an idea you approve on [Themes](themes-ranking.md). In a project with no channel, Overview, Research, Themes, Videos and Performance have **Create a channel**, which opens [Channels](channels.md) on the form of a new one, ready for its name. With no project open they have **Open a project**, which opens the [switcher](your-projects.md); before you have any project, your first channel starts one. A picture not made yet shows a picture's icon in its place.
+Until Bardo has its first video, Overview shows three steps in place of the list. Each has its state and one button, and the one to take next has the button in the accent color:
+
+1. **Create the first channel** opens [Channels](channels.md) on the form of a new one. With no project yet, the channel starts one too. Once done, the step shows the channel's name.
+2. **Connect the AI that does the work** says what is still missing before Bardo can suggest ideas: who writes them (a [key](api-keys.md) from Claude, OpenAI or Gemini, or a [plan](claude-plan.md) of yours that was checked) and the key of TypeSafe, which ranks them. If what you connected is not what writes the text yet, the button opens **Who does the work**, where you choose it. The keys for voice and pictures can wait until their turn comes.
+3. **Choose the first idea** opens [Themes](themes-ranking.md), to ask for ideas or to write your own, which needs no key. Approving one opens the video.
+
+You can take them in any order, and a step you did on another screen counts here. Under them are the 2-minute tour, bringing your settings [from another copy of Bardo](backup.md#settings-file), and **Skip**, which puts the steps away for good. They also go away by themselves with the first video, and do not show with **No project** open. If you skipped them and have no video yet, [bring the steps back](bardo:show/overview#overview-first-steps).
+
+<a id="empty"></a>
+## Places with nothing yet
+
+A place with nothing in it yet says what goes there, why it is empty and, in the accent color, the button that fills it. With no video in progress, and the first steps gone, Overview has **Open Ideas**: a video starts from an idea you approve on [Themes](themes-ranking.md). In a project with no channel, Overview, Research, Themes, Videos and Performance have **Create a channel**, which opens [Channels](channels.md) on the form of a new one, ready for its name. With no project open they have **Open a project**, which opens the [switcher](your-projects.md); before you have any project, your first channel starts one. A picture not made yet shows a picture's icon in its place.
 
 <a id="miniatures"></a>
 ## Miniatures

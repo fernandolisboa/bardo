@@ -5067,6 +5067,7 @@ needs_project = "No project is open, and this place shows the open project's wor
 needs_video = "No video is open. Open one on Videos first."
 
 [pointer]
+overview_first_steps = "From zero to the first video"
 scene_custom = "Custom"
 scene_custom_write = "What it must show"
 scene_custom_clip = "Custom scene"
@@ -5113,6 +5114,7 @@ appearance_chat_placement = "Scene chat"
 appearance_button = "Appearance button"
 
 [pointer_body]
+overview_first_steps = "Until the first video exists, Overview shows three steps: a channel, the AI that does the work and a first idea. The one to take next has the button in the accent color, and a step done elsewhere counts here. Skip puts them away."
 scene_custom = "Makes the picked scene a drawing that moves, written for it by a model and filmed by a browser on this computer. Off while no browser passes the test, and in an ad. What the scene had stays on it."
 scene_custom_write = "Say in one to three sentences what the scene must show. Write it says what writing usually costs, with the most it can cost beside it, and asks for it; Save for later only keeps the words."
 scene_custom_clip = "The clip of a custom scene, who wrote it, who checked its frames and how many corrections it took. Play it, ask for a change in your own words, or write it from scratch: the new version waits beside this one."
@@ -6964,6 +6966,28 @@ narrators = "Default narrators"
 no_narrator = "No channel has a default narrator."
 ad = "Ad"
 highlight = "Highlight"
+
+[first_steps]
+title = "From zero to the first video"
+why = "Three steps to your first video. You can leave and come back: what you did stays."
+channel = "Create the first channel"
+channel_why = "Its niche, language and country. Everything is written for that audience."
+ai = "Connect the AI that does the work"
+ai_nothing = "To suggest ideas Bardo needs who writes them (a key from Claude, OpenAI or Gemini, or a plan of yours) and the key of {engine}, which ranks them. Voice and pictures can wait."
+ai_connect = "Connect"
+ai_not_chosen = "{name} is connected, but the text does not go to it yet. Pick it in Who does the work."
+ai_choose = "Choose who writes"
+ai_no_ranking = "{name} writes. To suggest ideas Bardo still needs the key of {engine}, which ranks them. Voice and pictures can wait."
+ai_add_key = "Add the key"
+ai_ready = "Ideas and scripts can be written. Voice and pictures ask for their keys when their turn comes."
+idea = "Choose the first idea"
+idea_why = "Ask for ideas in the niche, or write your own, which needs no key. Approving one opens the video."
+idea_waiting = "Ideas waiting for you: {n}. Approving one opens the video."
+tour = "Take the 2-minute tour"
+import = "Bring from another copy of Bardo"
+skip = "Skip"
+skip_tip = "Puts these steps away. The Overview page of the guide brings them back."
+not_saved = "The steps could not be put away. Try again."
 
 [overview.step]
 confirm_brief = "confirm the brief"

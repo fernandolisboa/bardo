@@ -326,9 +326,19 @@ impl Bardo {
         answer: Option<HelpConversationId>,
         state: PlaceState,
     ) -> PointerMove {
-        let blocked = place.availability(state).err();
+        let mut blocked = place.availability(state).err();
         self.close_update_notes();
         self.close_video_settings();
+        // Showing the steps of the first use brings back the ones skipped.
+        // They need no project: the first channel starts it.
+        if anchor == Some(TourAnchor::Control(crate::Control::OverviewFirstSteps)) {
+            if let Err(error) = self.skip_first_steps(false) {
+                tracing::warn!(%error, "the first steps could not be brought back");
+            }
+            if matches!(self.first_steps(), Ok(Some(_))) {
+                blocked = None;
+            }
+        }
         self.tours.pointer = Some(PointerRun {
             place,
             anchor,

@@ -1798,6 +1798,10 @@ impl Shell {
             }
             PointerMove::Stay => {}
         }
+        // It may have brought back the steps of the first use (#902).
+        if self.screen == Destination::Overview {
+            self.overview.update(cx, |overview, cx| overview.reload(cx));
+        }
         // What a pointer lights on Videos is on the open video, under the
         // list.
         if place != CatalogPlace::EveryScreen && self.screen == Destination::Videos {
@@ -1809,8 +1813,29 @@ impl Shell {
 
     /// The welcome tour's offer belongs to the place it was made on:
     /// opening another one answers it with *Not now* (#869).
-    fn settle_tour_offer(&mut self, cx: &mut Context<Self>) {
-        if !self.bardo.read(cx).tour_offer() {
+    ///
+    /// The steps of the first use hold the tour and the import themselves
+    /// (#902): neither is offered beside them, nor once they are gone. A
+    /// file the installer was given still is.
+    fn settle_offers(&mut self, cx: &mut Context<Self>) {
+        if self.screen == Destination::Overview && self.overview.read(cx).shows_steps() {
+            self.offered_on = None;
+            self.bardo.update(cx, |bardo, _| {
+                if bardo.tour_offer() {
+                    bardo.decline_tour_offer(false);
+                }
+                if bardo
+                    .settings_offer()
+                    .is_some_and(|offer| offer.file.is_none())
+                {
+                    bardo.take_settings_offer();
+                }
+            });
+            return;
+        }
+        // Behind a bar it is not on screen yet, so no place answers it.
+        let bardo = self.bardo.read(cx);
+        if !bardo.tour_offer() || bardo.bar_over_screens() {
             self.offered_on = None;
         } else if *self.offered_on.get_or_insert(self.screen) != self.screen {
             self.offered_on = None;
@@ -1830,6 +1855,7 @@ impl Shell {
             Begin::Project => self
                 .switcher
                 .update(cx, |switcher, cx| switcher.show(window, cx)),
+            Begin::Import => self.import_settings(window, cx),
         }
     }
 
@@ -2070,7 +2096,7 @@ impl Render for Shell {
             .update(cx, |button, cx| button.set_over_editor(over_editor, cx));
         self.palette
             .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
-        self.settle_tour_offer(cx);
+        self.settle_offers(cx);
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
         // An inspector that lies over the collection (a narrow window) is
@@ -2593,6 +2619,11 @@ impl Shell {
     pub(crate) fn open_jobs(&mut self, cx: &mut Context<Self>) {
         self.jobs_open = true;
         cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn settings_tab(&self, cx: &App) -> SettingsTab {
+        self.settings.read(cx).tab()
     }
 
     #[cfg(test)]
