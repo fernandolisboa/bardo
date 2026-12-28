@@ -3436,27 +3436,24 @@ impl ProjectsScreen {
                     .children(production),
             );
         // Over the screen, which takes no clicks while it is up.
-        Some(
-            div()
-                .id("video-settings")
-                .absolute()
-                .inset_0()
-                .occlude()
-                .track_focus(&self.settings_focus)
-                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                    if event.keystroke.key == "escape" {
-                        this.close_settings(window, cx);
-                        cx.stop_propagation();
-                    }
-                }))
-                .p_6()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.app.opacity(0.8))
-                .child(card)
-                .into_any_element(),
-        )
+        let layer = div()
+            .id("video-settings")
+            .absolute()
+            .inset_0()
+            .occlude()
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" {
+                    this.close_settings(window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            .p_6()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(t.app.opacity(0.8))
+            .child(card);
+        Some(kit::dialog(layer, &self.settings_focus))
     }
 
     /// The production mode, what the whole video costs in it, and the

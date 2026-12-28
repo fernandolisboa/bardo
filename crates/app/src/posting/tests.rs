@@ -353,12 +353,19 @@ fn ten_highlights_on_two_accounts_are_scheduled_three_a_day_from_one_review() {
         .all_publications(s.app.profile().id)
         .unwrap();
     for network in [Network::YouTube, Network::InstagramReels] {
-        let mut days: BTreeMap<String, usize> = BTreeMap::new();
-        for publication in publications.iter().filter(|p| p.network() == network) {
-            let at = publication.upload().unwrap().publish_at.unwrap();
-            *days.entry(s.app.publish_time_fields(at).0).or_default() += 1;
-        }
-        assert_eq!(days.values().copied().collect::<Vec<_>>(), [3, 3, 3, 1]);
+        let mut times: Vec<SystemTime> = publications
+            .iter()
+            .filter(|publication| publication.network() == network)
+            .map(|publication| publication.upload().unwrap().publish_at.unwrap())
+            .collect();
+        times.sort();
+        // By time, not by the day as written: "01/01" sorts before "31/12".
+        let days: Vec<String> = times
+            .into_iter()
+            .map(|at| s.app.publish_time_fields(at).0)
+            .collect();
+        let a_day: Vec<usize> = days.chunk_by(|a, b| a == b).map(<[_]>::len).collect();
+        assert_eq!(a_day, [3, 3, 3, 1]);
     }
     // YouTube holds them: they go up now, each with its time.
     wait_until("YouTube has them all", || {

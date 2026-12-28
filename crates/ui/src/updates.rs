@@ -890,20 +890,19 @@ impl Render for UpdateNotes {
             .child(header)
             .child(v_flex().flex_shrink_1().min_h_0().child(self.card.clone()));
         // Over the screens, which take no clicks while it is up.
-        div()
+        let layer = div()
             .id("update-popup")
             .absolute()
             .inset_0()
             .occlude()
-            .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .p_6()
             .flex()
             .items_center()
             .justify_center()
             .bg(t.app.opacity(0.8))
-            .child(card)
-            .into_any_element()
+            .child(card);
+        kit::dialog(layer, &self.focus)
     }
 }
 

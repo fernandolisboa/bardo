@@ -77,6 +77,7 @@ pub(crate) fn shell_over(
         crate::guide_screen::init(cx);
         crate::appearance_panel::init(cx);
         crate::command_palette::init(cx);
+        crate::kit::init_stops(cx);
         layout::follow(&bardo, cx);
     });
     let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));

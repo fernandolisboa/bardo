@@ -1473,13 +1473,10 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
     // ground around it.
     match (floating, over) {
         (false, false) => column,
-        (false, true) => div()
-            .absolute()
-            .top_0()
-            .right_0()
-            .h_full()
-            .child(column)
-            .into_any_element(),
+        (false, true) => {
+            let panel = div().absolute().top_0().right_0().h_full().child(column);
+            kit::lies_over("inspector-lies", panel).into_any_element()
+        }
         (true, false) => div()
             .flex_none()
             .h_full()
@@ -1487,15 +1484,17 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
             .pb(gutter)
             .child(column)
             .into_any_element(),
-        (true, true) => div()
-            .absolute()
-            .top_0()
-            .right_0()
-            .h_full()
-            .pr(gutter)
-            .pb(gutter)
-            .child(column)
-            .into_any_element(),
+        (true, true) => {
+            let panel = div()
+                .absolute()
+                .top_0()
+                .right_0()
+                .h_full()
+                .pr(gutter)
+                .pb(gutter)
+                .child(column);
+            kit::lies_over("inspector-lies", panel).into_any_element()
+        }
     }
 }
 

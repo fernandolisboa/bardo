@@ -1,0 +1,455 @@
+//! Where Tab may stop (issue #931): on what is in sight, never on what an
+//! open panel covers, and never out of an open dialog.
+//!
+//! What lies over the screen says so with one of two wrappers, and the
+//! rest follows from where things are drawn:
+//!
+//! - [`lies_over`], a panel over a side of the screen: what it covers takes
+//!   no focus while it is covered; what it leaves in sight still does.
+//! - [`dialog`], over the whole screen: the focus stays in it until it
+//!   closes.
+//!
+//! Both give the focus back, as they close, to what had it before they
+//! opened. Every control the keyboard reaches says where it is as it is
+//! laid out ([`super::reach`]); what is laid out before a panel, and where
+//! the panel is, is under it.
+
+use std::cell::RefCell;
+
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, Bounds, Div, ElementId, FocusHandle, KeyBinding, Pixels, Stateful,
+    WeakFocusHandle, Window, actions, point,
+};
+
+use super::reach::Around;
+use super::{fixed, scaled_px};
+
+actions!(bardo, [NextStop, PreviousStop]);
+
+/// The shell's key context: its Tab goes before the library's, which knows
+/// of no panel, and after that of a field or a list that uses the key.
+pub const CONTEXT: &str = "Shell";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("tab", NextStop, Some(CONTEXT)),
+        KeyBinding::new("shift-tab", PreviousStop, Some(CONTEXT)),
+    ]);
+}
+
+/// How much of a control a panel may cover and leave it whole: its ring,
+/// and what rounding takes, at both ends.
+const RING_AT_MOST: f32 = 8.;
+/// What must show of something a panel covers in part (a list, a wide
+/// field) for it to be of use, in px at 100%. Anything smaller, and a
+/// button of any size, must show whole.
+const OF_USE: (f32, f32) = (160., 48.);
+
+/// A control the keyboard reaches.
+struct Stop {
+    focus: WeakFocusHandle,
+    /// Where it shows once the scrolls around it brought it in sight.
+    at: Bounds<Pixels>,
+    order: usize,
+    kind: Kind,
+}
+
+/// What a control is, where it matters to Tab.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// Shows whole or takes no focus: what a cover hides of it may be its
+    /// price.
+    Button,
+    /// A button in a line of text. One in a field's hint shows only while
+    /// the field has the focus.
+    Link,
+    Other,
+}
+
+/// What lies over the screen.
+struct Over {
+    focus: WeakFocusHandle,
+    at: Bounds<Pixels>,
+    order: usize,
+    keeps: bool,
+}
+
+/// What is laid out in a frame, in order.
+#[derive(Default)]
+struct Drawn {
+    stops: Vec<Stop>,
+    overs: Vec<Over>,
+    /// The scrolls around what is laid out now, the outermost first.
+    views: Vec<Bounds<Pixels>>,
+    order: usize,
+}
+
+/// Something open over the screen, and what had the focus before it.
+struct Opened {
+    over: WeakFocusHandle,
+    back: Option<WeakFocusHandle>,
+}
+
+#[derive(Default)]
+struct Stops {
+    drawn: Drawn,
+    opened: Vec<Opened>,
+    /// What has the focus in this frame, and what had it before that.
+    held: Option<WeakFocusHandle>,
+    before: Option<WeakFocusHandle>,
+    /// While a link has the focus, what had it before.
+    before_link: Option<WeakFocusHandle>,
+}
+
+thread_local! {
+    /// Bardo has one window, drawn on this thread.
+    static STOPS: RefCell<Stops> = RefCell::default();
+}
+
+/// `bounds` moved by a scroll that shows `view` until it is in sight, and
+/// what shows of it then.
+fn scrolled_into(bounds: Bounds<Pixels>, view: Bounds<Pixels>) -> Bounds<Pixels> {
+    let along = |start: Pixels, end: Pixels, from: Pixels, to: Pixels| {
+        // Of what is longer than the view, the start shows.
+        if start < from || end - start > to - from {
+            from - start
+        } else {
+            (to - end).min(fixed(0.))
+        }
+    };
+    let by = point(
+        along(bounds.left(), bounds.right(), view.left(), view.right()),
+        along(bounds.top(), bounds.bottom(), view.top(), view.bottom()),
+    );
+    (bounds + by).intersect(&view)
+}
+
+/// The largest part of `bounds` that `cover` leaves in sight.
+fn left_by(bounds: Bounds<Pixels>, cover: Bounds<Pixels>) -> Bounds<Pixels> {
+    if !bounds.intersects(&cover) {
+        return bounds;
+    }
+    let (from, to) = (bounds.origin, bounds.bottom_right());
+    let area = |part: &Bounds<Pixels>| {
+        let (width, height) = (f32::from(part.size.width), f32::from(part.size.height));
+        width.max(0.) * height.max(0.)
+    };
+    [
+        Bounds::from_corners(from, point(cover.left(), to.y)),
+        Bounds::from_corners(point(cover.right(), from.y), to),
+        Bounds::from_corners(from, point(to.x, cover.top())),
+        Bounds::from_corners(point(from.x, cover.bottom()), to),
+    ]
+    .into_iter()
+    .max_by(|a, b| area(a).total_cmp(&area(b)))
+    .unwrap_or(bounds)
+}
+
+/// Whether `left` is enough of `stop` to work with.
+fn of_use(left: Bounds<Pixels>, stop: &Stop) -> bool {
+    let whole = stop.at;
+    let enough = |left: Pixels, whole: Pixels, least: f32| {
+        let whole = whole - fixed(RING_AT_MOST);
+        let least = match stop.kind {
+            Kind::Button => whole,
+            Kind::Link | Kind::Other => whole.min(scaled_px(least)),
+        };
+        left >= least
+    };
+    enough(left.size.width, whole.size.width, OF_USE.0)
+        && enough(left.size.height, whole.size.height, OF_USE.1)
+}
+
+impl Drawn {
+    fn next(&mut self) -> usize {
+        self.order += 1;
+        self.order
+    }
+
+    fn stop(&self, focus: &FocusHandle) -> Option<&Stop> {
+        // Laid out twice in a frame, it is where it was last.
+        self.stops.iter().rev().find(|stop| stop.focus == *focus)
+    }
+
+    /// What covers the control that is `focus`, when too little of it shows
+    /// for Tab to stop there.
+    fn cover_of(&self, focus: &FocusHandle) -> Option<FocusHandle> {
+        self.cover_leaving(focus, of_use)
+    }
+
+    /// What covers all of the control that is `focus`. What shows in part
+    /// can still be clicked, and keeps the focus the click gives it.
+    fn hides(&self, focus: &FocusHandle) -> Option<FocusHandle> {
+        self.cover_leaving(focus, |left, _| {
+            let ring = fixed(RING_AT_MOST);
+            left.size.width > ring && left.size.height > ring
+        })
+    }
+
+    /// What covers the control that is `focus`, unless what it leaves of it
+    /// is `enough`.
+    fn cover_leaving(
+        &self,
+        focus: &FocusHandle,
+        enough: impl Fn(Bounds<Pixels>, &Stop) -> bool,
+    ) -> Option<FocusHandle> {
+        let stop = self.stop(focus)?;
+        let mut left = stop.at;
+        let mut cover = None;
+        for over in self.overs.iter().filter(|over| over.order > stop.order) {
+            if left.intersects(&over.at) {
+                left = left_by(left, over.at);
+                cover = Some(over);
+            }
+        }
+        cover
+            .filter(|_| !enough(left, stop))
+            .and_then(|over| over.focus.upgrade())
+    }
+
+    /// The dialog that is open, the topmost of them.
+    fn dialog(&self) -> Option<FocusHandle> {
+        let over = self.overs.iter().rev().find(|over| over.keeps)?;
+        over.focus.upgrade()
+    }
+}
+
+/// Starts a frame of the window, whose root is `home`: what has the focus
+/// is seen to once the frame is drawn. The root calls it as it renders.
+pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
+    let focused = window.focused(cx);
+    STOPS.with_borrow_mut(|stops| {
+        if let Some(focused) = &focused {
+            let on_link = stops
+                .drawn
+                .stop(focused)
+                .is_some_and(|stop| stop.kind == Kind::Link);
+            if stops.held.as_ref().is_none_or(|held| held != focused) {
+                stops.before = stops.held.replace(focused.downgrade());
+                stops.before_link = stops.before.clone().filter(|_| on_link);
+            }
+        }
+        stops.drawn = Drawn::default();
+    });
+    let home = home.clone();
+    window.defer(cx, move |window, cx| settle(&home, window, cx));
+}
+
+/// Whether the focus went from `field` to a link, and is there still.
+pub(super) fn reached_from(field: &FocusHandle, window: &Window) -> bool {
+    STOPS.with_borrow(|stops| {
+        let before = stops.before_link.as_ref();
+        before
+            .and_then(WeakFocusHandle::upgrade)
+            .is_some_and(|before| field.contains(&before, window))
+    })
+}
+
+pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
+    STOPS.with_borrow_mut(|stops| {
+        let drawn = &mut stops.drawn;
+        let at = drawn
+            .views
+            .iter()
+            .rev()
+            .fold(bounds, |bounds, view| scrolled_into(bounds, *view));
+        let order = drawn.next();
+        drawn.stops.push(Stop {
+            focus: focus.downgrade(),
+            at,
+            order,
+            kind,
+        });
+    });
+}
+
+pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, keeps: bool) {
+    STOPS.with_borrow_mut(|stops| {
+        let order = stops.drawn.next();
+        stops.drawn.overs.push(Over {
+            focus: focus.downgrade(),
+            at,
+            order,
+            keeps,
+        });
+    });
+}
+
+/// Lays out, with `inside`, what a scroll that shows `view` holds.
+pub(super) fn in_view<R>(view: Bounds<Pixels>, inside: impl FnOnce() -> R) -> R {
+    STOPS.with_borrow_mut(|stops| stops.drawn.views.push(view));
+    let laid_out = inside();
+    STOPS.with_borrow_mut(|stops| stops.drawn.views.pop());
+    laid_out
+}
+
+/// Sees, after a frame, to what has the focus: it goes into a dialog that
+/// just opened, out from under a panel, back to where it was as either
+/// closes, and to `home` when what had it is gone, where the shell's keys
+/// still work.
+fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
+    let wanted = STOPS.with_borrow_mut(|stops| {
+        let focused = window.focused(cx).filter(|it| home.contains(it, window));
+        let Stops {
+            drawn,
+            opened,
+            before,
+            ..
+        } = stops;
+        let open = |over: &WeakFocusHandle| drawn.overs.iter().any(|it| it.focus == *over);
+
+        // What closed, the last opened first.
+        let mut backs = Vec::new();
+        opened.retain(|it| {
+            let stays = open(&it.over);
+            if !stays {
+                backs.insert(0, it.back.clone());
+            }
+            stays
+        });
+        let (mut entered, mut opens) = (None, false);
+        for over in &drawn.overs {
+            if opened.iter().any(|it| it.over == over.focus) {
+                continue;
+            }
+            let Some(focus) = over.focus.upgrade() else {
+                continue;
+            };
+            let outside = focused.as_ref().filter(|it| !focus.contains(it, window));
+            opens = true;
+            opened.push(Opened {
+                over: over.focus.clone(),
+                back: outside.map(FocusHandle::downgrade).or(before.clone()),
+            });
+            if over.keeps && outside.is_some() {
+                entered = Some(focus);
+            }
+        }
+        let there = |it: &FocusHandle| home.contains(it, window) && drawn.cover_of(it).is_none();
+        match &focused {
+            Some(focused) => entered.map(Wanted::In).or_else(|| {
+                let cover = match opens {
+                    true => drawn.cover_of(focused),
+                    false => drawn.hides(focused),
+                };
+                cover.map(Wanted::FirstOf)
+            }),
+            None => {
+                let mut back = backs.into_iter().flatten().filter_map(|it| it.upgrade());
+                let dialog = drawn.dialog();
+                let inside = |it: &FocusHandle| {
+                    dialog
+                        .as_ref()
+                        .is_none_or(|dialog| dialog.contains(it, window))
+                };
+                let back = back.find(|it| there(it) && inside(it));
+                Some(Wanted::In(
+                    back.or(dialog.clone()).unwrap_or_else(|| home.clone()),
+                ))
+            }
+        }
+    });
+    match wanted {
+        Some(Wanted::In(focus)) => window.focus(&focus, cx),
+        Some(Wanted::FirstOf(panel)) => {
+            window.focus(&panel, cx);
+            tab(false, window, cx);
+        }
+        None => {}
+    }
+}
+
+/// Where the focus goes once a frame is drawn.
+enum Wanted {
+    In(FocusHandle),
+    /// The first control of a panel.
+    FirstOf(FocusHandle),
+}
+
+/// Moves the focus to the next control in sight, as Tab does, or to the
+/// one before for `back`, without leaving an open dialog.
+pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
+    let start = window.focused(cx);
+    let dialog = STOPS
+        .with_borrow(|stops| stops.drawn.dialog())
+        .filter(|dialog| {
+            // What was opened over the dialog (a menu, a card of the
+            // guide) goes through its own.
+            start
+                .as_ref()
+                .is_none_or(|start| dialog.contains(start, window))
+        });
+    let mut first = None;
+    loop {
+        match back {
+            true => window.focus_prev(cx),
+            false => window.focus_next(cx),
+        }
+        let now = window.focused(cx);
+        if now.is_none() || now == start || now == first {
+            // All the way round, with nowhere else to stop.
+            if let Some(start) = start {
+                window.focus(&start, cx);
+            }
+            return;
+        }
+        let stays = now.as_ref().is_some_and(|now| {
+            dialog
+                .as_ref()
+                .is_none_or(|dialog| dialog.contains(now, window))
+                && STOPS.with_borrow(|stops| stops.drawn.cover_of(now).is_none())
+        });
+        if stays {
+            return;
+        }
+        first = first.or(now);
+    }
+}
+
+/// `layer`, a dialog over the screen: the focus, which is `focus` or in
+/// it, stays there until it closes.
+pub fn dialog(layer: Stateful<Div>, focus: &FocusHandle) -> AnyElement {
+    Around::over(
+        layer.track_focus(focus).into_any_element(),
+        focus.clone(),
+        true,
+    )
+    .into_any_element()
+}
+
+/// `panel`, over a side of the screen: what it covers takes no focus.
+pub fn lies_over(id: impl Into<ElementId>, panel: Div) -> LiesOver {
+    LiesOver {
+        id: id.into(),
+        panel,
+    }
+}
+
+/// See [`lies_over`].
+#[derive(IntoElement)]
+pub struct LiesOver {
+    id: ElementId,
+    panel: Div,
+}
+
+impl RenderOnce for LiesOver {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = window
+            .use_keyed_state((self.id, "over"), cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
+        let panel = self.panel.track_focus(&focus);
+        Around::over(panel.into_any_element(), focus, false)
+    }
+}
+
+/// `layer`, which lies between the screen and a panel that `focus` holds
+/// (a press on it puts the panel away): what is behind it takes no focus.
+pub fn behind(layer: impl IntoElement, focus: Option<FocusHandle>) -> AnyElement {
+    let layer = layer.into_any_element();
+    match focus {
+        Some(focus) => Around::over(layer, focus, false).into_any_element(),
+        None => layer,
+    }
+}

@@ -435,7 +435,6 @@ impl CutoutPanel {
             });
         let card = kit::overlay(cx)
             .id("cutout-close-up")
-            .track_focus(&view.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     cx.stop_propagation();
@@ -477,7 +476,7 @@ impl CutoutPanel {
                 MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.shut_close_up(window, cx)),
             )
-            .child(card);
+            .child(kit::dialog(card, &view.focus));
         Some(
             deferred(anchored().position(point(px(0.), px(0.))).child(layer))
                 .with_priority(PRIORITY)
