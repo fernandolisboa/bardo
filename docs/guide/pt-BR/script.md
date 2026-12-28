@@ -77,7 +77,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="unsaved"></a>
 ## O que você ainda não salvou
 
-O texto que você digitou e não salvou fica com o vídeo dele. Abra outro vídeo ou outro projeto, vá para outra tela ou feche o Bardo: quando você voltar, ele está na página como você deixou, marcado como **Não salvo**, com **Salvar** e **Descartar alterações** acima dele. O mesmo vale para o que você escreveu em **O que deve mudar** e para as suas edições no [prompt de música](#music): ali, **Gerar de novo** e **Gerar música** esperam você salvar ou descartar as edições, já que os dois partem do prompt salvo.
+O texto que você digitou e não salvou fica com o vídeo dele. Abra outro vídeo ou outro projeto, vá para outra tela ou feche o Bardo: quando você voltar, ele está na página como você deixou, marcado como **Não salvo**, com **Salvar** e **Descartar alterações** acima dele. O mesmo vale para o que você escreveu em **O que deve mudar** e para as suas edições no [prompt de música](#music): ali, **Gerar de novo** e **Gerar música** esperam você salvar ou descartar as edições, já que o primeiro as substituiria e o segundo parte do prompt salvo.
 
 Enquanto você não salva, todo o resto segue o roteiro salvo: a narração, as checagens e os preços. Um projeto que você [exporta](your-projects.md) leva só o roteiro salvo.
 
