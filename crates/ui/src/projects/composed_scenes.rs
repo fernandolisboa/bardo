@@ -130,7 +130,9 @@ impl ComposedForm {
                 let blank = ComposedDraft::new(Design::Title).with_decimal(self.draft.decimal);
                 self.draft != blank
             }
-            false => self.changed(),
+            false => {
+                (self.opened.as_ref()).is_some_and(|opened| self.draft.holds_more_than(opened))
+            }
         };
         edited.then(|| UnsavedText {
             text: KeptDraft {
@@ -294,9 +296,10 @@ impl ProjectsScreen {
                 // composition or holds changes of its own.
                 && if composed {
                     form.opened == stored
-                        || (form.changed()
+                        || (form.unsaved().is_some()
                             && !form.is_new()
-                            && form.draft.to_composition().ok() != stored)
+                            && (stored.as_ref())
+                                .is_none_or(|stored| form.draft.holds_more_than(stored)))
                 } else {
                     form.is_new()
                 }
@@ -367,8 +370,8 @@ impl ProjectsScreen {
         form.draft = kept.draft;
         // The video's language may have changed since.
         form.draft = form.draft.typed_with(decimal);
-        let same = stored.is_some() && form.draft.to_composition().ok().as_ref() == stored;
-        (!same).then_some(form)
+        let more = stored.is_none_or(|stored| form.draft.holds_more_than(stored));
+        more.then_some(form)
     }
 
     /// The form leaves the screen: what it holds and was not saved is kept,
@@ -397,8 +400,14 @@ impl ProjectsScreen {
         let Some(kept) = KeptDraft::read(&unsaved.text) else {
             return String::new();
         };
-        let draft = kept.draft;
-        said_in_lines(self.bardo.read(cx), draft.design, draft.filled())
+        let (draft, bardo) = (kept.draft, self.bardo.read(cx));
+        let mut lines = vec![said_in_lines(bardo, draft.design, draft.filled())];
+        let blank = ComposedDraft::new(draft.design);
+        for (design, field, text) in draft.filled_elsewhere(&blank) {
+            lines.push(said_in_lines(bardo, design, [(field, text.as_str())]));
+        }
+        lines.retain(|line| !line.is_empty());
+        lines.join("\n")
     }
 
     /// When the composition of the form's scene is no longer the one its
@@ -442,7 +451,9 @@ impl ProjectsScreen {
     pub(super) fn close_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
         let form = (self.composed_form.as_ref()).filter(|_| self.composed_form_open(index));
         if let Some((field, unsaved)) = form.map(|form| (form.field(), form.unsaved_as(true))) {
-            self.keep_text(field, unsaved);
+            if unsaved.is_some() || !self.is_unreadable(field) {
+                self.keep_text(field, unsaved);
+            }
             self.drop_composed_form(cx);
         }
     }
@@ -682,7 +693,9 @@ impl ProjectsScreen {
             None => {
                 let field = form.field();
                 self.drop_composed_form(cx);
-                self.settle_text(field);
+                if !self.is_unreadable(field) {
+                    self.settle_text(field);
+                }
             }
         }
         self.keep_unsaved(cx);
@@ -1162,7 +1175,7 @@ impl ProjectsScreen {
                     this.save_composed_form(window, cx);
                 })),
             )
-            .when(changed, |row| {
+            .when(changed || form.unsaved().is_some(), |row| {
                 row.child(
                     kit::button(
                         ("composed-cancel", index),

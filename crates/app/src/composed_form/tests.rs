@@ -352,6 +352,31 @@ fn a_form_not_saved_is_read_back_as_it_was() {
     }
 }
 
+/// What was typed for a design that is not the one picked is more than the
+/// composition keeps; the room another design makes for its items is not.
+#[test]
+fn a_form_holds_what_was_typed_for_another_design() {
+    let mut draft = ComposedDraft::new(Design::Title);
+    draft.title = "Launch".into();
+    let stored = draft.to_composition().unwrap();
+    assert!(!draft.holds_more_than(&stored));
+    draft = draft.with_design(Design::Comparison);
+    draft = draft.with_design(Design::Title);
+    assert!(!draft.holds_more_than(&stored));
+    draft.quotation = "One small step".into();
+    assert_eq!(draft.to_composition().as_ref(), Ok(&stored));
+    assert!(draft.holds_more_than(&stored));
+    let blank = ComposedDraft::new(Design::Title);
+    assert_eq!(
+        draft.filled_elsewhere(&blank),
+        [(
+            Design::Quote,
+            DraftField::Quotation,
+            "One small step".to_owned()
+        )]
+    );
+}
+
 /// A form kept by another Bardo: what it lacks is as in an empty form, and
 /// one laid out in a way this one does not know is not guessed at.
 #[test]

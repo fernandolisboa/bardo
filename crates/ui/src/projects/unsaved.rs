@@ -334,10 +334,23 @@ impl ProjectsScreen {
         fields
     }
 
+    /// Whether `field` is a form another version of Bardo kept in a way this
+    /// one cannot read: it stays, said in a notice, until it is discarded or
+    /// the form is filled in again.
+    pub(super) fn is_unreadable(&self, field: TypedText) -> bool {
+        matches!(field, TypedText::Scene(_, _, SceneText::Composed))
+            && (self.unsaved.kept(field)).is_some_and(|text| KeptDraft::read(&text.text).is_none())
+    }
+
     /// What each field on the stages holds that is not saved.
     fn unsaved_in_fields(&self, cx: &App) -> Vec<(TypedText, Option<UnsavedText>)> {
         let mut fields = self.script_fields(cx);
-        fields.extend((self.composed_form.iter()).map(|form| (form.field(), form.unsaved())));
+        // With nothing in it to keep, one kept that cannot be read stays.
+        fields.extend(
+            (self.composed_form.iter())
+                .map(|form| (form.field(), form.unsaved()))
+                .filter(|(field, unsaved)| unsaved.is_some() || !self.is_unreadable(*field)),
+        );
         fields.extend(
             self.fields_now(cx)
                 .into_iter()
@@ -371,6 +384,17 @@ impl ProjectsScreen {
     pub(super) fn unsaved_stages(&self, cx: &App) -> Vec<Stage> {
         (self.unsaved_now(cx).into_iter())
             .filter(|(field, ..)| *field != TypedText::ScriptNote)
+            .map(|(field, ..)| self.said_on(field))
+            .collect()
+    }
+
+    /// The stages whose edits can still be saved.
+    pub(super) fn stages_to_save(&self, cx: &App) -> Vec<Stage> {
+        (self.unsaved_now(cx).into_iter())
+            .filter(|(field, in_field, _)| {
+                *field != TypedText::ScriptNote
+                    && self.stands(*field, *in_field) != Some(Stands::Gone)
+            })
             .map(|(field, ..)| self.said_on(field))
             .collect()
     }
@@ -575,24 +599,6 @@ impl ProjectsScreen {
         let ours: Vec<(VideoProjectId, TypedText, Option<UnsavedText>)> = ours;
         for (_, field, text) in ours {
             self.unsaved.set(field, text);
-        }
-        // A form another version of Bardo kept in a way this one cannot
-        // read is of no use to anyone: it goes, and the user is told.
-        let unreadable: Vec<TypedText> = (self.unsaved.kept.iter())
-            .filter(|kept| matches!(kept.field, TypedText::Scene(_, _, SceneText::Composed)))
-            .filter(|kept| {
-                (kept.text.as_ref()).is_some_and(|text| KeptDraft::read(&text.text).is_none())
-            })
-            .map(|kept| kept.field)
-            .collect();
-        for field in unreadable {
-            // Not `keep_unsaved`: the fields still hold the video before.
-            if kept(self.bardo.read(cx).keep_unsaved_text(id, field, None)) {
-                self.unsaved.kept.retain(|kept| kept.field != field);
-            } else {
-                self.settle_text(field);
-            }
-            self.error = Some(Text::UnsavedFormUnreadable);
         }
         // Publish opens on a post that waits to be saved.
         if self.selected_network.is_none() {
@@ -1050,16 +1056,18 @@ impl ProjectsScreen {
         let there = (self.scenes.as_ref())
             .and_then(|view| view.plan.as_ref())
             .is_some_and(|now| now.id == plan && now.scene(index).is_ok());
-        let says = match there {
-            true => (Text::UnsavedAwayShort, Text::UnsavedFormAside),
-            false => (Text::UnsavedGoneShort, Text::UnsavedFormGone),
+        let unreadable = self.is_unreadable(field);
+        let says = match (unreadable, there) {
+            (true, _) => (Text::UnsavedGoneShort, Text::UnsavedFormUnreadable),
+            (false, true) => (Text::UnsavedAwayShort, Text::UnsavedFormAside),
+            (false, false) => (Text::UnsavedGoneShort, Text::UnsavedFormGone),
         };
         let texts = self.form_texts(unsaved, cx);
         let mut notice = self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx);
         if !texts.is_empty() {
             notice = notice.body(quoted(field, "left", &texts, cx));
         }
-        if there {
+        if there && !unreadable {
             notice = notice.action(self.show_field(field, cx));
         } else if !texts.is_empty() {
             notice = notice.action(self.copy_left_over(field, texts, cx));

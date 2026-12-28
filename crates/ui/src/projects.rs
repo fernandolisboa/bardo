@@ -5053,7 +5053,7 @@ impl Render for ProjectsScreen {
             parts.notices.insert(0, card);
         }
         let popup = self.settings_popup(cx).or_else(|| {
-            let unsaved = self.unsaved_stages(cx);
+            let unsaved = self.stages_to_save(cx);
             self.run_ahead.update(cx, |panel, cx| {
                 panel.say_unsaved(unsaved);
                 panel.dialog(cx)

@@ -310,8 +310,8 @@ fn a_composition_that_changes_under_the_form_says_so(cx: &mut TestAppContext) {
 }
 
 /// A form that reads as no composition, on an entry and a character that
-/// are gone, comes back as it was. One this version cannot read is dropped,
-/// and said.
+/// are gone, comes back as it was. One this version cannot read stays, and
+/// is said, until it is discarded.
 #[gpui_kit::test]
 fn a_form_comes_back_whatever_it_holds(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
@@ -347,10 +347,75 @@ fn a_form_comes_back_whatever_it_holds(cx: &mut TestAppContext) {
         .unwrap();
     assert_eq!(changed, 1);
     e.video(e.video, Stage::Scenes);
-    e.screen.read_with(e.cx, |screen, _| {
-        assert_eq!(screen.error, Some(bardo_app::Text::UnsavedFormUnreadable));
-    });
-    e.pick(last);
-    assert_eq!(e.draft(last).design, Design::Title);
+    // It is said, on a form as the scene has it, until it is discarded.
+    let field = e.scene(last, SceneText::Composed);
+    let said = [format!("unsaved-{}", field.code())];
+    for _ in 0..2 {
+        e.pick(last);
+        assert_eq!(e.draft(last).design, Design::Title);
+        assert!(!e.shows("composed-unsaved"));
+        assert_eq!(e.notices(Stage::Scenes), said);
+        assert!(e.kept(field).is_some());
+        e.video(other, Stage::Scenes);
+        e.video(e.video, Stage::Scenes);
+    }
+    e.click("attention-see-all");
+    e.click(&format!("discard-{}", field.code()));
+    assert_eq!(e.kept(field), None);
     assert!(!e.unsaved_at(Stage::Scenes));
+}
+
+/// Words typed for a design the form left again are in it too.
+#[gpui_kit::test]
+fn what_was_typed_for_another_design_comes_back(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let last = e.last();
+    e.video(e.video, Stage::Scenes);
+    e.pick(last);
+    let before = e.draft(last);
+    e.change(|draft| *draft = draft.clone().with_design(Design::Quote));
+    e.type_in(DraftField::Quotation, "Um passo");
+    e.change(|draft| *draft = draft.clone().with_design(Design::Title));
+    assert!(e.shows("composed-unsaved"));
+    e.pick(0);
+    e.pick(last);
+    assert_eq!(e.draft(last).quotation, "Um passo");
+    e.click(&format!("composed-cancel-{last}"));
+    assert_eq!(e.draft(last), before);
+    assert!(!e.unsaved_at(Stage::Scenes));
+}
+
+/// The chat's options wait for the texts of their own stage, in their
+/// editor or not, and for a form that would replace what they make.
+#[gpui_kit::test]
+fn the_chats_options_wait_for_what_they_would_write_over(cx: &mut TestAppContext) {
+    use bardo_app::bardo_domain::ChatOptionKind::{EditClip, EditImage, EditImageThenClip};
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let waits = |e: &mut Open| {
+        (e.screen).read_with(e.cx, |screen, cx| {
+            [EditImage, EditClip, EditImageThenClip]
+                .map(|kind| screen.chat_waits(0, kind, cx).is_some())
+        })
+    };
+    let image = e.scene(0, SceneText::Image);
+    let lens = e.scene(0, SceneText::Camera(CameraField::Lens));
+    e.video(e.video, Stage::Clips);
+    e.edit(lens);
+    e.put(lens, TYPED);
+    assert_eq!(waits(&mut e), [false, true, true]);
+    e.click("cancel-scene-prompt-0");
+    assert_eq!(waits(&mut e), [false; 3]);
+    e.video(e.video, Stage::Scenes);
+    e.edit(image);
+    e.put(image, TYPED);
+    assert_eq!(waits(&mut e), [true, false, true]);
+    e.edit(lens);
+    assert_eq!(waits(&mut e), [true, false, true]);
+    e.edit(image);
+    e.click("cancel-scene-prompt-0");
+    e.compose(0);
+    e.type_in(DraftField::Title, "Agua fria");
+    assert_eq!(waits(&mut e), [true; 3]);
 }

@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Applied, ChatOptionKind, ChatPlacement, ChatTarget, JobFailure, SceneChatMessageId,
-    ScenePlanId, VideoProjectId,
+    ScenePlanId, SceneText, VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
@@ -728,6 +728,26 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
+    /// Why an option of the kind `kind` waits: the scene has a text not saved
+    /// that it would write over, or a form that would replace what it makes.
+    pub(super) fn chat_waits(
+        &self,
+        index: usize,
+        kind: ChatOptionKind,
+        cx: &App,
+    ) -> Option<SharedString> {
+        let clip = kind != ChatOptionKind::EditImage;
+        let image = !clip || kind == ChatOptionKind::EditImageThenClip;
+        self.waits_for(cx, |of, text| {
+            of == index
+                && (text == SceneText::Composed
+                    || match scene_stage(text) {
+                        Stage::Clips => clip,
+                        _ => image,
+                    })
+        })
+    }
+
     /// The chat itself: its header, the messages, what happened and the
     /// box to write in.
     fn chat_body(&self, index: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -1147,7 +1167,9 @@ impl ProjectsScreen {
                                                 || typed_over
                                                 || estimate.is_none(),
                                         )
-                                        .held(self.held(cx))
+                                        .held(self.held(cx).or_else(|| {
+                                            self.chat_waits(view.scene, choice.kind, cx)
+                                        }))
                                         // One per option of every reply:
                                         // none leads the screen. The chip
                                         // says which is recommended.

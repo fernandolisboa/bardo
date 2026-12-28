@@ -1089,8 +1089,8 @@ paid_waits = "{name} has edits you did not save. Save or cancel them first."
 form_away = "{name} has changes you made in its form and did not save. The scene's clip, the render and the checks go by the scene as saved."
 form_replaced = "{name}: what the scene keeps changed while your edits were not saved, and the form still shows your edits. Save puts them in its place. Cancel shows what the scene keeps now."
 form_aside = "You filled in this form for {name} and did not save it, and the scene shows something else now. Pick Composed on the scene to go on with it, or discard it."
-form_gone = "You filled in this form for {name} and did not save it. The scenes were planned again since, so it is on no scene. Discard it when you no longer need it."
-form_unreadable = "A composed scene's form that you had not saved was kept by another version of Bardo and cannot be read by this one. It was dropped; the scenes are as you last saved them."
+form_gone = "You filled in this form for {name} and did not save it. The scenes were planned again since, so it is on no scene. Copy its texts to use them somewhere else, or discard it."
+form_unreadable = "{name}: the form you filled in and did not save was kept by another version of Bardo, and this one cannot read it. The scene is as you last saved it. Open that version to go on with the form, or discard it."
 
 [script.page]
 tab_music = "Music"

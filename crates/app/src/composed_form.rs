@@ -564,6 +564,36 @@ impl ComposedDraft {
             .collect()
     }
 
+    /// The texts typed for designs other than the one picked, which
+    /// `other` does not hold: no composition keeps them.
+    pub fn filled_elsewhere(&self, other: &Self) -> Vec<(Design, DraftField, String)> {
+        let read = self.fields().into_iter().map(|(field, ..)| field);
+        let mut read: Vec<DraftField> = read.collect();
+        let mut texts = Vec::new();
+        for design in Design::ALL {
+            let draft = Self {
+                design,
+                ..self.clone()
+            };
+            for (field, text) in draft.filled() {
+                if !read.contains(&field) && text != other.text(field).trim() {
+                    texts.push((design, field, text.to_owned()));
+                    read.push(field);
+                }
+            }
+        }
+        texts
+    }
+
+    /// Whether the form holds more than `composition`, which it would be
+    /// kept as: another one, or what was typed or picked for another design.
+    pub fn holds_more_than(&self, composition: &Composition) -> bool {
+        let stored = Self::of(composition).with_decimal(self.decimal);
+        self.to_composition().ok().as_ref() != Some(composition)
+            || !self.filled_elsewhere(&stored).is_empty()
+            || (self.design != Design::Character && self.character != stored.character)
+    }
+
     /// The cue slots its design has, in the design's order: what the
     /// cues may never go back along.
     pub fn cue_slots(&self) -> Vec<CueSlot> {

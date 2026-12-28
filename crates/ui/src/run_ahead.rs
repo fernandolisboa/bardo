@@ -921,7 +921,10 @@ impl RunAheadPanel {
     }
 
     fn form_body(&self, open: &OpenForm, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut body: Vec<AnyElement> = self.goes_by_saved(cx).into_iter().collect();
+        let mut body: Vec<AnyElement> = self
+            .goes_by_saved(open.choices.last, cx)
+            .into_iter()
+            .collect();
         body.push(self.last_stage(open, cx));
         if open.form.before_script {
             body.push(self.before_script(open, cx));
@@ -953,12 +956,16 @@ impl RunAheadPanel {
 
     /// Says which stages have edits the run would not go by (#957). It holds
     /// nothing back.
-    fn goes_by_saved(&self, cx: &App) -> Option<AnyElement> {
+    fn goes_by_saved(&self, last: Stage, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let mut names: Vec<_> = Vec::new();
         for stage in Stage::ALL {
             if self.unsaved.contains(&stage) {
                 names.push(bardo.text(Text::StageName(stage)));
+            }
+            // The run reads nothing of the stages after.
+            if stage == last {
+                break;
             }
         }
         if names.is_empty() {
