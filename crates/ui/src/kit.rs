@@ -41,6 +41,9 @@ mod flow;
 mod forms;
 #[cfg(test)]
 pub(crate) mod gauge;
+pub mod group;
+#[cfg(test)]
+mod group_tests;
 mod held;
 pub mod lead;
 mod line;
@@ -66,6 +69,8 @@ use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 pub use bars::stage_mark;
+#[cfg(test)]
+pub(crate) use bars::stage_stops;
 #[cfg(any(test, feature = "showcase"))]
 pub use bars::title_on_screen;
 pub use bars::{
@@ -78,14 +83,14 @@ pub use empty::empty_state;
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
     choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
-    focus_ring, focus_ring_while, in_group, labelled, one_of, paid, paid_action, segmented,
-    segmented_menu, target_choice, toggle_chip,
+    focus_ring, focus_ring_in, focus_ring_while, in_group, labelled, name_by_key, one_of, paid,
+    paid_action, segmented, segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
 pub use forms::{
-    Save, field_error, field_note, form, form_field, form_group, guide_note, holds_focus,
-    record_bar, save_bar,
+    Save, field_error, field_note, form, form_field, form_group, form_groups, form_heading,
+    guide_note, holds_focus, record_bar, save_bar,
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
@@ -118,6 +123,8 @@ pub use stops::{
     CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
     lies_over, tab,
 };
+#[cfg(test)]
+pub(crate) use tests::{named, told};
 pub use typed::{LineInput, input, text_area};
 
 use crate::appearance::{look, medium_controls, tokens};
@@ -457,6 +464,7 @@ pub fn icon_button(
             .accessibility_label(name.clone()),
         id,
         name,
+        tipped: true,
     }
 }
 
@@ -470,9 +478,16 @@ pub struct IconButton {
     button: Button,
     id: ElementId,
     name: SharedString,
+    tipped: bool,
 }
 
 impl IconButton {
+    /// Whether pointing at it says its name; it does unless told not to.
+    pub fn tipped(mut self, tipped: bool) -> Self {
+        self.tipped = tipped;
+        self
+    }
+
     pub fn on_click(
         mut self,
         handler: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static,
@@ -514,7 +529,7 @@ impl RenderOnce for IconButton {
             .id((self.id, "tip"))
             .flex_none()
             .child(self.button)
-            .tooltip(tip(self.name))
+            .when(self.tipped, |button| button.tooltip(tip(self.name)))
     }
 }
 
@@ -1365,6 +1380,8 @@ pub(crate) mod tests {
         static RANKS: RefCell<BTreeMap<String, Rank>> = const { RefCell::new(BTreeMap::new()) };
         /// What each tooltip shown so far said, in order.
         static TIPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        /// What [`name_by_key`] last said.
+        static NAMED: RefCell<Option<String>> = const { RefCell::new(None) };
         /// Each form group built, by its name, with how many links to the
         /// guide it and its fields draw.
         static GROUPS: RefCell<Vec<(String, usize)>> = const { RefCell::new(Vec::new()) };
@@ -1374,6 +1391,26 @@ pub(crate) mod tests {
     /// Notes a tooltip as it comes on screen.
     pub(super) fn note_tip(text: &str) {
         TIPS.with_borrow_mut(|tips| tips.push(text.to_owned()));
+    }
+
+    /// Notes the name an item says while the keyboard is on it.
+    pub(super) fn note_named(text: &str) {
+        NAMED.with_borrow_mut(|named| named.replace(text.to_owned()));
+    }
+
+    /// A frame starts: none is said in it yet.
+    pub(super) fn forget_named() {
+        NAMED.take();
+    }
+
+    /// The name said that way in the frame drawn last.
+    pub(crate) fn named() -> Option<String> {
+        NAMED.with_borrow(Clone::clone)
+    }
+
+    /// The tooltips that came on screen since it was last asked.
+    pub(crate) fn told() -> Vec<String> {
+        TIPS.take()
     }
 
     /// Notes a form's group as it is built.

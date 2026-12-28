@@ -86,6 +86,8 @@ Bancada takes the place of the two earlier layouts, Workspace and Studio. A prof
 
 Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. A narrower window makes room rather than cut anything. Under 1200 px wide, the summaries beside a screen go under it and the details beside what you pick narrow. Under 960 px, the sidebar becomes a column of icons (point at one for its name), the jobs line leaves the title bar for the **Jobs** icon's tooltip, the Jobs panel opens over the screen rather than beside it, and the details no longer stand beside the list: a place opens on its list, and they lie over its right side once you open them with their button in the bar above it (**Suggest ideas…** on Themes, **Research…** on Research, **Scene details** on Scenes and Clips) or pick a scene. **Close the details** or Esc puts them away. Each place stays as you left it until you close Bardo. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
 
+From 1600 px wide, the extra room is used. Videos, the Overview, World's list, the highlights of a video and Costs fill the window. A form with several groups (a character, a product, a channel, a narrator, most places of Settings) puts them in two columns. What you read, as a script or this guide, keeps its width and stands in the middle.
+
 <a id="follow"></a>
 ## Mode
 

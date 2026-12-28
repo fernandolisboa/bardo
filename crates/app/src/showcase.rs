@@ -96,6 +96,12 @@ impl ShotSize {
         width: 800,
         height: 700,
     };
+    /// A window of the largest class (#901), as large as a 1920 × 1080
+    /// screen holds beside the taskbar.
+    pub const LARGE: ShotSize = ShotSize {
+        width: 1880,
+        height: 1000,
+    };
 }
 
 /// One screenshot: a place in an interface style, theme, language and
@@ -160,6 +166,23 @@ pub const DENSITY_PLACES: [ShowcasePlace; 5] = [
     ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
 ];
 
+/// The places every style is photographed on in a window from 1600 px: a
+/// page of cards of each kind, a record of each number of groups, and
+/// what is read.
+pub const LARGE_PLACES: [ShowcasePlace; 11] = [
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Overview)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Videos)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::World)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Highlights)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Products)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Channels)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Narrators)),
+    ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Work)),
+    ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Script)),
+    ShowcasePlace::Guide,
+];
+
 /// The places that show a video's scenes, which the walk photographs in
 /// every scenes view.
 pub const SCENES_PLACES: [ShowcasePlace; 2] = [
@@ -195,7 +218,7 @@ impl Shot {
     /// Portuguese, whose words run longest; at each of [`WALKED_SIZES`],
     /// every place in the style a new profile has and [`SIZE_PLACES`] in
     /// the others, and [`SIZE_PLACES`] in the smallest window that shows
-    /// the largest size. Nothing counts the styles, the views, the
+    /// the largest size; [`LARGE_PLACES`] in a window from 1600 px. Nothing counts the styles, the views, the
     /// densities or the sizes: a new one adds its shots.
     pub fn plan() -> Vec<Shot> {
         UiStyle::ALL
@@ -371,6 +394,15 @@ impl Shot {
                     )
                 });
             }
+        }
+        for place in LARGE_PLACES {
+            shots.push(shot(
+                base,
+                UiLanguage::EnUs,
+                ShotSize::LARGE,
+                place,
+                ScenesView::Style,
+            ));
         }
         let mut seen = std::collections::HashSet::new();
         shots.retain(|shot| seen.insert(*shot));
@@ -684,6 +716,26 @@ mod tests {
                 assert!(plan.iter().any(|shot| shot.style == *style
                     && shot.place == place
                     && shot.size == ShotSize::NARROW));
+            }
+        }
+    }
+
+    #[test]
+    fn every_style_is_shown_in_a_window_of_the_largest_class() {
+        let size = ShotSize::LARGE;
+        assert_eq!(
+            crate::WindowClass::of(size.width as f32),
+            crate::WindowClass::Large
+        );
+        let plan = Shot::plan();
+        for style in UiStyle::ALL {
+            for place in LARGE_PLACES {
+                assert!(
+                    plan.iter().any(|shot| shot.style == *style
+                        && shot.place == place
+                        && shot.size == size),
+                    "{style:?} {place:?}"
+                );
             }
         }
     }

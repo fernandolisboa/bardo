@@ -189,6 +189,10 @@ pub struct MiniatureSlots {
     /// interface size.
     pub gallery_upright: f32,
     pub gallery_wide: f32,
+    /// The narrowest a video's card is where a list of videos fills a
+    /// window of the largest class (#901): the cards of a row share its
+    /// width.
+    pub card: f32,
 }
 
 impl MiniatureSlots {
@@ -230,7 +234,7 @@ impl Columns {
     /// The inspector's width in a window of `class`.
     pub fn inspector_in(&self, class: WindowClass) -> f32 {
         match class {
-            WindowClass::Wide => self.inspector,
+            WindowClass::Large | WindowClass::Wide => self.inspector,
             WindowClass::Medium | WindowClass::Narrow => self.inspector_narrow,
         }
     }
@@ -250,17 +254,26 @@ pub enum WindowClass {
     Medium,
     /// From 1200 wide: every column at its full width.
     Wide,
+    /// From 1600 wide (#901): a collection fills the width with cards, a
+    /// record puts its groups in two columns, and what is read keeps its
+    /// measure, centered.
+    Large,
 }
 
 impl WindowClass {
-    /// The narrowest wide window, in px at 100% interface size.
+    /// The narrowest window whose pages use more than one page's width, in
+    /// px at 100% interface size.
+    pub const LARGE_FROM: f32 = 1600.;
+    /// The narrowest wide window.
     pub const WIDE_FROM: f32 = 1200.;
     /// The narrowest window with the whole navigation.
     pub const MEDIUM_FROM: f32 = 960.;
 
     /// The class of a window `width` wide, in px at 100% interface size.
     pub fn of(width: f32) -> Self {
-        if width >= Self::WIDE_FROM {
+        if width >= Self::LARGE_FROM {
+            WindowClass::Large
+        } else if width >= Self::WIDE_FROM {
             WindowClass::Wide
         } else if width >= Self::MEDIUM_FROM {
             WindowClass::Medium
@@ -277,7 +290,7 @@ impl WindowClass {
 
     /// Whether the aside stands beside the content (under it otherwise).
     pub fn aside_beside(self) -> bool {
-        self == WindowClass::Wide
+        self >= WindowClass::Wide
     }
 
     /// Whether the inspector lies over the collection's right side
@@ -809,19 +822,24 @@ mod tests {
             (960., WindowClass::Medium),
             (1199., WindowClass::Medium),
             (1200., WindowClass::Wide),
-            (1920., WindowClass::Wide),
+            (1599., WindowClass::Wide),
+            (1600., WindowClass::Large),
+            (1920., WindowClass::Large),
         ] {
             assert_eq!(WindowClass::of(width), class, "{width}");
         }
         assert!(
-            WindowClass::Narrow < WindowClass::Medium && WindowClass::Medium < WindowClass::Wide
+            WindowClass::Narrow < WindowClass::Medium
+                && WindowClass::Medium < WindowClass::Wide
+                && WindowClass::Wide < WindowClass::Large
         );
     }
 
     #[test]
     fn a_narrower_window_yields_the_aside_then_the_navigation() {
-        let wide = WindowClass::Wide;
-        assert!(wide.navigation_whole() && wide.aside_beside() && !wide.inspector_over());
+        for wide in [WindowClass::Large, WindowClass::Wide] {
+            assert!(wide.navigation_whole() && wide.aside_beside() && !wide.inspector_over());
+        }
         let medium = WindowClass::Medium;
         assert!(medium.navigation_whole() && !medium.aside_beside() && !medium.inspector_over());
         let narrow = WindowClass::Narrow;
@@ -837,7 +855,9 @@ mod tests {
                 resolve(style, theme, Accent::Automatic, Density::Comfortable).columns,
                 "{style} {density}"
             );
-            assert_eq!(columns.inspector_in(WindowClass::Wide), columns.inspector);
+            for class in [WindowClass::Wide, WindowClass::Large] {
+                assert_eq!(columns.inspector_in(class), columns.inspector);
+            }
             assert_eq!(
                 columns.inspector_in(WindowClass::Medium),
                 columns.inspector_narrow

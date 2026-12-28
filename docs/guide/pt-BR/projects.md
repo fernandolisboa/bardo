@@ -13,7 +13,11 @@ Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publ
 <a id="list"></a>
 ## A lista de vídeos
 
-Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Um vídeo já publicado não mostra a linha de etapas: diz **Publicado** e o dia em que a primeira publicação foi ao ar.
+Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Numa janela a partir de 1600 px de largura as linhas são cartões, como sempre são no [estilo](settings.md#interface-style) Palco.
+
+O que está publicado fica à parte, em **Publicados**: um cartão menor para cada vídeo, com a imagem, o dia em que a primeira publicação foi ao ar e as visualizações, depois de [sincronizadas](metrics-sync.md). Um vídeo com uma publicação ainda a caminho ou esperando a hora fica com os outros.
+
+**Novo vídeo** ([mostre para mim](bardo:show/videos#new-video)), no alto, abre Ideias, onde um vídeo começa: aprove uma ideia ou digite a sua. Com um canal escolhido acima da lista, abre nas ideias desse canal. Quando mais de um canal tem vídeos aqui, a escolha acima da lista mostra **Todos os canais** ou um deles.
 
 As linhas aparecem de uma vez, e as etapas e a miniatura de cada uma vão sendo preenchidas conforme o Bardo as lê, então uma lista longa rola enquanto elas chegam. **Mostrar arquivados**, no menu **⋯**, lista os vídeos arquivados no lugar.
 

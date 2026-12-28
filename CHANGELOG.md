@@ -736,6 +736,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   start.
 - The line under a product's **Kind** is about the kind picked; it spoke
   of ideas whatever the kind (#871).
+- **A wide window is used** (#901): from 1600 px wide, Videos, the
+  Overview, World's list, the highlights of a video and Costs fill the
+  window with cards and tables, in place of leaving its right half empty.
+  A character, a product, a channel, a narrator and most places of
+  Settings put their fields in two columns. A script and the guide keep
+  the width they read best at, in the middle. A smaller window stays as
+  it was.
+- **Videos starts a video and keeps the published ones apart** (#901):
+  **New video** opens Ideas, a choice over the list shows one channel's
+  videos when there are more, and what is published has a list of its
+  own, with the picture, the day it went up and its views.
 - **Typing keeps up in every form** (#944): in Channels, World and
   **Settings › Appearance** the letters and shortcuts waited in line
   behind a screen that was slow to lay out. Nothing looks different.
@@ -782,6 +793,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Channel** and through to **Save**. The ring is closed all round where
   an edge used to cut it: in the title bar, in the notices, in **Unseen**
   and beside the names of a transcript's speakers.
+- **The navigation and a video's stages work with the keyboard** (#937):
+  **Tab** stops once on the navigation, at the place you are in, and once
+  on the stages, at the open one. The arrows, **Home** and **End** move
+  inside, past the stages that are locked, and **Enter** or **Space**
+  opens the one with the ring. Where only an icon fits, the ring brings its
+  name. It works in every interface style, and the keys are in **Keyboard
+  shortcuts**. The ring also stays when the mouse only moves, and the name of Caderno's menu button no longer comes back
+  over the screen after a click on it.
 - **Search or go to finds a place by its name in the navigation** (#870):
   typing *Ideas* or *Channels and accounts* found no place, and **Enter**
   opened Ask Bardo. Each is now a row with the navigation's icon, followed

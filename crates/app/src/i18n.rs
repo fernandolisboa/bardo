@@ -167,6 +167,18 @@ pub enum Text {
     VideoListPosted,
     /// The way back from a video to the list of them.
     VideoListAll,
+    /// A published video's views, on its card (#901).
+    VideoListViews,
+    VideoListViewsOne,
+    /// *New video*, over the list: where a video starts.
+    VideoListNew,
+    VideoListNewHint,
+    /// The two parts of the list, each with how many it holds.
+    VideoListInProgress,
+    VideoListPublished,
+    /// A part with nothing to list.
+    /// The filter by channel: its name, and the choice of them all.
+    VideoListEveryChannel,
     StepConfirmBrief,
     StepDecideClaims,
     StepCompleteBrief,
@@ -8586,6 +8598,13 @@ impl Text {
             Text::EmptyOpenRender => "empty.open_render",
             Text::VideoListPosted => "video_list.posted",
             Text::VideoListAll => "video_list.all",
+            Text::VideoListViews => "video_list.views",
+            Text::VideoListViewsOne => "video_list.views_one",
+            Text::VideoListNew => "video_list.new",
+            Text::VideoListNewHint => "video_list.new_hint",
+            Text::VideoListInProgress => "video_list.in_progress",
+            Text::VideoListPublished => "video_list.published",
+            Text::VideoListEveryChannel => "video_list.every_channel",
             Text::StepConfirmBrief => "overview.step.confirm_brief",
             Text::StepDecideClaims => "overview.step.decide_claims",
             Text::StepCompleteBrief => "overview.step.complete_brief",
@@ -16092,6 +16111,13 @@ mod tests {
             Text::EmptyOpenRender,
             Text::VideoListPosted,
             Text::VideoListAll,
+            Text::VideoListViews,
+            Text::VideoListViewsOne,
+            Text::VideoListNew,
+            Text::VideoListNewHint,
+            Text::VideoListInProgress,
+            Text::VideoListPublished,
+            Text::VideoListEveryChannel,
             Text::StepConfirmBrief,
             Text::StepDecideClaims,
             Text::StepCompleteBrief,

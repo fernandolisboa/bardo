@@ -29,7 +29,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::layout;
-use crate::parts::{EmptyState, Figure, Header, ScreenParts, Section, Sections};
+use crate::parts::{EmptyState, Figure, Header, PageRoom, ScreenParts, Section, Sections};
 use crate::shell::tr;
 
 /// How often the screen checks the job queue for new costs.
@@ -1942,6 +1942,8 @@ impl Render for CostsScreen {
         header.controls = vec![month];
         let mut parts = ScreenParts::new(header);
         parts.summary = summary;
+        // Tables under tiles that take the whole width: one edge (#901).
+        parts.room = PageRoom::Filled;
         parts.sections = Some(Sections {
             items: vec![
                 Section {

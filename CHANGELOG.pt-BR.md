@@ -767,6 +767,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   isso desde o início.
 - A linha embaixo do **Tipo** de um produto fala do tipo escolhido; ela
   falava de ideias qualquer que fosse o tipo (#871).
+- **Uma janela larga é aproveitada** (#901): a partir de 1600 px de
+  largura, Vídeos, a Visão geral, a lista do Mundo, os cortes de um vídeo
+  e Custos enchem a janela com cartões e tabelas, em vez de deixar a
+  metade direita vazia. Um personagem, um produto, um canal, um narrador e
+  a maioria dos lugares das Configurações põem os campos em duas colunas.
+  Um roteiro e o guia mantêm a largura em que se lê melhor, no meio. Uma
+  janela menor continua como era.
+- **Vídeos começa um vídeo e deixa os publicados à parte** (#901):
+  **Novo vídeo** abre Ideias, uma escolha acima da lista mostra os vídeos
+  de um só canal quando há mais de um, e o que está publicado tem uma
+  lista própria, com a imagem, o dia em que foi ao ar e as visualizações.
 - **A digitação acompanha você em todo formulário** (#944): em Canais, em
   Mundo e em **Configurações › Aparência**, as letras e os atalhos
   esperavam numa fila atrás de uma tela lenta para montar. Nada mudou no
@@ -812,6 +823,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Canal** e vai até **Salvar**. O anel fecha dos quatro lados onde uma
   borda o cortava: na barra do título, nos avisos, em **Não vistos** e ao
   lado dos nomes de quem fala numa transcrição.
+- **A navegação e as etapas de um vídeo funcionam pelo teclado** (#937): o
+  **Tab** para uma vez na navegação, no lugar em que você está, e uma vez
+  nas etapas, na que está aberta. As setas, o **Home** e o **End** andam lá
+  dentro, pulando as etapas bloqueadas, e o **Enter** ou o **Espaço** abre
+  o que está com o anel. Onde só cabe o ícone, o anel traz o nome. Vale em
+  todos os estilos da interface, e as teclas estão em **Atalhos de teclado**. O anel também continua quando o mouse só
+  se move, e o nome do botão de menu do Caderno não volta mais por cima da
+  tela depois de um clique nele.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o

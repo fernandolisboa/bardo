@@ -20,8 +20,8 @@
 
 use std::rc::Rc;
 
-use bardo_app::TourAnchor;
 use bardo_app::bardo_domain::ThemeFamily;
+use bardo_app::{Side, TourAnchor};
 use gpui_kit::component::button::{ButtonCustomVariant, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::component::{
@@ -29,8 +29,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, ScrollHandle, SharedString,
-    Window, div,
+    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, Pixels, ScrollHandle,
+    SharedString, Window, div,
 };
 
 use super::{Asked, Button, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
@@ -656,9 +656,58 @@ pub fn in_group(choice: impl IntoElement, ix: usize, count: usize) -> Div {
         .child(choice)
 }
 
-/// Where a choice's name is drawn when the keyboard reaches it: over
+/// Where an item's name is drawn when the keyboard reaches it: over
 /// popovers (100), as the library's tooltips are.
 const NAME_PRIORITY: usize = 200;
+
+/// What an item that shows no name says while the keyboard is on it: a
+/// tooltip shows on hover alone. It stands at the item's `side` (under it,
+/// or at its right), over whatever is there and whole in the window, and
+/// gives way to a tooltip the pointer opens. The item must be `relative`.
+pub fn name_by_key(focus: &FocusHandle, name: SharedString, side: Side) -> impl IntoElement {
+    NameByKey {
+        focus: focus.clone(),
+        name,
+        side,
+    }
+}
+
+#[derive(IntoElement)]
+struct NameByKey {
+    focus: FocusHandle,
+    name: SharedString,
+    side: Side,
+}
+
+impl RenderOnce for NameByKey {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if !self.focus.is_focused(window) || !super::reach::name_shows() {
+            return gpui_kit::Empty.into_any_element();
+        }
+        #[cfg(test)]
+        super::tests::note_named(&self.name);
+        let name = super::overlay(cx)
+            .px_2()
+            .py_1()
+            .whitespace_nowrap()
+            .text_caption()
+            // Whatever the weight of the item it names.
+            .font_weight(gpui_kit::FontWeight::NORMAL)
+            .child(self.name);
+        let name = gpui_kit::anchored()
+            .snap_to_window_with_margin(super::scaled_px(4.))
+            .child(name);
+        div()
+            .absolute()
+            .map(|place| match self.side {
+                // Level with the item's middle.
+                Side::Right => place.left_full().h_full().ml_2().flex().items_center(),
+                _ => place.top_full().left_0().mt_1(),
+            })
+            .child(gpui_kit::deferred(name).with_priority(NAME_PRIORITY))
+            .into_any_element()
+    }
+}
 
 /// A choice drawn by its screen (a card, a swatch) that the keyboard
 /// reaches like a button: a tab stop with the focus ring, picked with
@@ -700,24 +749,7 @@ fn choice_named(
         })
         .read(cx)
         .clone();
-    // A tooltip shows on hover alone: reached by the keyboard, the choice
-    // says its name under itself, over whatever is there.
-    let named = (focus.is_focused(window) && window.last_input_was_keyboard()).then(|| {
-        gpui_kit::deferred(
-            super::overlay(cx)
-                .absolute()
-                .top_full()
-                .left_0()
-                .mt_1()
-                .px_2()
-                .py_1()
-                .whitespace_nowrap()
-                .text_caption()
-                .child(name.clone()),
-        )
-        // As a tooltip is: over a popover the choice may be in.
-        .with_priority(NAME_PRIORITY)
-    });
+    let named = name_by_key(&focus, name.clone(), Side::Below);
     let on_pick = Rc::new(on_pick);
     let by_key = Rc::clone(&on_pick);
     div()
@@ -746,7 +778,7 @@ fn choice_named(
             let choice = choice.child(super::gauge::Gauge);
             choice
         })
-        .children(named)
+        .child(named)
         .child(focus_ring_while(focus, tokens().focus, true))
 }
 
@@ -964,8 +996,9 @@ pub fn focus_ring(color: Hsla) -> Div {
 
 /// [`focus_ring`] for the chosen row of a collection the keyboard drives:
 /// drawn while `focus` (the collection's) holds the window's focus and
-/// the keyboard was used last, so a click never leaves a ring behind. It
-/// asks the window as it paints, so no screen tracks focus to show it.
+/// the pointer was not pressed since the last key, so a click never leaves
+/// a ring behind.
+/// It asks the window as it paints, so no screen tracks focus to show it.
 /// Where it is drawn is what [`reach`](super::reach) keeps in sight.
 ///
 /// `outside` is how the ring sits: outside the row's edge, or just
@@ -980,11 +1013,22 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
     } else {
         (fixed(0.), fixed(0.))
     };
+    ring_while(focus, color, out, radius)
+}
+
+/// [`focus_ring_while`] just inside the edge of an item whose corners are
+/// `radius`: for items that stand one against the other, where the next
+/// one would be drawn over a ring outside.
+pub fn focus_ring_in(focus: FocusHandle, color: Hsla, radius: Pixels) -> impl IntoElement {
+    ring_while(focus, color, fixed(0.), radius)
+}
+
+fn ring_while(focus: FocusHandle, color: Hsla, out: Pixels, radius: Pixels) -> impl IntoElement {
     let reached = focus.clone();
     gpui_kit::canvas(
         move |bounds, window, _| super::reach::ask(&reached, bounds, window),
         move |bounds, (), window, _| {
-            if focus.is_focused(window) && window.last_input_was_keyboard() {
+            if focus.is_focused(window) && super::reach::ring_shows() {
                 let mask = window.content_mask().bounds;
                 let within = super::reach::ring_within(bounds, RING_GAP + RING_WIDTH, mask);
                 let bounds = within.unwrap_or(bounds);

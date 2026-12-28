@@ -267,6 +267,26 @@ impl ThemesScreen {
         cx.notify();
     }
 
+    #[cfg(test)]
+    pub(crate) fn shown_channel(&self) -> Option<ChannelId> {
+        self.selected
+    }
+
+    /// Shows the ideas of `channel`, picked over the list of videos (#901).
+    pub fn show_channel(
+        &mut self,
+        channel: ChannelId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected != Some(channel) {
+            self.channel_select.update(cx, |select, cx| {
+                select.set_selected_value(&channel, window, cx)
+            });
+            self.select(channel, window, cx);
+        }
+    }
+
     /// Shows `channel`, `niche` and `format`, picked on Research (#857). What is
     /// typed or open here stays when they are already on screen.
     pub fn show_niche(
@@ -277,12 +297,7 @@ impl ThemesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.selected != Some(channel) {
-            self.channel_select.update(cx, |select, cx| {
-                select.set_selected_value(&channel, window, cx)
-            });
-            self.select(channel, window, cx);
-        }
+        self.show_channel(channel, window, cx);
         if self.niche.as_deref() != Some(niche.label()) {
             self.pick_niche(niche.label().to_owned(), cx);
             self.sync_niches(window, cx);

@@ -80,7 +80,7 @@ pub(super) fn navigation_on_screen(cx: &App) -> f32 {
 fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let (groups, pinned) = common::nav_rows(&nav, fit.rail, cx);
-    kit::floating(cx)
+    common::walked(kit::floating(cx), &nav)
         .w(kit::scaled(fit.nav))
         .h_full()
         .overflow_hidden()
@@ -117,7 +117,17 @@ pub(super) fn form_columns(cx: &App) -> usize {
 }
 
 pub(super) fn page_form_columns(cx: &App) -> usize {
-    bardo_app::form_columns(fit(cx).place())
+    bardo_app::form_columns(fit(cx).place(super::place_split(cx)))
+}
+
+/// What an item that fills the width beside its list has, in px at 100%.
+pub(super) fn filled_record(cx: &App) -> f32 {
+    fit(cx).filled_record()
+}
+
+/// How wide each column of a place of Settings split in two is.
+pub(super) fn place_columns(cx: &App) -> Option<f32> {
+    fit(cx).place_columns()
 }
 
 pub(super) fn place_beside(cx: &App) -> bool {
@@ -125,7 +135,7 @@ pub(super) fn place_beside(cx: &App) -> bool {
 }
 
 pub(super) fn page_cards_in_row(gap: f32, count: usize, cx: &App) -> usize {
-    bardo_app::cards_in_row(fit(cx).place(), gap, count)
+    bardo_app::cards_in_row(fit(cx).place(super::place_split(cx)), gap, count)
 }
 
 pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {

@@ -272,6 +272,7 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Videos tour holds its seven steps; the way back to the list of
     // videos is named by pointers on its own (#400).
     (GuidePlace::Screen(Destination::Videos), Control::VideoList),
+    (GuidePlace::Screen(Destination::Videos), Control::NewVideo),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -488,7 +489,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 312] = [
+    pub const ALL: [Control; 313] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -733,6 +734,7 @@ impl Control {
         Control::LooseNew,
         Control::LooseNewAd,
         Control::VideoList,
+        Control::NewVideo,
         Control::OwnIdea,
         Control::OverviewFirstSteps,
         Control::OverviewVideos,
@@ -1052,6 +1054,7 @@ impl Control {
             Control::LooseNew => "loose-new",
             Control::LooseNewAd => "loose-new-ad",
             Control::VideoList => "video-list",
+            Control::NewVideo => "new-video",
             Control::OwnIdea => "own-idea",
             Control::OverviewFirstSteps => "overview-first-steps",
             Control::OverviewVideos => "overview-videos",

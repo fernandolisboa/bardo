@@ -820,7 +820,7 @@ impl Render for SettingsFilePanel {
         let import = self.render_import(cx);
         let bardo = self.bardo.read(cx);
         // The settings file as a group of the Backup form.
-        layout::page_group(
+        layout::page_group_second(
             FormGroup::new(tr(bardo, Text::SettingsFileTitle))
                 .note(FieldHint::always(tr(bardo, Text::SettingsFileSummary)))
                 .body(

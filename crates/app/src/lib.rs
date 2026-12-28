@@ -326,7 +326,7 @@ pub use fit::{
     FORM_TWO_FROM, HeaderFit, LaneHeights, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarFit,
     ToolbarForm, ToolbarNeeds, cards_in_row, fit_header, fit_lanes, fit_strip, fit_tabs,
     fit_toolbar, fit_toolbar_lines, fit_tools, form_columns, form_rows, gallery_card,
-    stage_names_fit, title_floor,
+    stage_names_fit, strip_shows, title_floor,
 };
 pub use flow::flow_lines;
 pub use folders::{
@@ -404,7 +404,7 @@ pub use openai_route::ChatGptPlanWriter;
 pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
-    StepRank, VideoInProgress, VideoListed, VideoProgress, VideoStanding, next_step,
+    StepRank, VideoInProgress, VideoListed, VideoPosted, VideoProgress, VideoStanding, next_step,
 };
 pub use pacing::{PacingBasis, PacingNotice};
 pub use packages::{

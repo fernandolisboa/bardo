@@ -40,7 +40,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
-    Header, Inspector, More, MoreItem, ScreenParts, Tile,
+    Header, Inspector, ListRoom, More, MoreItem, ScreenParts, Tile,
 };
 use crate::pose_sheet::PoseSheetPanel;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
@@ -1223,6 +1223,8 @@ impl WorldScreen {
             kit::empty_state(empty, cx).into_any_element()
         };
         collection.empty = Some(empty);
+        // Told apart by their pictures.
+        collection.room = ListRoom::Cards;
         if !self.load_failed {
             collection.tiles = tiles;
         }
@@ -2035,7 +2037,11 @@ impl Render for WorldScreen {
         }
         parts.collection = Some(collection);
         let mut inspector = match form {
-            Some((form, bar)) => Inspector::of_form(form, body, Some(bar)),
+            // What it is, then its pictures and its poses.
+            Some((form, bar)) => {
+                let pictures = form.groups.len();
+                Inspector::of_form(form, body, Some(bar)).second_from(pictures)
+            }
             None => Inspector::new(Vec::new()),
         };
         inspector.scroll = Some(self.form_scroll.clone());

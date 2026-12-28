@@ -20,11 +20,11 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, AnyView, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId,
-    LayoutId, Pixels, SharedString, Stateful, Window, div,
+    AnyElement, AnyView, App, Bounds, Context, Element, ElementId, GlobalElementId,
+    InspectorElementId, LayoutId, Pixels, SharedString, Stateful, Window, div,
 };
 
-use super::{Checkbox, TextRoles as _, Tone, control_class};
+use super::{Checkbox, TextRoles as _, Tone, control_class, reach};
 use crate::appearance::look;
 
 /// A stock checkbox with `label`, its text at the body role.
@@ -67,7 +67,7 @@ pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> A
         #[cfg(test)]
         super::tests::note_tip(&text);
         let text = text.clone();
-        Tooltip::element(move |window, _| {
+        let said = Tooltip::element(move |window, _| {
             // The frame's margin and padding, on both sides, stay in the
             // window with the text.
             let room = window.viewport_size().width - super::scaled_px(2. * TIP_AROUND);
@@ -80,7 +80,27 @@ pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> A
             words
         })
         .text_caption()
-        .build(window, cx)
+        .build(window, cx);
+        let tip = cx.new(|cx| {
+            let id = cx.entity_id();
+            reach::tip_opened(id);
+            Tip(said)
+        });
+        tip.into()
+    }
+}
+
+/// A tooltip, until the keyboard moves to something else (#937).
+struct Tip(AnyView);
+
+impl Render for Tip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let id = cx.entity_id();
+        // Laid out in the frame that closes it too, but placed in none.
+        let drawn = gpui_kit::canvas(move |_, _, _| reach::tip_drawn(id), |_, (), _, _| ());
+        div()
+            .children(reach::tip_shows(id).then(|| self.0.clone()))
+            .child(drawn.absolute())
     }
 }
 

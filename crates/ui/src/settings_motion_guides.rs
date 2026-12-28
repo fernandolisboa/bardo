@@ -19,7 +19,7 @@ impl SettingsScreen {
     pub(super) fn render_motion_guides(&self, cx: &mut Context<Self>) -> AnyElement {
         let renderers = self.guide_renderers_group(cx);
         let default = self.guide_default_group(cx);
-        self.tab_form(vec![renderers, default], cx)
+        self.tab_form_split(vec![renderers, default], 1, cx)
     }
 
     fn guide_renderers_group(&self, cx: &mut Context<Self>) -> FormGroup {

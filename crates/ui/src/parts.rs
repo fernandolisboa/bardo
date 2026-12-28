@@ -286,6 +286,8 @@ impl Fact {
 /// A screen, in parts. Every part but the header is optional.
 pub struct ScreenParts {
     pub header: Header,
+    /// What the page does with the room of a window from 1600 px (#901).
+    pub room: PageRoom,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
     /// What the screen warns of, as one line under the stages (under the
@@ -327,10 +329,29 @@ pub struct ScreenParts {
     pub overlay: Option<AnyElement>,
 }
 
+/// What a page with no collection does with the room of a window of the
+/// largest class (docs/spec/interface-styles.md, "Wider windows"); in any
+/// other every page is as wide as the style's measure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PageRoom {
+    /// Keeps the measure, at the screen's edge: forms, figures, an empty
+    /// place.
+    #[default]
+    Measured,
+    /// Fills the width: a collection of cards.
+    Filled,
+    /// Keeps the measure, in the middle of the screen: what is read.
+    Read,
+    /// Beside a list of places, two columns of groups, which the place
+    /// splits itself ([`crate::layout::place_columns`]).
+    Split,
+}
+
 impl ScreenParts {
     pub fn new(header: Header) -> Self {
         Self {
             header,
+            room: PageRoom::default(),
             stages: None,
             attention: Attention::default(),
             toolbar: None,
@@ -973,6 +994,9 @@ pub enum ListRoom {
     /// gives it.
     #[default]
     Column,
+    /// The same column, of items told apart by their pictures: from 1600
+    /// px it is wider and shows them as cards, two across (#901).
+    Cards,
     /// Short names, beside the place one of them opens (Settings): the
     /// column stays at its least, for the place to have the rest.
     Names,
@@ -1343,6 +1367,14 @@ pub struct Inspector {
     /// What takes the room left under all of the above and scrolls on its
     /// own (#706): a transcript too long to draw whole. Only beside a list.
     pub fill: Option<AnyElement>,
+    /// The group that starts a second column in a window from 1600 px
+    /// (#901), with the ones after it and the body under it; past the last
+    /// group, the body alone. The screen says it, so nothing moves to the
+    /// other column as the item changes. Only beside a list.
+    pub second: Option<usize>,
+    /// A collection of the item's own (a source's highlights), after
+    /// everything else: it fills the width in a window from 1600 px.
+    pub wide: Vec<AnyElement>,
     /// What the toolbar's button that opens it is called, where a narrow
     /// window lays it over the collection (#876): what the user does there.
     pub opener: Option<SharedString>,
@@ -1441,6 +1473,8 @@ impl Inspector {
             sections: Vec::new(),
             form: None,
             fill: None,
+            second: None,
+            wide: Vec::new(),
             opener: None,
         }
     }
@@ -1448,6 +1482,13 @@ impl Inspector {
     /// Names the button that opens it in a narrow window.
     pub fn opened_by(mut self, name: impl Into<SharedString>) -> Self {
         self.opener = Some(name.into());
+        self
+    }
+
+    /// Starts a second column at `group` where the window has room for two
+    /// ([`Inspector::second`]).
+    pub fn second_from(mut self, group: usize) -> Self {
+        self.second = Some(group);
         self
     }
 
@@ -1494,22 +1535,41 @@ pub struct Navigation {
     pub budgets: Option<BudgetMeter>,
     pub on_pick: OnPick<Destination>,
     /// What each row holds the keyboard with, by its entry's first place,
-    /// where the navigation is a menu open over the screen: Tab and the
-    /// arrows then walk its rows.
-    pub stops: Option<Rc<[FocusHandle]>>,
+    /// from the first row to the last ([`Navigation::held`]).
+    pub stops: Vec<(Destination, FocusHandle)>,
 }
 
 impl Navigation {
     /// What `item`'s row holds the keyboard with.
     pub fn stop(&self, item: &NavItem) -> Option<FocusHandle> {
-        self.stops.as_ref()?.get(item.home as usize).cloned()
+        let mut stops = self.stops.iter();
+        stops.find_map(|(home, stop)| (*home == item.home).then(|| stop.clone()))
     }
 
     /// What the rows hold the keyboard with, from the first to the last.
     pub fn stops_in_order(&self) -> Vec<FocusHandle> {
+        self.stops.iter().map(|(_, stop)| stop.clone()).collect()
+    }
+
+    /// The navigation with its rows held by `handles`, one for each place:
+    /// one Tab stop, on the place on screen (#937).
+    pub fn held(mut self, handles: &[FocusHandle], window: &Window) -> Self {
         let places = self.groups.iter().flat_map(|group| &group.places);
-        let rows = places.chain(&self.pinned);
-        rows.filter_map(|item| self.stop(item)).collect()
+        let rows: Vec<&NavItem> = places.chain(&self.pinned).collect();
+        let current = rows.iter().position(|item| item.holds(self.current));
+        let homes: Vec<Destination> = rows.iter().map(|item| item.home).collect();
+        let holds = homes.iter().map(|home| handles[*home as usize].clone());
+        let holds = crate::kit::group::one_stop(holds.collect(), current, window);
+        self.stops = homes.into_iter().zip(holds).collect();
+        self
+    }
+
+    /// Where the navigation is a menu open over the screen, Tab goes
+    /// through its rows one by one.
+    pub fn each_a_stop(&mut self) {
+        for (_, stop) in &mut self.stops {
+            *stop = stop.clone().tab_stop(true);
+        }
     }
 }
 
@@ -1614,7 +1674,7 @@ impl Navigation {
             current,
             jobs_open: false,
             scroll: ScrollHandle::new(),
-            stops: None,
+            stops: Vec::new(),
             jobs: 0,
             spent: None,
             jobs_line: tr(bardo, Text::StatusNoJobs),

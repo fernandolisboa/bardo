@@ -185,6 +185,17 @@ pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> 
     forms
 }
 
+/// How many of a strip's stages, from the first, show whole in `room` in
+/// the `forms` they take there ([`fit_strip`]): the line cuts the others.
+pub fn strip_shows(room: f32, stages: &[StageNeeds], forms: &[StageForm], gap: f32) -> usize {
+    let ends = stages.iter().zip(forms).scan(-gap, |end, (stage, form)| {
+        *end += gap + stage.of(*form);
+        Some(*end)
+    });
+    // Each is placed on a whole pixel.
+    ends.take_while(|end| *end <= room + 1.).count()
+}
+
 /// Whether a line of stages, each an equal share of `room` with `gap`
 /// between two, holds every stage's name whole (#639): names that need
 /// `names`. When it does not, only the stage on screen is named, never
@@ -429,6 +440,32 @@ mod tests {
             assert_eq!(cards_in_row(room, 12., 5), row, "{room} px");
         }
         assert_eq!(cards_in_row(300., 12., 2), 2);
+    }
+
+    #[test]
+    fn a_strip_shows_the_stages_that_end_in_its_room() {
+        let stage = StageNeeds {
+            whole: 90.,
+            named: 60.,
+            mark: 30.,
+            tight: 20.,
+        };
+        let (stages, forms) = (
+            [stage; 3],
+            [StageForm::Named, StageForm::Mark, StageForm::Mark],
+        );
+        // They end at 60, 98 and 136.
+        for (room, shown) in [
+            (136., 3),
+            (135., 3),
+            (134., 2),
+            (98., 2),
+            (96., 1),
+            (40., 0),
+        ] {
+            assert_eq!(strip_shows(room, &stages, &forms, GAP), shown, "{room} px");
+        }
+        assert_eq!(strip_shows(40., &[], &[], GAP), 0);
     }
 
     #[test]

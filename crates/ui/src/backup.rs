@@ -908,9 +908,13 @@ impl Render for BackupPanel {
             .gap_4()
             .children(after)
             .children(error)
-            .child(self.render_back_up(cx))
-            .child(self.render_automatic(cx))
-            .child(self.settings_file.clone())
-            .child(self.render_restore(cx))
+            .child({
+                let first = vec![self.render_back_up(cx), self.render_automatic(cx)];
+                let second = vec![
+                    self.settings_file.clone().into_any_element(),
+                    self.render_restore(cx),
+                ];
+                layout::place_columns(first, second, cx)
+            })
     }
 }

@@ -21,13 +21,13 @@ use crate::kit::reach::seen::{self, Seen};
 use crate::shell::Shell;
 use crate::{kit, layout, tour};
 
-struct Screen<'a> {
-    shell: Entity<Shell>,
-    cx: &'a mut VisualTestContext,
+pub(crate) struct Screen<'a> {
+    pub(crate) shell: Entity<Shell>,
+    pub(crate) cx: &'a mut VisualTestContext,
 }
 
 impl Screen<'_> {
-    fn open(&mut self, style: UiStyle, place: GuidePlace, width: f32, height: f32) {
+    pub(crate) fn open(&mut self, style: UiStyle, place: GuidePlace, width: f32, height: f32) {
         self.cx
             .update(|_, cx| layout::show(style, ScenesForm::Table, cx));
         self.cx
@@ -67,7 +67,7 @@ impl Screen<'_> {
     }
 
     /// Tab until the focus is on what `of` finds.
-    fn reach(
+    pub(crate) fn reach(
         &mut self,
         said: &str,
         of: impl Fn(&mut Self) -> Option<Bounds<Pixels>>,
@@ -83,7 +83,7 @@ impl Screen<'_> {
     }
 
     /// Enter: a button answers as the key comes up.
-    fn enter(&mut self) {
+    pub(crate) fn enter(&mut self) {
         self.cx.simulate_keystrokes("enter");
         self.cx.simulate_event(KeyUpEvent {
             keystroke: Keystroke::parse("enter").unwrap(),
@@ -91,14 +91,14 @@ impl Screen<'_> {
         self.cx.run_until_parked();
     }
 
-    fn lit(&mut self, anchor: TourAnchor) -> Option<Bounds<Pixels>> {
+    pub(crate) fn lit(&mut self, anchor: TourAnchor) -> Option<Bounds<Pixels>> {
         let found = self.cx.update(|window, cx| tour::find(anchor, window, cx));
         found.map(|tagged| tagged.bounds)
     }
 
     /// Presses `key` once: what has the focus then, and where it is once
     /// what scrolls came to it. Its ring is whole.
-    fn key(&mut self, key: &str, said: &str) -> (FocusHandle, Seen) {
+    pub(crate) fn key(&mut self, key: &str, said: &str) -> (FocusHandle, Seen) {
         self.cx.simulate_keystrokes(key);
         let (focus, seen) = self
             .cx
@@ -119,7 +119,12 @@ impl Screen<'_> {
 
     /// Presses `key` until the focus comes back round, with `at` told of
     /// each stop.
-    fn round(&mut self, key: &str, said: &str, mut at: impl FnMut(&mut Self, &FocusHandle, &Seen)) {
+    pub(crate) fn round(
+        &mut self,
+        key: &str,
+        said: &str,
+        mut at: impl FnMut(&mut Self, &FocusHandle, &Seen),
+    ) {
         let mut stops: Vec<FocusHandle> = Vec::new();
         loop {
             assert!(stops.len() < 200, "{said}: {key} never came back round");
@@ -161,8 +166,8 @@ fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
 
     screen.enter();
     assert!(open(screen));
-    let stops = screen.cx.update(|_, cx| layout::navigation_menu_stops(cx));
-    let row = |place: Destination| stops.as_ref().unwrap()[place as usize].clone();
+    let stops = screen.cx.update(|_, cx| layout::navigation_stops(cx));
+    let row = |place: Destination| stops[place as usize].clone();
     let (first, seen) = screen.key("tab", said);
     assert_eq!(first, row(Destination::Overview), "{seen:?}");
     assert_eq!(screen.key("tab", said).0, row(Destination::Research));
@@ -229,7 +234,7 @@ fn tab_stays_with_what_is_in_sight(cx: &mut TestAppContext) {
     the_unseen_dialog_keeps_the_focus_and_gives_it_back(&mut screen, folder.path());
 }
 
-const KEYS: [&str; 2] = ["tab", "shift-tab"];
+pub(crate) const KEYS: [&str; 2] = ["tab", "shift-tab"];
 
 fn tab_never_reaches_what_the_open_details_cover(screen: &mut Screen) {
     let scenes = GuidePlace::Stage(Stage::Scenes);

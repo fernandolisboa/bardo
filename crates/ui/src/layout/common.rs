@@ -16,7 +16,8 @@ use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
-    KeyDownEvent, Pixels, Rems, ScrollHandle, SharedString, TextRun, Window, div, relative,
+    KeyDownEvent, MouseButton, Pixels, Rems, ScrollHandle, SharedString, Stateful, TextRun, Window,
+    div, px, relative,
 };
 
 use super::Room;
@@ -25,8 +26,9 @@ use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
-    Attention, Collection, CollectionKind, Figure, Header, Help, Inspector, ListRoom, NavItem,
-    Navigation, ScreenParts, Sections, Stages, Tile, VideoTile, scenes,
+    Attention, Collection, CollectionKind, Figure, Form, Header, Help, Inspector, ListRoom,
+    NavItem, Navigation, PageRoom, ScreenParts, Sections, Stages, Tile, VideoTable, VideoTile,
+    scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -50,6 +52,17 @@ pub(super) const NAV_DOT: f32 = 6.;
 pub(super) const PAGE_PAD: f32 = 16.;
 /// The padding around a record beside its list.
 pub(super) const RECORD_PAD: f32 = 24.;
+/// The ground between a record's two columns.
+pub(super) const RECORD_GAP: f32 = 24.;
+/// The least one of a record's two columns is, in px at 100%: what the
+/// record alone has beside its list in a window of the medium class.
+const RECORD_COLUMN_LEAST: f32 = 400.;
+/// The gap between two cards of a row, as the grids draw it.
+pub(super) const CARD_GAP: f32 = 12.;
+/// A list of items shown as cards, two across, in px at 100%.
+const CARD_LIST_WIDTH: f32 = 456.;
+/// The least a card of that list is.
+const LIST_CARD_LEAST: f32 = 180.;
 /// The least a place of Settings is read at beside the list of places, in
 /// px at 100%: its choices keep their options on one line.
 const PLACE_AT_LEAST: f32 = 400.;
@@ -169,6 +182,45 @@ impl Fit {
         self.columns.page
     }
 
+    /// Whether pages use the room of a window of the largest class (#901).
+    pub(super) fn large(self) -> bool {
+        self.class >= WindowClass::Large
+    }
+
+    /// How wide each of a record's two columns is beside a list `list`
+    /// wide, in px at 100%; `None` where the window has no room for two:
+    /// neither is wider than a record alone is.
+    pub(super) fn record_columns(self, list: f32) -> Option<f32> {
+        if !self.large() {
+            return None;
+        }
+        let room = self.screen - list - self.frame.start() - 2. * RECORD_PAD;
+        let column = ((room - RECORD_GAP) / 2.).min(self.measure() - 2. * RECORD_PAD);
+        (column >= RECORD_COLUMN_LEAST).then_some(column)
+    }
+
+    /// The room of an item that fills the width beside a list of records,
+    /// in px at 100%.
+    pub(super) fn filled_record(self) -> f32 {
+        self.screen - self.list() - self.frame.start() - 2. * RECORD_PAD
+    }
+
+    /// How wide a list of cards is where its record still has two columns
+    /// beside it, in px at 100%; `None` where it is a list of rows.
+    fn card_list(self) -> Option<f32> {
+        self.record_columns(CARD_LIST_WIDTH)
+            .map(|_| CARD_LIST_WIDTH)
+    }
+
+    /// How wide the list of `room` is, in px at 100%.
+    fn list_of(self, room: ListRoom) -> f32 {
+        match room {
+            ListRoom::Names => COMPACT_LIST_WIDTH,
+            ListRoom::Cards => self.card_list().unwrap_or(self.list()),
+            ListRoom::Column | ListRoom::Page => self.list(),
+        }
+    }
+
     /// The room a record's form has beside its list, in px at 100%: the
     /// screen less the list and the ground around it, no wider than a
     /// page, less the record's padding on each side.
@@ -194,10 +246,19 @@ impl Fit {
         self.screen - COMPACT_LIST_WIDTH - self.frame.start() - 2. * RECORD_PAD
     }
 
+    /// How wide each of the two columns of a Settings place is, where the
+    /// window has room for two.
+    pub(super) fn place_columns(self) -> Option<f32> {
+        self.record_columns(COMPACT_LIST_WIDTH)
+    }
+
     /// The room the form of a Settings place has, in px at 100%: beside
-    /// the list of places, or a page's when the list gave way to it.
-    pub(super) fn place(self) -> f32 {
-        if self.place_beside() {
+    /// the list of places, or a page's when the list gave way to it. Of a
+    /// place `split` in two columns, one column's.
+    pub(super) fn place(self, split: bool) -> f32 {
+        if let Some(column) = self.place_columns().filter(|_| split) {
+            column
+        } else if self.place_beside() {
             self.beside_names().min(self.measure() - 2. * RECORD_PAD)
         } else {
             self.page()
@@ -235,6 +296,17 @@ pub(super) fn nav_rows(
     cx: &App,
 ) -> (Vec<AnyElement>, Vec<AnyElement>) {
     nav_rows_as(nav, rail, NavRows::Icons, cx)
+}
+
+/// `column`, which holds the navigation's rows: the arrows move among
+/// them.
+pub(super) fn walked(column: Div, nav: &Navigation) -> Div {
+    let stops = nav.stops_in_order();
+    column.on_key_down(move |event: &KeyDownEvent, window, cx| {
+        if kit::group::walk(&stops, kit::group::Along::Column, event, window, cx) {
+            cx.stop_propagation();
+        }
+    })
 }
 
 /// How a style draws a row of the navigation.
@@ -289,6 +361,7 @@ pub(super) fn nav_rows_as(
                 .flex_none()
                 .into_any_element()
         };
+        let tip = tip.or_else(|| rail.then(|| item.label.clone()));
         let row = nav_row(
             ("nav", item.home as usize),
             selected,
@@ -300,11 +373,17 @@ pub(super) fn nav_rows_as(
             // Enter and Space click what has the focus.
             row.relative()
                 .track_focus(&focus)
-                .child(kit::focus_ring_while(focus, t.focus, true))
+                .on_mouse_down(MouseButton::Left, kit::group::press)
+                .children(
+                    tip.clone()
+                        .filter(|_| rail)
+                        .map(|name| kit::name_by_key(&focus, name, Side::Right)),
+                )
+                .child(kit::focus_ring_in(focus, t.focus, t.radius))
         });
         let row = if rail {
-            let tip = tip.unwrap_or_else(|| item.label.clone());
             row.relative()
+                .aria_label(item.label.clone())
                 .justify_center()
                 .child(icon)
                 .children(badge.map(|badge| {
@@ -314,7 +393,7 @@ pub(super) fn nav_rows_as(
                         .right(kit::scaled(2.))
                         .child(badge)
                 }))
-                .tooltip(crate::kit::tip(tip))
+                .when_some(tip, |row, tip| row.tooltip(crate::kit::tip(tip)))
         } else {
             let trailing = trailing(item, nav).map(|text| {
                 h_flex()
@@ -537,6 +616,7 @@ pub(super) type Top = fn(Header, Option<Stages>, Fit, &App) -> Vec<AnyElement>;
 pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyElement {
     let ScreenParts {
         mut header,
+        room,
         stages,
         attention,
         toolbar,
@@ -646,6 +726,11 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     } else {
         fit.measure()
     };
+    let room = if fit.large() {
+        room
+    } else {
+        PageRoom::Measured
+    };
     if let Some(sections) = sections {
         let (tabs, shown) = section_tabs(sections, cx);
         lead.push(tabs);
@@ -677,6 +762,15 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             let fill = inspector
                 .as_mut()
                 .and_then(|inspector| inspector.fill.take());
+            let record = RecordRoom::of(fit, collection.room, inspector.as_ref(), room);
+            let record_width = record.width(fit).map(kit::scaled);
+            // What is said over a wide record is read at the measure.
+            let said = |parts: Vec<AnyElement>| match record {
+                RecordRoom::Measured => parts,
+                _ if parts.is_empty() => parts,
+                _ => vec![measured(fit).children(parts).into_any_element()],
+            };
+            let over = said(lead.into_iter().chain(noticed(notices, true)).collect());
             h_flex()
                 .w_full()
                 .flex_1()
@@ -698,22 +792,23 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .scrolls_y()
                                 .when(fill.is_some(), |record| record.still())
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
+                                .when(room == PageRoom::Read, |record| record.items_center())
                                 .child(
                                     v_flex()
+                                        .when(room == PageRoom::Read, |record| record.w_full())
                                         .w_full()
-                                        .max_w(kit::scaled(fit.measure()))
+                                        .when_some(record_width, |record, width| {
+                                            record.max_w(width)
+                                        })
                                         .p_6()
                                         .gap_4()
                                         .when(fill.is_some(), |record| {
                                             record.flex_1().min_h_0().pb_0()
                                         })
-                                        .children(lead)
-                                        .children(noticed(notices, true))
-                                        .children(
-                                            inspector.map(|inspector| {
-                                                inspector_body(inspector, fit, cx)
-                                            }),
-                                        )
+                                        .children(over)
+                                        .children(inspector.map(|inspector| {
+                                            inspector_body(inspector, record, fit, cx)
+                                        }))
                                         .children(content)
                                         .children(aside_under)
                                         .children(
@@ -734,7 +829,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                             };
                             bar.flex_none().child(
                                 div()
-                                    .max_w(kit::scaled(fit.measure()))
+                                    .when_some(record_width, |bar, width| bar.max_w(width))
                                     .px_6()
                                     .py_3()
                                     .child(pinned),
@@ -772,46 +867,68 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         None if inspector.is_some() => main_with_inspector(
             fit, bar, lead, notices, None, content, inspector, scroll, cx,
         ),
-        None => v_flex()
-            .id("screen-page")
-            .w_full()
-            .flex_1()
-            .min_h_0()
-            .scrolls_y()
-            .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
-            .px(kit::scaled(PAGE_PAD))
-            .pb_6()
-            .pt_4()
-            .gap_4()
-            .children(lead)
-            .children(noticed(notices, true))
-            .child(
-                h_flex()
-                    .w_full()
-                    .gap_4()
-                    .items_start()
-                    .child(
+        None => {
+            // What is read stands in the middle, with what is said over it
+            // and beside it.
+            let beside = if aside.is_empty() {
+                0.
+            } else {
+                fit.columns.aside + PAGE_PAD
+            };
+            let read = (room == PageRoom::Read).then(|| kit::scaled(page_measure + beside));
+            let row = h_flex()
+                .w_full()
+                .gap_4()
+                .items_start()
+                .child(
+                    v_flex()
+                        .debug_selector(|| "page-content".to_owned())
+                        .flex_1()
+                        .min_w_0()
+                        .when(room != PageRoom::Filled, |column| {
+                            column.max_w(kit::scaled(page_measure))
+                        })
+                        .gap_4()
+                        .children(content)
+                        .children(aside_under),
+                )
+                .when(!aside.is_empty(), |row| {
+                    row.child(
                         v_flex()
-                            .debug_selector(|| "page-content".to_owned())
-                            .flex_1()
-                            .min_w_0()
-                            .max_w(kit::scaled(page_measure))
-                            .gap_4()
-                            .children(content)
-                            .children(aside_under),
+                            .w(kit::scaled(fit.columns.aside))
+                            .flex_none()
+                            .gap_3()
+                            .children(aside),
                     )
-                    .when(!aside.is_empty(), |row| {
-                        row.child(
-                            v_flex()
-                                .w(kit::scaled(fit.columns.aside))
-                                .flex_none()
-                                .gap_3()
-                                .children(aside),
-                        )
-                    }),
-            )
+                });
+            let page = v_flex()
+                .id("screen-page")
+                .flex_1()
+                .min_h_0()
+                .scrolls_y()
+                .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
+                .px(kit::scaled(PAGE_PAD))
+                .pb_6()
+                .pt_4()
+                .gap_4();
+            match read {
+                Some(width) => page.items_center().child(
+                    v_flex()
+                        .w_full()
+                        .max_w(width)
+                        .gap_4()
+                        .children(lead)
+                        .children(noticed(notices, true))
+                        .child(row),
+                ),
+                None => page
+                    .children(lead)
+                    .children(noticed(notices, true))
+                    .child(row),
+            }
             .tour_anchor(TourAnchor::Content, Side::Right, None)
-            .into_any_element(),
+            .into_any_element()
+        }
     };
 
     v_flex()
@@ -862,7 +979,7 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
     let compact = match super::window_class(cx) {
         WindowClass::Narrow => !controls.is_empty() || !facts.is_empty(),
         WindowClass::Medium => !facts.is_empty(),
-        WindowClass::Wide => false,
+        WindowClass::Wide | WindowClass::Large => false,
     };
     let end = h_flex()
         .debug_selector(|| "header-end".into())
@@ -1537,35 +1654,272 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
     }
 }
 
-fn inspector_body(inspector: Inspector, fit: Fit, cx: &App) -> AnyElement {
-    let scroll = inspector.scroll;
-    let columns = bardo_app::form_columns(fit.record());
+fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) -> AnyElement {
+    let Inspector {
+        title,
+        body,
+        footer,
+        scroll,
+        pinned,
+        heading,
+        sections,
+        form,
+        fill: _,
+        second,
+        wide,
+        opener: _,
+    } = inspector;
+    let scroll = scroll.as_ref();
+    let heading = heading.map(|heading| kit::inspector_heading(heading, cx));
+    let sections = sections
+        .into_iter()
+        .map(|section| kit::inspector_section(section, scroll, cx));
+    let whole = v_flex().w_full().gap_4().children(heading).children(title);
+    let columns = |width| bardo_app::form_columns(width);
+    match (room, second) {
+        (RecordRoom::Columns(width), Some(second)) => {
+            let columns = columns(width);
+            let Form {
+                heading,
+                notices,
+                mut groups,
+            } = form.unwrap_or_default();
+            // The body comes after the groups, in the second column.
+            let from = second.min(groups.len());
+            let others = groups.split_off(from);
+            let column = |groups, from, said: Vec<AnyElement>| {
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_4()
+                    .children(said)
+                    .children(kit::form_groups(groups, from, columns, scroll, cx))
+            };
+            whole
+                .children(heading.map(|heading| kit::form_heading(heading, scroll, cx)))
+                .child(
+                    h_flex()
+                        .w_full()
+                        .items_start()
+                        .gap(kit::scaled(RECORD_GAP))
+                        .child(column(groups, 0, notices).debug_selector(|| "record-first".into()))
+                        .child(
+                            column(others, from, Vec::new())
+                                .children(body)
+                                .children(sections)
+                                .children(footer)
+                                .debug_selector(|| "record-second".into()),
+                        ),
+                )
+                .children(wide)
+                .children(pinned)
+        }
+        (RecordRoom::Filled, _) => whole
+            .child(
+                measured(fit)
+                    .children(form.map(|form| kit::form(form, columns(fit.record()), scroll, cx)))
+                    .children(body)
+                    .children(sections)
+                    .children(footer),
+            )
+            .children(wide)
+            .children(pinned),
+        _ => whole
+            .children(form.map(|form| kit::form(form, columns(fit.record()), scroll, cx)))
+            .children(body)
+            .children(sections)
+            .children(footer)
+            .children(wide)
+            .children(pinned),
+    }
+    .tour_anchor(TourAnchor::Inspector, Side::Below, None)
+    .into_any_element()
+}
+
+/// How the open item of a list takes the room beside the list.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum RecordRoom {
+    /// One column, no wider than the measure.
+    Measured,
+    /// Two columns, each this wide in px at 100%.
+    Columns(f32),
+    /// All of it: the item holds a collection.
+    Filled,
+}
+
+impl RecordRoom {
+    fn of(fit: Fit, list: ListRoom, inspector: Option<&Inspector>, room: PageRoom) -> Self {
+        if !fit.large() {
+            return Self::Measured;
+        }
+        if inspector.is_some_and(|inspector| !inspector.wide.is_empty()) {
+            return Self::Filled;
+        }
+        let split = room == PageRoom::Split
+            || inspector.is_some_and(|inspector| inspector.second.is_some());
+        match fit.record_columns(fit.list_of(list)).filter(|_| split) {
+            Some(column) => Self::Columns(column),
+            None => Self::Measured,
+        }
+    }
+
+    /// The most the record takes with its padding, in px at 100%.
+    fn width(self, fit: Fit) -> Option<f32> {
+        match self {
+            Self::Measured => Some(fit.measure()),
+            Self::Columns(column) => Some(2. * (column + RECORD_PAD) + RECORD_GAP),
+            Self::Filled => None,
+        }
+    }
+}
+
+/// A column no wider than a record alone: what a wider one holds to read.
+fn measured(fit: Fit) -> Div {
     v_flex()
         .w_full()
+        .max_w(kit::scaled(fit.measure() - 2. * RECORD_PAD))
         .gap_4()
-        .children(
-            inspector
-                .heading
-                .map(|heading| kit::inspector_heading(heading, cx)),
-        )
-        .children(inspector.title)
-        .children(
-            inspector
-                .form
-                .map(|form| kit::form(form, columns, scroll.as_ref(), cx)),
-        )
-        .children(inspector.body)
-        .children(
-            inspector
-                .sections
-                .into_iter()
-                .map(|section| kit::inspector_section(section, scroll.as_ref(), cx)),
-        )
-        .children(inspector.footer)
-        .children(inspector.pinned)
-        .tour_anchor(TourAnchor::Inspector, Side::Below, None)
-        .into_any_element()
 }
+
+/// Cards that share the width of their rows, none narrower than `least`
+/// (px at 100%): no row ends in a dead column, and a last row with fewer
+/// cards keeps them as wide as the rows over it (#640, #901).
+pub(super) fn card_grid(cards: impl IntoIterator<Item = Stateful<Div>>, least: f32) -> Div {
+    let least = kit::scaled(least);
+    h_flex()
+        .w_full()
+        .flex_wrap()
+        .items_stretch()
+        .gap_x_3()
+        // Each in a place of its own: a card's padding would count as
+        // width of its own, and the last row's would be wider.
+        .children(cards.into_iter().map(|card| {
+            v_flex()
+                .flex_1()
+                .min_w(least)
+                .mb_3()
+                .child(card.w_full().flex_1())
+        }))
+        // A last row with fewer cards would share its width among them:
+        // empty places, no higher than nothing, take the rest of it.
+        .children((0..PLACES).map(|_| div().flex_1().min_w(least).h(px(0.))))
+}
+
+/// The room a video's card keeps on each side of its picture, in px at
+/// 100% interface size: its padding (`p_2`).
+const CARD_PAD: f32 = 8.;
+
+/// A list of videos as cards, each led by its picture, then its title,
+/// its facts, its stages and its next step: Palco's list in any window,
+/// every style's in one from 1600 px (#901). The whole card opens the
+/// video.
+pub(super) fn video_cards(table: VideoTable, least: f32, cx: &App) -> AnyElement {
+    card_grid(
+        table.tiles.into_iter().map(|tile| video_card(tile, cx)),
+        least,
+    )
+    .id(table.id)
+    .into_any_element()
+}
+
+fn video_card(tile: VideoTile, cx: &App) -> Stateful<Div> {
+    let t = &look(cx).tokens;
+    let on_click = tile.on_click.clone();
+    let facts = video_facts(&tile, || div().text_caption().text_color(t.text2));
+    let stands = video_stands_of(&tile.state, &tile.since);
+    let named = !(tile.facts.is_empty() && tile.chips.is_empty());
+    let name = tile.id.to_string();
+    kit::card(cx)
+        .id(tile.id)
+        .debug_selector(move || name)
+        .p(kit::scaled(CARD_PAD))
+        .gap_2()
+        .cursor_pointer()
+        .hover(|card| card.bg(t.hover))
+        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .child(kit::picture_wide(&tile.miniature, cx))
+        .child(
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .flex_1()
+                .px_1()
+                .pb_1()
+                .gap_1()
+                .child(
+                    div()
+                        .line_clamp(2)
+                        .text_ellipsis()
+                        .text_body()
+                        .font_semibold()
+                        .child(tile.title),
+                )
+                // The marks (Ad, Concept) share the facts' line, so the
+                // cards of a row keep their lines level (#698). With one
+                // channel picked, a published video has neither.
+                .when(named, |card| {
+                    card.child(
+                        h_flex()
+                            .w_full()
+                            .min_w_0()
+                            .gap_2()
+                            .items_center()
+                            .child(div().flex_1().min_w_0().child(facts))
+                            .children(
+                                tile.chips
+                                    .into_iter()
+                                    .map(|chip| div().flex_none().child(chip)),
+                            ),
+                    )
+                })
+                .children(
+                    tile.stages
+                        .as_ref()
+                        .map(|stages| kit::stage_segments(stages, false, cx)),
+                )
+                // A posted video's day goes under *Posted* where the line
+                // does not hold both: never a stump of a date.
+                .children(stands.map(|stands| {
+                    div()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(kit::dotted(stands))
+                }))
+                .children(tile.waiting.map(|waiting| {
+                    div()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .line_clamp(2)
+                        .text_ellipsis()
+                        .child(waiting)
+                }))
+                // At the card's foot: the actions of a row of cards stand
+                // on one line, however much each card says above.
+                .children(tile.next.map(|action| {
+                    h_flex()
+                        .mt_auto()
+                        .pt_1()
+                        .child(kit::action_at_start(&action, cx))
+                })),
+        )
+}
+
+/// The narrowest a published video's card is, in px at 100%: it is looked
+/// back at, not worked on, so more of them share a row.
+const PUBLISHED_LEAST: f32 = 200.;
+
+pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) -> AnyElement {
+    card_grid(
+        videos.into_iter().map(|tile| video_card(tile, cx)),
+        PUBLISHED_LEAST,
+    )
+    .id(id)
+    .into_any_element()
+}
+
+/// How many cards a row of the widest window holds, less the one that is
+/// always there: the empty places that end a last row.
+const PLACES: usize = 32;
 
 /// A list of records in a column of its own, beside the open one.
 fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
@@ -1582,9 +1936,21 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     let whole = collection.room == ListRoom::Page;
     let start = kit::scaled(PAGE_PAD);
     // Places are read as the navigation is: row under row.
-    let places = collection.room != ListRoom::Column;
+    let places = matches!(collection.room, ListRoom::Names | ListRoom::Page);
     let mut first = true;
-    let rows = collection.tiles.into_iter().flat_map(|mut tile| {
+    let cards = collection.room == ListRoom::Cards && fit.card_list().is_some();
+    let (tiles, listed) = if cards {
+        (collection.tiles, Vec::new())
+    } else {
+        (Vec::new(), collection.tiles)
+    };
+    let grid = (!tiles.is_empty()).then(|| {
+        card_grid(
+            tiles.into_iter().map(|tile| tile_card(tile, cx)),
+            LIST_CARD_LEAST,
+        )
+    });
+    let rows = listed.into_iter().flat_map(|mut tile| {
         let top = std::mem::take(&mut first) && places;
         let heading = tile.group.take().map(|group| {
             div()
@@ -1610,10 +1976,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             column.border_r(t.border_width).border_color(t.border)
         })
     };
-    let width = match collection.room {
-        ListRoom::Names => COMPACT_LIST_WIDTH,
-        ListRoom::Column | ListRoom::Page => fit.list(),
-    };
+    let width = fit.list_of(collection.room);
     let column = column
         .h_full()
         .map(|column| {
@@ -1654,6 +2017,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
                     )
                 })
                 .children(rows)
+                .children(grid)
                 .children(collection.cards),
         )
         .tour_anchor(TourAnchor::Collection, Side::Right, None)
@@ -2122,6 +2486,83 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         .on_click(move |event, window, cx| on_click(event, window, cx))
         .into_any_element()
 }
+
+/// An item of a list as a card (#901): its picture over its name, its
+/// marks and its line, chosen as a row is.
+fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
+    let t = &look(cx).tokens;
+    let on_click = tile.on_click;
+    let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
+    let picture = div()
+        .w_full()
+        .aspect_ratio(CARD_PICTURE)
+        .rounded(t.radius)
+        .overflow_hidden()
+        .bg(t.sunken)
+        .map(|slot| match tile.picture {
+            Some(picture) => slot.child(picture),
+            None => slot
+                .flex()
+                .items_center()
+                .justify_center()
+                .border(t.border_width)
+                .border_color(t.border)
+                .child(
+                    Icon::new(Lucide::Image)
+                        .size(kit::scaled(NAV_ICON))
+                        .text_color(t.text2),
+                ),
+        });
+    let line = |text: SharedString| {
+        div()
+            .w_full()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .child(text)
+    };
+    kit::row(tile.id, chosen, cx)
+        .child(
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .gap_1()
+                .child(picture)
+                .child(
+                    h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .gap_1()
+                        .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                        .children(tile.title.map(|title| {
+                            // A name is read whole, on two lines at most.
+                            div()
+                                .min_w_0()
+                                .line_clamp(2)
+                                .text_ellipsis()
+                                .text_body()
+                                .when(chosen.marked, |name| name.font_semibold())
+                                .child(title)
+                        })),
+                )
+                .children(
+                    tile.text
+                        .map(|text| line(text).text_caption().text_color(t.text2)),
+                )
+                .children((!tile.marks.is_empty() || tile.status.is_some()).then(|| {
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .children(tile.marks)
+                        .children(tile.status)
+                })),
+        )
+        .on_click(move |event, window, cx| on_click(event, window, cx))
+}
+
+/// The shape of a card's picture in a list: near a square, so a face or a
+/// place is told at a glance and a column still holds several.
+const CARD_PICTURE: f32 = 4. / 3.;
 
 /// The least a figure's card is given: two of them share the detail
 /// column beside a list down to the narrowest window (#661), where one

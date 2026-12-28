@@ -2158,7 +2158,9 @@ impl ProductsScreen {
             }
             body.push(self.render_pictures(cx));
             body.push(self.concept.clone().into_any_element());
-            Inspector::of_form(form, body, Some(bar))
+            // What it is, then its pictures and its concept.
+            let pictures = form.groups.len();
+            Inspector::of_form(form, body, Some(bar)).second_from(pictures)
         } else {
             // A run works from the saved brief, so edits waiting in the
             // other tab are pointed out.

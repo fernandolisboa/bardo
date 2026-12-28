@@ -273,6 +273,11 @@ const THEME_ERRORS: &[ChannelFieldError] = &[
 ];
 const AESTHETIC_NOTES_ERRORS: &[ChannelFieldError] = &[ChannelFieldError::AestheticNotesTooLong];
 
+/// The group of a channel's form that starts its second column where the
+/// window has room for two: what the channel is, then how its videos are
+/// made.
+const VIDEOS: usize = 3;
+
 /// The groups a new channel can do without: closed under what it needs,
 /// each saying the values it starts with (#871).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2464,7 +2469,8 @@ impl Render for ChannelsScreen {
         ));
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        let mut inspector = Inspector::of_form(form, vec![default_style], Some(bar));
+        let mut inspector =
+            Inspector::of_form(form, vec![default_style], Some(bar)).second_from(VIDEOS);
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());

@@ -48,7 +48,7 @@ use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
 use crate::projects::{
-    EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, OpenWorld, ProjectsScreen,
+    EditorAt, NewAd, OpenEditor, OpenProducts, OpenSource, OpenWorld, ProjectsScreen, StartVideo,
 };
 use crate::research::{OpenNicheIdeas, ResearchScreen};
 use crate::runs_ahead::{RunsAhead, RunsMoved};
@@ -477,6 +477,17 @@ impl Shell {
                     this.pick(Destination::Highlights, window, cx);
                     this.highlights
                         .update(cx, |screen, cx| screen.show_source(event.0, window, cx));
+                },
+            ),
+            cx.subscribe_in(
+                &projects,
+                window,
+                |this, _, event: &StartVideo, window, cx| {
+                    this.pick(Destination::Themes, window, cx);
+                    if let Some(channel) = event.channel {
+                        this.themes
+                            .update(cx, |themes, cx| themes.show_channel(channel, window, cx));
+                    }
                 },
             ),
             cx.subscribe_in(
@@ -2156,7 +2167,9 @@ impl Render for Shell {
                 self.render_editor(editor, window),
             ),
             None => {
-                let navigation = navigation.unwrap_or_else(|| self.navigation(cx));
+                let navigation = navigation
+                    .unwrap_or_else(|| self.navigation(cx))
+                    .held(&layout::navigation_stops(cx), window);
                 (
                     title_bar::Colors::interface(cx),
                     self.render_screens(navigation, cx),
@@ -2259,6 +2272,7 @@ impl Render for Shell {
                     .children(open_panel),
             )
             .child(guide)
+            .child(kit::reach::presses())
             // Over the pointer's dimming, so *Next step* stays in reach.
             .children(folded_bar)
             .children(palette_layer)
@@ -2603,6 +2617,11 @@ fn jobs_line(bardo: &Bardo, jobs: usize) -> SharedString {
 impl Shell {
     pub(crate) fn bardo(&self) -> Entity<Bardo> {
         self.bardo.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn ideas_channel(&self, cx: &App) -> Option<bardo_app::bardo_domain::ChannelId> {
+        self.themes.read(cx).shown_channel()
     }
 
     #[cfg(test)]

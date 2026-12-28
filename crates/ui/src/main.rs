@@ -53,6 +53,8 @@ mod model_picker;
 mod narrated;
 #[cfg(test)]
 mod narrow_panel_tests;
+#[cfg(test)]
+mod navigation_tests;
 mod network_accounts;
 mod overview;
 #[cfg(test)]
@@ -107,6 +109,8 @@ mod updates;
 mod variety;
 mod views_chart;
 mod who_appears;
+#[cfg(test)]
+mod wide_tests;
 mod world;
 
 use anyhow::Context as _;
