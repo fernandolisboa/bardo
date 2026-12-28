@@ -1219,7 +1219,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q953.03"
-text = "With a post's title edited and not saved, the posts are written again, on recordings: the title keeps the edit, a notice shows the one written, and the description and tags are the new ones. With a scene's prompt edited, **Plan again**: no new scene has the words, and the notice offers **Copy** and **Discard changes**."
+text = "With a post's title edited and not saved, the posts are written again, on recordings: the title keeps the edit, a notice shows the one written, and the description and tags are the new ones. With a scene's prompt edited, **Plan again**: no new scene has the words, and the notice offers **Copy** and **Discard changes**. With a scene's **Lens** edited and not saved, **Animate the hook** is off and names the text it waits for, and so is **Generate images** for a prompt; Bardo opened again with both edited, each stage opens its own."
 place = "Scenes, Publish"
 route = "journey"
 ticket = 535

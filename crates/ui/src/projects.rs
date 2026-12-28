@@ -4843,6 +4843,7 @@ impl Render for ProjectsScreen {
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Scenes | Stage::Clips => {
+                self.open_kept_scene_text(current, window, cx);
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
                 self.prepare_custom_form(current, window, cx);

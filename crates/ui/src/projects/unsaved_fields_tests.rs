@@ -6,8 +6,8 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{
-    BriefWord, CaptureRepository as _, CardLine, ControlVideo, Network, PlacementText, PostText,
-    ProductPictures, Said, SceneKind, ScenePlanRepository as _, SceneText, TakePrompt,
+    BriefWord, CameraField, CaptureRepository as _, CardLine, ControlVideo, Network, PlacementText,
+    PostText, ProductPictures, Said, SceneKind, ScenePlanRepository as _, SceneText, TakePrompt,
     ThumbnailText, TypedText, VideoProjectId, control_fingerprint, needed_analyses,
 };
 use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
@@ -17,6 +17,7 @@ use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
 use super::ProjectsScreen;
 use super::publish_tests::{render_ready, shows};
+use super::scenes::SceneAction;
 use super::unsaved_tests::kept_of;
 use crate::kit;
 use crate::shell::Shell;
@@ -434,6 +435,21 @@ impl<'a> Open<'a> {
         TypedText::Scene(plan.id, index, text)
     }
 
+    /// The same text of scene `index`.
+    fn scene_of(&self, index: usize, field: TypedText) -> TypedText {
+        match field {
+            TypedText::Scene(plan, _, text) => TypedText::Scene(plan, index, text),
+            field => field,
+        }
+    }
+
+    /// Whether the button of `action` waits for a text not saved.
+    fn waits(&mut self, action: SceneAction) -> bool {
+        self.screen.read_with(self.cx, |screen, cx| {
+            screen.waits_for_text(action, cx).is_some()
+        })
+    }
+
     fn take(&mut self) -> TypedText {
         self.screen
             .read_with(self.cx, |screen, _| screen.take_field(0).unwrap())
@@ -680,7 +696,11 @@ fn a_text_that_changes_under_the_edits_says_so(cx: &mut TestAppContext) {
             Some("Said again."),
             "{after}"
         );
-        assert_eq!(e.notices(Stage::Publish), [changed.clone()], "{after}");
+        assert_eq!(
+            e.notices(Stage::Publish),
+            std::slice::from_ref(&changed),
+            "{after}"
+        );
         let other = e.other();
         e.video(other, Stage::Publish);
         assert_eq!(e.notices(Stage::Publish), Vec::<String>::new());
@@ -847,6 +867,89 @@ fn a_scene_that_shows_something_else_says_what_was_typed(cx: &mut TestAppContext
         [format!("unsaved-{}", motion.code())]
     );
     assert!(e.unsaved_at(Stage::Scenes) && !e.unsaved_at(Stage::Clips));
+}
+
+/// What is paid for goes by the saved texts, so a button waits for the ones
+/// it would go by that have edits, alone or in a batch, and for no other.
+#[gpui_kit::test]
+fn what_is_paid_for_waits_for_the_texts_it_goes_by(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.written(
+        "DELETE FROM scene_clip
+         WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = ?1)",
+    );
+    let lens = SceneText::Camera(CameraField::Lens);
+    let (redraw, animate) = (SceneAction::Redraw(0), SceneAction::Animate(0));
+    let all = [
+        redraw,
+        SceneAction::Redraw(1),
+        animate,
+        SceneAction::Animate(1),
+    ];
+    for (stage, text, waits) in [
+        // These scenes have no motion of their own: they move by it.
+        (Stage::Scenes, SceneText::Image, [true, false, true, false]),
+        (Stage::Clips, SceneText::Motion, [false, false, true, false]),
+        (Stage::Clips, lens, [false, false, true, false]),
+    ] {
+        let field = e.scene(0, text);
+        e.video(e.video, stage);
+        e.edit(field);
+        assert_eq!(all.map(|action| e.waits(action)), [false; 4], "{text:?}");
+        e.put(field, TYPED);
+        assert_eq!(all.map(|action| e.waits(action)), waits, "{text:?}");
+        assert_eq!(e.waits(SceneAction::AnimateMissing), waits[2], "{text:?}");
+        // Out of its field, the button that is live there waits too.
+        e.edit(e.scene_of(1, field));
+        assert_eq!(all.map(|action| e.waits(action)), waits, "{text:?}, away");
+        e.edit(field);
+        e.click("cancel-scene-prompt-0");
+        assert_eq!(all.map(|action| e.waits(action)), [false; 4], "{text:?}");
+    }
+    e.written(
+        "UPDATE scene SET motion_prompt = 'Slow push in'
+         WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = ?1)",
+    );
+    let image = e.scene(0, SceneText::Image);
+    e.video(e.video, Stage::Scenes);
+    e.edit(image);
+    e.put(image, TYPED);
+    let waits = [true, false, false, false];
+    assert_eq!(all.map(|action| e.waits(action)), waits);
+}
+
+/// A scene with a text left on each of its two stages: the one editor they
+/// share opens on the text of the stage on screen.
+#[gpui_kit::test]
+fn each_stage_opens_the_text_left_on_it(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let image = e.scene(0, SceneText::Image);
+    let lens = e.scene(0, SceneText::Camera(CameraField::Lens));
+    let mut typed = Vec::new();
+    for (stage, field) in [(Stage::Scenes, image), (Stage::Clips, lens)] {
+        e.video(e.video, stage);
+        e.edit(field);
+        e.put(field, TYPED);
+        typed.push(e.holds(field).unwrap());
+    }
+    let other = e.other();
+    e.video(other, Stage::Scenes);
+    for (stage, field, typed) in [
+        (Stage::Clips, lens, &typed[1]),
+        (Stage::Scenes, image, &typed[0]),
+        (Stage::Clips, lens, &typed[1]),
+    ] {
+        e.video(e.video, stage);
+        assert_eq!(e.holds(field).as_ref(), Some(typed), "{stage:?}");
+        assert!(e.shows("scene-unsaved"), "{stage:?}");
+    }
+    // Reverting one leaves the other, and it does not come back.
+    e.click("cancel-scene-prompt-0");
+    assert_eq!(e.holds(lens), None);
+    e.video(e.video, Stage::Scenes);
+    assert_eq!(e.holds(image).as_ref(), Some(&typed[0]));
 }
 
 /// The network of the post on screen loses its account and has it back.

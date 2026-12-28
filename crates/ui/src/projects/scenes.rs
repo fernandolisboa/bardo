@@ -861,7 +861,7 @@ impl ProjectsScreen {
         view: &ScenesView,
         cx: &mut Context<Self>,
     ) -> (Vec<Action>, AnyElement) {
-        let held = self.held(cx);
+        let held = self.held_for(SceneAction::DrawMissing, cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy();
         let plan = view.plan.as_ref();
@@ -1003,7 +1003,7 @@ impl ProjectsScreen {
         view: &ScenesView,
         cx: &mut Context<Self>,
     ) -> (Vec<Action>, AnyElement) {
-        let held = self.held(cx);
+        let held = self.held_for(SceneAction::AnimateMissing, cx);
         let bardo = self.bardo.read(cx);
         let missing = view.clips.missing.len();
         // The mode says which scenes the action animates (#248).
@@ -1082,6 +1082,79 @@ impl ProjectsScreen {
             Text::ScenesPaidHeldReplan
         };
         Some(tr(self.bardo.read(cx), why))
+    }
+
+    /// Why the button of `action` is held back: the scenes are out of date,
+    /// or it would go by a saved text that has edits.
+    fn held_for(&self, action: SceneAction, cx: &App) -> Option<SharedString> {
+        self.held(cx).or_else(|| self.waits_for_text(action, cx))
+    }
+
+    /// The text not saved that `action` would pay for without, as the reason
+    /// to wait for it (#953).
+    pub(super) fn waits_for_text(&self, action: SceneAction, cx: &App) -> Option<SharedString> {
+        let view = self.scenes.as_ref()?;
+        let plan = view.plan.as_ref()?;
+        let draws = |indexes: &[usize]| {
+            self.waits_for(cx, |index, text| match text {
+                SceneText::Image => indexes.contains(&index),
+                SceneText::Cast(member) => (indexes.iter())
+                    .filter_map(|index| plan.scene(*index).ok())
+                    .any(|scene| scene.cast().contains(&member)),
+                SceneText::Place(place) => (indexes.iter())
+                    .filter_map(|index| plan.scene(*index).ok())
+                    .any(|scene| scene.place() == Some(place)),
+                SceneText::Motion | SceneText::Camera(_) => false,
+            })
+        };
+        match action {
+            SceneAction::DrawMissing => draws(&plan.missing_images()),
+            SceneAction::Redraw(index) => draws(&[index]),
+            SceneAction::RedrawRestyled => draws(&view.restyled),
+            SceneAction::RedrawOldPortraits => draws(&view.old_portraits),
+            SceneAction::RedrawPortrait(member) | SceneAction::DrawSheet(member) => {
+                self.waits_for(cx, |_, text| text == SceneText::Cast(member))
+            }
+            SceneAction::AnimateMissing => self.waits_for_clips(&view.clips.missing, cx),
+            SceneAction::Animate(index)
+            | SceneAction::AnimateFull(index)
+            | SceneAction::FixShot(index, _) => self.waits_for_clip_text(index, cx),
+            SceneAction::AnimateNew(asked, _) | SceneAction::AnimatePaid(asked, _) => match asked {
+                ClipsAsked::Missing => self.waits_for_clips(&view.clips.missing, cx),
+                ClipsAsked::Scene(index) | ClipsAsked::SceneFull(index) => {
+                    self.waits_for_clip_text(index, cx)
+                }
+            },
+            // Planning says what it replaces, a draft's final goes by the
+            // draft, and the rest reads none of these texts.
+            SceneAction::Plan { .. }
+            | SceneAction::ComposeMissing
+            | SceneAction::DrawBackdrop
+            | SceneAction::Finish(_)
+            | SceneAction::WriteCustom
+            | SceneAction::CustomWrite(_)
+            | SceneAction::CustomGoOn(_)
+            | SceneAction::CustomChange(..) => None,
+        }
+    }
+
+    fn waits_for_clip_text(&self, index: usize, cx: &App) -> Option<SharedString> {
+        self.waits_for_clips(&[index], cx)
+    }
+
+    /// As `waits_for_text`, for the clips of the scenes `indexes`.
+    fn waits_for_clips(&self, indexes: &[usize], cx: &App) -> Option<SharedString> {
+        let plan = self.scenes.as_ref()?.plan.as_ref()?;
+        self.waits_for(cx, |index, text| {
+            indexes.contains(&index)
+                && match text {
+                    SceneText::Motion | SceneText::Camera(_) => true,
+                    // A scene with no motion of its own moves by it.
+                    SceneText::Image => (plan.scene(index))
+                        .is_ok_and(|scene| scene.motion_prompt() == scene.prompt()),
+                    SceneText::Cast(_) | SceneText::Place(_) => false,
+                }
+        })
     }
 
     fn fit_scenes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1280,7 +1353,7 @@ impl ProjectsScreen {
         outdated: OutdatedScenes<'_>,
         cx: &Context<Self>,
     ) -> Notice {
-        let held = self.held(cx);
+        let held = self.held_for(outdated.action, cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy() || view.is_animating();
         let estimate = outdated
@@ -1507,7 +1580,9 @@ impl ProjectsScreen {
                 )
                 .into_any_element()
         });
-        let ask = self.scenes_ask.as_ref().map(|(action, estimate)| {
+        let ask = (self.scenes_ask.as_ref())
+            .filter(|(action, _)| self.waits_for_text(*action, cx).is_none());
+        let ask = ask.map(|(action, estimate)| {
             let action = *action;
             let paid = |one: Text, many: Text, paid: usize| match paid {
                 1 => tr(bardo, one),
@@ -1562,7 +1637,9 @@ impl ProjectsScreen {
     /// The question before animating scenes with a clip paid for already
     /// (#297): fetching it leads, a new one says its price.
     pub(super) fn paid_clips_question(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let (_, clips) = self.clips_paid_ask.as_ref()?;
+        // It waits, like the button that asked, for the texts it goes by.
+        let (_, clips) = (self.clips_paid_ask.as_ref())
+            .filter(|(action, _)| self.waits_for_text(*action, cx).is_none())?;
         let bardo = self.bardo.read(cx);
         let (fetch, anew) = bardo.clips_paid_choices(clips);
         let rest = (clips.rest.as_ref()).and_then(|rest| usual_price(bardo, rest));
@@ -2303,7 +2380,7 @@ impl ProjectsScreen {
         }
         let editor =
             (open == Some(SceneText::Image)).then(|| self.render_prompt_editor(index, None, cx));
-        let held = self.held(cx);
+        let held = self.held_for(SceneAction::Redraw(index), cx);
         let bardo = self.bardo.read(cx);
         let checked = self
             .scenes
@@ -2749,7 +2826,7 @@ impl ProjectsScreen {
                                     price,
                                 )
                                 .disabled(locked || editing || scene.pending().is_some())
-                                .held(self.held(cx))
+                                .held(self.held_for(SceneAction::Redraw(index), cx))
                                 .on_click(cx.listener(
                                     move |this, _: &ClickEvent, window, cx| {
                                         this.run_scene(
@@ -3678,7 +3755,7 @@ impl ProjectsScreen {
                                         kit::Rank::Secondary,
                                         picture_price.clone(),
                                     )
-                                    .held(self.held(cx))
+                                    .held(self.held_for(SceneAction::RedrawPortrait(member), cx))
                                     .on_click(cx.listener(
                                         move |this, _: &ClickEvent, window, cx| {
                                             this.run_scene(
@@ -3741,7 +3818,7 @@ impl ProjectsScreen {
                                     kit::Rank::Secondary,
                                     picture_price.clone(),
                                 )
-                                .held(self.held(cx))
+                                .held(self.held_for(SceneAction::DrawSheet(member), cx))
                                 .on_click(cx.listener(
                                     move |this, _: &ClickEvent, window, cx| {
                                         this.run_scene(
@@ -4116,6 +4193,7 @@ impl ProjectsScreen {
                             kit::Rank::Secondary,
                             price.clone(),
                         )
+                        .held(self.waits_for_clip_text(index, cx))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.guide_action(index, window, cx, |bardo, project| {
                                 bardo.make_scene_guide(project, index, id, BudgetConsent::Ask)
@@ -4347,6 +4425,7 @@ impl ProjectsScreen {
                             kit::Rank::Quiet,
                             price,
                         )
+                        .held(self.waits_for_text(SceneAction::FixShot(index, shot_index), cx))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.run_scene(
                                 SceneAction::FixShot(index, shot_index),
@@ -4940,7 +5019,7 @@ impl ProjectsScreen {
                                 kit::Rank::Secondary,
                                 next_price.clone(),
                             )
-                            .held(self.held(cx))
+                            .held(self.held_for(SceneAction::Animate(index), cx))
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
                                     this.animate(SceneAction::Animate(index), window, cx);
@@ -4963,7 +5042,7 @@ impl ProjectsScreen {
                                 kit::Rank::Quiet,
                                 full_price.clone(),
                             )
-                            .held(self.held(cx))
+                            .held(self.held_for(SceneAction::AnimateFull(index), cx))
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.animate(SceneAction::AnimateFull(index), window, cx);
                             }))

@@ -8,8 +8,8 @@
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BriefWord, CardLine, Network, PlacementText, PostText, Scene, SceneText, ThumbnailText,
-    TypedText, UnsavedText, VideoProjectId, lined_script,
+    BriefWord, CameraField, CardLine, Network, PlacementText, PostText, Scene, SceneText,
+    ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
 };
 use bardo_app::{PostLack, ScriptError, Stage, Text, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
@@ -591,6 +591,57 @@ impl ProjectsScreen {
         }
     }
 
+    /// The one editor the scenes share opens on the words kept of the scene
+    /// on screen, unless it is on that scene and `stage` already: they are
+    /// in their field wherever the user comes from.
+    pub(super) fn open_kept_scene_text(
+        &mut self,
+        stage: Stage,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = (self.scenes.as_ref())
+            .and_then(|scenes| self.shown_scene_index(&scene_states(scenes, stage)));
+        let Some(shown) = shown else {
+            return;
+        };
+        let here = |index, text| index == shown && scene_stage(text) == stage;
+        if (self.editing_scene).is_some_and(|(_, index, text)| here(index, text)) {
+            return;
+        }
+        let kept = (self.unsaved.kept.iter())
+            .filter(|kept| kept.text.is_some())
+            .map(|kept| kept.field)
+            .find(|field| match field {
+                TypedText::Scene(_, index, text) => {
+                    here(*index, *text) && self.stands(*field, false) == Some(Stands::Away)
+                }
+                _ => false,
+            });
+        if let Some(TypedText::Scene(_, index, text)) = kept {
+            self.edit_scene(index, text, window, cx);
+        }
+    }
+
+    /// Why what is paid for waits: the first text not saved, of the scenes'
+    /// texts that `goes_by` picks.
+    pub(super) fn waits_for(
+        &self,
+        cx: &App,
+        goes_by: impl Fn(usize, SceneText) -> bool,
+    ) -> Option<SharedString> {
+        let (field, _, unsaved) = (self.unsaved_now(cx).into_iter()).find(|(field, ..)| {
+            matches!(field, TypedText::Scene(_, index, text) if goes_by(*index, *text))
+                && self
+                    .stands(*field, false)
+                    .is_some_and(|stands| stands != Stands::Gone)
+        })?;
+        let name = self.name_of(field, &unsaved, cx);
+        let bardo = self.bardo.read(cx);
+        let why = bardo.text_with(Text::UnsavedPaidWaits, &[("name", &name)]);
+        Some(SharedString::from(why))
+    }
+
     /// Opens the field of a text kept, with it.
     pub(super) fn open_field(
         &mut self,
@@ -757,7 +808,21 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let nth = |text, index: usize| bardo.text_with(text, &[("n", &(index + 1).to_string())]);
         let label = match field {
-            TypedText::Scene(_, index, _) => return nth(Text::UnsavedSceneName, index),
+            TypedText::Scene(_, index, text) => {
+                let scene = nth(Text::UnsavedSceneName, index);
+                let label = match text {
+                    SceneText::Image => Text::SceneImagePrompt,
+                    SceneText::Motion => Text::SceneMotionPrompt,
+                    // Said by whom it describes, on the scene.
+                    SceneText::Cast(_) => return scene,
+                    SceneText::Place(_) => Text::ScenePlace,
+                    SceneText::Camera(CameraField::Position) => Text::CameraPosition,
+                    SceneText::Camera(CameraField::Lens) => Text::CameraLens,
+                    SceneText::Camera(CameraField::Movement) => Text::CameraMovement,
+                    SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
+                };
+                return format!("{scene} · {}", bardo.text(label));
+            }
             TypedText::Take(_, index, _) => return nth(Text::UnsavedTakeName, index),
             TypedText::Chapter(..) => {
                 return bardo.text_with(Text::UnsavedChapterName, &[("title", &unsaved.over)]);

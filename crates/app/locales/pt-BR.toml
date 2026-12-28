@@ -1083,8 +1083,9 @@ show = "Mostrar"
 replaced_short = "Mudou durante a sua edição: {name}"
 replaced = "{name}: o texto foi trocado enquanto as suas edições não estavam salvas, e o campo continua mostrando as suas edições. Salvar coloca as suas no lugar dele. Descarte as suas para usar o novo texto, que é este:"
 gone_short = "Texto não salvo que sobrou: {name}"
-gone = "Você digitou isto para {name} e não salvou. O lugar dele mudou ou não existe mais, por isso ele não está em nenhum campo. Copie para usar em outro lugar, ou descarte."
+gone = "{name}: você digitou este texto e não salvou. O lugar dele mudou ou não existe mais, por isso ele não está em nenhum campo. Copie para usar em outro lugar, ou descarte."
 discard = "Descartar alterações"
+paid_waits = "{name} tem edições que você não salvou. Salve ou cancele antes."
 
 [script.page]
 tab_music = "Música"

@@ -1085,6 +1085,7 @@ replaced = "{name}: the text was replaced while your edits were not saved, and t
 gone_short = "Text not saved and left over: {name}"
 gone = "You typed this for {name} and did not save it. What it was for has changed or is gone since, so it is in no field. Copy it to use it somewhere else, or discard it."
 discard = "Discard changes"
+paid_waits = "{name} has edits you did not save. Save or cancel them first."
 
 [script.page]
 tab_music = "Music"
