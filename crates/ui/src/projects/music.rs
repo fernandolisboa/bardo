@@ -258,7 +258,6 @@ impl ProjectsScreen {
                 self.music_error = None;
                 self.music_notice = Some(Text::MusicPromptSaved);
                 self.music_loaded = Some(prompt.text().to_owned());
-                self.unsaved.touched();
             }
             Err(error) => {
                 self.music_error = Some(error.message());
@@ -266,6 +265,7 @@ impl ProjectsScreen {
             }
         }
         self.load(window, cx);
+        self.keep_unsaved(cx);
         cx.notify();
     }
 
@@ -273,7 +273,7 @@ impl ProjectsScreen {
         let text = self.music_loaded.clone().unwrap_or_default();
         self.music_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
-        self.unsaved.touched();
+        self.keep_unsaved(cx);
         self.music_error = None;
         self.music_notice = None;
         cx.notify();

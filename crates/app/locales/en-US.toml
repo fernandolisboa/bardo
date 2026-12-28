@@ -1082,6 +1082,7 @@ tab_review = "to review"
 tab_unseen = "unseen"
 tab_unsaved = "not saved"
 unsaved = "Not saved"
+not_kept = "Bardo could not keep on this computer what you typed and did not save. It keeps trying while it is open: check the disk space before you close it."
 edits_on_earlier = "The script was replaced while these edits were not saved, and the page still shows your edits. Save puts them in its place. Discard changes shows the new script."
 saved_show = "See the new script"
 saved_hide = "Hide the new script"
@@ -1097,7 +1098,7 @@ select_all = "Select all"
 
 [script.pending]
 title = "New script to review"
-hint = "Accepting replaces the current script, including your edits."
+hint = "Accepting replaces the current script, with the edits you saved in it. Edits not saved stay on the page."
 accept = "Accept new script"
 reject = "Keep current"
 

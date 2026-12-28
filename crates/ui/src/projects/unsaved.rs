@@ -36,10 +36,18 @@ pub(super) struct Unsaved {
     comparing: bool,
     /// The edits kept were discarded: the page is not filled with them.
     discarded: bool,
+    /// What could not be kept of videos no longer in the fields.
+    held: Vec<(VideoProjectId, TypedText, Option<UnsavedText>)>,
 }
 
 fn index(field: TypedText) -> usize {
     field as usize
+}
+
+/// Whether nothing is left to keep: it was kept, or its video is gone and
+/// took what was typed on it along.
+fn kept(result: Result<(), ScriptError>) -> bool {
+    matches!(result, Ok(()) | Err(ScriptError::ProjectNotFound))
 }
 
 impl Unsaved {
@@ -51,6 +59,16 @@ impl Unsaved {
     /// Something was typed, or a field was filled.
     pub(super) fn touched(&mut self) {
         self.due.get_or_insert_with(|| Instant::now() + KEEP_AFTER);
+    }
+
+    /// Whether something typed is only in memory.
+    pub(super) fn holds_some(&self) -> bool {
+        !self.held.is_empty()
+    }
+
+    fn let_go(&mut self, id: VideoProjectId, field: TypedText) {
+        self.held
+            .retain(|(of, held, _)| (*of, *held) != (id, field));
     }
 
     pub(super) fn is_due(&self) -> bool {
@@ -97,37 +115,57 @@ impl ProjectsScreen {
 
     /// Keeps what is typed and not saved with its video, and lets go of
     /// what was saved or discarded. What could not be kept is said, and
-    /// stays in its field.
-    pub(super) fn keep_unsaved(&mut self, cx: &App) -> Option<Text> {
+    /// tried again in a while.
+    pub(super) fn keep_unsaved(&mut self, cx: &App) {
         self.unsaved.due = None;
-        let id = self.unsaved.of?;
         if self.loaded.is_some() && !self.script_unsaved(cx) {
-            self.unsaved.over = self.loaded.clone().unwrap_or_default();
-            self.unsaved.comparing = false;
+            self.edits_start_here();
         }
-        let mut failed = None;
+        // The older ones first: what is in the fields comes after them.
+        let bardo = self.bardo.read(cx);
+        self.unsaved.held.retain(|held| {
+            let (id, field, text) = held;
+            !kept(bardo.keep_unsaved_text(*id, *field, text.as_ref()))
+        });
         for field in TypedText::ALL {
-            let Some(now) = self.unsaved_in(field, cx) else {
-                continue;
-            };
-            let kept = &mut self.unsaved.kept[index(field)];
-            if *kept == now {
-                continue;
-            }
-            match self
-                .bardo
-                .read(cx)
-                .keep_unsaved_text(id, field, now.as_ref())
+            if let Some((id, now)) = self.not_kept(field, cx)
+                && kept(
+                    self.bardo
+                        .read(cx)
+                        .keep_unsaved_text(id, field, now.as_ref()),
+                )
             {
-                // A video removed takes what was typed on it along.
-                Ok(()) | Err(ScriptError::ProjectNotFound) => *kept = now,
-                Err(error) => failed = Some(error.message()),
+                self.unsaved.kept[index(field)] = now;
+                self.unsaved.let_go(id, field);
             }
         }
-        if failed.is_some() {
+        let failed = !self.unsaved.held.is_empty()
+            || TypedText::ALL
+                .into_iter()
+                .any(|field| self.not_kept(field, cx).is_some());
+        if failed {
             self.unsaved.touched();
+            self.error = Some(Text::UnsavedNotKept);
+        } else if self.error == Some(Text::UnsavedNotKept) {
+            self.error = None;
         }
-        failed
+    }
+
+    /// What `field` holds now, when that is not what is kept of it.
+    fn not_kept(
+        &self,
+        field: TypedText,
+        cx: &App,
+    ) -> Option<(VideoProjectId, Option<UnsavedText>)> {
+        let id = self.unsaved.of?;
+        let now = self.unsaved_in(field, cx)?;
+        (self.unsaved.kept[index(field)] != now).then_some((id, now))
+    }
+
+    /// Edits from now on are made on the script as saved.
+    pub(super) fn edits_start_here(&mut self) {
+        self.unsaved.over = self.loaded.clone().unwrap_or_default();
+        self.unsaved.comparing = false;
     }
 
     /// Discards the edits of the script: the page is to be filled with the
@@ -139,13 +177,22 @@ impl ProjectsScreen {
     }
 
     /// Keeps the texts of the video in the fields, which is about to leave
-    /// them.
-    pub(super) fn leave_texts(&mut self, cx: &App) -> Option<Text> {
-        let failed = self.keep_unsaved(cx);
-        self.unsaved = Unsaved::default();
+    /// them. What cannot be kept now is held until it can.
+    pub(super) fn leave_texts(&mut self, cx: &App) {
+        self.keep_unsaved(cx);
+        for field in TypedText::ALL {
+            if let Some((id, now)) = self.not_kept(field, cx) {
+                self.unsaved.let_go(id, field);
+                self.unsaved.held.push((id, field, now));
+            }
+        }
+        self.unsaved = Unsaved {
+            held: std::mem::take(&mut self.unsaved.held),
+            due: self.unsaved.due,
+            ..Unsaved::default()
+        };
         self.loaded = None;
         self.music_loaded = None;
-        failed
     }
 
     /// The fields are about to be filled for video `id`: what was kept of
@@ -154,14 +201,18 @@ impl ProjectsScreen {
         if self.unsaved.of == id {
             return;
         }
-        if let Some(error) = self.leave_texts(cx) {
-            self.error = Some(error);
-        }
+        self.leave_texts(cx);
         self.unsaved.of = id;
         let Some(id) = id else {
             return;
         };
         for field in TypedText::ALL {
+            let mut held = self.unsaved.held.iter();
+            let held = held.rfind(|(of, held, _)| (*of, *held) == (id, field));
+            if let Some((_, _, text)) = held {
+                self.unsaved.kept[index(field)] = text.clone();
+                continue;
+            }
             match self.bardo.read(cx).unsaved_text(id, field) {
                 Ok(kept) => self.unsaved.kept[index(field)] = kept,
                 Err(error) => self.error = Some(error.message()),

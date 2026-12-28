@@ -1082,6 +1082,7 @@ tab_review = "para revisar"
 tab_unseen = "não vista"
 tab_unsaved = "não salvo"
 unsaved = "Não salvo"
+not_kept = "O Bardo não conseguiu guardar neste computador o que você digitou e não salvou. Ele continua tentando enquanto está aberto: confira o espaço em disco antes de fechar."
 edits_on_earlier = "O roteiro foi trocado enquanto estas edições não estavam salvas, e a página continua mostrando as suas edições. Salvar coloca as suas no lugar dele. Descartar alterações mostra o novo roteiro."
 saved_show = "Ver o novo roteiro"
 saved_hide = "Ocultar o novo roteiro"
@@ -1097,7 +1098,7 @@ select_all = "Selecionar tudo"
 
 [script.pending]
 title = "Novo roteiro para revisar"
-hint = "Aceitar substitui o roteiro atual, inclusive as suas edições."
+hint = "Aceitar substitui o roteiro atual, com as edições que você salvou nele. As não salvas continuam na página."
 accept = "Aceitar o novo roteiro"
 reject = "Manter o atual"
 

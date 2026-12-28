@@ -8,7 +8,7 @@ use bardo_app::bardo_domain::{
     RemovalRepository as _, ScenesForm, Script, ScriptRepository as _, TypedText, UnsavedText,
     VideoProjectId,
 };
-use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
+use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage, Text};
 use bardo_storage::Database;
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
@@ -206,8 +206,8 @@ fn another_video_leaves_the_edits_with_theirs(cx: &mut TestAppContext) {
     e.open(e.video);
     e.holds_edits("the menu beside the title");
     let channel = e.screen.read_with(e.cx, |screen, _| {
-        let others = screen.channels.iter().map(|channel| channel.id);
-        others.filter(|id| Some(*id) != screen.channel).next()
+        let mut others = screen.channels.iter().map(|channel| channel.id);
+        others.find(|id| Some(*id) != screen.channel)
     });
     e.screen.update_in(e.cx, |screen, window, cx| {
         screen.select_channel(channel.unwrap(), window, cx)
@@ -219,6 +219,16 @@ fn another_video_leaves_the_edits_with_theirs(cx: &mut TestAppContext) {
     // Saved, nothing is kept of them, and they do not come back.
     e.click("save-script");
     assert_eq!(e.stored(), e.typed().trim());
+    assert_eq!(e.kept(), None);
+    // More typed at once is on the script just saved, not on an earlier.
+    e.type_at_start("Já. ");
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.open(other);
+    assert_eq!(e.kept().unwrap().over, e.stored());
+    e.open(e.video);
+    assert!(e.page().starts_with("Já. "));
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.click("revert-script");
     e.open(other);
     assert_eq!(e.kept(), None);
     e.open(e.video);
@@ -231,8 +241,8 @@ fn another_video_leaves_the_edits_with_theirs(cx: &mut TestAppContext) {
     assert!(e.page().starts_with("Outra. "));
     e.click("revert-script");
     assert_eq!(e.page().trim(), e.stored());
-    e.open(other);
     assert_eq!(e.kept(), None);
+    e.open(other);
     e.open(e.video);
     assert_eq!(e.page().trim(), e.stored());
 }
@@ -407,9 +417,13 @@ fn closing_bardo_keeps_them(cx: &mut TestAppContext) {
 fn they_are_there_when_bardo_opens_again_and_after_a_quit(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let mut e = Edited::new(folder.path(), cx);
-    e.screen.update(e.cx, |screen, cx| {
-        assert!(screen.keep_unsaved(cx).is_none())
+    // Kept on its own a while after it is typed.
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        std::thread::sleep(super::unsaved::KEEP_AFTER);
+        screen.poll(window, cx);
+        assert!(!screen.unsaved.is_due());
     });
+    assert_eq!(e.kept().map(|kept| kept.text), Some(e.typed()));
     // Another screen over the same data, as at the next start.
     let bardo = e.screen.read_with(e.cx, |screen, _| screen.bardo.clone());
     let video = e.video;
@@ -498,4 +512,31 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
     e.open(other);
     e.open(e.video);
     assert_eq!(held(&mut e), (String::new(), "Slow strings.".to_owned()));
+}
+
+/// A disk that is full for a while loses nothing.
+#[gpui_kit::test]
+fn what_cannot_be_kept_waits_and_is_said(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    let (other, _) = e.other();
+    let raw = rusqlite::Connection::open(folder.path().join("bardo.db")).unwrap();
+    raw.execute_batch(
+        "CREATE TRIGGER full BEFORE INSERT ON unsaved_text
+         BEGIN SELECT RAISE(ABORT, 'full'); END;",
+    )
+    .unwrap();
+    let error = |e: &mut Edited<'_>| e.screen.read_with(e.cx, |screen, _| screen.error);
+    e.open(other);
+    assert_eq!(error(&mut e), Some(Text::UnsavedNotKept));
+    assert_eq!(e.kept(), None);
+    e.open(e.video);
+    e.holds_edits("not kept");
+    e.open(other);
+    raw.execute_batch("DROP TRIGGER full").unwrap();
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    assert_eq!(error(&mut e), None);
+    e.left("kept late");
+    e.open(e.video);
+    e.holds_edits("kept late");
 }

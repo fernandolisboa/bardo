@@ -1309,6 +1309,7 @@ impl ProjectsScreen {
             }
             Some(id) => self.select_channel(id, window, cx),
             None => {
+                self.leave_texts(cx);
                 self.channel = None;
                 self.projects.clear();
                 self.project = None;
@@ -1431,7 +1432,7 @@ impl ProjectsScreen {
         self.removal = None;
         self.move_form = None;
         // What is typed and not saved stays with the video it is of (#951).
-        let not_kept = self.leave_texts(cx);
+        self.leave_texts(cx);
         self.page.reset();
         self.page_scroll.set_offset(point(px(0.), px(0.)));
         // The cap box is filled again from the next project's own cap.
@@ -1530,8 +1531,8 @@ impl ProjectsScreen {
         self.ensure_render_checked(cx);
         self.fill_narrator(window, cx);
         self.fill_format(window, cx);
-        if not_kept.is_some() {
-            self.error = not_kept;
+        if self.unsaved.holds_some() {
+            self.error = Some(Text::UnsavedNotKept);
         }
         cx.notify();
     }
@@ -2333,11 +2334,12 @@ impl ProjectsScreen {
     }
 
     fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.unsaved.is_due()
-            && let Some(error) = self.keep_unsaved(cx)
-        {
-            self.error = Some(error);
-            cx.notify();
+        if self.unsaved.is_due() {
+            let said = self.error;
+            self.keep_unsaved(cx);
+            if self.error != said {
+                cx.notify();
+            }
         }
         let revision = self.bardo.read(cx).jobs_revision();
         // The last request of a stopped making ends with no word of it.
@@ -2604,8 +2606,8 @@ impl ProjectsScreen {
                 // The editor already shows the saved text: only what was
                 // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
+                self.edits_start_here();
                 self.line_script_again(window, cx);
-                self.unsaved.touched();
             }
             Err(error) => {
                 self.field_error = error.field_error();
@@ -2614,6 +2616,7 @@ impl ProjectsScreen {
             }
         }
         self.load(window, cx);
+        self.keep_unsaved(cx);
         cx.notify();
     }
 
@@ -2622,6 +2625,7 @@ impl ProjectsScreen {
         self.field_error = None;
         self.notice = None;
         self.load(window, cx);
+        self.keep_unsaved(cx);
         cx.notify();
     }
 
