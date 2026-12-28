@@ -157,6 +157,7 @@ pub fn inspector_section(
     let wraps = value.is_none();
     let line = lined.then(|| {
         h_flex()
+            .w_full()
             .min_w_0()
             .when(wraps, |line| line.flex_wrap())
             .gap_2()
@@ -184,6 +185,7 @@ pub fn inspector_section(
             .children(actions)
     });
     let drawn = v_flex()
+        .w_full()
         .flex_none()
         .min_w_0()
         .gap_2()

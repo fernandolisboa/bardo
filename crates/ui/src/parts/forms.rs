@@ -83,7 +83,7 @@ pub struct FormGroup {
     /// What a tour or a pointer lights the group's name and its note as,
     /// where the group is too long to light whole: a list of keys.
     pub head_anchor: Option<TourAnchor>,
-    /// It opens and closes by its name: a group a new record can do
+    /// It opens and closes by its name, and opens by its values: a group a new record can do
     /// without (#871). `None` stands open, with nothing to press.
     pub fold: Option<Fold>,
     /// Set while the group still has to scroll into view, once: a save was
@@ -200,6 +200,9 @@ pub struct FormField {
     pub wide: bool,
     /// What a tour or a pointer lights the field as.
     pub anchor: Option<TourAnchor>,
+    /// Set while the field still has to scroll into view, once, with what
+    /// is wrong with it: a save was refused for it.
+    pub reveal: Option<Rc<Cell<bool>>>,
 }
 
 impl FormField {
@@ -215,6 +218,7 @@ impl FormField {
             after: Vec::new(),
             wide: false,
             anchor: None,
+            reveal: None,
         }
     }
 
@@ -231,6 +235,7 @@ impl FormField {
             after: Vec::new(),
             wide: false,
             anchor: None,
+            reveal: None,
         }
     }
 
@@ -263,6 +268,11 @@ impl FormField {
     pub fn after<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
         self.after
             .extend(elements.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    pub fn reveal(mut self, pending: Option<Rc<Cell<bool>>>) -> Self {
+        self.reveal = pending;
         self
     }
 

@@ -3704,10 +3704,11 @@ impl SettingsScreen {
         let cards = |cards: Vec<AnyElement>| {
             let across = layout::page_cards_in_row(THEME_GAP, cards.len(), cx);
             let mut cards = cards.into_iter().peekable();
-            let mut rows = v_flex().min_w_0().gap(kit::scaled(THEME_GAP));
+            let mut rows = v_flex().w_full().min_w_0().gap(kit::scaled(THEME_GAP));
             while cards.peek().is_some() {
                 rows = rows.child(
                     h_flex()
+                        .w_full()
                         .items_stretch()
                         .min_w_0()
                         .gap(kit::scaled(THEME_GAP))
@@ -3740,19 +3741,26 @@ impl SettingsScreen {
             .field(
                 FormField::unlabeled(
                     v_flex()
+                        .w_full()
                         .gap_3()
-                        .child(kit::field(
-                            tr(bardo, Text::AppearanceLight),
-                            None,
-                            cards(light_cards).into_any_element(),
-                            None,
-                        ))
-                        .child(kit::field(
-                            tr(bardo, Text::AppearanceDark),
-                            None,
-                            cards(dark_cards).into_any_element(),
-                            None,
-                        )),
+                        .child(
+                            kit::field(
+                                tr(bardo, Text::AppearanceLight),
+                                None,
+                                cards(light_cards).into_any_element(),
+                                None,
+                            )
+                            .w_full(),
+                        )
+                        .child(
+                            kit::field(
+                                tr(bardo, Text::AppearanceDark),
+                                None,
+                                cards(dark_cards).into_any_element(),
+                                None,
+                            )
+                            .w_full(),
+                        ),
                 )
                 .wide()
                 .anchor(TourAnchor::Control(Control::AppearanceTheme)),
@@ -4672,6 +4680,7 @@ impl SettingsScreen {
         };
         let corner = crate::appearance_choices::sample_corner(chosen, cx);
         let preview = h_flex()
+            .w_full()
             .h(kit::scaled(70.))
             .rounded_t(corner)
             .bg(c(p.app))
@@ -4741,6 +4750,7 @@ impl SettingsScreen {
             .child(preview)
             .child(
                 v_flex()
+                    .w_full()
                     .px(kit::scaled(10.))
                     .py_2()
                     .border_t_1()
@@ -4748,6 +4758,7 @@ impl SettingsScreen {
                     .child(div().text_body().font_semibold().child(name.clone()))
                     .child(
                         h_flex()
+                            .w_full()
                             .gap_2()
                             .justify_between()
                             .child(

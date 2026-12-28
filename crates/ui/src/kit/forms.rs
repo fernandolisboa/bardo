@@ -7,7 +7,7 @@ use bardo_app::{BarSaid, SaveBar, Side, form_rows};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Window, div,
+    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Stateful, Window, div,
 };
 
 use super::{Lead, Rank, TextRoles as _, scaled};
@@ -27,6 +27,7 @@ pub fn form(form: Form, columns: usize, scroll: Option<&ScrollHandle>, cx: &App)
         groups,
     } = form;
     v_flex()
+        .w_full()
         .min_w_0()
         .gap_4()
         .children(heading.map(|heading| form_heading(heading, scroll, cx)))
@@ -60,10 +61,12 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
         }
     });
     v_flex()
+        .w_full()
         .min_w_0()
         .gap_1()
         .child(
             h_flex()
+                .w_full()
                 .min_w_0()
                 .gap_2()
                 .items_center()
@@ -131,6 +134,7 @@ pub fn form_group(
     let name_line = named.then(|| {
         // A long state beside the name goes under it.
         h_flex()
+            .w_full()
             .min_w_0()
             .flex_wrap()
             .gap_1()
@@ -165,6 +169,7 @@ pub fn form_group(
             )
         });
         h_flex()
+            .w_full()
             .min_w_0()
             .gap_4()
             .items_start()
@@ -181,6 +186,7 @@ pub fn form_group(
     let head = (name_line.is_some() || note.is_some() || head_anchor.is_some()).then(|| {
         let head = v_flex()
             .relative()
+            .w_full()
             .min_w_0()
             .gap_3()
             // The name and the values of a closed group read as one.
@@ -195,6 +201,7 @@ pub fn form_group(
     });
     let drawn = v_flex()
         .relative()
+        .w_full()
         .flex_none()
         .min_w_0()
         .gap_3()
@@ -237,19 +244,24 @@ fn fold_button(fold: Fold, name: SharedString) -> AnyElement {
     .into_any_element()
 }
 
-/// The values a closed group holds, on one line; the pointer gets the
-/// whole of a line that is cut.
-fn fold_values(fold: &Fold, cx: &App) -> Div {
+/// The values a closed group holds, on one line, which opens it as its name
+/// does; the pointer gets the whole of a line that is cut. The keyboard has
+/// the name.
+fn fold_values(fold: &Fold, cx: &App) -> Stateful<Div> {
     let id = SharedString::from(format!("{}-values", fold.id));
     let selector = id.clone();
+    let on_toggle = fold.on_toggle.clone();
     field_note(fold.said.clone(), cx)
+        .id(id.clone())
         .relative()
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
         .text_ellipsis()
+        .cursor_pointer()
+        .on_click(move |event, window, cx| on_toggle(event, window, cx))
         .debug_selector(move || selector.to_string())
-        .child(super::whole_when_cut(id, fold.said.clone()))
+        .child(super::whole_when_cut("whole", fold.said.clone()))
 }
 
 /// A field: its label with the info mark that stays, its control, under
@@ -273,12 +285,14 @@ pub fn form_field(
         after,
         wide: _,
         anchor,
+        reveal,
     } = field;
     let sought = super::sought(label.as_ref(), scroll, cx);
     let labeled = label.is_some() || info.is_some();
     let label = labeled.then(|| {
         // A long state beside the label goes under it.
         h_flex()
+            .w_full()
             .min_w_0()
             .flex_wrap()
             .gap_1()
@@ -291,6 +305,11 @@ pub fn form_field(
                     .font_semibold()
                     .text_color(t.text)
                     .child(label)
+                    .map(|label| {
+                        #[cfg(test)]
+                        let label = label.child(super::gauge::Gauge);
+                        label
+                    })
                     .when_some(tip, |label, tip| label.tooltip(super::tip(tip)))
             }))
             .children(info)
@@ -303,6 +322,7 @@ pub fn form_field(
     };
     let drawn = v_flex()
         .relative()
+        .w_full()
         .min_w_0()
         .gap_1()
         .children(label)
@@ -310,8 +330,11 @@ pub fn form_field(
         .child(control)
         .children(below)
         // Set a little apart from the field's own line.
-        .children((!after.is_empty()).then(|| v_flex().min_w_0().gap_2().pt_1().children(after)))
-        .children(sought);
+        .children(
+            (!after.is_empty()).then(|| v_flex().w_full().min_w_0().gap_2().pt_1().children(after)),
+        )
+        .children(sought)
+        .children(reveal.map(|pending| super::reveal_once(pending, scroll)));
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
         None => drawn,
@@ -324,6 +347,7 @@ pub fn field_error(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .text_caption()
         .text_color(look(cx).tokens.danger)
+        .debug_selector(|| "field-error".into())
         .child(text.into())
 }
 

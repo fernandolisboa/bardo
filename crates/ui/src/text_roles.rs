@@ -5,6 +5,9 @@
 //! so this test draws every place with the showcase's data and looks at
 //! the size each text was laid out at.
 //!
+//! As it draws every place, it also counts how many times a frame measures
+//! what lies deepest in each ([`kit::gauge`], issue #944).
+//!
 //! A state the data do not reach is not looked at; there the window's own
 //! size stands in, which is the body's ([`kit::text_ground`]).
 
@@ -172,6 +175,8 @@ fn every_text_takes_a_role(style: UiStyle) {
 
     let mut windows = WINDOWS;
     let mut found: BTreeMap<String, String> = BTreeMap::new();
+    let mut slow: Vec<String> = Vec::new();
+    kit::gauge::take_most();
     for place in ShowcasePlace::all() {
         shell.update_in(cx, |shell, window, cx| shell.show_place(place, window, cx));
         // The last place was drawn at the last size: this one starts there,
@@ -183,6 +188,10 @@ fn every_text_takes_a_role(style: UiStyle) {
                 cx.simulate_resize(window);
             }
             cx.run_until_parked();
+            let measured = kit::gauge::take_most();
+            if measured > kit::gauge::AT_MOST {
+                slow.push(format!("{place:?}, {width} px wide: {measured} times"));
+            }
             for text in watch.take_roleless() {
                 found
                     .entry(text)
@@ -194,5 +203,11 @@ fn every_text_takes_a_role(style: UiStyle) {
         found.is_empty(),
         "in {style:?}, give these {} texts a role (`text_body()`, `text_heading()`…): {found:#?}",
         found.len()
+    );
+    assert!(
+        slow.is_empty(),
+        "in {style:?} a frame measures one leaf more than {} times: {}: {slow:#?}",
+        kit::gauge::AT_MOST,
+        kit::gauge::ADVICE
     );
 }

@@ -554,8 +554,10 @@ pub enum Control {
     RenderSettings,
     /// Render: the picked target's last file.
     RenderLast,
-    /// Channels: the niche, its themes and the aesthetic notes.
+    /// Channels: the niche.
     ChannelNiche,
+    /// Channels: the visual style, the themes and the aesthetic notes.
+    ChannelLook,
     /// Channels: the language and the country.
     ChannelMarket,
     /// Channels: the default persona.
@@ -1772,25 +1774,25 @@ pub const RENDER: Tour = {
     }
 };
 
-/// Channels: the list, a channel's niche and themes, its look, its market
-/// and narrator, its format and production mode, its video model and
-/// captions, its graphics, and its network accounts.
+/// Channels: the list, a channel's market and narrator, its themes and
+/// look, its format and production mode, its video model and captions, its
+/// graphics, and its network accounts.
 pub const CHANNELS: Tour = {
     const AT: Destination = Destination::Channels;
     const PAGE: &str = "channels";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Channels,
-        version: 12,
+        version: 13,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "list"),
-            on(AT, "niche", control(Control::ChannelNiche))
-                .missing(FORM)
-                .learn(PAGE, "niche"),
             on(AT, "market", control(Control::ChannelMarket))
                 .missing(FORM)
                 .learn(PAGE, "market"),
+            on(AT, "look", control(Control::ChannelLook))
+                .missing(FORM)
+                .learn(PAGE, "look"),
             on(AT, "format", control(Control::ChannelFormat))
                 .missing(FORM)
                 .learn(PAGE, "format"),

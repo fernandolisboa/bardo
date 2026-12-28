@@ -675,6 +675,7 @@ impl StyleUsePanel {
         } else if visual {
             let label = |text: Text| div().text_caption().font_semibold().child(tr(bardo, text));
             v_flex()
+                .w_full()
                 .gap_1()
                 .child(
                     div()
@@ -698,6 +699,7 @@ impl StyleUsePanel {
                 .into_any_element()
         } else {
             v_flex()
+                .w_full()
                 .gap_1()
                 .child(
                     div()
@@ -713,6 +715,7 @@ impl StyleUsePanel {
                 .into_any_element()
         };
         v_flex()
+            .w_full()
             .gap_1()
             .child(
                 h_flex()
@@ -764,9 +767,11 @@ impl StyleUsePanel {
         };
         Some(
             v_flex()
+                .w_full()
                 .gap_3()
                 .child(
                     v_flex()
+                        .w_full()
                         .gap_1()
                         .child(
                             div()
@@ -823,6 +828,7 @@ impl StyleUsePanel {
         let more = self.followers.len().saturating_sub(FOLLOWERS_NAMED);
         Some(
             v_flex()
+                .w_full()
                 .gap_1()
                 .child(
                     kit::notice(
@@ -835,8 +841,9 @@ impl StyleUsePanel {
                     .text_caption(),
                 )
                 .child(
-                    kit::well(cx).text_caption().child(
+                    kit::well(cx).w_full().text_caption().child(
                         v_flex()
+                            .w_full()
                             .gap(kit::scaled(2.))
                             .children(
                                 self.followers
@@ -904,9 +911,11 @@ impl StyleUsePanel {
             .map(|select| kit::select(select).search_placeholder(tr(bardo, Text::StyleUsePick)));
         let closes = !self.is_channel();
         v_flex()
+            .w_full()
             .gap_3()
             .child(
                 v_flex()
+                    .w_full()
                     .gap_1()
                     .child(
                         div()
@@ -993,6 +1002,7 @@ impl StyleUsePanel {
         if suggestions.rows.is_empty() {
             return Some(
                 v_flex()
+                    .w_full()
                     .gap_1()
                     .child(heading)
                     .child(small(Text::StyleApplyNone))
@@ -1025,6 +1035,7 @@ impl StyleUsePanel {
                         .flatten(),
                 );
             v_flex()
+                .w_full()
                 .gap(kit::scaled(2.))
                 .child(
                     h_flex()
@@ -1057,8 +1068,10 @@ impl StyleUsePanel {
         };
         Some(
             kit::well(cx)
+                .w_full()
                 .child(
                     v_flex()
+                        .w_full()
                         .gap_2()
                         .child(heading)
                         .children(rows)
@@ -1197,6 +1210,7 @@ impl Render for StyleUsePanel {
         if let Some(why) = self.unavailable {
             let bardo = self.bardo.read(cx);
             return v_flex()
+                .w_full()
                 .gap_2()
                 .child(title)
                 .child(
@@ -1215,6 +1229,7 @@ impl Render for StyleUsePanel {
             let notice = self.render_notice(cx);
             let bardo = self.bardo.read(cx);
             v_flex()
+                .w_full()
                 .gap_1()
                 .child(
                     h_flex()
@@ -1240,6 +1255,11 @@ impl Render for StyleUsePanel {
                 .children(notice)
                 .into_any_element()
         };
-        v_flex().gap_2().child(title).child(body).into_any_element()
+        v_flex()
+            .w_full()
+            .gap_2()
+            .child(title)
+            .child(body)
+            .into_any_element()
     }
 }
