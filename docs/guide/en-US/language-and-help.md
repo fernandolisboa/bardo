@@ -23,6 +23,6 @@ Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default)
 <a id="tours"></a>
 ## Hints
 
-The first time Bardo opens, a card in the corner offers the welcome tour. **Not now**, Esc, or opening another screen puts it away until the next time Bardo opens; **Don't show again** puts it away for good. While Overview shows the [steps to the first video](overview.md#first-steps) the card does not come up there: the tour is one of their buttons.
+The first time Bardo opens, a card in the corner offers the welcome tour. **Not now**, Esc, or opening another screen puts it away until the next time Bardo opens; **Don't show again** puts it away for good. While Overview shows the [steps to the first video](overview.md#first-steps) the card does not come up there: the tour is one of their buttons. With a bar open over the screens, such as the one for the privacy policy, the card waits until you answer the bar.
 
 Every screen, stage and place of Settings has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.

@@ -133,6 +133,16 @@ impl Bardo {
         }))
     }
 
+    /// Whether a bar stands over the screens: a newer release, the privacy
+    /// policy YouTube waits for, or settings to bring in. The welcome
+    /// tour's offer waits for it, since the two leave a small window no
+    /// room for the screen's own button.
+    pub fn bar_over_screens(&self) -> bool {
+        self.settings_offer().is_some()
+            || self.update_banner().is_some()
+            || self.youtube_waits_for_privacy()
+    }
+
     /// Puts the steps away for good (*Skip*), or brings them back (the
     /// guide's link). On failure they stay as they were.
     pub fn skip_first_steps(&mut self, skipped: bool) -> Result<(), AppError> {

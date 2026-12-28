@@ -877,7 +877,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.05"
-text = "On a fresh install whose first steps were skipped, open Bardo again: the welcome tour is offered in the bottom right corner, off the screen's button (at 640 x 600 too) and with no button in the accent color. Opening another screen puts it away, and it is back the next time Bardo opens. After **Create a channel**, typing goes to the channel's name."
+text = "On a fresh install whose first steps were skipped, open Bardo again: the welcome tour is offered in the bottom right corner, off the screen's button (at 640 x 600 too) and with no button in the accent color. Opening another screen puts it away, and it is back the next time Bardo opens. With a bar open over the screens (a YouTube key saved and the privacy policy not accepted), the offer waits until the bar is answered. After **Create a channel**, typing goes to the channel's name."
 place = "Overview, Channels"
 route = "journey"
 ticket = 533

@@ -1118,8 +1118,12 @@ impl Render for OverviewScreen {
         } else {
             header.help.explain(tr(bardo, Text::OverviewHint), None);
         }
-        // What waits, beside the title: as many as the navigation counts.
-        if let Some(view) = view.as_ref().filter(|view| !view.channels.is_empty()) {
+        // What waits, beside the title: as many as the navigation counts. The
+        // steps of the first use say it themselves.
+        if let Some(view) = view
+            .as_ref()
+            .filter(|view| !view.channels.is_empty() && first_steps.is_none())
+        {
             let n =
                 |text: Text, n: usize| Fact::new(bardo.text_with(text, &[("n", &n.to_string())]));
             if !view.videos.is_empty() {

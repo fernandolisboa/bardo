@@ -246,6 +246,28 @@ fn a_file_the_installer_gave_is_still_offered(cx: &mut TestAppContext) {
     assert!(bardo.read_with(cx, |bardo, _| bardo.settings_offer().is_some()));
 }
 
+/// A bar and the tour's offer would hide the button of a small window: the
+/// offer waits, wherever the user goes, and comes once the bar is answered.
+#[gpui_kit::test]
+fn the_tours_offer_waits_for_the_bar(cx: &mut TestAppContext) {
+    let mut bardo = headless::bardo();
+    bardo.skip_first_steps(true).unwrap();
+    bardo.offer_settings_file("keys.bardo-settings".into());
+    let (shell, cx) = shell_at_first(bardo, cx);
+    wide(cx);
+    let bardo = shell.read_with(cx, |shell, _| shell.bardo());
+    for place in [Destination::Costs, Destination::Overview] {
+        show(&shell, GuidePlace::Screen(place), cx);
+        assert!(cx.debug_bounds("guide-card").is_none(), "{place:?}");
+    }
+    bardo.update(cx, |bardo, cx| {
+        bardo.take_settings_offer();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("guide-card").is_some());
+}
+
 #[gpui_kit::test]
 fn the_import_opens_the_backup_place(cx: &mut TestAppContext) {
     let (shell, cx) = shell_at_first(headless::bardo(), cx);

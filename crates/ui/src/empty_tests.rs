@@ -267,7 +267,10 @@ fn a_press_on_the_jobs_panel_does_not_reach_the_button_under_it(cx: &mut TestApp
 /// another place answers it.
 #[gpui_kit::test]
 fn the_tours_offer_leaves_with_the_place(cx: &mut TestAppContext) {
-    let (shell, cx) = shell_at_first(fresh(), cx);
+    // The bar that offers to import settings holds the tour's offer back.
+    let mut bardo = fresh();
+    bardo.take_settings_offer();
+    let (shell, cx) = shell_at_first(bardo, cx);
     let bardo = shell.read_with(cx, |shell, _| shell.bardo());
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));

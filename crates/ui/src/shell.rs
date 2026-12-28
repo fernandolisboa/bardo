@@ -1806,7 +1806,9 @@ impl Shell {
             });
             return;
         }
-        if !self.bardo.read(cx).tour_offer() {
+        // Behind a bar it is not on screen yet, so no place answers it.
+        let bardo = self.bardo.read(cx);
+        if !bardo.tour_offer() || bardo.bar_over_screens() {
             self.offered_on = None;
         } else if *self.offered_on.get_or_insert(self.screen) != self.screen {
             self.offered_on = None;

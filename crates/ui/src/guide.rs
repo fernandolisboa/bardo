@@ -1009,7 +1009,7 @@ impl Guide {
         if let Some(row) = self.menu {
             return Some(Layer::Menu(row));
         }
-        bardo.tour_offer().then_some(Layer::Offer)
+        (bardo.tour_offer() && !bardo.bar_over_screens()).then_some(Layer::Offer)
     }
 
     /// The menu's rows, in the keyboard's order: *More in the guide*
@@ -2036,6 +2036,8 @@ mod card_tests {
         let (guide, bardo, cx) = open(cx);
         bardo.update(cx, |bardo, _| {
             bardo.set_ui_language(UiLanguage::PtBr).unwrap();
+            // Its bar holds the offer back.
+            bardo.take_settings_offer();
             assert!(bardo.tour_offer());
         });
         for shortcuts in [false, true] {
