@@ -60,7 +60,7 @@ A script a quarter or more under the least, or over the most, that the video aim
 
 **Regenerate** asks for a whole new script without touching yours. When only part of it is wrong, say so first under **What should change**, in up to 500 characters ("open with the storm and cut the insurance part"): the writer then gets your script as saved with your note, does what the note asks and keeps the rest. Left empty, the script is written from nothing, as the first one was.
 
-The note is a direction, not a rule: an [ad](brief.md) still states only its brief's claims, and a video still tells its [dossier](dossier.md)'s entries as they are marked. While the editor holds edits you have not saved, a note waits for you to save them. If the writing stops, the note is still in the field to send again.
+The note is a direction, not a rule: an [ad](brief.md) still states only its brief's claims, and a video still tells its [dossier](dossier.md)'s entries as they are marked. While the editor holds edits you have not saved, a note waits for you to save them; a question about its cost that was open closes when you start editing. If the writing stops, the note is still in the field to send again.
 
 The new script waits above yours as **New script to review**, with what you asked to change on it:
 
@@ -72,7 +72,7 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="save"></a>
 ## Saving your edits
 
-**Save** keeps what you typed, and the script is marked **Edited**. **Discard changes** goes back to the script as last saved. Anything made from an earlier script, such as the narration, then shows as **Out of date** ([Narration](narration.md#stale)).
+**Save** keeps what you typed, and the script is marked **Edited**. **Discard changes** goes back to the script as last saved; **Ctrl+Z** brings the edits back, until you open another video or close Bardo. Anything made from an earlier script, such as the narration, then shows as **Out of date** ([Narration](narration.md#stale)).
 
 <a id="unsaved"></a>
 ## What you have not saved

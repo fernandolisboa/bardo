@@ -167,9 +167,16 @@ impl ProjectsScreen {
         self.unsaved.comparing = false;
     }
 
+    /// Edits that were discarded are on the page again, made on `over`.
+    pub(super) fn edits_are_back(&mut self, over: String) {
+        self.unsaved.over = over;
+    }
+
     /// Discards the edits of the script: the page is to be filled with the
-    /// one saved.
-    pub(super) fn drop_script_edits(&mut self) {
+    /// one saved. Undo brings them back while the video is open.
+    pub(super) fn drop_script_edits(&mut self, cx: &App) {
+        let text = self.editor.read(cx).value();
+        self.page.discards(&text, self.unsaved.over.clone());
         self.loaded = None;
         // What is kept of them goes once the page shows the saved one.
         self.unsaved.discarded = true;
@@ -245,7 +252,7 @@ impl ProjectsScreen {
             .filter(|kept| !same(&kept.text));
         self.unsaved.over = stored.clone().unwrap_or_default();
         self.loaded = stored;
-        self.show_script_text(window, cx);
+        self.show_script_text(discarded, window, cx);
         if let Some(kept) = kept {
             self.unsaved.over = kept.over;
             self.show_on_page(lined_script(&kept.text), window, cx);

@@ -242,6 +242,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   music prompt. If the script is replaced meanwhile, the page says so and
   shows both. Writing the music prompt again and **Generate music** wait
   until its edits are saved or discarded.
+- **Ctrl+Z brings back script edits you discarded** (#955): **Discard
+  changes** dropped them for good. The keyboard is in the text right after
+  it, so undo works at once, until you open another video.
+- **The cost question no longer outlives the script it was about** (#955):
+  with a note in **What should change**, editing the script left
+  **Continue anyway** on screen, and pressing it did nothing. The question
+  now closes when you edit, and the line under the note says to save first.
+- **The page follows the caret** (#955): with a new version waiting above
+  the script, what you typed at the end was below the window's edge.
 - **A Short and a long video are written differently** (#852): a Short's
   script opens inside the story, holds one idea, turns and stops on the
   line that lands. A long video's makes a promise, opens each question

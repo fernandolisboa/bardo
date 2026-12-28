@@ -60,7 +60,7 @@ Um roteiro que fica um quarto ou mais abaixo do mínimo, ou acima do máximo, qu
 
 **Gerar de novo** pede um roteiro inteiramente novo sem mexer no seu. Quando só uma parte está errada, diga antes em **O que deve mudar**, em até 500 caracteres ("abra com a tempestade e corte a parte do seguro"): quem escreve recebe o seu roteiro como está salvo e a sua nota, faz o que ela pede e mantém o resto. Em branco, o roteiro é escrito do zero, como o primeiro.
 
-A nota é uma direção, não uma regra: um [anúncio](brief.md) continua dizendo só o que as afirmações do briefing dizem, e um vídeo continua contando as entradas do [dossiê](dossier.md) conforme a marca delas. Enquanto o editor tem edições não salvas, a nota espera você salvar. Se a escrita parar, a nota continua no campo para enviar de novo.
+A nota é uma direção, não uma regra: um [anúncio](brief.md) continua dizendo só o que as afirmações do briefing dizem, e um vídeo continua contando as entradas do [dossiê](dossier.md) conforme a marca delas. Enquanto o editor tem edições não salvas, a nota espera você salvar; uma pergunta aberta sobre o custo dela fecha quando você começa a editar. Se a escrita parar, a nota continua no campo para enviar de novo.
 
 O novo roteiro espera acima do seu como **Novo roteiro para revisar**, com o que você pediu para mudar:
 
@@ -72,7 +72,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="save"></a>
 ## Salvar as suas edições
 
-**Salvar** guarda o que você digitou, e o roteiro fica marcado como **Editado**. **Descartar alterações** volta ao roteiro salvo por último. O que foi feito a partir de um roteiro anterior, como a narração, passa a aparecer como **Desatualizada** ([Narração](narration.md#stale)).
+**Salvar** guarda o que você digitou, e o roteiro fica marcado como **Editado**. **Descartar alterações** volta ao roteiro salvo por último; **Ctrl+Z** traz as edições de volta, até você abrir outro vídeo ou fechar o Bardo. O que foi feito a partir de um roteiro anterior, como a narração, passa a aparecer como **Desatualizada** ([Narração](narration.md#stale)).
 
 <a id="unsaved"></a>
 ## O que você ainda não salvou

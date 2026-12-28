@@ -2715,6 +2715,7 @@ impl ProjectsScreen {
                 // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
                 self.edits_start_here();
+                self.page.forget_discarded();
                 self.line_script_again(window, cx);
             }
             Err(error) => {
@@ -2729,11 +2730,14 @@ impl ProjectsScreen {
     }
 
     fn revert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.drop_script_edits();
+        self.drop_script_edits(cx);
         self.field_error = None;
         self.notice = None;
         self.load(window, cx);
         self.keep_unsaved(cx);
+        // The button is gone with the edits: the keyboard goes to the text,
+        // where undo brings them back.
+        self.editor.update(cx, |sheet, cx| sheet.focus(window, cx));
         cx.notify();
     }
 
