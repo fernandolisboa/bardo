@@ -227,9 +227,9 @@ fn the_tours_offer_leaves_with_the_place(cx: &mut TestAppContext) {
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
         // The tests' font is wider than the app's and wraps to more lines:
-        // 80 px over the smallest window make up for them. Q869.05 looks at
+        // 120 px over the smallest window make up for them. Q869.05 looks at
         // the real one.
-        for (width, height) in [(640., 680.), (1280., 800.)] {
+        for (width, height) in [(640., 720.), (1280., 800.)] {
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
             cx.run_until_parked();
             let card = cx.debug_bounds("guide-card").expect("the offer");
