@@ -28,7 +28,7 @@ use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
-use crate::parts::{FieldHint, Form, FormField, FormGroup};
+use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
 
 /// A bank's *Test search*: running, or what it found.
@@ -813,15 +813,6 @@ impl Render for MediaBanksPanel {
                 )),
             )
             .anchor(TourAnchor::Control(Control::SettingsBankSent));
-        kit::form(
-            Form {
-                heading: None,
-                notices: Vec::new(),
-                groups: vec![searched, customs, sent],
-            },
-            layout::page_form_columns(cx),
-            Some(&self.scroll),
-            cx,
-        )
+        layout::place_form(vec![searched, customs, sent], 1, Some(&self.scroll), cx)
     }
 }

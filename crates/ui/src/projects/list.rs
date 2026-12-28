@@ -8,20 +8,21 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::VideoProjectId;
+use bardo_app::bardo_domain::{ChannelId, VideoProjectId};
 use bardo_app::{
-    Control, Destination, NextStep, Stage, Text, TourAnchor, VideoListed, VideoProgress,
+    Control, Destination, GuidePlace, NextStep, Stage, Text, TourAnchor, VideoListed, VideoProgress,
 };
-use gpui_kit::component::IconName;
+use gpui_kit::component::{IconName, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window};
 
 use super::ProjectsScreen;
+use crate::guide;
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Action, Fact, Header, More, OnClick, ScreenParts, StageLine, VideoTable, VideoTile,
+    Action, Fact, Header, More, OnClick, PageRoom, ScreenParts, StageLine, VideoTable, VideoTile,
 };
 use crate::shell::tr;
 
@@ -42,6 +43,8 @@ pub(super) struct VideoList {
     /// so a list that is not on screen reads nothing.
     stale: bool,
     miniatures: MiniatureLoader,
+    /// The one channel whose videos it shows (#901); `None` for them all.
+    channel: Option<ChannelId>,
     /// The videos' stages being read, one at a time.
     reading: Option<Task<()>>,
     scroll: ScrollHandle,
@@ -57,6 +60,7 @@ impl VideoList {
             failed: false,
             stale: true,
             miniatures: MiniatureLoader::default(),
+            channel: None,
             reading: None,
             scroll: ScrollHandle::new(),
         }
@@ -113,8 +117,23 @@ impl ProjectsScreen {
         let listed = self.bardo.read(cx).video_list(self.show_archived);
         self.list.failed = listed.is_err();
         self.list.videos = listed.unwrap_or_default();
-        let listed: Vec<VideoProjectId> = self.list.videos.iter().map(|video| video.id).collect();
+        // What is published says so by itself: no stage of it waits.
+        let listed: Vec<VideoProjectId> = self
+            .list
+            .videos
+            .iter()
+            .filter(|video| !self.apart(video))
+            .map(|video| video.id)
+            .collect();
         self.list.progress.retain(|id, _| listed.contains(id));
+        // A channel whose last video left the list filters nothing.
+        if !self
+            .list_channels()
+            .iter()
+            .any(|(id, _)| Some(*id) == self.list.channel)
+        {
+            self.list.channel = None;
+        }
         let pictures: Vec<_> = self
             .list
             .videos
@@ -143,6 +162,58 @@ impl ProjectsScreen {
                 cx.background_executor().timer(BETWEEN_VIDEOS).await;
             }
         }));
+    }
+
+    /// Whether `video` is listed apart, as published. The archived ones
+    /// are one list, whatever became of them.
+    fn apart(&self, video: &VideoListed) -> bool {
+        video.posted.is_some() && !self.show_archived
+    }
+
+    /// The channels the listed videos are of, each once, by name.
+    fn list_channels(&self) -> Vec<(ChannelId, SharedString)> {
+        let mut channels: Vec<(ChannelId, SharedString)> = Vec::new();
+        for video in &self.list.videos {
+            if let (Some(id), Some(name)) = (video.channel, &video.channel_name)
+                && !channels.iter().any(|(listed, _)| *listed == id)
+            {
+                channels.push((id, SharedString::from(name.clone())));
+            }
+        }
+        channels.sort_by_key(|(_, name)| name.to_lowercase());
+        channels
+    }
+
+    /// The choice of the channel whose videos show, once the list has
+    /// videos of more than one.
+    fn channel_filter(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let channels = self.list_channels();
+        if channels.len() < 2 {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let picked = self
+            .list
+            .channel
+            .and_then(|channel| channels.iter().position(|(id, _)| *id == channel))
+            .map_or(0, |ix| ix + 1);
+        let names = std::iter::once(tr(bardo, Text::VideoListEveryChannel))
+            .chain(channels.iter().map(|(_, name)| name.clone()));
+        let ids: Vec<ChannelId> = channels.iter().map(|(id, _)| *id).collect();
+        Some(
+            kit::choices(
+                "video-list-channel",
+                names,
+                Some(picked),
+                cx.listener(move |this, ix: &usize, _, cx| {
+                    this.list.channel = ix.checked_sub(1).and_then(|ix| ids.get(ix)).copied();
+                    this.list.scroll.set_offset(Default::default());
+                    cx.notify();
+                }),
+                cx,
+            )
+            .into_any_element(),
+        )
     }
 
     /// Opens `video` from the list, at `stage` (`None`: where it was
@@ -183,6 +254,10 @@ impl ProjectsScreen {
         if let Some(channel) = &video.channel_name {
             facts.push(Fact::new(channel.clone()));
         }
+        // Every one of them is of the channel picked over the list.
+        if self.list.channel.is_some() {
+            facts.clear();
+        }
         let mut facts_brief = facts.clone();
         // A highlight is as long as what was cut, which no format says.
         if !video.is_highlight {
@@ -190,6 +265,16 @@ impl ProjectsScreen {
             facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
         }
         let standing = progress.map(|progress| bardo.video_standing(progress));
+        let posted = video.posted.filter(|_| self.apart(video));
+        if let Some(posted) = posted {
+            // Its day and its views, in place of what it will be.
+            facts = bardo
+                .posted_facts(posted)
+                .into_iter()
+                .map(Fact::new)
+                .collect();
+            facts_brief = facts.clone();
+        }
         let chip = |tone, text| kit::chip(tone, tr(bardo, text), cx).into_any_element();
         let mut chips = Vec::new();
         if video.is_ad {
@@ -251,8 +336,9 @@ impl ProjectsScreen {
     }
 
     /// The header over the list: the screen's title, what the list is in
-    /// its help, *Show archived* behind the *more* menu and, with no
-    /// project open, *New loose video* and *New ad…*.
+    /// its help, *Show archived* behind the *more* menu, and *New video*,
+    /// which goes to where a video starts (#901); with no project open,
+    /// *New loose video* and *New ad…*.
     fn list_header(&self, cx: &mut Context<Self>) -> Header {
         let archived_item = self.archived_item(cx);
         let bardo = self.bardo.read(cx);
@@ -267,6 +353,20 @@ impl ProjectsScreen {
             name: tr(bardo, Text::VideoMoreActions),
             items: vec![archived_item],
         });
+        if !self.loose {
+            let place = GuidePlace::Screen(Destination::Themes);
+            header.actions.push(
+                Action::on(
+                    "video-new",
+                    tr(bardo, Text::VideoListNew),
+                    // An empty list has its own way there.
+                    kit::lead_if(!self.list.videos.is_empty(), kit::Lead::Create),
+                    move |_, window, cx| guide::go(place, window, cx),
+                )
+                .tip(tr(bardo, Text::VideoListNewHint))
+                .anchor(TourAnchor::Control(Control::NewVideo)),
+            );
+        }
         self.loose_actions(&mut header, cx);
         header
     }
@@ -285,31 +385,70 @@ impl ProjectsScreen {
         if let Some(card) = self.loose_card(window, cx) {
             parts.notices.push(card);
         }
+        // A collection of cards from 1600 px.
+        parts.room = PageRoom::Filled;
+        parts.toolbar = self.channel_filter(cx);
         let videos = self.list.videos.clone();
-        let tiles: Vec<VideoTile> = videos
+        let (published, going): (Vec<_>, Vec<_>) = videos
             .iter()
             .enumerate()
-            .map(|(ix, video)| self.listed_tile(ix, video, cx))
-            .collect();
+            .filter(|(_, video)| self.list.channel.is_none() || video.channel == self.list.channel)
+            .partition(|(_, video)| self.apart(video));
+        let mut tiles = |videos: Vec<(usize, &VideoListed)>| -> Vec<VideoTile> {
+            videos
+                .into_iter()
+                .map(|(ix, video)| self.listed_tile(ix, video, cx))
+                .collect()
+        };
+        let (published, going) = (tiles(published), tiles(going));
         let bardo = self.bardo.read(cx);
         if self.list.failed {
             parts.notices.push(
                 kit::notice(Tone::Danger, tr(bardo, Text::ProjectsNotLoaded), cx)
                     .into_any_element(),
             );
-        } else if tiles.is_empty() {
+        } else if videos.is_empty() {
+            parts.room = PageRoom::Measured;
             parts.content.push(self.no_videos(cx));
         } else {
-            let table = VideoTable {
-                id: "video-list".into(),
-                headings: [
-                    tr(bardo, Text::VideoTableVideo),
-                    tr(bardo, Text::VideoTableStage),
-                    tr(bardo, Text::VideoTableNext),
-                ],
-                tiles,
+            let heading = |text: Text, n: usize| {
+                kit::section_heading(SharedString::from(
+                    bardo.text_with(text, &[("n", &n.to_string())]),
+                ))
+                .into_any_element()
             };
-            parts.content.push(layout::video_table(table, window, cx));
+            // One list has no heading: the screen's title names it.
+            let apart = !published.is_empty();
+            let mut sections = Vec::new();
+            if !going.is_empty() {
+                let heading = apart.then(|| heading(Text::VideoListInProgress, going.len()));
+                let table = VideoTable {
+                    id: "video-list".into(),
+                    headings: [
+                        tr(bardo, Text::VideoTableVideo),
+                        tr(bardo, Text::VideoTableStage),
+                        tr(bardo, Text::VideoTableNext),
+                    ],
+                    tiles: going,
+                };
+                sections.push((heading, layout::video_table(table, window, cx)));
+            }
+            if apart {
+                sections.push((
+                    Some(heading(Text::VideoListPublished, published.len())),
+                    layout::published_videos("video-list-published", published, cx),
+                ));
+            }
+            parts
+                .content
+                .extend(sections.into_iter().map(|(heading, list)| {
+                    v_flex()
+                        .w_full()
+                        .gap_2()
+                        .children(heading)
+                        .child(list)
+                        .into_any_element()
+                }));
         }
         layout::screen(parts, cx)
     }

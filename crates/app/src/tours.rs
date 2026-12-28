@@ -648,6 +648,8 @@ pub enum Control {
     LooseNewAd,
     /// Videos: the way from the open video to the list of videos.
     VideoList,
+    /// Videos: *New video*, over the list (#901).
+    NewVideo,
     /// Themes: *Write my own idea*.
     OwnIdea,
     /// Overview: the steps of the first use (#902).

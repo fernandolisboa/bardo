@@ -321,7 +321,9 @@ mod tests {
     fn the_video_list_knows_what_is_published_and_its_views() {
         let s = posted();
         let noon = SystemTime::UNIX_EPOCH + Duration::from_secs(1_791_115_200);
+        s.h.db.remove_publication(s.publication.id).unwrap();
         let first = Publication {
+            id: PublicationId::new(),
             posted_at: noon,
             ..s.publication.clone()
         };

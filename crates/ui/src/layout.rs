@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
-use gpui_kit::component::v_flex;
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, FocusHandle, Global, SharedString, Window, div};
 
@@ -624,6 +624,16 @@ pub fn video_table(table: crate::parts::VideoTable, window: &mut Window, cx: &Ap
     }
 }
 
+/// The published videos of a list as small cards, the same in every
+/// style: each its picture, its title, its day and its views (#901).
+pub fn published_videos(
+    id: impl Into<gpui_kit::ElementId>,
+    videos: Vec<crate::parts::VideoTile>,
+    cx: &App,
+) -> AnyElement {
+    common::published_videos(id.into(), videos, cx)
+}
+
 /// The width of a page's content column in the style on screen, in px
 /// at 100% interface size: what a card set over the content (a form in
 /// the notices' slot) keeps to, so it is no wider than what it sits over
@@ -658,6 +668,92 @@ pub fn place_beside(cx: &App) -> bool {
     }
 }
 
+/// Whether the open place of Settings puts its groups in two columns
+/// where the window has room for them (#901): its panels fit their fields
+/// to one column.
+struct PlaceSplit(bool);
+
+impl Global for PlaceSplit {}
+
+/// Says whether the place of Settings on screen is one of two columns,
+/// before anything of it is drawn.
+pub fn split_place(split: bool, cx: &mut App) {
+    cx.set_global(PlaceSplit(split));
+}
+
+fn place_split(cx: &App) -> bool {
+    cx.try_global::<PlaceSplit>().is_some_and(|split| split.0)
+}
+
+/// Whether the place of Settings on screen shows its two columns side by
+/// side: it is split and the window has room.
+fn place_in_columns(cx: &App) -> bool {
+    let columns = match current(cx) {
+        UiStyle::Bancada => bancada::place_columns(cx),
+        UiStyle::Palco => palco::place_columns(cx),
+        UiStyle::Caderno => caderno::place_columns(cx),
+    };
+    place_split(cx) && columns.is_some()
+}
+
+/// The parts of a place of Settings: `second` in a column beside `first`
+/// where the place is split and the window has room, under it elsewhere.
+pub fn place_columns(first: Vec<AnyElement>, second: Vec<AnyElement>, cx: &App) -> AnyElement {
+    let column = |parts| v_flex().w_full().min_w_0().gap_4().children(parts);
+    if !place_in_columns(cx) {
+        return column(first).children(second).into_any_element();
+    }
+    h_flex()
+        .w_full()
+        .items_start()
+        .gap(crate::kit::scaled(common::RECORD_GAP))
+        .child(column(first).flex_1())
+        .child(column(second).flex_1())
+        .into_any_element()
+}
+
+/// The groups of a place of Settings as its form, those from `second` on
+/// in the second of its [`place_columns`].
+pub fn place_form(
+    mut groups: Vec<crate::parts::FormGroup>,
+    second: usize,
+    scroll: Option<&gpui_kit::ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    let columns = page_form_columns(cx);
+    if !place_in_columns(cx) {
+        let groups = crate::kit::form_groups(groups, 0, columns, scroll, cx);
+        return place_columns(groups, Vec::new(), cx);
+    }
+    let from = second.min(groups.len());
+    let others = groups.split_off(from);
+    place_columns(
+        crate::kit::form_groups(groups, 0, columns, scroll, cx),
+        crate::kit::form_groups(others, from, columns, scroll, cx),
+        cx,
+    )
+}
+
+/// Whether pages use the room of a window of the largest class (#901):
+/// the window's, less the jobs panel beside the screen.
+pub fn is_large(cx: &App) -> bool {
+    let room = room(cx);
+    room.columns_class(room.nav) == WindowClass::Large
+}
+
+/// How many cards of `least` px at 100% share a row of an open item that
+/// fills the width beside its list ([`crate::parts::Inspector::wide`]);
+/// `None` where it keeps to the measure.
+pub fn record_cards(least: f32, cx: &App) -> Option<u16> {
+    let room = is_large(cx).then(|| match current(cx) {
+        UiStyle::Bancada => bancada::filled_record(cx),
+        UiStyle::Palco => palco::filled_record(cx),
+        UiStyle::Caderno => caderno::filled_record(cx),
+    })?;
+    let gap = common::CARD_GAP;
+    Some((((room + gap) / (least + gap)).floor() as u16).max(1))
+}
+
 /// How many columns the fields of a form take in a place of Settings, in
 /// the style on screen (#551).
 pub fn page_form_columns(cx: &App) -> usize {
@@ -689,6 +785,22 @@ pub fn page_group(
     cx: &App,
 ) -> AnyElement {
     crate::kit::form_group(group, index, page_form_columns(cx), scroll, cx)
+}
+
+/// [`page_group`] of the group that starts the second of its place's
+/// [`place_columns`]: no hairline over it there.
+pub fn page_group_second(
+    group: crate::parts::FormGroup,
+    index: usize,
+    scroll: Option<&gpui_kit::ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    if !place_in_columns(cx) {
+        return page_group(group, index, scroll, cx);
+    }
+    crate::kit::form_groups([group], index, page_form_columns(cx), scroll, cx)
+        .pop()
+        .unwrap_or_else(|| div().into_any_element())
 }
 
 /// A screen from its parts.
@@ -880,6 +992,8 @@ mod tests {
         // Beside the screen, the panel takes 360 of the window.
         assert_eq!(room(1260., true).columns_class(204.), WindowClass::Narrow);
         assert_eq!(room(1600., true).columns_class(204.), WindowClass::Wide);
+        assert_eq!(room(1600., false).columns_class(204.), WindowClass::Large);
+        assert_eq!(room(1960., true).columns_class(204.), WindowClass::Large);
         // Over the screen it takes nothing.
         assert_eq!(room(1000., true).columns_class(204.), WindowClass::Medium);
         assert_eq!(room(1000., true).class(), WindowClass::Medium);

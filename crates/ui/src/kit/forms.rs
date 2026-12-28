@@ -32,12 +32,24 @@ pub fn form(form: Form, columns: usize, scroll: Option<&ScrollHandle>, cx: &App)
         .gap_4()
         .children(heading.map(|heading| form_heading(heading, scroll, cx)))
         .children(notices)
-        .children(
-            groups
-                .into_iter()
-                .enumerate()
-                .map(|(ix, group)| form_group(group, ix, columns, scroll, cx)),
-        )
+        .children(form_groups(groups, 0, columns, scroll, cx))
+}
+
+/// `groups` of a form, the first of them the form's `from`-th: one under
+/// the other, a hairline between them and none over the first, so they
+/// may start a column of their own (#901).
+pub fn form_groups(
+    groups: impl IntoIterator<Item = FormGroup>,
+    from: usize,
+    columns: usize,
+    scroll: Option<&ScrollHandle>,
+    cx: &App,
+) -> Vec<AnyElement> {
+    groups
+        .into_iter()
+        .enumerate()
+        .map(|(ix, group)| group_ruled(group, from + ix, ix > 0, columns, scroll, cx))
+        .collect()
 }
 
 /// The item's heading: its name in the heading's role, its marks, and
@@ -98,6 +110,18 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
 pub fn form_group(
     group: FormGroup,
     index: usize,
+    columns: usize,
+    scroll: Option<&ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    group_ruled(group, index, index > 0, columns, scroll, cx)
+}
+
+/// [`form_group`], with its hairline or without it whatever its place.
+fn group_ruled(
+    group: FormGroup,
+    index: usize,
+    ruled: bool,
     columns: usize,
     scroll: Option<&ScrollHandle>,
     cx: &App,
@@ -205,7 +229,7 @@ pub fn form_group(
         .flex_none()
         .min_w_0()
         .gap_3()
-        .when(index > 0, |group| {
+        .when(ruled, |group| {
             group.pt_4().border_t(t.border_width).border_color(t.border)
         })
         .children(head)

@@ -41,6 +41,7 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
 use crate::narrated::{PartOptions, PartsAsked};
 use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading, Price};
 use crate::projects::on_screen_name;
@@ -63,6 +64,8 @@ enum Kept {
 const MARK: f32 = 32.;
 /// How high the picture of a video made is.
 const PICTURE: f32 = 64.;
+/// The narrowest a video made is where they fill the width, in px at 100%.
+const RESULT_LEAST: f32 = 360.;
 /// The player's picture: how high, and the most it is wide.
 const SCREEN: (f32, f32) = (220., 390.);
 /// The same in a narrow window.
@@ -1873,7 +1876,11 @@ impl HighlightsScreen {
             .collect::<Vec<_>>();
         let tiles = div()
             .grid()
-            .grid_cols(if narrow { 1 } else { 2 })
+            .grid_cols(match layout::record_cards(RESULT_LEAST, cx) {
+                Some(columns) => columns,
+                None if narrow => 1,
+                None => 2,
+            })
             .gap_2()
             .children(tiles);
         Some(

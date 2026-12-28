@@ -83,6 +83,12 @@ function Invoke-Look {
     $rendered = Dev render youtube
     Test-Check 'look' 'the seeded project renders for YouTube' { $rendered.job.state -eq 'done' } { $rendered.job | ConvertTo-Json -Compress }
 
+    # The walk's largest window is 1880 x 1000.
+    $screen = [BardoWindowWin32]::Screen(1920, 1080)
+    Test-Check 'look' 'the screen holds the largest window (1920 x 1080)' {
+        $screen[0] -ge 1920 -and $screen[1] -ge 1080
+    } { "$($screen[0]) x $($screen[1])" }
+
     $titles = Invoke-Walk
     $finished = Join-Path $shots 'finished.json'
     $stopped = Join-Path $shots 'stopped.json'
@@ -97,7 +103,7 @@ function Invoke-Look {
     Test-Check 'S2.05' "every screen draws without a GPU ($($seen.shots) screenshots, none blank)" {
         @($seen.blank).Count -eq 0
     } { & $list $seen.blank }
-    Test-Check 'look' 'every screenshot is the size the shot asked for (1000 x 700, 640 x 600, 800 x 700)' {
+    Test-Check 'look' 'every screenshot is the size the shot asked for (1000 x 700, 640 x 600, 800 x 700, 1880 x 1000)' {
         @($seen.wrong_size).Count -eq 0
     } { & $list $seen.wrong_size }
     Test-Check 'look' 'every screen is drawn in its theme: the most common colour is one of its grounds' {

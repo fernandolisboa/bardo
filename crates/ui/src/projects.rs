@@ -55,7 +55,8 @@ use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{
-    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages,
+    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, PageRoom, ScreenParts,
+    Stages,
 };
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -4966,6 +4967,9 @@ impl Render for ProjectsScreen {
                 tr(bardo, Text::LooseExportOnly),
             ));
         }
+        // A stage that is a page holds what is read: it keeps its measure,
+        // in the middle of a wide screen (#901).
+        parts.room = PageRoom::Read;
         match current {
             Stage::Dossier => {
                 parts.content = vec![self.dossier.clone().into_any_element()];

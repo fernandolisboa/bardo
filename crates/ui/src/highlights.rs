@@ -1506,7 +1506,10 @@ impl Render for HighlightsScreen {
             SourceTab::Details => match self.match_inspector(window, cx) {
                 Some(inspector) => inspector,
                 None => match self.form(window, cx) {
-                    Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
+                    // The video, then its credit and the part of it to use.
+                    Some((form, bar)) => {
+                        Inspector::of_form(form, Vec::new(), Some(bar)).second_from(1)
+                    }
                     None => Inspector::new(Vec::new()),
                 },
             },

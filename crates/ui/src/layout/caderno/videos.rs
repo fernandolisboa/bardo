@@ -136,6 +136,9 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
 /// drawn.
 pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
+    if layout::is_large(cx) {
+        return common::video_cards(table, t.miniatures.card, cx);
+    }
     let slot = t.miniatures.in_row(t.row_miniature_px);
     v_flex()
         .id(table.id)
