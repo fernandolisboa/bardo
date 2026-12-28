@@ -230,8 +230,8 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use bardo_domain::{
-        AudioLane, Edge, ItemRef, LaneMix, PostLink, PostRetention, Publication, PublicationKind,
-        PublicationRepository, RenderRepository, RetentionPoint, Share,
+        AudioLane, Edge, ItemRef, LaneMix, MetricsSnapshot, PostLink, PostRetention, Publication,
+        PublicationKind, PublicationRepository, RenderRepository, RetentionPoint, Share,
     };
 
     use super::*;
@@ -313,6 +313,62 @@ mod tests {
 
     fn render_length(s: &Posted) -> Duration {
         s.h.db.renders(s.project).unwrap()[0].duration
+    }
+
+    /// Issue #901: a published video says so as the list of videos shows,
+    /// with its day and the latest views of its posts added up.
+    #[test]
+    fn the_video_list_knows_what_is_published_and_its_views() {
+        let s = posted();
+        let noon = SystemTime::UNIX_EPOCH + Duration::from_secs(1_791_115_200);
+        let first = Publication {
+            posted_at: noon,
+            ..s.publication.clone()
+        };
+        let again = Publication {
+            id: PublicationId::new(),
+            posted_at: noon + Duration::from_secs(3_600),
+            link: Some(PostLink::parse(Network::YouTube, "https://youtu.be/aaaaaaaaaaa").unwrap()),
+            ..first.clone()
+        };
+        s.h.db.save_publication(&first).unwrap();
+        s.h.db.save_publication(&again).unwrap();
+        let listed = || {
+            let list = s.app.video_list(false).unwrap();
+            let video = list.into_iter().find(|video| video.id == s.project);
+            video.unwrap().posted.unwrap()
+        };
+        let unread = listed();
+        assert_eq!((unread.at, unread.views), (Some(noon), None));
+        assert_eq!(s.app.posted_facts(unread), ["October 4, 2026"]);
+
+        let read = |post: &Publication, views, hours: u64| MetricsSnapshot {
+            publication: post.id,
+            taken_at: noon + Duration::from_secs(hours * 3_600),
+            views,
+            likes: None,
+            comments: None,
+            owner: None,
+            insights: Default::default(),
+        };
+        s.h.db
+            .save_sync(
+                &[],
+                &[
+                    read(&first, 100, 2),
+                    read(&first, 47_800, 3),
+                    read(&again, 200, 2),
+                ],
+            )
+            .unwrap();
+        let posted = listed();
+        assert_eq!(posted.views, Some(48_000));
+        assert_eq!(s.app.posted_facts(posted), ["October 4, 2026", "48K views"]);
+        let one = crate::VideoPosted {
+            at: None,
+            views: Some(1),
+        };
+        assert_eq!(s.app.posted_facts(one), ["1 view"]);
     }
 
     #[test]

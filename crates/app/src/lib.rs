@@ -404,7 +404,7 @@ pub use openai_route::ChatGptPlanWriter;
 pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
-    StepRank, VideoInProgress, VideoListed, VideoProgress, VideoStanding, next_step,
+    StepRank, VideoInProgress, VideoListed, VideoPosted, VideoProgress, VideoStanding, next_step,
 };
 pub use pacing::{PacingBasis, PacingNotice};
 pub use packages::{
