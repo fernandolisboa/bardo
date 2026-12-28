@@ -280,6 +280,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (miniatura). A política de privacidade diz o que é enviado, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube.
 
+### Narração
+
+- **A narração mostra a sua onda** (#904): ao lado do botão de tocar, com
+  o que já tocou preenchido, para ver as pausas e quanto falta. Um clique
+  ou um arraste nela vai até ali; com o teclado, Espaço toca e as setas
+  andam 5 segundos. As palavras acompanham, e a que está sendo falada
+  aparece. As notas abertas da revisão da narração são marcas sobre a
+  onda: escolher uma toca a partir dela e mostra a nota.
+- **Só uma coisa toca por vez** (#904): começar uma amostra de voz, uma
+  faixa, uma prévia ou a narração pausa o que tocava antes.
+
 ### Cenas
 
 - **Um filmador para cenas escritas em HTML** (#740): a base das cenas

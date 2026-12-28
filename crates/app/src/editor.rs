@@ -1006,6 +1006,13 @@ struct Playing {
     started_at: Option<Instant>,
 }
 
+impl Playing {
+    /// Its sound was playing, and something else took its place.
+    fn is_silenced(&self) -> bool {
+        self.started_at.is_some() && self.audio.as_ref().is_some_and(|audio| audio.is_paused())
+    }
+}
+
 /// The editor of one project: its view, the playhead, the selection and
 /// the preview. Lives with the screen; `Bardo::refresh_editor` brings it up
 /// to date when jobs move.
@@ -1964,6 +1971,11 @@ impl Editor {
         }
         let duration = self.view.duration();
         let last_frame = self.last_frame();
+        // Something else started to play since: this one stops there.
+        if self.playing.as_ref().is_some_and(Playing::is_silenced) {
+            self.pause();
+            return None;
+        }
         let playing = self.playing.as_mut()?;
         if playing.pending.is_none() {
             match playing.frames.poll_frame() {
@@ -5119,6 +5131,13 @@ mod tests {
         let later = editor.tick(now).unwrap();
         assert_eq!(later.at, frame_time(2), "frames passed over are dropped");
         assert_eq!(editor.playhead(), frame_time(2));
+
+        // Something else is heard: the preview stops where it was.
+        h.audio.stream.lock().unwrap().playing = false;
+        assert!(editor.tick(now).is_none());
+        assert!(!editor.is_playing());
+        assert_eq!(editor.playhead(), frame_time(2));
+        editor.play().unwrap();
 
         editor.pause();
         assert!(!editor.is_playing());

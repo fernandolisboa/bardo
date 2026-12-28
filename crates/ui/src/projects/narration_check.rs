@@ -5,7 +5,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_app::bardo_domain::{FindingKind, JobState, Provider};
+use bardo_app::bardo_domain::{FindingKind, FindingWeight, JobState, Provider};
 use bardo_app::{
     Bardo, BudgetConsent, FindingView, NarrationCheck, NarrationError, ReviewView, SpendEstimate,
     Text, voice_provider_name,
@@ -18,6 +18,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::script_review::status;
 use super::{ProjectsScreen, clock, muted};
+use crate::appearance::look;
 use crate::findings::{dismissed_said, fold, folded, folded_said, note_head};
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -36,13 +37,16 @@ pub(super) struct CheckPanel {
     /// The note the narration plays from, until it is paused or started
     /// from another place.
     pub(super) playing: Option<usize>,
+    /// The note picked by its mark on the wave, shown in its place until
+    /// the narration goes somewhere else.
+    pub(super) picked: Option<kit::Picked<usize>>,
     /// Why the note of this index could not be played or put aside, said
     /// under it.
     failed: Option<(usize, Text)>,
     /// Whether the dismissed notes are on show.
     dismissed: bool,
     /// Whether the folded notes are on show.
-    unfolded: bool,
+    pub(super) unfolded: bool,
 }
 
 fn faint(cx: &App, said: impl Into<SharedString>) -> Div {
@@ -140,9 +144,66 @@ impl ProjectsScreen {
             }
         });
         self.after_playback(done, cx);
+        if !pause {
+            self.show_word(cx);
+        }
         let failed = self.narration_error.take();
         self.narration_check.playing = (!pause && failed.is_none()).then_some(index);
         self.narration_check.failed = failed.map(|why| (index, why));
+    }
+
+    /// The review whose notes have a moment in the narration heard now.
+    fn timed_review(&self) -> Option<&ReviewView> {
+        let review = self.narration.as_ref()?.check.as_ref()?.review.as_ref()?;
+        (!review.outdated).then_some(review)
+    }
+
+    /// The notes on the wave: every one still open, folded or not.
+    pub(super) fn narration_marks(&self, bardo: &Bardo) -> Vec<kit::Mark> {
+        let picked = self.narration_check.picked.as_ref();
+        let notes = self
+            .timed_review()
+            .into_iter()
+            .flat_map(|review| &review.open);
+        notes
+            .filter_map(|note| {
+                let at = note.heard.as_ref()?.from;
+                let serious = note.weight == FindingWeight::Serious;
+                let what = match (note.kind, serious) {
+                    (Some(kind), _) => Text::FindingKindName(kind),
+                    (None, true) => Text::ScriptReviewSerious,
+                    (None, false) => Text::ScriptReviewMinor,
+                };
+                Some(kit::Mark {
+                    number: note.index,
+                    at,
+                    says: format!("{} · {}", clock(at), bardo.text(what)).into(),
+                    serious,
+                    picked: picked.is_some_and(|picked| picked.is(&note.index)),
+                })
+            })
+            .collect()
+    }
+
+    /// Plays from the note of the mark `index` and shows it, wherever it
+    /// is among the others.
+    pub(super) fn play_mark(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(review) = self.timed_review() else {
+            return;
+        };
+        let folded = folded(review).1.iter().any(|note| note.index == index);
+        let Some(at) = (review.open.iter())
+            .find(|note| note.index == index)
+            .and_then(|note| Some(note.heard.as_ref()?.from))
+        else {
+            return;
+        };
+        let panel = &mut self.narration_check;
+        panel.unfolded |= folded;
+        panel.picked = Some(kit::Picked::new(index, self.page_scroll.clone()));
+        // From its moment again when it is the one playing.
+        panel.playing = None;
+        self.play_note(index, at, cx);
     }
 
     fn plays_note(&self, index: usize) -> bool {
@@ -259,9 +320,19 @@ impl ProjectsScreen {
             .failed
             .filter(|(at, _)| *at == index)
             .map(|(_, why)| check_refusal(bardo, why, cx));
+        let picked = self
+            .narration_check
+            .picked
+            .as_ref()
+            .and_then(|picked| picked.reveal(&index));
         kit::well(cx)
+            .relative()
             .py_2()
             .gap_1()
+            .when(picked.is_some(), |note| {
+                note.border_color(look(cx).tokens.text)
+                    .debug_selector(|| "narration-note-picked".into())
+            })
             .child(note_head(
                 bardo,
                 finding.kind,
@@ -281,6 +352,7 @@ impl ProjectsScreen {
             .children(heard.map(|heard| side(bardo, Text::NarrationCheckHeard, &heard, cx)))
             .children(sentence)
             .children(failed)
+            .children(picked)
             .into_any_element()
     }
 

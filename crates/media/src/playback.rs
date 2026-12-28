@@ -3,13 +3,15 @@
 //! position, which is what drives word highlighting. Files are MP3 unless
 //! their name says WAV. A [`PcmStream`] plays as it arrives, and its
 //! position (what has been played of it) is the editor preview's clock.
+//! One thing is heard at a time: what starts to play pauses what played
+//! before it ([`Floor`]).
 
 use std::fs::File;
 use std::io::BufReader;
 use std::num::NonZero;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
@@ -44,6 +46,9 @@ pub trait Playback {
 pub trait StreamPlayback {
     fn play(&mut self);
     fn pause(&mut self);
+    /// Not playing: never started, paused, or paused by something else
+    /// that started to play since.
+    fn is_paused(&self) -> bool;
     /// Whether the stream's first samples have arrived.
     fn is_buffered(&self) -> bool;
     /// How much of the stream has been played. Waiting for samples that
@@ -53,8 +58,8 @@ pub trait StreamPlayback {
     fn has_ended(&self) -> bool;
 }
 
-/// Opens files and streams for playback. Shared by the app; each `open`
-/// is independent.
+/// Opens files and streams for playback. Shared by the app: what one of
+/// them plays pauses what another was playing.
 pub trait AudioOutput: Send + Sync {
     /// Loads `path` paused at the start.
     fn open(&self, path: &Path) -> Result<Box<dyn Playback>, PlaybackError>;
@@ -63,9 +68,44 @@ pub trait AudioOutput: Send + Sync {
     fn stream(&self, stream: PcmStream) -> Result<Box<dyn StreamPlayback>, PlaybackError>;
 }
 
+/// What can be made to stop for something else to be heard.
+trait Quiets: Send + Sync {
+    fn quiet(&self);
+}
+
+impl Quiets for Player {
+    fn quiet(&self) {
+        self.pause();
+    }
+}
+
+/// Who is heard: one at a time. It holds no one alive.
+struct Floor<T>(Mutex<Weak<T>>);
+
+impl<T> Default for Floor<T> {
+    fn default() -> Self {
+        Floor(Mutex::new(Weak::new()))
+    }
+}
+
+impl<T: Quiets> Floor<T> {
+    /// `who` is about to play: whoever played last pauses.
+    fn take(&self, who: &Arc<T>) {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = std::mem::replace(&mut *held, Arc::downgrade(who));
+        if let Some(before) = before.upgrade()
+            && !Arc::ptr_eq(&before, who)
+        {
+            before.quiet();
+        }
+    }
+}
+
 /// Plays through the system's default output device.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct DeviceAudio;
+#[derive(Default)]
+pub struct DeviceAudio {
+    floor: Arc<Floor<Player>>,
+}
 
 impl AudioOutput for DeviceAudio {
     fn open(&self, path: &Path) -> Result<Box<dyn Playback>, PlaybackError> {
@@ -73,6 +113,7 @@ impl AudioOutput for DeviceAudio {
         let mut playback = DevicePlayback {
             _sink: sink,
             player,
+            floor: Arc::clone(&self.floor),
             path: path.to_owned(),
         };
         playback.load()?;
@@ -87,6 +128,7 @@ impl AudioOutput for DeviceAudio {
         Ok(Box::new(DeviceStream {
             _sink: sink,
             player,
+            floor: Arc::clone(&self.floor),
             clock,
         }))
     }
@@ -211,17 +253,23 @@ impl Source for PcmSource {
 struct DeviceStream {
     /// Dropping it closes the device; kept for as long as the player.
     _sink: MixerDeviceSink,
-    player: Player,
+    player: Arc<Player>,
+    floor: Arc<Floor<Player>>,
     clock: Arc<PcmClock>,
 }
 
 impl StreamPlayback for DeviceStream {
     fn play(&mut self) {
+        self.floor.take(&self.player);
         self.player.play();
     }
 
     fn pause(&mut self) {
         self.player.pause();
+    }
+
+    fn is_paused(&self) -> bool {
+        self.player.is_paused()
     }
 
     fn is_buffered(&self) -> bool {
@@ -238,20 +286,21 @@ impl StreamPlayback for DeviceStream {
 }
 
 impl DeviceAudio {
-    fn open_player() -> Result<(MixerDeviceSink, Player), PlaybackError> {
+    fn open_player() -> Result<(MixerDeviceSink, Arc<Player>), PlaybackError> {
         let mut sink = DeviceSinkBuilder::open_default_sink()
             .map_err(|error| PlaybackError::NoOutput(error.to_string()))?;
         sink.log_on_drop(false);
         let player = Player::connect_new(sink.mixer());
         player.pause();
-        Ok((sink, player))
+        Ok((sink, Arc::new(player)))
     }
 }
 
 struct DevicePlayback {
     /// Dropping it closes the device; kept for as long as the player.
     _sink: MixerDeviceSink,
-    player: Player,
+    player: Arc<Player>,
+    floor: Arc<Floor<Player>>,
     path: PathBuf,
 }
 
@@ -284,6 +333,7 @@ impl DevicePlayback {
 impl Playback for DevicePlayback {
     fn play(&mut self) -> Result<(), PlaybackError> {
         self.reload_if_ended()?;
+        self.floor.take(&self.player);
         self.player.play();
         Ok(())
     }
@@ -314,6 +364,41 @@ mod tests {
 
     use super::*;
     use crate::mp3;
+
+    #[derive(Default)]
+    struct Voice(AtomicBool);
+
+    impl Quiets for Voice {
+        fn quiet(&self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+
+    impl Voice {
+        fn quieted(&self) -> bool {
+            self.0.swap(false, Ordering::AcqRel)
+        }
+    }
+
+    #[test]
+    fn what_starts_to_play_pauses_what_played_before() {
+        let floor = Floor::default();
+        let (first, second) = (Arc::new(Voice::default()), Arc::new(Voice::default()));
+        floor.take(&first);
+        floor.take(&first);
+        assert!(!first.quieted(), "its own play does not pause it");
+        floor.take(&second);
+        assert!(first.quieted());
+        floor.take(&first);
+        assert!(second.quieted());
+        assert!(!first.quieted());
+        // One that closed is no one to pause, and is not kept.
+        let gone = Arc::downgrade(&first);
+        drop(first);
+        assert!(gone.upgrade().is_none());
+        floor.take(&second);
+        assert!(!second.quieted());
+    }
 
     const TONE: &[u8] = include_bytes!("../tests/fixtures/tone-1s.mp3");
 

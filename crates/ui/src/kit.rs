@@ -48,6 +48,7 @@ mod held;
 pub mod lead;
 mod line;
 mod miniature;
+mod player;
 #[cfg(test)]
 mod price_tests;
 pub mod reach;
@@ -114,6 +115,9 @@ pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
+#[cfg(test)]
+pub(crate) use player::tests::bars;
+pub use player::{Heard, Mark, PlayerAct, player};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sought::{seek, sought, stop_seeking};
@@ -1339,9 +1343,14 @@ impl<T: PartialEq> Picked<T> {
         }
     }
 
+    /// Whether `thing` is the one.
+    pub fn is(&self, thing: &T) -> bool {
+        self.thing == *thing
+    }
+
     /// The layer over `thing` (see [`reveal_once`]) when it is the one.
     pub fn reveal(&self, thing: &T) -> Option<AnyElement> {
-        (self.thing == *thing)
+        self.is(thing)
             .then(|| reveal_once(Rc::clone(&self.pending), Some(&self.scroll)).into_any_element())
     }
 }
@@ -1635,7 +1644,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(super) fn init(cx: &mut TestAppContext) {
+    pub(crate) fn init(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             appearance::init(

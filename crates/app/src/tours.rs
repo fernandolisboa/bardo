@@ -1282,7 +1282,7 @@ pub const NARRATION: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Narration,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // A running job, or a narrator whose voice cannot read yet,

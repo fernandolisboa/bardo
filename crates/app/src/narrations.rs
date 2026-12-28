@@ -922,6 +922,11 @@ impl NarrationPlayer {
         self.narration.words.word_at(self.position())
     }
 
+    /// Moves playback to `at`, or to the end when it is past it.
+    pub fn seek(&mut self, at: Duration) -> Result<(), NarrationError> {
+        Ok(self.playback.seek(at.min(self.narration.duration))?)
+    }
+
     /// Moves playback to where word `index` starts.
     pub fn seek_to_word(&mut self, index: usize) -> Result<(), NarrationError> {
         let Some(word) = self.narration.words.as_slice().get(index) else {
@@ -1260,6 +1265,10 @@ pub(crate) mod testing {
 
         fn pause(&mut self) {
             self.0.lock().unwrap().playing = false;
+        }
+
+        fn is_paused(&self) -> bool {
+            !self.0.lock().unwrap().playing
         }
 
         fn is_buffered(&self) -> bool {

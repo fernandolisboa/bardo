@@ -174,6 +174,7 @@ mod video_models;
 mod video_summary;
 mod views_chart;
 mod voice_samples;
+mod waves;
 mod world;
 mod youtube_policy;
 
@@ -364,7 +365,7 @@ pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
     highlight_length, keeps_answers,
 };
-pub use i18n::{Catalog, Text, text_provider_name};
+pub use i18n::{Catalog, Text, clock, text_provider_name};
 pub use item_file::ItemFileError;
 pub use jobs::{
     ClaudeRouteOffer, JobActionError, JobContext, JobEnd, JobGroups, JobHandler, JobSettings,
@@ -556,6 +557,7 @@ pub use video_models::{
 pub use video_summary::VideoSummary;
 pub use views_chart::{CHART_FROM, ChartPoint, ChartStep, ViewsChart, ViewsReading};
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
+pub use waves::{Wave, WaveMaker};
 pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
 pub use youtube_policy::{
     GOOGLE_PERMISSIONS_URL, GOOGLE_PRIVACY_URL, PRIVACY_PAGE, YOUTUBE_TERMS_URL, privacy_policy_url,
@@ -1123,7 +1125,7 @@ impl Providers {
                 Arc::new(bardo_ai::BytePlusTakes::new()),
                 Arc::new(bardo_ai::KlingTakes::new()),
             ],
-            audio: Arc::new(bardo_media::DeviceAudio),
+            audio: Arc::new(bardo_media::DeviceAudio::default()),
             media: Arc::new(bardo_media::BundledFfmpeg::new()),
             sign_ins: vec![
                 Arc::new(bardo_publish::YouTubeSignIn::new()),
