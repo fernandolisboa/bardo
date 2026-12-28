@@ -105,6 +105,7 @@ fn a_question_past_the_cap_opens_under_its_button_and_in_view(cx: &mut TestAppCo
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(700.)));
             screen.update_in(cx, |screen, window, cx| {
                 screen.export_summary.as_mut().unwrap().rendered = 1;
+                screen.chapters_ask = None;
                 screen.pick_network(Network::TikTok, window, cx);
                 screen.pick_network(Network::YouTube, window, cx);
             });
@@ -170,8 +171,10 @@ fn a_question_past_the_cap_opens_under_its_button_and_in_view(cx: &mut TestAppCo
                     "{at:?} not over its question in {pair_at:?}: {said}"
                 );
                 screen.update(cx, |screen, cx| {
-                    assert!(!screen.ask_opened.get(), "{said}");
-                    screen.chapters_ask = None;
+                    assert!(!screen.chapters_asked.get(), "{said}");
+                    assert!(!screen.thumbnail_asked.get(), "{said}");
+                    // The chapters' stays open: it is above, and would take
+                    // the scroll meant for the thumbnail's.
                     screen.thumbnail_ask = None;
                     cx.notify();
                 });

@@ -62,6 +62,7 @@ icon_assets!(
         Trash,
         Tv,
         Webcam,
+        X,
     ]
 );
 

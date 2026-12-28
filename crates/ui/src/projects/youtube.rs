@@ -6,6 +6,9 @@
 //! splits the narration into chapters; the user renames, removes or moves
 //! them and decides whether they go in the description.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use bardo_app::bardo_domain::{
     BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
     ThumbnailLook, ThumbnailOutcome, UnseenKind, VideoProjectId, timestamp,
@@ -145,7 +148,7 @@ impl ProjectsScreen {
             Ok(_) => None,
             Err(ThumbnailError::OverBudget(estimate)) => {
                 self.thumbnail_ask = Some((call, estimate));
-                self.ask_opened.set(true);
+                self.thumbnail_asked.set(true);
                 None
             }
             Err(error) => Some(error.message()),
@@ -259,7 +262,7 @@ impl ProjectsScreen {
             Ok(_) => None,
             Err(ChaptersError::OverBudget(estimate)) => {
                 self.chapters_ask = Some(estimate);
-                self.ask_opened.set(true);
+                self.chapters_asked.set(true);
                 None
             }
             Err(error) => Some(error.message()),
@@ -371,6 +374,7 @@ impl ProjectsScreen {
         &self,
         button: Option<impl IntoElement>,
         ask: Option<AnyElement>,
+        opened: &Rc<Cell<bool>>,
         name: &'static str,
     ) -> Option<Div> {
         let asks = ask.is_some();
@@ -383,7 +387,7 @@ impl ProjectsScreen {
                 .when(asks, |pair| {
                     pair.debug_selector(move || name.into())
                         .child(kit::reveal_once(
-                            self.ask_opened.clone(),
+                            Rc::clone(opened),
                             Some(&self.publish_scroll),
                         ))
                 })
@@ -625,8 +629,18 @@ impl ProjectsScreen {
             _ => (ask, None),
         };
         let row = |button| h_flex().gap_2().items_center().flex_wrap().child(button);
-        let write = self.asked_under(write.map(row), write_ask, "thumbnail-write-ask");
-        let draw = self.asked_under(draw.map(row), draw_ask, "thumbnail-draw-ask");
+        let write = self.asked_under(
+            write.map(row),
+            write_ask,
+            &self.thumbnail_asked,
+            "thumbnail-write-ask",
+        );
+        let draw = self.asked_under(
+            draw.map(row),
+            draw_ask,
+            &self.thumbnail_asked,
+            "thumbnail-draw-ask",
+        );
         let write_job = self.youtube_job(
             view.write_job.as_ref(),
             Text::ThumbnailWriting,
@@ -1002,7 +1016,7 @@ impl ProjectsScreen {
                     .children(self.render_part_notes(PostPart::Chapters, cx))
                     .children(include)
                     .children(warnings)
-                    .children(self.asked_under(write, ask, "chapters-ask")),
+                    .children(self.asked_under(write, ask, &self.chapters_asked, "chapters-ask")),
                 Some(&self.publish_scroll),
             )
             .debug_selector(|| "chapters-card".into())

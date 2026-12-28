@@ -826,8 +826,8 @@ pub struct StripStage {
 /// A video's stage strip: each stage its mark, its name and its fact, on
 /// one line. While the line is too short, stages give up their fact, then
 /// their name, the farthest from the stage on screen first, then the marks
-/// draw closer together; the name and
-/// the fact stay in each stage's tooltip.
+/// draw closer together; the name and the fact stay in each stage's
+/// tooltip.
 pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
     let gap = scaled_px(2.);
     line(height, gap, move |room, window, cx| {

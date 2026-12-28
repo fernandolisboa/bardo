@@ -754,7 +754,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
 - No menu de navegação do Caderno, numa janela estreita, o **Tab** e as
-  setas passam pelos lugares, e o **Enter** abre um deles (#934).
+  setas passam pelos lugares, e o **Enter** abre um deles. O botão que
+  fecha o menu mostra o ícone, que faltava (#934).
 - **O Tab fica no que você está vendo** (#931): ele não para mais no que
   um painel lateral aberto, o de tarefas ou o do Pergunte ao Bardo cobre,
   incluindo **Planejar de novo** e o preço dele; fica dentro de um diálogo
