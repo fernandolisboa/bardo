@@ -167,6 +167,30 @@ fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
     assert!(!open(screen), "Esc closes it");
 }
 
+/// Ctrl+K puts the keyboard in the palette's field, and Esc gives it back.
+fn the_palette_takes_what_is_typed(screen: &mut Screen) {
+    let overview = GuidePlace::Screen(Destination::Overview);
+    for style in UiStyle::ALL {
+        screen.open(*style, overview, 1260., 780.);
+        let before = screen.cx.update(|window, cx| window.focused(cx));
+        screen.cx.simulate_keystrokes("ctrl-k");
+        screen.cx.simulate_input("probe");
+        let typed = screen
+            .shell
+            .read_with(screen.cx, |shell, cx| shell.palette_typed(cx));
+        assert_eq!(typed.as_deref(), Some("probe"), "{style:?}");
+        // The first Esc clears what is typed, the second closes it.
+        screen.cx.simulate_keystrokes("escape escape");
+        screen.cx.run_until_parked();
+        let typed = screen
+            .shell
+            .read_with(screen.cx, |shell, cx| shell.palette_typed(cx));
+        assert_eq!(typed, None, "{style:?}: Esc closes it");
+        let after = screen.cx.update(|window, cx| window.focused(cx));
+        assert_eq!(after, before, "{style:?}");
+    }
+}
+
 /// One test for them all: the showcase's data take longer to make than
 /// each takes to walk.
 #[gpui_kit::test]
@@ -174,6 +198,7 @@ fn tab_stays_with_what_is_in_sight(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let (shell, cx) = shell_on(folder.path(), cx);
     let mut screen = Screen { shell, cx };
+    the_palette_takes_what_is_typed(&mut screen);
     tab_never_reaches_what_the_open_details_cover(&mut screen);
     tab_goes_through_every_field_of_a_sources_details(&mut screen);
     the_open_navigation_menu_can_be_left(&mut screen);

@@ -98,6 +98,8 @@ struct Stops {
     /// What has the focus in this frame, and what had it before that.
     held: Option<WeakFocusHandle>,
     before: Option<WeakFocusHandle>,
+    /// What has the focus and was not in the last frame.
+    awaited: Option<WeakFocusHandle>,
     /// While a link has the focus, what had it before.
     before_link: Option<WeakFocusHandle>,
 }
@@ -289,8 +291,23 @@ pub(super) fn in_view<R>(view: Bounds<Pixels>, inside: impl FnOnce() -> R) -> R 
 /// closes, and to `home` when what had it is gone, where the shell's keys
 /// still work.
 fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
+    // A key pressed over a window yet to be drawn draws it first, and what
+    // the key opens has the focus by now without being in that frame: it is
+    // gone only if the next one does not have it either.
+    let given = window.focused(cx);
+    let focused = given.clone().filter(|it| home.contains(it, window));
+    let awaits = STOPS.with_borrow_mut(|stops| {
+        let missing = given.filter(|_| focused.is_none());
+        let missing = missing.map(|it| it.downgrade());
+        let awaits = missing.is_some() && missing != stops.awaited;
+        stops.awaited = missing;
+        awaits
+    });
+    if awaits {
+        window.refresh();
+        return;
+    }
     let wanted = STOPS.with_borrow_mut(|stops| {
-        let focused = window.focused(cx).filter(|it| home.contains(it, window));
         let Stops {
             drawn,
             opened,

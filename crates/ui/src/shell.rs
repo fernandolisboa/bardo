@@ -2527,6 +2527,12 @@ impl Shell {
         self.bardo.read(cx).tour_step(false)
     }
 
+    /// What is typed in the command palette, while it is open.
+    #[cfg(test)]
+    pub(crate) fn palette_typed(&self, cx: &App) -> Option<String> {
+        self.palette.read(cx).typed(cx)
+    }
+
     #[cfg(test)]
     pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
         self.projects.clone()
