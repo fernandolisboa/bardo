@@ -825,22 +825,33 @@ pub struct StripStage {
 
 /// A video's stage strip: each stage its mark, its name and its fact, on
 /// one line. While the line is too short, stages give up their fact, then
-/// their name, the farthest from the stage on screen first; the name and
-/// the fact stay in each stage's tooltip.
+/// their name, the farthest from the stage on screen first, then the marks
+/// draw closer together; the name and the fact stay in each stage's
+/// tooltip.
 pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
     let gap = scaled_px(2.);
     line(height, gap, move |room, window, cx| {
         let current = stages.iter().position(|stage| stage.current).unwrap_or(0);
-        let forms = [StageForm::Whole, StageForm::Named, StageForm::Mark];
+        let forms = [
+            StageForm::Whole,
+            StageForm::Named,
+            StageForm::Mark,
+            StageForm::Tight,
+        ];
         let stage_needs: Vec<StageNeeds> = stages
             .iter()
             .enumerate()
             .map(|(ix, stage)| {
-                let [whole, named, mark] = forms.map(|form| {
+                let [whole, named, mark, tight] = forms.map(|form| {
                     let mut drawn = strip_stage(ix, stage, form, height);
                     needs(&mut drawn, window, cx).into()
                 });
-                StageNeeds { whole, named, mark }
+                StageNeeds {
+                    whole,
+                    named,
+                    mark,
+                    tight,
+                }
             })
             .collect();
         fit_strip(room.into(), &stage_needs, current, gap.into())
@@ -871,8 +882,10 @@ fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -
         .relative()
         .flex_none()
         .h(height)
-        .px_3()
-        .gap_2()
+        .map(|place| match form {
+            StageForm::Tight => place.px_2().gap_1(),
+            _ => place.px_3().gap_2(),
+        })
         .whitespace_nowrap()
         .text_body()
         .when(round, |place| place.rounded(height / 2.))
@@ -917,9 +930,16 @@ fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -
         })
         .when(stage.unseen && form != StageForm::Whole, |place| {
             place.child(
-                Icon::new(IconName::Eye)
-                    .size(scaled(12.))
-                    .text_color(t.info),
+                div()
+                    .flex_none()
+                    .when(stage.current, |eye| {
+                        eye.debug_selector(|| "stage-on-screen-eye".into())
+                    })
+                    .child(
+                        Icon::new(IconName::Eye)
+                            .size(scaled(12.))
+                            .text_color(t.info),
+                    ),
             )
         })
         .when(form == StageForm::Whole, |place| {

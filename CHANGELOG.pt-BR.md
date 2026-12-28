@@ -753,6 +753,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   rola em volta dele anda só o bastante para mostrá-lo inteiro, com o anel,
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
+- No menu de navegação do Caderno, numa janela estreita, o **Tab** e as
+  setas passam pelos lugares, e o **Enter** abre um deles. O botão que
+  fecha o menu mostra o ícone, que faltava (#934).
 - **O Tab fica no que você está vendo** (#931): ele não para mais no que
   um painel lateral aberto, o de tarefas ou o do Pergunte ao Bardo cobre,
   incluindo **Planejar de novo** e o preço dele; fica dentro de um diálogo
@@ -1186,6 +1189,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vazio nos temas monoespaçados, um "?" não fica mais sozinho numa linha de
   uma lista, e a pergunta acima do teto de um vídeo diz quando o passo não
   soma nada a ele (#856).
+- **A pergunta sobre o orçamento abre embaixo do botão** (#934): escrever
+  os capítulos de um vídeo longo, ou o texto ou o fundo da miniatura dele,
+  acima de um orçamento ou do teto do vídeo, pergunta logo abaixo do botão
+  apertado, e o cartão rola para mostrar a pergunta inteira. Ela abria mais
+  acima no cartão, fora de vista numa janela estreita.
+- Numa janela estreita as etapas de um vídeo se aproximam antes de a última
+  ser cortada, então o olho dela aparece inteiro, e o gasto do mês na Visão
+  geral diminui de tamanho para ficar numa linha só (#934).
 
 
 ## 0.9.0

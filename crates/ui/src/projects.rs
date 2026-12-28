@@ -514,6 +514,11 @@ pub struct ProjectsScreen {
     chapters: Option<ChaptersView>,
     chapters_error: Option<Text>,
     chapters_ask: Option<SpendEstimate>,
+    /// Whether the question about a budget just opened in the thumbnail's
+    /// card and in the chapters', to scroll into view with its button
+    /// (#934). One each: both questions may be open.
+    thumbnail_asked: Rc<Cell<bool>>,
+    chapters_asked: Rc<Cell<bool>>,
     /// The chapter whose title is being typed, and its field.
     chapter_editing: Option<usize>,
     chapter_title: Entity<InputState>,
@@ -1095,6 +1100,8 @@ impl ProjectsScreen {
             chapters: None,
             chapters_error: None,
             chapters_ask: None,
+            thumbnail_asked: Rc::default(),
+            chapters_asked: Rc::default(),
             chapter_editing: None,
             chapter_title,
             render_review: None,
@@ -1414,6 +1421,8 @@ impl ProjectsScreen {
         self.thumbnail_saving = None;
         self.chapters_error = None;
         self.chapters_ask = None;
+        self.thumbnail_asked.set(false);
+        self.chapters_asked.set(false);
         self.chapter_editing = None;
         self.render_found = None;
         self.render_checking = None;

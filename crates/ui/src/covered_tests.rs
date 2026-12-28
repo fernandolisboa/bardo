@@ -136,7 +136,8 @@ impl Screen<'_> {
 }
 
 /// Caderno's navigation folded to a button, open over the screen: Tab
-/// comes round to the button, and Esc closes it from the title bar.
+/// goes through its places and comes round to the button, the arrows walk
+/// the places, Enter opens one, and Esc closes it (#934).
 fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
     let said = "the menu";
     let overview = GuidePlace::Screen(Destination::Overview);
@@ -160,11 +161,34 @@ fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
 
     screen.enter();
     assert!(open(screen));
-    let (_, seen) = screen.key("tab", said);
-    assert!(seen.bounds.top() < crate::title_bar::height());
+    let stops = screen.cx.update(|_, cx| layout::navigation_menu_stops(cx));
+    let row = |place: Destination| stops.as_ref().unwrap()[place as usize].clone();
+    let (first, seen) = screen.key("tab", said);
+    assert_eq!(first, row(Destination::Overview), "{seen:?}");
+    assert_eq!(screen.key("tab", said).0, row(Destination::Research));
+    assert_eq!(screen.key("down", said).0, row(Destination::Videos));
+    assert_eq!(screen.key("shift-tab", said).0, row(Destination::Research));
+    assert_eq!(screen.key("up", said).0, first);
+    assert_eq!(screen.key("up", said).0, first, "it stays on the first");
+    let last = row(Destination::Settings);
+    assert_eq!(screen.key("end", said).0, last);
+    assert_eq!(screen.key("down", said).0, last, "it stays on the last");
     screen.cx.simulate_keystrokes("escape");
     screen.cx.run_until_parked();
     assert!(!open(screen), "Esc closes it");
+    let back = screen.cx.update(|window, cx| window.focused(cx));
+    assert!(back.is_some_and(|back| back != last), "the button has it");
+
+    screen.enter();
+    assert!(open(screen));
+    screen.key("down", said);
+    screen.key("down", said);
+    screen.enter();
+    assert!(!open(screen), "a place opened closes it");
+    let place = screen
+        .shell
+        .read_with(screen.cx, |shell, _| shell.screen_for_tests());
+    assert_eq!(place, Destination::Research);
 }
 
 /// Ctrl+K puts the keyboard in the palette's field, and Esc gives it back.

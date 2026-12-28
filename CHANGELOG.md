@@ -722,6 +722,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scrolls around it moves just enough to show it whole, with its ring, on
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
+- In Caderno's navigation menu, in a narrow window, **Tab** and the arrow
+  keys go through the places, and **Enter** opens one. The button that
+  closes the menu shows its icon, which was missing (#934).
 - **Tab stays with what you can see** (#931): it no longer stops on what
   an open side panel, the jobs or the Ask Bardo panel covers, **Plan
   again** and its price included; it stays inside an open dialog until the
@@ -1134,6 +1137,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   letters, a network's row has no blank line in the monospace themes, a "?"
   no longer stands alone on a line of a list, and the question past a
   video's cap says when the step adds nothing to it (#856).
+- **A question about the budget opens under its button** (#934): writing a
+  long video's chapters, or its thumbnail's text or background, past a
+  budget or the video's cap asks right under the button pressed, and the
+  card scrolls to show the question whole. It opened higher in the card,
+  out of sight in a narrow window.
+- In a narrow window a video's stages draw closer together before the last
+  one is cut, so its eye shows whole, and the month's spend on the Overview
+  steps down in size to stay on one line (#934).
 
 
 ## 0.9.0
