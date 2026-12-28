@@ -15,11 +15,10 @@ use crate::shell::tr;
 /// open the way on is to open one, unless the profile has none, where the
 /// first channel makes it.
 pub fn no_channel(bardo: &Bardo, place: Destination, why: Text) -> EmptyState {
-    let open = bardo.open_project().ok().flatten().is_some();
-    if !open && has_project(bardo) {
+    if must_open_project(bardo) {
         return no_project(bardo, place, why);
     }
-    let title = if open {
+    let title = if bardo.open_project().ok().flatten().is_some() {
         Text::EmptyProjectNoChannel
     } else {
         Text::EmptyNoChannel
@@ -45,6 +44,12 @@ pub fn no_project(bardo: &Bardo, place: Destination, why: Text) -> EmptyState {
 /// `state` as all its page holds.
 pub fn page(state: EmptyState, cx: &App) -> AnyElement {
     kit::empty_state(state.page(), cx).into_any_element()
+}
+
+/// Whether a channel can only be made once a project is open: with none
+/// at all, the first channel makes it.
+pub fn must_open_project(bardo: &Bardo) -> bool {
+    bardo.open_project().ok().flatten().is_none() && has_project(bardo)
 }
 
 fn has_project(bardo: &Bardo) -> bool {

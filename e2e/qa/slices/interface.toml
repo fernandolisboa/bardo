@@ -882,3 +882,11 @@ place = "Overview, Channels"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q869.06"
+text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open, Channels has **Open a project**, not a form to fill in."
+place = "Jobs, Themes, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

@@ -26,6 +26,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
 };
 
+use crate::empties;
 use crate::graphics::{GraphicsEdited, GraphicsForm};
 use crate::icons;
 use crate::kit::TextRoles as _;
@@ -1483,20 +1484,24 @@ impl ChannelsScreen {
             })
             .collect();
         let bardo = self.bardo.read(cx);
-        collection.empty = Some(if self.load_failed {
-            kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx).into_any_element()
-        } else {
-            // The form of the first one is open already.
-            kit::empty_state(
+        if self.load_failed {
+            collection.empty = Some(
+                kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx)
+                    .into_any_element(),
+            );
+        } else if tiles.is_empty() {
+            let empty = if empties::must_open_project(bardo) {
+                empties::no_project(bardo, Destination::Channels, Text::ChannelsNoProject)
+            } else {
+                // The form of the first one is open already.
                 EmptyState::new(
                     icons::destination(Destination::Channels),
                     tr(bardo, Text::EmptyNoChannel),
                 )
-                .why(tr(bardo, Text::ChannelsEmpty)),
-                cx,
-            )
-            .into_any_element()
-        });
+                .why(tr(bardo, Text::ChannelsEmpty))
+            };
+            collection.empty = Some(kit::empty_state(empty, cx).into_any_element());
+        }
         if !self.load_failed {
             collection.tiles = tiles;
         }

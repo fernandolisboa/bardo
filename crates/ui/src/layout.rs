@@ -551,6 +551,8 @@ pub fn screen_area(
                 .h_full()
                 .w(crate::kit::scaled(JOBS_WIDTH))
                 .shadow(crate::kit::overlay_shadow())
+                // A press on it is not one on what it covers.
+                .occlude()
                 .child(jobs);
             crate::kit::lies_over("jobs-over", panel)
         }));

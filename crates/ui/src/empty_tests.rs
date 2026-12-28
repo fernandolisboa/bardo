@@ -218,6 +218,43 @@ fn open_a_project_opens_the_switcher(cx: &mut TestAppContext) {
     assert!(shell.read_with(cx, |shell, cx| shell.switcher_open(cx)));
 }
 
+/// Channels sends to the switcher too: its form is refused without one.
+#[gpui_kit::test]
+fn channels_asks_for_a_project_with_none_open(cx: &mut TestAppContext) {
+    let bardo = with_a_channel("");
+    bardo.open_loose_videos().unwrap();
+    let (shell, cx) = shell_over(bardo, cx);
+    cx.simulate_resize(size(kit::fixed(1280.), kit::fixed(800.)));
+    show(&shell, GuidePlace::Screen(Destination::Channels), cx);
+    let button = cx.debug_bounds("empty-does").unwrap().center();
+    cx.simulate_click(button, Modifiers::none());
+    cx.run_until_parked();
+    assert!(shell.read_with(cx, |shell, cx| shell.switcher_open(cx)));
+}
+
+/// The open jobs panel lies over the button in a narrow window, and a
+/// press on the panel stays on it.
+#[gpui_kit::test]
+fn a_press_on_the_jobs_panel_does_not_reach_the_button_under_it(cx: &mut TestAppContext) {
+    let (shell, cx) = shell_over(with_a_project(), cx);
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        show(&shell, GuidePlace::Screen(Destination::Themes), cx);
+        let button = cx.debug_bounds("empty-does").unwrap();
+        shell.update(cx, |shell, cx| shell.open_jobs(cx));
+        cx.run_until_parked();
+        let at = gpui_kit::point(button.right() - kit::fixed(4.), button.center().y);
+        cx.simulate_click(at, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            shell.read_with(cx, |shell, _| shell.shown_screen()),
+            Destination::Themes,
+            "{style:?}"
+        );
+    }
+}
+
 /// The offer stands in the corner, off the screen's own button, and
 /// another place answers it.
 #[gpui_kit::test]

@@ -763,6 +763,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diz mais que não há projeto quando um está aberto. Uma imagem ainda
   não feita tem o ícone de imagem no lugar dela. O tour de boas-vindas é
   oferecido num canto, e a oferta sai quando você abre outra tela.
+- Numa janela estreita, um clique no painel **Tarefas** aberto não aperta
+  mais o botão da tela que está embaixo dele (#869).
 - No menu de navegação do Caderno, numa janela estreita, o **Tab** e as
   setas passam pelos lugares, e o **Enter** abre um deles. O botão que
   fecha o menu mostra o ícone, que faltava (#934).

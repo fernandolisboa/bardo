@@ -2558,6 +2558,12 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn open_jobs(&mut self, cx: &mut Context<Self>) {
+        self.jobs_open = true;
+        cx.notify();
+    }
+
+    #[cfg(test)]
     pub(crate) fn switcher_open(&self, cx: &App) -> bool {
         self.switcher.read(cx).is_open()
     }

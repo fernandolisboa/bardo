@@ -733,6 +733,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   open. A picture not made yet has a picture's icon in its place. The
   welcome tour is offered in a corner, and the offer leaves when you
   open another screen.
+- In a narrow window, a click on the open **Jobs** panel no longer presses
+  the button of the screen beneath it (#869).
 - In Caderno's navigation menu, in a narrow window, **Tab** and the arrow
   keys go through the places, and **Enter** opens one. The button that
   closes the menu shows its icon, which was missing (#934).
