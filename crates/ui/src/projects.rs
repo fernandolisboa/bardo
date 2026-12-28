@@ -19,11 +19,11 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job, JobId,
-    JobKind, JobState, MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId,
-    PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError,
-    ScenePlanId, SceneText, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind,
-    UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
-    lined_script,
+    JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource, Network,
+    NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
+    SceneFieldError, ScenePlanId, SceneText, ScriptFieldError, SourceVideoId, SpendCap,
+    StyleChoice, TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft,
+    VideoProject, VideoProjectId, lined_script,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -31,7 +31,7 @@ use bardo_app::{
     NarrationClaims, NarrationDossier, NarrationError, NarrationPlayer, NarrationView,
     PicturesConsent, PostLack, ProductionView, Recording, Removable, RenderReview, RenderSummary,
     ScenesView, ScriptError, ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text,
-    ThumbnailView, TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace,
+    ThumbnailView, TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace, Wave,
     highlight_stages, opening_stage, project_stages, voice_provider_name,
 };
 use gpui_kit::component::input::{EditorState, InputEvent, InputState, TextareaState};
@@ -110,6 +110,8 @@ pub(crate) use upload::credits_line;
 mod header_tests;
 #[cfg(test)]
 mod lacks_tests;
+#[cfg(test)]
+mod narration_tests;
 #[cfg(test)]
 mod narrator_tests;
 #[cfg(test)]
@@ -418,6 +420,14 @@ pub struct ProjectsScreen {
     narration: Option<NarrationView>,
     /// The narration loaded for playback, once the user plays it.
     player: Option<NarrationPlayer>,
+    /// The wave of the narration of that id: `None` while it is made, and
+    /// when it could not be.
+    wave: Option<(NarrationId, Option<Rc<Wave>>)>,
+    wave_making: Option<Task<()>>,
+    /// The narration's words as they scroll, and the one spoken when they
+    /// were last drawn.
+    words_scroll: ScrollHandle,
+    word_shown: Cell<Option<usize>>,
     /// Whether the player was playing at the last poll, so the view also
     /// redraws once when playback reaches the end on its own.
     was_playing: bool,
@@ -1122,6 +1132,10 @@ impl ProjectsScreen {
             view: None,
             narration: None,
             player: None,
+            wave: None,
+            wave_making: None,
+            words_scroll: ScrollHandle::new(),
+            word_shown: Cell::default(),
             was_playing: false,
             narration_error: None,
             scenes: None,
@@ -1475,6 +1489,7 @@ impl ProjectsScreen {
         self.notice = None;
         self.prompt_shown = None;
         self.player = None;
+        self.words_scroll.set_offset(point(px(0.), px(0.)));
         self.narration_error = None;
         self.scenes_error = None;
         self.scene_field_error = None;
@@ -2530,6 +2545,93 @@ impl ProjectsScreen {
         self.after_playback(result, cx);
     }
 
+    /// Goes to `at` in the narration, playing or not as it was.
+    fn go_to(&mut self, at: Duration, cx: &mut Context<Self>) {
+        self.narration_check.playing = None;
+        self.narration_check.picked = None;
+        let result = self.player(cx).map(|player| player.seek(at));
+        self.show_word(cx);
+        self.after_playback(result, cx);
+    }
+
+    /// Brings the word being spoken into view, wherever the words were
+    /// scrolled to: the narration was moved from elsewhere.
+    fn show_word(&mut self, cx: &mut Context<Self>) {
+        self.word_shown.set(None);
+        cx.notify();
+    }
+
+    /// Keeps the word being spoken in view: the words scroll with it while
+    /// the user leaves them where they follow, and after the narration was
+    /// moved ([`Self::show_word`]). `at` is the word's place among the
+    /// elements of the words.
+    fn follow_word(&self, at: Option<usize>) {
+        let Some(at) = at else {
+            return self.word_shown.set(None);
+        };
+        let before = self.word_shown.replace(Some(at));
+        if before == Some(at) {
+            return;
+        }
+        let scroll = &self.words_scroll;
+        let followed = before.is_none_or(|before| {
+            let view = scroll.bounds();
+            scroll.bounds_for_item(before).is_some_and(|word| {
+                let top = word.top() + scroll.offset().y;
+                top < view.bottom() && top + word.size.height > view.top()
+            })
+        });
+        if !followed {
+            return;
+        }
+        let (view, now) = (scroll.bounds(), scroll.offset().y);
+        let Some(word) = scroll.bounds_for_item(at) else {
+            return scroll.scroll_to_item(at);
+        };
+        // With the line after it in sight as well, the words stay. Else its
+        // line goes near the top, and what comes next can be read.
+        let line = word.size.height;
+        let top = word.top() + now;
+        if top < view.top() || top + line * 2. > view.bottom() {
+            let to = view.top() + view.size.height / 3. - word.top();
+            let to = to.clamp(-scroll.max_offset().y, px(0.));
+            scroll.set_offset(point(px(0.), to));
+        }
+    }
+
+    /// Gets the narration's wave, once per narration.
+    fn want_wave(&mut self, cx: &mut Context<Self>) {
+        let narration = self.narration.as_ref();
+        let Some(id) = narration.and_then(|view| Some(view.narration.as_ref()?.id)) else {
+            return;
+        };
+        if self.wave.as_ref().is_some_and(|(of, _)| *of == id) {
+            return;
+        }
+        self.wave = Some((id, None));
+        let Some(maker) = self
+            .project
+            .and_then(|video| self.bardo.read(cx).narration_wave(video).ok().flatten())
+        else {
+            return;
+        };
+        self.wave_making = Some(cx.spawn(async move |this, cx| {
+            let made = cx.background_executor().spawn(async { maker.run() }).await;
+            let _ = this.update(cx, |this, cx| match made {
+                Ok(wave) => {
+                    if let Some((of, kept)) = this.wave.as_mut()
+                        && *of == id
+                    {
+                        *kept = Some(Rc::new(wave));
+                        cx.notify();
+                    }
+                }
+                // The line goes on working in its place.
+                Err(error) => tracing::warn!("a narration's wave was not made: {error}"),
+            });
+        }));
+    }
+
     /// Says how what the player was asked for went.
     fn after_playback(
         &mut self,
@@ -2547,6 +2649,7 @@ impl ProjectsScreen {
     /// Plays from word `index`.
     fn play_from(&mut self, index: usize, cx: &mut Context<Self>) {
         self.narration_check.playing = None;
+        self.narration_check.picked = None;
         let result = self.player(cx).map(|player| {
             player.seek_to_word(index)?;
             if !player.is_playing() {
@@ -4060,8 +4163,7 @@ impl ProjectsScreen {
 
 /// `m:ss`, as players show time.
 fn clock(duration: Duration) -> String {
-    let seconds = duration.as_secs();
-    format!("{}:{:02}", seconds / 60, seconds % 60)
+    bardo_app::clock(duration.as_secs())
 }
 
 impl ProjectsScreen {
@@ -4071,6 +4173,7 @@ impl ProjectsScreen {
         let view = self.narration.as_ref()?;
         let narration = view.narration.as_ref();
         let player = narration.map(|narration| self.render_player(narration, cx));
+        let marked = player.is_some() && !self.narration_marks(self.bardo.read(cx)).is_empty();
         let job = view
             .job
             .as_ref()
@@ -4087,12 +4190,36 @@ impl ProjectsScreen {
         let tagged = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
         };
-        let player =
-            player.map(|player| tagged(TourAnchor::Control(Control::NarrationPlayer), player));
-
         let check = self
             .render_narration_check(cx)
             .map(|check| tagged(TourAnchor::Control(Control::NarrationCheck), check));
+        // The wave stays in sight over the words and the notes, so the next
+        // mark is at hand wherever the last one led.
+        let heard = player.map(|(controls, words)| {
+            // The tour lights the wave with its words.
+            use bardo_app::Side;
+
+            use crate::tour::Anchored as _;
+            let both = div()
+                .absolute()
+                .inset_0()
+                .top(-kit::scaled(kit::player_height(marked) + 8.))
+                .tour_anchor(
+                    TourAnchor::Control(Control::NarrationPlayer),
+                    Side::Below,
+                    scroll,
+                );
+            let words = div().relative().w_full().child(words).child(both);
+            let rest = v_flex().w_full().gap_2().child(words);
+            (controls, rest)
+        });
+        let (heard, check) = match heard {
+            Some((controls, rest)) => {
+                let rest = rest.children(check);
+                (Some(kit::stuck(controls, rest, &self.page_scroll)), None)
+            }
+            None => (None, check),
+        };
 
         let title_row = h_flex()
             .flex_wrap()
@@ -4240,7 +4367,7 @@ impl ProjectsScreen {
                         .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
                 )
                 .children(job)
-                .children(player)
+                .children(heard)
                 .children(check)
                 .children(delivery)
                 .child(
@@ -4478,9 +4605,14 @@ impl ProjectsScreen {
         }
     }
 
-    /// Play/pause, the time, and the narrated words with the one being
-    /// spoken highlighted; clicking a word plays from it.
-    fn render_player(&self, narration: &Narration, cx: &mut Context<Self>) -> AnyElement {
+    /// Play and pause, the wave with the check's notes on it, the time, and
+    /// the narrated words with the one being spoken highlighted; clicking a
+    /// word plays from it.
+    fn render_player(
+        &self,
+        narration: &Narration,
+        cx: &mut Context<Self>,
+    ) -> (AnyElement, AnyElement) {
         self.drawn.note(|drawn| drawn.player = true);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -4493,38 +4625,36 @@ impl ProjectsScreen {
         let position = player.map_or(Duration::ZERO, |player| player.position());
         let current = player.and_then(|player| player.current_word());
 
-        let controls = h_flex()
-            .gap_3()
-            .items_center()
-            .child(
-                kit::button(
-                    "toggle-narration",
-                    tr(
-                        bardo,
-                        if playing {
-                            Text::NarrationPause
-                        } else {
-                            Text::NarrationPlay
-                        },
-                    ),
-                    kit::Rank::Secondary,
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_playback(cx))),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(SharedString::from(format!(
-                        "{} / {}",
-                        clock(position),
-                        clock(narration.duration)
-                    ))),
-            );
+        let wave = self
+            .wave
+            .as_ref()
+            .filter(|(of, _)| *of == narration.id)
+            .and_then(|(_, wave)| wave.clone());
+        let heard = kit::Heard {
+            playing,
+            at: position,
+            length: narration.duration,
+        };
+        let asked = cx.listener(|this, act: &kit::PlayerAct, _, cx| match *act {
+            kit::PlayerAct::Toggle => this.toggle_playback(cx),
+            kit::PlayerAct::Go(at) => this.go_to(at, cx),
+            kit::PlayerAct::Mark(index) => this.play_mark(index, cx),
+        });
+        let controls = kit::player(
+            bardo,
+            "narration-player",
+            tr(bardo, Text::NarrationTitle),
+            heard,
+            wave,
+            move |act, window, cx| asked(&act, window, cx),
+        )
+        .marks(self.narration_marks(bardo));
 
         let text = narration.text.as_str();
         let mut words: Vec<AnyElement> = Vec::with_capacity(narration.words.len());
         let mut previous_end = 0;
+        // Which of the elements the word being spoken is.
+        let mut spoken_at = None;
         for (index, timing) in narration.words.as_slice().iter().enumerate() {
             // A line break in the script starts a new line here too.
             if index > 0 && text[previous_end..timing.text.start].contains('\n') {
@@ -4532,6 +4662,9 @@ impl ProjectsScreen {
             }
             previous_end = timing.text.end;
             let spoken = current == Some(index);
+            if spoken {
+                spoken_at = Some(words.len());
+            }
             words.push(
                 div()
                     .id(("narration-word", index))
@@ -4543,31 +4676,33 @@ impl ProjectsScreen {
                     })
                     .when(!spoken, |word| word.hover(|word| word.bg(theme.list_hover)))
                     .child(SharedString::from(text[timing.text.clone()].to_owned()))
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.play_from(index, cx)),
-                    )
+                    .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
+                        // Not for the second of a double click: the
+                        // first moved the words.
+                        if click.click_count() == 1 {
+                            this.play_from(index, cx)
+                        }
+                    }))
                     .into_any_element(),
             );
         }
 
-        v_flex()
-            .gap_2()
-            .child(controls)
-            .child(
-                kit::well(cx)
-                    .id("narration-words")
-                    .max_h(kit::scaled(260.))
-                    .scrolls_y()
-                    .flex_row()
-                    .flex_wrap()
-                    // Each word's own padding is the space between two
-                    // (#662): a gap on top of it set the text apart from
-                    // the script it reads.
-                    .gap_y(kit::scaled(2.))
-                    .p_2()
-                    .children(words),
-            )
-            .into_any_element()
+        self.follow_word(spoken_at);
+
+        let words = kit::well(cx)
+            .id("narration-words")
+            .max_h(kit::scaled(260.))
+            .scrolls_y()
+            .track_scroll(&self.words_scroll)
+            .flex_row()
+            .flex_wrap()
+            // Each word's own padding is the space between two
+            // (#662): a gap on top of it set the text apart from
+            // the script it reads.
+            .gap_y(kit::scaled(2.))
+            .p_2()
+            .children(words);
+        (controls.into_any_element(), words.into_any_element())
     }
 
     /// What generated the narration and what it cost, behind "Details".
@@ -4835,6 +4970,7 @@ impl Render for ProjectsScreen {
                         .action(self.music_action("narration-music", cx)),
                     );
                 }
+                self.want_wave(cx);
                 parts.content.extend(self.render_narration(cx));
                 parts.scroll = Some(self.page_scroll.clone());
             }

@@ -1,10 +1,58 @@
 //! A real Bardo for the tests that draw a screen with no window of the
 //! desktop's (#840): nothing saved, and nothing of this computer's read.
 
+use std::path::Path;
+use std::time::Duration;
+
 use bardo_app::{Bardo, Providers, Repositories};
+use bardo_media::{AudioOutput, PcmStream, Playback, PlaybackError, StreamPlayback};
 use bardo_storage::{
     DataPaths, Database, MemoryAgentTask, MemoryExportFiles, MemorySecretStore, MemoryVoiceSamples,
 };
+
+/// Sound with no device to play on: it plays, pauses and goes where it is
+/// told, and stays there.
+struct Unheard;
+
+#[derive(Default)]
+struct UnheardPlayback {
+    playing: bool,
+    at: Duration,
+}
+
+impl Playback for UnheardPlayback {
+    fn play(&mut self) -> Result<(), PlaybackError> {
+        self.playing = true;
+        Ok(())
+    }
+
+    fn pause(&mut self) {
+        self.playing = false;
+    }
+
+    fn is_playing(&self) -> bool {
+        self.playing
+    }
+
+    fn seek(&mut self, position: Duration) -> Result<(), PlaybackError> {
+        self.at = position;
+        Ok(())
+    }
+
+    fn position(&self) -> Duration {
+        self.at
+    }
+}
+
+impl AudioOutput for Unheard {
+    fn open(&self, _: &Path) -> Result<Box<dyn Playback>, PlaybackError> {
+        Ok(Box::new(UnheardPlayback::default()))
+    }
+
+    fn stream(&self, _: PcmStream) -> Result<Box<dyn StreamPlayback>, PlaybackError> {
+        Err(PlaybackError::NoOutput("none in the tests".into()))
+    }
+}
 
 /// Empty repositories in memory. A test that needs what only a paid run
 /// makes keeps a handle to one of them and saves it there.
@@ -38,7 +86,11 @@ fn at(database: Database, paths: DataPaths) -> Repositories {
 }
 
 pub fn over(repositories: Repositories) -> Bardo {
-    Bardo::start(repositories, Providers::live(), Some("en-US")).unwrap()
+    let providers = Providers {
+        audio: std::sync::Arc::new(Unheard),
+        ..Providers::live()
+    };
+    Bardo::start(repositories, providers, Some("en-US")).unwrap()
 }
 
 pub fn bardo() -> Bardo {

@@ -499,7 +499,9 @@ mod tests {
         let app = app();
         assert_eq!(
             app.stage_help(StageHelp::NarrationWords),
-            "The word being spoken is highlighted. Click a word to play from there."
+            "The word being spoken is highlighted. Click a word to play from there, or click \
+             or drag on the wave to go to that moment. The marks over the wave are the check's \
+             notes: pick one to hear it and see its note."
         );
         assert!(
             app.stage_help(StageHelp::TakeMode)

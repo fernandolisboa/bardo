@@ -22,7 +22,13 @@ The button waits until there is a script and a narrator whose voice its provider
 <a id="play"></a>
 ## Playing it
 
-**Play** plays the narration and highlights each word as it is spoken. Click a word to play from there. **Details** says which voice and model read it, what it cost, its length and when it was made.
+The play button plays the narration and highlights each word as it is spoken; the words scroll along with it, unless you scrolled them elsewhere. Click a word to play from there.
+
+Beside the button is the narration's wave: where the voice is loud, where it pauses, and how much was played. Click it, or drag along it, to go to a moment; it goes on playing if it was. With the keyboard on the wave (Tab), Space plays and pauses, the arrows move 5 seconds, and Home and End go to its ends. The first time a narration is opened Bardo makes its wave, which takes a moment; a plain line works the same until then.
+
+Only one thing plays at a time in Bardo: when a voice sample, a track or a preview starts, the narration pauses, and the other way around.
+
+**Details** says which voice and model read it, what it cost, its length and when it was made.
 
 A narration made while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**.
 
@@ -31,7 +37,7 @@ While the video has no music, a line under the stages says that a track can now 
 <a id="check"></a>
 ## Checking it against the script
 
-The **Narration check** card, under the player ([show me](bardo:show/videos/narration#narration-check)), compares what is heard with the script, word by word, and lists what was skipped, repeated or said otherwise, each with its time and **Play from here**. For a Google voice nothing is sent; for the others the button says the price. [AI checks of your work](ai-reviews.md#narration) says what it finds and what it leaves out.
+The **Narration check** card, under the player ([show me](bardo:show/videos/narration#narration-check)), compares what is heard with the script, word by word, and lists what was skipped, repeated or said otherwise, each with its time and **Play from here**. Every open note is also a mark over the [wave](#play), at its moment: a full one for a serious note, an open one for a minor one. Pick a mark to hear it from there and see its note; the wave stays at the top while the notes scroll, so the next mark is at hand. For a Google voice nothing is sent; for the others the button says the price. [AI checks of your work](ai-reviews.md#narration) says what it finds and what it leaves out.
 
 <a id="delivery-notes"></a>
 ## Delivery notes from the style

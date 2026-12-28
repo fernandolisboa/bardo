@@ -48,6 +48,7 @@ mod held;
 pub mod lead;
 mod line;
 mod miniature;
+mod player;
 #[cfg(test)]
 mod price_tests;
 pub mod reach;
@@ -61,6 +62,7 @@ mod stock;
 mod stops;
 #[cfg(test)]
 mod stops_tests;
+mod stuck;
 mod typed;
 
 use std::rc::Rc;
@@ -115,6 +117,9 @@ pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
 };
+#[cfg(test)]
+pub(crate) use player::tests::bars;
+pub use player::{Heard, Mark, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
@@ -125,6 +130,8 @@ pub use stops::{
     CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
     lies_over, tab,
 };
+pub use stuck::stuck;
+pub(crate) use stuck::uncovered;
 #[cfg(test)]
 pub(crate) use tests::{named, told};
 pub use typed::{LineInput, input, text_area};
@@ -1328,7 +1335,7 @@ pub fn reveal_once(
         move |bounds, window, _| {
             if pending.replace(false)
                 && let Some(scroll) = &scroll
-                && crate::tour::scroll_into_view(bounds, scroll)
+                && crate::tour::scroll_into_view(uncovered(bounds), scroll)
             {
                 // A refresh asked for while a frame is drawn is dropped.
                 window.on_next_frame(|window, _| window.refresh());
@@ -1359,9 +1366,14 @@ impl<T: PartialEq> Picked<T> {
         }
     }
 
+    /// Whether `thing` is the one.
+    pub fn is(&self, thing: &T) -> bool {
+        self.thing == *thing
+    }
+
     /// The layer over `thing` (see [`reveal_once`]) when it is the one.
     pub fn reveal(&self, thing: &T) -> Option<AnyElement> {
-        (self.thing == *thing)
+        self.is(thing)
             .then(|| reveal_once(Rc::clone(&self.pending), Some(&self.scroll)).into_any_element())
     }
 }
@@ -1655,7 +1667,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(super) fn init(cx: &mut TestAppContext) {
+    pub(crate) fn init(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             appearance::init(

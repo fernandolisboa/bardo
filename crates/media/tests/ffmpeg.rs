@@ -248,6 +248,20 @@ fn waveform_follows_the_audio() {
     assert!((0.05..=0.07).contains(&middle), "{middle}");
 }
 
+/// A narration read in parts is one file: its peaks keep its clock to the
+/// end, so a wave drawn by the time shows each word where it is heard.
+#[test]
+fn the_peaks_of_joined_parts_end_with_the_sound() {
+    let part = std::fs::read(fixture("voice-3s.mp3")).unwrap();
+    let joined = bardo_media::mp3::join(&[&part, &part, &part, &part]).unwrap();
+    let file = scratch("joined").join("narration.mp3");
+    std::fs::write(&file, &joined.bytes).unwrap();
+    let waveform = ffmpeg().waveform(&file, 50).unwrap();
+    let heard = Duration::from_millis(waveform.peaks.len() as u64 * 20);
+    let off = heard.abs_diff(joined.duration);
+    assert!(off <= Duration::from_millis(80), "{heard:?} of {joined:?}");
+}
+
 #[test]
 fn builds_proxies_in_both_codecs() {
     let ffmpeg = ffmpeg();
