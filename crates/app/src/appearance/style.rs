@@ -32,6 +32,7 @@ pub const SMALLEST_TEXT: f32 = 11.;
 const TERMINAL_HEADING: f32 = 16.;
 const TERMINAL_TITLE: f32 = 20.;
 const TERMINAL_DISPLAY: f32 = 24.;
+const TERMINAL_READING: f32 = 15.;
 
 /// A named text role of the type scale (CONTEXT.md, "Type scale").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,10 +47,15 @@ pub enum TextRole {
     Title,
     /// A featured title or figure.
     Display,
+    /// A long text that is read and written on the page itself: a script
+    /// (#903). Not a step of the scale: a style sets it by its text face,
+    /// between its body and its title.
+    Reading,
 }
 
 impl TextRole {
-    /// Every role, from the smallest.
+    /// The steps of the scale, from the smallest; [`TextRole::Reading`]
+    /// stands beside them.
     pub const ALL: [TextRole; 5] = [
         TextRole::Caption,
         TextRole::Body,
@@ -67,6 +73,7 @@ pub struct TypeScale {
     pub heading: f32,
     pub title: f32,
     pub display: f32,
+    pub reading: f32,
 }
 
 impl TypeScale {
@@ -78,6 +85,7 @@ impl TypeScale {
             TextRole::Heading => self.heading,
             TextRole::Title => self.title,
             TextRole::Display => self.display,
+            TextRole::Reading => self.reading,
         }
     }
 
@@ -88,6 +96,7 @@ impl TypeScale {
             heading: each(TextRole::Heading, self.heading),
             title: each(TextRole::Title, self.title),
             display: each(TextRole::Display, self.display),
+            reading: each(TextRole::Reading, self.reading),
         }
     }
 }
@@ -585,6 +594,7 @@ pub fn resolve_at(
             (ThemeFamily::Terminal, TextRole::Heading) => size.min(TERMINAL_HEADING),
             (ThemeFamily::Terminal, TextRole::Title) => size.min(TERMINAL_TITLE),
             (ThemeFamily::Terminal, TextRole::Display) => size.min(TERMINAL_DISPLAY),
+            (ThemeFamily::Terminal, TextRole::Reading) => size.min(TERMINAL_READING),
             _ => size,
         };
         size.max(SMALLEST_TEXT / factor)
@@ -1113,6 +1123,12 @@ mod tests {
             assert!(
                 sizes.windows(2).all(|pair| pair[0] < pair[1]),
                 "{style} {theme}"
+            );
+            // Larger than what is glanced at, and no title.
+            let reading = look.text.size(TextRole::Reading);
+            assert!(
+                reading >= look.text.body && reading < look.text.title,
+                "{style} {theme}: {reading}"
             );
         }
     }

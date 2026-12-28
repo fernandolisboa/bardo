@@ -136,7 +136,7 @@ Everything a run ahead's own jobs and calls save, and everything it confirms or 
 | Script | the script (and its check) | an edit, a new script the user accepts, *Mark seen* |
 | Narration | the narration | a new narration, *Mark seen* |
 | Scenes | the plan, each cast portrait, each scene's picture, each custom scene's page or the attempt that did not come out right | an edit of the plan, a new picture the user accepts, *Mark seen* |
-| Script | the music it composed, on its card under the script (#865) | the user uses it, or another track, in its place, *Mark seen* |
+| Script | the music it composed, on the stage's *Music* tab (#865) | the user uses it, or another track, in its place, *Mark seen* |
 | Clips | each clip | a new clip the user accepts, *Mark seen* |
 | Render | each rendered file, with the warnings its gates raised | a new render the user confirms, *Mark seen* |
 | Publish | each network's post text; the thumbnail it made (#865); each post it made | an edit of the text or of the thumbnail; for a post, *Mark seen* only |

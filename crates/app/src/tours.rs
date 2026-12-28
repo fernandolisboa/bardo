@@ -1243,7 +1243,7 @@ pub const SCRIPT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 7,
+        version: 8,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))

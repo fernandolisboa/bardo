@@ -13,7 +13,7 @@ Ela revisa sete coisas: o **roteiro**, na etapa [Roteiro](bardo:go/videos/script
 <a id="script"></a>
 ## A revisão do roteiro
 
-**Pedir revisão da IA**, no cartão **Revisão do roteiro**, sob o roteiro ([mostrar](bardo:show/videos/script#script-check)), envia o roteiro em frases numeradas, com o título, o ângulo, a duração e o idioma do vídeo. O modelo procura:
+**Pedir revisão da IA**, em **Revisão do roteiro**, ao lado do texto ([mostrar](bardo:show/videos/script#script-check)), envia o roteiro em frases numeradas, com o título, o ângulo, a duração e o idioma do vídeo. O modelo procura:
 
 - uma abertura que não dá motivo para ficar;
 - partes fora de ordem, ou um fio que se perde;

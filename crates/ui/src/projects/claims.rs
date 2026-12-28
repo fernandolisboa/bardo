@@ -9,6 +9,7 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
+use super::script_page::Checked;
 use super::{ProjectsScreen, muted};
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -62,8 +63,15 @@ fn claims_running(bardo: &Bardo) -> Div {
 
 /// What a check found: the sentences no claim backs, each with what it
 /// states, then the claims the script uses, the sensitive ones apart.
-/// `outdated_hint` says what to do about a check that is out of date.
-fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, cx: &App) -> Div {
+/// `outdated_hint` says what to do about a check that is out of date, and
+/// `placed` puts each sentence where it goes.
+fn claims_findings(
+    bardo: &Bardo,
+    check: &ClaimsCheckView,
+    outdated_hint: Text,
+    placed: impl Fn(usize, Div) -> AnyElement,
+    cx: &App,
+) -> Div {
     let theme = cx.theme();
     let label = |text: Text| div().text_body().font_semibold().child(tr(bardo, text));
     let lines = |claims: &[String]| {
@@ -76,7 +84,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
                 .child(div().min_w_0().child(SharedString::from(claim.clone())))
         }))
     };
-    let unbacked = check.unbacked.iter().map(|statement| {
+    let unbacked = check.unbacked.iter().enumerate().map(|(index, statement)| {
         // A flag the checker left without words still shows its sentence.
         let says = (!statement.says.trim().is_empty()).then(|| {
             div()
@@ -84,8 +92,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(statement.says.clone()))
         });
-        kit::well(cx)
-            .py_2()
+        let said = v_flex()
             .gap_1()
             .child(match &statement.sentence {
                 Some(sentence) => {
@@ -93,7 +100,8 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
                 }
                 None => kit::notice(Tone::Warning, tr(bardo, Text::ScriptClaimsNoSentence), cx),
             })
-            .children(says)
+            .children(says);
+        placed(index, said)
     });
     v_flex()
         .gap_2()
@@ -187,7 +195,9 @@ impl ProjectsScreen {
             ));
         let findings = match check {
             Some(check) => {
-                claims_findings(bardo, check, Text::ScriptClaimsOutdatedHint, cx).into_any_element()
+                let placed = |index, said| self.flag_well((Checked::Claims, index), said, cx);
+                claims_findings(bardo, check, Text::ScriptClaimsOutdatedHint, placed, cx)
+                    .into_any_element()
             }
             None => muted(cx, tr(bardo, Text::ScriptClaimsNotChecked)),
         };
@@ -248,8 +258,7 @@ impl ProjectsScreen {
             )
         });
         Some(
-            kit::card(cx)
-                .p_3()
+            v_flex()
                 .gap_2()
                 .child(title)
                 .child(findings)
@@ -296,6 +305,7 @@ impl ProjectsScreen {
                     bardo,
                     check,
                     Text::ScriptClaimsPendingOutdatedHint,
+                    |_, said| kit::well(cx).py_2().child(said).into_any_element(),
                     cx,
                 ))
                 .into_any_element(),

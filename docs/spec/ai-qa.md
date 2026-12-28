@@ -149,6 +149,7 @@ What is open today and what each will bring:
 | Script for its format | #852 | `script.toml`: journeys on recordings of what each format is asked for, the openings of the last videos, and templates untouched, edited and put back; the golden video's script is judged against its shape in the capture run, at no cost of its own |
 | Script written again with a note | #854 | `script.toml`: journeys on recordings of what the writer is sent, a writing that stops, an ad, a dossier and a version |
 | Music prompt and thumbnail from the script | #855 | `script.toml`: journeys on recordings of what both requests carry and of templates untouched and edited; in the capture run, a music prompt and a thumbnail of a long video, each judged against its script |
+| Script as a page | #903 | `script.toml`: journeys on a script opened and left, edited, checked and corrected on its page; local but for a check on recordings |
 | Variety notice | #476 | `variety.toml`: journeys on a channel of made videos; local, no call and nothing for a person |
 | Run ahead | #506 | `run-ahead.toml`: journeys through the script on recordings, with its refusals, a halt of each kind and Bardo closed in the middle; no new call and nothing for a person |
 | Run ahead | #507 | `run-ahead.toml`: on from the script to the clips on the same recordings the stages use, with scenes declined, clips that waited, drafts and finals, and Bardo closed in the middle; no new call and nothing for a person |

@@ -143,6 +143,7 @@ pub struct Tokens {
     pub heading: Rems,
     pub title: Rems,
     pub display: Rems,
+    pub reading: Rems,
     /// The height of a button, an input and a select, by the density.
     pub control: Rems,
     /// A control's padding on each side.
@@ -226,6 +227,7 @@ impl Tokens {
             heading: role(TextRole::Heading),
             title: role(TextRole::Title),
             display: role(TextRole::Display),
+            reading: role(TextRole::Reading),
             control: size(look.sizes.control),
             control_pad: size(look.sizes.control_pad),
             row: size(look.sizes.row),
@@ -246,6 +248,7 @@ impl Tokens {
             TextRole::Heading => self.heading,
             TextRole::Title => self.title,
             TextRole::Display => self.display,
+            TextRole::Reading => self.reading,
         }
     }
 }

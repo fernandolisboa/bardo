@@ -9,6 +9,7 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
+use super::script_page::Checked;
 use super::{ProjectsScreen, muted};
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -40,6 +41,14 @@ fn check_status(bardo: &Bardo, check: &DossierCheckView, cx: &App) -> Div {
     }
 }
 
+/// What a flag says about its sentence.
+pub(super) fn flag_said(flag: DossierFlag) -> Text {
+    match flag {
+        DossierFlag::Unbacked => Text::ScriptDossierUnbacked,
+        DossierFlag::MythAsFact => Text::ScriptDossierMythAsFact,
+    }
+}
+
 /// The line that says a check is being made.
 fn check_running(bardo: &Bardo) -> Div {
     h_flex()
@@ -55,22 +64,24 @@ fn check_running(bardo: &Bardo) -> Div {
 
 /// What a check flags: each sentence, what the flag says about it and
 /// what it states. `outdated_hint` says what to do about a check that is
-/// out of date.
-fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, cx: &App) -> Div {
+/// out of date, and `placed` puts each flag where it goes.
+fn check_findings(
+    bardo: &Bardo,
+    check: &DossierCheckView,
+    outdated_hint: Text,
+    placed: impl Fn(usize, Div) -> AnyElement,
+    cx: &App,
+) -> Div {
     let theme = cx.theme();
-    let flags = check.flags.iter().map(|flagged| {
+    let flags = check.flags.iter().enumerate().map(|(index, flagged)| {
         let says = (!flagged.says.trim().is_empty()).then(|| {
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(flagged.says.clone()))
         });
-        let flag = match flagged.flag {
-            DossierFlag::Unbacked => Text::ScriptDossierUnbacked,
-            DossierFlag::MythAsFact => Text::ScriptDossierMythAsFact,
-        };
-        kit::well(cx)
-            .py_2()
+        let flag = flag_said(flagged.flag);
+        let said = v_flex()
             .gap_1()
             .child(match &flagged.sentence {
                 Some(sentence) => {
@@ -79,7 +90,8 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                 None => kit::notice(Tone::Warning, tr(bardo, Text::ScriptDossierNoSentence), cx),
             })
             .child(div().text_caption().font_semibold().child(tr(bardo, flag)))
-            .children(says)
+            .children(says);
+        placed(index, said)
     });
     v_flex()
         .gap_2()
@@ -164,7 +176,9 @@ impl ProjectsScreen {
             ));
         let findings = match check {
             Some(check) => {
-                check_findings(bardo, check, Text::ScriptDossierOutdatedHint, cx).into_any_element()
+                let placed = |index, said| self.flag_well((Checked::Dossier, index), said, cx);
+                check_findings(bardo, check, Text::ScriptDossierOutdatedHint, placed, cx)
+                    .into_any_element()
             }
             None if dossier.entries == 0 => muted(cx, tr(bardo, Text::ScriptDossierNoEntries)),
             None => muted(cx, tr(bardo, Text::ScriptDossierNotChecked)),
@@ -231,8 +245,7 @@ impl ProjectsScreen {
             )
         });
         Some(
-            kit::card(cx)
-                .p_3()
+            v_flex()
                 .gap_2()
                 .child(title)
                 .child(findings)
@@ -282,6 +295,7 @@ impl ProjectsScreen {
                     bardo,
                     check,
                     Text::ScriptDossierPendingOutdatedHint,
+                    |_, said| kit::well(cx).py_2().child(said).into_any_element(),
                     cx,
                 ))
                 .into_any_element(),

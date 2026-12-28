@@ -247,6 +247,7 @@ impl ProjectsScreen {
             h_flex().flex_none().children(edit).child(turn),
             cx,
         )
+        .into_any_element()
     }
 
     /// The notes on one part of the texts, the minor ones folded past a

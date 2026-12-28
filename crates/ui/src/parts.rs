@@ -309,6 +309,11 @@ pub struct ScreenParts {
     /// What the screen shows when it is a page rather than a collection
     /// (a script, settings), or below the collection.
     pub content: Vec<AnyElement>,
+    /// What takes the height the content leaves under the toolbar and
+    /// scrolls inside it (#903): a text written on the page. Over an
+    /// inspector that goes [under](Inspector::under) it, as high as it
+    /// says itself. With an inspector or a toolbar.
+    pub fill: Option<AnyElement>,
     /// Summaries beside the content (spend by channel).
     pub aside: Vec<AnyElement>,
     /// The page's figures (spent, budgets in alert), above its content.
@@ -360,6 +365,7 @@ impl ScreenParts {
             collection: None,
             inspector: None,
             content: Vec::new(),
+            fill: None,
             aside: Vec::new(),
             summary: Vec::new(),
             sections: None,
@@ -1375,6 +1381,11 @@ pub struct Inspector {
     /// A collection of the item's own (a source's highlights), after
     /// everything else: it fills the width in a window from 1600 px.
     pub wide: Vec<AnyElement>,
+    /// Where a narrow window has no room for it beside a page
+    /// ([`ScreenParts::fill`]), it goes under the page and scrolls with it
+    /// (#903), rather than over it behind a button: notes on a text are
+    /// read with the text in sight.
+    pub under: bool,
     /// What the toolbar's button that opens it is called, where a narrow
     /// window lays it over the collection (#876): what the user does there.
     pub opener: Option<SharedString>,
@@ -1475,6 +1486,7 @@ impl Inspector {
             fill: None,
             second: None,
             wide: Vec::new(),
+            under: false,
             opener: None,
         }
     }

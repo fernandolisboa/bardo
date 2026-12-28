@@ -13,7 +13,7 @@ It checks seven things: the **script**, on the [Script](bardo:go/videos/script) 
 <a id="script"></a>
 ## The script check
 
-**Check the script**, in the **Script check** card under the script ([show me](bardo:show/videos/script#script-check)), sends the script as numbered sentences, with the video's title, angle, target length and language. The model looks for:
+**Check the script**, in **Script check**, beside the script ([show me](bardo:show/videos/script#script-check)), sends the script as numbered sentences, with the video's title, angle, target length and language. The model looks for:
 
 - an opening that gives no reason to stay;
 - parts out of order, or a thread that is lost;

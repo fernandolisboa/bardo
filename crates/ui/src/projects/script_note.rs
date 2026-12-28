@@ -51,13 +51,6 @@ impl ProjectsScreen {
         }
     }
 
-    /// Whether the editor holds edits that are not saved.
-    pub(super) fn script_unsaved(&self, cx: &App) -> bool {
-        self.loaded
-            .as_deref()
-            .is_some_and(|saved| self.editor.read(cx).value().trim() != saved.trim())
-    }
-
     /// Lets go of a note whose script was written, and puts back one whose
     /// writing stopped, unless something else is typed by then (#854).
     pub(super) fn settle_script_note(&mut self, window: &mut Window, cx: &mut Context<Self>) {
