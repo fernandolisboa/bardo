@@ -754,10 +754,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**
-  (#869): num projeto sem canal, Visão geral, Pesquisa, Ideias, Vídeos e
+  (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
   Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,
   por que está vazio e **Criar um canal**, que abre o formulário pronto
-  para o nome. Ideias sem nenhuma tem **Sugerir temas** com o preço, Vídeos
+  para o nome. Temas sem ideia tem **Sugerir temas** com o preço, Vídeos
   sem vídeo tem **Abrir Ideias**, e as listas da biblioteca, Tarefas,
   Custos e as etapas de um vídeo dizem do mesmo jeito. A Visão geral não
   diz mais que não há projeto quando um está aberto. Uma imagem ainda

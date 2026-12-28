@@ -723,10 +723,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
 - **An empty screen says what goes there and has the button for it**
-  (#869): in a project with no channel, Overview, Research, Ideas,
+  (#869): in a project with no channel, Overview, Research, Themes,
   Videos and Performance were one gray sentence. They now have an icon,
   what goes there, why it is empty and **Create a channel**, which opens
-  the form ready for the name. Ideas with none yet has **Suggest
+  the form ready for the name. Themes with no idea has **Suggest
   themes** with its price, Videos with no video has **Open Ideas**, and
   the lists of the library, Jobs, Costs and a video's stages say it the
   same way. Overview no longer says there is no project while one is
