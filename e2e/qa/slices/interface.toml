@@ -1174,6 +1174,52 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q904"
+title = "The narration's wave"
+issues = [904]
+built = true
+
+[[check]]
+id = "Q904.01"
+text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words, and the line after it in view as well, also as it plays on. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
+place = "Narration"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q904.02"
+text = "A narration made in several parts, and one from an imported WAV: near the end, the word lit is the word heard, and the wave ends with the voice, with no flat stretch after it."
+place = "Narration"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q904.03"
+text = "With the narration check done: each open note is a mark over the wave at the time its note says, full for a serious one and open for a minor one. Picking a mark plays from a second before it and brings its note into view with a stronger edge, also when the note was folded. With more notes than fit, the wave stays at the top over them, and a double click on a mark puts no note aside. In the three interface styles, at 1260 and 640 px, light, dark and high contrast."
+place = "Narration"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q904.04"
+text = "With no mouse: Tab reaches the wave with a ring around it, Space plays and pauses, the arrows move 5 seconds, Home and End go to its ends, back and forth, and nothing says it cannot play. Narrator (Windows) says a slider with its position, as *0:05 of 3:20*."
+place = "Narration"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q904.05"
+text = "The narration plays; a video's music, a voice sample of a narrator and the editor's preview are each started in turn: the one before stops as the next is heard, and its button is back to Play."
+place = "Narration, Script, Narrators, Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q947"
 title = "What is typed after New goes in the name"
 issues = [947]

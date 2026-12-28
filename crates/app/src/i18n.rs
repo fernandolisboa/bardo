@@ -2462,6 +2462,8 @@ pub enum Text {
     NarrationStaleTag,
     NarrationPlay,
     NarrationPause,
+    /// Where a player is, in words, with `{at}` and `{length}`.
+    PlayerPosition,
     NarrationWordsHint,
     NarrationVoice,
     NarrationCost,
@@ -11505,6 +11507,7 @@ impl Text {
             Text::NarrationStaleTag => "narration.stale_tag",
             Text::NarrationPlay => "narration.play",
             Text::NarrationPause => "narration.pause",
+            Text::PlayerPosition => "narration.position",
             Text::NarrationWordsHint => "narration.words_hint",
             Text::NarrationVoice => "narration.voice",
             Text::NarrationCost => "narration.cost",
@@ -15669,6 +15672,17 @@ pub struct Catalog {
     text_provider: &'static str,
 }
 
+/// A length on a clock: `0:34`, `12:05`, `1:02:09`. The same in every
+/// language.
+pub fn clock(seconds: u64) -> String {
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
 impl Catalog {
     /// Loads the embedded resource file. The files ship inside the binary and
     /// are checked by tests, so a parse failure is a build defect.
@@ -15864,14 +15878,9 @@ impl Catalog {
         self.format(Text::MetricsHours, &[("n", &self.compact(minutes / 60))])
     }
 
-    /// A length on a clock: `0:34`, `12:05`, `1:02:09`.
+    /// A length on a clock: see [`clock`].
     pub fn clock(&self, seconds: u64) -> String {
-        let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-        if hours > 0 {
-            format!("{hours}:{minutes:02}:{seconds:02}")
-        } else {
-            format!("{minutes}:{seconds:02}")
-        }
+        clock(seconds)
     }
 
     /// A 0–100 score read as a fraction, as cut suggestions show it:
@@ -18093,6 +18102,7 @@ mod tests {
             Text::NarrationStaleTag,
             Text::NarrationPlay,
             Text::NarrationPause,
+            Text::PlayerPosition,
             Text::NarrationWordsHint,
             Text::NarrationVoice,
             Text::NarrationCost,

@@ -151,16 +151,7 @@ impl ProxyHandler {
             ProxyKind::Clip => self.media.build_proxy(&source, &destination, monitor),
             ProxyKind::Still => self.media.build_still_proxy(&source, &destination),
             ProxyKind::Audio => {
-                let waveform = self.media.waveform(&source, PEAKS_PER_SECOND)?;
-                let peaks = Peaks {
-                    peaks_per_second: waveform.peaks_per_second,
-                    peaks: waveform.peaks,
-                };
-                let json = serde_json::to_vec(&peaks)
-                    .map_err(|error| MediaError::Parse(error.to_string()))?;
-                self.files
-                    .write(project, &output, &json)
-                    .map_err(|error| MediaError::Io(error.source))
+                crate::waves::make_peaks(&*self.files, &*self.media, project, &order.file)
             }
         }
     }
