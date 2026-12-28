@@ -789,7 +789,9 @@ pub use script::{
     ScriptRecord, ScriptRepository, ScriptText,
 };
 pub use script_length::{LengthFit, TargetRange, spoken_length};
-pub use script_lines::{lined_script, script_flows, sentence_place, unlined_script};
+pub use script_lines::{
+    LinedScript, breaks_after, lined_script, sentence_places, unlined_part, unlined_script,
+};
 pub use sharing::{
     CopyKind, Following, LibraryItem, LibraryKind, ShareableItem, Sharing, SharingRepository,
 };

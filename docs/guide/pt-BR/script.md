@@ -26,7 +26,7 @@ Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fi
 <a id="page"></a>
 ## Ler e corrigir na página
 
-O roteiro aparece em tamanho de leitura, com cada frase da narração numa linha. Essas quebras servem só para ler: abrir um roteiro nunca o altera, e uma linha em branco que você deixa entre duas partes fica guardada. Uma quebra que você apaga entre duas frases volta quando você salva.
+O roteiro aparece em tamanho de leitura, com cada frase da narração numa linha. Essas quebras servem só para ler: abrir um roteiro nunca o altera, e toda quebra que você digita ou cola fica guardada como parte dele. Uma quebra que você apaga entre duas frases volta quando você salva.
 
 O que as checagens têm a dizer fica ao lado do texto, ou embaixo dele numa janela estreita, e cada frase que uma nota aponta fica marcada na página:
 
@@ -34,7 +34,7 @@ O que as checagens têm a dizer fica ao lado do texto, ou embaixo dele numa jane
 - Clique numa nota, ou no botão **Mostrar no texto** dela, e o texto vai até a frase.
 - Uma nota cuja frase você reescreveu ou apagou diz **Estas palavras não estão mais no texto**. As outras marcas continuam nas frases delas enquanto você digita.
 
-Notas sobre o roteiro todo não marcam nada. As marcas nunca fazem parte do roteiro, e nada delas é enviado ou copiado. **Tab** sai do texto para o próximo controle; desfazer, copiar e colar funcionam como em qualquer campo, também pelo menu do botão direito.
+Notas sobre o roteiro todo não marcam nada. As marcas nunca fazem parte do roteiro, e nada delas é enviado. O que você copia é o roteiro como foi escrito, sem as marcas nem as linhas que a página acrescentou. **Tab** sai do texto para o próximo controle; desfazer, copiar e colar funcionam como em qualquer campo, também pelo menu do botão direito.
 
 <a id="shape"></a>
 ## Construído para o formato

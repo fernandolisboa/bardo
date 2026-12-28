@@ -7,14 +7,18 @@
 //! off ([`sheet_state`]), and Tab leaves it as it leaves any field.
 
 use std::ops::Range;
+use std::rc::Rc;
 
+use bardo_app::bardo_domain::ThemeFamily;
 use gpui_kit::component::input::{
     Copy, Cut, Editor, EditorState, IndentInline, OutdentInline, Paste, RangeDecoration,
     RangeDecorationStyle, SelectAll,
 };
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Div, Entity, MouseButton, SharedString, Window, div, relative};
+use gpui_kit::{
+    App, ClipboardItem, Context, Div, Entity, MouseButton, SharedString, Window, div, relative,
+};
 
 use super::{TextRoles as _, Tone, reached, scaled, stops};
 use crate::appearance::{look, tokens};
@@ -52,11 +56,38 @@ pub struct SheetWords {
 
 /// The text of `state` as a sheet: it fills the height it is given and
 /// scrolls inside it.
-pub fn sheet(state: &Entity<EditorState>, words: SheetWords) -> Sheet {
+/// `taken` gives a part of it as it goes to the clipboard.
+pub fn sheet(
+    state: &Entity<EditorState>,
+    words: SheetWords,
+    taken: impl Fn(Range<usize>, &App) -> String + 'static,
+) -> Sheet {
     Sheet {
         state: state.clone(),
         words,
+        taken: Rc::new(taken),
     }
+}
+
+/// Gives a part of the text as it goes to the clipboard.
+type Taken = Rc<dyn Fn(Range<usize>, &App) -> String>;
+
+/// Once the library has put what is selected on the clipboard, puts there
+/// what `taken` makes of it. What several carets select stays as it is.
+fn take(state: &Entity<EditorState>, taken: &Taken, cx: &mut App) {
+    let sheet = state.read(cx);
+    let (range, shown) = (sheet.selected_range(), sheet.selected_value());
+    if range.is_empty() {
+        return;
+    }
+    let text = taken(range, cx);
+    cx.defer(move |cx| {
+        let copied = cx.read_from_clipboard().and_then(|item| item.text());
+        let same = |text: &str| text.replace('\r', "") == shown.replace('\r', "");
+        if copied.is_some_and(|copied| same(&copied)) {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+        }
+    });
 }
 
 /// See [`sheet`].
@@ -64,6 +95,7 @@ pub fn sheet(state: &Entity<EditorState>, words: SheetWords) -> Sheet {
 pub struct Sheet {
     state: Entity<EditorState>,
     words: SheetWords,
+    taken: Taken,
 }
 
 impl RenderOnce for Sheet {
@@ -86,6 +118,8 @@ impl RenderOnce for Sheet {
                     .menu(words.select_all.clone(), Box::new(SelectAll))
             });
         let pressed = self.state.clone();
+        let (copied, cut) = (self.state.clone(), self.state.clone());
+        let (as_copied, as_cut) = (self.taken.clone(), self.taken);
         let field = div()
             .size_full()
             .text_reading()
@@ -94,6 +128,8 @@ impl RenderOnce for Sheet {
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 pressed.update(cx, |state, cx| state.focus(window, cx));
             })
+            .capture_action(move |_: &Copy, _, cx| take(&copied, &as_copied, cx))
+            .capture_action(move |_: &Cut, _, cx| take(&cut, &as_cut, cx))
             // A line of source code is indented by Tab; from a text it goes
             // to the next control, as from every field.
             .capture_action(|_: &IndentInline, window, cx| {
@@ -113,7 +149,9 @@ impl RenderOnce for Sheet {
 /// Outlined as well as tinted, so it is told by a shape too.
 pub fn sheet_mark(range: Range<usize>, tone: Tone, at: bool, cx: &App) -> [RangeDecoration; 2] {
     let (ink, tint) = tone.colors(cx);
-    let outline = if at { ink } else { ink.opacity(FAINT) };
+    // Under high contrast no outline is faint.
+    let whole = at || look(cx).theme.family() == ThemeFamily::HighContrast;
+    let outline = if whole { ink } else { ink.opacity(FAINT) };
     [
         RangeDecoration::new(range.clone())
             .with_style(RangeDecorationStyle::Fill)

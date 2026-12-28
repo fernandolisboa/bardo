@@ -310,8 +310,9 @@ pub struct ScreenParts {
     /// (a script, settings), or below the collection.
     pub content: Vec<AnyElement>,
     /// What takes the height the content leaves under the toolbar and
-    /// scrolls inside it (#903): a text written on the page. With an
-    /// inspector or a toolbar.
+    /// scrolls inside it (#903): a text written on the page. Over an
+    /// inspector that goes [under](Inspector::under) it, as high as it
+    /// says itself. With an inspector or a toolbar.
     pub fill: Option<AnyElement>,
     /// Summaries beside the content (spend by channel).
     pub aside: Vec<AnyElement>,

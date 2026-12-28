@@ -1315,8 +1315,7 @@ fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyEle
 /// 100%.
 const FILL_LEAST: f32 = 320.;
 
-/// The least of the window's height it takes where its inspector goes
-/// under it: the text comes first, and what comes after it shows.
+/// The most of the window's height that least takes.
 const FILL_SHARE: f32 = 0.5;
 
 /// What the inspector holds, under what fills the page, in its column.
@@ -1368,20 +1367,17 @@ fn main_with_inspector(
         inspector => (inspector, None),
     };
     let fill = fill.map(|fill| {
+        let room = v_flex()
+            .debug_selector(|| "screen-fill".to_owned())
+            .w_full();
+        if under.is_some() {
+            // The page scrolls: it is as high as it says.
+            return room.flex_none().child(fill);
+        }
         // As high as what is left, and never so low that it cannot be read:
         // then the page scrolls.
-        let window = crate::layout::room(cx).height;
-        let least = if under.is_some() {
-            window * FILL_SHARE
-        } else {
-            FILL_LEAST.min(window * FILL_SHARE)
-        };
-        v_flex()
-            .debug_selector(|| "screen-fill".to_owned())
-            .w_full()
-            .flex_1()
-            .min_h(kit::scaled(least))
-            .child(fill)
+        let least = FILL_LEAST.min(crate::layout::room(cx).height * FILL_SHARE);
+        room.flex_1().min_h(kit::scaled(least)).child(fill)
     });
     // A video's scenes as a table: what leads the stage keeps to the top
     // (and scrolls by itself when it is tall), the rows scroll under their

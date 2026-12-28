@@ -26,7 +26,7 @@ A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Un
 <a id="page"></a>
 ## Reading and correcting on the page
 
-The script is set at a reading size, with every sentence of the narration on a line of its own. The breaks are only there to read by: opening a script never changes it, and a blank line you leave between two parts is kept. A break you delete between two sentences comes back when you save.
+The script is set at a reading size, with every sentence of the narration on a line of its own. The breaks are only there to read by: opening a script never changes it, and every break you type or paste is kept as part of the script. A break you delete between two sentences comes back when you save.
 
 What the checks have to say is beside the text, or under it in a narrow window, and each sentence a note points at is marked on the page:
 
@@ -34,7 +34,7 @@ What the checks have to say is beside the text, or under it in a narrow window, 
 - Click a note, or its **Show in the text** button, and the text goes to the sentence.
 - A note whose sentence you rewrote or deleted says **These words are no longer in the text**. The other marks stay on their sentences while you type.
 
-Notes about the whole script mark nothing. The marks are never part of the script, and nothing of them is sent or copied. **Tab** leaves the text for the next control; undo, copy and paste work as in any field, also from the right-click menu.
+Notes about the whole script mark nothing. The marks are never part of the script, and nothing of them is sent. What you copy is the script as you wrote it, without the marks or the lines the page added. **Tab** leaves the text for the next control; undo, copy and paste work as in any field, also from the right-click menu.
 
 <a id="shape"></a>
 ## Built for its format

@@ -177,7 +177,7 @@ issues = [903]
 
 [[check]]
 id = "Q903.01"
-text = "A script written before, in one paragraph and with two breaks of its own: opened, read to the end and left, it is not marked **Edited**, its narration does not go out of date and the saved text is the same to the byte. On the page each sentence starts a line. A word typed in the middle and **Save**: the saved text has that word and nothing else new."
+text = "A script written before, in one paragraph and with two breaks of its own: opened, read to the end and left, it is not marked **Edited**, its narration does not go out of date and the saved text is the same to the byte. On the page each sentence starts a line. A word typed in the middle and **Save**: the saved text has that word and nothing else new. The period of a sentence changed to a comma and **Save**: the two sentences are joined with no break between them."
 place = "Script"
 route = "journey"
 ticket = 535
@@ -193,7 +193,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q903.03"
-text = "In the text with a Portuguese keyboard: accents typed with dead keys, Ctrl+Z and Ctrl+Y, a paste of two paragraphs from Notepad, and Ctrl+A with Ctrl+C pasted into Notepad, which gets the words of the script. Tab and Shift+Tab leave the text. Narrator reads the field by the name **Script** (**Roteiro**) and the line the caret is on."
+text = "In the text with a Portuguese keyboard: accents typed with dead keys, Ctrl+Z and Ctrl+Y, a paste from Notepad of two paragraphs and of a list with one item to a line, kept as they were after **Save**, and Ctrl+A with Ctrl+C pasted into Notepad, which gets the script as saved, without the lines of the page. Tab and Shift+Tab leave the text. Narrator reads the field by the name **Script** (**Roteiro**) and the line the caret is on."
 place = "Script"
 route = "journey"
 ticket = 535

@@ -286,9 +286,9 @@ The view is chosen on the stage's toolbar and in Settings, for every video. The 
 The Script stage is a page to read and correct, not a form with a field in it (#903). The same in every style, each with its own type, surfaces and shapes:
 
 - **The text is on the ground**, with no frame, at the *reading* size and a line of 1.7, no wider than 640, in the middle of the room it has. It takes the height left and scrolls by itself, so the bar over it and the line under it never leave. Under it: how long it runs against what the video aims at, *Edited*, and a warning when the length is off.
-- **Each sentence of narration starts a line.** The break is of the screen alone: it is put in when a script is shown and taken out before it is compared or saved (`script_lines` in the domain), so a script opened and closed is the same to the byte. A blank line the user leaves stays.
+- **Each sentence of narration starts a line.** The break is of the screen alone: it is put in when a script is shown and taken out before it is compared or saved (`script_lines` in the domain), so a script opened and closed is the same to the byte, and a copy of it is too. The page remembers which breaks it added, through edits and undo; every other break is the user's and is never lost.
 - **The checks are the inspector.** What a note points at is marked in the text, tinted and outlined, so not by color alone, stronger where the user is. A note goes to its place and a mark to its note. A note whose words are gone says so. Marks follow their sentences while the user types.
-- **Where the inspector would lie over the page it goes under it instead** (`Inspector::under`), as covering the text would hide what a note is about. The text comes first and keeps half the window's height at least; the note of the sentence the user is at shows in short right under it.
+- **Where the inspector would lie over the page it goes under it instead** (`Inspector::under`), as covering the text would hide what a note is about. The text comes first, at 45% of the window's height whatever shows below it; the note of the sentence the user is at shows in short right under it.
 - **Music and Other languages are tabs** beside *Script*, each a page of the usual measure. A tab says what waits in it.
 - *Save* and *Discard changes* stand in the bar while there is something to save.
 

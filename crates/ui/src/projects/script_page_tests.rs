@@ -86,6 +86,23 @@ fn a_script_is_edited_on_the_page_and_stored_as_it_was_written(cx: &mut TestAppC
     cx.simulate_keystrokes("ctrl-z ctrl-z");
     assert_eq!(shown(&screen, cx), page);
     screen.read_with(cx, |screen, cx| assert!(screen.script_unsaved(cx)));
+    // A period made a comma joins two sentences, with no break of the page.
+    let line = page.find(". \n").unwrap();
+    select(&screen, line..line + 1, cx);
+    cx.simulate_input(",");
+    let typed =
+        |cx: &mut VisualTestContext| screen.read_with(cx, |screen, cx| screen.typed_script(cx));
+    assert_eq!(typed(cx), before.replacen('.', ",", 1));
+    // What is copied is the script, and a break typed in it stays.
+    cx.simulate_keystrokes("ctrl-a ctrl-c");
+    cx.run_until_parked();
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied, Some(before.replacen('.', ",", 1)));
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(typed(cx), before);
+    select(&screen, line..line, cx);
+    cx.simulate_keystrokes("enter");
+    assert_eq!(typed(cx), before.replacen('.', "\n.", 1));
     // Discarding goes back to what is stored.
     screen.update_in(cx, |screen, window, cx| screen.revert(window, cx));
     assert_eq!(shown(&screen, cx), lined);
@@ -200,6 +217,30 @@ fn the_text_comes_first_and_the_checks_beside_or_under_it(cx: &mut TestAppContex
     assert!(shows("note-at", cx));
     let note = cx.debug_bounds("note-at").unwrap();
     assert!(note.top() < kit::fixed(600.), "{note:?}");
+}
+
+#[gpui_kit::test]
+fn undoing_past_a_save_leaves_the_marks_on_their_sentences(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Script, cx);
+    cx.run_until_parked();
+    let drawn = |cx: &mut VisualTestContext| screen.read_with(cx, |screen, cx| screen.marked(cx));
+    let before = drawn(cx);
+    assert!(!before.is_empty());
+    let line = shown(&screen, cx).find('\n').unwrap();
+    select(&screen, line..line, cx);
+    cx.simulate_input("One more. And another. ");
+    screen.update_in(cx, |screen, window, cx| screen.save(window, cx));
+    cx.run_until_parked();
+    for keys in ["ctrl-z", "ctrl-y", "ctrl-z", "ctrl-z"] {
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        let whole = shown(&screen, cx).len();
+        for range in drawn(cx) {
+            assert!(range.len() < whole / 2, "{keys}: {range:?} of {whole}");
+        }
+    }
+    assert_eq!(drawn(cx), before);
 }
 
 #[gpui_kit::test]

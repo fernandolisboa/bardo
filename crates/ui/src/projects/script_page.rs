@@ -5,12 +5,14 @@
 //! music and its versions in other languages are tabs of the stage.
 
 use std::cell::Cell;
+use std::collections::VecDeque;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::ops::Range;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    FindingWeight, Job, JobState, TemplateKind, UnseenKind, lined_script, script_flows,
-    sentence_place, unlined_script,
+    FindingWeight, Job, JobState, TemplateKind, UnseenKind, breaks_after, lined_script,
+    sentence_places, unlined_part, unlined_script,
 };
 use bardo_app::{BudgetConsent, Control, Text, TourAnchor};
 use gpui_kit::component::input::{RangeDecoration, RangeDecorationCollection};
@@ -94,8 +96,13 @@ pub(super) struct ScriptPage {
     pub(super) tab: ScriptTab,
     /// The script as it reads back while nobody types.
     saved: String,
-    /// Whether the script breaks lines only between paragraphs.
-    flows: bool,
+    /// The text shown, and where in it the breaks are that are not the
+    /// script's.
+    shown: SharedString,
+    breaks: Vec<usize>,
+    /// The breaks of the texts shown before, by the text: undo and redo
+    /// bring a text back with the ones it had.
+    past: VecDeque<(u64, Vec<usize>)>,
     /// What a tour or a pointer lit last: its tab opens once.
     lit: Option<TourAnchor>,
     /// The notes that point at a sentence, and where each is in the text;
@@ -107,6 +114,8 @@ pub(super) struct ScriptPage {
     /// The note the user is at: its mark holds the caret.
     at: Option<NoteKey>,
     caret: usize,
+    /// The caret moved with an edit: its note waits for the places.
+    moved: bool,
     marks: Option<RangeDecorationCollection>,
     /// The marks on the text now; `None` after the text was filled again,
     /// which takes them away.
@@ -121,8 +130,35 @@ impl ScriptPage {
     pub(super) fn reset(&mut self) {
         self.tab = ScriptTab::default();
         self.at = None;
+        self.moved = false;
+        self.past.clear();
         self.to_note.set(false);
         self.to_text.set(false);
+    }
+
+    /// The breaks of the page in `text`, which is the text shown or that
+    /// text after an edit.
+    fn breaks_in(&self, text: &SharedString) -> Vec<usize> {
+        if *text == self.shown {
+            return self.breaks.clone();
+        }
+        let of = hash(text);
+        self.past
+            .iter()
+            .rev()
+            .find(|(past, _)| *past == of)
+            .map(|(_, breaks)| breaks.clone())
+            .unwrap_or_else(|| breaks_after(&self.shown, &self.breaks, text))
+    }
+
+    /// Notes that `text` shows, with its `breaks`.
+    fn shows(&mut self, text: SharedString, breaks: Vec<usize>) {
+        if self.past.len() == PAST {
+            self.past.pop_front();
+        }
+        self.past.push_back((hash(&text), breaks.clone()));
+        self.shown = text;
+        self.breaks = breaks;
     }
 
     /// Where the sentence of note `key` is: `None` for a note that names
@@ -152,6 +188,20 @@ impl ScriptPage {
                 .unwrap_or(first),
         )
     }
+}
+
+/// How much of the window's height the text takes where the checks are
+/// under it: it comes first, and what follows it shows.
+const SHEET_SHARE: f32 = 0.45;
+
+/// How many texts the page knows the breaks of: about as many edits can be
+/// undone with every sentence back on its line.
+const PAST: usize = 500;
+
+fn hash(text: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// Where the caret at `caret` of `from` stands in `to`, the same words with
@@ -197,7 +247,14 @@ fn state_of_jobs<'a>(jobs: impl IntoIterator<Item = Option<&'a Job>>) -> Option<
 impl ProjectsScreen {
     /// The script as it is typed, without the breaks the page made.
     pub(super) fn typed_script(&self, cx: &App) -> String {
-        unlined_script(&self.editor.read(cx).value(), self.page.flows)
+        let text = self.editor.read(cx).value();
+        unlined_script(&text, &self.page.breaks_in(&text))
+    }
+
+    /// A part of the text on the page as the script has it.
+    fn script_part(&self, part: Range<usize>, cx: &App) -> String {
+        let text = self.editor.read(cx).value();
+        unlined_part(&text, &self.page.breaks_in(&text), part)
     }
 
     /// Whether the editor holds edits that are not saved.
@@ -206,12 +263,13 @@ impl ProjectsScreen {
     }
 
     /// Notes how the stored script reads on the page, and gives its lines.
-    fn note_stored(&mut self) -> String {
+    fn note_stored(&mut self) -> SharedString {
         let stored = self.loaded.as_deref().unwrap_or_default();
         let lined = lined_script(stored);
-        self.page.flows = script_flows(stored);
-        self.page.saved = unlined_script(&lined, self.page.flows);
-        lined
+        self.page.saved = stored.to_owned();
+        let text = SharedString::from(lined.text);
+        self.page.shows(text.clone(), lined.breaks);
+        text
     }
 
     /// Fills the page with the stored script.
@@ -219,7 +277,10 @@ impl ProjectsScreen {
         let lined = self.note_stored();
         self.editor
             .update(cx, |sheet, cx| sheet.set_value(lined, window, cx));
+        // As the field holds it, so that only the user makes a difference.
+        self.page.saved = self.typed_script(cx);
         self.page.at = None;
+        self.page.moved = false;
         self.page.caret = 0;
         self.page.drawn = None;
     }
@@ -240,26 +301,67 @@ impl ProjectsScreen {
             sheet.set_scroll_offset(offset, cx);
         });
         self.page.drawn = None;
+        Self::reveal_caret(window, cx);
     }
 
-    /// Whether the page itself says that the script was saved: a line over
-    /// the text would push it down.
-    pub(super) fn said_on_page(&self) -> bool {
+    /// Brings the caret into sight once the text is laid out again: the
+    /// library looks for it in the lines from before a change, and stops
+    /// short when that made the text longer.
+    fn reveal_caret(window: &mut Window, cx: &mut Context<Self>) {
+        // The first frame lays the text out.
+        cx.on_next_frame(window, |_, window, cx| {
+            cx.on_next_frame(window, |this, _, cx| {
+                this.editor.update(cx, |sheet, cx| {
+                    let range = sheet.selected_range();
+                    if range.is_empty() {
+                        sheet.set_selected_range(range, cx);
+                    }
+                });
+            });
+        });
+    }
+
+    /// Whether nothing over the page says that the script was saved: it is
+    /// said under the text, where no line pushes it down, and no longer
+    /// once there are newer edits.
+    pub(super) fn saved_unsaid(&self, cx: &App) -> bool {
+        self.notice == Some(Text::ScriptSaved) && (self.said_on_page() || self.script_unsaved(cx))
+    }
+
+    fn said_on_page(&self) -> bool {
         self.page.tab == ScriptTab::Script
             && self.notice == Some(Text::ScriptSaved)
             && self.view.as_ref().is_some_and(|view| view.script.is_some())
     }
 
-    /// The caret moved: the note whose mark it is in becomes the current
-    /// one, and shows.
-    pub(super) fn follow_caret(&mut self, window: &Window, cx: &mut Context<Self>) {
+    /// The text or the caret changed: the breaks of the page go along, and
+    /// the note whose mark the caret is in becomes the current one.
+    pub(super) fn follow_caret(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let sheet = self.editor.read(cx);
-        let caret = sheet.cursor();
-        if caret == self.page.caret || !sheet.focus_handle(cx).is_focused(window) {
+        let (text, caret) = (sheet.value(), sheet.cursor());
+        if text != self.page.shown {
+            let breaks = self.page.breaks_in(&text);
+            // More than a letter: a paste, or an undo.
+            if text.len().abs_diff(self.page.shown.len()) > char::MAX.len_utf8() {
+                Self::reveal_caret(window, cx);
+            }
+            self.page.shows(text.clone(), breaks);
+        }
+        if caret == self.page.caret || !self.editor.focus_handle(cx).is_focused(window) {
             return;
         }
         self.page.caret = caret;
-        let at = self.page.holding(caret);
+        if self.page.read.as_ref() == Some(&text) {
+            self.come_to_note(cx);
+        } else {
+            self.page.moved = true;
+        }
+    }
+
+    /// Makes the note whose mark holds the caret the current one, and
+    /// shows it.
+    fn come_to_note(&mut self, cx: &mut Context<Self>) {
+        let at = self.page.holding(self.page.caret);
         if at != self.page.at {
             self.page.at = at;
             if let Some((Checked::Script, index)) = at {
@@ -354,15 +456,17 @@ impl ProjectsScreen {
         let notes = self.pointing();
         let text = self.editor.read(cx).value();
         if self.page.read.as_ref() != Some(&text) || self.page.notes != notes {
-            self.page.places = notes
-                .iter()
-                .map(|note| sentence_place(&text, &note.sentence, note.was))
-                .collect();
+            let sentences = (notes.iter()).map(|note| (note.sentence.as_str(), note.was));
+            self.page.places = sentence_places(&text, sentences);
             self.page.notes = notes;
             self.page.read = Some(text);
-            let at = self.page.at;
-            if at.is_some_and(|at| self.page.place(at).flatten().is_none()) {
-                self.page.at = None;
+            // The library moved the marks with the edit, not always to
+            // where they belong.
+            self.page.drawn = None;
+            if std::mem::take(&mut self.page.moved) {
+                self.come_to_note(cx);
+            } else if self.page.at.is_some() {
+                self.page.at = self.page.holding(self.page.caret);
             }
         }
         // The one the user is at goes last, over the others.
@@ -491,7 +595,12 @@ impl ProjectsScreen {
         let languages = state_of_jobs([self.versions.as_ref().and_then(|view| view.job.as_ref())]);
         let labels = ScriptTab::ALL.map(|tab| {
             let (name, state) = match tab {
-                ScriptTab::Script => (Text::ScriptTitle, None),
+                // On its own tab, *Save* says so.
+                ScriptTab::Script => (
+                    Text::ScriptTitle,
+                    (self.page.tab != tab && self.script_unsaved(cx))
+                        .then_some(Text::ScriptTabUnsaved),
+                ),
                 ScriptTab::Music => (Text::ScriptTabMusic, music),
                 ScriptTab::Languages => (Text::ScriptTabLanguages, languages),
             };
@@ -670,6 +779,7 @@ impl ProjectsScreen {
                 row.child(kit::chip(Tone::Success, tr(bardo, Text::ScriptSaved), cx))
             })
             .children(unseen);
+        let page = cx.entity();
         let words = SheetWords {
             name: tr(bardo, Text::ScriptTitle),
             cut: tr(bardo, Text::FieldCut),
@@ -679,9 +789,8 @@ impl ProjectsScreen {
         };
         // In a narrow window the notes are under the text, and the one the
         // user is at comes first, in sight of its mark.
-        let at = layout::inspector_lies_over(cx)
-            .then(|| self.render_note_at(cx))
-            .flatten();
+        let under = layout::inspector_lies_over(cx);
+        let at = under.then(|| self.render_note_at(cx)).flatten();
         kit::reading_column()
             .relative()
             .flex_1()
@@ -690,13 +799,21 @@ impl ProjectsScreen {
             .child(
                 kit::anchor_in(
                     TourAnchor::Control(Control::ScriptBody),
-                    kit::sheet(&self.editor, words),
+                    kit::sheet(&self.editor, words, move |part, cx| {
+                        page.read(cx).script_part(part, cx)
+                    }),
                     Some(&self.page_scroll),
                 )
                 .debug_selector(|| "script-sheet".into())
                 .w_full()
-                .flex_1()
-                .min_h_0(),
+                .map(|sheet| match under {
+                    // Of one height whatever shows below it, so that a
+                    // note that comes up there never covers its sentence.
+                    true => sheet
+                        .flex_none()
+                        .h(kit::scaled(layout::room(cx).height * SHEET_SHARE)),
+                    false => sheet.flex_1().min_h_0(),
+                }),
             )
             .child(
                 v_flex()

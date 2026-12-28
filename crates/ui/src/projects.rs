@@ -22,7 +22,7 @@ use bardo_app::bardo_domain::{
     JobKind, JobState, MediaAssetId, Money, Narration, NarrationSource, Network, NetworkAccountId,
     PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft, SceneFieldError,
     ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice, TemplateKind, UnseenKind,
-    VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
+    VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId, lined_script,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -3841,7 +3841,9 @@ impl ProjectsScreen {
                     .id("pending-script")
                     .max_h(kit::scaled(260.))
                     .scrolls_y()
-                    .child(SharedString::from(text.to_owned())),
+                    .text_reading()
+                    // Read as the current one is, a sentence to a line.
+                    .child(SharedString::from(lined_script(text).text)),
             )
             // What the new script states is read before choosing.
             .children(self.render_pending_claims(cx))
@@ -4822,7 +4824,7 @@ impl Render for ProjectsScreen {
             }),
         );
         // What happened to the project as a whole leads.
-        let said_there = current == Stage::Script && self.said_on_page();
+        let said_there = current == Stage::Script && self.saved_unsaid(cx);
         let general: Vec<AnyElement> =
             self.notice
                 .filter(|_| !said_there)
