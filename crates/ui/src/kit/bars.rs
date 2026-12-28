@@ -883,7 +883,7 @@ fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -
         .flex_none()
         .h(height)
         .map(|place| match form {
-            StageForm::Tight => place.px_1p5().gap_1(),
+            StageForm::Tight => place.px_2().gap_1(),
             _ => place.px_3().gap_2(),
         })
         .whitespace_nowrap()
