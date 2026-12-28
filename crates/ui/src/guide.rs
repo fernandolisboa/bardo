@@ -93,6 +93,16 @@ pub struct GuideHooks {
     pub section: OnPick<GuideRef>,
     pub setup: OnPick<SetupTarget>,
     pub go: OnPick<GuidePlace>,
+    pub begin: OnPick<Begin>,
+}
+
+/// What an empty place's button begins (#869).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Begin {
+    /// A channel: Channels, on the form of a new one.
+    Channel,
+    /// Work in a project: the switcher, open.
+    Project,
 }
 
 impl Global for GuideHooks {}
@@ -143,6 +153,16 @@ pub fn open_setup(target: SetupTarget, window: &mut Window, cx: &mut App) {
 pub fn go(place: GuidePlace, window: &mut Window, cx: &mut App) {
     if let Some(go) = cx.try_global::<GuideHooks>().map(|hooks| hooks.go.clone()) {
         go(place, window, cx);
+    }
+}
+
+/// Begins what an empty place lacks, as its button does.
+pub fn begin(what: Begin, window: &mut Window, cx: &mut App) {
+    if let Some(begin) = cx
+        .try_global::<GuideHooks>()
+        .map(|hooks| hooks.begin.clone())
+    {
+        begin(what, window, cx);
     }
 }
 
@@ -1079,12 +1099,14 @@ impl Guide {
                     ),
                     (
                         Text::TourOfferNotNow,
-                        Kind::Outline,
+                        Kind::Ghost,
                         Act::Send(GuideEvent::Decline { never: false }),
                     ),
                     (
                         Text::TourOfferStart,
-                        Kind::Primary,
+                        // The screen keeps its own primary button: the
+                        // offer stands beside it, not over it (#869).
+                        Kind::Outline,
                         Act::Send(GuideEvent::Start(TourId::Welcome)),
                     ),
                 ],
@@ -1265,7 +1287,8 @@ impl Guide {
                     gpui_kit::transparent_black()
                 })
                 .child(button);
-            if kind == Kind::Ghost {
+            // *Not now* stands beside what it answers, *Start the tour*.
+            if kind == Kind::Ghost && text != Text::TourOfferNotNow {
                 lead.push(framed.into_any_element());
             } else {
                 trail.push(framed.into_any_element());
@@ -1431,15 +1454,21 @@ impl Guide {
     fn offer_card(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
-        let title = kit::title(tr(bardo, Text::TourOfferTitle));
+        // Small enough to leave the screen's own button in sight in the
+        // smallest window.
+        let title = div()
+            .text_heading()
+            .font_semibold()
+            .child(tr(bardo, Text::TourOfferTitle));
         let body = div()
             .text_body()
             .text_color(t.text2)
             .child(tr(bardo, Text::TourOfferBody));
         let buttons = self.button_row(Layer::Offer, cx);
         self.frame(OFFER_WIDTH, cx)
+            .occlude()
             .border_color(t.accent_edge)
-            .gap_3()
+            .gap_2()
             .child(title)
             .child(body)
             .child(buttons)
@@ -1752,12 +1781,20 @@ impl Guide {
                     })
                     .into_any_element()
             }
-            Layer::Offer => {
-                let center: crate::tour::Resolve = Rc::new(|_, _| Spot::Center);
-                Spotlight::new(center, self.offer_card(cx), Rc::default())
-                    .spare_top(crate::title_bar::height())
-                    .into_any_element()
-            }
+            // In a corner, clear of what the screen asks for (#869).
+            Layer::Offer => div()
+                .absolute()
+                .inset_0()
+                .pt(crate::title_bar::height())
+                .child(
+                    h_flex()
+                        .size_full()
+                        .p_4()
+                        .items_end()
+                        .justify_end()
+                        .child(self.offer_card(cx)),
+                )
+                .into_any_element(),
         }
     }
 }

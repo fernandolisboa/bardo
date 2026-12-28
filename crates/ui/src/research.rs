@@ -3,6 +3,8 @@
 //! a job in `bardo_app`; this view polls the job revision and re-reads the
 //! results when it moves, so the UI thread never waits on YouTube.
 
+use crate::empties;
+use crate::icons;
 use crate::parts::Fact;
 use std::time::Duration;
 
@@ -24,7 +26,9 @@ use gpui_kit::{
 
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, FormField, Header, Inspector, ScreenParts};
+use crate::parts::{
+    Action, Collection, CollectionKind, EmptyState, FormField, Header, Inspector, ScreenParts,
+};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -480,7 +484,7 @@ impl ResearchScreen {
                             kit::button(
                                 "run-research",
                                 tr(bardo, Text::RunResearch),
-                                kit::Lead::NextStep,
+                                kit::lead_if(!self.begins(cx), kit::Lead::NextStep),
                             )
                             .on_click(
                                 cx.listener(|this, _: &ClickEvent, _, cx| this.run(false, cx)),
@@ -578,6 +582,13 @@ impl ResearchScreen {
         }
     }
 
+    /// Nothing was researched and no niche is typed: the empty list's
+    /// button leads, and running the research does from the first word on.
+    fn begins(&self, cx: &App) -> bool {
+        self.view.as_ref().is_some_and(|view| view.rows.is_empty())
+            && self.seeds.read(cx).value().trim().is_empty()
+    }
+
     /// The niches, ranked, as a feed of result cards.
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
         let bardo = self.bardo.read(cx);
@@ -591,6 +602,25 @@ impl ResearchScreen {
             .enumerate()
             .map(|(ix, row)| self.render_row(ix, row, cx))
             .collect();
+        if collection.cards.is_empty() && self.view.is_some() {
+            let bardo = self.bardo.read(cx);
+            let empty = EmptyState::new(
+                icons::destination(Destination::Research),
+                tr(bardo, Text::ResearchEmpty),
+            )
+            .why(tr(bardo, Text::ResearchEmptyWhy))
+            // The field is in the panel beside, which may be put away.
+            .action(Action::on(
+                "research-enter-niches",
+                tr(bardo, Text::ResearchEnterNiches),
+                kit::lead_if(self.begins(cx), kit::Lead::NextStep),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    layout::show_in_inspector(Destination::Research, cx);
+                    this.seeds.update(cx, |seeds, cx| seeds.focus(window, cx));
+                }),
+            ));
+            collection.empty = Some(empties::page(empty, cx));
+        }
         collection
     }
 
@@ -807,7 +837,8 @@ impl Render for ResearchScreen {
         );
         if self.channels.is_empty() {
             let mut parts = ScreenParts::new(header);
-            parts.content = vec![muted(cx, tr(bardo, Text::ResearchNoChannels))];
+            let empty = empties::no_channel(bardo, Destination::Research, Text::ResearchNoChannels);
+            parts.content = vec![empties::page(empty, cx)];
             return layout::screen(parts, cx);
         }
         let mut parts = ScreenParts::new(header);

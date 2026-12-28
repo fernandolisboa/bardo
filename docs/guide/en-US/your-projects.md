@@ -30,7 +30,7 @@ Click a project to open it. Bardo remembers the open project, and opens on it th
 <a id="new"></a>
 ## A new project
 
-**New project…** at the bottom of the switcher asks for a name, a color and a folder: the base folder by default, or another place with **Choose…**. The form shows the folder it will make ([A project's folder](storage.md#project-folder)). Names are unique among your projects, whatever their case. The new project opens with no channel, and every screen asks for one: create its first channel on [Channels](channels.md).
+**New project…** at the bottom of the switcher asks for a name, a color and a folder: the base folder by default, or another place with **Choose…**. The form shows the folder it will make ([A project's folder](storage.md#project-folder)). Names are unique among your projects, whatever their case. The new project opens with no channel, and the screens that need one have **Create a channel**, which opens the form on [Channels](channels.md).
 
 <a id="archive"></a>
 ## Archiving a project

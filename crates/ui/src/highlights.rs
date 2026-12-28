@@ -42,14 +42,15 @@ use gpui_kit::{
 };
 
 use crate::batches::BatchesMoved;
-use crate::icons::Lucide;
+use crate::empties;
+use crate::icons::{self, Lucide};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::overview::OpenVideo;
 use crate::parts::{
-    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
-    More, MoreItem, ScreenParts, ShownPlace, Tile,
+    Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
+    Header, Inspector, More, MoreItem, ScreenParts, ShownPlace, Tile,
 };
 use crate::shell::tr;
 use crate::{guide, layout};
@@ -1014,16 +1015,16 @@ impl HighlightsScreen {
         collection.empty = Some(if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::SourceNotLoaded), cx).into_any_element()
         } else {
-            let text = if self.no_place {
-                Text::SourceOpenProject
+            let empty = if self.no_place {
+                empties::no_project(bardo, Destination::Highlights, Text::SourceOpenProject)
             } else {
-                Text::SourceEmpty
+                EmptyState::new(
+                    icons::destination(Destination::Highlights),
+                    tr(bardo, Text::SourceEmpty),
+                )
+                .why(tr(bardo, Text::SourceEmptyWhy))
             };
-            div()
-                .text_body()
-                .text_color(cx.theme().muted_foreground)
-                .child(tr(bardo, text))
-                .into_any_element()
+            kit::empty_state(empty, cx).into_any_element()
         });
         collection
     }

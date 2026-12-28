@@ -23,13 +23,13 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
-use crate::icons::Lucide;
+use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::layout;
-use crate::parts::{Figure, Header, ScreenParts, Section, Sections};
+use crate::parts::{EmptyState, Figure, Header, ScreenParts, Section, Sections};
 use crate::shell::tr;
 
 /// How often the screen checks the job queue for new costs.
@@ -1353,12 +1353,16 @@ impl CostsScreen {
                 projects,
                 kit::card(cx)
                     .p_4()
-                    .child(hint(
+                    .child(kit::empty_state(
+                        EmptyState::new(
+                            icons::destination(Destination::Costs),
+                            bardo.text_with(
+                                Text::CostsEmpty,
+                                &[("month", &bardo.month_name(view.month))],
+                            ),
+                        )
+                        .why(tr(bardo, Text::CostsEmptyWhy)),
                         cx,
-                        SharedString::from(bardo.text_with(
-                            Text::CostsEmpty,
-                            &[("month", &bardo.month_name(view.month))],
-                        )),
                     ))
                     .into_any_element(),
             ];
@@ -1865,14 +1869,6 @@ fn project_name(bardo: &Bardo, key: &ProjectKeySpend) -> SharedString {
 
 fn section_title(_cx: &App, text: SharedString) -> AnyElement {
     kit::section_heading(text).into_any_element()
-}
-
-fn hint(cx: &App, text: SharedString) -> AnyElement {
-    div()
-        .text_body()
-        .text_color(cx.theme().muted_foreground)
-        .child(text)
-        .into_any_element()
 }
 
 fn labeled(cx: &App, label: SharedString, field: AnyElement) -> AnyElement {

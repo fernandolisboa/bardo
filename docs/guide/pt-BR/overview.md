@@ -33,6 +33,11 @@ Numa janela com menos de 960 px de largura a barra lateral vira uma coluna de í
 
 **Também em andamento** lista os outros vídeos do projeto que ainda não foram publicados, do mais novo ao mais antigo, uma linha para cada: a miniatura, o título, o canal e o formato, as etapas e o próximo passo.
 
+<a id="empty"></a>
+## Antes do primeiro vídeo
+
+Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de destaque, o botão que o preenche. Sem vídeo em andamento, a Visão geral tem **Abrir Ideias**: um vídeo começa de uma ideia que você aprova em [Temas](themes-ranking.md). Num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e Desempenho têm **Criar um canal**, que abre [Canais](channels.md) no formulário de um canal novo, pronto para o nome. Sem projeto aberto, eles têm **Abrir um projeto**, que abre o [seletor](your-projects.md); antes de você ter qualquer projeto, o primeiro canal começa um. Uma imagem ainda não feita mostra o ícone de imagem no lugar dela.
+
 <a id="miniatures"></a>
 ## Miniaturas
 

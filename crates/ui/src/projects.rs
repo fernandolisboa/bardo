@@ -49,11 +49,14 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
 use crate::dossier_media::PickExcerpt;
+use crate::empties;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
-use crate::icons::Lucide;
+use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
-use crate::parts::{Action, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages};
+use crate::parts::{
+    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages,
+};
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
@@ -2632,6 +2635,50 @@ impl ProjectsScreen {
         .checked(self.show_archived)
     }
 
+    /// What Videos says with none to list (#869): where a video starts,
+    /// or the way back from the archived ones.
+    fn no_videos(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let icon = icons::destination(Destination::Videos);
+        let empty = if self.show_archived {
+            EmptyState::new(Lucide::Archive, tr(bardo, Text::VideosArchivedEmpty))
+                .why(tr(bardo, Text::VideosArchivedEmptyWhy))
+                .action(Action::on(
+                    "videos-archived-back",
+                    tr(bardo, Text::VideosArchivedBack),
+                    kit::Lead::NextStep,
+                    cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.toggle_archived(window, cx);
+                    }),
+                ))
+        } else if self.loose {
+            let empty = EmptyState::new(icon, tr(bardo, Text::LooseEmpty))
+                .why(tr(bardo, Text::LooseEmptyWhy));
+            // The form it opens is on screen already.
+            if self.loose_form.is_some() {
+                empty
+            } else {
+                empty.action(Action::on(
+                    "loose-new-first",
+                    tr(bardo, Text::LooseNew),
+                    kit::Lead::NextStep,
+                    cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.start_loose_form(window, cx);
+                    }),
+                ))
+            }
+        } else {
+            EmptyState::new(icon, tr(bardo, Text::ProjectsEmptyTitle))
+                .why(tr(bardo, Text::ProjectsEmpty))
+                .action(empties::open(
+                    bardo,
+                    Text::OverviewOpenIdeas,
+                    GuidePlace::Screen(Destination::Themes),
+                ))
+        };
+        empties::page(empty, cx)
+    }
+
     /// *New loose video*, with no project open (#341).
     fn new_loose_action(&self, cx: &mut Context<Self>) -> Option<Action> {
         self.loose.then(|| {
@@ -3720,11 +3767,17 @@ impl ProjectsScreen {
         let body: AnyElement = match script {
             None => tagged(
                 TourAnchor::Control(Control::ScriptBody),
-                v_flex()
-                    .gap_2()
-                    .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
-                    .when(!running, |body| {
-                        body.child(
+                kit::empty_state(
+                    EmptyState::new(Lucide::NotebookText, tr(bardo, Text::ScriptEmpty))
+                        .why(tr(
+                            bardo,
+                            if running {
+                                Text::ScriptEmptyRunning
+                            } else {
+                                Text::ScriptEmptyWhy
+                            },
+                        ))
+                        .controls((!running).then(|| {
                             kit::paid(
                                 "generate-script",
                                 tr(bardo, Text::GenerateScript),
@@ -3747,10 +3800,11 @@ impl ProjectsScreen {
                                     &[("n", &view.template.number.to_string())],
                                 )),
                                 guide::refs::SCRIPT_WRITE,
-                            )),
-                        )
-                    })
-                    .into_any_element(),
+                            ))
+                        })),
+                    cx,
+                )
+                .into_any_element(),
             ),
             Some(script) => v_flex()
                 .gap_2()
@@ -4304,9 +4358,6 @@ impl ProjectsScreen {
                         .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
                 )
                 .children(job)
-                .when(narration.is_none(), |panel| {
-                    panel.child(muted(cx, tr(bardo, Text::NarrationEmpty)))
-                })
                 .children(player)
                 .children(check)
                 .children(delivery)
@@ -4375,11 +4426,21 @@ impl ProjectsScreen {
                                     panel.child(self.states_unread_note(cx))
                                 })
                         })
+                        // Right over the buttons that make one.
+                        .when(narration.is_none(), |panel| {
+                            panel.child(kit::empty_state(
+                                EmptyState::new(Lucide::Mic, tr(bardo, Text::NarrationEmpty))
+                                    .why(tr(bardo, Text::NarrationEmptyWhy)),
+                                cx,
+                            ))
+                        })
                         .child(
                             h_flex()
                                 .flex_wrap()
                                 .gap_2()
                                 .items_center()
+                                // Under what says there is none yet.
+                                .when(narration.is_none(), |row| row.justify_center())
                                 .when(can_generate, |row| {
                                     row.child(
                                         generate
@@ -4774,9 +4835,8 @@ impl Render for ProjectsScreen {
         if self.channels.is_empty() && !self.loose {
             let bardo = self.bardo.read(cx);
             let mut parts = ScreenParts::new(Header::place(bardo, Destination::Videos, cx));
-            parts
-                .content
-                .push(muted(cx, tr(bardo, Text::ProjectsNoChannels)));
+            let empty = empties::no_channel(bardo, Destination::Videos, Text::ProjectsNoChannels);
+            parts.content.push(empties::page(empty, cx));
             return layout::screen(parts, cx);
         }
         if self.list.shown {
@@ -4800,19 +4860,7 @@ impl Render for ProjectsScreen {
                 Some(error) => parts
                     .notices
                     .push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()),
-                None if self.project.is_none() => parts.content.push(muted(
-                    cx,
-                    tr(
-                        bardo,
-                        if self.show_archived {
-                            Text::VideosArchivedEmpty
-                        } else if self.loose {
-                            Text::LooseEmpty
-                        } else {
-                            Text::ProjectsEmpty
-                        },
-                    ),
-                )),
+                None if self.project.is_none() => parts.content.push(self.no_videos(cx)),
                 None => {}
             }
             if let Some(card) = self.loose_card(window, cx) {

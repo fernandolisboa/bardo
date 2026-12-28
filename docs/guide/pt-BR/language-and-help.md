@@ -23,4 +23,6 @@ Qual modelo responde o [Pergunte ao Bardo](ask-bardo.md): o **modelo rápido** (
 <a id="tours"></a>
 ## Dicas
 
+Na primeira vez que o Bardo abre, um cartão no canto oferece o tour de boas-vindas. **Agora não**, Esc ou abrir outra tela o guarda até a próxima vez que o Bardo abrir; **Não mostrar mais** o guarda de vez.
+
 Cada tela, etapa e lugar das Configurações tem o próprio tour, que nunca começa sozinho. Com **Oferecer tours em telas novas** ligado, o botão de ajuda de uma tela mostra **Tour desta tela** até você fazer ou pular o tour dela (numa janela a partir de 960 px de largura), e o tour aparece como **Novo** no menu de ajuda; desligado, o botão é sempre só o **?** e os tours continuam no menu dele. **Reiniciar tours**, no menu de ajuda, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo.

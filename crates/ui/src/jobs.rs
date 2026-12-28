@@ -13,8 +13,8 @@ use bardo_app::bardo_domain::{
     ClaudeRoute, Job, JobId, JobState, Progress as JobProgress, Provider,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobEnd, JobGroups, ProjectFilter,
-    Side, SpendEstimate, Text, TourAnchor, job_failure,
+    Bardo, BudgetConsent, ClipsSent, Control, Destination, JobActionError, JobEnd, JobGroups,
+    ProjectFilter, Side, SpendEstimate, Text, TourAnchor, job_failure,
 };
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -26,10 +26,11 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
-use crate::icons::Lucide;
+use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
+use crate::parts::EmptyState;
 use crate::shell::tr;
 use crate::spend::budget_question;
 use crate::tour::Anchored as _;
@@ -853,10 +854,14 @@ impl Render for JobsPanel {
             })
         };
         let empty = empty.then(|| {
-            div()
-                .text_body()
-                .text_color(theme.muted_foreground)
-                .child(tr(bardo, Text::JobsEmpty))
+            kit::empty_state(
+                EmptyState::new(
+                    icons::destination(Destination::Jobs),
+                    tr(bardo, Text::JobsEmpty),
+                )
+                .why(tr(bardo, Text::JobsEmptyWhy)),
+                cx,
+            )
         });
 
         // The panel sits at the window's right edge: its card goes left.

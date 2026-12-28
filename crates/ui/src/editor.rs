@@ -962,7 +962,7 @@ fn icon(name: IconName, ink: EditorColor) -> Icon {
     Icon::new(name).size_4().text_color(color(ink))
 }
 
-/// What stands for the picture of a scene that has none: a film mark,
+/// What stands for the picture of a scene that has none: a picture's mark,
 /// over what the scene waits for while it has nothing to show.
 fn no_picture(bardo: &Bardo, waits: Option<SceneWaits>) -> gpui_kit::Div {
     let word = waits.map(|waits| match waits {
@@ -980,7 +980,7 @@ fn no_picture(bardo: &Bardo, waits: Option<SceneWaits>) -> gpui_kit::Div {
         .border_1()
         .border_color(color(OUTLINE))
         .child(
-            Icon::new(Lucide::Film)
+            Icon::new(Lucide::Image)
                 .size(px(14.))
                 .text_color(color(TEXT_3)),
         )

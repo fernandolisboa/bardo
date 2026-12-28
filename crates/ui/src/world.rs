@@ -34,11 +34,13 @@ use gpui_kit::{
     Subscription, Task, Window, div, img,
 };
 
+use crate::empties;
+use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
-    More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
+    Header, Inspector, More, MoreItem, ScreenParts, Tile,
 };
 use crate::pose_sheet::PoseSheetPanel;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
@@ -139,6 +141,7 @@ struct KindTexts {
     tab: Text,
     new: Text,
     empty: Text,
+    empty_why: Text,
     new_title: Text,
     edit_title: Text,
     form_hint: Text,
@@ -157,6 +160,7 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             tab: Text::WorldTabCharacters,
             new: Text::WorldNew,
             empty: Text::WorldEmpty,
+            empty_why: Text::WorldEmptyWhy,
             new_title: Text::CharacterNewTitle,
             edit_title: Text::CharacterEditTitle,
             form_hint: Text::CharacterFormHint,
@@ -172,6 +176,7 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             tab: Text::WorldTabPlaces,
             new: Text::WorldNewPlace,
             empty: Text::WorldEmptyPlaces,
+            empty_why: Text::WorldEmptyPlacesWhy,
             new_title: Text::PlaceNewTitle,
             edit_title: Text::PlaceEditTitle,
             form_hint: Text::PlaceFormHint,
@@ -187,6 +192,7 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             tab: Text::WorldTabObjects,
             new: Text::WorldNewObject,
             empty: Text::WorldEmptyObjects,
+            empty_why: Text::WorldEmptyObjectsWhy,
             new_title: Text::ObjectNewTitle,
             edit_title: Text::ObjectEditTitle,
             form_hint: Text::ObjectFormHint,
@@ -1200,16 +1206,17 @@ impl WorldScreen {
         let empty = if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::WorldNotLoaded), cx).into_any_element()
         } else {
-            let text = if self.no_project {
-                Text::WorldNoProject
+            let empty = if self.no_project {
+                empties::no_project(bardo, Destination::World, Text::WorldNoProject)
             } else {
-                kind_texts(self.kind).empty
+                let texts = kind_texts(self.kind);
+                EmptyState::new(
+                    icons::destination(Destination::World),
+                    tr(bardo, texts.empty),
+                )
+                .why(tr(bardo, texts.empty_why))
             };
-            div()
-                .text_body()
-                .text_color(cx.theme().muted_foreground)
-                .child(tr(bardo, text))
-                .into_any_element()
+            kit::empty_state(empty, cx).into_any_element()
         };
         collection.empty = Some(empty);
         if !self.load_failed {

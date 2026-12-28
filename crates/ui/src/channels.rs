@@ -27,12 +27,13 @@ use gpui_kit::{
 };
 
 use crate::graphics::{GraphicsEdited, GraphicsForm};
+use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
 use crate::parts::{
-    Action, Collection, CollectionKind, FieldHint, Form, FormField, FormGroup, FormHeading, Header,
-    Inspector, More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, FieldHint, Form, FormField, FormGroup,
+    FormHeading, Header, Inspector, More, MoreItem, ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::style_in_use::{StyleTarget, StyleUsePanel, SuggestionsApplied};
@@ -1367,6 +1368,22 @@ impl ChannelsScreen {
         }
     }
 
+    /// The form of a new channel, its name ready to type: what an empty
+    /// place's *Create a channel* opens (#869). One half typed stays.
+    pub fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editing.is_some() {
+            self.start_new(window, cx);
+        }
+        self.name.update(cx, |name, cx| name.focus(window, cx));
+    }
+
+    /// What the form of a new channel has for its name.
+    #[cfg(test)]
+    pub fn name_of_new(&self, cx: &App) -> String {
+        assert_eq!(self.editing, None);
+        self.name.read(cx).value().to_string()
+    }
+
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
         self.field_errors.clear();
@@ -1469,11 +1486,16 @@ impl ChannelsScreen {
         collection.empty = Some(if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx).into_any_element()
         } else {
-            div()
-                .text_body()
-                .text_color(cx.theme().muted_foreground)
-                .child(tr(bardo, Text::ChannelsEmpty))
-                .into_any_element()
+            // The form of the first one is open already.
+            kit::empty_state(
+                EmptyState::new(
+                    icons::destination(Destination::Channels),
+                    tr(bardo, Text::EmptyNoChannel),
+                )
+                .why(tr(bardo, Text::ChannelsEmpty)),
+                cx,
+            )
+            .into_any_element()
         });
         if !self.load_failed {
             collection.tiles = tiles;
@@ -2071,7 +2093,10 @@ impl Render for ChannelsScreen {
             "new-channel",
             tr(bardo, Text::NewChannel),
             kit::Lead::Create,
-            cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+            cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.start_new(window, cx);
+                this.begin_new(window, cx);
+            }),
         ));
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);

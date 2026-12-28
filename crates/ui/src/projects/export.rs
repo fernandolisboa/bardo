@@ -20,8 +20,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
-    ExportTarget, ExportView, PostLack, PublicationError, SpendEstimate, Text, TourAnchor,
-    UploadState, export_job_networks,
+    ExportTarget, ExportView, GuidePlace, PostLack, PublicationError, SpendEstimate, Stage, Text,
+    TourAnchor, UploadState, export_job_networks,
 };
 use bardo_app::{GuideRef, MetricsHelp};
 use gpui_kit::component::button::ButtonVariants as _;
@@ -32,10 +32,12 @@ use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window,
 
 use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
+use crate::empties;
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, Fact, Inspector, Notice, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Fact, Inspector, Notice, ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -941,9 +943,6 @@ impl ProjectsScreen {
         {
             notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
         }
-        if view.targets.is_empty() {
-            notices.push(muted(cx, tr(bardo, Text::ExportNoAccounts)));
-        }
         notices
     }
 
@@ -1226,8 +1225,19 @@ impl ProjectsScreen {
                 })
                 .into_any_element(),
         ];
+        if tiles.is_empty() {
+            collection.empty = Some(empties::page(
+                EmptyState::new(Lucide::Share2, tr(bardo, Text::EmptyExport))
+                    .why(tr(bardo, Text::EmptyExportWhy))
+                    .action(empties::open(
+                        bardo,
+                        Text::EmptyOpenRender,
+                        GuidePlace::Stage(Stage::Render),
+                    )),
+                cx,
+            ));
+        }
         collection.tiles = tiles;
-        collection.empty = Some(muted(cx, tr(bardo, Text::ExportNoAccounts)));
         collection
     }
 

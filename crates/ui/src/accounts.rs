@@ -6,11 +6,10 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Channel, ChannelId};
 use bardo_app::{Bardo, Destination, Text};
-use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div};
+use gpui_kit::{App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window};
 
-use crate::kit::TextRoles as _;
+use crate::empties;
 use crate::kit::{self, Tone};
 use crate::network_accounts::{NetworkAccountsPanel, OpenNetworkSettings};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
@@ -113,15 +112,17 @@ impl AccountsScreen {
             })
             .collect();
         let bardo = self.bardo.read(cx);
-        collection.empty = Some(if self.load_failed {
-            kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx).into_any_element()
-        } else {
-            div()
-                .text_body()
-                .text_color(cx.theme().muted_foreground)
-                .child(tr(bardo, Text::ChannelsEmpty))
-                .into_any_element()
-        });
+        // Built only where it shows: its button leads the screen.
+        if self.load_failed {
+            collection.empty = Some(
+                kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx)
+                    .into_any_element(),
+            );
+        } else if collection.tiles.is_empty() {
+            let empty =
+                empties::no_channel(bardo, Destination::Accounts, Text::ChannelsEmptyAccounts);
+            collection.empty = Some(kit::empty_state(empty, cx).into_any_element());
+        }
         collection
     }
 }

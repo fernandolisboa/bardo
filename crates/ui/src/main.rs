@@ -25,6 +25,9 @@ mod covered_tests;
 mod dossier;
 mod dossier_media;
 mod editor;
+mod empties;
+#[cfg(test)]
+mod empty_tests;
 mod findings;
 mod graphics;
 mod guide;

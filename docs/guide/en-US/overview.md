@@ -33,6 +33,11 @@ In a window under 960 px wide the sidebar becomes a column of icons. Point at an
 
 **Also in progress** lists the project's other videos that are not posted yet, newest first, one row each: its miniature, its title, channel and format, its stages, and its next step.
 
+<a id="empty"></a>
+## Before the first video
+
+A place with nothing in it yet says what goes there, why it is empty and, in the accent color, the button that fills it. With no video in progress, Overview has **Open Ideas**: a video starts from an idea you approve on [Themes](themes-ranking.md). In a project with no channel, Overview, Research, Themes, Videos and Performance have **Create a channel**, which opens [Channels](channels.md) on the form of a new one, ready for its name. With no project open they have **Open a project**, which opens the [switcher](your-projects.md); before you have any project, your first channel starts one. A picture not made yet shows a picture's icon in its place.
+
 <a id="miniatures"></a>
 ## Miniatures
 
