@@ -717,7 +717,7 @@ built = true
 
 [[check]]
 id = "Q886.01"
-text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Themes and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start. At 640 x 600 with a scene's details open, the buttons of the bar that the panel covers are left out (#931)."
+text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Themes and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start."
 place = "Performance, Publish, Settings › Keys, Themes, Scenes"
 route = "journey"
 ticket = 533
@@ -765,6 +765,44 @@ evidence = ["screen", "state"]
 id = "Q856.04"
 text = "At 640 px, in the three interface styles and in a monospace and a high contrast theme: chapter names are whole, with their buttons under them where there is no room beside; no network's row on Render or Publish has a blank line; no \"?\" stands alone on a line of a list. On the Claude plan, a text past the video's cap says that the step adds nothing."
 place = "Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q931"
+title = "Tab stays with what is in sight"
+issues = [931]
+built = true
+
+[[check]]
+id = "Q931.01"
+text = "At 640 x 600, in the three interface styles, on Scenes with a scene's details open: Tab and Shift+Tab go through the details and what the panel leaves in sight, and never to **Panel**, **Compose now** or **Plan again** under it. Esc closes the panel, and Tab then reaches **Plan again**. The same on Clips, on Themes and on Research, and with the jobs panel open: a button whose price the panel hides takes no ring. In Caderno, with the navigation's menu open, Tab comes round to the button that closes it, and Esc closes it from the title bar too."
+place = "Scenes, Clips, Themes, Research"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q931.02"
+text = "On Highlights, in a source video's **Details**: Tab from **Link** goes to **Channel** and through each field to **Save**, and Shift+Tab comes back the same way."
+place = "Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q931.03"
+text = "On a video a run ahead left things unseen in: opened with the keyboard, **Unseen** keeps the ring inside it through Tab and Shift+Tab, all the way round. Esc closes it and the ring is on the button that opened it. **Run ahead…**, a video's settings and the cutout of a product do the same."
+place = "Scenes, Products"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q931.04"
+text = "In the three interface styles and in a high contrast theme, at 640 x 600 and at 1260 x 780, the ring is closed on its four sides on: the project switcher and the buttons of the title bar, a screen's header, **See all** in the notices, the right column of **Unseen** and the names of a transcript's speakers. No control moves as it takes the ring."
+place = "Overview, Scenes, Highlights"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

@@ -317,9 +317,12 @@ fn field_hint(hint: FieldHint, id: (usize, usize), cx: &App) -> Div {
 }
 
 /// Whether `field` (an input, a select) or something inside it holds the
-/// keyboard's focus: while it does, the field shows its hint.
+/// keyboard's focus: while it does, the field shows its hint. It still does
+/// while a link reached from it has the focus: the hint's own would go
+/// away under it, and the focus with it (#931).
 pub fn holds_focus(field: &impl Focusable, window: &Window, cx: &App) -> bool {
-    field.focus_handle(cx).contains_focused(window, cx)
+    let field = field.focus_handle(cx);
+    field.contains_focused(window, cx) || super::stops::reached_from(&field, window)
 }
 
 /// The least width a line beside *Save* is read at; with less it goes under
