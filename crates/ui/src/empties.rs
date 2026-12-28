@@ -2,6 +2,7 @@
 //! one (#869): the same words and the same button everywhere, with the
 //! place's own icon and reason.
 
+use bardo_app::bardo_domain::Project;
 use bardo_app::{Bardo, Destination, GuidePlace, Text};
 use gpui_kit::{AnyElement, App, IntoElement as _};
 
@@ -62,8 +63,12 @@ pub fn must_open_project(bardo: &Bardo) -> bool {
     bardo.open_project().ok().flatten().is_none() && has_project(bardo)
 }
 
+/// Whether the switcher has a project to open: an archived one is not, and
+/// with none the first channel makes one, *No project* open or not.
 fn has_project(bardo: &Bardo) -> bool {
-    bardo.loose_open() || bardo.projects().is_ok_and(|projects| !projects.is_empty())
+    bardo
+        .projects()
+        .is_ok_and(|projects| projects.iter().any(Project::is_active))
 }
 
 /// *Create a channel*: Channels, on the form of a new one.

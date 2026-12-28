@@ -2440,6 +2440,8 @@ pub enum Text {
     /// Placeholders: `{persona}`, `{voice}`, `{n}` (characters).
     NarrationGenerateHint,
     RegenerateNarration,
+    /// What the stage's button does with no narrator.
+    NarrationChooseNarrator,
     NarrationRunning,
     NarrationStopped,
     NarrationStale,
@@ -11458,6 +11460,7 @@ impl Text {
             Text::GenerateNarration => "narration.generate",
             Text::NarrationGenerateHint => "narration.generate_hint",
             Text::RegenerateNarration => "narration.regenerate",
+            Text::NarrationChooseNarrator => "narration.choose_narrator",
             Text::NarrationRunning => "narration.running",
             Text::NarrationStopped => "narration.stopped",
             Text::NarrationStale => "narration.stale",
@@ -18021,6 +18024,7 @@ mod tests {
             Text::GenerateNarration,
             Text::NarrationGenerateHint,
             Text::RegenerateNarration,
+            Text::NarrationChooseNarrator,
             Text::NarrationRunning,
             Text::NarrationStopped,
             Text::NarrationStale,

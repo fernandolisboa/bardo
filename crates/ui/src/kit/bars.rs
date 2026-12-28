@@ -38,7 +38,7 @@ const MARK: f32 = 14.;
 /// their values in one line.
 pub type FactsMore = Rc<dyn Fn(usize, &str) -> SharedString>;
 
-#[cfg(feature = "showcase")]
+#[cfg(any(test, feature = "showcase"))]
 thread_local! {
     /// The width the last header's title was given, and the width it
     /// needs whole.
@@ -77,7 +77,7 @@ fn seen_cut(form: ToolbarForm) {
 
 /// For the look job's walk: the width the header's title was given and
 /// the one it needs whole.
-#[cfg(feature = "showcase")]
+#[cfg(any(test, feature = "showcase"))]
 pub fn title_on_screen() -> (f32, f32) {
     TITLE_SEEN.get()
 }
@@ -100,10 +100,9 @@ pub fn header_line(
         let t = tokens();
         let mut pieces = Vec::new();
         let mut before = px(0.);
-        // What the header starts with, for the test of a page's edge.
         let alone = back.is_none() && trail.is_empty();
         let trail_starts = back.is_none();
-        let starts = || "screen-start".to_owned();
+        let starts = || SCREEN_START.to_owned();
         if let Some(back) = back {
             let mut back = div()
                 .debug_selector(starts)
@@ -130,16 +129,7 @@ pub fn header_line(
         }
         // The last crumb's gap is the one before the title.
         before = (before - gap).max(px(0.));
-        let mut title = yielding(
-            div()
-                .when(alone, |title| title.debug_selector(starts))
-                .min_w_0()
-                .text_title()
-                .font_semibold()
-                .text_color(t.text)
-                .truncate()
-                .child(title),
-        );
+        let mut title = header_title(title, alone);
         let title_needs = needs(&mut title, window, cx);
         let mut drawn: Vec<AnyElement> = facts
             .iter()
@@ -166,7 +156,7 @@ pub fn header_line(
             more_needs.into(),
             gap.into(),
         );
-        #[cfg(feature = "showcase")]
+        #[cfg(any(test, feature = "showcase"))]
         TITLE_SEEN.set((
             fit.title.min(f32::from(room - before)).max(0.),
             title_needs.into(),
@@ -183,6 +173,101 @@ pub fn header_line(
         }
         pieces
     })
+}
+
+/// What a header starts with, for the test of a page's edge.
+const SCREEN_START: &str = "screen-start";
+
+/// A header's title, that shortens where it is held to less than it needs;
+/// `alone` when nothing stands before it.
+fn header_title(title: AnyElement, alone: bool) -> AnyElement {
+    yielding(
+        div()
+            .when(alone, |title| {
+                title.debug_selector(|| SCREEN_START.to_owned())
+            })
+            .min_w_0()
+            .text_title()
+            .font_semibold()
+            .text_color(tokens().text)
+            .truncate()
+            .child(title),
+    )
+}
+
+/// The header of a place with controls of its own (World's kinds) and no
+/// facts: the title, the controls, then `end`, which never yields. Where
+/// the title would be cut the controls go to a line under it (#940).
+pub fn header_with_controls(
+    height: Pixels,
+    title: AnyElement,
+    controls: AnyElement,
+    end: AnyElement,
+) -> Line {
+    let gap = scaled_px(GAP);
+    let parts: Rc<RefCell<Option<HeaderParts>>> = Rc::default();
+    let planned = Rc::clone(&parts);
+    lines(
+        height,
+        gap,
+        move |window, cx| {
+            let mut parts = HeaderParts {
+                title: header_title(title, true),
+                controls,
+                end,
+                needs: [px(0.); 3],
+            };
+            parts.needs = [
+                needs(&mut parts.title, window, cx),
+                needs(&mut parts.controls, window, cx),
+                needs(&mut parts.end, window, cx),
+            ];
+            let whole = parts.whole(gap);
+            *planned.borrow_mut() = Some(parts);
+            Box::new(move |room| if whole <= room { 1 } else { 2 })
+        },
+        move |room, _, _| {
+            let Some(parts) = parts.borrow_mut().take() else {
+                return Vec::new();
+            };
+            let [title_needs, controls_needs, end_needs] = parts.needs;
+            let one_line = parts.whole(gap) <= room + laid_slack();
+            let beside = if one_line {
+                controls_needs + gap + end_needs + gap
+            } else {
+                end_needs + gap
+            };
+            let held = (room - beside).max(px(0.));
+            #[cfg(any(test, feature = "showcase"))]
+            TITLE_SEEN.set((held.min(title_needs).into(), title_needs.into()));
+            #[cfg(not(any(test, feature = "showcase")))]
+            let _ = title_needs;
+            // The rest stands at the header's end, as in every other one.
+            let title = Piece::filling(parts.title, held);
+            let (controls, end) = (Piece::whole(parts.controls), Piece::whole(parts.end));
+            if one_line {
+                vec![title, controls, end]
+            } else {
+                vec![title, end, Piece::next_line(), controls]
+            }
+        },
+    )
+}
+
+/// The parts of [`header_with_controls`], and the width each needs whole.
+struct HeaderParts {
+    title: AnyElement,
+    controls: AnyElement,
+    end: AnyElement,
+    needs: [Pixels; 3],
+}
+
+impl HeaderParts {
+    /// What the three need side by side.
+    fn whole(&self, gap: Pixels) -> Pixels {
+        let [title, controls, end] = self.needs;
+        title + gap + controls + gap + end
+    }
 }
 
 /// A fact on a header's line: plain text, a middle dot before every one

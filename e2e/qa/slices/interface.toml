@@ -923,7 +923,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.06"
-text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open, Channels has **Open a project**, not a form to fill in."
+text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open and a project made, Channels has **Open a project**, not a form to fill in."
 place = "Jobs, Themes, Channels"
 route = "journey"
 ticket = 533
@@ -1047,6 +1047,68 @@ evidence = ["screen"]
 id = "Q937.04"
 text = "In Caderno at 640 px, a click on the menu's X closes it and no tooltip comes back while the pointer rests there; leaving and coming back shows it again."
 place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q940"
+title = "Small defects of the empty screens and the first use"
+issues = [940]
+built = true
+
+[[check]]
+id = "Q940.01"
+text = "In the three interface styles, in Graphite, Sand and both high contrast themes: Ctrl+K, then ↓ and ↑. The lit row has a bar at its start that is plain to see and follows the keys and the pointer, and it never touches the row's icon."
+place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q940.02"
+text = "On Themes, in Portuguese, add an idea of your own with the side panel open, at 1260 x 780 and 640 x 600: *Ideia adicionada…* is whole inside the panel."
+place = "Themes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q940.03"
+text = "Before the first project is made, with no project open, World and Highlights show their icon, reason and button in the middle of the page, with no list beside them, and the button is **Create a channel**. With **No project** open and still none made, World says the same. On Channels the form of a new channel saves, and its project opens."
+place = "World, Highlights, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q940.04"
+text = "A video with a script and no narrator, on its channel neither: Narration has **Choose a narrator** in the accent color. It opens the video's settings with the keyboard on **Narrator**; choosing one and closing shows **Generate narration** with its price."
+place = "Narration"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q940.05"
+text = "In both languages at 640 x 600, in the three interface styles and in high contrast: the titles of World and Styles are whole. Where the choice of kind does not fit beside the title it has a line of its own under it."
+place = "World, Styles"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q940.06"
+text = "With a settings file in a long folder given to the installer, the bar over the screens says the file's name and no folder, and leaves most of a 640 x 600 window to the screen, and pointing at it shows the whole path. In Settings > Keys, Gemini's line says it writes text too."
+place = "Overview, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q940.07"
+text = "On a video at the stage of its next step, press Ctrl+K and nothing else: the lit row is one of the places or an action the screen shows, never **Show archived**. Type *archived*: the row is found and lit."
+place = "Narration, Scenes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

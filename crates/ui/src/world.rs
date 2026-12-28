@@ -1206,16 +1206,12 @@ impl WorldScreen {
         let empty = if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::WorldNotLoaded), cx).into_any_element()
         } else {
-            let empty = if self.no_project {
-                empties::no_project(bardo, Destination::World, Text::WorldNoProject)
-            } else {
-                let texts = kind_texts(self.kind);
-                EmptyState::new(
-                    icons::destination(Destination::World),
-                    tr(bardo, texts.empty),
-                )
-                .why(tr(bardo, texts.empty_why))
-            };
+            let texts = kind_texts(self.kind);
+            let empty = EmptyState::new(
+                icons::destination(Destination::World),
+                tr(bardo, texts.empty),
+            )
+            .why(tr(bardo, texts.empty_why));
             kit::empty_state(empty, cx).into_any_element()
         };
         collection.empty = Some(empty);
@@ -2017,6 +2013,12 @@ impl Render for WorldScreen {
             .held(self.no_project),
         );
         let mut parts = ScreenParts::new(header);
+        // With no project open there is no list and nothing beside it.
+        if self.no_project && !self.load_failed {
+            let empty = empties::no_project(bardo, Destination::World, Text::WorldNoProject);
+            parts.content = vec![empties::page(empty, cx)];
+            return layout::screen(parts, cx);
+        }
         parts.collection = Some(collection);
         let mut inspector = match form {
             Some((form, bar)) => Inspector::of_form(form, body, Some(bar)),

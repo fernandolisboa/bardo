@@ -838,7 +838,8 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         .into_any_element()
 }
 
-/// The header: one line, on the ground.
+/// The header: one line, on the ground. A second one takes the screen's
+/// controls where the title would be cut beside them (#940).
 /// From its start the way here, the title and the facts, which give way
 /// in that order; at its end, at the width they need, the screen's
 /// controls, the help button, the *more* menu and the actions. The tab
@@ -877,20 +878,10 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         WindowClass::Medium => !facts.is_empty(),
         WindowClass::Wide => false,
     };
-    let start = kit::header_line(
-        height,
-        back,
-        trail,
-        title,
-        facts,
-        on_facts,
-        super::facts_more(cx),
-    );
     let end = h_flex()
+        .debug_selector(|| "header-end".into())
         .flex_none()
-        .h_full()
         .gap_2()
-        .children(controls)
         .child(help_button(help, fit, cx))
         .children(more.map(kit::more_menu))
         .children(actions.iter().map(|action| {
@@ -900,16 +891,37 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
                 kit::action(action, cx).into_any_element()
             }
         }));
+    let controls = (!controls.is_empty()).then(|| h_flex().flex_none().gap_2().children(controls));
     let row = h_flex()
         .flex_none()
         .w_full()
-        .h(height)
         .px(kit::scaled(PAGE_PAD))
-        .gap_3()
-        .overflow_hidden()
-        .child(start)
-        .child(end)
-        .tour_anchor(TourAnchor::Header, Side::Below, None);
+        .overflow_hidden();
+    let row = match controls {
+        // A place's own title stays whole: its controls leave the line first.
+        Some(controls) if back.is_none() && trail.is_empty() && facts.is_empty() => {
+            row.child(kit::header_with_controls(
+                height,
+                title,
+                controls.into_any_element(),
+                end.into_any_element(),
+            ))
+        }
+        controls => row
+            .h(height)
+            .gap_3()
+            .child(kit::header_line(
+                height,
+                back,
+                trail,
+                title,
+                facts,
+                on_facts,
+                super::facts_more(cx),
+            ))
+            .child(end_with(controls, end)),
+    }
+    .tour_anchor(TourAnchor::Header, Side::Below, None);
     v_flex()
         .flex_none()
         .w_full()
@@ -920,6 +932,16 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
                 .child(super::place_tabs(tabs, cx))
         }))
         .into_any_element()
+}
+
+/// A header's end: the screen's controls, then the rest of it.
+fn end_with(controls: Option<gpui_kit::Div>, end: gpui_kit::Div) -> gpui_kit::Div {
+    h_flex()
+        .flex_none()
+        .h_full()
+        .gap_2()
+        .children(controls)
+        .child(end)
 }
 
 /// A video's stages as the kit's strip takes them: each with its name,

@@ -1015,15 +1015,11 @@ impl HighlightsScreen {
         collection.empty = Some(if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::SourceNotLoaded), cx).into_any_element()
         } else {
-            let empty = if self.no_place {
-                empties::no_project(bardo, Destination::Highlights, Text::SourceOpenProject)
-            } else {
-                EmptyState::new(
-                    icons::destination(Destination::Highlights),
-                    tr(bardo, Text::SourceEmpty),
-                )
-                .why(tr(bardo, Text::SourceEmptyWhy))
-            };
+            let empty = EmptyState::new(
+                icons::destination(Destination::Highlights),
+                tr(bardo, Text::SourceEmpty),
+            )
+            .why(tr(bardo, Text::SourceEmptyWhy));
             kit::empty_state(empty, cx).into_any_element()
         });
         collection
@@ -1532,10 +1528,17 @@ impl Render for HighlightsScreen {
             .held(self.no_place),
         );
         let mut parts = ScreenParts::new(header);
-        parts.collection = Some(collection);
-        inspector.scroll = Some(self.form_scroll.clone());
-        parts.inspector = Some(inspector);
-        parts.scroll = Some(self.form_scroll.clone());
+        if self.no_place && !self.load_failed {
+            // With no project open there is no list and nothing beside it.
+            let empty =
+                empties::no_project(bardo, Destination::Highlights, Text::SourceOpenProject);
+            parts.content = vec![empties::page(empty, cx)];
+        } else {
+            parts.collection = Some(collection);
+            inspector.scroll = Some(self.form_scroll.clone());
+            parts.inspector = Some(inspector);
+            parts.scroll = Some(self.form_scroll.clone());
+        }
         div()
             .group(DROP_GROUP)
             .relative()

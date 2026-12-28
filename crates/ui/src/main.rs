@@ -90,6 +90,8 @@ mod sharing;
 mod shell;
 #[cfg(feature = "showcase")]
 mod showcase;
+#[cfg(test)]
+mod small_defects_tests;
 mod sound;
 mod spend;
 mod storage;

@@ -53,7 +53,7 @@ The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are
 <a id="search"></a>
 ## Search or go to
 
-The field in the middle of the title bar ([show me](bardo:show/app#search-field)), on every screen and over the editor, reaches most of Bardo from the keyboard. Click it or press **Ctrl+K**, type a few letters, move with ↑ and ↓ and press Enter. In a window under 960 px wide the field shows its magnifier alone. Capitals and accents do not matter: *configuracoes* finds *Configurações*. Every word you type has to be in a row's name, in any order, and the group that answers best comes first: a whole name, then a name that starts with what you typed. Enter runs the row that is lit. An action that costs money is never the first row while anything else answers, and neither is Ask Bardo.
+The field in the middle of the title bar ([show me](bardo:show/app#search-field)), on every screen and over the editor, reaches most of Bardo from the keyboard. Click it or press **Ctrl+K**, type a few letters, move with ↑ and ↓ and press Enter. In a window under 960 px wide the field shows its magnifier alone. Capitals and accents do not matter: *configuracoes* finds *Configurações*. Every word you type has to be in a row's name, in any order, and the group that answers best comes first: a whole name, then a name that starts with what you typed. Enter runs the row that is lit, the one with a bar at its start. An action that costs money is never the first row while anything else answers, and neither is Ask Bardo.
 
 Before you type it lists what is closest. Typing reaches the rest:
 

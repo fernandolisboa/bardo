@@ -221,6 +221,9 @@ pub struct ScreenCommand {
     pub estimate: Option<String>,
     /// Whether its button spends, even with no amount known.
     pub paid: bool,
+    /// It is a row of the header's *more* menu: put away there, and not
+    /// what the screen is for.
+    pub in_menu: bool,
     /// Why it cannot run now, as its button says.
     pub disabled: Option<String>,
 }
@@ -351,12 +354,14 @@ impl Typed {
 /// they are listed: what Enter runs is never a paid action while something
 /// else answers.
 ///
-/// At rest only the screen's actions move, under the places, when they
-/// would lead with one that spends. Once something is typed, the groups
+/// At rest only the screen's actions move, under the places, unless
+/// `shown_leads`: one that shows on the screen can run and spends nothing.
+/// What spends must not lead, nor what is put away in the *more* menu
+/// (#940: *Show archived* took Enter out of the video). Once something is typed, the groups
 /// with a row that can run and spends nothing come first, by how well that
 /// row answers, then the others. Where two answer alike the places come
 /// first: they are what the field is named for. Help stays last.
-fn arrange(groups: Vec<(CommandGroup, Kept)>, typed: &Typed) -> CommandList {
+fn arrange(groups: Vec<(CommandGroup, Kept)>, typed: &Typed, shown_leads: bool) -> CommandList {
     let mut groups: Vec<_> = groups
         .into_iter()
         .filter(|(_, kept)| !kept.is_empty())
@@ -378,8 +383,8 @@ fn arrange(groups: Vec<(CommandGroup, Kept)>, typed: &Typed) -> CommandList {
                 *group != CommandGroup::Places,
             )
         });
-    } else if let [(CommandGroup::Screen, kept), (CommandGroup::Places, _), ..] = &groups[..]
-        && free(kept).is_none()
+    } else if let [(CommandGroup::Screen, _), (CommandGroup::Places, _), ..] = &groups[..]
+        && !shown_leads
     {
         groups.swap(0, 1);
     }
@@ -426,8 +431,17 @@ impl Bardo {
             let rows = self.open_video_rows(ground)?;
             groups.push((CommandGroup::OpenVideo, typed.keep(rows)));
         }
+        let in_menu = |row: &CommandRow| match row.target {
+            CommandTarget::Screen(ix) => ground.actions[ix].in_menu,
+            _ => false,
+        };
         let mut actions = typed.keep(screen_rows(ground));
-        actions.sort_by_key(|(_, row)| row.paid);
+        // What spends comes last; at rest, what the screen puts away in its
+        // menu comes after what it shows.
+        actions.sort_by_key(|(_, row)| (row.paid, typed.is_empty() && in_menu(row)));
+        let shown_leads = actions
+            .iter()
+            .any(|(_, row)| !in_menu(row) && row.blocked.is_none() && !row.paid);
         groups.push((CommandGroup::Screen, actions));
         groups.push((CommandGroup::Places, self.place_rows(&typed, ground)?));
         if !ground.over_editor {
@@ -444,7 +458,7 @@ impl Bardo {
             let rows = rows.into_iter().map(|row| (Match::Inside, row)).collect();
             groups.push((CommandGroup::Help, rows));
         }
-        Ok(arrange(groups, &typed))
+        Ok(arrange(groups, &typed, shown_leads))
     }
 
     /// The way back to the open video, unless it is on display, and to
@@ -876,7 +890,7 @@ mod tests {
             label: label.into(),
             estimate: Some(PAID.into()),
             paid: true,
-            disabled: None,
+            ..ScreenCommand::default()
         }
     }
 
@@ -1250,6 +1264,39 @@ mod tests {
                 paid: true,
             }]
         );
+    }
+
+    /// Issue #940: on a video at its next step's stage the first row was
+    /// *Show archived*, of the *more* menu, and Enter left the video.
+    #[test]
+    fn at_rest_a_row_of_the_more_menu_never_leads_while_a_place_can() {
+        let app = app("en-US");
+        let menu = |label: &str| ScreenCommand {
+            label: label.into(),
+            in_menu: true,
+            ..ScreenCommand::default()
+        };
+        let mut ground = CommandGround {
+            actions: vec![menu("Show archived"), paid("Generate narration")],
+            ..on(GuidePlace::Stage(Stage::Narration))
+        };
+        let list = app.command_list("", &ground).unwrap();
+        assert_eq!(list.sections[0].group, CommandGroup::Places);
+        assert_eq!(list.sections[1].group, CommandGroup::Screen);
+        // What shows on the screen still leads, over the menu's.
+        ground.actions.push(ScreenCommand {
+            label: "Import recording".into(),
+            ..ScreenCommand::default()
+        });
+        let list = app.command_list("", &ground).unwrap();
+        assert_eq!(list.sections[0].group, CommandGroup::Screen);
+        assert_eq!(
+            labels(&list.sections[0].rows),
+            ["Import recording", "Show archived", "Generate narration"]
+        );
+        // Typed, it is found as before.
+        let typed = app.command_list("archived", &ground).unwrap();
+        assert_eq!(typed.sections[0].rows[0].label, "Show archived");
     }
 
     /// Nothing paid runs from the palette alone: a paid action's row is
