@@ -1091,6 +1091,7 @@ form_replaced = "{name}: what the scene keeps changed while your edits were not 
 form_aside = "You filled in this form for {name} and did not save it, and the scene shows something else now. Pick Composed on the scene to go on with it, or discard it."
 form_gone = "You filled in this form for {name} and did not save it. The scenes were planned again since, so it is on no scene. Copy its texts to use them somewhere else, or discard it."
 form_unreadable = "{name}: the form you filled in and did not save was kept by another version of Bardo, and this one cannot read it. The scene is as you last saved it. Open that version to go on with the form, or discard it."
+form_elsewhere = "Not saved: what you filled in under {designs}. Pick that design to go on with it, or Cancel to drop it."
 
 [script.page]
 tab_music = "Music"

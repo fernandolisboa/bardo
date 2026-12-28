@@ -588,10 +588,22 @@ impl ComposedDraft {
     /// Whether the form holds more than `composition`, which it would be
     /// kept as: another one, or what was typed or picked for another design.
     pub fn holds_more_than(&self, composition: &Composition) -> bool {
-        let stored = Self::of(composition).with_decimal(self.decimal);
         self.to_composition().ok().as_ref() != Some(composition)
-            || !self.filled_elsewhere(&stored).is_empty()
-            || (self.design != Design::Character && self.character != stored.character)
+            || !self.designs_elsewhere(composition).is_empty()
+    }
+
+    /// The designs, other than the one picked, that hold something typed or
+    /// picked which `composition` does not keep.
+    pub fn designs_elsewhere(&self, composition: &Composition) -> Vec<Design> {
+        let stored = Self::of(composition).with_decimal(self.decimal);
+        let filled = self.filled_elsewhere(&stored);
+        let character = self.design != Design::Character && self.character != stored.character;
+        (Design::ALL.into_iter())
+            .filter(|design| {
+                filled.iter().any(|(of, ..)| of == design)
+                    || (character && *design == Design::Character)
+            })
+            .collect()
     }
 
     /// The cue slots its design has, in the design's order: what the

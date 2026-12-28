@@ -1091,6 +1091,7 @@ form_replaced = "{name}: o que a cena guarda mudou enquanto as suas edições n�
 form_aside = "{name}: você preencheu este formulário e não salvou, e agora a cena mostra outra coisa. Escolha Composta na cena para continuar de onde parou, ou descarte."
 form_gone = "{name}: você preencheu este formulário e não salvou. As cenas foram planejadas de novo depois disso, por isso ele não está em nenhuma cena. Copie os textos para usar em outro lugar, ou descarte."
 form_unreadable = "{name}: o formulário que você preencheu e não salvou foi guardado por outra versão do Bardo, e esta não consegue ler. A cena está como você salvou da última vez. Abra aquela versão para continuar o formulário, ou descarte."
+form_elsewhere = "Não salvo: o que você preencheu em {designs}. Escolha esse design para continuar, ou Cancelar para descartar."
 
 [script.page]
 tab_music = "Música"

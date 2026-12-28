@@ -377,13 +377,16 @@ fn what_was_typed_for_another_design_comes_back(cx: &mut TestAppContext) {
     e.change(|draft| *draft = draft.clone().with_design(Design::Quote));
     e.type_in(DraftField::Quotation, "Um passo");
     e.change(|draft| *draft = draft.clone().with_design(Design::Title));
-    assert!(e.shows("composed-unsaved"));
-    e.pick(0);
-    e.pick(last);
-    assert_eq!(e.draft(last).quotation, "Um passo");
+    // The form looks as saved: a line says where the edit is.
+    for _ in 0..2 {
+        assert!(e.shows("composed-unsaved") && e.shows("composed-elsewhere"));
+        e.pick(0);
+        e.pick(last);
+        assert_eq!(e.draft(last).quotation, "Um passo");
+    }
     e.click(&format!("composed-cancel-{last}"));
     assert_eq!(e.draft(last), before);
-    assert!(!e.unsaved_at(Stage::Scenes));
+    assert!(!e.unsaved_at(Stage::Scenes) && !e.shows("composed-elsewhere"));
 }
 
 /// The chat's options wait for the texts of their own stage, in their
@@ -418,4 +421,44 @@ fn the_chats_options_wait_for_what_they_would_write_over(cx: &mut TestAppContext
     e.compose(0);
     e.type_in(DraftField::Title, "Agua fria");
     assert_eq!(waits(&mut e), [true; 3]);
+}
+
+/// A form picked over a scene whose prompt has edits hides the prompt and
+/// changes nothing of it: what is paid for still waits, and **Show** goes
+/// back to it.
+#[gpui_kit::test]
+fn a_prompt_under_a_new_form_is_still_the_scenes(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let image = e.scene(0, SceneText::Image);
+    e.edit(image);
+    e.put(image, TYPED);
+    let typed = e.holds(image).unwrap();
+    let said = format!("unsaved-{}", image.code());
+    for words in ["", "Agua fria"] {
+        e.compose(0);
+        if !words.is_empty() {
+            e.type_in(DraftField::Title, words);
+        }
+        assert_eq!(
+            e.notices(Stage::Scenes),
+            std::slice::from_ref(&said),
+            "{words}"
+        );
+        assert!(e.waits(SceneAction::Redraw(0)), "{words}");
+        assert!(e.waits(SceneAction::Animate(0)), "{words}");
+        e.video(e.video, Stage::Clips);
+        assert!(e.waits(SceneAction::Animate(0)), "{words}");
+        e.video(e.video, Stage::Scenes);
+        if !e.shows(&format!("show-{}", image.code())) {
+            e.click("attention-see-all");
+        }
+        e.click(&format!("show-{}", image.code()));
+        assert_eq!(e.form(), None, "{words}");
+        assert_eq!(e.holds(image).as_ref(), Some(&typed), "{words}");
+        assert!(e.shows("scene-unsaved"), "{words}");
+    }
+    e.compose(0);
+    assert_eq!(e.draft(0).title, "Agua fria");
 }

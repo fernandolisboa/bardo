@@ -446,6 +446,27 @@ impl ProjectsScreen {
             .is_some_and(|form| form.index == index && form.is_new())
     }
 
+    /// A new form on scene `index`, on screen or put away with it, waits for
+    /// *Composed* to be picked again: what the scene is now shows.
+    pub(super) fn put_new_form_aside(
+        &mut self,
+        plan: ScenePlanId,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_new_composed_form(index, cx);
+        if !self.composing(index) {
+            return;
+        }
+        let field = TypedText::Scene(plan, index, SceneText::Composed);
+        let kept = self.unsaved.kept(field).cloned();
+        if let Some((mut unsaved, (mut kept, _))) = kept.zip(self.kept_draft(plan, index)) {
+            kept.put_aside = true;
+            unsaved.text = kept.to_text();
+            self.keep_text(field, Some(unsaved));
+        }
+    }
+
     /// Closes a new form on scene `index`: another kind was picked. What was
     /// typed in it waits for *Composed* to be picked again.
     pub(super) fn close_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -1197,6 +1218,19 @@ impl ProjectsScreen {
                 (!errors.poses.is_empty()).then(|| tr(bardo, Text::SceneCharacterPosesNeedWord))
             })
             .map(|says| kit::field_error(says, cx).into_any_element());
+        // The form looks as saved: what is not is in a design not picked.
+        let elsewhere = (form.opened.as_ref().filter(|_| !changed))
+            .map(|opened| form.draft.designs_elsewhere(opened))
+            .filter(|designs| !designs.is_empty())
+            .map(|designs| {
+                let names = designs.iter();
+                let names = names.map(|design| bardo.text(Text::ComposedDesignName(*design)));
+                let names = names.collect::<Vec<_>>().join(", ");
+                let says = bardo.text_with(Text::UnsavedFormElsewhere, &[("designs", &names)]);
+                div()
+                    .debug_selector(|| "composed-elsewhere".into())
+                    .child(kit::notice(Tone::Warning, SharedString::from(says), cx))
+            });
         let columns = 1;
         v_flex()
             .min_w_0()
@@ -1207,6 +1241,7 @@ impl ProjectsScreen {
                     .enumerate()
                     .map(|(n, group)| kit::form_group(group, n, columns, None, cx)),
             )
+            .children(elsewhere)
             .child(
                 div()
                     .relative()

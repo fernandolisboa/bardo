@@ -1218,6 +1218,7 @@ impl ProjectsScreen {
             // Edits not saved come first: the row's text is the saved one.
             if self.network_unsaved(network, cx) {
                 tile.time = Some(tr(bardo, Text::ScriptUnsaved));
+                tile.time_warns = true;
                 tile.attention = true;
             }
             // The text is what is unseen, not the export the last line says.

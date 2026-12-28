@@ -764,10 +764,15 @@ impl ProjectsScreen {
                 !(scene.shows_composed_shot()
                     || scene.is_found()
                     || scene.is_composed_scene()
-                    || self.shows_custom(index, scene)
-                    || self.composing(index))
+                    || scene.is_custom_scene())
             }
         }
+    }
+
+    /// Whether a form of what scene `index` is not yet stands over what it
+    /// is: its prompt is out of sight, and still what is drawn and moved.
+    fn is_under_a_form(&self, index: usize) -> bool {
+        self.composing(index) || self.custom_form_open(index)
     }
 
     /// The scene of the ad's end card.
@@ -821,8 +826,10 @@ impl ProjectsScreen {
                     return Some(Stands::Gone);
                 }
                 if in_field {
-                    let shown = self.shown_scene_index(&scene_states(scenes, scene_stage(text)));
-                    return Some(match shown == Some(index) {
+                    let stage = scene_stage(text);
+                    let shown = self.shown_scene_index(&scene_states(scenes, stage));
+                    let covered = stage == Stage::Scenes && self.is_under_a_form(index);
+                    return Some(match shown == Some(index) && !covered {
                         true => Stands::InField,
                         false => Stands::Away,
                     });
@@ -937,7 +944,12 @@ impl ProjectsScreen {
     /// say: one changed under its edits, one out of sight, one left with
     /// nowhere to go.
     pub(super) fn unsaved_notices(&self, stage: Stage, cx: &Context<Self>) -> Vec<Notice> {
-        let texts = self.unsaved_now(cx);
+        let mut texts = self.unsaved_now(cx);
+        // The scenes' in their order, after the rest.
+        texts.sort_by_key(|(field, ..)| match field {
+            TypedText::Scene(_, index, _) => Some(*index),
+            _ => None,
+        });
         let here = |field| self.said_on(field) == stage;
         let saved = self.fields_now(cx);
         let mut away: Vec<String> = Vec::new();
@@ -1023,7 +1035,11 @@ impl ProjectsScreen {
             kit::Rank::Secondary,
             cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.open_field(field, window, cx);
-                if let TypedText::Scene(_, index, _) = field {
+                if let TypedText::Scene(plan, index, text) = field {
+                    if scene_stage(text) == Stage::Scenes && text != SceneText::Composed {
+                        this.close_new_custom_form(index);
+                        this.put_new_form_aside(plan, index, cx);
+                    }
                     this.pick_scene(index, cx);
                 }
                 crate::layout::fold_attention(cx);
