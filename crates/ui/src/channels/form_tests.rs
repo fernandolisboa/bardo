@@ -1,12 +1,12 @@
 //! What Channels opens on, what a new channel asks for and when *Save* is
 //! on (issue #871).
 
-use bardo_app::SaveBar;
-use bardo_app::bardo_domain::{ProjectDraft, ScenesForm, UiStyle};
+use bardo_app::bardo_domain::{ProjectDraft, ScenesForm, TourId, UiStyle};
+use bardo_app::{Destination, SaveBar};
 use gpui_kit::{TestAppContext, VisualTestContext, size};
 
 use super::*;
-use crate::form_tests::{check, press, screen};
+use crate::form_tests::{check, check_measures, press, screen};
 use crate::headless;
 
 const SAVE: &str = "save-channel";
@@ -210,6 +210,10 @@ fn a_colour_refused_brings_its_group_into_view_and_it_still_closes(cx: &mut Test
             colour.top() >= view.top() && colour.bottom() <= view.bottom(),
             "{colour:?} out of {view:?}"
         );
+        // With the line that says what is wrong with it, under it.
+        let why = cx.debug_bounds("field-error").unwrap();
+        assert!(why.top() >= colour.bottom());
+        assert!(why.bottom() <= view.bottom(), "{why:?} out of {view:?}");
     }
     // Its name is above the colour: back into view before the press.
     let view = screen.read_with(cx, |screen, _| screen.form_scroll.bounds());
@@ -223,6 +227,68 @@ fn a_colour_refused_brings_its_group_into_view_and_it_still_closes(cx: &mut Test
     assert!(cx.debug_bounds("channel-graphics-values").is_some());
 }
 
+/// Only the name of a closed group took the press, not the line under it.
+#[gpui_kit::test]
+fn a_closed_group_opens_by_its_values_too(cx: &mut TestAppContext) {
+    let (_, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
+    for (values, picker) in [
+        ("channel-look-values", "channel-look"),
+        ("channel-graphics-values", "channel-graphics"),
+    ] {
+        press(values, cx);
+        assert!(cx.debug_bounds(values).is_none(), "{values} still shows");
+        press(picker, cx);
+        assert!(cx.debug_bounds(values).is_some(), "{values} is gone");
+    }
+}
+
+/// The step that speaks of the themes and the look lit the niche alone on a
+/// new channel, whose look is in a group of its own.
+#[gpui_kit::test]
+fn the_tour_lights_the_look_it_speaks_of(cx: &mut TestAppContext) {
+    for saved in [false, true] {
+        let bardo = headless::bardo();
+        if saved {
+            channel(&bardo, "Abyss");
+        }
+        let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+        reload(&screen, cx);
+        screen.update(cx, |screen, cx| {
+            screen.bardo.update(cx, |bardo, cx| {
+                bardo
+                    .start_tour(TourId::Channels, Destination::Channels, false)
+                    .unwrap();
+                cx.notify();
+            });
+        });
+        let mut lit = Vec::new();
+        while let Some(step) =
+            screen.read_with(cx, |screen, cx| screen.bardo.read(cx).tour_step(false))
+        {
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            if let Some(TourAnchor::Control(control)) = step.anchor {
+                let found = cx.update(|window, cx| {
+                    crate::tour::find(TourAnchor::Control(control), window, cx)
+                });
+                assert!(found.is_some(), "nothing is lit for {control:?}");
+                lit.push(control);
+                if control == Control::ChannelLook {
+                    let closed = cx.debug_bounds("channel-look-values");
+                    assert!(closed.is_none(), "the look is lit closed");
+                }
+            }
+            screen.update(cx, |screen, cx| {
+                screen.bardo.update(cx, |bardo, cx| {
+                    bardo.tour_next();
+                    cx.notify();
+                });
+            });
+        }
+        assert!(lit.contains(&Control::ChannelLook), "{lit:?}");
+    }
+}
+
 #[gpui_kit::test]
 fn with_no_project_open_nothing_typed_turns_save_on(cx: &mut TestAppContext) {
     let bardo = headless::bardo();
@@ -234,4 +300,16 @@ fn with_no_project_open_nothing_typed_turns_save_on(cx: &mut TestAppContext) {
         let bar = screen.read_with(cx, |screen, cx| screen.bar(cx));
         assert_eq!(bar, SaveBar::Missing(Text::ChannelNeedsProject));
     }
+}
+
+#[gpui_kit::test]
+fn a_frame_of_a_saved_channel_measures_each_part_a_few_times(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    let id = channel(&bardo, "Abyss");
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.reload(window, cx);
+        screen.edit(id, window, cx);
+    });
+    check_measures(cx);
 }

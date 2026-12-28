@@ -773,6 +773,11 @@ fn choice_named(
             }
         })
         .child(content)
+        .map(|choice| {
+            #[cfg(test)]
+            let choice = choice.child(super::gauge::Gauge);
+            choice
+        })
         .child(named)
         .child(focus_ring_while(focus, tokens().focus, true))
 }
