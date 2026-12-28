@@ -53,18 +53,19 @@ The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are
 <a id="search"></a>
 ## Search or go to
 
-The field in the middle of the title bar ([show me](bardo:show/app#search-field)), on every screen and over the editor, reaches most of Bardo from the keyboard. Click it or press **Ctrl+K**, type a few letters, move with ↑ and ↓ and press Enter. In a window under 960 px wide the field shows its magnifier alone. Capitals and accents do not matter: *configuracoes* finds *Configurações*. Every word you type has to be in a row's name, in any order, and a name that starts with what you typed comes first.
+The field in the middle of the title bar ([show me](bardo:show/app#search-field)), on every screen and over the editor, reaches most of Bardo from the keyboard. Click it or press **Ctrl+K**, type a few letters, move with ↑ and ↓ and press Enter. In a window under 960 px wide the field shows its magnifier alone. Capitals and accents do not matter: *configuracoes* finds *Configurações*. Every word you type has to be in a row's name, in any order, and the group that answers best comes first: a whole name, then a name that starts with what you typed. Enter runs the row that is lit. An action that costs money is never the first row while anything else answers, and neither is Ask Bardo.
 
 Before you type it lists what is closest. Typing reaches the rest:
 
+- **Open video**, before you type: the video open on **Videos**, to go back to it from another screen, and its **Next step**, which opens the stage the step is made on and starts nothing.
 - **On this screen**: the actions of the screen you are on, the ones in its header, in its **⋯** menu and in the toolbar over its list, each with the cost its button shows. Picking one presses that button, no more: an action that costs money, deletes something or needs a confirmation still asks first, exactly as its button does, and one that cannot run now is listed with the reason and cannot be picked. Buttons inside a page or beside a picked item are not listed.
-- **Go to**: every screen, every place of Settings, every tab of the Global library and the stages of the open video. A place that needs an open project or an open video while none is open, and a stage that is still locked, say so and cannot be picked.
+- **Go to**: every place by the name and with the icon the navigation gives it. One with tabs, like **Ideas**, opens the tab you saw last, and typing its name finds each tab too (*Ideas › Themes*). Typing also reaches every place of Settings, every tab of the Global library and the stages of the open video. The place you are in says **You are here**. A stage that is still locked, or that needs an open video while none is open, says so and cannot be picked, and so does Settings › This project with no project open; a screen that needs a project opens and offers one.
 - **Videos**: the videos of the open project (the loose ones with **No project** open), newest first; picking one opens it.
 - **Projects**: your other projects, in the switcher's order, and **No project**; picking one opens it, as the switcher does.
 - **Appearance**: **Appearance…** opens the Appearance panel; typing also offers each interface style, mode, theme of the mode showing, accent, density and interface size, with a check on the one in use. A choice applies at once and is saved.
 - **Help**, once you typed something: **Ask Bardo: “…”** opens [Ask Bardo](ask-bardo.md#panel) with what you typed in its field and sends nothing; asking, and its price, stay there. Under it, the guide's sections that answer best.
 
-Esc clears what you typed and, with nothing typed, closes the list and gives the keyboard back to where it was; Ctrl+K again or a click outside closes it too. Over the editor it lists places, Appearance and help: going to a place closes the editor, and another video or project waits until you leave it. It does not open while a tour is running or the missed posts are asking.
+Esc clears what you typed and, with nothing typed, closes the list and gives the keyboard back to where it was; Ctrl+K again or a click outside closes it too. Over the editor it lists places, Appearance and help: going to a place closes the editor, and another video or project waits until you leave it. Opening it closes the project switcher and the Appearance panel. It does not open while a tour is running or the missed posts are asking.
 
 <a id="screen"></a>
 ## What every screen has

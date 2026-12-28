@@ -40,6 +40,7 @@ pub(crate) fn line_price(bardo: &Bardo, line: &CostLine) -> Price {
         crossings: (line.crossings.iter())
             .map(|crossing| SharedString::from(bardo.crossing_text(crossing)))
             .collect(),
+        words: false,
     };
     parts.rest.iter().fold(price, Price::with)
 }

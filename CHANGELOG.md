@@ -770,6 +770,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Channel** and through to **Save**. The ring is closed all round where
   an edge used to cut it: in the title bar, in the notices, in **Unseen**
   and beside the names of a transcript's speakers.
+- **Search or go to finds a place by its name in the navigation** (#870):
+  typing *Ideas* or *Channels and accounts* found no place, and **Enter**
+  opened Ask Bardo. Each is now a row with the navigation's icon, followed
+  by its tabs (*Ideas › Themes*), and **Guide** is there too. Before you
+  type, the open video and its next step come first. The first row, the
+  one **Enter** runs, is the best answer: never an action that costs money
+  or Ask Bardo while something else answers.
+- **Ctrl+K** over the open project switcher or Appearance panel closes it,
+  instead of leaving it behind the list (#870).
 
 ### Composed scenes
 

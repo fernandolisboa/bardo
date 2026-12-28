@@ -3,9 +3,17 @@
 //! from where the user is.
 //!
 //! It reaches the actions the screen on display gives as data (its
-//! header's and its toolbar's), every place of the place catalog, every
-//! video of the open project, every project, the Appearance choices and,
-//! once something is typed, Ask Bardo and the guide's sections.
+//! header's and its toolbar's), every entry of the navigation by its own
+//! name with the places under its tabs, every other place of the place
+//! catalog, every video of the open project, every project, the
+//! Appearance choices and, once something is typed, Ask Bardo and the
+//! guide's sections.
+//!
+//! What stands first is what Enter runs ([`CommandList::lit`]), so the
+//! order is chosen with care (#870): before anything is typed, the open
+//! video and its next step; once something is, the group whose rows
+//! answer it best. A paid action stands under every other answer, and Ask
+//! Bardo under everything.
 //!
 //! The palette decides nothing and pays for nothing. A row names a
 //! [`CommandTarget`], and none of them starts a job: a screen's action is
@@ -25,7 +33,10 @@ use bardo_domain::{
 
 use crate::SettingsTab;
 use crate::guide::fold;
-use crate::{AppError, Bardo, CatalogPlace, Destination, GuidePlace, PlaceState, Stage, Text};
+use crate::{
+    AppError, Bardo, CatalogPlace, Destination, GuidePlace, NavEntry, NextStep, PlaceState, Stage,
+    Text,
+};
 
 /// The most videos listed before anything is typed.
 pub const COMMAND_VIDEOS_AT_REST: usize = 6;
@@ -34,9 +45,12 @@ pub const COMMAND_PROJECTS_AT_REST: usize = 6;
 /// The most guide sections listed for what was typed.
 pub const COMMAND_GUIDE_HITS: usize = 5;
 
-/// The groups of the palette, in the order it lists them.
+/// The groups of the palette, in the order it lists them before anything
+/// is typed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CommandGroup {
+    /// The open video and its next step, before anything is typed.
+    OpenVideo,
     /// The actions of the screen on display.
     Screen,
     Places,
@@ -48,7 +62,8 @@ pub enum CommandGroup {
 }
 
 impl CommandGroup {
-    pub const ALL: [CommandGroup; 6] = [
+    pub const ALL: [CommandGroup; 7] = [
+        CommandGroup::OpenVideo,
         CommandGroup::Screen,
         CommandGroup::Places,
         CommandGroup::Videos,
@@ -65,6 +80,9 @@ pub enum CommandTarget {
     /// of [`CommandGround::actions`].
     Screen(usize),
     Place(GuidePlace),
+    /// An entry of the navigation whose places show under tabs: the tab
+    /// last shown, as a click on the entry opens.
+    Entry(NavEntry),
     Video(VideoProjectId),
     Project(ProjectId),
     /// *No project*: the loose videos.
@@ -95,10 +113,16 @@ pub struct CommandRow {
     /// What stands beside the label in the quieter ink: an action's
     /// estimate, a video's channel, a guide section's page.
     pub detail: Option<String>,
+    /// The detail is a few words that matter more than the end of a long
+    /// label, which gives way to them: what an action costs, the stage a
+    /// step opens, *You are here*.
+    pub detail_whole: bool,
     /// Why it cannot run now; such a row is listed and cannot be picked.
     pub blocked: Option<String>,
     /// The choice in use, among the Appearance choices.
     pub checked: bool,
+    /// Running it may spend.
+    pub paid: bool,
 }
 
 impl CommandRow {
@@ -107,14 +131,22 @@ impl CommandRow {
             target,
             label: label.into(),
             detail: None,
+            detail_whole: false,
             blocked: None,
             checked: false,
+            paid: false,
         }
     }
 
     fn detail(mut self, detail: Option<String>) -> Self {
         self.detail = detail;
         self
+    }
+
+    /// A detail the label gives way to.
+    fn whole(mut self, detail: Option<String>) -> Self {
+        self.detail_whole = detail.is_some();
+        self.detail(detail)
     }
 
     fn blocked(mut self, reason: Option<String>) -> Self {
@@ -164,6 +196,20 @@ impl CommandList {
     pub fn is_empty(&self) -> bool {
         self.sections.is_empty()
     }
+
+    /// The row Enter runs until another is picked, as its section and its
+    /// place there: the first that can run. While something that cannot
+    /// run now answers what was typed, a row of Help is not lit by
+    /// itself: the reason is on screen, and Enter opens no help nobody
+    /// asked for.
+    pub fn lit(&self) -> Option<(usize, usize)> {
+        let (section, row) = self.sections.iter().enumerate().find_map(|(ix, held)| {
+            let row = held.rows.iter().position(|row| row.blocked.is_none())?;
+            Some((ix, row))
+        })?;
+        (section == 0 || self.sections[section].group != CommandGroup::Help)
+            .then_some((section, row))
+    }
 }
 
 /// An action the screen on display gives as data: a button of its header
@@ -173,6 +219,8 @@ pub struct ScreenCommand {
     pub label: String,
     /// What running it is expected to cost or take, as its button says.
     pub estimate: Option<String>,
+    /// Whether its button spends, even with no amount known.
+    pub paid: bool,
     /// Why it cannot run now, as its button says.
     pub disabled: Option<String>,
 }
@@ -200,7 +248,8 @@ impl StageOffered {
 pub struct CommandGround {
     /// The place on display; `None` where the catalog has none.
     pub place: Option<GuidePlace>,
-    /// The video open on Videos.
+    /// The video open on Videos, whatever screen is on display; `None`
+    /// while Videos shows its list.
     pub video: Option<VideoProjectId>,
     /// The stages the open video shows (Brief is an ad's alone, Capture a
     /// captured narration's).
@@ -227,8 +276,24 @@ impl Default for CommandGround {
     }
 }
 
+/// How well a row answers what was typed, best first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Match {
+    /// What was typed is its whole name. Nothing typed is this too.
+    Whole,
+    /// Its name starts with it.
+    Start,
+    /// Its words start with it.
+    Word,
+    /// It is somewhere in the name.
+    Inside,
+}
+
 /// What was typed, folded, word by word.
 struct Typed(Vec<Vec<char>>);
+
+/// Rows with how well each answers, the best first.
+type Kept = Vec<(Match, CommandRow)>;
 
 impl Typed {
     fn new(typed: &str) -> Self {
@@ -239,19 +304,22 @@ impl Typed {
         self.0.is_empty()
     }
 
-    /// How well `label` answers what was typed, best first; `None` when a
-    /// word typed is not in it. Nothing typed matches everything alike.
-    fn rank(&self, label: &str) -> Option<u8> {
+    /// How well `label` answers what was typed; `None` when a word typed
+    /// is not in it. Nothing typed matches everything alike.
+    fn rank(&self, label: &str) -> Option<Match> {
         let label = fold(label);
-        let mut worst = 0;
+        if self.is_empty() || label == self.0.join(&' ') {
+            return Some(Match::Whole);
+        }
+        let mut worst = Match::Start;
         for (ix, word) in self.0.iter().enumerate() {
             let at = find(&label, word)?;
             let rank = if at == 0 && ix == 0 {
-                0
+                Match::Start
             } else if at == 0 || !label[at - 1].is_alphanumeric() {
-                1
+                Match::Word
             } else {
-                2
+                Match::Inside
             };
             worst = worst.max(rank);
         }
@@ -260,17 +328,13 @@ impl Typed {
 
     /// `rows` that answer what was typed, the best first, otherwise in
     /// the order given.
-    fn keep(&self, rows: Vec<CommandRow>) -> Vec<CommandRow> {
+    fn keep(&self, rows: Vec<CommandRow>) -> Kept {
         self.keep_by(rows, |_| None)
     }
 
     /// [`Typed::keep`], where `also` gives a row another name it answers to.
-    fn keep_by(
-        &self,
-        rows: Vec<CommandRow>,
-        also: impl Fn(&CommandRow) -> Option<String>,
-    ) -> Vec<CommandRow> {
-        let mut kept: Vec<(u8, CommandRow)> = rows
+    fn keep_by(&self, rows: Vec<CommandRow>, also: impl Fn(&CommandRow) -> Option<String>) -> Kept {
+        let mut kept: Kept = rows
             .into_iter()
             .filter_map(|row| {
                 let other = also(&row).and_then(|name| self.rank(&name));
@@ -279,7 +343,54 @@ impl Typed {
             })
             .collect();
         kept.sort_by_key(|(rank, _)| *rank);
-        kept.into_iter().map(|(_, row)| row).collect()
+        kept
+    }
+}
+
+/// `groups`, given as they stand before anything is typed, in the order
+/// they are listed: what Enter runs is never a paid action while something
+/// else answers.
+///
+/// At rest only the screen's actions move, under the places, when they
+/// would lead with one that spends. Once something is typed, the groups
+/// with a row that can run and spends nothing come first, by how well that
+/// row answers, then the others. Where two answer alike the places come
+/// first: they are what the field is named for. Help stays last.
+fn arrange(groups: Vec<(CommandGroup, Kept)>, typed: &Typed) -> CommandList {
+    let mut groups: Vec<_> = groups
+        .into_iter()
+        .filter(|(_, kept)| !kept.is_empty())
+        .collect();
+    let free = |kept: &Kept| {
+        kept.iter()
+            .filter(|(_, row)| row.blocked.is_none() && !row.paid)
+            .map(|(rank, _)| *rank)
+            .min()
+    };
+    if !typed.is_empty() {
+        groups.sort_by_key(|(group, kept)| {
+            let free = free(kept);
+            let any = kept.iter().map(|(rank, _)| *rank).min();
+            (
+                *group == CommandGroup::Help,
+                free.is_none(),
+                free.or(any),
+                *group != CommandGroup::Places,
+            )
+        });
+    } else if let [(CommandGroup::Screen, kept), (CommandGroup::Places, _), ..] = &groups[..]
+        && free(kept).is_none()
+    {
+        groups.swap(0, 1);
+    }
+    CommandList {
+        sections: groups
+            .into_iter()
+            .map(|(group, kept)| CommandSection {
+                group,
+                rows: kept.into_iter().map(|(_, row)| row).collect(),
+            })
+            .collect(),
     }
 }
 
@@ -296,12 +407,13 @@ fn find(haystack: &[char], needle: &[char]) -> Option<usize> {
 impl Bardo {
     /// What the palette lists for `typed`, from `ground`.
     ///
-    /// Before anything is typed: the screen's actions, the screens that
-    /// can be used now, the newest videos, the projects opened last and
-    /// the way to the Appearance choices. Typing reaches the rest: every
-    /// place (one that needs a project or a video that is not open says
-    /// so and cannot be picked), every video, every project, each
-    /// Appearance choice, Ask Bardo and the guide.
+    /// Before anything is typed: the open video and its next step, the
+    /// screen's actions, the navigation's entries that can be used now,
+    /// the newest videos, the projects opened last and the way to the
+    /// Appearance choices. Typing reaches the rest: every place (a stage
+    /// that needs a video that is not open says so and cannot be picked),
+    /// every video, every project, each Appearance choice, Ask Bardo and
+    /// the guide.
     pub fn command_list(
         &self,
         typed: &str,
@@ -309,100 +421,199 @@ impl Bardo {
     ) -> Result<CommandList, AppError> {
         let question = typed.trim();
         let typed = Typed::new(question);
-        let mut sections = Vec::new();
-        let mut add = |group: CommandGroup, rows: Vec<CommandRow>| {
-            if !rows.is_empty() {
-                sections.push(CommandSection { group, rows });
-            }
-        };
-        add(CommandGroup::Screen, typed.keep(screen_rows(ground)));
-        add(CommandGroup::Places, self.place_rows(&typed, ground)?);
-        if !ground.over_editor {
-            add(CommandGroup::Videos, self.video_rows(&typed, ground)?);
-            add(CommandGroup::Projects, self.project_rows(&typed)?);
+        let mut groups = Vec::new();
+        if typed.is_empty() {
+            let rows = self.open_video_rows(ground)?;
+            groups.push((CommandGroup::OpenVideo, typed.keep(rows)));
         }
-        add(
+        let mut actions = typed.keep(screen_rows(ground));
+        actions.sort_by_key(|(_, row)| row.paid);
+        groups.push((CommandGroup::Screen, actions));
+        groups.push((CommandGroup::Places, self.place_rows(&typed, ground)?));
+        if !ground.over_editor {
+            groups.push((CommandGroup::Videos, self.video_rows(&typed, ground)?));
+            groups.push((CommandGroup::Projects, self.project_rows(&typed)?));
+        }
+        groups.push((
             CommandGroup::Appearance,
             typed.keep(self.appearance_rows(typed.is_empty(), ground)),
-        );
+        ));
         if !typed.is_empty() {
-            add(CommandGroup::Help, self.help_rows(question, ground));
+            let rows = self.help_rows(question, ground);
+            // Ranked by the guide, not by their names.
+            let rows = rows.into_iter().map(|row| (Match::Inside, row)).collect();
+            groups.push((CommandGroup::Help, rows));
         }
-        Ok(CommandList { sections })
+        Ok(arrange(groups, &typed))
     }
 
-    /// The places: the screens at rest, every place once something is
-    /// typed. The place on display is left out, and so is a stage the
-    /// open video does not show.
-    fn place_rows(
-        &self,
-        typed: &Typed,
-        ground: &CommandGround,
-    ) -> Result<Vec<CommandRow>, AppError> {
+    /// The way back to the open video, unless it is on display, and to
+    /// the stage of its next step, unless that is. Neither starts the
+    /// step: its own button does, there.
+    fn open_video_rows(&self, ground: &CommandGround) -> Result<Vec<CommandRow>, AppError> {
+        let Some(id) = ground.video else {
+            return Ok(Vec::new());
+        };
+        let mut rows = Vec::new();
+        if !matches!(ground.place, Some(GuidePlace::Stage(_)))
+            && let Some(video) = self.themes.project(id)?
+        {
+            rows.push(CommandRow::new(CommandTarget::Video(id), video.title));
+        }
+        let next = self.video_progress(id).map(|progress| progress.next);
+        if let Some(NextStep::Do(action)) = &next {
+            let at = GuidePlace::Stage(action.stage);
+            let offered = ground
+                .stages
+                .iter()
+                .any(|stage| stage.stage == action.stage && stage.locked.is_none());
+            if offered && ground.place != Some(at) {
+                let step = self.next_step_label(&NextStep::Do(action.clone()));
+                rows.push(
+                    CommandRow::new(CommandTarget::Place(at), step)
+                        .whole(Some(self.text(Text::StageName(action.stage)).into_owned())),
+                );
+            }
+        }
+        Ok(rows)
+    }
+
+    /// The places. At rest, the navigation's entries that can be used
+    /// now, in its order: not the one on display, whose other tabs stand
+    /// in its place. Once something is typed, every entry and every place
+    /// but the stages the open video does not show, the one on display
+    /// saying so.
+    fn place_rows(&self, typed: &Typed, ground: &CommandGround) -> Result<Kept, AppError> {
         let state = PlaceState {
             project_open: self.open_project()?.is_some(),
             video_open: ground.video.is_some(),
         };
-        let rows = CatalogPlace::all()
-            .into_iter()
-            .filter_map(|place| match place {
-                CatalogPlace::EveryScreen => None,
-                CatalogPlace::At(at) => Some((place, at)),
-            })
-            .filter(|(_, at)| Some(*at) != ground.place)
-            .filter_map(|(place, at)| {
-                // A stage of the open video: as its strip has it, locked
-                // with what it waits on, or not there at all.
-                let stage = match at {
-                    GuidePlace::Stage(stage) if ground.video.is_some() => Some(
-                        ground
-                            .stages
-                            .iter()
-                            .find(|offered| offered.stage == stage)?,
-                    ),
-                    _ => None,
-                };
-                let blocked = match stage {
-                    Some(stage) => stage.locked.clone(),
-                    None => place
-                        .availability(state)
-                        .err()
-                        .map(|block| self.text(block.message()).into_owned()),
-                };
-                let at_rest = matches!(at, GuidePlace::Screen(_)) && blocked.is_none();
-                (!typed.is_empty() || at_rest).then(|| {
-                    CommandRow::new(CommandTarget::Place(at), self.place_name(place))
-                        .blocked(blocked)
-                })
-            })
-            .collect();
-        // What most people look for there is a key, by that name.
-        let keys = CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys));
-        Ok(typed.keep_by(rows, |row| {
-            (row.target == keys).then(|| {
-                format!(
-                    "{} {}",
-                    self.text(Text::DestinationName(Destination::Settings)),
-                    self.text(Text::ProviderKeysTitle)
-                )
-            })
+        let usable = |place: Destination| {
+            CatalogPlace::At(GuidePlace::Screen(place))
+                .availability(state)
+                .is_ok()
+        };
+        let here = |place: Destination| ground.place == Some(GuidePlace::Screen(place));
+        let screen = |place: Destination| {
+            CommandRow::new(
+                CommandTarget::Place(GuidePlace::Screen(place)),
+                self.screen_name(place),
+            )
+        };
+        if typed.is_empty() {
+            let entries = Destination::SECTIONS
+                .iter()
+                .flat_map(|(_, entries)| entries.iter());
+            let mut rows = Vec::new();
+            for entry in entries {
+                let places = entry.places();
+                if !places.iter().all(|place| usable(*place)) {
+                    continue;
+                }
+                if places.iter().any(|place| here(*place)) {
+                    rows.extend(places.iter().filter(|p| !here(**p)).map(|p| screen(*p)));
+                } else if entry.has_tabs() {
+                    rows.push(self.entry_row(*entry));
+                } else {
+                    rows.push(screen(places[0]));
+                }
+            }
+            let pinned = Destination::PINNED.into_iter();
+            rows.extend(pinned.filter(|p| usable(*p) && !here(*p)).map(screen));
+            return Ok(typed.keep(rows));
+        }
+
+        let mut rows = Vec::new();
+        for place in Destination::ALL {
+            // An entry with tabs, then each of them.
+            if let Some(entry) = place.entry()
+                && entry.has_tabs()
+                && entry.places()[0] == place
+            {
+                let within = entry.places().iter().any(|place| here(*place));
+                rows.push(self.entry_row(entry).whole(self.here(within)));
+            }
+            // A screen is never blocked, as its entry of the navigation
+            // is not: one that needs a project says so and offers it.
+            rows.push(screen(place).whole(self.here(here(place))));
+        }
+        for place in CatalogPlace::all() {
+            let at = match place {
+                CatalogPlace::EveryScreen | CatalogPlace::At(GuidePlace::Screen(_)) => continue,
+                CatalogPlace::At(at) => at,
+            };
+            // A stage of the open video: as its strip has it, locked with
+            // what it waits on, or not there at all.
+            let blocked = match at {
+                GuidePlace::Stage(stage) if ground.video.is_some() => {
+                    let offered = ground.stages.iter().find(|offered| offered.stage == stage);
+                    let Some(offered) = offered else { continue };
+                    offered.locked.clone()
+                }
+                _ => place
+                    .availability(state)
+                    .err()
+                    .map(|block| self.text(block.message()).into_owned()),
+            };
+            rows.push(
+                CommandRow::new(CommandTarget::Place(at), self.place_name(place))
+                    .whole(self.here(ground.place == Some(at)))
+                    .blocked(blocked),
+            );
+        }
+        Ok(typed.keep_by(rows, |row| match row.target {
+            // What most people look for there is a key, by that name.
+            CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys)) => Some(format!(
+                "{} {}",
+                self.text(Text::DestinationName(Destination::Settings)),
+                self.text(Text::ProviderKeysTitle)
+            )),
+            // A tab answers to its own name as well as an entry does.
+            CommandTarget::Place(GuidePlace::Screen(place)) => {
+                Some(self.text(Text::DestinationName(place)).into_owned())
+            }
+            _ => None,
         }))
     }
 
+    /// What stands beside the row of what is on display.
+    fn here(&self, here: bool) -> Option<String> {
+        here.then(|| self.text(Text::CommandHere).into_owned())
+    }
+
+    fn entry_row(&self, entry: NavEntry) -> CommandRow {
+        CommandRow::new(
+            CommandTarget::Entry(entry),
+            self.text(Text::NavEntryName(entry)),
+        )
+    }
+
+    /// A screen's name, under its entry's when it is a tab there: "Ideas ›
+    /// Themes".
+    fn screen_name(&self, place: Destination) -> String {
+        let name = self.text(Text::DestinationName(place));
+        match place.entry().filter(|entry| entry.has_tabs()) {
+            Some(entry) => format!("{} › {name}", self.text(Text::NavEntryName(entry))),
+            None => name.into_owned(),
+        }
+    }
+
     /// The videos of the open project, or the loose ones, newest first;
-    /// the open one is left out.
-    fn video_rows(
-        &self,
-        typed: &Typed,
-        ground: &CommandGround,
-    ) -> Result<Vec<CommandRow>, AppError> {
+    /// at rest without the open one, which stands above them.
+    fn video_rows(&self, typed: &Typed, ground: &CommandGround) -> Result<Kept, AppError> {
+        let shown = matches!(ground.place, Some(GuidePlace::Stage(_)));
         let rows = self
             .video_list(false)?
             .into_iter()
-            .filter(|video| Some(video.id) != ground.video)
+            .filter(|video| Some(video.id) != ground.video || !typed.is_empty())
             .map(|video| {
-                CommandRow::new(CommandTarget::Video(video.id), video.title)
-                    .detail(video.channel_name)
+                let here = shown && Some(video.id) == ground.video;
+                let row = CommandRow::new(CommandTarget::Video(video.id), video.title);
+                if here {
+                    row.whole(self.here(true))
+                } else {
+                    row.detail(video.channel_name)
+                }
             })
             .collect();
         let mut rows = typed.keep(rows);
@@ -414,7 +625,7 @@ impl Bardo {
 
     /// The projects as the switcher orders them (favorites, opened last,
     /// the rest by name) and *No project*; the open one is left out.
-    fn project_rows(&self, typed: &Typed) -> Result<Vec<CommandRow>, AppError> {
+    fn project_rows(&self, typed: &Typed) -> Result<Kept, AppError> {
         let open = self.open_project_id()?;
         let list = ProjectList::arrange(self.projects()?, "");
         let mut rows: Vec<CommandRow> = list
@@ -549,9 +760,12 @@ fn screen_rows(ground: &CommandGround) -> Vec<CommandRow> {
         .iter()
         .enumerate()
         .map(|(ix, action)| {
-            CommandRow::new(CommandTarget::Screen(ix), action.label.clone())
-                .detail(action.estimate.clone())
-                .blocked(action.disabled.clone())
+            CommandRow {
+                paid: action.paid,
+                ..CommandRow::new(CommandTarget::Screen(ix), action.label.clone())
+            }
+            .whole(action.estimate.clone())
+            .blocked(action.disabled.clone())
         })
         .collect()
 }
@@ -623,10 +837,235 @@ mod tests {
             .unwrap_or_else(|| panic!("no row {label}: {:?}", list.rows().collect::<Vec<_>>()))
     }
 
+    /// Every entry of the navigation, by the name it shows, with the
+    /// places it leads to.
+    fn navigation(app: &Bardo) -> Vec<(String, Vec<Destination>)> {
+        let entries = Destination::SECTIONS
+            .iter()
+            .flat_map(|(_, entries)| entries.iter())
+            .map(|entry| {
+                let name = app.text(Text::NavEntryName(*entry)).into_owned();
+                (name, entry.places().to_vec())
+            });
+        let pinned = Destination::PINNED.iter().map(|place| {
+            let name = app.text(Text::DestinationName(*place)).into_owned();
+            (name, vec![*place])
+        });
+        entries.chain(pinned).collect()
+    }
+
+    /// What Enter runs.
+    fn lit(list: &CommandList) -> Option<&CommandRow> {
+        let (section, row) = list.lit()?;
+        list.get(section, row)
+    }
+
+    /// What `target` opens, when it is a place of the navigation.
+    fn opens(target: &CommandTarget) -> Vec<Destination> {
+        match target {
+            CommandTarget::Entry(entry) => entry.places().to_vec(),
+            CommandTarget::Place(GuidePlace::Screen(place)) => vec![*place],
+            _ => Vec::new(),
+        }
+    }
+
+    const PAID: &str = "about $1.40";
+
+    fn paid(label: &str) -> ScreenCommand {
+        ScreenCommand {
+            label: label.into(),
+            estimate: Some(PAID.into()),
+            paid: true,
+            disabled: None,
+        }
+    }
+
+    /// Issue #870: typing *Ideas* found no place, and Enter opened the help.
+    #[test]
+    fn the_name_of_every_entry_of_the_navigation_opens_it() {
+        for language in ["en-US", "pt-BR"] {
+            let app = app(language);
+            let project = project(&app, "Ideas");
+            let grounds = |app: &Bardo, name: &str| {
+                let mut grounds = vec![
+                    on(VIDEOS),
+                    on(GuidePlace::Screen(Destination::Themes)),
+                    on(GuidePlace::Settings(SettingsTab::Keys)),
+                ];
+                // The screen has actions by that name, one of them paid.
+                grounds.push(CommandGround {
+                    actions: vec![paid(name), paid(&format!("{name}…"))],
+                    over_editor: app.loose_open(),
+                    ..on(VIDEOS)
+                });
+                grounds
+            };
+            for loose in [false, true] {
+                if loose {
+                    app.open_loose_videos().unwrap();
+                } else {
+                    app.switch_project(project).unwrap();
+                }
+                for (name, places) in navigation(&app) {
+                    let plain: String = fold(&name).into_iter().collect();
+                    for typed in [name.clone(), plain, name.to_uppercase()] {
+                        for ground in grounds(&app, &name) {
+                            let list = app.command_list(&typed, &ground).unwrap();
+                            let row = lit(&list)
+                                .unwrap_or_else(|| panic!("{typed} lights nothing: {list:?}"));
+                            assert_eq!(opens(&row.target), places, "{typed} from {ground:?}");
+                            assert_eq!(row.label, name);
+                            assert_eq!(list.lit(), Some((0, 0)), "{typed}: not the first row");
+                        }
+                    }
+                    // Its tabs answer to it too, and to their own names.
+                    if places.len() > 1 {
+                        let list = app.command_list(&name, &on(VIDEOS)).unwrap();
+                        for tab in places {
+                            let tab_name = app.text(Text::DestinationName(tab)).into_owned();
+                            let label = format!("{name} › {tab_name}");
+                            let target = CommandTarget::Place(GuidePlace::Screen(tab));
+                            assert_eq!(row(&list, &label).target, target);
+                            let own = app.command_list(&tab_name, &on(VIDEOS)).unwrap();
+                            assert_eq!(lit(&own).map(|row| &row.target), Some(&target));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn what_cannot_run_never_leaves_enter_to_the_help() {
+        let app = app("en-US");
+        // No video open: the stage says so, and nothing is lit.
+        let list = app.command_list("videos script", &on(VIDEOS)).unwrap();
+        assert!(row(&list, "Videos › Script").blocked.is_some());
+        assert_eq!(list.lit(), None);
+        // Nothing but the help answers: it is what is left.
+        let list = app.command_list("zzzz", &on(VIDEOS)).unwrap();
+        assert!(matches!(
+            lit(&list).map(|row| &row.target),
+            Some(CommandTarget::Ask(_))
+        ));
+    }
+
+    #[test]
+    fn a_paid_action_is_never_first_while_something_else_answers() {
+        let app = app("en-US");
+        let draw = paid("Draw the scenes");
+        let ground = CommandGround {
+            actions: vec![draw.clone()],
+            ..on(GuidePlace::Stage(Stage::Scenes))
+        };
+        // At rest its group stands under the places.
+        let rest = app.command_list("", &ground).unwrap();
+        assert_eq!(rest.sections[0].group, CommandGroup::Places);
+        assert_eq!(rest.sections[1].group, CommandGroup::Screen);
+        // A better answer still, and yet under the stage of that name.
+        let list = app.command_list("scenes", &ground).unwrap();
+        assert!(list.rows().next().is_some_and(|row| !row.paid));
+        assert!(lit(&list).is_some_and(|row| !row.paid), "{list:?}");
+        // Alone, it is over Ask Bardo.
+        let list = app.command_list("draw the", &ground).unwrap();
+        assert!(lit(&list).is_some_and(|row| row.paid), "{list:?}");
+
+        // Beside a free one, it comes after it.
+        let ground = CommandGround {
+            actions: vec![
+                draw,
+                ScreenCommand {
+                    label: "Import a scene".into(),
+                    ..ScreenCommand::default()
+                },
+            ],
+            ..ground
+        };
+        for typed in ["", "scene"] {
+            let list = app.command_list(typed, &ground).unwrap();
+            assert_eq!(
+                labels(list.of(CommandGroup::Screen)),
+                ["Import a scene", "Draw the scenes"]
+            );
+        }
+        // Each still names its own place among the screen's actions.
+        let list = app.command_list("", &ground).unwrap();
+        assert_eq!(
+            row(&list, "Draw the scenes").target,
+            CommandTarget::Screen(0)
+        );
+    }
+
+    #[test]
+    fn at_rest_the_open_video_and_its_next_step_come_first() {
+        let app = app("en-US");
+        app.switch_project(project(&app, "Space")).unwrap();
+        let channel = app
+            .create_channel(ChannelDraft {
+                name: "Space Archives".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        let apollo = start_video(&app, channel.id, "Apollo 13");
+        let ground = CommandGround {
+            video: Some(apollo),
+            stages: vec![
+                StageOffered::open(Stage::Script),
+                StageOffered::open(Stage::Edit),
+            ],
+            actions: vec![ScreenCommand {
+                label: "New video".into(),
+                ..ScreenCommand::default()
+            }],
+            ..on(GuidePlace::Screen(Destination::Costs))
+        };
+        let script = CommandTarget::Place(GuidePlace::Stage(Stage::Script));
+        let list = app.command_list("", &ground).unwrap();
+        assert_eq!(list.sections[0].group, CommandGroup::OpenVideo);
+        assert_eq!(
+            labels(&list.sections[0].rows),
+            ["Apollo 13", "Next step: write the script"]
+        );
+        assert_eq!(
+            list.sections[0].rows[0].target,
+            CommandTarget::Video(apollo)
+        );
+        let step = &list.sections[0].rows[1];
+        assert_eq!(step.target, script, "it opens the stage and starts nothing");
+        assert_eq!(step.detail.as_deref(), Some("Script"));
+        assert!(step.detail_whole, "a long step gives way to its stage");
+        assert!(list.of(CommandGroup::Videos).is_empty(), "not twice");
+
+        // On the video, its next step alone; on that stage, neither.
+        let at = |place| CommandGround {
+            place: Some(GuidePlace::Stage(place)),
+            ..ground.clone()
+        };
+        let list = app.command_list("", &at(Stage::Edit)).unwrap();
+        assert_eq!(
+            labels(list.of(CommandGroup::OpenVideo)),
+            ["Next step: write the script"]
+        );
+        let list = app.command_list("", &at(Stage::Script)).unwrap();
+        assert!(list.of(CommandGroup::OpenVideo).is_empty());
+
+        // Typed, it is a video as any other, and its stages are in reach
+        // from any screen.
+        let list = app.command_list("apollo", &ground).unwrap();
+        assert_eq!(lit(&list).unwrap().target, CommandTarget::Video(apollo));
+        let list = app.command_list("script", &ground).unwrap();
+        assert_eq!(lit(&list).unwrap().target, script);
+        let list = app.command_list("apollo", &at(Stage::Edit)).unwrap();
+        assert_eq!(
+            row(&list, "Apollo 13").detail.as_deref(),
+            Some("You are here")
+        );
+    }
+
     const VIDEOS: GuidePlace = GuidePlace::Screen(Destination::Videos);
 
     #[test]
-    fn at_rest_every_screen_lists_the_screens_usable_now_but_itself() {
+    fn at_rest_every_screen_lists_the_navigations_entries_but_itself() {
         let app = app("en-US");
         let project = project(&app, "Space");
         app.switch_project(project).unwrap();
@@ -634,10 +1073,24 @@ mod tests {
         for place in GuidePlace::all() {
             let list = app.command_list("", &on(place)).unwrap();
             let places = list.of(CommandGroup::Places);
-            let expected: Vec<String> = GuidePlace::all()
+            let expected: Vec<String> = navigation(&app)
                 .into_iter()
-                .filter(|other| matches!(other, GuidePlace::Screen(_)) && *other != place)
-                .map(|other| app.place_name(CatalogPlace::At(other)))
+                .flat_map(|(label, places)| {
+                    let here = places
+                        .iter()
+                        .any(|other| GuidePlace::Screen(*other) == place);
+                    if !here {
+                        return vec![label];
+                    }
+                    // The entry on display gives way to its other tabs.
+                    places
+                        .iter()
+                        .filter(|other| GuidePlace::Screen(**other) != place)
+                        .map(|other| {
+                            format!("{label} › {}", app.text(Text::DestinationName(*other)))
+                        })
+                        .collect()
+                })
                 .collect();
             assert_eq!(labels(places), expected, "from {}", place.code());
             assert!(places.iter().all(|row| row.blocked.is_none()));
@@ -651,7 +1104,7 @@ mod tests {
     }
 
     #[test]
-    fn with_no_project_open_a_place_that_needs_one_says_so_when_typed() {
+    fn with_no_project_open_a_screen_opens_when_typed_and_a_setting_says_why_not() {
         let app = app("en-US");
         app.open_loose_videos().unwrap();
         let at_rest = app.command_list("", &on(VIDEOS)).unwrap();
@@ -659,10 +1112,13 @@ mod tests {
             !labels(at_rest.of(CommandGroup::Places)).contains(&"Overview"),
             "not offered at rest"
         );
+        // Typed, it opens as from the navigation: the screen says what it
+        // needs and offers it.
         let typed = app.command_list("overview", &on(VIDEOS)).unwrap();
-        let overview = row(&typed, "Overview");
+        assert_eq!(row(&typed, "Overview").blocked, None);
+        let typed = app.command_list("this project", &on(VIDEOS)).unwrap();
         assert_eq!(
-            overview.blocked.as_deref(),
+            row(&typed, "Settings › This project").blocked.as_deref(),
             Some(app.text(Text::PlaceNeedsProject).as_ref())
         );
         // What needs nothing stays in reach.
@@ -690,7 +1146,7 @@ mod tests {
             row(&closed, "Videos › Script").blocked.as_deref(),
             Some(app.text(Text::PlaceNeedsVideo).as_ref())
         );
-        // A video open: its stages alone, the one on display left out.
+        // A video open: its stages alone, the one on display saying so.
         let open = CommandGround {
             place: Some(GuidePlace::Stage(Stage::Script)),
             video: Some(VideoProjectId::new()),
@@ -707,7 +1163,11 @@ mod tests {
         let stages = app.command_list("videos ›", &open).unwrap();
         assert_eq!(
             labels(stages.of(CommandGroup::Places)),
-            ["Videos › Narration", "Videos › Scenes"]
+            ["Videos › Script", "Videos › Narration", "Videos › Scenes"]
+        );
+        assert_eq!(
+            row(&stages, "Videos › Script").detail.as_deref(),
+            Some("You are here")
         );
         // A locked stage says what it waits on, as its strip does.
         assert_eq!(row(&stages, "Videos › Narration").blocked, None);
@@ -757,15 +1217,11 @@ mod tests {
                     label: "New video".into(),
                     ..ScreenCommand::default()
                 },
-                ScreenCommand {
-                    label: "Draw the scenes".into(),
-                    estimate: Some("about $1.40".into()),
-                    disabled: None,
-                },
+                paid("Draw the scenes"),
                 ScreenCommand {
                     label: "Render".into(),
-                    estimate: None,
                     disabled: Some("Build the cut first.".into()),
+                    ..ScreenCommand::default()
                 },
             ],
             ..on(VIDEOS)
@@ -774,7 +1230,7 @@ mod tests {
         assert_eq!(list.sections[0].group, CommandGroup::Screen);
         assert_eq!(
             labels(&list.sections[0].rows),
-            ["New video", "Draw the scenes", "Render"]
+            ["New video", "Render", "Draw the scenes"]
         );
         assert_eq!(
             row(&list, "Render").blocked.as_deref(),
@@ -787,9 +1243,11 @@ mod tests {
             [CommandRow {
                 target: CommandTarget::Screen(1),
                 label: "Draw the scenes".into(),
-                detail: Some("about $1.40".into()),
+                detail: Some(PAID.into()),
+                detail_whole: true,
                 blocked: None,
                 checked: false,
+                paid: true,
             }]
         );
     }
@@ -801,11 +1259,7 @@ mod tests {
     fn a_paid_action_leads_to_the_screens_own_confirmation() {
         let app = app("en-US");
         let ground = CommandGround {
-            actions: vec![ScreenCommand {
-                label: "Draw the scenes".into(),
-                estimate: Some("about $1.40".into()),
-                disabled: None,
-            }],
+            actions: vec![paid("Draw the scenes")],
             ..on(GuidePlace::Stage(Stage::Scenes))
         };
         for typed in ["", "draw", "scenes"] {
@@ -818,6 +1272,7 @@ mod tests {
                     // Opens Ask Bardo; asking is its own row there.
                     CommandTarget::Ask(question) => question == typed,
                     CommandTarget::Place(_)
+                    | CommandTarget::Entry(_)
                     | CommandTarget::Video(_)
                     | CommandTarget::Project(_)
                     | CommandTarget::NoProject
@@ -834,11 +1289,7 @@ mod tests {
             }
             let paid = row(&list, "Draw the scenes");
             assert_eq!(paid.target, CommandTarget::Screen(0));
-            assert_eq!(
-                paid.detail.as_deref(),
-                Some("about $1.40"),
-                "its price shows"
-            );
+            assert_eq!(paid.detail.as_deref(), Some(PAID), "its price shows");
         }
     }
 

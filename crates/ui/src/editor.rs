@@ -770,6 +770,11 @@ impl EditorScreen {
         self.edit(action, cx);
     }
 
+    /// The video it works on; `None` when it could not be opened.
+    pub fn project(&self) -> Option<VideoProjectId> {
+        self.editor.as_ref().map(Editor::project)
+    }
+
     /// Whether there is a cut to show: its tour is offered only then.
     pub fn has_content(&self) -> bool {
         self.editor.as_ref().is_some_and(|editor| {
