@@ -50,6 +50,7 @@ pub mod reach;
 mod reach_tests;
 mod sections;
 mod sought;
+mod steps;
 mod stock;
 mod stops;
 #[cfg(test)]
@@ -107,6 +108,7 @@ pub use miniature::{
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sought::{seek, sought, stop_seeking};
+pub use steps::steps;
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
 pub use stops::{
     CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,

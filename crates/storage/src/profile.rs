@@ -32,7 +32,8 @@ impl ProfileRepository for Database {
                         models_per_video, variety_threshold, variety_look_back,
                         checker, picture_review_model,
                         still_limit_short, still_limit_long, scene_writing,
-                        excerpt_length, excerpt_share, excerpt_commentary
+                        excerpt_length, excerpt_share, excerpt_commentary,
+                        first_steps_skipped
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -113,6 +114,7 @@ impl ProfileRepository for Database {
                             row.get::<_, Option<i64>>(62)?,
                             row.get::<_, Option<i64>>(63)?,
                         ),
+                        row.get::<_, bool>(64)?,
                     ))
                 },
             )
@@ -169,6 +171,7 @@ impl ProfileRepository for Database {
             (still_limit_short, still_limit_long),
             scene_writing,
             (excerpt_length, excerpt_share, excerpt_commentary),
+            first_steps_skipped,
         )) = row
         else {
             return Ok(None);
@@ -188,6 +191,7 @@ impl ProfileRepository for Database {
             cut_suggestion_floor: Score::new(u8::try_from(cut_floor).map_err(boxed)?),
             decision_engine: DecisionEngineId::from_code_or_default(&decision_engine),
             offer_screen_tours: screen_tours,
+            first_steps_skipped,
             background_agent,
             auto_backup,
             update_check,
@@ -297,12 +301,13 @@ impl ProfileRepository for Database {
                                            picture_review_model,
                                            still_limit_short, still_limit_long,
                                            scene_writing, excerpt_length,
-                                           excerpt_share, excerpt_commentary)
+                                           excerpt_share, excerpt_commentary,
+                                           first_steps_skipped)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
                          ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58,
-                         ?59, ?60, ?61, ?62, ?63, ?64)
+                         ?59, ?60, ?61, ?62, ?63, ?64, ?65)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -366,7 +371,8 @@ impl ProfileRepository for Database {
                      scene_writing = excluded.scene_writing,
                      excerpt_length = excluded.excerpt_length,
                      excerpt_share = excluded.excerpt_share,
-                     excerpt_commentary = excluded.excerpt_commentary",
+                     excerpt_commentary = excluded.excerpt_commentary,
+                     first_steps_skipped = excluded.first_steps_skipped",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -450,6 +456,7 @@ impl ProfileRepository for Database {
                     profile.excerpt_limits.get(ExcerptLimit::Length),
                     profile.excerpt_limits.get(ExcerptLimit::Share),
                     profile.excerpt_limits.get(ExcerptLimit::Commentary),
+                    profile.first_steps_skipped,
                 ],
             )
             .map_err(boxed)?;
@@ -576,6 +583,17 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert_eq!(loaded.narration_model, NarrationModel::V4);
+    }
+
+    #[test]
+    fn the_steps_of_the_first_use_show_until_they_are_skipped() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert!(!db.load_default().unwrap().unwrap().first_steps_skipped);
+        profile.first_steps_skipped = true;
+        db.save(&profile).unwrap();
+        assert!(db.load_default().unwrap().unwrap().first_steps_skipped);
     }
 
     #[test]

@@ -6,7 +6,7 @@ group: getting-started
 
 # Seu primeiro vídeo
 
-Esta página acompanha um vídeo desde o Bardo vazio até o post publicado. Cada passo é uma tela, e os links abrem a tela. Salve antes as suas [chaves de API](api-keys.md), porque quase todo passo chama um provedor.
+Esta página acompanha um vídeo desde o Bardo vazio até o post publicado. Cada passo é uma tela, e os links abrem a tela. Um Bardo novo abre em três passos que levam à primeira ideia ([Do zero ao primeiro vídeo](overview.md#first-steps)), e eles dizem quais [chaves de API](api-keys.md) isso pede; as etapas seguintes pedem as chaves de voz, imagem e clipes.
 
 <a id="channel"></a>
 ## 1. Crie um canal

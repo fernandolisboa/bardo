@@ -30,6 +30,8 @@ mod empties;
 mod empty_tests;
 mod findings;
 #[cfg(test)]
+mod first_steps_tests;
+#[cfg(test)]
 mod form_tests;
 mod graphics;
 mod guide;

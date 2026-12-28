@@ -41,6 +41,16 @@ pub fn no_project(bardo: &Bardo, place: Destination, why: Text) -> EmptyState {
         .action(action)
 }
 
+/// What makes the first channel: its form, or the switcher where a project
+/// has to be open first.
+pub fn first_channel(bardo: &Bardo) -> Action {
+    if must_open_project(bardo) {
+        open_project(bardo)
+    } else {
+        create_channel(bardo)
+    }
+}
+
 /// `state` as all its page holds.
 pub fn page(state: EmptyState, cx: &App) -> AnyElement {
     kit::empty_state(state.page(), cx).into_any_element()
