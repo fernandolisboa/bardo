@@ -113,7 +113,7 @@ Four levels (ground, panel, raised, overlay), which differ in every base theme: 
 
 - The **accent fill** is for the one primary action of a screen (below).
 - The **accent tint** and edge mark what is chosen: the picked row, the current place, the stage on screen. A switch that is on, a slider and a progress bar keep the accent too: they show a chosen or reached value. A bar that warns (a budget nearly spent) uses the warning tone.
-- **Focus** is its own ring, 2 px, in the theme's focus color whatever the accent, drawn outside the selection's edge, so a selected and a focused item differ. The ring around what a tour lights is the same.
+- **Focus** is its own ring, 2 px, in the theme's focus color whatever the accent, drawn outside the selection's edge, so a selected and a focused item differ. The ring around what a tour lights is the same. It shows from a key until the pointer is pressed; the pointer only moving leaves it. Items that touch (the navigation's rows, the stages) wear it just inside their edge, since the next one would be drawn over it (`kit::focus_ring_in`).
 - A **warning** uses the warning tone with its icon and words; **to review** and **new** the info tone, as a chip or a dot beside a word; **priority** a number; a **stage's state** a mark (below).
 - A miniature's placeholder is a neutral ground with the project's color as a small swatch, not a fill. At a picture's size (a card of Palco's grid, the featured video) the placeholder's shape takes a light tint of the project's color and the first letter of the video's title, so it reads as a video without a picture yet and not as a picture that failed to load (#640). The Bardo mark keeps the theme's own color.
 
@@ -151,6 +151,8 @@ A video's stages are one strip, one row high. Each stage shows the mark of its s
 | Locked | A lock |
 
 The stage on screen has the selection's treatment. The strip holds up to nine stages (an ad's brief and a capture's takes included) and never wraps: when it does not fit, stages give up their fact, then their name, starting with the ones farthest from the stage on screen; a stage without its name keeps its mark and shows the name on hover, on focus and to screen readers. The slice chooses between measuring the names and deciding by the window's width and the number of stages.
+
+As built (#937): the navigation is one Tab stop and the strip another, in every style. Tab enters on the item on screen (the nearest in sight, when a panel covers that one) and the next Tab leaves; the arrows, Home and End move inside and open nothing, Enter or Space opens. A locked stage, one the strip's end cuts and anything covered take no focus (`kit::group`). An item with no room for its name (the rail, a stage that keeps its mark alone) says it beside itself while the keyboard is on it, as its tooltip does for the pointer (`kit::name_by_key`). One name shows at a time: a tooltip that opens takes that one's place until it closes or the keyboard moves. Caderno's menu, open over a narrow window, keeps a Tab stop per place.
 
 ### Help
 

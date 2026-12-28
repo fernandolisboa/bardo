@@ -20,6 +20,19 @@ Tab and Shift+Tab go to the next and the previous control on every screen, and t
 | Enter | Opens the highlighted place, video or project, or runs the highlighted action, which still asks what its button asks |
 | Esc | Clears what is typed; with nothing typed, closes the list |
 
+<a id="navigation"></a>
+## Navigation and stages
+
+The navigation is one stop for Tab, and so are a video's stages: the arrows go through what is inside. A stage with a lock is passed over. Where only an icon fits, its name shows beside the ring. In Caderno, in a narrow window, the navigation is behind the menu button, and with the menu open Tab goes through the places too.
+
+| Keys | Does |
+| --- | --- |
+| Tab, Shift+Tab | Reaches the navigation, at the place you are in, or the stages, at the open one; pressed again, leaves |
+| ↑ ↓ | Previous or next place, in the navigation |
+| ← → | Previous or next stage that can be opened, in a video |
+| Home, End | First or last |
+| Enter, Space | Opens the one with the ring; moving alone opens nothing |
+
 <a id="guide"></a>
 ## User guide
 

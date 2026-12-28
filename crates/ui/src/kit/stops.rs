@@ -80,6 +80,8 @@ struct Over {
 struct Drawn {
     stops: Vec<Stop>,
     overs: Vec<Over>,
+    /// What the keyboard goes through as one ([`super::group`]).
+    groups: Vec<Vec<FocusHandle>>,
     /// The scrolls around what is laid out now, the outermost first.
     views: Vec<Bounds<Pixels>>,
     order: usize,
@@ -102,6 +104,8 @@ struct Stops {
     awaited: Option<WeakFocusHandle>,
     /// While a link has the focus, what had it before.
     before_link: Option<WeakFocusHandle>,
+    /// The window's root.
+    home: Option<WeakFocusHandle>,
 }
 
 thread_local! {
@@ -210,6 +214,25 @@ impl Drawn {
             .and_then(|over| over.focus.upgrade())
     }
 
+    /// The item nearest to `item` in its group that `may` take the focus.
+    fn beside_in_group(
+        &self,
+        item: &FocusHandle,
+        may: impl Fn(&FocusHandle) -> bool,
+    ) -> Option<FocusHandle> {
+        let (group, at) = self.groups.iter().find_map(|group| {
+            let at = group.iter().position(|it| it == item)?;
+            Some((group, at))
+        })?;
+        let shown = |it: &FocusHandle| self.stop(it).is_some() && self.cover_of(it).is_none();
+        group
+            .iter()
+            .enumerate()
+            .filter(|(_, it)| shown(it) && may(it))
+            .min_by_key(|(ix, _)| ix.abs_diff(at))
+            .map(|(_, it)| it.clone())
+    }
+
     /// The dialog that is open, the topmost of them.
     fn dialog(&self) -> Option<FocusHandle> {
         let over = self.overs.iter().rev().find(|over| over.keeps)?;
@@ -233,6 +256,7 @@ pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
             }
         }
         stops.drawn = Drawn::default();
+        stops.home = Some(home.downgrade());
     });
     let home = home.clone();
     window.defer(cx, move |window, cx| settle(&home, window, cx));
@@ -264,6 +288,23 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
             kind,
         });
     });
+}
+
+pub(super) fn note_group(items: &[FocusHandle]) {
+    STOPS.with_borrow_mut(|stops| stops.drawn.groups.push(items.to_vec()));
+}
+
+/// Whether too little of `focus` shows for the keyboard to stop there.
+pub(super) fn covered(focus: &FocusHandle) -> bool {
+    STOPS.with_borrow(|stops| stops.drawn.cover_of(focus).is_some())
+}
+
+/// Leaves the keyboard with the window's root.
+pub(super) fn go_home(window: &mut Window, cx: &mut App) {
+    let home = STOPS.with_borrow(|stops| stops.home.as_ref()?.upgrade());
+    if let Some(home) = home {
+        window.focus(&home, cx);
+    }
 }
 
 pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, keeps: bool) {
@@ -387,6 +428,7 @@ enum Wanted {
 /// Moves the focus to the next control in sight, as Tab does, or to the
 /// one before for `back`, without leaving an open dialog.
 pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
+    super::reach::keyed();
     let start = window.focused(cx);
     let dialog = STOPS
         .with_borrow(|stops| stops.drawn.dialog())
@@ -411,13 +453,23 @@ pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
             }
             return;
         }
-        let stays = now.as_ref().is_some_and(|now| {
+        let inside = |it: &FocusHandle| {
             dialog
                 .as_ref()
-                .is_none_or(|dialog| dialog.contains(now, window))
-                && STOPS.with_borrow(|stops| stops.drawn.cover_of(now).is_none())
+                .is_none_or(|dialog| dialog.contains(it, window))
+        };
+        let stays = now.as_ref().is_some_and(|now| {
+            inside(now) && STOPS.with_borrow(|stops| stops.drawn.cover_of(now).is_none())
         });
         if stays {
+            return;
+        }
+        // Of a group whose stop is covered, the nearest item in sight.
+        let beside = now
+            .as_ref()
+            .and_then(|now| STOPS.with_borrow(|stops| stops.drawn.beside_in_group(now, inside)));
+        if let Some(beside) = beside {
+            window.focus(&beside, cx);
             return;
         }
         first = first.or(now);

@@ -36,6 +36,16 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
         ],
     },
     ShortcutGroup {
+        name: Text::ShortcutGroup("navigation"),
+        shortcuts: &[
+            shortcut(&["Tab", "Shift+Tab"], "nav_enter"),
+            shortcut(&["↑", "↓"], "nav_places"),
+            shortcut(&["←", "→"], "nav_stages"),
+            shortcut(&["Home", "End"], "nav_ends"),
+            shortcut(&["Enter", "Space"], "nav_open"),
+        ],
+    },
+    ShortcutGroup {
         name: Text::ShortcutGroup("guide"),
         shortcuts: &[
             shortcut(&["F1"], "guide_open"),

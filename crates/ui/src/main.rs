@@ -53,6 +53,8 @@ mod model_picker;
 mod narrated;
 #[cfg(test)]
 mod narrow_panel_tests;
+#[cfg(test)]
+mod navigation_tests;
 mod network_accounts;
 mod overview;
 #[cfg(test)]

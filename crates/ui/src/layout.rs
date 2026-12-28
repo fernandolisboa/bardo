@@ -415,8 +415,12 @@ struct NavigationMenu {
     /// What holds the keyboard while the column is open, so Tab walks
     /// its places and Esc puts it away.
     focus: Option<FocusHandle>,
-    /// What each of its rows holds the keyboard with, by place.
-    stops: Option<Rc<[FocusHandle]>>,
+    /// What each row of the navigation holds the keyboard with, by place,
+    /// in every style.
+    stops: Rc<[FocusHandle]>,
+    /// The menu's button was pressed and the pointer is on it still: it
+    /// says its name when the pointer comes back.
+    pressed: bool,
 }
 
 impl Global for NavigationMenu {}
@@ -444,9 +448,22 @@ pub(crate) fn navigation_menu_focus(cx: &App) -> Option<FocusHandle> {
     navigation_menu(cx).focus
 }
 
-/// What each row of that column holds the keyboard with.
-pub(crate) fn navigation_menu_stops(cx: &App) -> Option<Rc<[FocusHandle]>> {
+/// What each row of the navigation holds the keyboard with, by place.
+pub(crate) fn navigation_stops(cx: &App) -> Rc<[FocusHandle]> {
     navigation_menu(cx).stops
+}
+
+/// Whether the menu's button was pressed and the pointer is on it still.
+pub(crate) fn navigation_menu_pressed(cx: &App) -> bool {
+    navigation_menu(cx).pressed
+}
+
+/// The pointer left the menu's button.
+pub(crate) fn leave_navigation_menu_button(cx: &mut App) {
+    let mut menu = navigation_menu(cx);
+    menu.pressed = false;
+    cx.set_global(menu);
+    cx.refresh_windows();
 }
 
 fn navigation_menu(cx: &App) -> NavigationMenu {
@@ -483,8 +500,8 @@ pub fn set_navigation_menu(
     wanted = wanted.told(held_open, collapses);
     if wanted.focus.is_none() {
         wanted.focus = Some(cx.focus_handle());
-        let stop = |_: &Destination| cx.focus_handle().tab_index(0).tab_stop(true);
-        wanted.stops = Some(Destination::ALL.iter().map(stop).collect());
+        let stop = |_: &Destination| cx.focus_handle();
+        wanted.stops = Destination::ALL.iter().map(stop).collect();
     }
     if cx.try_global::<NavigationMenu>() != Some(&wanted) {
         cx.set_global(wanted);
@@ -496,6 +513,7 @@ pub fn set_navigation_menu(
 pub(crate) fn toggle_navigation_menu(window: &mut Window, cx: &mut App) {
     let mut menu = navigation_menu(cx);
     menu.open = !menu.open;
+    menu.pressed = true;
     if menu.open
         && let Some(focus) = menu.focus.clone()
     {

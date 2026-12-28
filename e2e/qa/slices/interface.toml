@@ -1014,6 +1014,44 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q937"
+title = "The navigation and the stages with the keyboard alone"
+issues = [937]
+built = true
+
+[[check]]
+id = "Q937.01"
+text = "With the keyboard alone, in the three interface styles, at 1260 x 780 and at 640 x 600 (Caderno has its menu there): Tab and Shift+Tab stop once on the navigation, on the place on screen. ↑, ↓, Home and End go through every place, the pinned ones at the foot included, and open nothing; Enter and Space open the one with the ring, which stays on it (Guide and Settings give the keyboard to their own search or list). In a low window the places scroll to keep the ring in sight. On the rail each icon's name shows beside it with the ring."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q937.02"
+text = "In a video with locked stages, the same way: Tab stops once on the stages, on the open one. ← and → go through the ones that can be opened, over the locked ones, and Enter opens the stage and leaves the ring on the strip. With the Ask Bardo panel over the end of the strip, the ring never goes under it. A stage with no room for its name says it under itself, whole in the window; pointing at a stage or a place shows its tooltip in place of that name, never both. **Edit** opens the editor."
+place = "Script, Scenes, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q937.03"
+text = "In the three interface styles and in a high contrast theme, the ring is closed on its four sides on each place, whole and as a rail, and on each stage. Moving the mouse leaves it; a click takes it away, and typing in a field after a click on a place or a stage loses nothing that was typed."
+place = "Overview, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q937.04"
+text = "In Caderno at 640 px, a click on the menu's X closes it and no tooltip comes back while the pointer rests there; leaving and coming back shows it again."
+place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q940"
 title = "Small defects of the empty screens and the first use"
 issues = [940]

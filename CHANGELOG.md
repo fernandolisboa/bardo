@@ -777,6 +777,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Channel** and through to **Save**. The ring is closed all round where
   an edge used to cut it: in the title bar, in the notices, in **Unseen**
   and beside the names of a transcript's speakers.
+- **The navigation and a video's stages work with the keyboard** (#937):
+  **Tab** stops once on the navigation, at the place you are in, and once
+  on the stages, at the open one. The arrows, **Home** and **End** move
+  inside, past the stages that are locked, and **Enter** or **Space**
+  opens the one with the ring. Where only an icon fits, the ring brings its
+  name. It works in every interface style, and the keys are in **Keyboard
+  shortcuts**. The ring also stays when the mouse only moves, and the name of Caderno's menu button no longer comes back
+  over the screen after a click on it.
 - **Search or go to finds a place by its name in the navigation** (#870):
   typing *Ideas* or *Channels and accounts* found no place, and **Enter**
   opened Ask Bardo. Each is now a row with the navigation's icon, followed
