@@ -124,6 +124,14 @@ fn the_wave_moves_the_narration_and_its_words_follow(cx: &mut TestAppContext) {
     let end = scrolled(cx);
     assert!(end < px(0.), "moved by the wave, its word comes into view");
     plays_on_to(0.5, cx);
+    // What comes after the word can be read: it is not on the last line.
+    let (_, _, word) = heard(&screen, cx);
+    screen.update(cx, |screen, _| {
+        let words = &screen.words_scroll;
+        let line = words.bounds_for_item(word.unwrap()).unwrap();
+        let after = line.bottom() + words.offset().y + line.size.height;
+        assert!(after <= words.bounds().bottom(), "{line:?} in {words:?}");
+    });
     let middle = scrolled(cx);
     assert!(end < middle && middle < px(0.), "the words follow");
     // The user looks at the start: the next word leaves them there.
@@ -176,6 +184,12 @@ fn a_mark_plays_its_note_and_shows_it(cx: &mut TestAppContext) {
             assert!(
                 note.top() >= view.top() && note.bottom() <= view.bottom(),
                 "{note:?} out of {view:?}, {style:?} at {width}"
+            );
+            // The next mark is at hand: the wave stays over the note.
+            let wave = cx.debug_bounds("player-wave").unwrap();
+            assert!(
+                wave.top() >= view.top() && wave.bottom() <= note.top(),
+                "{wave:?} with {note:?} in {view:?}, {style:?} at {width}"
             );
         }
     }

@@ -1181,7 +1181,7 @@ built = true
 
 [[check]]
 id = "Q904.01"
-text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
+text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words, and the line after it in view as well, also as it plays on. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
 place = "Narration"
 route = "journey"
 ticket = 533
@@ -1197,7 +1197,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q904.03"
-text = "With the narration check done: each open note is a mark over the wave at the time its note says, full for a serious one and open for a minor one. Picking a mark plays from a second before it and brings its note into view with a stronger edge, also when the note was folded. In the three interface styles, at 1260 and 640 px, light, dark and high contrast."
+text = "With the narration check done: each open note is a mark over the wave at the time its note says, full for a serious one and open for a minor one. Picking a mark plays from a second before it and brings its note into view with a stronger edge, also when the note was folded. With more notes than fit, the wave stays at the top over them, and a double click on a mark puts no note aside. In the three interface styles, at 1260 and 640 px, light, dark and high contrast."
 place = "Narration"
 route = "journey"
 ticket = 533

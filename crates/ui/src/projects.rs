@@ -2522,8 +2522,21 @@ impl ProjectsScreen {
                 top < view.bottom() && top + word.size.height > view.top()
             })
         });
-        if followed {
-            scroll.scroll_to_item(at);
+        if !followed {
+            return;
+        }
+        let (view, now) = (scroll.bounds(), scroll.offset().y);
+        let Some(word) = scroll.bounds_for_item(at) else {
+            return scroll.scroll_to_item(at);
+        };
+        // With the line after it in sight as well, the words stay. Else its
+        // line goes near the top, and what comes next can be read.
+        let line = word.size.height;
+        let top = word.top() + now;
+        if top < view.top() || top + line * 2. > view.bottom() {
+            let to = view.top() + view.size.height / 3. - word.top();
+            let to = to.clamp(-scroll.max_offset().y, px(0.));
+            scroll.set_offset(point(px(0.), to));
         }
     }
 
@@ -4343,6 +4356,7 @@ impl ProjectsScreen {
         let view = self.narration.as_ref()?;
         let narration = view.narration.as_ref();
         let player = narration.map(|narration| self.render_player(narration, cx));
+        let marked = player.is_some() && !self.narration_marks(self.bardo.read(cx)).is_empty();
         let job = view
             .job
             .as_ref()
@@ -4359,12 +4373,36 @@ impl ProjectsScreen {
         let tagged = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
         };
-        let player =
-            player.map(|player| tagged(TourAnchor::Control(Control::NarrationPlayer), player));
-
         let check = self
             .render_narration_check(cx)
             .map(|check| tagged(TourAnchor::Control(Control::NarrationCheck), check));
+        // The wave stays in sight over the words and the notes, so the next
+        // mark is at hand wherever the last one led.
+        let heard = player.map(|(controls, words)| {
+            // The tour lights the wave with its words.
+            use bardo_app::Side;
+
+            use crate::tour::Anchored as _;
+            let both = div()
+                .absolute()
+                .inset_0()
+                .top(-kit::scaled(kit::player_height(marked) + 8.))
+                .tour_anchor(
+                    TourAnchor::Control(Control::NarrationPlayer),
+                    Side::Below,
+                    scroll,
+                );
+            let words = div().relative().w_full().child(words).child(both);
+            let rest = v_flex().w_full().gap_2().child(words);
+            (controls, rest)
+        });
+        let (heard, check) = match heard {
+            Some((controls, rest)) => {
+                let rest = rest.children(check);
+                (Some(kit::stuck(controls, rest, &self.page_scroll)), None)
+            }
+            None => (None, check),
+        };
 
         let title_row = h_flex()
             .flex_wrap()
@@ -4512,7 +4550,7 @@ impl ProjectsScreen {
                         .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
                 )
                 .children(job)
-                .children(player)
+                .children(heard)
                 .children(check)
                 .children(delivery)
                 .child(
@@ -4753,7 +4791,11 @@ impl ProjectsScreen {
     /// Play and pause, the wave with the check's notes on it, the time, and
     /// the narrated words with the one being spoken highlighted; clicking a
     /// word plays from it.
-    fn render_player(&self, narration: &Narration, cx: &mut Context<Self>) -> AnyElement {
+    fn render_player(
+        &self,
+        narration: &Narration,
+        cx: &mut Context<Self>,
+    ) -> (AnyElement, AnyElement) {
         self.drawn.note(|drawn| drawn.player = true);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -4817,35 +4859,33 @@ impl ProjectsScreen {
                     })
                     .when(!spoken, |word| word.hover(|word| word.bg(theme.list_hover)))
                     .child(SharedString::from(text[timing.text.clone()].to_owned()))
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.play_from(index, cx)),
-                    )
+                    .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
+                        // Not for the second of a double click: the
+                        // first moved the words.
+                        if click.click_count() == 1 {
+                            this.play_from(index, cx)
+                        }
+                    }))
                     .into_any_element(),
             );
         }
 
         self.follow_word(spoken_at);
 
-        v_flex()
-            .w_full()
-            .gap_2()
-            .child(controls)
-            .child(
-                kit::well(cx)
-                    .id("narration-words")
-                    .max_h(kit::scaled(260.))
-                    .scrolls_y()
-                    .track_scroll(&self.words_scroll)
-                    .flex_row()
-                    .flex_wrap()
-                    // Each word's own padding is the space between two
-                    // (#662): a gap on top of it set the text apart from
-                    // the script it reads.
-                    .gap_y(kit::scaled(2.))
-                    .p_2()
-                    .children(words),
-            )
-            .into_any_element()
+        let words = kit::well(cx)
+            .id("narration-words")
+            .max_h(kit::scaled(260.))
+            .scrolls_y()
+            .track_scroll(&self.words_scroll)
+            .flex_row()
+            .flex_wrap()
+            // Each word's own padding is the space between two
+            // (#662): a gap on top of it set the text apart from
+            // the script it reads.
+            .gap_y(kit::scaled(2.))
+            .p_2()
+            .children(words);
+        (controls.into_any_element(), words.into_any_element())
     }
 
     /// What generated the narration and what it cost, behind "Details".

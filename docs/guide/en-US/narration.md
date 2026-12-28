@@ -37,7 +37,7 @@ While the video has no music, a line under the stages says that a track can now 
 <a id="check"></a>
 ## Checking it against the script
 
-The **Narration check** card, under the player ([show me](bardo:show/videos/narration#narration-check)), compares what is heard with the script, word by word, and lists what was skipped, repeated or said otherwise, each with its time and **Play from here**. Every open note is also a mark over the [wave](#play), at its moment: a full one for a serious note, an open one for a minor one. Pick a mark to hear it from there and see its note. For a Google voice nothing is sent; for the others the button says the price. [AI checks of your work](ai-reviews.md#narration) says what it finds and what it leaves out.
+The **Narration check** card, under the player ([show me](bardo:show/videos/narration#narration-check)), compares what is heard with the script, word by word, and lists what was skipped, repeated or said otherwise, each with its time and **Play from here**. Every open note is also a mark over the [wave](#play), at its moment: a full one for a serious note, an open one for a minor one. Pick a mark to hear it from there and see its note; the wave stays at the top while the notes scroll, so the next mark is at hand. For a Google voice nothing is sent; for the others the button says the price. [AI checks of your work](ai-reviews.md#narration) says what it finds and what it leaves out.
 
 <a id="delivery-notes"></a>
 ## Delivery notes from the style

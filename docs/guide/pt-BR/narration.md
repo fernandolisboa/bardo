@@ -37,7 +37,7 @@ Enquanto o vídeo não tem música, uma linha sob as etapas diz que já dá para
 <a id="check"></a>
 ## Comparar com o roteiro
 
-O cartão **Revisão da narração**, sob o player ([mostrar](bardo:show/videos/narration#narration-check)), compara o que se ouve com o roteiro, palavra por palavra, e lista o que foi pulado, repetido ou dito de outro jeito, cada nota com o tempo e **Tocar daqui**. Cada nota aberta é também uma marca sobre a [onda](#play), no momento dela: cheia para uma nota séria, vazada para uma leve. Escolha uma marca para ouvir a partir dali e ver a nota. Com uma voz do Google nada é enviado; com as outras, o botão diz o preço. [Revisões por IA do seu trabalho](ai-reviews.md#narration) diz o que ela encontra e o que deixa de fora.
+O cartão **Revisão da narração**, sob o player ([mostrar](bardo:show/videos/narration#narration-check)), compara o que se ouve com o roteiro, palavra por palavra, e lista o que foi pulado, repetido ou dito de outro jeito, cada nota com o tempo e **Tocar daqui**. Cada nota aberta é também uma marca sobre a [onda](#play), no momento dela: cheia para uma nota séria, vazada para uma leve. Escolha uma marca para ouvir a partir dali e ver a nota; a onda fica no topo enquanto as notas rolam, com a próxima marca à mão. Com uma voz do Google nada é enviado; com as outras, o botão diz o preço. [Revisões por IA do seu trabalho](ai-reviews.md#narration) diz o que ela encontra e o que deixa de fora.
 
 <a id="delivery-notes"></a>
 ## Notas de entrega do estilo

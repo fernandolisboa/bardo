@@ -61,6 +61,7 @@ mod stock;
 mod stops;
 #[cfg(test)]
 mod stops_tests;
+mod stuck;
 mod typed;
 
 use std::rc::Rc;
@@ -117,7 +118,7 @@ pub use miniature::{
 };
 #[cfg(test)]
 pub(crate) use player::tests::bars;
-pub use player::{Heard, Mark, PlayerAct, player};
+pub use player::{Heard, Mark, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sought::{seek, sought, stop_seeking};
@@ -127,6 +128,8 @@ pub use stops::{
     CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
     lies_over, tab,
 };
+pub use stuck::stuck;
+pub(crate) use stuck::uncovered;
 #[cfg(test)]
 pub(crate) use tests::{named, told};
 pub use typed::{LineInput, input, text_area};
@@ -1320,7 +1323,7 @@ pub fn reveal_once(
         move |bounds, window, _| {
             if pending.replace(false)
                 && let Some(scroll) = &scroll
-                && crate::tour::scroll_into_view(bounds, scroll)
+                && crate::tour::scroll_into_view(uncovered(bounds), scroll)
             {
                 // A refresh asked for while a frame is drawn is dropped.
                 window.on_next_frame(|window, _| window.refresh());

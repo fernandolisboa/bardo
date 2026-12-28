@@ -271,8 +271,13 @@ impl ProjectsScreen {
             ),
             kit::Rank::Quiet,
         )
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            this.dismiss_narration_finding(reviewed_at, index, !dismissed, window, cx)
+        .on_click(cx.listener(move |this, click: &ClickEvent, window, cx| {
+            // The second of a double click was for what was here before:
+            // the mark that brought the note under the pointer, or the
+            // note put aside.
+            if click.click_count() == 1 {
+                this.dismiss_narration_finding(reviewed_at, index, !dismissed, window, cx)
+            }
         }));
         let acts = h_flex().gap_1().children(play).child(turn);
         let when = finding
@@ -334,8 +339,19 @@ impl ProjectsScreen {
             .relative()
             .py_2()
             .gap_1()
+            // Twice the edge of the others, which in high contrast are in
+            // the colour of the text as well.
             .when(picked.is_some(), |note| {
-                note.border_color(look(cx).tokens.text)
+                let t = look(cx).tokens;
+                note.border_color(t.text)
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .border(t.border_width)
+                            .border_color(t.text)
+                            .rounded((t.radius - t.border_width).max(kit::fixed(0.))),
+                    )
                     .debug_selector(|| "narration-note-picked".into())
             })
             .child(note_head(

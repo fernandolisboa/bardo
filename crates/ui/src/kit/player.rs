@@ -238,6 +238,12 @@ fn upright(along: f32, wide: f32, ink: Hsla) -> Div {
         .bg(ink)
 }
 
+/// How high a player with no picture is, in px at 100%: `marked`, with the
+/// strip of its marks.
+pub fn player_height(marked: bool) -> f32 {
+    WAVE + if marked { MARK } else { 0. }
+}
+
 impl RenderOnce for Player {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = look(cx).tokens;
@@ -440,7 +446,9 @@ impl RenderOnce for Player {
                         .cursor_pointer()
                         .role(Role::Button)
                         .aria_label(mark.says.clone())
-                        .tooltip(tip(mark.says))
+                        // Picked, its note says it, wherever the page went
+                        // under the pointer.
+                        .when(!mark.picked, |it| it.tooltip(tip(mark.says)))
                         .on_click(move |_, window, cx| pick(window, cx))
                         .child(
                             div()

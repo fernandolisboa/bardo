@@ -196,7 +196,7 @@ fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind, window: &Win
     seen::note(focus, bounds, window);
     FOLLOWING.with_borrow_mut(|following| {
         if std::mem::take(&mut following.moved) {
-            following.asked = Some(bounds);
+            following.asked = Some(super::uncovered(bounds));
             following.asks += 1;
         }
     });
