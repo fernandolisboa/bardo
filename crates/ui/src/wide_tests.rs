@@ -115,10 +115,21 @@ fn videos_fill_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
     press("video-list-channel-label-0", cx);
     assert_eq!(cards(cx).len(), 8, "{style:?}");
 
-    // A video starts in Ideas.
-    press("video-new", cx);
-    let at = shell.read_with(cx, |shell, _| shell.shown_screen());
-    assert_eq!(at, Destination::Themes, "{style:?}");
+    // A video starts in Ideas, of the channel picked over the list.
+    let starts_on = |picked: &'static str, cx: &mut VisualTestContext| {
+        show(place, shell, cx);
+        press(picked, cx);
+        press("video-new", cx);
+        shell.read_with(cx, |shell, cx| {
+            assert_eq!(shell.shown_screen(), Destination::Themes, "{style:?}");
+            shell.ideas_channel(cx).expect("a channel's ideas")
+        })
+    };
+    let first = starts_on("video-list-channel-label-1", cx);
+    let second = starts_on("video-list-channel-label-2", cx);
+    assert_ne!(first, second, "{style:?}");
+    // With all of them shown, Ideas stays where it was.
+    assert_eq!(starts_on("video-list-channel-label-0", cx), second);
 }
 
 fn records_take_two_columns(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTestContext) {

@@ -1989,9 +1989,9 @@ impl PersonasScreen {
 }
 
 /// The group of a narrator's form that starts its second column where the
-/// window has room for two: who it is and how it sounds, then how it
-/// writes and looks.
-const WRITING: usize = 2;
+/// window has room for two: who it is, its voice and how it writes, then
+/// how the voice is made and how it looks.
+const PRESETS: usize = 3;
 
 impl Render for PersonasScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -2043,7 +2043,7 @@ impl Render for PersonasScreen {
         )];
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        let mut inspector = Inspector::of_form(form, body, Some(bar)).second_from(WRITING);
+        let mut inspector = Inspector::of_form(form, body, Some(bar)).second_from(PRESETS);
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());

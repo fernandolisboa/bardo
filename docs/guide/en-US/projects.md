@@ -17,7 +17,7 @@ Videos starts on the list: every video of the open project, across its channels,
 
 What is published stands apart, under **Published**: a smaller card for each video, with its picture, the day its first post went up and its views, once they are [synced](metrics-sync.md). A video with a post still on its way or waiting for its time stays with the others.
 
-**New video** ([show me](bardo:show/videos#new-video)), at the top, opens Ideas, where a video starts: approve an idea, or type your own. When more than one channel has videos here, the choice over the list shows **All channels** or one of them.
+**New video** ([show me](bardo:show/videos#new-video)), at the top, opens Ideas, where a video starts: approve an idea, or type your own. With one channel picked over the list, it opens on that channel's ideas. When more than one channel has videos here, the choice over the list shows **All channels** or one of them.
 
 The rows show at once, and each row's stages and miniature fill in as Bardo reads them, so a long list scrolls while they arrive. **Show archived**, in the **⋯** menu, lists the archived videos instead.
 

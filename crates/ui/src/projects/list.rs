@@ -10,14 +10,13 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{ChannelId, VideoProjectId};
 use bardo_app::{
-    Control, Destination, GuidePlace, NextStep, Stage, Text, TourAnchor, VideoListed, VideoProgress,
+    Control, Destination, NextStep, Stage, Text, TourAnchor, VideoListed, VideoProgress,
 };
 use gpui_kit::component::{IconName, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window};
 
-use super::ProjectsScreen;
-use crate::guide;
+use super::{ProjectsScreen, StartVideo};
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
@@ -352,14 +351,14 @@ impl ProjectsScreen {
             items: vec![archived_item],
         });
         if !self.loose {
-            let place = GuidePlace::Screen(Destination::Themes);
+            let channel = self.list.channel;
             header.actions.push(
                 Action::on(
                     "video-new",
                     tr(bardo, Text::VideoListNew),
                     // An empty list has its own way there.
                     kit::lead_if(!self.list.videos.is_empty(), kit::Lead::Create),
-                    move |_, window, cx| guide::go(place, window, cx),
+                    cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(StartVideo { channel })),
                 )
                 .tip(tr(bardo, Text::VideoListNewHint))
                 .anchor(TourAnchor::Control(Control::NewVideo)),

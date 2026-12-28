@@ -17,7 +17,7 @@ Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais
 
 O que está publicado fica à parte, em **Publicados**: um cartão menor para cada vídeo, com a imagem, o dia em que a primeira publicação foi ao ar e as visualizações, depois de [sincronizadas](metrics-sync.md). Um vídeo com uma publicação ainda a caminho ou esperando a hora fica com os outros.
 
-**Novo vídeo** ([mostre para mim](bardo:show/videos#new-video)), no alto, abre Ideias, onde um vídeo começa: aprove uma ideia ou digite a sua. Quando mais de um canal tem vídeos aqui, a escolha acima da lista mostra **Todos os canais** ou um deles.
+**Novo vídeo** ([mostre para mim](bardo:show/videos#new-video)), no alto, abre Ideias, onde um vídeo começa: aprove uma ideia ou digite a sua. Com um canal escolhido acima da lista, abre nas ideias desse canal. Quando mais de um canal tem vídeos aqui, a escolha acima da lista mostra **Todos os canais** ou um deles.
 
 As linhas aparecem de uma vez, e as etapas e a miniatura de cada uma vão sendo preenchidas conforme o Bardo as lê, então uma lista longa rola enquanto elas chegam. **Mostrar arquivados**, no menu **⋯**, lista os vídeos arquivados no lugar.
 

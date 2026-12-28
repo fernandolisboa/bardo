@@ -5801,8 +5801,8 @@ idea = "Ideia"
 
 [product.kind_about]
 digital = "Algo que se usa numa tela: um app, um site, um curso, um arquivo. Adicione as capturas como imagens do tipo Tela: os anúncios as mostram como são, sem redesenhar."
-physical = "Algo que se pode segurar ou fotografar. Os anúncios o mostram a partir das fotos que você adicionar abaixo."
-service = "Um trabalho feito para o cliente. Diga na descrição o que ele recebe e como; fotos do lugar ou do trabalho podem entrar abaixo."
+physical = "Algo que se pode segurar ou fotografar. Os anúncios o mostram a partir das fotos em Imagens e logo."
+service = "Um trabalho feito para o cliente. Diga na descrição o que ele recebe e como; fotos do lugar ou do trabalho podem entrar em Imagens e logo."
 idea = "Uma ideia é algo que ainda não existe: os anúncios a apresentam como ideia, nunca como um produto que já dá para comprar."
 
 [product.ownership_name]

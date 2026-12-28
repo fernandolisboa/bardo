@@ -3391,7 +3391,7 @@ impl SettingsScreen {
         if !openai.is_empty() {
             routes = routes.fields(openai);
         }
-        self.tab_form_split(vec![writing, research, pictures, recordings, routes], 2, cx)
+        self.tab_form_split(vec![writing, research, pictures, recordings, routes], 3, cx)
     }
 
     /// A tab as a form (#551): its groups, in the columns the page has

@@ -241,6 +241,14 @@ impl EventEmitter<OpenEditor> for ProjectsScreen {}
 pub struct OpenSource(pub SourceVideoId);
 
 impl EventEmitter<OpenSource> for ProjectsScreen {}
+
+/// *New video* over the list (#901): the shell shows Ideas, where a video
+/// starts, on the channel picked over the list when there is one.
+pub struct StartVideo {
+    pub channel: Option<ChannelId>,
+}
+
+impl EventEmitter<StartVideo> for ProjectsScreen {}
 impl EventEmitter<crate::batches::BatchesMoved> for ProjectsScreen {}
 
 /// Asks the window to show a global product's *Ad angles* tab, picked in

@@ -1906,7 +1906,7 @@ fn video_card(tile: VideoTile, cx: &App) -> Stateful<Div> {
 
 /// The narrowest a published video's card is, in px at 100%: it is looked
 /// back at, not worked on, so more of them share a row.
-const PUBLISHED_LEAST: f32 = 184.;
+const PUBLISHED_LEAST: f32 = 200.;
 
 pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) -> AnyElement {
     card_grid(
