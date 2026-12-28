@@ -722,6 +722,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scrolls around it moves just enough to show it whole, with its ring, on
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
+- **Channels opens on the channel you used last** (#871), not on an empty
+  form. A new channel asks first for its name, niche, language, country
+  and narrator; the other groups are closed under them, each with its
+  values in one line, and open by their name.
+- **Save works the same in every form** (#871): in Channels, World,
+  Narrators, Products and Styles it comes on when there is something to
+  save. While it is off, the line beside it says why: nothing changed, or
+  which required field is empty. A saved item whose required field was
+  emptied can no longer be sent to save. While the form of a new item is
+  open, or holds edits not saved, the **New** button at the top gives up
+  the accent color. With no project open, a new channel says so from the
+  start.
+- The line under a product's **Kind** is about the kind picked; it spoke
+  of ideas whatever the kind (#871).
 - **An empty screen says what goes there and has the button for it**
   (#869): in a project with no channel, Overview, Research, Themes,
   Videos and Performance were one gray sentence. They now have an icon,
@@ -1174,6 +1188,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   budget or the video's cap asks right under the button pressed, and the
   card scrolls to show the question whole. It opened higher in the card,
   out of sight in a narrow window.
+- **A button that cannot do its work says why right under it** (#871):
+  **Write chapters**, **Write with Claude**, **Draw a background**,
+  **Apply** and **Save thumbnail** said it at the top of their card. And
+  **Draw a background** takes the prompt as you typed it: one not applied
+  yet was refused as if there were none.
 - In a narrow window a video's stages draw closer together before the last
   one is cut, so its eye shows whole, and the month's spend on the Overview
   steps down in size to stay on one line (#934).

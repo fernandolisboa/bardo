@@ -93,7 +93,7 @@ Editar a **aparência** deixa as folhas em uso, marcadas como desenhadas de uma 
 <a id="archive"></a>
 ## Duplicar, arquivar e excluir
 
-Eles ficam no menu **⋯** do item, ao lado do título; **Salvar** fica no pé do formulário e acende enquanto o formulário tem alterações.
+Eles ficam no menu **⋯** do item, ao lado do título; **Salvar** fica no pé do formulário e acende enquanto o formulário tem alterações. Enquanto está apagado, a linha ao lado diz por quê: nada mudou, ou falta o nome ou a aparência.
 
 - **Duplicar** copia os campos, as imagens mantidas e as [poses](#poses) mantidas com um novo nome.
 - **Arquivar** esconde o item de [Quem aparece](scenes.md#who-appears); os vídeos que já o escolheram continuam com ele. **Restaurar** o traz de volta.

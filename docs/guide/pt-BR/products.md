@@ -25,7 +25,7 @@ Um produto global é usado por referência: salvar um que anúncios já usam mud
 O briefing é o que você conta ao Bardo sobre o produto, e a única fonte que um anúncio tem sobre ele:
 
 - **Nome**: único entre os seus produtos, incluindo os arquivados, com até 80 caracteres.
-- **Tipo**: produto digital, produto físico, serviço ou ideia. Um anúncio de uma ideia a apresenta como ideia, nunca como algo que já dá para comprar.
+- **Tipo**: produto digital, produto físico, serviço ou ideia. A linha embaixo diz o que o tipo escolhido significa para os anúncios. Um anúncio de uma ideia a apresenta como ideia, nunca como algo que já dá para comprar.
 - **O que é** (obrigatório): o que ele faz e como, em poucas frases.
 - **Para quem é**: quem compra ou usa, e o que essas pessoas querem.
 - **Oferta**, **Link** e **Chamada para ação**: o preço ou desconto, o endereço para onde o anúncio aponta e o que o espectador deve fazer. Um link sem `https://` ganha o prefixo; só endereços da web são aceitos.
@@ -158,7 +158,7 @@ Os ângulos de anúncio aparecem aqui e não em [Temas](themes-ranking.md), e um
 <a id="archive"></a>
 ## Duplicar, arquivar e excluir
 
-Eles ficam no menu **⋯** do produto, ao lado do título; **Salvar** fica no pé do briefing e acende enquanto ele tem alterações. **Duplicar** salva as alterações que você fez e depois copia o briefing, as imagens, a imagem de conceito mantida, o logo e a ficha com um novo nome, para uma variação do mesmo produto. **Arquivar** esconde da lista e de novos anúncios um produto que você não anuncia mais; **Restaurar** traz ele de volta. **Excluir…** remove o produto com as imagens, a imagem de conceito, o logo e a ficha depois que você confirma, e é recusado enquanto algum vídeo usa o produto (arquive em vez disso), enquanto uma execução preenche a ficha, enquanto os ângulos dele são propostos ou ranqueados, ou enquanto a imagem de conceito dele é desenhada.
+Eles ficam no menu **⋯** do produto, ao lado do título; **Salvar** fica no pé do briefing e acende enquanto ele tem alterações. Enquanto está apagado, a linha ao lado diz por quê: nada mudou, ou falta o nome ou a descrição. **Duplicar** salva as alterações que você fez e depois copia o briefing, as imagens, a imagem de conceito mantida, o logo e a ficha com um novo nome, para uma variação do mesmo produto. **Arquivar** esconde da lista e de novos anúncios um produto que você não anuncia mais; **Restaurar** traz ele de volta. **Excluir…** remove o produto com as imagens, a imagem de conceito, o logo e a ficha depois que você confirma, e é recusado enquanto algum vídeo usa o produto (arquive em vez disso), enquanto uma execução preenche a ficha, enquanto os ângulos dele são propostos ou ranqueados, ou enquanto a imagem de conceito dele é desenhada.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos

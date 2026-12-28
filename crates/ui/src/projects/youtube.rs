@@ -65,6 +65,17 @@ pub(super) enum ThumbnailCall {
     Draw,
 }
 
+/// A button of the thumbnail card, which says under itself why its press
+/// did nothing (#871).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ThumbnailButton {
+    Call(ThumbnailCall),
+    /// *Apply*, for the typed text and prompt.
+    Apply,
+    /// *Save thumbnail*.
+    Save,
+}
+
 impl ProjectsScreen {
     /// Reads the thumbnail and chapters cards. The text fields are refilled
     /// only when what is stored changes, so typing stays.
@@ -125,7 +136,7 @@ impl ProjectsScreen {
             .is_some_and(|loaded| *loaded != self.thumbnail_typed(cx))
     }
 
-    fn thumbnail_call(
+    pub(super) fn thumbnail_call(
         &mut self,
         call: ThumbnailCall,
         consent: BudgetConsent,
@@ -134,9 +145,20 @@ impl ProjectsScreen {
     ) {
         self.thumbnail_ask = None;
         self.thumbnail_notice = None;
+        self.thumbnail_error = None;
+        self.thumbnail_refused = None;
         let Some(id) = self.project else {
             return;
         };
+        let button = ThumbnailButton::Call(call);
+        // What is drawn is the prompt on screen, applied or not.
+        if call == ThumbnailCall::Draw
+            && let Err(error) = self.apply_prompt(id, window, cx)
+        {
+            self.refuse_thumbnail(button, &error);
+            cx.notify();
+            return;
+        }
         let started = {
             let bardo = self.bardo.read(cx);
             match call {
@@ -144,17 +166,48 @@ impl ProjectsScreen {
                 ThumbnailCall::Draw => bardo.draw_thumbnail_background(id, consent),
             }
         };
-        self.thumbnail_error = match started {
-            Ok(_) => None,
+        match started {
+            Ok(_) => {}
             Err(ThumbnailError::OverBudget(estimate)) => {
                 self.thumbnail_ask = Some((call, estimate));
                 self.thumbnail_asked.set(true);
-                None
             }
-            Err(error) => Some(error.message()),
-        };
+            Err(error) => self.refuse_thumbnail(button, &error),
+        }
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// Says under `button` why its press did nothing, and brings the two
+    /// into view.
+    fn refuse_thumbnail(&mut self, button: ThumbnailButton, error: &ThumbnailError) {
+        self.thumbnail_refused = Some((button, error.message()));
+        self.thumbnail_asked.set(true);
+    }
+
+    /// Saves the background prompt as it is typed. The text stays as it
+    /// was, typed and not applied: it changes the picture already saved.
+    fn apply_prompt(
+        &mut self,
+        id: VideoProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), ThumbnailError> {
+        let (Some((text, stored)), Some(view)) = (&self.thumbnail_loaded, &self.thumbnail) else {
+            return Ok(());
+        };
+        let (_, typed) = self.thumbnail_typed(cx);
+        if typed == *stored {
+            return Ok(());
+        }
+        let mut edit = ThumbnailEdit::of(&view.thumbnail);
+        edit.prompt = typed;
+        let text = text.clone();
+        let prompt = self.bardo.read(cx).edit_thumbnail(id, edit)?.prompt;
+        self.thumbnail_prompt
+            .update(cx, |input, cx| input.set_value(prompt.clone(), window, cx));
+        self.thumbnail_loaded = Some((text, prompt));
+        Ok(())
     }
 
     /// Saves the thumbnail with one change applied to what is stored; the
@@ -177,6 +230,7 @@ impl ProjectsScreen {
         match self.bardo.read(cx).edit_thumbnail(id, edit) {
             Ok(_) => {
                 self.thumbnail_error = None;
+                self.thumbnail_refused = None;
                 self.thumbnail_notice = None;
                 if typed {
                     // Read back as stored (trimmed): the fields follow.
@@ -184,8 +238,14 @@ impl ProjectsScreen {
                 }
             }
             Err(error) => {
-                self.thumbnail_error = Some(error.message());
+                self.thumbnail_error = None;
+                self.thumbnail_refused = None;
                 self.thumbnail_notice = None;
+                if typed {
+                    self.refuse_thumbnail(ThumbnailButton::Apply, &error);
+                } else {
+                    self.thumbnail_error = Some(error.message());
+                }
             }
         }
         self.load(window, cx);
@@ -200,6 +260,7 @@ impl ProjectsScreen {
                 .update(cx, |input, cx| input.set_value(prompt, window, cx));
         }
         self.thumbnail_error = None;
+        self.thumbnail_refused = None;
         cx.notify();
     }
 
@@ -211,12 +272,13 @@ impl ProjectsScreen {
         let composer = match self.bardo.read(cx).thumbnail_composer(id) {
             Ok(composer) => composer,
             Err(error) => {
-                self.thumbnail_error = Some(error.message());
+                self.refuse_thumbnail(ThumbnailButton::Save, &error);
                 cx.notify();
                 return;
             }
         };
         self.thumbnail_error = None;
+        self.thumbnail_refused = None;
         self.thumbnail_notice = None;
         self.thumbnail_saving = Some(cx.spawn_in(window, async move |this, cx| {
             let made = cx
@@ -232,7 +294,7 @@ impl ProjectsScreen {
                     made.and_then(|design| this.bardo.read(cx).thumbnail_composed(id, &design));
                 match saved {
                     Ok(_) => this.thumbnail_notice = Some(Text::ThumbnailSaved),
-                    Err(error) => this.thumbnail_error = Some(error.message()),
+                    Err(error) => this.refuse_thumbnail(ThumbnailButton::Save, &error),
                 }
                 this.load(window, cx);
                 cx.notify();
@@ -255,18 +317,22 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) {
         self.chapters_ask = None;
+        self.chapters_error = None;
+        self.chapters_refused = None;
         let Some(id) = self.project else {
             return;
         };
-        self.chapters_error = match self.bardo.read(cx).write_chapters(id, consent) {
-            Ok(_) => None,
+        match self.bardo.read(cx).write_chapters(id, consent) {
+            Ok(_) => {}
             Err(ChaptersError::OverBudget(estimate)) => {
                 self.chapters_ask = Some(estimate);
                 self.chapters_asked.set(true);
-                None
             }
-            Err(error) => Some(error.message()),
-        };
+            Err(error) => {
+                self.chapters_refused = Some(error.message());
+                self.chapters_asked.set(true);
+            }
+        }
         self.chapter_editing = None;
         self.load(window, cx);
         cx.notify();
@@ -282,6 +348,7 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        self.chapters_refused = None;
         self.chapters_error = change(self.bardo.read(cx), id)
             .err()
             .map(|error| error.message());
@@ -367,9 +434,10 @@ impl ProjectsScreen {
         }
     }
 
-    /// A card's paid `button` with the question it opened, if any, right
-    /// under it. The two scroll into view as the question opens, once: at
-    /// the end of the view it would open out of sight (#934).
+    /// A card's `button` with what its press opened, if anything, right
+    /// under it: a budget question, or why it did nothing. The two scroll
+    /// into view as that opens, once: at the end of the view it would open
+    /// out of sight (#934, #871).
     fn asked_under(
         &self,
         button: Option<impl IntoElement>,
@@ -628,6 +696,25 @@ impl ProjectsScreen {
             Some((ThumbnailCall::Draw, _)) => (None, ask),
             _ => (ask, None),
         };
+        let refused = |button: ThumbnailButton| {
+            self.thumbnail_refused
+                .filter(|(refused, _)| *refused == button)
+                .map(|(_, why)| kit::notice(Tone::Danger, tr(bardo, why), cx).into_any_element())
+        };
+        let write_ask = write_ask.or_else(|| refused(ThumbnailButton::Call(ThumbnailCall::Write)));
+        let draw_ask = draw_ask.or_else(|| refused(ThumbnailButton::Call(ThumbnailCall::Draw)));
+        let edits = self.asked_under(
+            edits,
+            refused(ThumbnailButton::Apply),
+            &self.thumbnail_asked,
+            "thumbnail-apply-ask",
+        );
+        let save = self.asked_under(
+            Some(save),
+            refused(ThumbnailButton::Save),
+            &self.thumbnail_asked,
+            "thumbnail-save-ask",
+        );
         let row = |button| h_flex().gap_2().items_center().flex_wrap().child(button);
         let write = self.asked_under(
             write.map(row),
@@ -712,7 +799,7 @@ impl ProjectsScreen {
                     .children(real_person)
                     .children(draw)
                     .children(edits)
-                    .child(save),
+                    .children(save),
                 Some(&self.publish_scroll),
             )
             .debug_selector(|| "thumbnail-card".into())
@@ -801,6 +888,10 @@ impl ProjectsScreen {
                     cx.notify();
                 }),
             )
+        });
+        let ask = ask.or_else(|| {
+            let why = tr(bardo, self.chapters_refused?);
+            Some(kit::notice(Tone::Danger, why, cx).into_any_element())
         });
         let rows = view.rows.iter().enumerate().map(|(index, row)| {
             let time: SharedString = match row.at {

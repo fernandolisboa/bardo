@@ -507,6 +507,8 @@ pub struct ProjectsScreen {
     /// The text and prompt the fields were last filled with.
     thumbnail_loaded: Option<(String, String)>,
     thumbnail_error: Option<Text>,
+    /// Why a press on the thumbnail card did nothing, under its button.
+    thumbnail_refused: Option<(youtube::ThumbnailButton, Text)>,
     thumbnail_notice: Option<Text>,
     /// Writing or drawing waiting on a budget answer.
     thumbnail_ask: Option<(youtube::ThumbnailCall, SpendEstimate)>,
@@ -516,6 +518,8 @@ pub struct ProjectsScreen {
     /// A long video's YouTube chapters.
     chapters: Option<ChaptersView>,
     chapters_error: Option<Text>,
+    /// Why the chapters were not written, under the button.
+    chapters_refused: Option<Text>,
     chapters_ask: Option<SpendEstimate>,
     /// Whether the question about a budget just opened in the thumbnail's
     /// card and in the chapters', to scroll into view with its button
@@ -988,6 +992,18 @@ impl ProjectsScreen {
                 }
             }));
         }
+        // What is typed may be what a press was refused for.
+        let refused = |this: &mut Self, event: &InputEvent, cx: &mut Context<Self>| {
+            if matches!(event, InputEvent::Change) && this.thumbnail_refused.take().is_some() {
+                cx.notify();
+            }
+        };
+        subscriptions.push(cx.subscribe(&thumbnail_text, move |this, _, event, cx| {
+            refused(this, event, cx)
+        }));
+        subscriptions.push(cx.subscribe(&thumbnail_prompt, move |this, _, event, cx| {
+            refused(this, event, cx)
+        }));
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
             bardo,
@@ -1097,11 +1113,13 @@ impl ProjectsScreen {
             thumbnail_prompt,
             thumbnail_loaded: None,
             thumbnail_error: None,
+            thumbnail_refused: None,
             thumbnail_notice: None,
             thumbnail_ask: None,
             thumbnail_saving: None,
             chapters: None,
             chapters_error: None,
+            chapters_refused: None,
             chapters_ask: None,
             thumbnail_asked: Rc::default(),
             chapters_asked: Rc::default(),
@@ -1419,10 +1437,12 @@ impl ProjectsScreen {
         self.music_provider = Provider::ElevenLabs;
         self.thumbnail_loaded = None;
         self.thumbnail_error = None;
+        self.thumbnail_refused = None;
         self.thumbnail_notice = None;
         self.thumbnail_ask = None;
         self.thumbnail_saving = None;
         self.chapters_error = None;
+        self.chapters_refused = None;
         self.chapters_ask = None;
         self.thumbnail_asked.set(false);
         self.chapters_asked.set(false);
