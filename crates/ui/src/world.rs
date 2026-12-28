@@ -1394,10 +1394,18 @@ impl WorldScreen {
                         div().min_w(kit::scaled(200.)).flex_1().child(kit::field(
                             tr(bardo, Text::WorldPictureLook),
                             None,
-                            // Empty only when the channels or the styles cannot
-                            // be read.
+                            // Nothing is chosen when the channels or the styles
+                            // cannot be read, and while a search in the list
+                            // finds no look.
                             kit::select(&self.look)
-                                .placeholder(tr(bardo, Text::WorldPictureNoLooks))
+                                .placeholder(tr(
+                                    bardo,
+                                    if self.looks.is_empty() {
+                                        Text::WorldPictureNoLooks
+                                    } else {
+                                        Text::WorldPictureLook
+                                    },
+                                ))
                                 .into_any_element(),
                             None,
                         )),

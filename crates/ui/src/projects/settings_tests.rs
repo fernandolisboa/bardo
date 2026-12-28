@@ -7,6 +7,7 @@ use gpui_kit::{TestAppContext, size};
 use super::Stage;
 use super::publish_tests::{STYLES, render_ready};
 use crate::attention_tests::shell_over;
+use crate::form_tests::MEASURES;
 use crate::{kit, layout};
 
 #[gpui_kit::test]
@@ -44,7 +45,7 @@ fn a_frame_of_the_video_settings_measures_each_part_a_few_times(cx: &mut TestApp
                 cx.run_until_parked();
                 let measured = kit::gauge::take_most();
                 assert!(measured > 0, "no frame was drawn");
-                if measured > kit::gauge::AT_MOST {
+                if measured > MEASURES {
                     slow.push(format!(
                         "{style:?}, {width} px wide, style open: {style_open}: {measured} times"
                     ));

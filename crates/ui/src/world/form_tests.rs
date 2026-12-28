@@ -2,7 +2,7 @@
 
 use bardo_app::SaveBar;
 use bardo_app::bardo_domain::{ProjectDraft, WorldItemFieldError};
-use gpui_kit::TestAppContext;
+use gpui_kit::{TestAppContext, size};
 
 use super::*;
 use crate::form_tests::{check, check_measures, press, screen, type_at_once};
@@ -103,6 +103,8 @@ fn new_puts_the_keyboard_in_the_name_of_every_kind(cx: &mut TestAppContext) {
         WorldScreen::new(bardo, WorldScope::Project, window, cx)
     };
     let (screen, cx) = screen(bardo, make, cx);
+    // A new item's form is longer than this window, so it can stay scrolled.
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
     for kind in WorldKind::ALL {
         screen.update_in(cx, |screen, window, cx| {
             screen.switch_kind(kind, window, cx);
