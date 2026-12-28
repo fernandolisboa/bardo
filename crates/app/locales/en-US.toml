@@ -9288,7 +9288,7 @@ keys = "↑ ↓ to move · Enter to open or run · Esc to close"
 appearance = "Appearance…"
 choice = "{setting}: {choice}"
 ask = "Ask Bardo: “{question}”"
-ask_not_sent = "Opens with the question typed. Nothing is sent yet."
+ask_not_sent = "Nothing is sent yet."
 here = "You are here"
 not_done = "The screen changed and no longer offers that action. Here is what it offers now."
 

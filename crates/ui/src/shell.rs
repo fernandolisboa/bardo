@@ -1418,7 +1418,21 @@ impl Shell {
                 self.bardo.update(cx, |bardo, _| bardo.close_pointer());
                 self.go(GuidePlace::Screen(self.last_tab(entry)), window, cx);
             }
-            CommandTarget::Video(video) => self.open_video(video, None, window, cx),
+            CommandTarget::Video(video) => {
+                self.bardo.update(cx, |bardo, _| bardo.close_pointer());
+                self.close_update_notes(cx);
+                // The editor works on it: back to it, from the Guide over
+                // it. On another video, it closes as for any place.
+                match &self.editor {
+                    Some((editor, _)) if editor.read(cx).project() == Some(video) => {
+                        self.back_to_editor(window, cx);
+                    }
+                    _ => {
+                        self.close_editor(window, cx);
+                        self.open_video(video, None, window, cx);
+                    }
+                }
+            }
             CommandTarget::AppearancePanel => self
                 .appearance
                 .update(cx, |button, cx| button.open_panel(window, cx)),
@@ -2618,6 +2632,18 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn palette_lit_is_paid(&self, cx: &App) -> Option<bool> {
         self.palette.read(cx).lit(cx).map(|row| row.paid)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn name_palette_rows_for_tests(&self, label: &str, cx: &mut Context<Self>) {
+        self.palette
+            .update(cx, |palette, cx| palette.name_rows(label, cx));
+    }
+
+    /// Whether the editor is what the window shows, no Guide over it.
+    #[cfg(test)]
+    pub(crate) fn editor_shown_for_tests(&self) -> bool {
+        self.editor.is_some() && !self.guide_over_editor
     }
 
     #[cfg(test)]

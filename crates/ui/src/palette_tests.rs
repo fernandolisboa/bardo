@@ -135,6 +135,63 @@ fn nothing_paid_is_lit_as_the_palette_opens(cx: &mut TestAppContext) {
     assert_eq!(at, Destination::Videos);
 }
 
+/// The Guide stayed over the editor when the open video was picked there.
+#[gpui_kit::test]
+fn the_open_video_brings_its_editor_back_from_the_guide(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    show(&shell, GuidePlace::Stage(Stage::Edit), cx);
+    let shown =
+        |cx: &mut VisualTestContext| shell.read_with(cx, |shell, _| shell.editor_shown_for_tests());
+    assert!(shown(cx), "the editor is open");
+    cx.simulate_keystrokes("f1");
+    cx.run_until_parked();
+    assert!(!shown(cx), "the Guide is over it");
+    cx.simulate_keystrokes("ctrl-k");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(shown(cx), "back to the editor");
+}
+
+/// Beside a name that filled the row, *You are here* was not drawn.
+#[gpui_kit::test]
+fn a_long_name_gives_way_to_you_are_here(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    let costs = bardo
+        .text(Text::DestinationName(Destination::Costs))
+        .into_owned();
+    let (shell, cx) = shell_over(bardo, cx);
+    show(&shell, GuidePlace::Screen(Destination::Costs), cx);
+    for style in UiStyle::ALL {
+        cx.update(|_, cx| layout::show(*style, ScenesForm::Table, cx));
+        for (width, height) in [(1260., 780.), (640., 600.)] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            let said = format!("{style:?} at {width}");
+            cx.simulate_keystrokes("ctrl-k");
+            cx.simulate_input(&costs);
+            cx.run_until_parked();
+            let beside = |cx: &mut VisualTestContext| {
+                cx.debug_bounds("command-whole-detail")
+                    .unwrap_or_else(|| panic!("not drawn, {said}"))
+            };
+            let short = beside(cx);
+            shell.update(cx, |shell, cx| {
+                shell.name_palette_rows_for_tests(&"lighthouse ".repeat(20), cx);
+            });
+            cx.run_until_parked();
+            let long = beside(cx);
+            assert_eq!(long.size.width, short.size.width, "cut, {said}");
+            assert!(
+                long.left() > short.left(),
+                "the name takes the rest, {said}"
+            );
+            cx.simulate_keystrokes("escape escape");
+            cx.run_until_parked();
+        }
+    }
+}
+
 /// An icon that is not embedded draws as nothing, with no error.
 #[test]
 fn every_icon_of_a_row_is_embedded() {

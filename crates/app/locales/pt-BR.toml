@@ -9287,7 +9287,7 @@ keys = "↑ ↓ para mover · Enter para abrir ou executar · Esc para fechar"
 appearance = "Aparência…"
 choice = "{setting}: {choice}"
 ask = "Pergunte ao Bardo: “{question}”"
-ask_not_sent = "Abre com a pergunta digitada. Nada é enviado ainda."
+ask_not_sent = "Nada é enviado ainda."
 here = "Você está aqui"
 not_done = "A tela mudou e não oferece mais essa ação. Veja o que ela oferece agora."
 

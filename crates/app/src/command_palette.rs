@@ -113,6 +113,10 @@ pub struct CommandRow {
     /// What stands beside the label in the quieter ink: an action's
     /// estimate, a video's channel, a guide section's page.
     pub detail: Option<String>,
+    /// The detail is a few words that matter more than the end of a long
+    /// label, which gives way to them: what an action costs, the stage a
+    /// step opens, *You are here*.
+    pub detail_whole: bool,
     /// Why it cannot run now; such a row is listed and cannot be picked.
     pub blocked: Option<String>,
     /// The choice in use, among the Appearance choices.
@@ -127,6 +131,7 @@ impl CommandRow {
             target,
             label: label.into(),
             detail: None,
+            detail_whole: false,
             blocked: None,
             checked: false,
             paid: false,
@@ -136,6 +141,12 @@ impl CommandRow {
     fn detail(mut self, detail: Option<String>) -> Self {
         self.detail = detail;
         self
+    }
+
+    /// A detail the label gives way to.
+    fn whole(mut self, detail: Option<String>) -> Self {
+        self.detail_whole = detail.is_some();
+        self.detail(detail)
     }
 
     fn blocked(mut self, reason: Option<String>) -> Self {
@@ -460,7 +471,7 @@ impl Bardo {
                 let step = self.next_step_label(&NextStep::Do(action.clone()));
                 rows.push(
                     CommandRow::new(CommandTarget::Place(at), step)
-                        .detail(Some(self.place_name(CatalogPlace::At(at)))),
+                        .whole(Some(self.text(Text::StageName(action.stage)).into_owned())),
                 );
             }
         }
@@ -520,11 +531,11 @@ impl Bardo {
                 && entry.places()[0] == place
             {
                 let within = entry.places().iter().any(|place| here(*place));
-                rows.push(self.entry_row(entry).detail(self.here(within)));
+                rows.push(self.entry_row(entry).whole(self.here(within)));
             }
             // A screen is never blocked, as its entry of the navigation
             // is not: one that needs a project says so and offers it.
-            rows.push(screen(place).detail(self.here(here(place))));
+            rows.push(screen(place).whole(self.here(here(place))));
         }
         for place in CatalogPlace::all() {
             let at = match place {
@@ -546,7 +557,7 @@ impl Bardo {
             };
             rows.push(
                 CommandRow::new(CommandTarget::Place(at), self.place_name(place))
-                    .detail(self.here(ground.place == Some(at)))
+                    .whole(self.here(ground.place == Some(at)))
                     .blocked(blocked),
             );
         }
@@ -597,11 +608,12 @@ impl Bardo {
             .filter(|video| Some(video.id) != ground.video || !typed.is_empty())
             .map(|video| {
                 let here = shown && Some(video.id) == ground.video;
-                CommandRow::new(CommandTarget::Video(video.id), video.title).detail(if here {
-                    self.here(true)
+                let row = CommandRow::new(CommandTarget::Video(video.id), video.title);
+                if here {
+                    row.whole(self.here(true))
                 } else {
-                    video.channel_name
-                })
+                    row.detail(video.channel_name)
+                }
             })
             .collect();
         let mut rows = typed.keep(rows);
@@ -752,7 +764,7 @@ fn screen_rows(ground: &CommandGround) -> Vec<CommandRow> {
                 paid: action.paid,
                 ..CommandRow::new(CommandTarget::Screen(ix), action.label.clone())
             }
-            .detail(action.estimate.clone())
+            .whole(action.estimate.clone())
             .blocked(action.disabled.clone())
         })
         .collect()
@@ -1020,7 +1032,8 @@ mod tests {
         );
         let step = &list.sections[0].rows[1];
         assert_eq!(step.target, script, "it opens the stage and starts nothing");
-        assert_eq!(step.detail.as_deref(), Some("Videos › Script"));
+        assert_eq!(step.detail.as_deref(), Some("Script"));
+        assert!(step.detail_whole, "a long step gives way to its stage");
         assert!(list.of(CommandGroup::Videos).is_empty(), "not twice");
 
         // On the video, its next step alone; on that stage, neither.
@@ -1231,6 +1244,7 @@ mod tests {
                 target: CommandTarget::Screen(1),
                 label: "Draw the scenes".into(),
                 detail: Some(PAID.into()),
+                detail_whole: true,
                 blocked: None,
                 checked: false,
                 paid: true,

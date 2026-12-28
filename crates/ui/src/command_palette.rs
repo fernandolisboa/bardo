@@ -29,6 +29,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, KeyBinding,
     KeyDownEvent, MouseButton, SharedString, Subscription, Window, actions, deferred, div,
+    relative,
 };
 
 use crate::appearance::{self, look};
@@ -55,6 +56,8 @@ const FIELD_SHRINK: f32 = 100.;
 /// The list's width and the most its rows take in height, in px at 100%.
 const WIDTH: f32 = 560.;
 const LIST_HEIGHT: f32 = 372.;
+/// The most of a row its detail takes when the label gives way to it.
+const DETAIL_MOST: f32 = 0.6;
 /// Over the screens' own popovers (the library draws those at 100),
 /// under a tooltip.
 const PRIORITY: usize = 150;
@@ -342,6 +345,20 @@ impl CommandPalette {
     pub fn lit(&self, cx: &App) -> Option<CommandRow> {
         let at = self.state.read(cx).selected_index()?;
         self.list.get(at.section, at.row).cloned()
+    }
+
+    /// Gives every row listed the name `label`.
+    #[cfg(test)]
+    pub fn name_rows(&mut self, label: &str, cx: &mut Context<Self>) {
+        for row in self
+            .list
+            .sections
+            .iter_mut()
+            .flat_map(|held| &mut held.rows)
+        {
+            row.label = label.into();
+        }
+        cx.notify();
     }
 
     /// Closes the list and gives the keyboard back to where it was.
@@ -706,6 +723,7 @@ impl CommandPalette {
 fn item(row: &CommandRow, icon: Icon) -> CommandItem {
     let label = SharedString::from(row.label.clone());
     let detail = row.detail.clone().map(SharedString::from);
+    let whole = row.detail_whole;
     let blocked = row.blocked.clone().map(SharedString::from);
     let checked = row.checked;
     let disabled = blocked.is_some();
@@ -728,8 +746,13 @@ fn item(row: &CommandRow, icon: Icon) -> CommandItem {
                 )
                 .children(detail.clone().map(|detail| {
                     div()
-                        .flex_1()
-                        .min_w_0()
+                        .map(|beside| match whole {
+                            true => beside
+                                .debug_selector(|| "command-whole-detail".into())
+                                .flex_none()
+                                .max_w(relative(DETAIL_MOST)),
+                            false => beside.flex_1().min_w_0(),
+                        })
                         .truncate()
                         .text_caption()
                         .text_color(t.text2)
