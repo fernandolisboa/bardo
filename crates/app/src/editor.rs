@@ -3560,7 +3560,7 @@ impl Bardo {
     /// Queues a proxies job for the timeline's files that have none, unless
     /// one is running. Files the latest job failed on or was cancelled
     /// over wait for `retry`.
-    fn queue_missing_proxies(
+    pub(crate) fn queue_missing_proxies(
         &self,
         view: EditorView,
         retry: bool,

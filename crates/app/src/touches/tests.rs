@@ -182,6 +182,9 @@ fn tiktoks_file_goes_without_the_mark_and_the_end_card_and_the_others_have_both(
     let video = s.make();
     chosen(&s, video, &ALL);
     render_all(&s.app, video);
+    crate::stage_videos::tests::plays_what_was_rendered(&s.app, video, |network| {
+        s.rendered(network)
+    });
     let (whole, bare) = (s.rendered(Network::YouTube), s.rendered(Network::TikTok));
     assert!(whole.extras.mark.is_some() && whole.extras.end_card.is_some());
     assert!(bare.extras.mark.is_none() && bare.extras.end_card.is_none());

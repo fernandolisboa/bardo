@@ -3,6 +3,7 @@
 //! editor's proxies; or the rendered file itself. Nothing is rendered or
 //! paid for to show either.
 
+use std::collections::HashSet;
 use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
@@ -11,11 +12,11 @@ use std::time::Duration;
 use bardo_domain::{AspectRatio, JobKind, Render, Timeline, VideoProjectId};
 use bardo_media::ffmpeg::{FrameSize, RenderPlan};
 
-use crate::attribution::CardOrder;
+use crate::attribution::{CardOrder, plan_files};
 use crate::control_videos::{ControlPlayer, file_plan};
 use crate::editor::{ClipMedia, EditorView, PlanMedia, preview_size, timeline_plan};
 use crate::proxies::{ProxyKind, proxy_name};
-use crate::render::{fingerprint, render_job_writes};
+use crate::render::render_job_writes;
 use crate::waves::WaveMaker;
 use crate::{Bardo, RenderError, RenderReview, RenderTarget};
 
@@ -39,6 +40,8 @@ pub enum StageVideo {
     },
     /// They wait: a render has the computer.
     AfterRender,
+    /// Making them was cancelled: they are made when the user says so.
+    Stopped,
     /// The rendered file is being written again.
     Rendering,
     /// The rendered file is not where it was.
@@ -51,8 +54,6 @@ pub struct Film {
     pub of: FilmOf,
     pub aspect: AspectRatio,
     pub duration: Duration,
-    /// Tells it from any other: the same one goes on playing.
-    pub key: String,
     /// Where the cut has a file it cannot show, in order.
     pub offline: Vec<Range<Duration>>,
     project: VideoProjectId,
@@ -109,6 +110,9 @@ impl Bardo {
                 }
             });
         }
+        if (view.clips.iter()).any(|clip| clip.media == ClipMedia::ProxyCancelled) {
+            return Ok(StageVideo::Stopped);
+        }
         let own = view.timeline.as_ref().map(Timeline::aspect);
         let (aspect, bare, card) = match (file, own) {
             (Some(file), _) => file,
@@ -122,11 +126,17 @@ impl Bardo {
             |media| timeline_plan(&view, &*self.files, aspect, media).ok_or(RenderError::NoCut);
         let mut plan = framed(PlanMedia::Proxies)?;
         // Credits go by the names of the files themselves.
-        plan.credits = self
-            .attribution_source(&view.project)?
-            .with_on_screen(framed(PlanMedia::Originals)?)
-            .credits;
-        let plan = match card {
+        let source = self.attribution_source(&view.project)?;
+        let originals = framed(PlanMedia::Originals)?;
+        // In its own shape it is no network's: it ends on the card every
+        // network's file ends on, the one the user asked for.
+        let asked = file.is_none().then(|| {
+            let credited = source.credited(&plan_files(&originals));
+            let credits = source.credits(&credited);
+            (credits.card_asked && !credits.card.is_empty()).then(|| source.card(&credited, aspect))
+        });
+        plan.credits = source.with_on_screen(originals).credits;
+        let plan = match card.or(asked.flatten().as_ref()) {
             Some(card) => card.appended_to(plan),
             None => plan,
         };
@@ -134,7 +144,6 @@ impl Bardo {
             of: FilmOf::Cut,
             aspect,
             duration: plan.duration(),
-            key: fingerprint(&plan),
             offline: offline(&view),
             project,
             plan,
@@ -171,6 +180,13 @@ impl Bardo {
         self.cut_film(project, None)
     }
 
+    /// Makes the proxies of `project`'s cut that were cancelled.
+    pub fn get_cut_ready(&self, project: VideoProjectId) -> Result<(), RenderError> {
+        let view = self.editor_view(project)?;
+        self.queue_missing_proxies(view, true)?;
+        Ok(())
+    }
+
     /// The file `render` made.
     pub fn file_video(&self, render: &Render) -> StageVideo {
         // It is replaced once it is written: nothing may hold it open then.
@@ -189,7 +205,6 @@ impl Bardo {
             of: FilmOf::File,
             aspect: render.preset.aspect,
             duration,
-            key: render.id.to_string(),
             offline: Vec::new(),
             project: render.project,
             plan: file_plan(&path, duration, path.clone(), duration),
@@ -209,22 +224,26 @@ impl Bardo {
         )
     }
 
-    /// What gets the wave of `film`; `None` while nothing it would be read
-    /// from is there. A file's is made by its render; for one rendered
-    /// before that, it is made here when `make` says so.
-    pub fn film_wave(&self, film: &Film, make: bool) -> Option<WaveMaker> {
+    /// What gets the wave of `film`, and how many of its sounds it would
+    /// be read from: with more of them there, it is another wave. `None`
+    /// while there is none. A file's is made by its render; for one
+    /// rendered before that, it is made here when `make` says so.
+    pub fn film_wave(&self, film: &Film, make: bool) -> Option<(WaveMaker, usize)> {
         let has = |file: &str| {
             self.files
                 .exists(film.project, &proxy_name(file, ProxyKind::Audio))
         };
         let there = match &film.file {
-            Some(file) => make || has(file),
+            Some(file) => usize::from(make || has(file)),
             None => (film.plan.audio.iter().flat_map(|track| &track.clips))
                 .filter_map(|clip| Path::new(&clip.source).file_name()?.to_str())
-                .any(has),
+                .collect::<HashSet<_>>()
+                .into_iter()
+                .filter(|file| has(file))
+                .count(),
         };
-        there.then(|| {
-            WaveMaker::new(
+        (there > 0).then(|| {
+            let maker = WaveMaker::new(
                 Arc::clone(&self.files),
                 Arc::clone(&self.media),
                 film.project,
@@ -232,16 +251,17 @@ impl Bardo {
                     Some(file) => crate::waves::WaveOf::File(file.clone()),
                     None => crate::waves::WaveOf::Mix(film.plan.audio.clone(), film.duration),
                 },
-            )
+            );
+            (maker, there)
         })
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::atomic::Ordering;
 
-    use bardo_domain::{CaptionStyle, NetworkAccountId, ProjectFiles as _};
+    use bardo_domain::{CaptionStyle, Network, NetworkAccountId, ProjectFiles as _};
     use bardo_media::ffmpeg::ClipSource;
 
     use super::*;
@@ -281,6 +301,47 @@ mod tests {
             .collect()
     }
 
+    /// Checks that `played` holds what `rendered` does: only the pictures
+    /// come from other files.
+    fn plays_as(played: &RenderPlan, rendered: &RenderPlan) {
+        assert_eq!(played.duration(), rendered.duration());
+        assert_eq!(played.captions, rendered.captions);
+        assert_eq!(played.credits, rendered.credits);
+        assert_eq!(played.extras, rendered.extras);
+        assert_eq!(played.audio, rendered.audio);
+        assert_eq!(played.video.len(), rendered.video.len());
+        for (played, rendered) in played.video.iter().zip(&rendered.video) {
+            assert_eq!(played.duration, rendered.duration);
+            assert_eq!(played.framing, rendered.framing);
+        }
+    }
+
+    /// Checks the cut played for every network of `project` against
+    /// `rendered`, what its file was last made of.
+    pub(crate) fn plays_what_was_rendered(
+        app: &Bardo,
+        project: VideoProjectId,
+        rendered: impl Fn(Network) -> RenderPlan,
+    ) {
+        app.cut_video(project).unwrap();
+        proxies_done(app, project);
+        let review = app.render_review(project).unwrap();
+        for target in review.targets.iter().filter(|target| target.last.is_some()) {
+            let file = (
+                target.preset.aspect,
+                target.bare,
+                review.card_of(target.account),
+            );
+            let cut = film(app.cut_film(project, Some(file)).unwrap());
+            plays_as(&cut.plan, &rendered(target.network));
+        }
+    }
+
+    /// What `project`'s own cut plays as.
+    pub(crate) fn own_plan(app: &Bardo, project: VideoProjectId) -> RenderPlan {
+        film(app.cut_video(project).unwrap()).plan.clone()
+    }
+
     #[test]
     fn a_network_plays_the_cut_as_its_file_would_hold_it() {
         let h = Harness::new();
@@ -294,7 +355,7 @@ mod tests {
         assert_eq!(upright.aspect, AspectRatio::Vertical);
         assert_eq!(wide.aspect, AspectRatio::Landscape);
         assert!(upright.size.height > upright.size.width);
-        assert_ne!(upright.key, wide.key);
+        assert_ne!(upright, wide);
         assert_eq!(
             wide,
             film(app.cut_video(project.id).unwrap()),
@@ -306,15 +367,7 @@ mod tests {
         done(&app, app.start_render(&review, &[youtube.id]).unwrap());
         let rendered = &h.media.renders()[0].plan;
         let played = &upright.plan;
-        assert_eq!(played.duration(), rendered.duration());
-        assert_eq!(played.captions, rendered.captions);
-        assert_eq!(played.credits, rendered.credits);
-        assert_eq!(played.extras, rendered.extras);
-        assert_eq!(played.video.len(), rendered.video.len());
-        for (played, rendered) in played.video.iter().zip(&rendered.video) {
-            assert_eq!(played.duration, rendered.duration);
-            assert_eq!(played.framing, rendered.framing);
-        }
+        plays_as(played, rendered);
         assert_ne!(sources(played), sources(rendered));
         assert!(sources(played).iter().all(|name| name.contains("proxy")));
     }
@@ -421,6 +474,49 @@ mod tests {
         h.media.hold.store(false, Ordering::SeqCst);
         proxies_done(&app, project.id);
         film(app.cut_video(project.id).unwrap());
+    }
+
+    #[test]
+    fn cancelled_proxies_wait_for_the_user() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, ..) = rendered_project(&h, &app);
+        proxies_done(&app, project.id);
+        for name in h.files.names(project.id) {
+            if name.contains("proxy") {
+                h.files.remove(project.id, &name).unwrap();
+            }
+        }
+        h.media.hold.store(true, Ordering::SeqCst);
+        app.cut_video(project.id).unwrap();
+        let job = app.editor_view(project.id).unwrap().job.unwrap().id();
+        app.cancel_job(job).unwrap();
+        h.media.hold.store(false, Ordering::SeqCst);
+        wait_done(&app, job);
+        let jobs = app.jobs().len();
+        assert_eq!(app.cut_video(project.id).unwrap(), StageVideo::Stopped);
+        assert_eq!(app.jobs().len(), jobs, "nothing starts by itself");
+
+        app.get_cut_ready(project.id).unwrap();
+        proxies_done(&app, project.id);
+        film(app.cut_video(project.id).unwrap());
+    }
+
+    #[test]
+    fn a_folder_that_moved_is_another_film() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, ..) = rendered_project(&h, &app);
+        proxies_done(&app, project.id);
+        let here = film(app.cut_video(project.id).unwrap());
+        assert_eq!(film(app.cut_video(project.id).unwrap()), here);
+        let mut moved = (*here).clone();
+        for clip in &mut moved.plan.video {
+            if let ClipSource::Video(path) | ClipSource::Still(path) = &mut clip.source {
+                *path = Path::new("/elsewhere").join(path.file_name().unwrap());
+            }
+        }
+        assert_ne!(moved, *here, "the player is made anew");
     }
 
     #[test]

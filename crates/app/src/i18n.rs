@@ -4482,6 +4482,8 @@ pub enum Text {
     /// Takes `{ready}` and `{total}`.
     StageVideoPreparing,
     StageVideoAfterRender,
+    StageVideoStopped,
+    StageVideoGetReady,
     StageVideoRendering,
     StageVideoGone,
     StageVideoOpenEdit,
@@ -13315,6 +13317,8 @@ impl Text {
             Text::StageVideoFile => "stage_video.file",
             Text::StageVideoPreparing => "stage_video.preparing",
             Text::StageVideoAfterRender => "stage_video.after_render",
+            Text::StageVideoStopped => "stage_video.stopped",
+            Text::StageVideoGetReady => "stage_video.get_ready",
             Text::StageVideoRendering => "stage_video.rendering",
             Text::StageVideoGone => "stage_video.gone",
             Text::StageVideoOpenEdit => "stage_video.open_edit",
@@ -21478,6 +21482,8 @@ mod tests {
         texts.push(Text::StageVideoFile);
         texts.push(Text::StageVideoPreparing);
         texts.push(Text::StageVideoAfterRender);
+        texts.push(Text::StageVideoStopped);
+        texts.push(Text::StageVideoGetReady);
         texts.push(Text::StageVideoRendering);
         texts.push(Text::StageVideoGone);
         texts.push(Text::StageVideoOpenEdit);

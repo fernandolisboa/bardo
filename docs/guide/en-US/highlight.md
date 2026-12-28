@@ -29,7 +29,7 @@ If the source is removed before the cut ends, there is nothing left to cut from:
 <a id="video"></a>
 ## Watching it
 
-Once cut, the video plays here as it is now, in the shape of its edit ([show me](bardo:show/videos/highlight#highlight-video)). It stands beside the cards, or over them in a narrow window, and follows what you change on them: the sound, the captions' language, the opening and closing, the credit on screen. Nothing is rendered to play it. **Open the edit** opens the editor at the same moment.
+Once cut, the video plays here as it is now, in the shape of its edit ([show me](bardo:show/videos/highlight#highlight-video)). It stands beside the cards, or over them in a narrow window, and follows what you change on them: the sound, the captions' language, the opening and closing, the credit on screen, the closing card you asked for. Nothing is rendered to play it. **Open the edit** opens the editor at the same moment.
 
 <a id="who-speaks"></a>
 ## Who speaks

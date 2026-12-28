@@ -386,9 +386,7 @@ impl Bardo {
         }
         self.themes.move_loose(found.id, channel.id)?;
         for render in rendered {
-            if let Err(error) = self.files.remove(found.id, &render.file) {
-                tracing::warn!("could not remove a loose video's render: {error}");
-            }
+            crate::proxies::remove_media(&*self.files, found.id, &render.file);
         }
         tracing::info!("moved a loose video into a project");
         // Its media follows it into the project's folder.

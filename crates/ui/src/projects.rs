@@ -2740,6 +2740,8 @@ impl ProjectsScreen {
             return;
         };
         let (id, name) = (project.id, project.title.clone());
+        // Its files go to the bin: nothing may be reading them.
+        self.stage_player.stop();
         let bardo = self.bardo.clone();
         let panel =
             cx.new(|cx| RemovalPanel::new(bardo, Removable::Video(id), mode, name, window, cx));

@@ -52,7 +52,7 @@ The inspector plays the video for the network picked ([show me](bardo:show/video
 - **The video as it is now**: the edit as this network's file would hold it, in its shape, with its captions, credits and credits card. It plays from the light copies the editor uses, so nothing is rendered and nothing costs money. The picture is smaller and softer than the file's, and the render still sets the loudness.
 - **The rendered file**: the file itself, once it is rendered and up to date.
 
-**Open the edit** opens the editor at the same moment. When the light copies are missing, Bardo makes them first and says how many are ready; while a render is running they wait for it. A part whose file is missing reads **Media offline**, as in the editor.
+**Open the edit** opens the editor at the same moment. When the light copies are missing, Bardo makes them first and says how many are ready; while a render is running they wait for it. If you cancel that job, **Get it ready** starts it again. A part whose file is missing reads **Media offline**, as in the editor.
 
 <a id="settings"></a>
 ## This video's settings

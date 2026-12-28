@@ -1530,10 +1530,10 @@ impl JobHandler for RenderHandler {
                 };
             // Its wave, for the stages that play it: of this file and not of
             // the one it replaced. Without it they draw a line.
-            let _ = self
-                .files
-                .remove(project, &proxy_name(&order.file, ProxyKind::Audio));
-            if let Err(error) =
+            let peaks = proxy_name(&order.file, ProxyKind::Audio);
+            if let Err(error) = self.files.remove(project, &peaks) {
+                tracing::warn!("a render replaced keeps its wave: {error}");
+            } else if let Err(error) =
                 crate::waves::make_peaks(&*self.files, &*self.media, project, &order.file)
             {
                 tracing::warn!("a render's wave was not made: {error}");

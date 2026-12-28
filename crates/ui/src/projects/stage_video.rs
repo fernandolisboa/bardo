@@ -44,6 +44,8 @@ pub(super) struct StagePlayer {
     shown: Option<StageVideo>,
     player: Option<Player>,
     wave: Option<Rc<Wave>>,
+    /// How many of the sounds the wave was made from, or tried.
+    wave_of: usize,
     wave_making: Option<Task<()>>,
     /// How often the video was read: it may have changed each time.
     reads: u64,
@@ -72,6 +74,13 @@ impl StagePlayer {
         (self.player.as_ref()).map_or(Duration::ZERO, |player| player.player.position())
     }
 
+    /// Stops what plays, where it is.
+    pub(super) fn stop(&mut self) {
+        if let Some(player) = self.player.as_mut() {
+            player.player.stop();
+        }
+    }
+
     /// Frees the player, its picture and its wave.
     fn free_player(&mut self, window: &mut Window, cx: &mut App) {
         if let Some(player) = self.player.take() {
@@ -81,6 +90,7 @@ impl StagePlayer {
             player.free(window, cx);
         }
         self.wave = None;
+        self.wave_of = 0;
         self.wave_making = None;
     }
 }
@@ -212,9 +222,7 @@ impl ProjectsScreen {
             _ => None,
         };
         let state = &mut self.stage_player;
-        let same = film.is_some()
-            && state.player.is_some()
-            && film.as_ref().map(|film| &film.key) == state.film().map(|film| &film.key);
+        let same = film.is_some() && state.player.is_some() && film.as_deref() == state.film();
         if !same {
             // Another network's shape of the same video goes on from where
             // this one is, and plays on while the stage is the same.
@@ -241,19 +249,22 @@ impl ProjectsScreen {
         self.want_stage_wave(false, cx);
     }
 
-    /// Gets the wave of what is played, once there is one to get. `make`:
+    /// Gets the wave of what is played, once there is one to get, and again
+    /// when more of its sounds have theirs. `make`:
     /// also when it takes reading the whole file.
     fn want_stage_wave(&mut self, make: bool, cx: &mut Context<Self>) {
         let state = &self.stage_player;
-        if state.wave.is_some() || state.wave_making.is_some() {
-            return;
-        }
         let Some(film) = state.film() else {
             return;
         };
-        let Some(maker) = self.bardo.read(cx).film_wave(film, make) else {
+        let Some((maker, sounds)) = self.bardo.read(cx).film_wave(film, make) else {
             return;
         };
+        // The peaks of the cut's sounds come one by one.
+        if sounds <= state.wave_of {
+            return;
+        }
+        self.stage_player.wave_of = sounds;
         // Another film drops this with its task.
         self.stage_player.wave_making = Some(cx.spawn(async move |this, cx| {
             let made = cx.background_executor().spawn(async { maker.run() }).await;
@@ -299,7 +310,9 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let (of, aspect) = match shown {
             StageVideo::Film(film) => (film.of, film.aspect),
-            StageVideo::Preparing { .. } | StageVideo::AfterRender => (FilmOf::Cut, shape),
+            StageVideo::Preparing { .. } | StageVideo::AfterRender | StageVideo::Stopped => {
+                (FilmOf::Cut, shape)
+            }
             StageVideo::Rendering | StageVideo::FileGone => (FilmOf::File, shape),
         };
         let title = tr(
@@ -340,6 +353,22 @@ impl ProjectsScreen {
             .items_center()
             .child(div().min_w_0().text_caption().font_semibold().child(title))
             .children(beside_title);
+        let again = (*shown == StageVideo::Stopped).then(|| {
+            h_flex().child(
+                kit::button(
+                    "stage-video-get-ready",
+                    tr(bardo, Text::StageVideoGetReady),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    if let Err(error) = this.bardo.read(cx).get_cut_ready(project) {
+                        tracing::warn!("a stage's video cannot be got ready: {error}");
+                    }
+                    this.stage_player.read_again();
+                    cx.notify();
+                })),
+            )
+        });
         let open = kit::line_start(
             kit::button(
                 "stage-video-edit",
@@ -374,6 +403,7 @@ impl ProjectsScreen {
             .gap_2()
             .child(head)
             .child(body)
+            .children(again)
             .child(h_flex().child(open));
         // The width is said by what lies in the row: a share of the row's own
         // says nothing further in.
@@ -477,6 +507,7 @@ fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
             true,
         ),
         StageVideo::AfterRender => (tr(bardo, Text::StageVideoAfterRender), false),
+        StageVideo::Stopped => (tr(bardo, Text::StageVideoStopped), false),
         StageVideo::Rendering => (tr(bardo, Text::StageVideoRendering), true),
         StageVideo::FileGone | StageVideo::Film(_) => (tr(bardo, Text::StageVideoGone), false),
     };

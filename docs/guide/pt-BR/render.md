@@ -52,7 +52,7 @@ O inspetor toca o vídeo da rede escolhida ([mostrar](bardo:show/videos/render#r
 - **O vídeo como está agora**: a edição como o arquivo desta rede a traria, no formato dela, com as legendas, os créditos e o cartão de créditos. Ele toca das cópias leves que o editor usa, então nada é renderizado e nada custa dinheiro. A imagem é menor e menos nítida que a do arquivo, e o loudness ainda é ajustado no render.
 - **O arquivo renderizado**: o próprio arquivo, depois de renderizado e enquanto está em dia.
 
-**Abrir a edição** abre o editor no mesmo ponto. Quando faltam as cópias leves, o Bardo as faz antes e diz quantas estão prontas; enquanto um render está rodando, elas esperam por ele. Um trecho cujo arquivo sumiu mostra o mesmo aviso de mídia offline do editor.
+**Abrir a edição** abre o editor no mesmo ponto. Quando faltam as cópias leves, o Bardo as faz antes e diz quantas estão prontas; enquanto um render está rodando, elas esperam por ele. Se você cancelar essa tarefa, **Preparar o vídeo** a começa de novo. Um trecho cujo arquivo sumiu mostra o mesmo aviso de mídia offline do editor.
 
 <a id="settings"></a>
 ## Ajustes deste vídeo
