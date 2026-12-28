@@ -226,6 +226,8 @@ impl ProjectsScreen {
 
     fn start_render(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.confirm_render = false;
+        // The file played may be the one that is replaced.
+        self.rest_stage_video(window, cx);
         let Some(review) = self.render_review.as_ref() else {
             return;
         };
@@ -260,7 +262,7 @@ impl ProjectsScreen {
     }
 
     /// The target in the inspector: the picked one, else the first.
-    fn shown_target<'a>(&self, review: &'a RenderReview) -> Option<&'a RenderTarget> {
+    pub(super) fn shown_target<'a>(&self, review: &'a RenderReview) -> Option<&'a RenderTarget> {
         review
             .targets
             .iter()
@@ -898,6 +900,7 @@ impl ProjectsScreen {
         job: Option<&Job>,
         cx: &mut Context<Self>,
     ) -> Inspector {
+        let video = self.stage_video(target.preset.aspect, None, cx);
         // The box is the list's: the heading says how it stands.
         let included = Self::can_choose(review, target, job)
             && self.chosen_targets().contains(&target.account);
@@ -959,6 +962,8 @@ impl ProjectsScreen {
             };
             body.push(kit::notice(Tone::Info, text, cx).into_any_element());
         }
+        // What the file will be, beside the video it is of.
+        let facts_from = body.len();
         body.push(section(
             Text::RenderColumnPreset,
             vec![
@@ -1014,6 +1019,9 @@ impl ProjectsScreen {
                 .into_any_element(),
             );
         }
+
+        let facts: Vec<AnyElement> = body.drain(facts_from..).collect();
+        body.push(super::stage_video::beside(video, facts));
 
         let settings = kit::anchor_in(
             TourAnchor::Control(Control::RenderSettings),

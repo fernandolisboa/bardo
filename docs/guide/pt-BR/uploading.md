@@ -23,6 +23,11 @@ Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não t
 
 Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**.
 
+<a id="video"></a>
+## O arquivo que vai sair
+
+Os textos do post ficam junto do arquivo renderizado que eles acompanham ([mostrar](bardo:show/videos/publish#publish-video)). Aperte play para ver e ouvir exatamente o que vai ser publicado, no formato da rede, antes de confirmar qualquer coisa. **Desatualizado** ao lado do título quer dizer que a edição mudou depois do render: o que toca continua sendo o arquivo que seria publicado. **Abrir a edição** abre o editor no mesmo ponto. Se o arquivo foi movido ou apagado, isso aparece no lugar do player: renderize a rede de novo.
+
 <a id="metadata"></a>
 ## Metadados e seus limites
 

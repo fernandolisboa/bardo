@@ -18,9 +18,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job, JobId,
-    JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource, Network,
-    NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
+    AspectRatio, CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job,
+    JobId, JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource,
+    Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
     SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap, StyleChoice,
     TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
     VideoProjectId, lined_script,
@@ -56,8 +56,8 @@ use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{
-    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, PageRoom, ScreenParts,
-    Stages,
+    Action, EmptyState, Fact, Header, Inspector, More, MoreItem, Notice, OnClick, PageRoom,
+    ScreenParts, Stages,
 };
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -119,6 +119,7 @@ mod publish_tests;
 #[cfg(test)]
 mod settings_tests;
 mod stage_help;
+mod stage_video;
 #[cfg(test)]
 mod titles_tests;
 mod upload;
@@ -233,6 +234,8 @@ pub struct OpenEditor {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorAt {
     Cut,
+    /// The cut, with the playhead at this moment (#905).
+    Moment(Duration),
     /// The pacing check's list, with the playhead at the start of a still
     /// stretch (#475).
     Still(Duration),
@@ -419,6 +422,8 @@ pub struct ProjectsScreen {
     /// when it could not be.
     wave: Option<(NarrationId, Option<Rc<Wave>>)>,
     wave_making: Option<Task<()>>,
+    /// What Render, Publish and Highlight play (#905).
+    stage_player: stage_video::StagePlayer,
     /// The narration's words as they scroll, and the one spoken when they
     /// were last drawn.
     words_scroll: ScrollHandle,
@@ -1091,6 +1096,7 @@ impl ProjectsScreen {
             player: None,
             wave: None,
             wave_making: None,
+            stage_player: Default::default(),
             words_scroll: ScrollHandle::new(),
             word_shown: Cell::default(),
             was_playing: false,
@@ -2217,6 +2223,7 @@ impl ProjectsScreen {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let video = self.project;
+        self.stage_player.read_again();
         self.run_ahead.update(cx, |panel, cx| panel.show(video, cx));
         let Some(id) = self.project else {
             self.view = None;
@@ -4815,6 +4822,7 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 impl Render for ProjectsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance_control(window, cx);
+        self.follow_stage_video(window, cx);
         let _writing = self.writing_shown();
         if self.channels.is_empty() && !self.loose {
             let bardo = self.bardo.read(cx);
@@ -4903,6 +4911,16 @@ impl Render for ProjectsScreen {
             Stage::Highlight => {
                 parts.content = self.highlight_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());
+                // Beside its settings, in sight as they change it; with no
+                // room for that, over them.
+                if let Some(video) = self.stage_video(AspectRatio::Vertical, None, cx) {
+                    if layout::inspector_lies_over(cx) {
+                        let after_title = parts.content.len().min(1);
+                        parts.content.insert(after_title, video);
+                    } else {
+                        parts.inspector = Some(Inspector::new(vec![video]));
+                    }
+                }
             }
             Stage::Script => {
                 self.follow_script(cx);

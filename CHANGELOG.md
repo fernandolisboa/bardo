@@ -1219,6 +1219,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Render and Publish
 
+- **Watch the video on Render, Publish and a highlight's page** (#905):
+  Render plays the video as it is now for the network picked, in its shape
+  and with its captions and credits, without rendering anything; once that
+  network's file is made and up to date, it plays the file, and the title
+  says which. Publish plays the file that will be posted, with the post's
+  texts. A highlight plays beside its settings and changes with them.
+  **Open the edit** opens the editor at the same moment.
 - **Render's count is what you ticked** (#874), whatever holds the render.
   The line says what it waits for ("4 of 5 chosen · waiting for 2 scenes")
   and has the button that settles it: **Compose now (2)** composes the

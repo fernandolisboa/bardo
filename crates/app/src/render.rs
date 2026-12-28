@@ -38,6 +38,7 @@ use crate::attribution::{AttributionSource, CardOrder, plan_files};
 use crate::editor::{ClipMedia, EditorError, EditorView, PlanMedia, timeline_plan};
 use crate::excerpts::files_shown;
 use crate::jobs::{JobContext, JobHandler};
+use crate::proxies::{ProxyKind, proxy_name};
 use crate::scenes::{id, parse, to_json};
 use crate::still_depths::{self, DepthMaker, LoadedDepth};
 use crate::{Bardo, Text};
@@ -361,6 +362,14 @@ impl RenderReview {
             .map(|plan| plan.cut.as_str())
     }
 
+    /// The attribution card the file of `account` would end on.
+    pub(crate) fn card_of(&self, account: NetworkAccountId) -> Option<&CardOrder> {
+        self.cards
+            .iter()
+            .find(|(of, _)| *of == account)
+            .map(|(_, card)| card)
+    }
+
     /// The files `job` has left, by target and cut, while each would come
     /// out of this review as it was ordered; `None` once one would not.
     pub(crate) fn left_of(&self, job: &Job) -> Option<Vec<(NetworkAccountId, String)>> {
@@ -385,14 +394,9 @@ impl RenderReview {
                 .targets
                 .iter()
                 .find(|target| target.account.to_string() == order.account)?;
-            let card = self
-                .cards
-                .iter()
-                .find(|(of, _)| *of == target.account)
-                .map(|(_, card)| card);
             let now = OutputOrder {
                 warnings: order.warnings.clone(),
-                ..OutputOrder::new(target, card, &[])
+                ..OutputOrder::new(target, self.card_of(target.account), &[])
             };
             let cut = self.cut_of(target)?;
             let planned = payload.plans.iter().any(|plan| {
@@ -674,6 +678,18 @@ pub fn render_job_files(job: &Job) -> (usize, usize) {
         .and_then(|checkpoint| serde_json::from_str::<RenderCheckpoint>(checkpoint).ok())
         .map_or(0, |checkpoint| checkpoint.done.len());
     (done.min(total), total)
+}
+
+/// Whether `job` is at work on the file of `account`, or has it ahead.
+pub(crate) fn render_job_writes(job: &Job, account: NetworkAccountId) -> bool {
+    let done = job
+        .checkpoint()
+        .and_then(|checkpoint| serde_json::from_str::<RenderCheckpoint>(checkpoint).ok())
+        .unwrap_or_default()
+        .done;
+    job.state().is_active()
+        && render_job_accounts(job).contains(&account)
+        && !done.contains(&account.to_string())
 }
 
 /// The targets a render job is for.
@@ -1512,6 +1528,16 @@ impl JobHandler for RenderHandler {
                     Err(MediaError::Cancelled) => return Ok(()),
                     Err(error) => return Err(media_failure(&order.network, &error)),
                 };
+            // Its wave, for the stages that play it: of this file and not of
+            // the one it replaced. Without it they draw a line.
+            let _ = self
+                .files
+                .remove(project, &proxy_name(&order.file, ProxyKind::Audio));
+            if let Err(error) =
+                crate::waves::make_peaks(&*self.files, &*self.media, project, &order.file)
+            {
+                tracing::warn!("a render's wave was not made: {error}");
+            }
             let loudness = self
                 .media
                 .measure_loudness(&destination, &monitor)
@@ -1615,7 +1641,7 @@ pub(crate) mod tests {
     }
 
     /// A drawn Short, cut 16:9, with a YouTube and a Kick account.
-    fn rendered_project(
+    pub(crate) fn rendered_project(
         h: &Harness,
         app: &Bardo,
     ) -> (VideoProject, NetworkAccount, NetworkAccount) {
@@ -1669,7 +1695,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn target(review: &RenderReview, account: NetworkAccountId) -> &RenderTarget {
+    pub(crate) fn target(review: &RenderReview, account: NetworkAccountId) -> &RenderTarget {
         review
             .targets
             .iter()

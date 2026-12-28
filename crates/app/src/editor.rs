@@ -3215,8 +3215,7 @@ impl Bardo {
         if let (true, Some(timeline), Some(basis)) = (cut_reset, &view.timeline, view.basis) {
             self.save_cut(project, timeline, basis)?;
         }
-        let view = self.queue_missing_proxies(view, false)?;
-        let view = self.queue_missing_depths(view, false)?;
+        let view = self.queue_missing(view)?;
         // A video run ahead says when its cut was rendered without this.
         if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
             && let Err(error) = self
@@ -3258,8 +3257,7 @@ impl Bardo {
             self.save_cut(project, timeline, basis)?;
             editor.cut_reset = true;
         }
-        let view = self.queue_missing_proxies(view, false)?;
-        let view = self.queue_missing_depths(view, false)?;
+        let view = self.queue_missing(view)?;
         // Lines filled with a translation that came meanwhile are no other
         // cut: what was done to it can still be undone.
         let mut before = editor.view.timeline.clone();
@@ -3604,6 +3602,12 @@ impl Bardo {
             .enqueue(Job::new(self.profile.id, JobKind::Proxies, payload))?;
         // Read again, so the clips show as building under the new job.
         self.editor_view(project)
+    }
+
+    /// Queues what the preview of `view`'s cut still needs.
+    pub(crate) fn queue_missing(&self, view: EditorView) -> Result<EditorView, EditorError> {
+        let view = self.queue_missing_proxies(view, false)?;
+        self.queue_missing_depths(view, false)
     }
 
     /// Queues the depth of the stills that failed or were cancelled again.

@@ -263,6 +263,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Clips tour holds its seven steps; a scene's motion guide, under
     // its camera motion, is named by pointers on its own (#625).
     (GuidePlace::Stage(Stage::Clips), Control::ClipMotionGuide),
+    // The Publish tour holds its seven steps; the one on the post's texts
+    // tells of the file that plays with them (#905).
+    (GuidePlace::Stage(Stage::Publish), Control::PublishVideo),
     // The Themes tour holds its seven steps; ideas in the line of a
     // learned style are named by pointers on their own (#391).
     (
@@ -489,7 +492,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 313] = [
+    pub const ALL: [Control; 316] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -636,6 +639,7 @@ impl Control {
         Control::SourcePosting,
         Control::SourceMark,
         Control::HighlightCut,
+        Control::HighlightVideo,
         Control::HighlightCredit,
         Control::HighlightPlaces,
         Control::HighlightSound,
@@ -686,6 +690,7 @@ impl Control {
         Control::EditorFootage,
         Control::EditorExcerpts,
         Control::EditorRender,
+        Control::RenderVideo,
         Control::RenderChecks,
         Control::RenderSettings,
         Control::RenderLast,
@@ -706,6 +711,7 @@ impl Control {
         Control::CredentialsSetup,
         Control::CredentialsAudits,
         Control::CredentialsState,
+        Control::PublishVideo,
         Control::PublishMetadata,
         Control::PublishTextsCheck,
         Control::PublishDisclosure,
@@ -956,6 +962,7 @@ impl Control {
             Control::SourcePosting => "source-posting",
             Control::SourceMark => "source-mark",
             Control::HighlightCut => "highlight-cut",
+            Control::HighlightVideo => "highlight-video",
             Control::HighlightCredit => "highlight-credit",
             Control::HighlightPlaces => "highlight-places",
             Control::HighlightSound => "highlight-sound",
@@ -1006,6 +1013,7 @@ impl Control {
             Control::EditorFootage => "editor-footage",
             Control::EditorExcerpts => "editor-excerpts",
             Control::EditorRender => "editor-render",
+            Control::RenderVideo => "render-video",
             Control::RenderChecks => "render-checks",
             Control::RenderSettings => "render-settings",
             Control::RenderLast => "render-last",
@@ -1026,6 +1034,7 @@ impl Control {
             Control::CredentialsSetup => "credentials-setup",
             Control::CredentialsAudits => "credentials-audits",
             Control::CredentialsState => "credentials-state",
+            Control::PublishVideo => "publish-video",
             Control::PublishMetadata => "publish-metadata",
             Control::PublishTextsCheck => "publish-texts-check",
             Control::PublishDisclosure => "publish-disclosure",

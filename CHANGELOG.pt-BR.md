@@ -1271,6 +1271,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Render e Publicação
 
+- **Assista ao vídeo no Render, na Publicação e na página de um corte**
+  (#905): o Render toca o vídeo como está agora para a rede escolhida, no
+  formato dela e com as legendas e os créditos, sem renderizar nada; quando
+  o arquivo dessa rede está pronto e em dia, toca o arquivo, e o título diz
+  qual dos dois é. A Publicação toca o arquivo que vai ser publicado, junto
+  dos textos do post. Um corte toca ao lado dos ajustes dele e muda com
+  eles. **Abrir a edição** abre o editor no mesmo ponto.
 - **A contagem do Render é o que você marcou** (#874), seja o que for que
   segure a renderização. A linha diz o que ela espera ("4 de 5 escolhidas ·
   esperando 2 cenas") e traz o botão que resolve: **Compor agora (2)**

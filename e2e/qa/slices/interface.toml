@@ -1220,6 +1220,68 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[line]]
+id = "Q905"
+title = "The video plays on Render, Publish and a highlight"
+issues = [905]
+built = true
+
+[[check]]
+id = "Q905.01"
+text = "On Render, with a cut and nothing rendered: *The video as it is now* shows a picture and, on Play, plays with its sound and captions, at 16:9 for YouTube's long video and at 9:16 for TikTok, picked in turn. Render both, then compare: the same moments show the same picture, captions and credits, and the title now says *The rendered file*. Change the cut in the editor and come back: the title is *The video as it is now* again, with the change in it."
+place = "Render, Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.02"
+text = "On Publish, with a network rendered: *The rendered file* plays beside the post's texts, or over them, in the network's shape. After the cut changes it still plays that file, with *Out of date* beside its title. With the file renamed in its folder and the stage opened again, the player's place says it was moved or deleted."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.03"
+text = "On a highlight's own stage: its cut plays beside the cards, and stays in sight as they scroll. Turning captions to another language, or a credit on screen on, shows in the picture without leaving the stage."
+place = "Highlight"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.04"
+text = "Pause at a moment well into the video on each of the three stages, then *Open the edit*: the editor opens with the playhead at that moment, in view, with nothing playing. Back on the stage, the player is where it was left."
+place = "Render, Publish, Highlight, Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.05"
+text = "With a render running, open Publish for the network being rendered: the player's place says the file is being rendered again, and the render ends with no error; then the new file plays. On Windows this is what would fail if Bardo held the file open."
+place = "Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.06"
+text = "Play on Render, then go to another stage, another place and the editor in turn: the sound stops each time. For ten minutes go back and forth between Render, Publish and a highlight, playing a few seconds on each: in Task Manager Bardo's memory settles, and no ffmpeg stays while nothing plays."
+place = "Render, Publish, Highlight"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q905.07"
+text = "In the three interface styles, at 1260 and 640 px, light, dark and high contrast, with a 16:9 and a 9:16 network: the picture is whole, never wider than its column, and the buttons under it are in view with it. With no mouse, Tab reaches Play, the wave and *Open the edit*."
+place = "Render, Publish, Highlight"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q947"
 title = "What is typed after New goes in the name"
 issues = [947]

@@ -438,6 +438,8 @@ pub enum Control {
     SourceMark,
     /// Highlight: what it was cut from, how the cut goes and what is said.
     HighlightCut,
+    /// Highlight: the cut as it is now, playing (#905).
+    HighlightVideo,
     /// Highlight: whom the video credits.
     HighlightCredit,
     /// Highlight: where the credit shows, each place with its switch.
@@ -548,6 +550,9 @@ pub enum Control {
     EditorExcerpts,
     /// Editor: Review & render.
     EditorRender,
+    /// Render: the video as the picked network would get it, or its file
+    /// (#905).
+    RenderVideo,
     /// Render: the picked target's checks.
     RenderChecks,
     /// Render: the picked target's settings for this video (#360).
@@ -589,6 +594,8 @@ pub enum Control {
     CredentialsAudits,
     /// Settings › Networks: whether the first network's are saved.
     CredentialsState,
+    /// Publish: the file that will be posted, playing (#905).
+    PublishVideo,
     /// Publish: the picked network's title, description and tags, or the
     /// line saying they are not written yet.
     PublishMetadata,
@@ -1214,12 +1221,16 @@ pub const HIGHLIGHT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Highlight,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "cut", control(Control::HighlightCut))
                 .missing(PAGE_PART)
                 .learn(PAGE, "cut"),
+            // Not cut yet: there is nothing to play.
+            at_stage(AT, "video", control(Control::HighlightVideo))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "video"),
             at_stage(AT, "parts", control(Control::HighlightParts))
                 .missing(PAGE_PART)
                 .learn(PAGE, "narrated"),
@@ -1754,13 +1765,17 @@ pub const RENDER: Tour = {
     const TARGET: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Render,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "review", TourAnchor::Summary)
                 .missing(WhenMissing::LightPart(TourAnchor::Header))
                 .learn(PAGE, "review"),
             at_stage(AT, "targets", TourAnchor::Collection).learn(PAGE, "targets"),
+            // No cut yet, or a player that could not be made.
+            at_stage(AT, "video", control(Control::RenderVideo))
+                .missing(TARGET)
+                .learn(PAGE, "video"),
             // Still checking: the target's state stands in for them.
             at_stage(AT, "gates", control(Control::RenderChecks))
                 .missing(TARGET)
@@ -1894,7 +1909,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 7,
+        version: 8,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),

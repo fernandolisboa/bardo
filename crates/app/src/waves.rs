@@ -1,13 +1,15 @@
 //! The wave of a project's sound file, for a player to draw and be gone
 //! through by (#904): the same peaks the editor keeps for its lanes, made
-//! once and read from then on.
+//! once and read from then on. The wave of a cut (#905) is put together
+//! from the peaks of what is heard in it.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use bardo_domain::{ProjectFiles, VideoProjectId};
 use bardo_media::MediaEngine;
-use bardo_media::ffmpeg::MediaError;
+use bardo_media::ffmpeg::{AudioTrack, Dip, MediaError};
 
 use crate::proxies::{PEAKS_PER_SECOND, Peaks, ProxyKind, proxy_name};
 use crate::{Bardo, NarrationError};
@@ -80,30 +82,120 @@ impl Wave {
     }
 }
 
-/// Gets the wave of one file. It may take a moment: run it off the UI
-/// thread.
+/// The peaks kept of the project's sound file `file`.
+fn kept(files: &dyn ProjectFiles, project: VideoProjectId, file: &str) -> Result<Wave, MediaError> {
+    let bytes = files
+        .read(project, &proxy_name(file, ProxyKind::Audio))
+        .map_err(|error| MediaError::Io(error.source))?;
+    let kept: Peaks =
+        serde_json::from_slice(&bytes).map_err(|error| MediaError::Parse(error.to_string()))?;
+    Ok(Wave {
+        per_second: f64::from(kept.peaks_per_second),
+        peaks: kept.peaks,
+    })
+}
+
+/// How much of the music a dip leaves at `at` seconds, from 1 down.
+fn ducked(dips: &[Dip], depth_db: f32, at: f64) -> f32 {
+    let deep = dips
+        .iter()
+        .filter(|dip| (dip.start..dip.end).contains(&at))
+        .map(|dip| {
+            let part = |from: f64, to: f64| ((at - from) / (to - from).max(1e-6)).clamp(0., 1.);
+            part(dip.start, dip.full).min(1. - part(dip.release, dip.end))
+        })
+        .fold(0., f64::max);
+    gain(-depth_db.abs() * deep as f32)
+}
+
+fn gain(decibels: f32) -> f32 {
+    10_f32.powf(decibels / 20.)
+}
+
+/// The wave of `tracks` heard together for `length`: at each moment, the
+/// loudest of them. A sound with no peaks is left out.
+fn mixed(
+    tracks: &[AudioTrack],
+    length: Duration,
+    mut peaks_of: impl FnMut(&str) -> Option<Wave>,
+) -> Wave {
+    let per_second = f64::from(PEAKS_PER_SECOND);
+    let mut peaks = vec![0_f32; (length.as_secs_f64() * per_second).ceil() as usize];
+    let mut read: HashMap<String, Option<Wave>> = HashMap::new();
+    for track in tracks {
+        for clip in &track.clips {
+            let Some(name) = clip.source.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            let sound = read
+                .entry(name.to_owned())
+                .or_insert_with(|| peaks_of(name));
+            let Some(sound) = sound else {
+                continue;
+            };
+            let level = gain(track.gain_db + clip.gain_db);
+            let at = clip.at.as_secs_f64();
+            let from = (at * per_second) as usize;
+            let to = ((at + clip.duration.as_secs_f64()) * per_second) as usize;
+            for index in from..to.min(peaks.len()) {
+                let moment = index as f64 / per_second;
+                let inside = clip.start.as_secs_f64() + (moment - at).max(0.);
+                let Some(peak) = sound.peaks.get((inside * sound.per_second) as usize) else {
+                    break;
+                };
+                let duck = track
+                    .duck
+                    .as_ref()
+                    .map_or(1., |duck| ducked(&duck.dips, duck.depth_db, moment));
+                peaks[index] = peaks[index].max(peak * level * duck);
+            }
+        }
+    }
+    Wave { per_second, peaks }
+}
+
+/// What a wave is of.
+pub(crate) enum WaveOf {
+    File(String),
+    /// What is heard in a cut, and how long it is.
+    Mix(Vec<AudioTrack>, Duration),
+}
+
+/// Gets the wave of a file or of a cut. It may take a moment: run it off
+/// the UI thread.
 pub struct WaveMaker {
     files: Arc<dyn ProjectFiles>,
     media: Arc<dyn MediaEngine>,
     project: VideoProjectId,
-    file: String,
+    of: WaveOf,
 }
 
 impl WaveMaker {
-    /// Reads the wave, making it first when it is not there.
+    pub(crate) fn new(
+        files: Arc<dyn ProjectFiles>,
+        media: Arc<dyn MediaEngine>,
+        project: VideoProjectId,
+        of: WaveOf,
+    ) -> Self {
+        Self {
+            files,
+            media,
+            project,
+            of,
+        }
+    }
+
+    /// Reads the wave, making a file's first when it is not there.
     pub fn run(self) -> Result<Wave, MediaError> {
-        make_peaks(&*self.files, &*self.media, self.project, &self.file)?;
-        let name = proxy_name(&self.file, ProxyKind::Audio);
-        let bytes = self
-            .files
-            .read(self.project, &name)
-            .map_err(|error| MediaError::Io(error.source))?;
-        let kept: Peaks =
-            serde_json::from_slice(&bytes).map_err(|error| MediaError::Parse(error.to_string()))?;
-        Ok(Wave {
-            per_second: f64::from(kept.peaks_per_second),
-            peaks: kept.peaks,
-        })
+        match &self.of {
+            WaveOf::File(file) => {
+                make_peaks(&*self.files, &*self.media, self.project, file)?;
+                kept(&*self.files, self.project, file)
+            }
+            WaveOf::Mix(tracks, length) => Ok(mixed(tracks, *length, |file| {
+                kept(&*self.files, self.project, file).ok()
+            })),
+        }
     }
 }
 
@@ -115,11 +207,13 @@ impl Bardo {
     ) -> Result<Option<WaveMaker>, NarrationError> {
         let project = self.narration_project(project)?;
         let narration = self.narrations.narration(project.id)?;
-        Ok(narration.map(|narration| WaveMaker {
-            files: Arc::clone(&self.files),
-            media: Arc::clone(&self.media),
-            project: project.id,
-            file: narration.audio_file,
+        Ok(narration.map(|narration| {
+            WaveMaker::new(
+                Arc::clone(&self.files),
+                Arc::clone(&self.media),
+                project.id,
+                WaveOf::File(narration.audio_file),
+            )
         }))
     }
 }
@@ -199,5 +293,75 @@ mod tests {
             .unwrap();
         let read = app.narration_wave(video.id).unwrap().unwrap().run();
         assert_eq!(read.unwrap(), wave(10., &[1.]));
+    }
+
+    #[test]
+    fn the_wave_of_a_cut_is_its_loudest_sound_at_each_moment() {
+        use bardo_media::ffmpeg::{AudioClip, Duck};
+        let second = Duration::from_secs(1);
+        let clip = |file: &str, start: u32, at: u32, long: u32, gain_db: f32| AudioClip {
+            source: file.into(),
+            start: second * start,
+            duration: second * long,
+            at: second * at,
+            gain_db,
+            fade_in: Duration::ZERO,
+            fade_out: Duration::ZERO,
+            skipped: Duration::ZERO,
+            clocked: false,
+        };
+        let voice = AudioTrack {
+            // Its second half, then its first, and one with no peaks.
+            clips: vec![
+                clip("/v/voice.mp3", 2, 0, 1, 0.),
+                clip("/v/voice.mp3", 0, 2, 1, -20.),
+                clip("/v/lost.mp3", 0, 1, 2, 0.),
+            ],
+            gain_db: 0.,
+            duck: None,
+        };
+        let music = AudioTrack {
+            clips: vec![clip("/v/music.mp3", 0, 0, 9, 0.)],
+            gain_db: -20.,
+            duck: Some(Duck {
+                depth_db: 20.,
+                dips: vec![Dip {
+                    start: 0.,
+                    full: 0.,
+                    release: 1.,
+                    end: 1.,
+                }],
+            }),
+        };
+        let made = mixed(&[voice, music], second * 4, |file| match file {
+            "voice.mp3" => Some(wave(1., &[1., 1., 0.5])),
+            "music.mp3" => Some(wave(1., &[1.; 9])),
+            _ => None,
+        });
+        let at = |moment: usize| made.peaks[moment * PEAKS_PER_SECOND as usize + 5];
+        for (moment, peak) in [(0, 0.5), (1, 0.1), (2, 0.1), (3, 0.1)] {
+            assert!(
+                (at(moment) - peak).abs() < 0.001,
+                "{moment}: {}",
+                at(moment)
+            );
+        }
+        assert_eq!(made.peaks.len(), 4 * PEAKS_PER_SECOND as usize);
+        // Held down while the voice speaks.
+        assert!(
+            (ducked(
+                &[Dip {
+                    start: 0.,
+                    full: 1.,
+                    release: 2.,
+                    end: 3.
+                }],
+                20.,
+                1.5
+            ) - 0.1)
+                .abs()
+                < 0.001
+        );
+        assert!((ducked(&[], 20., 1.5) - 1.).abs() < 0.001);
     }
 }

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
-
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use crate::{
@@ -4475,6 +4475,16 @@ pub enum Text {
     RenderStateChecking,
     RenderLastCurrent,
     RenderLastOutdated,
+    /// What a stage plays: the cut (#905).
+    StageVideoCut,
+    /// What a stage plays: the file rendered.
+    StageVideoFile,
+    /// Takes `{ready}` and `{total}`.
+    StageVideoPreparing,
+    StageVideoAfterRender,
+    StageVideoRendering,
+    StageVideoGone,
+    StageVideoOpenEdit,
     RenderLastNone,
     RenderLastFile,
     RenderLastOutdatedHint,
@@ -13301,6 +13311,13 @@ impl Text {
             Text::RenderStateChecking => "render.state.checking",
             Text::RenderLastCurrent => "render.last.current",
             Text::RenderLastOutdated => "render.last.outdated",
+            Text::StageVideoCut => "stage_video.cut",
+            Text::StageVideoFile => "stage_video.file",
+            Text::StageVideoPreparing => "stage_video.preparing",
+            Text::StageVideoAfterRender => "stage_video.after_render",
+            Text::StageVideoRendering => "stage_video.rendering",
+            Text::StageVideoGone => "stage_video.gone",
+            Text::StageVideoOpenEdit => "stage_video.open_edit",
             Text::RenderLastNone => "render.last.none",
             Text::RenderLastFile => "render.last.file",
             Text::RenderLastOutdatedHint => "render.last.outdated_hint",
@@ -15666,7 +15683,7 @@ pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str 
 #[derive(Debug, Clone)]
 pub struct Catalog {
     language: UiLanguage,
-    strings: BTreeMap<String, String>,
+    strings: Arc<BTreeMap<String, String>>,
     /// The name `{text_provider}` stands for in a text that names who
     /// writes (#570): Claude until the user picks another.
     text_provider: &'static str,
@@ -15684,17 +15701,26 @@ pub fn clock(seconds: u64) -> String {
 }
 
 impl Catalog {
-    /// Loads the embedded resource file. The files ship inside the binary and
-    /// are checked by tests, so a parse failure is a build defect.
+    /// The embedded resource file, read once: what a screen draws may ask
+    /// for a language's texts many times over. The files ship inside the
+    /// binary and are checked by tests, so a parse failure is a build defect.
     pub fn load(language: UiLanguage) -> Self {
-        let table: toml::Table = source(language)
-            .parse()
-            .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
-        let mut strings = BTreeMap::new();
-        flatten("", &table, &mut strings);
+        static READ: [OnceLock<Arc<BTreeMap<String, String>>>; 2] = [const { OnceLock::new() }; 2];
+        let read = &READ[match language {
+            UiLanguage::EnUs => 0,
+            UiLanguage::PtBr => 1,
+        }];
+        let strings = read.get_or_init(|| {
+            let table: toml::Table = source(language)
+                .parse()
+                .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
+            let mut strings = BTreeMap::new();
+            flatten("", &table, &mut strings);
+            Arc::new(strings)
+        });
         Self {
             language,
-            strings,
+            strings: Arc::clone(strings),
             text_provider: TEXT_PROVIDER_NAMES[0],
         }
     }
@@ -21448,6 +21474,13 @@ mod tests {
         texts.push(Text::RenderStateChecking);
         texts.push(Text::RenderLastCurrent);
         texts.push(Text::RenderLastOutdated);
+        texts.push(Text::StageVideoCut);
+        texts.push(Text::StageVideoFile);
+        texts.push(Text::StageVideoPreparing);
+        texts.push(Text::StageVideoAfterRender);
+        texts.push(Text::StageVideoRendering);
+        texts.push(Text::StageVideoGone);
+        texts.push(Text::StageVideoOpenEdit);
         texts.push(Text::RenderLastNone);
         texts.push(Text::RenderLastFile);
         texts.push(Text::RenderLastOutdatedHint);
@@ -23480,7 +23513,7 @@ mod tests {
     #[test]
     fn no_portuguese_text_can_break_inside_an_amount() {
         let pt = Catalog::load(UiLanguage::PtBr);
-        for (key, text) in &pt.strings {
+        for (key, text) in pt.strings.iter() {
             assert!(!text.contains("US$ "), "{key}: {text}");
         }
     }

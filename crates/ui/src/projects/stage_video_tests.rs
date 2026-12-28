@@ -1,0 +1,279 @@
+//! What plays on Render, Publish and Highlight, and when it is freed
+//! (issue #905).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    AspectRatio, NetworkAccountId, ProfileId, Render, RenderId, RenderRepository as _,
+};
+use bardo_app::{Film, FilmOf, StageVideo};
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+
+use super::super::publish_tests::{STYLES, on_stage, render_ready};
+use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
+use crate::kit::{self, PlayerAct};
+use crate::layout;
+
+/// Waits for real work: the proxies' job, a picture from ffmpeg.
+fn until(
+    what: &str,
+    screen: &Entity<ProjectsScreen>,
+    cx: &mut VisualTestContext,
+    met: impl Fn(&ProjectsScreen) -> bool,
+) {
+    for _ in 0..600 {
+        cx.run_until_parked();
+        if screen.update(cx, |screen, _| met(screen)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        screen.update_in(cx, |screen, window, cx| {
+            // The shell reads the video again as its jobs move.
+            if screen.stage_player.film().is_none() {
+                screen.load(window, cx);
+            }
+            cx.notify();
+        });
+    }
+    let shown = screen.update(cx, |screen, _| format!("{:?}", screen.stage_player.shown));
+    panic!("{what}: {shown}");
+}
+
+fn with_picture(screen: &ProjectsScreen) -> bool {
+    (screen.stage_player.player.as_ref()).is_some_and(|player| player.frame.is_some())
+}
+
+fn film(screen: &Entity<ProjectsScreen>, cx: &mut VisualTestContext) -> Film {
+    screen.update(cx, |screen, _| screen.stage_player.film().unwrap().clone())
+}
+
+/// The first target whose file has this shape.
+fn target_of(screen: &ProjectsScreen, aspect: AspectRatio) -> NetworkAccountId {
+    let review = screen.render_review.as_ref().unwrap();
+    (review.targets.iter())
+        .find(|target| target.preset.aspect == aspect && !target.last_current)
+        .unwrap()
+        .account
+}
+
+fn pick(screen: &Entity<ProjectsScreen>, aspect: AspectRatio, cx: &mut VisualTestContext) {
+    screen.update(cx, |screen, cx| {
+        screen.selected_target = Some(target_of(screen, aspect));
+        cx.notify();
+    });
+    until("a picture", screen, cx, with_picture);
+}
+
+#[gpui_kit::test]
+fn a_stage_plays_its_video_and_frees_it(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Render, cx);
+    cx.executor().allow_parking();
+    pick(&screen, AspectRatio::Landscape, cx);
+    let wide = film(&screen, cx);
+    assert_eq!(
+        (wide.of, wide.aspect),
+        (FilmOf::Cut, AspectRatio::Landscape)
+    );
+    let state = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        screen.update(cx, |screen, _| {
+            (
+                screen.stage_player.position(),
+                screen.stage_player.is_playing(),
+            )
+        })
+    };
+    assert_eq!(state(cx), (Duration::ZERO, false), "at rest until asked");
+
+    // Paused somewhere, another network's shape stands there too.
+    let there = wide.duration / 2;
+    let act = |act: PlayerAct, cx: &mut VisualTestContext| {
+        screen.update(cx, |screen, cx| screen.act_on_stage_video(act, cx));
+    };
+    act(PlayerAct::Go(there), cx);
+    pick(&screen, AspectRatio::Vertical, cx);
+    assert_eq!(film(&screen, cx).aspect, AspectRatio::Vertical);
+    assert_eq!(state(cx), (there, false));
+
+    // Reading the video again leaves it playing.
+    act(PlayerAct::Toggle, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.load(window, cx);
+        cx.notify();
+    });
+    assert!(state(cx).1);
+
+    // *Open the edit* goes to the same moment.
+    let asked = Rc::new(RefCell::new(None));
+    let heard = Rc::clone(&asked);
+    let _listening = cx.update(|_, cx| {
+        cx.subscribe(&screen, move |_, event: &OpenEditor, _| {
+            *heard.borrow_mut() = Some(event.at);
+        })
+    });
+    act(PlayerAct::Toggle, cx);
+    let (at, playing) = state(cx);
+    assert!(!playing && at >= there);
+    let open = cx.debug_bounds("stage-video-edit").unwrap().center();
+    cx.simulate_click(open, gpui_kit::Modifiers::default());
+    cx.run_until_parked();
+    assert_eq!(asked.take(), Some(EditorAt::Moment(at)));
+
+    // Off the stage there is no player and no picture; back, it is where
+    // it was left.
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_stage(Stage::Script, window, cx);
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| {
+        assert!(screen.stage_player.player.is_none());
+        assert!(screen.stage_player.wave.is_none());
+    });
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_stage(Stage::Render, window, cx);
+    });
+    until("a picture", &screen, cx, with_picture);
+    assert_eq!(state(cx), (at, false));
+
+    // Off the screen, the shell asks for the same.
+    act(PlayerAct::Toggle, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.rest_stage_video(window, cx);
+        assert!(screen.stage_player.player.is_none());
+        assert!(screen.stage_player.shown.is_none());
+    });
+}
+
+/// A file for one of the video's networks, as a render leaves it.
+fn rendered(
+    folder: &std::path::Path,
+    screen: &Entity<ProjectsScreen>,
+    cx: &mut VisualTestContext,
+) -> Render {
+    screen.update_in(cx, |screen, window, cx| {
+        let review = screen.render_review.as_ref().unwrap();
+        let target = &review.targets[0];
+        let project = screen.project.unwrap();
+        let mut render = Render {
+            id: RenderId::new(),
+            owner: ProfileId::new(),
+            project,
+            account: target.account,
+            network: target.network,
+            preset: target.preset,
+            file: "rendered.mkv".into(),
+            encoder: "libopenh264".into(),
+            duration: Duration::from_secs(1),
+            size_bytes: 1,
+            loudness: None,
+            cut: "an earlier one".into(),
+            timing: None,
+            credits: Default::default(),
+            excerpts: None,
+            graphics: None,
+            job: None,
+            warnings: Vec::new(),
+            shows: Vec::new(),
+            rendered_at: std::time::SystemTime::now(),
+        };
+        let bardo = screen.bardo.read(cx);
+        render.owner = render_ready(bardo).owner;
+        let path = bardo.render_path(&render);
+        let clip = (std::fs::read_dir(path.parent().unwrap()).unwrap())
+            .map(|entry| entry.unwrap().path())
+            .find(|path| {
+                path.extension()
+                    .is_some_and(|kind| kind == "mp4" || kind == "mkv")
+            })
+            .expect("the showcase has clips");
+        std::fs::copy(clip, path).unwrap();
+        let database = bardo_storage::Database::open(&folder.join("bardo.db")).unwrap();
+        database.save_render(&render).unwrap();
+        screen.selected_network = Some(render.network);
+        screen.load(window, cx);
+        cx.notify();
+        render
+    })
+}
+
+#[gpui_kit::test]
+fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    cx.executor().allow_parking();
+    let render = rendered(folder.path(), &screen, cx);
+    until("a picture", &screen, cx, with_picture);
+    let shown = film(&screen, cx);
+    assert_eq!((shown.of, shown.duration), (FilmOf::File, render.duration));
+    assert!(cx.debug_bounds("stage-video").is_some());
+
+    // One never rendered has nothing to watch.
+    screen.update(cx, |screen, cx| {
+        let view = screen.export_view.as_ref().unwrap();
+        let none = view.targets.iter().find(|target| target.render.is_none());
+        screen.selected_network = Some(none.unwrap().network);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("stage-video").is_none());
+
+    // A file that went says so in the player's place.
+    let path = screen.update(cx, |screen, cx| screen.bardo.read(cx).render_path(&render));
+    std::fs::remove_file(path).unwrap();
+    screen.update_in(cx, |screen, window, cx| {
+        screen.selected_network = Some(render.network);
+        screen.load(window, cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| {
+        assert_eq!(screen.stage_player.shown, Some(StageVideo::FileGone));
+        assert!(screen.stage_player.player.is_none());
+    });
+    assert!(cx.debug_bounds("stage-video").is_some());
+}
+
+/// In every style, wide and narrow: the picture has its shape, fits its
+/// column and leaves the wave under it in the window.
+#[gpui_kit::test]
+fn the_picture_keeps_its_shape_and_fits(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Render, cx);
+    cx.executor().allow_parking();
+    for (aspect, shape) in [
+        (AspectRatio::Landscape, 16. / 9.),
+        (AspectRatio::Vertical, 9. / 16.),
+    ] {
+        pick(&screen, aspect, cx);
+        for style in STYLES {
+            for (width, height) in [(1260., 780.), (640., 900.)] {
+                cx.update(|_, cx| {
+                    layout::show(style, bardo_app::bardo_domain::ScenesForm::Table, cx)
+                });
+                cx.update(|_, cx| {
+                    // As the shell says it.
+                    let window = layout::Room {
+                        window: width,
+                        height,
+                        ..layout::Room::default()
+                    };
+                    layout::set_room(window, cx);
+                });
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+                cx.run_until_parked();
+                let at = format!("{style:?} {aspect:?} {width}");
+                let picture = cx.debug_bounds("stage-video").unwrap();
+                let found = picture.size.width / picture.size.height;
+                assert!((found - shape).abs() < 0.02, "{at}: {found}");
+                assert!(picture.right() <= kit::fixed(width), "{at}");
+                assert!(picture.size.height > kit::fixed(120.), "{at}");
+                let wave = cx.debug_bounds("player-wave").unwrap();
+                assert!(wave.size.width > kit::fixed(90.), "{at}: {wave:?}");
+                assert!(wave.top() >= picture.bottom(), "{at}");
+            }
+        }
+    }
+}
