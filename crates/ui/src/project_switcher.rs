@@ -179,6 +179,12 @@ impl ProjectSwitcher {
         self.set_open(true, window, cx);
     }
 
+    /// Closes the list and what is open in it, as a press outside does:
+    /// *Search or go to…* opens over it.
+    pub fn put_away(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_open(false, window, cx);
+    }
+
     #[cfg(test)]
     pub fn is_open(&self) -> bool {
         self.open

@@ -57,6 +57,9 @@ pub struct Price {
     /// The budgets pressing passes for the first time, a line each under
     /// the button.
     pub crossings: Vec<SharedString>,
+    /// Pressing spends nothing: the rest is all there is to say ("Free",
+    /// what the place it opens will cost).
+    pub words: bool,
 }
 
 impl Price {
@@ -64,8 +67,14 @@ impl Price {
     pub fn said(text: impl Into<SharedString>) -> Self {
         Self {
             rest: Some(text.into()),
+            words: true,
             ..Self::default()
         }
+    }
+
+    /// Whether pressing may spend, its amount known or not.
+    pub fn spends(&self) -> bool {
+        !self.words
     }
 
     /// The price with one more thing said beside the button.

@@ -55,6 +55,8 @@ mod network_accounts;
 mod overview;
 #[cfg(test)]
 mod page_edge;
+#[cfg(test)]
+mod palette_tests;
 mod parts;
 mod performance;
 mod persona_look;

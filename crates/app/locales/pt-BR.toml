@@ -4112,7 +4112,7 @@ body = "Um projeto reúne os canais de uma marca, com as ideias e os vídeos del
 
 [tour.welcome.search]
 title = "Buscar ou ir para"
-body = "Digite aqui, ou aperte Ctrl+K, para chegar a qualquer tela, a um vídeo, a outro projeto, a uma opção de Aparência ou a uma ação da tela em que você está. O que você digita também oferece o Pergunte ao Bardo e o guia. Uma ação que custa dinheiro continua perguntando antes, como o botão dela."
+body = "Digite aqui, ou aperte Ctrl+K, para chegar a qualquer lugar pelo nome que ele tem na navegação, a um vídeo, a outro projeto, a uma opção de Aparência ou a uma ação da tela em que você está. Antes de você digitar, o vídeo aberto e o próximo passo dele vêm primeiro. O que você digita também oferece o Pergunte ao Bardo e o guia. Uma ação que custa dinheiro continua perguntando antes, como o botão dela."
 
 [tour.welcome.project]
 title = "Seu projeto"
@@ -9311,10 +9311,12 @@ keys = "↑ ↓ para mover · Enter para abrir ou executar · Esc para fechar"
 appearance = "Aparência…"
 choice = "{setting}: {choice}"
 ask = "Pergunte ao Bardo: “{question}”"
-ask_not_sent = "Abre o Pergunte ao Bardo com a pergunta digitada. Nada é enviado ainda."
+ask_not_sent = "Nada é enviado ainda."
+here = "Você está aqui"
 not_done = "A tela mudou e não oferece mais essa ação. Veja o que ela oferece agora."
 
 [command.group]
+open_video = "Vídeo aberto"
 screen = "Nesta tela"
 places = "Ir para"
 videos = "Vídeos"

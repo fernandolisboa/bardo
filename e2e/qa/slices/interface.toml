@@ -936,3 +936,41 @@ place = "Overview"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q870"
+title = "Search or go to finds places by their names"
+issues = [870]
+built = true
+
+[[check]]
+id = "Q870.01"
+text = "In Portuguese and in English, with and without accents and in capitals: Ctrl+K, the name of each entry of the navigation as it is written there (*Ideas*, *Channels and accounts* and *Guide* among them) and Enter open that place. *Ideas* opens the tab seen last, and under it the list has **Ideas › Research** and **Ideas › Themes**. The same with **No project** open: the screen then offers a project."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q870.02"
+text = "With a video open and another screen on display, Ctrl+K lists the video and its next step first, and Enter goes back to the video at the stage it was on. The next step opens its stage and starts nothing. On Scenes with images left to draw, Ctrl+K then Enter at once never starts a paid job, and typing *scenes* lights the stage, not **Draw the scenes**. In the editor, F1, then Ctrl+K and Enter on the video go back to the editor."
+place = "Videos, Scenes, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q870.03"
+text = "In the three interface styles, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: each row of Ctrl+K has its icon, places the one of the navigation, lit row included, and no row is cut or out of line when it says why it cannot run. The next step's stage and **You are here** are whole beside a long title, which is cut in their place."
+place = "Overview, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q870.04"
+text = "Ctrl+K with the project switcher open, with its menu of the open project open, and with the Appearance panel open: each closes, and what is typed goes to the list's field. Esc twice closes the list, and nothing is behind it."
+place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
