@@ -46,7 +46,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<RunAhead> {
         owner: id(&row.get::<_, String>(2)?)?,
         channel: maybe_id(row, 3)?,
         owner_project: maybe_id(row, 4)?,
-        choices: RunAheadChoices::from_json(&row.get::<_, String>(5)?),
+        choices: RunAheadChoices::of_run_json(&row.get::<_, String>(5)?),
         accepted: AcceptedRisks {
             at: from_unix_millis(row.get(6)?),
             statement: row.get(7)?,

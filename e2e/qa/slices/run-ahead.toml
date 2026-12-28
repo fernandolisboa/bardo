@@ -151,7 +151,7 @@ why = "The render is the stage's own job on the bundled ffmpeg: nothing here nee
 
 [[check]]
 id = "Q508.01"
-text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
+text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
 place = "Videos, Render, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -222,7 +222,7 @@ why = "The post texts are answered by the recordings the Publish stage uses, and
 
 [[check]]
 id = "Q509.01"
-text = "A video with a YouTube and a TikTok account, **Run ahead…** with **Publish** as last stage, started at the script: after the render the line says it is writing the post texts, then exporting, each a job marked **Run ahead** in Jobs. It ends as reached with a folder for each network holding its file and its text, nothing is posted or scheduled, and the video's next step is to post it."
+text = "A video with a YouTube and a TikTok account, **Run ahead…** with **Publish** as last stage, and **Compose the music** and **Make the thumbnail** off, started at the script: after the render the line says it is writing the post texts, then exporting, each a job marked **Run ahead** in Jobs. It ends as reached with a folder for each network holding its file and its text, nothing is posted or scheduled, and the video's next step is to post it."
 place = "Videos, Publish, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -230,7 +230,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q509.02"
-text = "A video that has post texts, one of them edited by hand: the form says **Free**, no text is written again, and the export holds the texts as they were."
+text = "A rendered video that has post texts, one of them edited by hand, with **Make the thumbnail** off: the form says **Free**, no text is written again, and the export holds the texts as they were."
 place = "Videos, Publish, Costs"
 route = "journey"
 ticket = 535
@@ -431,4 +431,51 @@ text = "Off unless approved by name (under US$ 3 in all). With a real key and Wi
 place = "Videos, Dossier, Scenes, Costs"
 route = "live-judgment"
 ticket = 540
+evidence = ["screen"]
+
+[[line]]
+id = "Q865"
+title = "Music and a thumbnail in a run ahead"
+built = true
+issues = [865]
+why = "The prompt, the track and the thumbnail are the ones the Script and Publish stages make, answered by the recordings those use: no new call, and nothing for a person."
+
+[[check]]
+id = "Q865.01"
+text = "A long video with a narration to come, no music and no thumbnail, and a YouTube account: through **Publish** the form shows **Compose the music** and **Make the thumbnail**, both on; through **Render** only the first, and through **Clips** neither. Each one turned off lowers the estimate and takes its line off the risks; turned on again it takes **I accept these risks** off. After a **Start** the channel's next video opens the form with the choices as they were left. A Short is offered only the music; an ad and a highlight, neither."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q865.02"
+text = "The same video run ahead from its script to **Publish** with both on: before the render, Jobs shows one music prompt and one track, and after the post texts one thumbnail text and one background, each marked **Run ahead** and each asked for once at the provider. The rendered file has music under the voice, YouTube's export folder has the thumbnail, and the unseen list has both and no longer says they are missing. A click on each opens its card in view, marked **Unseen**, also at 640 x 600; **Mark seen** takes it off, and so does changing the thumbnail's text."
+place = "Videos, Jobs, Script, Publish, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q865.03"
+text = "With no ElevenLabs key saved the form has **Compose the music** off, not to be ticked, and says which key is missing; the same for the thumbnail with no image key. With a key the provider refuses for want of the music permission, the run halts at the track; the next form has the choice off and says so, and it can be ticked. The same video with a track in use, with one waiting for a yes, or with its empty music track muted is not offered music, and one with a saved thumbnail is not offered a thumbnail: a run ahead leaves both as they are."
+place = "Videos, Script, Publish, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q865.04"
+text = "The track is refused by the provider: the run halts, says what failed, and **Continue** renders without music, asks for no second track and says on the line that it went on without it. The same for the thumbnail's background, after which every network is exported. Retried from Jobs before **Continue**, each is used. With a cap the music no longer fits, the run halts before it and **Continue**, with the cap raised, composes it. Bardo closed by ending its process after the track, and after the background, asks for neither again."
+place = "Videos, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q865.05"
+text = "The form with both choices and with each reason a choice is off, the line halted at each (a refused permission says **Music**, and one that could not start names the music or the thumbnail), the line that went on without them, the list with a track and a thumbnail, and their two cards marked **Unseen**, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+place = "Videos, Script, Publish"
+route = "journey"
+ticket = 535
 evidence = ["screen"]

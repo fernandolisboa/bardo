@@ -143,6 +143,8 @@ While a marked track waits unplayed, Bardo composes no other: play it or discard
 
 Each track keeps the prompt, the length asked for, the model, what Lyria wrote beside it and the job that made it. ElevenLabs signs its tracks with C2PA content credentials, which say they were made by AI; Google marks every Lyria track with its SynthID watermark, and the card says so. A job that failed shows the provider's reason. ElevenLabs': no Music access on the plan, a key without the Music permission, credits used up, or a prompt ElevenLabs refused (for example one that names an artist; ElevenLabs suggests another wording).
 
+A track composed while the video [ran ahead](run-ahead.md#extras) goes under the voice without waiting for your yes, and is marked **Unseen** beside the title, with **Mark seen**, until you look.
+
 <a id="versions"></a>
 ## Versions in other languages
 

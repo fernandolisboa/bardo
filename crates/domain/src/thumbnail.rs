@@ -225,6 +225,12 @@ impl ThumbnailDesign {
         format!("{hash:016x}")
     }
 
+    /// What the picture of the design is known by where an id is asked for.
+    pub fn id(&self) -> uuid::Uuid {
+        let hash = u64::from_str_radix(&self.fingerprint(), 16).unwrap_or_default();
+        uuid::Uuid::from_u64_pair(hash, 0)
+    }
+
     /// The composed picture's name in the project folder: one per design,
     /// so a picture never changes once made.
     pub fn file_name(&self) -> String {

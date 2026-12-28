@@ -17,9 +17,9 @@ use std::time::Duration;
 
 use bardo_domain::{
     ClipModel, ClipModelRef, CostPurpose, HookModel, Money, MoneyError, ProductionMode, Provider,
-    RepositoryError, ScenePlanSize, SpendCap, StretchLimit, VideoLength, VideoProject,
-    VideoProjectId, ad_scenes_on, default_spend_cap, typical_ad_scenes, typical_length,
-    typical_scenes,
+    RepositoryError, ScenePlanSize, Script, SpendCap, StretchLimit, VideoFormat, VideoLength,
+    VideoProject, VideoProjectId, ad_scenes_on, default_spend_cap, typical_ad_scenes,
+    typical_length, typical_scenes,
 };
 
 use crate::costs::{BudgetConsent, CapReached, PlannedCall, SpendEstimate};
@@ -38,6 +38,26 @@ impl Bardo {
             .length
             .map_or_else(|| typical_length(format), VideoLength::duration);
         Ok((length.as_secs() * CHARS_PER_SECOND) as usize)
+    }
+
+    /// About how long a video with no narration yet will be.
+    pub(crate) fn length_to_come(&self, video: &VideoProject) -> Result<Duration, RepositoryError> {
+        let format = self.video_format(video)?;
+        let script = self.scripts.script(video.id)?;
+        Ok(length_unsaid(video, format, script.as_ref()))
+    }
+}
+
+/// How long a video with no narration yet is about to be: its script's
+/// length read aloud, else what it aims at.
+fn length_unsaid(video: &VideoProject, format: VideoFormat, script: Option<&Script>) -> Duration {
+    match script {
+        Some(script) => Duration::from_secs(
+            (script.text().as_str().chars().count() as u64).div_ceil(CHARS_PER_SECOND),
+        ),
+        None => video
+            .length
+            .map_or_else(|| typical_length(format), VideoLength::duration),
     }
 }
 
@@ -351,14 +371,9 @@ impl Bardo {
                 calls.push(dossier.call_ahead());
             }
         }
-        let length = match (&narration, &script) {
-            (Some(narration), _) => narration.duration,
-            (None, Some(script)) => Duration::from_secs(
-                (script.text().as_str().chars().count() as u64).div_ceil(CHARS_PER_SECOND),
-            ),
-            (None, None) => project
-                .length
-                .map_or_else(|| typical_length(format), VideoLength::duration),
+        let length = match &narration {
+            Some(narration) => narration.duration,
+            None => length_unsaid(project, format, script.as_ref()),
         };
         if narration.is_none() {
             let characters = match &script {

@@ -10,7 +10,7 @@
 use bardo_domain::{
     BlockedNetwork, FileToRender, Gate, HaltReason, Job, JobState, NetworkAccountId, RenderFacts,
     RenderHold, RepositoryError, RunAhead, RunAheadStep, RunHalt, RunState, RunStep, RunStepKind,
-    SceneClip, Stage, StepKind, VideoProject, VideoProjectId,
+    SceneClip, Stage, StepKind, ThumbnailDesign, VideoProject, VideoProjectId,
 };
 
 use super::{RunNow, Taken};
@@ -19,6 +19,7 @@ use crate::posting::{PostingChecks, PostingFound};
 use crate::render::{
     CheckFound, RenderChecks, RenderError, RenderReview, RenderTarget, render_job_accounts,
 };
+use crate::thumbnails::{ThumbnailComposer, ThumbnailError};
 use crate::{Bardo, Text};
 
 /// What is read off the UI thread before a run ahead goes on.
@@ -33,12 +34,16 @@ pub enum RunChecks {
     /// The files and the accounts' limits, before the video is posted
     /// (#510).
     Posts(PostingChecks),
+    /// The thumbnail's picture, made before it goes with the export (#865).
+    Thumbnail(Box<ThumbnailComposer>),
 }
 
 /// What a [`RunCheck`] found; of the cut, or why it could not look.
 pub enum RunFound {
     Cut(Result<CheckFound, RenderError>),
     Posts(PostingFound),
+    /// The design the picture shows.
+    Thumbnail(Result<ThumbnailDesign, ThumbnailError>),
 }
 
 impl RunChecks {
@@ -47,6 +52,7 @@ impl RunChecks {
         match self {
             RunChecks::Cut(checks) => RunFound::Cut(checks.run()),
             RunChecks::Posts(checks) => RunFound::Posts(checks.run()),
+            RunChecks::Thumbnail(composer) => RunFound::Thumbnail(composer.run()),
         }
     }
 }
@@ -81,6 +87,7 @@ impl RunCheck {
         match self.checks {
             RunChecks::Cut(_) => RunNow::Checking,
             RunChecks::Posts(_) => RunNow::CheckingPosts,
+            RunChecks::Thumbnail(_) => RunNow::MakingThumbnail,
         }
     }
 }

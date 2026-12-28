@@ -6,7 +6,9 @@
 //! editor's Media tab. Generating the prompt again replaces it, edits
 //! included.
 
-use bardo_app::bardo_domain::{JobState, MediaAssetId, Provider, TemplateKind, VideoProjectId};
+use bardo_app::bardo_domain::{
+    JobState, MediaAssetId, Provider, TemplateKind, UnseenKind, VideoProjectId,
+};
 use bardo_app::{
     BudgetConsent, Control, GeneratedTrack, MusicMark, MusicPromptError, MusicTrackError,
     MusicTracksView, MusicUnavailable, Text, TourAnchor,
@@ -286,6 +288,9 @@ impl ProjectsScreen {
             )
         });
         let tracks = self.render_tracks(cx);
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Music, cx));
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let running = self.music_running();
@@ -303,7 +308,8 @@ impl ProjectsScreen {
                     tr(bardo, Text::MusicPromptEdited),
                     cx,
                 ))
-            });
+            })
+            .children(unseen);
         let hint: SharedString = match prompt {
             None => bardo
                 .text_with(

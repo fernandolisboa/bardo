@@ -329,6 +329,9 @@ impl Shell {
             cx.subscribe_in(&runs_ahead, window, |this, _, _: &RunsMoved, window, cx| {
                 this.projects
                     .update(cx, |projects, cx| projects.runs_moved(window, cx));
+                if let Some((editor, _)) = &this.editor {
+                    editor.update(cx, |editor, cx| editor.runs_moved(cx));
+                }
                 if this.screen == Destination::Overview {
                     this.overview.update(cx, |overview, cx| overview.reload(cx));
                 }

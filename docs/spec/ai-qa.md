@@ -155,6 +155,7 @@ What is open today and what each will bring:
 | Run ahead | #508 | `run-ahead.toml`: on from the clips to the render, on the real ffmpeg: networks left out, missing media, a render stopped and continued, and Bardo closed in the middle; no new call and nothing for a person |
 | Run ahead | #509 | `run-ahead.toml`: on from the render to the export on the recordings of the post texts: a text over a limit, an ad's review, an export stopped and continued, and the counts before an upload; nothing is posted and nothing is for a person |
 | Run ahead | #510 | `run-ahead.toml`: on from the export to the posts, against stand-ins of the networks: the two ticks, each account left out on its own, times, a Stop and Bardo closed in the middle; one real Short to a private YouTube upload is a real-account row |
+| Run ahead | #865 | `run-ahead.toml`: the music and the thumbnail on the way, on the recordings the Script and Publish stages use: both choices off, on and impossible, a refused track and a refused background continued, and Bardo closed in the middle; no new call and nothing for a person |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Research per format | #857 | `research.toml`: journeys on recordings and on a database from before the slice; nothing paid |
 | Ideas per format, with a first line | #859 | `ideas.toml`: journeys on recordings and on a database from before the slice; nothing paid. Whether real first lines are good ones is read on the ideas the paid runs already ask for |

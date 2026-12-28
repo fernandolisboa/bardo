@@ -143,6 +143,8 @@ Enquanto uma faixa marcada espera sem ser ouvida, o Bardo não compõe outra: ou
 
 Cada faixa guarda o prompt, a duração pedida, o modelo, o que o Lyria escreveu junto e a tarefa que a fez. A ElevenLabs assina as faixas dela com credenciais de conteúdo C2PA, que dizem que elas foram feitas por IA; o Google marca toda faixa do Lyria com a marca d'água SynthID, e o cartão diz isso. Uma tarefa que falhou mostra o motivo dado pelo provedor. Os da ElevenLabs: plano sem acesso ao Music, chave sem a permissão Music, créditos esgotados ou um prompt recusado (por exemplo, um que cita um artista; a ElevenLabs sugere outra redação).
 
+Uma faixa composta enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo entra sob a voz sem esperar o seu sim, e traz **Não visto** ao lado do título, com **Marcar como visto**, até você olhar.
+
 <a id="versions"></a>
 ## Versões em outros idiomas
 

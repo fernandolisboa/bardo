@@ -334,6 +334,31 @@ impl Bardo {
         })
     }
 
+    /// The call that writes the project's music prompt, priced by what it
+    /// would send once there is a script to send.
+    pub(crate) fn music_prompt_call_ahead(
+        &self,
+        project: &VideoProject,
+    ) -> Result<PlannedCall, RepositoryError> {
+        let usual = PlannedCall::new(Provider::Claude, CostPurpose::MusicPrompt, 1);
+        if self.scripts.script(project.id)?.is_none() {
+            return Ok(usual);
+        }
+        let rendered = self
+            .channel_template(TemplateKind::MusicPrompt, project.channel)
+            .map_err(MusicPromptError::from)
+            .and_then(|template| self.render_music_prompt(project, &template));
+        match rendered {
+            Ok(rendered) => Ok(music_prompt_call(&rendered)),
+            Err(MusicPromptError::Repository(error)) => Err(error),
+            // A template that does not read: the step says so itself.
+            Err(error) => {
+                tracing::warn!(%error, "could not price a music prompt");
+                Ok(usual)
+            }
+        }
+    }
+
     /// Starts a job in which Claude writes the project's music prompt from
     /// the current music prompt template. The new prompt replaces the
     /// current one. Past Claude's budget it needs `consent`.

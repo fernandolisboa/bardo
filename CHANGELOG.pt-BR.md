@@ -463,6 +463,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mais e uma licença que o Bardo oferece. Cada uma fica como **Não
   visto** na lista até você olhar, e os créditos vão em todo post, como
   sempre. Fica desligado até você marcar.
+- **Adiantar faz a música e a miniatura** (#865): um vídeo adiantado
+  terminava sem música e sem miniatura. O formulário agora tem **Compor a
+  música**, quando o vídeo não tem nenhuma, e **Fazer a miniatura**, para
+  um vídeo longo sem miniatura salva. As duas vêm ligadas até você
+  desligar, e os dois preços entram na estimativa e contam para o teto. A
+  faixa entra sob a voz antes do render, e a miniatura vai com a
+  exportação do YouTube. O Bardo nunca substitui as suas, paga cada uma
+  uma vez e segue sem a que falhou quando você aperta **Continuar**. As
+  duas ficam na lista como **Não visto**. Quando falta uma chave, o
+  formulário avisa antes de você começar.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

@@ -63,6 +63,8 @@ A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/pub
 
 The saved picture goes with the YouTube upload (see [the review](#review)) and into the YouTube folder of an [export](exporting.md#folder).
 
+A thumbnail made while the video [ran ahead](run-ahead.md#extras) is marked **Unseen** beside the title, with **Mark seen**. Changing it marks it seen too.
+
 <a id="chapters"></a>
 ## Chapters
 

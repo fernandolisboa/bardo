@@ -8,7 +8,7 @@
 
 use bardo_app::bardo_domain::{
     BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
-    ThumbnailLook, ThumbnailOutcome, VideoProjectId, timestamp,
+    ThumbnailLook, ThumbnailOutcome, UnseenKind, VideoProjectId, timestamp,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, PostLack, Text, ThumbnailEdit, ThumbnailError,
@@ -366,13 +366,18 @@ impl ProjectsScreen {
     pub(super) fn render_thumbnail(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let typed_prompt = self.thumbnail_prompt.read(cx).value().to_string();
         let real_person = self.real_person_note(&typed_prompt, cx);
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Thumbnail, cx));
         let view = self.thumbnail.as_ref()?;
         self.drawn.publish(|shown| shown.thumbnail = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
+            .flex_wrap()
             .gap_1()
             .items_center()
-            .child(kit::section_heading(tr(bardo, Text::ThumbnailTitle)));
+            .child(kit::section_heading(tr(bardo, Text::ThumbnailTitle)))
+            .children(unseen);
         if !view.long {
             return Some(
                 v_flex()

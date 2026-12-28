@@ -471,6 +471,18 @@ impl crate::Bardo {
         })
     }
 
+    /// Whether the picture model picked for `video` is still offered.
+    pub(crate) fn picture_model_offered(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<bool, bardo_domain::RepositoryError> {
+        match self.picture_model_for(Some(video)) {
+            Ok(_) => Ok(true),
+            Err(PictureModelError::NotOffered(_)) => Ok(false),
+            Err(error) => Err(bardo_domain::RepositoryError(Box::new(error))),
+        }
+    }
+
     /// The model `job` draws `video`'s pictures with when run again: the
     /// one it was queued with, whatever was picked since.
     pub(crate) fn retry_picture_model(

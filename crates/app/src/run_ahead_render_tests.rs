@@ -8,14 +8,16 @@ use bardo_domain::{
 };
 use bardo_media::ffmpeg::{Encoders, VideoEncoder};
 
-use super::tests::{check, halt, halted_at, of_run, order, ready, state, to_the_end, wait_until};
+use super::tests::{
+    check, halt, halted_at, neither, of_run, order, ready, state, to_the_end, wait_until,
+};
 use super::*;
 use crate::render::tests::{account, render_all};
 use crate::scenes::tests::{Harness, SCRIPT, cast_answer, done, wait_done};
 use crate::{EditAction, render_job_files};
 
 fn to_render() -> RunOrder {
-    order(RunAheadChoices::default())
+    order(neither())
 }
 
 /// A drawn video whose next step is its render.

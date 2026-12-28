@@ -16,12 +16,13 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, CustomScene, Dossier,
     DossierEntryId, EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind,
-    JobId, JobKind, JobState, KeyOf, LAST_STAGES, LengthFit, Mark, Marks, Money, MoneyError,
-    Network, PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices,
-    RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState,
-    RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script,
-    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat,
-    VideoProject, VideoProjectId, WritingMade, YouTubePost, last_stages_from,
+    JobId, JobKind, JobState, KeyOf, LAST_STAGES, LengthFit, Mark, Marks, MediaAssetId, Money,
+    MoneyError, Network, PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
+    RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
+    RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake,
+    ScheduleProblem, Script, SeenHow, Stage, StepKind, StepOutcome, ThumbnailDesign,
+    ThumbnailFacts, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId,
+    WritingMade, YouTubePost, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -38,11 +39,13 @@ use crate::readings::reading_failure;
 use crate::scenes::clock;
 use crate::uploads::upload_state_in;
 use crate::video_models::video_of_payload;
+mod extras;
 mod found;
 mod post;
 mod publish;
 mod render;
 
+pub use extras::{ExtraLack, RunExtra};
 pub(crate) use found::carry_unseen_found;
 pub use post::{PostWhy, RunPostRow};
 pub(crate) use render::RunChecking;
@@ -185,6 +188,12 @@ pub struct RunForm {
     /// A media bank is switched on: *Use found media* has where to search
     /// (#512).
     pub banks_on: bool,
+    /// *Compose the music* (#865): `None` where the video has some, or a
+    /// place of its own for it.
+    pub music: Option<RunExtra>,
+    /// *Make the thumbnail*: `None` where one was saved, or YouTube takes
+    /// none.
+    pub thumbnail: Option<RunExtra>,
     /// Everything is made and exported: posting is all there is to do.
     pub only_posting: bool,
     pub spent: Money,
@@ -248,6 +257,8 @@ pub enum RunNow {
     Checking,
     /// The files and the accounts are checked before the video is posted.
     CheckingPosts,
+    /// The thumbnail's picture is made before the export.
+    MakingThumbnail,
     /// Another job of the video is: it waits.
     Waiting,
     /// Its project's folder cannot be found, or its project is archived:
@@ -269,6 +280,8 @@ pub struct RunView {
     pub job: Option<Box<Job>>,
     /// It was to use found media and got past them with none: why.
     pub found_none: Option<Text>,
+    /// The music or the thumbnail it was to make and went on without.
+    pub without: Vec<Text>,
 }
 
 /// A thing nobody looked at since a run ahead made or confirmed it.
@@ -408,6 +421,10 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::SceneImages => Some(RunStepKind::DrawImages),
         JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
         JobKind::SceneClips => Some(RunStepKind::AnimateClips),
+        JobKind::MusicPrompt => Some(RunStepKind::WriteMusicPrompt),
+        JobKind::Music => Some(RunStepKind::ComposeMusic),
+        JobKind::Thumbnail => Some(RunStepKind::WriteThumbnail),
+        JobKind::ThumbnailImage => Some(RunStepKind::DrawThumbnail),
         JobKind::Render => Some(RunStepKind::Render),
         JobKind::Metadata => Some(RunStepKind::WritePosts),
         JobKind::Export => Some(RunStepKind::Export),
@@ -464,6 +481,10 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         CostPurpose::Metadata | CostPurpose::TitlePick | CostPurpose::PostTextsReview => {
             RunStepKind::WritePosts
         }
+        CostPurpose::MusicPrompt => RunStepKind::WriteMusicPrompt,
+        CostPurpose::Music => RunStepKind::ComposeMusic,
+        CostPurpose::Thumbnail => RunStepKind::WriteThumbnail,
+        CostPurpose::ThumbnailImage => RunStepKind::DrawThumbnail,
         _ => RunStepKind::RecordNarration,
     }
 }
@@ -511,6 +532,8 @@ enum MadeLabel {
     /// How a script starts.
     Said(String),
     Narration(Duration),
+    Music(Duration),
+    Thumbnail,
     Plan(usize),
     Portrait(String),
     Scene {
@@ -783,6 +806,8 @@ impl Bardo {
         let refusal = self
             .run_refusal(&video, next.as_ref())?
             .or_else(|| last_stages.is_empty().then_some(RunRefusal::NothingAhead));
+        let payer = self.payer_of(video.id)?;
+        let (music, thumbnail) = asking_for(payer, || self.extras_offered(&video, stage))?;
         let remembered = self
             .runs_ahead
             .last_run_choices(self.profile.id, video.channel)?;
@@ -818,7 +843,7 @@ impl Bardo {
             && self
                 .who_appears(video.id)
                 .is_ok_and(|who| who.picked.is_empty() && !who.available.is_empty());
-        Ok(RunForm {
+        let form = RunForm {
             project: video.id,
             refusal,
             last_stages,
@@ -831,12 +856,18 @@ impl Bardo {
             post_rows,
             by_hand,
             banks_on: !self.banks_switched_on()?.is_empty(),
+            music,
+            thumbnail,
             only_posting: matches!(
                 &next,
                 Some(NextStep::Do(action)) if action.step == StepKind::Post
             ),
             spent: self.project_spend(video.id)?,
             cap: video.spend_cap.amount(self.video_format(&video)?),
+        };
+        Ok(RunForm {
+            choices: form.starting_extras(form.choices),
+            ..form
         })
     }
 
@@ -862,16 +893,18 @@ impl Bardo {
         at: Option<Stage>,
     ) -> Result<Vec<(RunStepKind, Vec<PlannedCall>)>, RunAheadError> {
         let mut steps = self.calls_to_render(video, choices, at)?;
+        steps.extend(self.music_calls_of(video, choices, at)?);
         if within(Stage::Publish, choices.last) {
             let calls = self.post_text_calls(video)?;
             if !calls.is_empty() {
                 steps.push((RunStepKind::WritePosts, calls));
             }
         }
+        steps.extend(self.thumbnail_calls_of(video, choices, at)?);
         Ok(steps)
     }
 
-    /// Those of the steps before its post texts.
+    /// Those of the steps before its music.
     fn calls_to_render(
         &self,
         video: &VideoProject,
@@ -1142,9 +1175,14 @@ impl Bardo {
         }
         choices = self.asked_of(form.before_script, choices);
         choices.finals &= form.drafts;
+        choices = form.with_extras(choices);
         if choices.last == Stage::Dossier && !choices.research && !choices.bible {
             return Err(RunAheadError::NothingAsked);
         }
+        let before = self
+            .runs_ahead
+            .last_run_choices(self.profile.id, video.channel)?
+            .unwrap_or_default();
         let now = whole_millis(SystemTime::now());
         let posting = self.posting_ordered(&form, order, now)?;
         if form.only_posting && posting.is_none() {
@@ -1211,7 +1249,7 @@ impl Bardo {
                 },
                 ..choices.posting
             },
-            ..choices
+            ..form.extras_to_remember(choices, before)
         };
         if let Err(error) =
             self.runs_ahead
@@ -1480,8 +1518,19 @@ impl Bardo {
             _ => facts,
         };
         let facts = match next {
+            RunNext::Do { step, .. } if run.choices.music && render::renders(step) => RunFacts {
+                music: self.music_facts(&video)?,
+                ..facts
+            },
+            _ => facts,
+        };
+        let facts = match next {
             RunNext::Do { step, .. } if publish::publishes(step, run.choices.last) => RunFacts {
                 export: self.export_facts(&video)?,
+                thumbnail: match run.choices.thumbnail {
+                    true => self.thumbnail_facts(&video)?,
+                    false => ThumbnailFacts::Nothing,
+                },
                 ..facts
             },
             _ => facts,
@@ -1507,6 +1556,12 @@ impl Bardo {
                 RunStep::WritePosts => self.take_post_texts(run, &video)?,
                 RunStep::Export(files) => self.take_export(run, &video, files)?,
                 RunStep::Post(accounts) => self.take_posts(run, &video, accounts, found.take())?,
+                RunStep::WriteMusicPrompt
+                | RunStep::ComposeMusic
+                | RunStep::WriteThumbnail
+                | RunStep::DrawThumbnail => self.take_extra(run, &video, &taking)?,
+                RunStep::PlaceMusic(track) => self.take_music_placing(run, &video, *track)?,
+                RunStep::SaveThumbnail => self.take_thumbnail_saving(run, &video, found.take())?,
                 _ => self.take(run, &video, &taking, step)?,
             } {
                 Taken::Yes => (None, true),
@@ -1843,7 +1898,13 @@ impl Bardo {
             | RunStep::ResumeRender(_)
             | RunStep::WritePosts
             | RunStep::Export(_)
-            | RunStep::Post(_) => return Ok(Taken::Later),
+            | RunStep::Post(_)
+            | RunStep::WriteMusicPrompt
+            | RunStep::ComposeMusic
+            | RunStep::PlaceMusic(_)
+            | RunStep::WriteThumbnail
+            | RunStep::DrawThumbnail
+            | RunStep::SaveThumbnail => return Ok(Taken::Later),
             RunStep::ConfirmEntries(entries) => {
                 return self.confirm_entries(run, entries, step.things());
             }
@@ -2209,6 +2270,42 @@ impl Bardo {
                 },
             });
         }
+        // The prompt a track was composed from stands behind it.
+        let tracks = self.music_tracks.music_tracks(video)?;
+        let shown = [tracks.in_use(), tracks.in_review()];
+        if shown.iter().any(Option::is_some) {
+            let assets = self.media_assets.media_assets(video)?;
+            for track in shown.into_iter().flatten() {
+                let Some(asset) = assets.iter().find(|asset| asset.id == track.asset) else {
+                    continue;
+                };
+                made.push(Made {
+                    thing: UnseenThing::music(track.asset),
+                    job: track.job,
+                    at: track.generated_at,
+                    item: MadeItem {
+                        label: MadeLabel::Music(asset.duration),
+                        picture: None,
+                        scene: None,
+                    },
+                });
+            }
+        }
+        // Making its picture is no job: the run ahead notes it as it does.
+        if let Some(thumbnail) = self.thumbnails.thumbnail(video)?
+            && let Some(picture) = thumbnail.picture()
+        {
+            made.push(Made {
+                thing: UnseenThing::thumbnail(&thumbnail.design),
+                job: None,
+                at: thumbnail.updated_at,
+                item: MadeItem {
+                    label: MadeLabel::Thumbnail,
+                    picture: Some((self.files.path(video, picture), None)),
+                    scene: None,
+                },
+            });
+        }
         for render in self.renders.renders(video)? {
             // A second in: a file may open on black.
             let frame = Duration::from_secs(1).min(render.duration / 2);
@@ -2467,6 +2564,35 @@ impl Bardo {
         self.saw_thing(video, thing, Some(made.job()), made.at(), how)
     }
 
+    /// The user chose the video's track `track`, or another in its place.
+    pub(crate) fn saw_music(
+        &self,
+        video: VideoProjectId,
+        track: MediaAssetId,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
+        let tracks = self.music_tracks.music_tracks(video)?;
+        let Some(track) = tracks.get(track) else {
+            return Ok(());
+        };
+        let thing = UnseenThing::music(track.asset);
+        self.saw_thing(video, thing, track.job, track.generated_at, how)
+    }
+
+    /// The user saved the thumbnail of `design`, or changed it.
+    pub(crate) fn saw_thumbnail(
+        &self,
+        video: VideoProjectId,
+        design: &ThumbnailDesign,
+    ) -> Result<(), RepositoryError> {
+        self.runs_ahead.mark_seen(
+            video,
+            &[UnseenThing::thumbnail(design)],
+            whole_millis(SystemTime::now()),
+            SeenHow::Edited,
+        )
+    }
+
     fn saw_thing(
         &self,
         video: VideoProjectId,
@@ -2644,7 +2770,10 @@ impl Bardo {
                     };
                     let alone = matches!(
                         kind,
-                        UnseenKind::Script | UnseenKind::Narration | UnseenKind::Plan
+                        UnseenKind::Script
+                            | UnseenKind::Narration
+                            | UnseenKind::Plan
+                            | UnseenKind::Music
                     );
                     let (network, link) = match &made.item.label {
                         MadeLabel::Sent { network, link, .. } => (Some(*network), link.clone()),
@@ -2786,6 +2915,10 @@ impl Bardo {
             MadeLabel::Narration(length) => {
                 self.text_with(Text::UnseenNarration, &[("length", &clock(length))])
             }
+            MadeLabel::Music(length) => {
+                self.text_with(Text::UnseenMusic, &[("length", &clock(length))])
+            }
+            MadeLabel::Thumbnail => self.text(Text::UnseenThumbnail).into_owned(),
             MadeLabel::File { network, .. } => self.text_with(
                 Text::UnseenRender,
                 &[("network", &self.text(Text::NetworkName(network)))],
@@ -2903,6 +3036,7 @@ impl Bardo {
             cap: project.spend_cap.amount(self.video_format(&project)?),
             job,
             found_none: self.found_none(&run, &jobs)?,
+            without: self.went_without(&run, &project, &jobs)?,
             run,
         }))
     }
@@ -2990,6 +3124,7 @@ impl Bardo {
             RunNow::Step(kind, _) => Text::RunAheadStep(*kind),
             RunNow::Checking => Text::RunAheadChecking,
             RunNow::CheckingPosts => Text::RunAheadCheckingPosts,
+            RunNow::MakingThumbnail => Text::RunAheadStep(RunStepKind::SaveThumbnail),
             RunNow::Waiting => Text::RunAheadWaiting,
             RunNow::Held => Text::RunAheadHeld,
         })
@@ -3034,7 +3169,13 @@ impl Bardo {
             HaltReason::RenderHeld { by } => self.render_hold_text(*by),
             HaltReason::ExportHeld { by } => self.export_hold_text(by),
             HaltReason::PostHeld { .. } => self.text(Text::RunHaltPost).into_owned(),
-            HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
+            HaltReason::NotStarted => self
+                .text(match halt.at {
+                    Some(step) if step.is_of_music() => Text::RunHaltNoMusic,
+                    Some(step) if step.is_of_thumbnail() => Text::RunHaltNoThumbnail,
+                    _ => Text::RunHaltNotStarted,
+                })
+                .into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
     }
@@ -3072,16 +3213,18 @@ impl Bardo {
     }
 
     fn run_halt_said(&self, halt: &RunHalt, kind: JobFailureKind) -> String {
+        // The reason for any provider speaks of an API to enable: here the
+        // permission that is missing has a name.
+        if halt.reason == HaltReason::JobFailed
+            && halt.at == Some(RunStepKind::ComposeMusic)
+            && kind == JobFailureKind::NotAllowed
+        {
+            return self.text(Text::RunAdviceMusicNotAllowed).into_owned();
+        }
         let advice = match (&halt.reason, halt.at) {
-            (
-                HaltReason::JobFailed,
-                Some(
-                    RunStepKind::Research
-                    | RunStepKind::StoryBible
-                    | RunStepKind::SearchMedia
-                    | RunStepKind::ReviewMedia,
-                ),
-            ) => self.text(Text::RunAdviceFailedBeforeKnown).into_owned(),
+            (HaltReason::JobFailed, Some(step)) if step.is_optional() => {
+                self.text(Text::RunAdviceFailedBeforeKnown).into_owned()
+            }
             (HaltReason::JobFailed, Some(RunStepKind::ApproveMedia)) => {
                 self.text(Text::RunAdviceFailedDownloadKnown).into_owned()
             }
@@ -3110,14 +3253,9 @@ impl Bardo {
             HaltReason::CheckerNoKey { .. } => Text::RunAdviceCheckerNoKey,
             HaltReason::CheckerGone { .. } => Text::RunAdviceCheckerGone,
             HaltReason::Flags { .. } => Text::RunAdviceFlags,
-            // One that comes before the script goes on without it.
+            // What the video does without: it goes on without it.
             HaltReason::JobFailed => match halt.at {
-                Some(
-                    RunStepKind::Research
-                    | RunStepKind::StoryBible
-                    | RunStepKind::SearchMedia
-                    | RunStepKind::ReviewMedia,
-                ) => Text::RunAdviceFailedBefore,
+                Some(step) if step.is_optional() => Text::RunAdviceFailedBefore,
                 Some(RunStepKind::ApproveMedia) => Text::RunAdviceFailedDownload,
                 Some(RunStepKind::Render) => Text::RunAdviceFailedRender,
                 Some(RunStepKind::Export) => Text::RunAdviceFailedExport,
@@ -3133,24 +3271,29 @@ impl Bardo {
             HaltReason::ExportHeld { by } => Self::export_hold_advice(by),
             HaltReason::PostHeld { .. } if !halt.can_continue() => Text::RunAdvicePostOver,
             HaltReason::PostHeld { .. } => Text::RunAdvicePost,
+            HaltReason::NotStarted
+                if halt
+                    .at
+                    .is_some_and(|step| step.is_of_music() || step.is_of_thumbnail()) =>
+            {
+                Text::RunAdviceNotStartedOptional
+            }
             HaltReason::NotStarted => Text::RunAdviceNotStarted,
             HaltReason::Gone => Text::RunAdviceGone,
         })
         .into_owned()
     }
 
-    /// The risk statement, line by line, for a run ahead through `last` of a
-    /// video with `cap`, that uses `found_media` or not. Its version is
-    /// [`RISK_STATEMENT`]: a change of what it says takes a new one.
-    pub fn risk_statement(
-        &self,
-        last: Stage,
-        found_media: bool,
-        cap: Option<Money>,
-    ) -> Vec<String> {
+    /// The risk statement, line by line, for a run ahead with `choices` of a
+    /// video with `cap`. Its version is [`RISK_STATEMENT`]: a change of what
+    /// it says takes a new one.
+    pub fn risk_statement(&self, choices: &RunAheadChoices, cap: Option<Money>) -> Vec<String> {
+        let last = choices.last;
         let text = |text| self.text(text).into_owned();
         let pictures = within(Stage::Scenes, last).then(|| text(Text::RunRiskPictures));
-        let found = found_media.then(|| text(Text::RunRiskFound));
+        let found = choices.found_media.then(|| text(Text::RunRiskFound));
+        let music = choices.music.then(|| text(Text::RunRiskMusic));
+        let thumbnail = choices.thumbnail.then(|| text(Text::RunRiskThumbnail));
         let lines = [
             self.text_with(
                 Text::RunRiskSteps,
@@ -3167,6 +3310,8 @@ impl Bardo {
             .into_iter()
             .chain(found)
             .chain(pictures)
+            .chain(music)
+            .chain(thumbnail)
             .chain([text(Text::RunRiskUnseen), text(Text::RunRiskStop)])
             .collect()
     }
@@ -3195,6 +3340,10 @@ mod render_tests;
 #[cfg(test)]
 #[path = "run_ahead_publish_tests.rs"]
 mod publish_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_extras_tests.rs"]
+mod extras_tests;
 
 #[cfg(test)]
 #[path = "run_ahead_post_tests.rs"]

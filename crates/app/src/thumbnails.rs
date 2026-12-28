@@ -727,6 +727,36 @@ impl Bardo {
         self.work_busy(&Work::Thumbnail(project.to_string()))
     }
 
+    /// The call that writes the thumbnail, priced by what it would send once
+    /// there is a script to send.
+    pub(crate) fn thumbnail_write_call_ahead(
+        &self,
+        project: &VideoProject,
+    ) -> Result<PlannedCall, RepositoryError> {
+        let usual = PlannedCall::new(Provider::Claude, CostPurpose::Thumbnail, 1);
+        if self.scripts.script(project.id)?.is_none() {
+            return Ok(usual);
+        }
+        let rendered = self
+            .channel_template(TemplateKind::Thumbnail, project.channel)
+            .map_err(ThumbnailError::from)
+            .and_then(|template| self.render_thumbnail_prompt(project, &template));
+        match rendered {
+            Ok(rendered) => Ok(write_call(&rendered)),
+            Err(ThumbnailError::Repository(error)) => Err(error),
+            // A template that does not read: the step says so itself.
+            Err(error) => {
+                tracing::warn!(%error, "could not price a thumbnail");
+                Ok(usual)
+            }
+        }
+    }
+
+    /// The call that draws the thumbnail's background.
+    pub(crate) fn thumbnail_draw_call_ahead(&self, project: VideoProjectId) -> PlannedCall {
+        draw_call(&self.estimate_picture_model(Some(project)))
+    }
+
     /// Starts a job in which Claude writes the thumbnail's text and the
     /// prompt of its background from the current thumbnail template. They
     /// replace the current ones. Past Claude's budget it needs `consent`.
@@ -832,6 +862,9 @@ impl Bardo {
         if stored && design == thumbnail.design && prompt == thumbnail.prompt {
             return Ok(thumbnail);
         }
+        if thumbnail.picture().is_some() && design != thumbnail.design {
+            self.saw_thumbnail(project.id, &thumbnail.design)?;
+        }
         thumbnail.design = design;
         thumbnail.prompt = prompt;
         thumbnail.updated_at = crate::publications::whole_millis(SystemTime::now());
@@ -871,6 +904,18 @@ impl Bardo {
     /// Records the picture a composer saved for `design`. A design changed
     /// meanwhile keeps the picture it had: the new one is left unused.
     pub fn thumbnail_composed(
+        &self,
+        project: VideoProjectId,
+        design: &ThumbnailDesign,
+    ) -> Result<Thumbnail, ThumbnailError> {
+        let kept = self.keep_thumbnail(project, design)?;
+        // One a run ahead made (#865) is the user's once they save it.
+        self.saw_thumbnail(project, design)?;
+        Ok(kept)
+    }
+
+    /// The same without the user: the picture is still to be looked at.
+    pub(crate) fn keep_thumbnail(
         &self,
         project: VideoProjectId,
         design: &ThumbnailDesign,

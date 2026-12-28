@@ -6124,7 +6124,7 @@ body = "Confirms every waiting entry at once, but facts and myths that hold a nu
 
 [tour.dossier.run-ahead]
 title = "Run ahead"
-body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the research to the export, and to the post on the accounts you tick. It can also search the media banks for pictures and footage, if you ask. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose, from the research to the export, and to the post on the accounts you tick. It can also search the media banks, if you ask, and makes the music and the thumbnail unless you turn them off. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -9815,6 +9815,16 @@ drafts_keep_hint = "The video is rendered with its drafts, at their lower qualit
 checking = "checking the cut before the render"
 last_publish_posts_hint = "Bardo writes the post texts if there are none, and exports a folder for each network. It posts only to the accounts you tick below."
 checking_posts = "checking the files before posting"
+extras = "Music and thumbnail"
+extra_music = "Music"
+music = "Compose the music"
+music_hint = "ElevenLabs composes a track as long as the narration, and it plays under the voice before you hear it."
+thumbnail = "Make the thumbnail"
+thumbnail_hint = "Its text and its background are made from the script, and it goes with the YouTube export before you see it."
+extra_no_key = "There is no key for {provider}. Save it in Settings › Keys and plans, then open this again."
+music_not_allowed = "The last time, ElevenLabs did not let this key compose. Give it the Music permission on their site, then tick this."
+no_music = "It went on without music."
+no_thumbnail = "It went on without a thumbnail."
 
 [run_ahead.error]
 going = "This video is already running ahead."
@@ -9847,6 +9857,8 @@ stopped = "you stopped it"
 twice = "the last step changed nothing"
 yours = "it is up to you to {step}"
 not_started = "the next step could not start"
+no_music = "the music could not be made"
+no_thumbnail = "the thumbnail could not be made"
 gone = "the video moved, was archived or was posted"
 render_media = "the cut shows clips whose file is missing ({n})"
 render_blocked = "no network's file can be rendered"
@@ -9898,6 +9910,8 @@ failed_export = "Continuing exports the networks that are left, for free."
 post = "Fix what is said below, then continue. Or post from the Publish stage."
 post_over = "Post from the Publish stage, or close this and run ahead again with a new time."
 failed_post = "Bardo does not send the video there again by itself. See it on the Publish stage; Continue only ends this run ahead."
+not_started_optional = "Its card on the stage may say why. Continuing goes on without it."
+music_not_allowed = "ElevenLabs did not let this key compose. Give it the Music permission on their site, on a paid plan, and retry the job in Jobs, or continue without music."
 
 [run_ahead.risk]
 steps = "Bardo takes the steps up to {stage} without showing them to you, and pays for work nobody looked at first."
@@ -9909,6 +9923,8 @@ found = "It approves found pictures and footage on an AI review of small version
 pictures = "What models draw and animate is used as it comes too: a picture or a clip can show a wrong face, stray text or a logo."
 unseen = "Everything it makes or accepts is marked Unseen and listed, so you can look at it afterwards."
 stop = "You can stop it at any time."
+music = "The music it composes plays under the narration before you hear it: it can clash with the tone of the video."
+thumbnail = "The thumbnail it makes goes with the YouTube post before you see it: its text can promise what the video does not show."
 
 [run_ahead.unseen]
 narration = "Narration, {length}"
@@ -9946,6 +9962,8 @@ cut_unopened = "The cut was rendered without you ever opening it in the editor."
 drafts = "These files show drafts of the clips, at their lower quality."
 licences = "The licenses of the found media in this cut ask for this. Bardo does not check it:"
 post = "Post on {network}: {state}"
+music = "Music, {length}"
+thumbnail = "YouTube thumbnail"
 
 [run_ahead.step]
 research = "researching the topic"
@@ -9968,6 +9986,12 @@ render = "rendering the files"
 write_posts = "writing the post texts"
 export = "exporting the files"
 post = "uploading the video"
+write_music_prompt = "writing the music prompt"
+compose_music = "composing the music"
+place_music = "placing the music"
+write_thumbnail = "writing the thumbnail"
+draw_thumbnail = "drawing the thumbnail's background"
+save_thumbnail = "making the thumbnail"
 
 [run_ahead.failed]
 research = "the research failed"
@@ -9990,6 +10014,12 @@ render = "the render failed"
 write_posts = "writing the post texts failed"
 export = "the export failed"
 post = "an upload failed"
+write_music_prompt = "writing the music prompt failed"
+compose_music = "composing the music failed"
+place_music = "placing the music failed"
+write_thumbnail = "writing the thumbnail failed"
+draw_thumbnail = "the thumbnail's background could not be drawn"
+save_thumbnail = "the thumbnail could not be made"
 
 [run_ahead.post]
 title = "Posting"
