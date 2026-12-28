@@ -8,6 +8,7 @@
 //! are a grid of cards; the picked one opens in the inspector. Clips play in the system's
 //! video player until the editor has its own.
 
+use crate::empties;
 use crate::kit::TextRoles as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChangeOf,
@@ -22,8 +23,9 @@ use std::rc::Rc;
 
 use bardo_app::{
     Bardo, BudgetConsent, ClipsAsked, Control, CustomOrder, CustomSceneError, GuideOffer,
-    GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError, SceneGuideView,
-    SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states, step_selection,
+    GuidePlace, GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError,
+    SceneGuideView, SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states,
+    step_selection,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -43,9 +45,9 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKeys, CollectionKind, Column, Fact, Headings, Inspector,
-    InspectorHeading, InspectorSection, Notice, NoticeLine, Price, ScreenParts, State, Tile,
-    Toolbar,
+    Action, Collection, CollectionKeys, CollectionKind, Column, EmptyState, Fact, Headings,
+    Inspector, InspectorHeading, InspectorSection, Notice, NoticeLine, Price, ScreenParts, State,
+    Tile, Toolbar,
 };
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
@@ -445,8 +447,18 @@ impl ProjectsScreen {
         };
         let states = scene_states(view, stage);
         let selected = self.shown_scene(&states);
-        let (tools, under) = self.scenes_tools(stage, view, &states, cx);
-        parts.tools = Some(tools);
+        let (mut tools, under) = self.scenes_tools(stage, view, &states, cx);
+        // Before the first plan its action stands where the scenes will.
+        let first_plan = view.plan.is_none().then(|| {
+            let plan = (tools.actions.iter())
+                .position(|action| action.id == ElementId::from("plan-scenes"))
+                .map(|at| tools.actions.remove(at));
+            let info = tools.info.take();
+            self.no_scenes(stage, view, plan, info, cx)
+        });
+        // A bar with nothing left in it is not drawn.
+        let bare = tools.controls.is_empty() && tools.facts.is_empty() && tools.actions.is_empty();
+        parts.tools = (first_plan.is_none() || !bare).then_some(tools);
         (parts.attention.notices).extend(self.scenes_warnings(stage, view, cx));
         parts.notices.extend(self.scenes_notices(stage, view, cx));
         // What the leading action passes for the first time.
@@ -456,7 +468,11 @@ impl ProjectsScreen {
             .notices
             .extend(self.render_made_checks(Made::of(stage), cx));
         parts.scroll = Some(self.made_review.over.clone());
-        parts.collection = Some(self.scene_grid(stage, view, &states, selected, cx));
+        let mut grid = self.scene_grid(stage, view, &states, selected, cx);
+        if first_plan.is_some() {
+            grid.empty = first_plan;
+        }
+        parts.collection = Some(grid);
         parts.inspector = view
             .plan
             .as_ref()
@@ -1511,7 +1527,8 @@ impl ProjectsScreen {
                 }),
             )
         });
-        let no_narration = view.narration.is_none().then(|| {
+        // Before the first plan the empty stage says it, with the way there.
+        let no_narration = (view.narration.is_none() && view.plan.is_some()).then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::ScenesNoNarration), cx).into_any_element()
         });
         // Where the plan is asked for: the clips of a plan already made
@@ -1840,13 +1857,69 @@ impl ProjectsScreen {
                 tile
             })
             .collect();
-        let empty = if scenes.is_empty() {
-            Text::ScenesEmpty
-        } else {
-            Text::FilterPendingEmpty
-        };
-        collection.empty = Some(muted(cx, tr(bardo, empty)));
+        // Without a plan the caller says what makes one.
+        if collection.tiles.is_empty() && !scenes.is_empty() {
+            let empty = EmptyState::new(Lucide::ListChecks, tr(bardo, Text::FilterPendingEmpty))
+                .why(tr(bardo, Text::FilterPendingEmptyWhy))
+                .action(Action::on(
+                    "scenes-show-all",
+                    tr(bardo, Text::FilterPendingShowAll),
+                    kit::Rank::Secondary,
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.pending_only = false;
+                        cx.notify();
+                    }),
+                ));
+            collection.empty = Some(empties::page(empty, cx));
+        }
         collection
+    }
+
+    /// What the stage says before the first scene (#869): the action that
+    /// plans them, or the stage that comes first.
+    fn no_scenes(
+        &self,
+        stage: Stage,
+        view: &ScenesView,
+        plan: Option<Action>,
+        info: Option<AnyElement>,
+        cx: &App,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let empty = EmptyState::new(
+            if stage == Stage::Clips {
+                Lucide::Film
+            } else {
+                Lucide::Image
+            },
+            tr(bardo, Text::ScenesEmpty),
+        );
+        let empty = if view.narration.is_none() {
+            empty
+                .why(tr(bardo, Text::ScenesEmptyNarration))
+                .action(empties::open(
+                    bardo,
+                    Text::ScenesOpenNarration,
+                    GuidePlace::Stage(Stage::Narration),
+                ))
+        } else if view.is_busy() {
+            empty.why(tr(bardo, Text::ScenesEmptyRunning))
+        } else if stage == Stage::Clips {
+            empty
+                .why(tr(bardo, Text::ScenesEmptyClips))
+                .action(empties::open(
+                    bardo,
+                    Text::ScenesOpenScenes,
+                    GuidePlace::Stage(Stage::Scenes),
+                ))
+        } else {
+            let empty = empty.why(tr(bardo, Text::ScenesEmptyWhy));
+            match plan {
+                Some(plan) => empty.action(plan),
+                None => empty,
+            }
+        };
+        empties::page(empty.controls(info), cx)
     }
 
     /// ↑/↓ walk the scenes; Enter accepts what the selected one waits on.

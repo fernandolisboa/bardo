@@ -856,6 +856,59 @@ impl Stages {
     }
 }
 
+/// What a place shows while it holds nothing (#869), drawn by
+/// [`crate::kit::empty_state`]: what goes there, why there is none yet
+/// and the button that makes the first.
+pub struct EmptyState {
+    pub icon: crate::icons::Lucide,
+    /// What goes here, or that there is none of it.
+    pub title: SharedString,
+    /// Why it is empty, and what fills it.
+    pub why: Option<SharedString>,
+    /// What fills it, the one that leads first.
+    pub actions: Vec<Action>,
+    /// Buttons the screen draws itself, after the actions.
+    pub controls: Vec<AnyElement>,
+    /// Whether it is all its page holds: it stands lower, clear of the
+    /// header.
+    pub page: bool,
+}
+
+impl EmptyState {
+    pub fn new(icon: crate::icons::Lucide, title: impl Into<SharedString>) -> Self {
+        Self {
+            icon,
+            title: title.into(),
+            why: None,
+            actions: Vec::new(),
+            controls: Vec::new(),
+            page: false,
+        }
+    }
+
+    pub fn why(mut self, why: impl Into<SharedString>) -> Self {
+        self.why = Some(why.into());
+        self
+    }
+
+    pub fn action(mut self, action: Action) -> Self {
+        self.actions.push(action);
+        self
+    }
+
+    pub fn controls<E: IntoElement>(mut self, controls: impl IntoIterator<Item = E>) -> Self {
+        self.controls
+            .extend(controls.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// It is all its page holds.
+    pub fn page(mut self) -> Self {
+        self.page = true;
+        self
+    }
+}
+
 /// How a collection's items are best read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CollectionKind {

@@ -30,7 +30,7 @@ Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele d
 <a id="new"></a>
 ## Um projeto novo
 
-**Novo projeto…**, no fim do seletor, pede um nome, uma cor e uma pasta: a pasta base por padrão, ou outro lugar em **Escolher…**. O formulário mostra a pasta que vai criar ([A pasta de um projeto](storage.md#project-folder)). Os nomes não se repetem entre os seus projetos, com maiúsculas ou não. O projeto novo abre sem canal, e todas as telas pedem um: crie o primeiro canal dele em [Canais](channels.md).
+**Novo projeto…**, no fim do seletor, pede um nome, uma cor e uma pasta: a pasta base por padrão, ou outro lugar em **Escolher…**. O formulário mostra a pasta que vai criar ([A pasta de um projeto](storage.md#project-folder)). Os nomes não se repetem entre os seus projetos, com maiúsculas ou não. O projeto novo abre sem canal, e as telas que precisam de um têm **Criar um canal**, que abre o formulário em [Canais](channels.md).
 
 <a id="archive"></a>
 ## Arquivar um projeto

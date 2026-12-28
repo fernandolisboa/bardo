@@ -22,12 +22,14 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::empties;
+use crate::icons;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Action, Fact, FeaturedVideo, Header, Miniature, OnClick, ScreenParts, StageLine, VideoTable,
-    VideoTile,
+    Action, EmptyState, Fact, FeaturedVideo, Header, Miniature, OnClick, ScreenParts, StageLine,
+    VideoTable, VideoTile,
 };
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
@@ -543,7 +545,6 @@ impl OverviewScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let t = look(cx).tokens;
         let Some(featured) = view.featured() else {
             return kit::anchor(
                 TourAnchor::Control(Control::OverviewVideos),
@@ -551,10 +552,20 @@ impl OverviewScreen {
                     .gap_2()
                     .child(kit::section_heading(tr(bardo, Text::OverviewPickUp)))
                     .child(
-                        div()
-                            .text_body()
-                            .text_color(t.text2)
-                            .child(tr(bardo, Text::OverviewNoVideos)),
+                        kit::panel(cx).child(kit::empty_state(
+                            EmptyState::new(
+                                icons::destination(Destination::Videos),
+                                tr(bardo, Text::OverviewNoVideos),
+                            )
+                            .why(tr(bardo, Text::OverviewNoVideosWhy))
+                            .action(Action::on(
+                                "overview-open-ideas",
+                                tr(bardo, Text::OverviewOpenIdeas),
+                                kit::Lead::NextStep,
+                                cx.listener(|_, _, _, cx| cx.emit(OpenIdeas)),
+                            )),
+                            cx,
+                        )),
                     ),
             )
             .into_any_element();
@@ -678,14 +689,16 @@ impl OverviewScreen {
                             .child(kit::section_heading(tr(bardo, Text::OverviewIdeasTitle)))
                             .child(waiting),
                     )
-                    .child(
+                    // Without a video the way to Ideas leads the screen,
+                    // over this row.
+                    .children(view.featured().is_some().then(|| {
                         kit::button(
                             "overview-open-ideas",
                             tr(bardo, Text::OverviewOpenIdeas),
                             kit::Rank::Secondary,
                         )
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenIdeas))),
-                    ),
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenIdeas)))
+                    })),
             ),
         )
         .into_any_element()
@@ -873,43 +886,36 @@ impl Render for OverviewScreen {
             Some(_) if self.bardo.read(cx).loose_open() => {
                 let bardo = self.bardo.read(cx);
                 (
-                    vec![
-                        v_flex()
-                            .gap_2()
-                            .items_start()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .text_color(look(cx).tokens.text2)
-                                    .child(tr(bardo, Text::LooseOverview)),
-                            )
-                            .child(
-                                kit::button(
-                                    "overview-loose-videos",
-                                    tr(bardo, Text::LooseOpenVideos),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    |_, _: &ClickEvent, _, cx| {
-                                        cx.emit(OpenLooseVideos);
-                                    },
-                                )),
-                            )
-                            .into_any_element(),
-                    ],
+                    vec![empties::page(
+                        EmptyState::new(
+                            icons::destination(Destination::Overview),
+                            tr(bardo, Text::EmptyNoProject),
+                        )
+                        .why(tr(bardo, Text::LooseOverview))
+                        .action(Action::on(
+                            "overview-loose-videos",
+                            tr(bardo, Text::LooseOpenVideos),
+                            kit::Lead::NextStep,
+                            cx.listener(|_, _: &ClickEvent, _, cx| {
+                                cx.emit(OpenLooseVideos);
+                            }),
+                        )),
+                        cx,
+                    )],
                     Vec::new(),
                 )
             }
-            Some(view) if view.channels.is_empty() => (
-                vec![
-                    div()
-                        .text_body()
-                        .text_color(look(cx).tokens.text2)
-                        .child(tr(self.bardo.read(cx), Text::OverviewNoProject))
-                        .into_any_element(),
-                ],
-                Vec::new(),
-            ),
+            // A project with no channel is not the same as no project.
+            Some(view) if view.channels.is_empty() => {
+                let bardo = self.bardo.read(cx);
+                let here = Destination::Overview;
+                let empty = if bardo.open_project().ok().flatten().is_some() {
+                    empties::no_channel(bardo, here, Text::OverviewNoChannels)
+                } else {
+                    empties::no_project(bardo, here, Text::OverviewNoProjectWhy)
+                };
+                (vec![empties::page(empty, cx)], Vec::new())
+            }
             Some(view) => (
                 vec![self.videos(view, window, cx), self.ideas(view, cx)],
                 vec![self.project(view, cx)],

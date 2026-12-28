@@ -753,6 +753,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   rola em volta dele anda só o bastante para mostrá-lo inteiro, com o anel,
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
+- **Uma tela vazia diz o que vai nela e traz o botão para isso**
+  (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
+  Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,
+  por que está vazio e **Criar um canal**, que abre o formulário pronto
+  para o nome. Temas sem ideia tem **Sugerir temas** com o preço, Vídeos
+  sem vídeo tem **Abrir Ideias**, e as listas da biblioteca, Tarefas,
+  Custos e as etapas de um vídeo dizem do mesmo jeito. A Visão geral não
+  diz mais que não há projeto quando um está aberto. Uma imagem ainda
+  não feita tem o ícone de imagem no lugar dela. O tour de boas-vindas é
+  oferecido num canto, e a oferta sai quando você abre outra tela.
+- Numa janela estreita, um clique no painel **Tarefas** aberto não aperta
+  mais o botão da tela que está embaixo dele (#869).
 - No menu de navegação do Caderno, numa janela estreita, o **Tab** e as
   setas passam pelos lugares, e o **Enter** abre um deles. O botão que
   fecha o menu mostra o ícone, que faltava (#934).

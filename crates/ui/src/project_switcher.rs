@@ -174,6 +174,16 @@ impl ProjectSwitcher {
         self.bardo.read(cx).project_list(&self.query).ok()
     }
 
+    /// Opens the list of projects, as a click on the switcher does.
+    pub fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_open(true, window, cx);
+    }
+
+    #[cfg(test)]
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.open == open {
             return;

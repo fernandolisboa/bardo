@@ -5,6 +5,8 @@
 //! storage live in `bardo_app`; this file maps the form to a
 //! `ProductDraft` and results back to the screen.
 
+use crate::empties;
+use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use std::collections::HashMap;
@@ -34,8 +36,8 @@ use crate::ad_angles::{AnglesSection, OpenProject};
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
-    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
-    More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
+    Header, Inspector, More, MoreItem, ScreenParts, Tile,
 };
 use crate::product_concept::ConceptSection;
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
@@ -1096,18 +1098,16 @@ impl ProductsScreen {
         collection.empty = Some(if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::ProductsNotLoaded), cx).into_any_element()
         } else {
-            div()
-                .text_body()
-                .text_color(cx.theme().muted_foreground)
-                .child(tr(
-                    bardo,
-                    if self.no_project {
-                        Text::LibraryNoProject
-                    } else {
-                        Text::ProductsEmpty
-                    },
-                ))
-                .into_any_element()
+            let empty = if self.no_project {
+                empties::no_project(bardo, Destination::Products, Text::LibraryNoProject)
+            } else {
+                EmptyState::new(
+                    icons::destination(Destination::Products),
+                    tr(bardo, Text::ProductsEmpty),
+                )
+                .why(tr(bardo, Text::ProductsEmptyWhy))
+            };
+            kit::empty_state(empty, cx).into_any_element()
         });
         if !self.load_failed {
             collection.tiles = tiles;

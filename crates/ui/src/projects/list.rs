@@ -14,11 +14,10 @@ use bardo_app::{
 };
 use gpui_kit::component::IconName;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window, div};
+use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window};
 
 use super::ProjectsScreen;
-use crate::appearance::look;
-use crate::kit::{self, TextRoles as _, Tone};
+use crate::kit::{self, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
@@ -299,20 +298,7 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         } else if tiles.is_empty() {
-            let empty = if self.show_archived {
-                Text::VideosArchivedEmpty
-            } else if self.loose {
-                Text::LooseEmpty
-            } else {
-                Text::ProjectsEmpty
-            };
-            parts.content.push(
-                div()
-                    .text_body()
-                    .text_color(look(cx).tokens.text2)
-                    .child(tr(bardo, empty))
-                    .into_any_element(),
-            );
+            parts.content.push(self.no_videos(cx));
         } else {
             let table = VideoTable {
                 id: "video-list".into(),

@@ -836,3 +836,57 @@ place = "Overview, Scenes, Highlights"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q869"
+title = "No place is a sentence alone"
+issues = [869]
+built = true
+
+[[check]]
+id = "Q869.01"
+text = "On a fresh install, and again in a project with no channel, in the three interface styles, at 1260 x 780 and 640 x 600: Overview, Research, Themes, Videos and Performance each show an icon, what goes there, why it is empty and one button in the accent color, **Create a channel**. It opens Channels on the form of a new channel with the cursor in its name. In a project with no channel, Overview says that the project has no channel, not that there is no project."
+place = "Overview, Research, Themes, Videos, Performance"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q869.02"
+text = "With a channel and nothing else: Themes has **Suggest themes** with its price in the list, Videos and Overview have **Open Ideas**, Performance has **Open Videos**, and each opens what it names. A new video's Script, Narration, Scenes, Clips and Publish say what makes them, with the button for it or the way to the stage before. No screen has two buttons in the accent color."
+place = "Themes, Videos, Performance, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q869.03"
+text = "With **No project** open, World, Products, Narrators, Styles and Research have **Open a project**, which opens the switcher by the logo."
+place = "World, Products, Narrators, Styles"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q869.04"
+text = "In World, an item with no picture has the picture icon in its box, beside items with one; the editor's list of scenes has it too. In the three interface styles and in a high contrast theme, light and dark, the box is visible."
+place = "World, Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q869.05"
+text = "On a fresh install the welcome tour is offered in the bottom right corner, off the screen's button (at 640 x 600 too) and with no button in the accent color. Opening another screen puts it away, and it is back the next time Bardo opens. After **Create a channel**, typing goes to the channel's name."
+place = "Overview, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q869.06"
+text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open, Channels has **Open a project**, not a form to fill in."
+place = "Jobs, Themes, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

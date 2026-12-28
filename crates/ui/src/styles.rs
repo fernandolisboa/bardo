@@ -40,12 +40,14 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::empties;
+use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
-    Action, Collection, CollectionKind, FieldHint, Form, FormField, FormGroup, FormHeading, Header,
-    Inspector, More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, FieldHint, Form, FormField, FormGroup,
+    FormHeading, Header, Inspector, More, MoreItem, ScreenParts, Tile,
 };
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -1040,12 +1042,16 @@ impl StylesScreen {
         let empty = if self.load_failed {
             kit::notice(Tone::Danger, tr(bardo, Text::StylesNotLoaded), cx).into_any_element()
         } else {
-            let text = if self.no_project {
-                Text::LibraryNoProject
+            let empty = if self.no_project {
+                empties::no_project(bardo, Destination::Styles, Text::LibraryNoProject)
             } else {
-                Text::StylesEmpty
+                EmptyState::new(
+                    icons::destination(Destination::Styles),
+                    tr(bardo, Text::StylesEmpty),
+                )
+                .why(tr(bardo, Text::StylesEmptyWhy))
             };
-            Self::muted(tr(bardo, text), cx)
+            kit::empty_state(empty, cx).into_any_element()
         };
         collection.empty = Some(empty);
         if !self.load_failed {

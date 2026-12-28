@@ -21,7 +21,7 @@ use gpui_kit::{
 
 use super::Room;
 use crate::appearance::look;
-use crate::icons;
+use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
@@ -1900,6 +1900,9 @@ fn alone_pad(t: &crate::appearance::Tokens) -> Rems {
     Rems((left.0 / 2. - kit::scaled(2.).0).max(0.))
 }
 
+/// The icon in the slot of a picture not made yet.
+const NO_PICTURE: f32 = 16.;
+
 /// The height of a line of text, in its size.
 const LINE: f32 = 1.618;
 
@@ -1935,7 +1938,21 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
             .rounded(t.radius)
             .overflow_hidden()
             .bg(t.sunken)
-            .children(tile.picture)
+            .map(|slot| match tile.picture {
+                Some(picture) => slot.child(picture),
+                // One not made yet shows as a picture's place (#869).
+                None => slot
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .border(t.border_width)
+                    .border_color(t.border)
+                    .child(
+                        Icon::new(Lucide::Image)
+                            .size(kit::scaled(NO_PICTURE))
+                            .text_color(t.text2),
+                    ),
+            })
     });
     let lines = v_flex()
         .flex_1()

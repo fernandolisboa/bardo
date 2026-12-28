@@ -70,6 +70,16 @@ pub(crate) fn shell_over(
     bardo: Bardo,
     cx: &mut TestAppContext,
 ) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, cx) = shell_at_first(bardo, cx);
+    shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
+    (shell, cx)
+}
+
+/// The same with what a first run offers still over it.
+pub(crate) fn shell_at_first(
+    bardo: Bardo,
+    cx: &mut TestAppContext,
+) -> (Entity<Shell>, &mut VisualTestContext) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
@@ -80,9 +90,7 @@ pub(crate) fn shell_over(
         crate::kit::init_stops(cx);
         layout::follow(&bardo, cx);
     });
-    let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(bardo, window, cx));
-    shell.update(cx, |shell, cx| shell.prepare_showcase(cx));
-    (shell, cx)
+    cx.add_window_view(|window, cx| Shell::new(bardo, window, cx))
 }
 
 fn one_line(style: UiStyle, cx: &mut TestAppContext) {

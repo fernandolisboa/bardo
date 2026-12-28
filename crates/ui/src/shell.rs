@@ -30,7 +30,7 @@ use crate::channels::ChannelsScreen;
 use crate::command_palette::{CommandPalette, OpenPalette, PaletteEvent, Where};
 use crate::costs::CostsScreen;
 use crate::editor::{EditorEvent, EditorScreen};
-use crate::guide::{Guide, GuideEvent, GuideHooks};
+use crate::guide::{Begin, Guide, GuideEvent, GuideHooks};
 use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
 use crate::highlights::HighlightsScreen;
 use crate::jobs::JobsPanel;
@@ -71,6 +71,8 @@ pub(crate) fn tr(bardo: &Bardo, text: Text) -> SharedString {
 pub struct Shell {
     bardo: Entity<Bardo>,
     screen: Destination,
+    /// Where the welcome tour was offered, while it is.
+    offered_on: Option<Destination>,
     /// The tab the global library shows.
     library_tab: LibraryTab,
     /// The place last shown under Ideas and under Channels and accounts:
@@ -587,6 +589,7 @@ impl Shell {
         let setup_shell = cx.entity().downgrade();
         let go_shell = cx.entity().downgrade();
         let help_shell = cx.entity().downgrade();
+        let begin_shell = cx.entity().downgrade();
         cx.set_global(GuideHooks {
             help: Rc::new(move |lines, _, cx| {
                 let _ = help_shell.update(cx, |shell, cx| shell.toggle_help(lines, cx));
@@ -605,6 +608,9 @@ impl Shell {
             go: Rc::new(move |place, window, cx| {
                 let _ = go_shell.update(cx, |shell, cx| shell.go(place, window, cx));
             }),
+            begin: Rc::new(move |what, window, cx| {
+                let _ = begin_shell.update(cx, |shell, cx| shell.begin(what, window, cx));
+            }),
         });
         let update_checks = crate::updates::check_daily(bardo.downgrade(), cx);
         let privacy_upkeep = crate::privacy::upkeep_daily(bardo.downgrade(), cx);
@@ -612,6 +618,7 @@ impl Shell {
         let mut shell = Self {
             bardo,
             screen: Destination::START,
+            offered_on: None,
             library_tab: LibraryTab::Narrators,
             ideas_tab: Destination::Research,
             channels_tab: Destination::Channels,
@@ -1773,6 +1780,32 @@ impl Shell {
         cx.notify();
     }
 
+    /// The welcome tour's offer belongs to the place it was made on:
+    /// opening another one answers it with *Not now* (#869).
+    fn settle_tour_offer(&mut self, cx: &mut Context<Self>) {
+        if !self.bardo.read(cx).tour_offer() {
+            self.offered_on = None;
+        } else if *self.offered_on.get_or_insert(self.screen) != self.screen {
+            self.offered_on = None;
+            self.bardo
+                .update(cx, |bardo, _| bardo.decline_tour_offer(false));
+        }
+    }
+
+    /// Begins what an empty place's button asks for (#869).
+    fn begin(&mut self, what: Begin, window: &mut Window, cx: &mut Context<Self>) {
+        match what {
+            Begin::Channel => {
+                self.go(GuidePlace::Screen(Destination::Channels), window, cx);
+                self.channels
+                    .update(cx, |channels, cx| channels.begin_new(window, cx));
+            }
+            Begin::Project => self
+                .switcher
+                .update(cx, |switcher, cx| switcher.show(window, cx)),
+        }
+    }
+
     fn go(&mut self, place: GuidePlace, window: &mut Window, cx: &mut Context<Self>) {
         self.close_update_notes(cx);
         if self.editor.is_some() {
@@ -2005,6 +2038,7 @@ impl Render for Shell {
             .update(cx, |button, cx| button.set_over_editor(over_editor, cx));
         self.palette
             .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
+        self.settle_tour_offer(cx);
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
         // An inspector that lies over the collection (a narrow window) is
@@ -2511,6 +2545,27 @@ fn jobs_line(bardo: &Bardo, jobs: usize) -> SharedString {
 impl Shell {
     pub(crate) fn bardo(&self) -> Entity<Bardo> {
         self.bardo.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shown_screen(&self) -> Destination {
+        self.screen
+    }
+
+    #[cfg(test)]
+    pub(crate) fn new_channel_name(&self, cx: &App) -> String {
+        self.channels.read(cx).name_of_new(cx)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_jobs(&mut self, cx: &mut Context<Self>) {
+        self.jobs_open = true;
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn switcher_open(&self, cx: &App) -> bool {
+        self.switcher.read(cx).is_open()
     }
 
     /// Nothing over the screens but what a shot shows: no first-run offer

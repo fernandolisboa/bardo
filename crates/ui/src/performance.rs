@@ -14,8 +14,8 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{Channel, ChannelId, Job, PublicationId, VideoProjectId};
 use bardo_app::{
-    Bardo, CHART_FROM, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
-    PerformanceHelp, Pictured, PostOrder, Text, ViewsChart, ViewsReading,
+    Bardo, CHART_FROM, ChannelMetricsView, ChannelPost, CutRetention, Destination, GuidePlace,
+    OwnerAccess, PerformanceHelp, Pictured, PostOrder, Text, ViewsChart, ViewsReading,
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
@@ -27,12 +27,15 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::empties;
+use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::metrics;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Collection, CollectionKind, Figure, Header, Inspector, Measure, Notice, ScreenParts, Tile,
+    Collection, CollectionKind, EmptyState, Figure, Header, Inspector, Measure, Notice,
+    ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::views_chart::{self, ViewsPlot};
@@ -525,8 +528,20 @@ impl PerformanceScreen {
                 .into_any_element(),
             );
         }
+        collection.empty = tiles.is_empty().then(|| {
+            let empty = EmptyState::new(
+                icons::destination(Destination::Performance),
+                tr(bardo, Text::PerformanceEmpty),
+            )
+            .why(tr(bardo, Text::PerformanceEmptyWhy))
+            .action(empties::open(
+                bardo,
+                Text::PerformanceOpenVideos,
+                GuidePlace::Screen(Destination::Videos),
+            ));
+            empties::page(empty, cx)
+        });
         collection.tiles = tiles;
-        collection.empty = Some(muted(cx, tr(bardo, Text::PerformanceEmpty)));
         collection
     }
 
@@ -660,7 +675,9 @@ impl Render for PerformanceScreen {
         self.explain(&mut header, cx);
         if self.channels.is_empty() {
             let mut parts = ScreenParts::new(header);
-            parts.content = vec![muted(cx, tr(bardo, Text::PerformanceNoChannels))];
+            let empty =
+                empties::no_channel(bardo, Destination::Performance, Text::PerformanceNoChannels);
+            parts.content = vec![empties::page(empty, cx)];
             return layout::screen(parts, cx);
         }
         header.trail.push(

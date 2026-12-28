@@ -27,13 +27,15 @@ use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div, point, px};
 
-use super::{EditorAt, OpenEditor, ProjectsScreen, clock, muted};
+use super::{EditorAt, OpenEditor, ProjectsScreen, clock};
 use crate::appearance::look;
+use crate::empties;
 use crate::guide;
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, Figure, Inspector, Notice, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Figure, Inspector, Notice, ScreenParts, Tile,
 };
 use crate::shell::tr;
 
@@ -583,9 +585,6 @@ impl ProjectsScreen {
                 .filter(|gate| gate.blocks())
                 .map(|gate| gate_line(bardo, gate, cx)),
         );
-        if review.targets.is_empty() {
-            notices.push(muted(cx, tr(bardo, Text::RenderNoAccounts)));
-        }
         notices
     }
 
@@ -883,7 +882,10 @@ impl ProjectsScreen {
                 .into_any_element(),
         ];
         collection.tiles = tiles;
-        collection.empty = Some(muted(cx, tr(bardo, Text::RenderNoAccounts)));
+        collection.empty = Some(empties::page(
+            EmptyState::new(Lucide::Clapperboard, tr(bardo, Text::RenderNoAccounts)),
+            cx,
+        ));
         collection
     }
 

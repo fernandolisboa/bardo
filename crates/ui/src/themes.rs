@@ -4,6 +4,8 @@
 //! ranking run as jobs in `bardo_app`; this view polls the job revision and
 //! re-reads the ideas when it moves.
 
+use crate::empties;
+use crate::icons;
 use crate::parts::Fact;
 use std::time::Duration;
 
@@ -12,8 +14,8 @@ use bardo_app::bardo_domain::{
     Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoFormat, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, NicheStanding, SUGGESTIONS_PER_RUN, SpendEstimate,
-    Text, ThemeError, ThemesView, TourAnchor,
+    Bardo, BudgetConsent, Control, Destination, GuidePlace, NicheStanding, SUGGESTIONS_PER_RUN,
+    SpendEstimate, Text, ThemeError, ThemesView, TourAnchor,
 };
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -28,7 +30,9 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::{self, Tone};
 use crate::kit::{TextRoles as _, Tipped as _};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
+use crate::parts::{
+    Action, Collection, CollectionKind, EmptyState, Header, Inspector, ScreenParts,
+};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 use crate::{guide, layout};
@@ -958,7 +962,11 @@ impl ThemesScreen {
                 let suggest = kit::paid(
                     "suggest-themes",
                     tr(bardo, Text::SuggestThemes),
-                    kit::Lead::NextStep,
+                    // Before the first idea the list's own button leads.
+                    kit::lead_if(
+                        view.is_some_and(|view| !view.themes.is_empty()),
+                        kit::Lead::NextStep,
+                    ),
                     view.and_then(|view| usual_price(bardo, &view.suggest_estimate)),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -1167,9 +1175,48 @@ impl ThemesScreen {
                 })
                 .into_any_element(),
         ];
-        collection.empty = Some(muted(cx, tr(bardo, Text::ThemesEmpty)));
+        if cards.is_empty() {
+            collection.empty = self.view.as_ref().map(|view| self.no_ideas(view, cx));
+        }
         collection.cards = cards;
         collection
+    }
+
+    /// What the list says before its first idea (#869): the button that
+    /// asks for some, or the way to what an idea needs.
+    fn no_ideas(&self, view: &ThemesView, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let icon = icons::destination(Destination::Themes);
+        let empty = if view.niche.is_none() {
+            EmptyState::new(icon, tr(bardo, Text::ThemesNoNicheTitle))
+                .why(tr(bardo, Text::ThemesNoNicheWhy))
+                .action(empties::open(
+                    bardo,
+                    Text::ThemesOpenResearch,
+                    GuidePlace::Screen(Destination::Research),
+                ))
+        } else if self.running() {
+            EmptyState::new(icon, tr(bardo, Text::ThemesEmpty))
+                .why(tr(bardo, Text::ThemesEmptyRunning))
+        } else {
+            EmptyState::new(icon, tr(bardo, Text::ThemesEmpty))
+                .why(bardo.text_with(
+                    Text::ThemesEmptyWhy,
+                    &[("n", &SUGGESTIONS_PER_RUN.to_string())],
+                ))
+                .action(
+                    Action::on(
+                        "suggest-first-themes",
+                        tr(bardo, Text::SuggestThemes),
+                        kit::Lead::NextStep,
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
+                        }),
+                    )
+                    .price(usual_price(bardo, &view.suggest_estimate)),
+                )
+        };
+        empties::page(empty, cx)
     }
 
     /// An idea's card; the first one's parts and the first `reviewable`
@@ -1738,7 +1785,8 @@ impl Render for ThemesScreen {
         );
         let mut parts = ScreenParts::new(header);
         if self.channels.is_empty() {
-            parts.content = vec![muted(cx, tr(bardo, Text::ThemesNoChannels))];
+            let empty = empties::no_channel(bardo, Destination::Themes, Text::ThemesNoChannels);
+            parts.content = vec![empties::page(empty, cx)];
             return layout::screen(parts, cx);
         }
         parts.notices.extend(self.started.as_ref().map(|title| {

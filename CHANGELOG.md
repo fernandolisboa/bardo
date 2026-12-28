@@ -722,6 +722,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scrolls around it moves just enough to show it whole, with its ring, on
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
+- **An empty screen says what goes there and has the button for it**
+  (#869): in a project with no channel, Overview, Research, Themes,
+  Videos and Performance were one gray sentence. They now have an icon,
+  what goes there, why it is empty and **Create a channel**, which opens
+  the form ready for the name. Themes with no idea has **Suggest
+  themes** with its price, Videos with no video has **Open Ideas**, and
+  the lists of the library, Jobs, Costs and a video's stages say it the
+  same way. Overview no longer says there is no project while one is
+  open. A picture not made yet has a picture's icon in its place. The
+  welcome tour is offered in a corner, and the offer leaves when you
+  open another screen.
+- In a narrow window, a click on the open **Jobs** panel no longer presses
+  the button of the screen beneath it (#869).
 - In Caderno's navigation menu, in a narrow window, **Tab** and the arrow
   keys go through the places, and **Enter** opens one. The button that
   closes the menu shows its icon, which was missing (#934).
