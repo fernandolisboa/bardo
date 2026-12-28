@@ -1,0 +1,578 @@
+//! No way out of an unsaved script loses it (issue #951): each leaves the
+//! edits with their video, still not saved, and the script as it was.
+
+use std::path::Path;
+
+use bardo_app::bardo_domain::{
+    GeneratedScript, Generation, GenerationId, Job, JobKind, MusicPrompt,
+    MusicPromptRepository as _, Provider, RemovalRepository as _, ScenesForm, Script,
+    ScriptRepository as _, TypedText, UnsavedText, VideoProjectId,
+};
+use bardo_app::{BudgetConsent, Destination, GuidePlace, ShowcasePlace, Stage, Text};
+use bardo_storage::Database;
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
+
+use super::ProjectsScreen;
+use super::publish_tests::{STYLES, render_ready, shows};
+use super::script_page::ScriptTab;
+use crate::shell::Shell;
+use crate::{kit, layout};
+
+const TYPED: &str = "Água fria, e não era o fim. ";
+
+/// The shell on the script of a video, with `TYPED` before it.
+struct Edited<'a> {
+    shell: Entity<Shell>,
+    screen: Entity<ProjectsScreen>,
+    video: VideoProjectId,
+    saved: String,
+    db: Database,
+    cx: &'a mut VisualTestContext,
+}
+
+impl<'a> Edited<'a> {
+    fn new(folder: &Path, cx: &'a mut TestAppContext) -> Self {
+        let bardo = crate::headless::showcase(folder);
+        let video = render_ready(&bardo).id;
+        let saved = bardo.script(video).unwrap().script.unwrap();
+        let (shell, cx) = crate::attention_tests::shell_over(bardo, cx);
+        cx.simulate_resize(size(kit::fixed(1400.), kit::fixed(1000.)));
+        let screen = shell.read_with(cx, |shell, _| shell.videos().clone());
+        let mut edited = Self {
+            shell,
+            screen,
+            video,
+            saved: saved.text().as_str().to_owned(),
+            db: Database::open(&folder.join("bardo.db")).unwrap(),
+            cx,
+        };
+        edited.place(GuidePlace::Stage(Stage::Script));
+        edited.open(video);
+        assert!(!shows("save-script", edited.cx));
+        edited.type_at_start(TYPED);
+        edited.holds_edits("typed");
+        edited
+    }
+
+    fn place(&mut self, place: GuidePlace) {
+        self.shell.update_in(self.cx, |shell, window, cx| {
+            shell.show_place(ShowcasePlace::Place(place), window, cx);
+        });
+        self.cx.run_until_parked();
+    }
+
+    fn open(&mut self, video: VideoProjectId) {
+        self.screen.update_in(self.cx, |screen, window, cx| {
+            screen.show_project(video, window, cx);
+            screen.show_stage(Stage::Script, window, cx);
+        });
+        self.cx.run_until_parked();
+    }
+
+    fn type_at_start(&mut self, text: &str) {
+        self.screen.update_in(self.cx, |screen, window, cx| {
+            screen.editor.update(cx, |sheet, cx| {
+                sheet.focus(window, cx);
+                sheet.set_selected_range(0..0, cx);
+            })
+        });
+        self.cx.simulate_input(text);
+        self.cx.run_until_parked();
+    }
+
+    fn typed(&self) -> String {
+        format!("{TYPED}{}", self.saved)
+    }
+
+    fn page(&mut self) -> String {
+        self.screen
+            .read_with(self.cx, |screen, cx| screen.typed_script(cx))
+    }
+
+    fn stored(&self) -> String {
+        let script = self.db.script(self.video).unwrap().unwrap();
+        script.text().as_str().to_owned()
+    }
+
+    fn kept(&self) -> Option<UnsavedText> {
+        self.db.unsaved_text(self.video, TypedText::Script).unwrap()
+    }
+
+    /// The edits are on the page, said not to be saved, with both ways to
+    /// settle them.
+    fn holds_edits(&mut self, after: &str) {
+        let typed = self.typed();
+        assert_eq!(self.page(), typed, "{after}");
+        for id in ["save-script", "revert-script", "script-unsaved"] {
+            assert!(shows(id, self.cx), "{id}: {after}");
+        }
+    }
+
+    /// Another video is open, with nothing of this one's.
+    fn left(&mut self, after: &str) {
+        let (open, unsaved) = self.screen.read_with(self.cx, |screen, cx| {
+            (screen.project, screen.script_unsaved(cx))
+        });
+        assert_ne!(open, Some(self.video), "{after}");
+        assert!(!unsaved, "{after}");
+        assert!(!self.page().contains(TYPED.trim()), "{after}");
+        let kept = self.kept().expect(after);
+        assert_eq!((kept.text, kept.over), (self.typed(), self.saved.clone()));
+        assert_eq!(self.stored(), self.saved, "{after}");
+    }
+
+    /// Another video of the channel, with a script of its own.
+    fn other(&mut self) -> (VideoProjectId, String) {
+        let (id, title) = self.screen.read_with(self.cx, |screen, _| {
+            let other = screen
+                .projects
+                .iter()
+                .find(|video| video.id != self.video && !video.is_ad() && !video.is_highlight());
+            other.map(|video| (video.id, video.title.clone())).unwrap()
+        });
+        let ours = self.db.script(self.video).unwrap().unwrap();
+        let generation = Generation {
+            id: GenerationId::new(),
+            project: id,
+            output: "Another story. It has two sentences.".into(),
+            ..ours.source().generation().clone()
+        };
+        let now = std::time::SystemTime::now();
+        let script = Script::first(GeneratedScript::new(generation).unwrap(), now);
+        self.db.save_script(&script).unwrap();
+        (id, title)
+    }
+
+    /// A script written again waits for the user's yes.
+    fn offer(&mut self, text: &str) {
+        let mut script = self.db.script(self.video).unwrap().unwrap();
+        let now = std::time::SystemTime::now();
+        let generation = Generation {
+            id: GenerationId::new(),
+            output: text.into(),
+            ..script.source().generation().clone()
+        };
+        script.offer(GeneratedScript::new(generation).unwrap(), now);
+        self.db.save_script(&script).unwrap();
+        self.reload();
+    }
+
+    /// What a job that ends does.
+    fn reload(&mut self) {
+        self.screen
+            .update_in(self.cx, |screen, window, cx| screen.runs_moved(window, cx));
+        self.cx.run_until_parked();
+    }
+
+    /// What **Accept new script** and **Keep current** do.
+    fn review(&mut self, accept: bool) {
+        self.screen.update_in(self.cx, |screen, window, cx| {
+            screen.review(accept, window, cx)
+        });
+        self.cx.run_until_parked();
+    }
+
+    fn click(&mut self, id: &'static str) {
+        self.cx.run_until_parked();
+        let at = self.cx.debug_bounds(id).expect(id);
+        self.cx.simulate_click(at.center(), Modifiers::default());
+        self.cx.run_until_parked();
+    }
+}
+
+#[gpui_kit::test]
+fn another_video_leaves_the_edits_with_theirs(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    let (other, title) = e.other();
+
+    e.open(other);
+    e.left("the list");
+    e.open(e.video);
+    e.holds_edits("the list");
+
+    e.cx.simulate_keystrokes("ctrl-k");
+    e.cx.simulate_input(&title);
+    e.cx.simulate_keystrokes("enter");
+    e.left("Ctrl+K");
+    e.open(e.video);
+    e.holds_edits("Ctrl+K");
+
+    // What a row of the menu beside the title does: a video, or a channel.
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.select_project(Some(other), window, cx)
+    });
+    e.left("the menu beside the title");
+    e.open(e.video);
+    e.holds_edits("the menu beside the title");
+    let channel = e.screen.read_with(e.cx, |screen, _| {
+        let mut others = screen.channels.iter().map(|channel| channel.id);
+        others.find(|id| Some(*id) != screen.channel)
+    });
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.select_channel(channel.unwrap(), window, cx)
+    });
+    e.left("another channel");
+    e.open(e.video);
+    e.holds_edits("another channel");
+
+    // Saved, nothing is kept of them, and they do not come back.
+    e.click("save-script");
+    assert_eq!(e.stored(), e.typed().trim());
+    assert_eq!(e.kept(), None);
+    // More typed at once is on the script just saved, not on an earlier.
+    e.type_at_start("Já. ");
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.open(other);
+    assert_eq!(e.kept().unwrap().over, e.stored());
+    e.open(e.video);
+    assert!(e.page().starts_with("Já. "));
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.click("revert-script");
+    e.open(other);
+    assert_eq!(e.kept(), None);
+    e.open(e.video);
+    assert!(!shows("save-script", e.cx));
+
+    // Nor do discarded ones.
+    e.type_at_start("Outra. ");
+    e.open(other);
+    e.open(e.video);
+    assert!(e.page().starts_with("Outra. "));
+    e.click("revert-script");
+    assert_eq!(e.page().trim(), e.stored());
+    assert_eq!(e.kept(), None);
+    e.open(other);
+    e.open(e.video);
+    assert_eq!(e.page().trim(), e.stored());
+}
+
+#[gpui_kit::test]
+fn another_place_or_project_leaves_them_too(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    for place in [
+        GuidePlace::Stage(Stage::Narration),
+        GuidePlace::Screen(Destination::Costs),
+        GuidePlace::Screen(Destination::Videos),
+    ] {
+        e.place(place);
+        e.place(GuidePlace::Stage(Stage::Script));
+        e.open(e.video);
+        e.holds_edits(&format!("{place:?}"));
+    }
+    for tab in [ScriptTab::Music, ScriptTab::Languages, ScriptTab::Script] {
+        e.screen.update(e.cx, |screen, cx| {
+            screen.page.tab = tab;
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+    }
+    e.holds_edits("the tabs");
+
+    // Another Bardo project, and the videos of none.
+    let bardo = e.screen.read_with(e.cx, |screen, _| screen.bardo.clone());
+    let (home, away) = bardo.read_with(e.cx, |bardo, _| {
+        let home = bardo.open_project().unwrap().unwrap().id;
+        let all = bardo.projects().unwrap();
+        (home, all.iter().find(|p| p.id != home).unwrap().id)
+    });
+    for loose in [false, true] {
+        bardo.update(e.cx, |bardo, cx| {
+            match loose {
+                true => bardo.open_loose_videos().unwrap(),
+                false => drop(bardo.switch_project(away).unwrap()),
+            }
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.place(GuidePlace::Screen(Destination::Videos));
+        let open = e.screen.read_with(e.cx, |screen, _| screen.project);
+        assert_ne!(open, Some(e.video));
+        bardo.update(e.cx, |bardo, cx| {
+            bardo.switch_project(home).unwrap();
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.place(GuidePlace::Stage(Stage::Script));
+        e.open(e.video);
+        e.holds_edits("another project");
+        assert_eq!(e.stored(), e.saved);
+    }
+
+    // The video archived, and back.
+    e.db.set_video_archived(e.video, Some(std::time::SystemTime::now()))
+        .unwrap();
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.reload(window, cx);
+        assert_ne!(screen.project, Some(e.video));
+        screen.show_project(e.video, window, cx);
+        screen.unarchive(window, cx);
+        screen.show_stage(Stage::Script, window, cx);
+    });
+    e.holds_edits("unarchived");
+}
+
+#[gpui_kit::test]
+fn a_script_that_changes_under_them_says_so(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    // A job of the video ends.
+    e.reload();
+    e.holds_edits("a job ended");
+
+    const NEW: &str = "The storm came first. Nobody had a radio.";
+    e.offer(NEW);
+    assert!(e.screen.read_with(e.cx, |screen, _| {
+        screen
+            .view
+            .as_ref()
+            .unwrap()
+            .script
+            .as_ref()
+            .unwrap()
+            .pending()
+            .is_some()
+    }));
+    e.holds_edits("a new version waits");
+    e.review(false);
+    e.holds_edits("Keep current");
+    assert!(!shows("edits-on-earlier", e.cx));
+
+    e.offer(NEW);
+    e.review(true);
+    assert_eq!(e.stored(), NEW);
+    e.holds_edits("Accept new script");
+    assert!(shows("edits-on-earlier", e.cx));
+    assert!(!shows("script-as-saved", e.cx));
+    e.click("compare-script");
+    assert!(shows("script-as-saved", e.cx));
+
+    // It is said again when the video opens again, in every style and
+    // window, with the text still on screen.
+    let (other, _) = e.other();
+    e.open(other);
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.open(e.video);
+    e.holds_edits("back on it");
+    for style in STYLES {
+        e.cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for width in [1600., 1280., 640.] {
+            e.cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+            assert!(shows("edits-on-earlier", e.cx), "{style:?} at {width}");
+            let said = e.cx.debug_bounds("edits-on-earlier").unwrap();
+            let button = e.cx.debug_bounds("compare-script").unwrap();
+            let sheet = e.cx.debug_bounds("script-sheet").unwrap();
+            assert!(button.right() <= said.right(), "{style:?} at {width}");
+            assert!(said.bottom() <= sheet.top(), "{style:?} at {width}");
+            assert!(sheet.top() < kit::fixed(500.), "{style:?} at {width}");
+        }
+    }
+
+    // Discarded, the new one is on the page.
+    e.screen
+        .update_in(e.cx, |screen, window, cx| screen.revert(window, cx));
+    assert_eq!(e.page(), NEW);
+    assert!(!shows("edits-on-earlier", e.cx));
+
+    // A script changed while the video was closed.
+    e.type_at_start(TYPED);
+    e.open(other);
+    let mut script = e.db.script(e.video).unwrap().unwrap();
+    let text = bardo_app::bardo_domain::ScriptText::new("Brought in.").unwrap();
+    script.edit(text, std::time::SystemTime::now());
+    e.db.save_script(&script).unwrap();
+    e.open(e.video);
+    assert_eq!(e.page(), format!("{TYPED}{NEW}"));
+    assert!(shows("edits-on-earlier", e.cx));
+    e.screen
+        .update_in(e.cx, |screen, window, cx| screen.save(window, cx));
+    assert_eq!(e.stored(), format!("{TYPED}{NEW}"));
+    assert!(!shows("edits-on-earlier", e.cx));
+}
+
+#[gpui_kit::test]
+fn closing_bardo_keeps_them(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let Edited {
+        shell,
+        screen,
+        video,
+        saved,
+        db,
+        cx,
+    } = Edited::new(folder.path(), cx);
+    let kept = || db.unsaved_text(video, TypedText::Script).unwrap();
+    let typed = format!("{TYPED}{saved}");
+    assert_eq!(kept(), None, "not before its time");
+    // The window goes: by its button or Alt+F4, nothing else is told.
+    drop((shell, screen));
+    cx.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    let after = kept().expect("kept as the window closed");
+    assert_eq!((after.text, after.over), (typed, saved));
+}
+
+#[gpui_kit::test]
+fn they_are_there_when_bardo_opens_again_and_after_a_quit(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    // Kept on its own a while after it is typed.
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        std::thread::sleep(super::unsaved::KEEP_AFTER);
+        screen.poll(window, cx);
+        assert!(!screen.unsaved.is_due());
+    });
+    assert_eq!(e.kept().map(|kept| kept.text), Some(e.typed()));
+    // Another screen over the same data, as at the next start.
+    let bardo = e.screen.read_with(e.cx, |screen, _| screen.bardo.clone());
+    let video = e.video;
+    let first = e.screen.clone();
+    e.screen = e.cx.update(|window, cx| {
+        gpui_kit::AppContext::new(cx, |cx| {
+            let mut screen = ProjectsScreen::new(bardo, window, cx);
+            screen.show_project(video, window, cx);
+            screen
+        })
+    });
+    let typed = e.typed();
+    assert_eq!(e.page(), typed);
+    e.screen.read_with(e.cx, |screen, cx| {
+        assert!(screen.script_unsaved(cx));
+        assert!(!screen.edits_on_earlier(cx));
+    });
+
+    // More typed, and Bardo closes by itself, as for an update.
+    first.update_in(e.cx, |screen, window, cx| {
+        screen
+            .editor
+            .update(cx, |sheet, cx| sheet.set_value("Mais.", window, cx));
+    });
+    e.cx.quit();
+    assert!(e.kept().unwrap().text.starts_with("Mais."));
+}
+
+#[gpui_kit::test]
+fn typing_is_kept_on_its_own_after_a_while(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let e = Edited::new(folder.path(), cx);
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        std::thread::sleep(super::unsaved::KEEP_AFTER);
+        assert!(screen.unsaved.is_due());
+        screen.poll(window, cx);
+        assert!(!screen.unsaved.is_due());
+    });
+    assert_eq!(e.kept().map(|kept| kept.text), Some(e.typed()));
+}
+
+#[gpui_kit::test]
+fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    let script = e.db.script(e.video).unwrap().unwrap();
+    let generation = Generation {
+        id: GenerationId::new(),
+        output: "Slow strings.".into(),
+        ..script.source().generation().clone()
+    };
+    let prompt = MusicPrompt::generated(generation, std::time::SystemTime::now()).unwrap();
+    e.db.save_music_prompt(&prompt).unwrap();
+    e.reload();
+    let fill = |e: &mut Edited<'_>, note: &'static str, music: &'static str| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen
+                .script_note
+                .update(cx, |input, cx| input.set_value(note, window, cx));
+            screen
+                .music_editor
+                .update(cx, |input, cx| input.set_value(music, window, cx));
+        });
+    };
+    let held = |e: &mut Edited<'_>| {
+        e.screen.read_with(e.cx, |screen, cx| {
+            (
+                screen.script_note.read(cx).value().to_string(),
+                screen.music_editor.read(cx).value().to_string(),
+            )
+        })
+    };
+    let (other, _) = e.other();
+    fill(&mut e, "Shorter.", "Slow strings, then drums.");
+    e.open(other);
+    // That one has no music prompt, and shows no field for it.
+    assert_eq!(held(&mut e).0, "");
+    e.open(e.video);
+    let both = (
+        "Shorter.".to_owned(),
+        "Slow strings, then drums.".to_owned(),
+    );
+    assert_eq!(held(&mut e), both);
+    // The prompt says so on its tab, and nothing is written or composed
+    // from the one saved while the page shows another.
+    let press = |e: &mut Edited<'_>| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen.page.tab = ScriptTab::Music;
+            (screen.music_error, screen.track_error) = (None, None);
+            screen.generate_music(BudgetConsent::Ask, window, cx);
+            screen.generate_track(Provider::ElevenLabs, BudgetConsent::Ask, window, cx);
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        // This Bardo has no key: what is asked for is refused.
+        e.screen.read_with(e.cx, |screen, _| {
+            (screen.music_error.is_some(), screen.track_error.is_some())
+        })
+    };
+    assert_eq!(press(&mut e), (false, false));
+    assert!(shows("music-unsaved", e.cx));
+    // Emptied and put back as saved, nothing of them returns.
+    fill(&mut e, "", "Slow strings.");
+    e.open(other);
+    e.open(e.video);
+    assert_eq!(held(&mut e), (String::new(), "Slow strings.".to_owned()));
+    assert_eq!(press(&mut e), (true, true));
+    assert!(!shows("music-unsaved", e.cx));
+    // While it is written again, nothing can be typed that it would replace.
+    for (running, typed) in [(true, "Slow strings."), (false, "Oh. Slow strings.")] {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            let owner = screen.bardo.read(cx).profile().id;
+            let job = Job::new(owner, JobKind::MusicPrompt, "{}");
+            screen.music.as_mut().unwrap().job = running.then_some(job);
+            screen.music_editor.update(cx, |input, cx| {
+                input.focus(window, cx);
+                input.set_selected_range(0..0, cx);
+            });
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.cx.simulate_input("Oh. ");
+        assert_eq!(held(&mut e).1, typed, "running: {running}");
+    }
+}
+
+/// A disk that is full for a while loses nothing.
+#[gpui_kit::test]
+fn what_cannot_be_kept_waits_and_is_said(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    let (other, _) = e.other();
+    let raw = rusqlite::Connection::open(folder.path().join("bardo.db")).unwrap();
+    raw.execute_batch(
+        "CREATE TRIGGER full BEFORE INSERT ON unsaved_text
+         BEGIN SELECT RAISE(ABORT, 'full'); END;",
+    )
+    .unwrap();
+    let error = |e: &mut Edited<'_>| e.screen.read_with(e.cx, |screen, _| screen.error);
+    e.open(other);
+    assert_eq!(error(&mut e), Some(Text::UnsavedNotKept));
+    assert_eq!(e.kept(), None);
+    e.open(e.video);
+    e.holds_edits("not kept");
+    e.open(other);
+    raw.execute_batch("DROP TRIGGER full").unwrap();
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    assert_eq!(error(&mut e), None);
+    e.left("kept late");
+    e.open(e.video);
+    e.holds_edits("kept late");
+}

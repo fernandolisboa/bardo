@@ -507,7 +507,8 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE localization DROP COLUMN excerpts_gain_tenths;
+        "DROP TABLE unsaved_text;
+         ALTER TABLE localization DROP COLUMN excerpts_gain_tenths;
          ALTER TABLE localization DROP COLUMN excerpts_muted;
          ALTER TABLE timeline DROP COLUMN excerpts_gain_tenths;
          ALTER TABLE timeline DROP COLUMN excerpts_muted;

@@ -40,6 +40,8 @@ embed-resource = "3"
 bardo-e2e = { path = "../e2e" }
 bardo-media.workspace = true
 tempfile = "3"
+# A database that refuses a write (issue #951).
+rusqlite.workspace = true
 cpu-time = "1"
 # The kit's test draws the stock controls in a headless window (issue #396).
 gpui-kit = { workspace = true, features = ["test-support"] }

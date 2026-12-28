@@ -64,7 +64,7 @@ A nota é uma direção, não uma regra: um [anúncio](brief.md) continua dizend
 
 O novo roteiro espera acima do seu como **Novo roteiro para revisar**, com o que você pediu para mudar:
 
-- **Aceitar o novo roteiro** substitui o atual, inclusive as suas edições.
+- **Aceitar o novo roteiro** substitui o atual, com as edições que você salvou nele. As edições [não salvas](#unsaved) continuam na página.
 - **Manter o atual** descarta o novo.
 
 Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
@@ -73,6 +73,15 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 ## Salvar as suas edições
 
 **Salvar** guarda o que você digitou, e o roteiro fica marcado como **Editado**. **Descartar alterações** volta ao roteiro salvo por último. O que foi feito a partir de um roteiro anterior, como a narração, passa a aparecer como **Desatualizada** ([Narração](narration.md#stale)).
+
+<a id="unsaved"></a>
+## O que você ainda não salvou
+
+O texto que você digitou e não salvou fica com o vídeo dele. Abra outro vídeo ou outro projeto, vá para outra tela ou feche o Bardo: quando você voltar, ele está na página como você deixou, marcado como **Não salvo**, com **Salvar** e **Descartar alterações** acima dele. O mesmo vale para o que você escreveu em **O que deve mudar** e para as suas edições no [prompt de música](#music): ali, **Gerar de novo** e **Gerar música** esperam você salvar ou descartar as edições, já que o primeiro as substituiria e o segundo parte do prompt salvo.
+
+Enquanto você não salva, todo o resto segue o roteiro salvo: a narração, as checagens e os preços. Um projeto que você [exporta](your-projects.md) leva só o roteiro salvo.
+
+Quando o próprio roteiro é trocado e você tem edições não salvas, por exemplo porque aceitou uma nova versão, a página mantém as suas edições e um aviso diz isso. **Ver o novo roteiro** mostra o que está salvo, para comparar. **Salvar** coloca o seu texto no lugar dele, e **Descartar alterações** mostra o novo roteiro.
 
 <a id="cost"></a>
 ## Quanto custa
@@ -128,7 +137,7 @@ A **Revisão do roteiro**, ao lado do texto, faz o modelo da sua revisão por IA
 <a id="music"></a>
 ## O prompt de música
 
-Na aba **Música**, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço no botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
+Na aba **Música**, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço no botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as edições salvas, e o texto não pode ser editado enquanto o novo é escrito. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
 
 <a id="generated-music"></a>
 ## Música a partir do prompt

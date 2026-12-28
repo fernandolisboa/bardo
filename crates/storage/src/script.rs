@@ -1,7 +1,7 @@
 use bardo_domain::{
     GeneratedScript, Generation, GenerationId, JobId, ProfileId, RepositoryError, Script,
     ScriptRecord, ScriptRepository, ScriptText, TemplateUsed, TemplateVersionId, TokenUsage,
-    VideoProjectId,
+    TypedText, UnsavedText, VideoProjectId,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
@@ -213,6 +213,55 @@ impl ScriptRepository for Database {
         write_script(&tx, script)?;
         tx.commit().map_err(boxed)
     }
+
+    fn unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+    ) -> Result<Option<UnsavedText>, RepositoryError> {
+        self.conn()
+            .query_row(
+                "SELECT text, typed_over FROM unsaved_text WHERE project_id = ?1 AND field = ?2",
+                params![project.to_string(), field.code()],
+                |row| {
+                    Ok(UnsavedText {
+                        text: row.get(0)?,
+                        over: row.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(boxed)
+    }
+
+    fn keep_unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+        unsaved: Option<&UnsavedText>,
+    ) -> Result<(), RepositoryError> {
+        let conn = self.conn();
+        match unsaved {
+            Some(unsaved) => conn.execute(
+                "INSERT INTO unsaved_text (project_id, field, text, typed_over)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (project_id, field)
+                 DO UPDATE SET text = excluded.text, typed_over = excluded.typed_over",
+                params![
+                    project.to_string(),
+                    field.code(),
+                    unsaved.text,
+                    unsaved.over
+                ],
+            ),
+            None => conn.execute(
+                "DELETE FROM unsaved_text WHERE project_id = ?1 AND field = ?2",
+                params![project.to_string(), field.code()],
+            ),
+        }
+        .map(drop)
+        .map_err(boxed)
+    }
 }
 
 #[cfg(test)]
@@ -319,6 +368,39 @@ mod tests {
 
         assert_eq!(s.db.script(s.project.id).unwrap(), Some(script));
         assert_eq!(s.db.script(VideoProjectId::new()).unwrap(), None);
+    }
+
+    #[test]
+    fn unsaved_text_stands_apart_from_the_script_and_goes_with_its_video() {
+        let s = setup();
+        let script = Script::first(
+            generated(&s, "Draft one.", 1_800_000_010),
+            time(1_800_000_010),
+        );
+        s.db.save_script(&script).unwrap();
+        let typed = |text: &str| UnsavedText {
+            text: text.into(),
+            over: "Draft one.".into(),
+        };
+        let id = s.project.id;
+        let kept = |field| s.db.unsaved_text(id, field).unwrap();
+        for text in ["", "Draft one, açaí 🚀."] {
+            s.db.keep_unsaved_text(id, TypedText::Script, Some(&typed(text)))
+                .unwrap();
+            assert_eq!(kept(TypedText::Script), Some(typed(text)));
+        }
+        s.db.keep_unsaved_text(id, TypedText::MusicPrompt, Some(&typed("Slow.")))
+            .unwrap();
+        assert_eq!(kept(TypedText::ScriptNote), None);
+        assert_eq!(s.db.script(id).unwrap(), Some(script));
+
+        s.db.keep_unsaved_text(id, TypedText::Script, None).unwrap();
+        assert_eq!(kept(TypedText::Script), None);
+        assert_eq!(kept(TypedText::MusicPrompt), Some(typed("Slow.")));
+        s.db.conn()
+            .execute("DELETE FROM video_project", [])
+            .unwrap();
+        assert_eq!(kept(TypedText::MusicPrompt), None);
     }
 
     #[test]

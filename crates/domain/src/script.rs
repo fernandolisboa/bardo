@@ -229,6 +229,40 @@ impl Script {
     }
 }
 
+/// A text of a video's Script stage that is typed, then saved (#951).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypedText {
+    Script,
+    /// What should change in the script (#854).
+    ScriptNote,
+    MusicPrompt,
+}
+
+impl TypedText {
+    pub const ALL: [TypedText; 3] = [
+        TypedText::Script,
+        TypedText::ScriptNote,
+        TypedText::MusicPrompt,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            TypedText::Script => "script",
+            TypedText::ScriptNote => "script_note",
+            TypedText::MusicPrompt => "music_prompt",
+        }
+    }
+}
+
+/// What the user typed and neither saved nor discarded. It may break the
+/// rules of the text it is to become: those are for saving it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnsavedText {
+    pub text: String,
+    /// The saved text the typing started from.
+    pub over: String,
+}
+
 /// Persistence port for scripts and their generations. Shared with job
 /// worker threads.
 pub trait ScriptRepository: Send + Sync {
@@ -237,6 +271,20 @@ pub trait ScriptRepository: Send + Sync {
     /// Inserts or updates the script and saves the generations it refers
     /// to, all or none. Generations are never changed once saved.
     fn save_script(&self, script: &Script) -> Result<(), RepositoryError>;
+
+    fn unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+    ) -> Result<Option<UnsavedText>, RepositoryError>;
+
+    /// Keeps `unsaved` in place of what was kept; `None` forgets it.
+    fn keep_unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+        unsaved: Option<&UnsavedText>,
+    ) -> Result<(), RepositoryError>;
 }
 
 impl<T: ScriptRepository + ?Sized> ScriptRepository for Arc<T> {
@@ -246,6 +294,23 @@ impl<T: ScriptRepository + ?Sized> ScriptRepository for Arc<T> {
 
     fn save_script(&self, script: &Script) -> Result<(), RepositoryError> {
         (**self).save_script(script)
+    }
+
+    fn unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+    ) -> Result<Option<UnsavedText>, RepositoryError> {
+        (**self).unsaved_text(project, field)
+    }
+
+    fn keep_unsaved_text(
+        &self,
+        project: VideoProjectId,
+        field: TypedText,
+        unsaved: Option<&UnsavedText>,
+    ) -> Result<(), RepositoryError> {
+        (**self).keep_unsaved_text(project, field, unsaved)
     }
 }
 
