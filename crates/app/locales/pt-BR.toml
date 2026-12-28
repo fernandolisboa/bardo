@@ -746,7 +746,7 @@ purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de T
 placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
-brief = "Imagens, clipes e vozes do Google"
+brief = "Textos, imagens, clipes e vozes do Google"
 name = "Gemini"
 purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash), narração com as vozes do Google e, quando você escolhe o Gemini em Configurações › Quem faz o trabalho, os textos do Bardo. Pelo Google AI Studio."
 placeholder = "Sua chave de API do Gemini"
@@ -1097,6 +1097,7 @@ empty_why = "A voz do narrador lê o roteiro aprovado. As cenas seguem o tempo d
 generate = "Gerar narração"
 generate_hint = "{persona} lê o roteiro atual com a voz {voice}, do provedor {provider}: {n} caracteres."
 regenerate = "Gerar de novo"
+choose_narrator = "Escolher um narrador"
 running = "Gravando a narração…"
 stopped = "A última narração parou:"
 stale = "O roteiro mudou depois que esta narração foi gravada. Gere de novo ou importe uma nova gravação para que batam."

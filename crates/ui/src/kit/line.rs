@@ -47,6 +47,9 @@ pub struct Piece {
     /// The width it is held to; what it holds shortens to fit (see
     /// [`yielding`]).
     held_to: Option<Pixels>,
+    /// Takes all the width it is held to, though it shows less: what
+    /// follows it goes to the end.
+    fills: bool,
     /// Starts the next line: what follows it starts at the start of the
     /// line under.
     breaks: bool,
@@ -58,6 +61,7 @@ impl Piece {
         Self {
             element: element.into_any_element(),
             held_to: None,
+            fills: false,
             breaks: false,
         }
     }
@@ -68,6 +72,7 @@ impl Piece {
         Self {
             element: gpui_kit::div().into_any_element(),
             held_to: None,
+            fills: false,
             breaks: true,
         }
     }
@@ -77,7 +82,16 @@ impl Piece {
         Self {
             element,
             held_to: Some(width),
+            fills: false,
             breaks: false,
+        }
+    }
+
+    /// [`Piece::held`], with `width` its own even where it shows less.
+    pub fn filling(element: AnyElement, width: Pixels) -> Self {
+        Self {
+            fills: true,
+            ..Self::held(element, width)
         }
     }
 }
@@ -298,7 +312,8 @@ impl Element for Line {
                 piece
                     .element
                     .prepaint_at(point(left.round(), top.round()), window, cx);
-                left += needed.width + self.gap;
+                let taken = piece.held_to.filter(|_| piece.fills);
+                left += taken.unwrap_or(needed.width) + self.gap;
             }
         });
         self.placed = pieces

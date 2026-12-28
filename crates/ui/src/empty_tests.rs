@@ -308,3 +308,61 @@ fn the_global_library_says_what_goes_there(cx: &mut TestAppContext) {
         check(&format!("the library's {tab:?}"), false, cx);
     }
 }
+
+/// Issue #940: World and Highlights kept it in the narrow list, beside a
+/// blank three times as wide.
+#[gpui_kit::test]
+fn with_no_project_world_and_highlights_are_a_page(cx: &mut TestAppContext) {
+    let (shell, cx) = shell_over(fresh(), cx);
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for (width, height) in [(1280., 800.), (640., 600.)] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            let mut at = |place| {
+                show(&shell, GuidePlace::Screen(place), cx);
+                cx.debug_bounds("empty-state").unwrap()
+            };
+            let page = at(Destination::Videos);
+            for place in [Destination::World, Destination::Highlights] {
+                let empty = at(place);
+                assert_eq!(
+                    (empty.left(), empty.size.width),
+                    (page.left(), page.size.width),
+                    "{place:?}, {style:?} at {width}"
+                );
+            }
+        }
+    }
+}
+
+/// Issue #940: *No project* open and none made, Channels offered to open
+/// one and the switcher had none.
+#[gpui_kit::test]
+fn with_no_project_made_the_first_channel_makes_it(cx: &mut TestAppContext) {
+    let bardo = fresh();
+    bardo.open_loose_videos().unwrap();
+    let (shell, cx) = shell_over(bardo, cx);
+    cx.simulate_resize(size(kit::fixed(1280.), kit::fixed(800.)));
+    show(&shell, GuidePlace::Screen(Destination::Channels), cx);
+    // Its form is what makes it: no button sends elsewhere.
+    check("Channels", false, cx);
+    show(&shell, GuidePlace::Screen(Destination::World), cx);
+    let button = cx.debug_bounds("empty-does").unwrap().center();
+    cx.simulate_click(button, Modifiers::none());
+    cx.run_until_parked();
+    assert!(!shell.read_with(cx, |shell, cx| shell.switcher_open(cx)));
+    cx.simulate_input("Abyss");
+    cx.run_until_parked();
+    let typed = shell.read_with(cx, |shell, cx| shell.new_channel_name(cx));
+    assert_eq!(typed, "Abyss");
+    let bardo = shell.read_with(cx, |shell, _| shell.bardo());
+    bardo.read_with(cx, |bardo, _| {
+        bardo
+            .create_channel(ChannelDraft {
+                name: "Abyss".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        assert_eq!(bardo.open_project().unwrap().unwrap().name(), "Abyss");
+    });
+}
