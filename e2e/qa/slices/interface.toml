@@ -1218,3 +1218,25 @@ place = "Narration, Script, Narrators, Editor"
 route = "journey"
 ticket = 533
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q947"
+title = "What is typed after New goes in the name"
+issues = [947]
+built = true
+
+[[check]]
+id = "Q947.01"
+text = "In World with an item open and its form scrolled down, on each of the three tabs, then in Narrators and in Products: press *New…* and type three letters at once. They are in **Name**, which is in view. In the three interface styles."
+place = "World, Narrators, Products"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q947.02"
+text = "The **Video settings** dialog of a video with characters, at 1260 and at 640 px, in the three interface styles: every group is as wide as the dialog, nothing is cut, and it scrolls to its end. With **Change** pressed under the learned style too."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

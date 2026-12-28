@@ -215,6 +215,7 @@ impl WhoAppearsPanel {
         let bardo = self.bardo.read(cx);
         let id = picked.character.id;
         kit::well(cx)
+            .w_full()
             .p_2()
             .gap_2()
             .child(
@@ -370,21 +371,22 @@ impl WhoAppearsPanel {
                 .child(text)
         };
         v_flex()
+            .w_full()
             .gap_1()
             .child(div().text_body().font_semibold().child(tr(bardo, heading)))
             .when(!rows.is_empty(), |col| {
-                col.child(v_flex().gap_2().children(rows))
+                col.child(v_flex().w_full().gap_2().children(rows))
             })
             .when(!offered.is_empty(), |col| {
                 col.child(label(tr(bardo, Text::WhoAppearsBelongings)))
-                    .child(h_flex().flex_wrap().gap_1().children(offered))
+                    .child(h_flex().w_full().flex_wrap().gap_1().children(offered))
             })
             .when(!available.is_empty(), |col| {
                 col.child(label(match full {
                     true => full_text,
                     false => tr(bardo, Text::WhoAppearsPickable),
                 }))
-                .child(h_flex().flex_wrap().gap_1().children(available))
+                .child(h_flex().w_full().flex_wrap().gap_1().children(available))
             })
             .into_any_element()
     }
@@ -434,6 +436,7 @@ impl Render for WhoAppearsPanel {
             Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
         });
         let card = kit::card(cx)
+            .w_full()
             .p_3()
             .gap_2()
             .when(self.changed_after_plan, |card| {
@@ -479,6 +482,7 @@ impl Render for WhoAppearsPanel {
             })
             .children(notice);
         v_flex()
+            .w_full()
             .min_w_0()
             .gap_2()
             .child(caption)

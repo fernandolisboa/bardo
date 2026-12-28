@@ -38,7 +38,9 @@ pub(crate) fn take_most() -> u32 {
 
 /// A leaf with no size that counts how many times each frame measures it.
 /// It lies under a text, in a box that is no flex row, column or grid,
-/// where it moves nothing.
+/// where it moves nothing. The engine remembers what such a box measured,
+/// so a gauge there counts less than one that lies in a column itself, as
+/// a text often does: [`super::gauged`] puts one there (#947).
 pub(super) struct Gauge;
 
 impl IntoElement for Gauge {
