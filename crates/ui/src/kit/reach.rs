@@ -80,6 +80,8 @@ struct Following {
     asked: Option<Bounds<Pixels>>,
     /// The keyboard was used since the last press of the pointer.
     by_key: bool,
+    /// The tooltip that opened since the keyboard last moved.
+    tip: Option<gpui_kit::EntityId>,
     /// How many times something asked, so a scroll knows whether what it
     /// holds did.
     asks: usize,
@@ -108,9 +110,44 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     });
 }
 
-/// A key moved the focus.
+/// A key moved the focus: what it reached says its name, and a tooltip open
+/// where the pointer rests goes.
 pub(super) fn keyed() {
-    FOLLOWING.with_borrow_mut(|following| following.by_key = true);
+    FOLLOWING.with_borrow_mut(|following| {
+        following.by_key = true;
+        following.tip = None;
+    });
+}
+
+/// The tooltip `tip` opened. One name shows at a time, the last asked for:
+/// what has the keyboard says no name of its own while a tooltip shows.
+pub(super) fn tip_opened(tip: gpui_kit::EntityId) {
+    FOLLOWING.with_borrow_mut(|following| following.tip = Some(tip));
+}
+
+/// The tooltip `tip` is gone.
+pub(super) fn tip_closed(tip: gpui_kit::EntityId, cx: &mut App) {
+    let shown = FOLLOWING.with_borrow_mut(|following| {
+        let shown = following.tip == Some(tip);
+        if shown {
+            following.tip = None;
+        }
+        shown && following.by_key
+    });
+    // The keyboard's name comes back.
+    if shown {
+        cx.refresh_windows();
+    }
+}
+
+/// Whether the tooltip `tip` shows still.
+pub(super) fn tip_shows(tip: gpui_kit::EntityId) -> bool {
+    FOLLOWING.with_borrow(|following| following.tip == Some(tip))
+}
+
+/// Whether what has the focus says its name.
+pub(super) fn name_shows() -> bool {
+    FOLLOWING.with_borrow(|following| following.by_key && following.tip.is_none())
 }
 
 /// Whether what has the focus wears its ring: from a key until the pointer

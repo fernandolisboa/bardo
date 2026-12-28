@@ -143,3 +143,54 @@ fn with_the_stage_on_screen_covered_tab_goes_to_the_nearest_in_sight(cx: &mut Te
     assert_eq!(pressed("home", cx), [Some(0)]);
     assert_eq!(pressed("tab shift-tab", cx), [None, Some(last)]);
 }
+
+/// One name at a time: the tooltip the pointer opens takes the place of the
+/// one the keyboard brought, on the same stage or on another, until it
+/// closes or the keyboard moves.
+#[gpui_kit::test]
+fn a_name_by_key_gives_way_to_a_tooltip(cx: &mut TestAppContext) {
+    let (page, cx) = page(cx);
+    change(&page, cx, |page| {
+        page.current = 0;
+        page.room = 330.;
+    });
+    assert_eq!(pressed("tab tab end", cx).last(), Some(&Some(4)));
+    let says = |cx: &mut VisualTestContext| {
+        named();
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        named()
+    };
+    let last = Some("Stage 4 · 3 to review".to_owned());
+    assert_eq!(says(cx), last, "the last stage has no room for its name");
+    let rest = |x: f32, y: f32, cx: &mut VisualTestContext| {
+        told();
+        for by in [0., 1.] {
+            let at = gpui_kit::point(fixed(x + by), fixed(y));
+            cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+        }
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(2));
+        cx.run_until_parked();
+        told()
+    };
+    let at = |key: &str, cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes(key);
+        let seen = cx.update(|window, cx| reach::seen::focused(window, cx));
+        let middle = seen.expect("on screen").bounds.center();
+        (f32::from(middle.x), f32::from(middle.y))
+    };
+    let places = [(3, at("left", cx)), (4, at("right", cx))];
+    for (stage, (x, y)) in places {
+        let told = rest(x, y, cx);
+        assert_eq!(told, [format!("Stage {stage} · 3 to review")]);
+        assert_eq!(says(cx), None, "over stage {stage}");
+        rest(WIDE - 20., 390., cx);
+        assert_eq!(says(cx), last, "away from stage {stage}");
+    }
+    // The pointer rests there while the keyboard moves.
+    let (_, (x, y)) = places[0];
+    rest(x, y, cx);
+    assert_eq!(pressed("left right", cx), [Some(3), Some(4)]);
+    assert_eq!(says(cx), last);
+}
