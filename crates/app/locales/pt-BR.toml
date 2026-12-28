@@ -98,6 +98,7 @@ ties = "Vínculos"
 offer = "Oferta"
 rules = "Regras dos anúncios"
 niche_look = "Nicho e visual"
+look_themes = "Visual e temas"
 market = "Mercado e narrador"
 videos = "Vídeos"
 production = "Padrões de produção"
@@ -105,6 +106,9 @@ editing = "Padrões da edição"
 scenes_chat = "Ao trabalhar"
 room = "Espaço na tela"
 item_actions = "Ações do item"
+save_unchanged = "Sem alterações para salvar."
+save_changed = "Alterações ainda não salvas."
+not_created = "Nada criado ainda."
 
 [graphics]
 title = "Grafismo"
@@ -2027,7 +2031,7 @@ save = "Salvar para todos"
 cancel = "Continuar editando"
 
 [persona.error]
-name_required = "Dê um nome à persona."
+name_required = "Dê um nome ao narrador."
 name_too_long = "Use no máximo 80 caracteres."
 voice_required = "Escolha uma voz."
 tone_too_long = "Use no máximo 1.000 caracteres."
@@ -4626,7 +4630,7 @@ name = "Tour dos canais"
 
 [tour.channels.list]
 title = "Seus canais"
-body = "Os canais do projeto aberto: cada um é um nicho para um mercado. Escolha um canal para editá-lo, ou crie um em Novo canal; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
+body = "Os canais do projeto aberto: cada um é um nicho para um mercado. A tela abre no que você usou por último. Escolha um canal para editá-lo, ou crie um em Novo canal, que só precisa de um nome; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
 
 [tour.channels.niche]
 title = "Nicho, temas e estética"
@@ -5687,7 +5691,6 @@ brief_hint = "O que você conta ao Bardo sobre o produto. Os anúncios feitos co
 name = "Nome"
 name_placeholder = "ex.: Caderno recarregável"
 kind = "Tipo"
-kind_hint = "Uma ideia é algo que ainda não existe: os anúncios a apresentam como ideia, nunca como um produto que já dá para comprar."
 ownership = "De quem é"
 ownership_hint = "Define como os posts dos anúncios são identificados: marca própria, ou parceria paga quando é de um cliente."
 description = "O que é"
@@ -5792,6 +5795,12 @@ digital = "Produto digital"
 physical = "Produto físico"
 service = "Serviço"
 idea = "Ideia"
+
+[product.kind_about]
+digital = "Algo que se usa numa tela: um app, um site, um curso, um arquivo. Adicione as capturas como imagens do tipo Tela: os anúncios as mostram como são, sem redesenhar."
+physical = "Algo que se pode segurar ou fotografar. Os anúncios o mostram a partir das fotos que você adicionar abaixo."
+service = "Um trabalho feito para o cliente. Diga na descrição o que ele recebe e como; fotos do lugar ou do trabalho podem entrar abaixo."
+idea = "Uma ideia é algo que ainda não existe: os anúncios a apresentam como ideia, nunca como um produto que já dá para comprar."
 
 [product.ownership_name]
 mine = "Meu"
@@ -7776,10 +7785,6 @@ use_channel = "{project} › {channel}: estilo padrão"
 use_video = "{project} › {channel} › {video}: estilo próprio"
 use_loose_video = "{video} (fora de projeto): estilo próprio"
 delete_used = "Estes canais e vídeos o usam e ficam sem estilo. Tudo o que já foi escrito com ele continua como está:"
-
-save_unchanged = "Sem alterações para salvar."
-save_changed = "Alterações ainda não salvas."
-not_created = "Ainda não criado."
 
 [styles.tab]
 text = "Texto"

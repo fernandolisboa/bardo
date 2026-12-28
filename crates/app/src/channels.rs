@@ -88,6 +88,32 @@ impl Bardo {
             .collect())
     }
 
+    /// The channel the user worked on last, which Channels opens on (#871):
+    /// the one of the open project's video that was opened, or made, last.
+    /// With no video it is the first by name; `None` with no channel.
+    pub fn channel_used_last(&self) -> Option<ChannelId> {
+        let channels = self.channels().ok()?;
+        // Best effort: without what was opened, the newest video decides.
+        let opened: std::collections::HashMap<_, _> = self
+            .themes
+            .opened_projects(self.profile.id)
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        channels
+            .iter()
+            .flat_map(|channel| {
+                let videos = self.themes.projects(channel.id).unwrap_or_default();
+                videos.into_iter().map(|video| (channel.id, video))
+            })
+            .max_by_key(|(_, video)| {
+                let opened = opened.get(&video.id).copied();
+                opened.map_or(video.created_at, |at| at.max(video.created_at))
+            })
+            .map(|(channel, _)| channel)
+            .or_else(|| channels.first().map(|channel| channel.id))
+    }
+
     /// `draft` with the video model its choice names today: a form or a
     /// settings file may still name one its provider has since retired.
     fn with_current_clip_model(&self, mut draft: ChannelDraft) -> ChannelDraft {

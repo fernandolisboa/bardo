@@ -26,7 +26,7 @@ use gpui_kit::{
     SharedString, Stateful, Window,
 };
 
-pub use forms::{FieldHint, Form, FormField, FormGroup, FormHeading};
+pub use forms::{FieldHint, Fold, Form, FormField, FormGroup, FormHeading};
 
 use crate::kit::Asked;
 use crate::shell::tr;

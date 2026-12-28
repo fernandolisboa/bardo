@@ -25,7 +25,7 @@ A global product is used by reference: saving one that ads already use changes i
 The brief is what you tell Bardo about the product, and the only source an ad has for it:
 
 - **Name**: unique among your products, archived ones included, at most 80 characters.
-- **Kind**: digital product, physical product, service or idea. An ad for an idea presents it as an idea, never as something anyone can buy today.
+- **Kind**: digital product, physical product, service or idea. The line under it says what the kind picked means for the ads. An ad for an idea presents it as an idea, never as something anyone can buy today.
 - **What it is** (required): what it does and how, in a few sentences.
 - **Who it is for**: who buys or uses it, and what they want.
 - **Offer**, **Link** and **Call to action**: the price or discount, the address the ad points to, and what the viewer should do. A link without `https://` gets it; only web addresses are accepted.
@@ -158,7 +158,7 @@ Ad angles show here and not on [Themes](themes-ranking.md), and an ad project do
 <a id="archive"></a>
 ## Duplicating, archiving and deleting
 
-These wait in the product's **⋯** menu, beside its title; **Save** stays at the foot of the brief and lights up while it has changes. **Duplicate** saves the changes you have made, then copies the brief, the images, the kept concept image, the logo and the sheet under a new name, for a variant of the same product. **Archive** hides a product you no longer advertise from the list and from new ads; **Restore** brings it back. **Delete…** removes the product with its images, concept image, logo and sheet after you confirm, and is refused while any video uses the product (archive it instead), while a run fills its sheet, while its angles are being proposed or ranked, or while its concept image is being drawn.
+These wait in the product's **⋯** menu, beside its title; **Save** stays at the foot of the brief and lights up while it has changes. While it is off, the line beside it says why: nothing changed, or the name or the description is missing. **Duplicate** saves the changes you have made, then copies the brief, the images, the kept concept image, the logo and the sheet under a new name, for a variant of the same product. **Archive** hides a product you no longer advertise from the list and from new ads; **Restore** brings it back. **Delete…** removes the product with its images, concept image, logo and sheet after you confirm, and is refused while any video uses the product (archive it instead), while a run fills its sheet, while its angles are being proposed or ranked, or while its concept image is being drawn.
 
 <a id="sharing"></a>
 ## Sharing with other projects

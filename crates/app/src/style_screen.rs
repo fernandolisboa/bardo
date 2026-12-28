@@ -5,7 +5,7 @@
 
 use bardo_domain::{PendingText, StyleField};
 
-use crate::{Bardo, BoardView, Control, MainSave, PendingReview, SaveBlock, Text};
+use crate::{Bardo, BoardView, Control, PendingReview, Text};
 
 /// The tabs a learned style shows under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,49 +231,6 @@ impl NewStyleStep {
             NewStyleStep::Fields
         } else {
             NewStyleStep::Ways
-        }
-    }
-}
-
-/// The bar at the foot of a style's text, with *Save*.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SaveBar {
-    /// The form is as saved: *Save* is off.
-    Unchanged,
-    /// A new style with no name yet: *Create* is off until it has one.
-    Unnamed,
-    /// Something changed: *Save* is on.
-    Changed,
-    /// The form cannot be saved, whatever it holds.
-    Blocked(SaveBlock),
-}
-
-impl SaveBar {
-    /// `changed`: the form differs from what is saved. `new`: the style
-    /// is not created yet; `named`: its name holds something.
-    pub fn of(main: MainSave, changed: bool, new: bool, named: bool) -> Self {
-        match main.blocked() {
-            Some(block) => SaveBar::Blocked(block),
-            None if new && !named => SaveBar::Unnamed,
-            None if changed => SaveBar::Changed,
-            None => SaveBar::Unchanged,
-        }
-    }
-
-    /// Whether *Save* can be pressed.
-    pub fn enabled(self) -> bool {
-        self == SaveBar::Changed
-    }
-
-    /// What the bar says beside the button; `new` for a style not yet
-    /// created. A disabled button always says why.
-    pub fn note(self, new: bool) -> Text {
-        match self {
-            SaveBar::Unnamed => Text::LearnedStyleNameRequired,
-            SaveBar::Unchanged => Text::StyleSaveUnchanged,
-            SaveBar::Changed if new => Text::StyleNotCreated,
-            SaveBar::Changed => Text::StyleSaveChanged,
-            SaveBar::Blocked(block) => block.reason(),
         }
     }
 }
@@ -747,44 +704,6 @@ mod tests {
     #[test]
     fn a_marked_hidden_field_brings_the_fields_back() {
         assert_eq!(NewStyleStep::of(true, false, true), NewStyleStep::Fields);
-    }
-
-    #[test]
-    fn save_is_on_only_while_something_changed() {
-        let bar = SaveBar::of(MainSave::Save, false, false, true);
-        assert!(!bar.enabled());
-        assert_eq!(bar.note(false), Text::StyleSaveUnchanged);
-        let bar = SaveBar::of(MainSave::Save, true, false, true);
-        assert!(bar.enabled());
-        assert_eq!(bar.note(false), Text::StyleSaveChanged);
-    }
-
-    #[test]
-    fn a_saved_style_with_its_name_wiped_still_saves_to_be_told() {
-        // The save marks the field; the bar does not hide the button.
-        assert!(SaveBar::of(MainSave::Save, true, false, false).enabled());
-    }
-
-    #[test]
-    fn a_new_style_is_created_once_it_has_a_name() {
-        let bar = SaveBar::of(MainSave::Save, false, true, false);
-        assert!(!bar.enabled());
-        assert_eq!(bar.note(true), Text::LearnedStyleNameRequired);
-        // Text in a section does not stand in for the name.
-        let bar = SaveBar::of(MainSave::Save, true, true, false);
-        assert!(!bar.enabled());
-        assert_eq!(bar.note(true), Text::LearnedStyleNameRequired);
-        let bar = SaveBar::of(MainSave::Save, true, true, true);
-        assert!(bar.enabled());
-        assert_eq!(bar.note(true), Text::StyleNotCreated);
-        assert!(SaveBar::of(MainSave::CreateGlobal, true, true, true).enabled());
-    }
-
-    #[test]
-    fn a_linked_copy_never_saves_and_says_why() {
-        let bar = SaveBar::of(MainSave::Blocked(SaveBlock::Linked), true, false, true);
-        assert!(!bar.enabled());
-        assert_eq!(bar.note(false), SaveBlock::Linked.reason());
     }
 
     fn ready() -> LearnForm {

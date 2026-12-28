@@ -98,6 +98,7 @@ ties = "Ties"
 offer = "Offer"
 rules = "Rules for the ads"
 niche_look = "Niche and look"
+look_themes = "Look and themes"
 market = "Market and narrator"
 videos = "Videos"
 production = "Production defaults"
@@ -105,6 +106,9 @@ editing = "Editing defaults"
 scenes_chat = "As you work"
 room = "Room on screen"
 item_actions = "Item actions"
+save_unchanged = "No changes to save."
+save_changed = "Changes not saved yet."
+not_created = "Not created yet."
 
 [graphics]
 title = "Graphics"
@@ -2027,7 +2031,7 @@ save = "Save for all of them"
 cancel = "Keep editing"
 
 [persona.error]
-name_required = "Give the persona a name."
+name_required = "Give the narrator a name."
 name_too_long = "Use at most 80 characters."
 voice_required = "Choose a voice."
 tone_too_long = "Use at most 1,000 characters."
@@ -4627,7 +4631,7 @@ name = "Channels tour"
 
 [tour.channels.list]
 title = "Your channels"
-body = "The open project's channels: each is one niche for one market. Pick a channel to edit it, or start one with New channel; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
+body = "The open project's channels: each is one niche for one market. The screen opens on the one you used last. Pick a channel to edit it, or start one with New channel, which needs only a name; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
 
 [tour.channels.niche]
 title = "Niche, themes and look"
@@ -5688,7 +5692,6 @@ brief_hint = "What you tell Bardo about the product. Ads made from it say only w
 name = "Name"
 name_placeholder = "e.g. Refillable notebook"
 kind = "Kind"
-kind_hint = "An idea is something that does not exist yet: its ads present it as an idea, never as a product anyone can buy today."
 ownership = "Whose it is"
 ownership_hint = "It sets how the posts of its ads are disclosed: your own brand, or a paid partnership when it is a client's."
 description = "What it is"
@@ -5793,6 +5796,12 @@ digital = "Digital product"
 physical = "Physical product"
 service = "Service"
 idea = "Idea"
+
+[product.kind_about]
+digital = "Something used on a screen: an app, a site, a course, a file. Add screenshots as Screen images: its ads show them as they are, never redrawn."
+physical = "Something you can hold or photograph. Its ads show it from the photos you add below."
+service = "Work done for the customer. Say in the description what they get and how; photos of the place or of the work can go below."
+idea = "An idea is something that does not exist yet: its ads present it as an idea, never as a product anyone can buy today."
 
 [product.ownership_name]
 mine = "Mine"
@@ -7777,10 +7786,6 @@ use_channel = "{project} › {channel}: default style"
 use_video = "{project} › {channel} › {video}: its own style"
 use_loose_video = "{video} (outside a project): its own style"
 delete_used = "These channels and videos use it and go to no style. Everything already written with it stays as it is:"
-
-save_unchanged = "No changes to save."
-save_changed = "Changes not saved yet."
-not_created = "Not created yet."
 
 [styles.tab]
 text = "Text"
