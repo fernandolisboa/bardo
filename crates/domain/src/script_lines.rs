@@ -49,8 +49,9 @@ pub fn unlined_part(lined: &str, breaks: &[usize], part: Range<usize>) -> String
     for &at in breaks.iter().filter(|at| part.contains(at)) {
         let (before, after) = (&lined[..at], &lined[at + 1..]);
         let blank = |line: Option<&str>| line.is_some_and(|line| line.trim().is_empty());
-        let paragraph = blank(before.rsplit('\n').next()) || blank(after.split('\n').next());
-        if paragraph && !after.trim().is_empty() {
+        let line = before.rsplit('\n').next().unwrap_or_default();
+        let paragraph = blank(Some(line)) || blank(after.split('\n').next());
+        if (paragraph || breaks_off(before, line, breaks)) && !after.trim().is_empty() {
             continue;
         }
         text.push_str(&lined[from..at]);
@@ -67,18 +68,40 @@ pub fn unlined_part(lined: &str, breaks: &[usize], part: Range<usize>) -> String
     text
 }
 
+/// Whether `line`, the last of `before`, is one somebody broke off inside a
+/// paragraph and that ends no sentence, as an item of a list or a verse: it
+/// is no part of the sentence on the line after it.
+fn breaks_off(before: &str, line: &str, breaks: &[usize]) -> bool {
+    let Some(start) = (before.len() - line.len()).checked_sub(1) else {
+        return false;
+    };
+    let over = before[..start].rsplit('\n').next().unwrap_or_default();
+    let ends = (line.split_whitespace().next_back()).is_some_and(ends_sentence);
+    !ends && !over.trim().is_empty() && breaks.binary_search(&start).is_err()
+}
+
 /// Where the `breaks` of the page in `from` are in `to`, the same text
 /// after an edit. A break that came with the edit is not one of them.
 pub fn breaks_after(from: &str, breaks: &[usize], to: &str) -> Vec<usize> {
     let same = |a: &u8, b: &u8| a == b;
-    let head = (from.bytes().zip(to.bytes()))
+    let mut head = (from.bytes().zip(to.bytes()))
         .take_while(|(a, b)| same(a, b))
         .count();
     let most = from.len().min(to.len()) - head;
-    let tail = (from.bytes().rev().zip(to.bytes().rev()))
+    let mut tail = (from.bytes().rev().zip(to.bytes().rev()))
         .take(most)
         .take_while(|(a, b)| same(a, b))
         .count();
+    // Enter at the end of a line, before the page's break: the break typed
+    // reads as the page's, which goes after what was typed.
+    if head + tail == from.len()
+        && head > 0
+        && breaks.binary_search(&(head - 1)).is_ok()
+        && to.as_bytes()[to.len() - tail - 1] == b'\n'
+    {
+        head -= 1;
+        tail += 1;
+    }
     let (from_end, to_end) = (from.len() - tail, to.len() - tail);
     // One edit can change words on many lines (*Replace all*): with as many
     // breaks as before, a break keeps its place if a word beside it does.
@@ -257,6 +280,41 @@ mod tests {
         assert_eq!(
             edited(text, |shown| shown.replace("Three.", "")),
             "One. Two. "
+        );
+    }
+
+    #[test]
+    fn what_is_typed_on_a_new_line_keeps_the_break_before_it() {
+        let lined = lined_script("It grew faint. Engineers listened.");
+        let end = lined.breaks[0];
+        let after = |typed: &str| {
+            // Enter, and then the words.
+            let mut enter = lined.text.clone();
+            enter.insert(end, '\n');
+            let breaks = breaks_after(&lined.text, &lined.breaks, &enter);
+            let mut to = enter.clone();
+            to.insert_str(end + 1, typed);
+            let typed_after = unlined_script(&to, &breaks_after(&enter, &breaks, &to));
+            // At once, as a paste.
+            let mut pasted = lined.text.clone();
+            pasted.insert_str(end, &format!("\n{typed}"));
+            assert_eq!(pasted, to);
+            let breaks = breaks_after(&lined.text, &lined.breaks, &pasted);
+            assert_eq!(unlined_script(&pasted, &breaks), typed_after);
+            typed_after
+        };
+        assert_eq!(
+            after("Nobody knew."),
+            "It grew faint. \nNobody knew. Engineers listened."
+        );
+        assert_eq!(
+            after("- Rosa azul.\r\n- Mar\r\n\r\nFim."),
+            "It grew faint. \n- Rosa azul.\r\n- Mar\r\n\r\nFim. Engineers listened."
+        );
+        // An item or a verse is no part of the sentence after it.
+        assert_eq!(
+            after("- Rosa\n- Mar"),
+            "It grew faint. \n- Rosa\n- Mar\nEngineers listened."
         );
     }
 

@@ -313,3 +313,20 @@ fn a_frame_of_a_saved_channel_measures_each_part_a_few_times(cx: &mut TestAppCon
     });
     check_measures(cx);
 }
+
+/// With a learned style in use, its panel is the deepest part of the form
+/// (issue #947).
+#[gpui_kit::test]
+fn a_frame_of_a_channel_with_a_learned_style_measures_each_part_a_few_times(
+    cx: &mut TestAppContext,
+) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let id = headless::channel_with_a_style(&bardo);
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.reload(window, cx);
+        screen.edit(id, window, cx);
+    });
+    check_measures(cx);
+}

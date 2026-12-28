@@ -769,6 +769,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   by the line of values under its name too; a graphics color that is not
   valid scrolls into view with the line that says so; and the tour lights
   the themes and the look when it speaks of them.
+- **What you type right after New goes in the name** (#947): *New
+  character*, *New place*, *New object*, *New narrator* and *New product*
+  put the keyboard there, as *New channel* does. The video settings dialog
+  is laid out with less work, and World's list of looks says that it is
+  empty in the interface's language.
 - **An empty screen says what goes there and has the button for it**
   (#869): in a project with no channel, Overview, Research, Themes,
   Videos and Performance were one gray sentence. They now have an icon,
