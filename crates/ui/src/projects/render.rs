@@ -1021,7 +1021,11 @@ impl ProjectsScreen {
         }
 
         let facts: Vec<AnyElement> = body.drain(facts_from..).collect();
-        body.push(super::stage_video::beside(video, facts));
+        body.push(super::stage_video::beside(
+            video,
+            super::stage_video::FACTS,
+            facts,
+        ));
 
         let settings = kit::anchor_in(
             TourAnchor::Control(Control::RenderSettings),

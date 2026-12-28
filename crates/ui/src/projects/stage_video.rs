@@ -30,7 +30,9 @@ const MOST: f32 = 540.;
 /// room to be gone through by.
 const NARROWEST: f32 = 280.;
 /// The narrowest what stands beside a player gets, before it goes under.
-const BESIDE: f32 = 220.;
+pub(super) const FACTS: f32 = 220.;
+/// The same for texts that are typed.
+pub(super) const TYPED: f32 = 300.;
 
 /// What the player is for: another one of these is another thing to play.
 /// The last number counts the times the video was read.
@@ -110,10 +112,11 @@ fn picture_size(stage: Stage, aspect: AspectRatio, window_height: f32) -> (f32, 
     (height * across as f32 / down as f32, height)
 }
 
-/// `player` with `texts` beside it, or over them where there is no room
-/// for both.
+/// `player` with `texts` beside it, no narrower than `least`, or over them
+/// where there is no room for both.
 pub(super) fn beside(
     player: Option<AnyElement>,
+    least: f32,
     texts: impl IntoIterator<Item = AnyElement>,
 ) -> AnyElement {
     let texts = v_flex().gap_4().children(texts);
@@ -126,7 +129,12 @@ pub(super) fn beside(
             .gap_x_6()
             .gap_y_4()
             .child(player)
-            .child(texts.flex_1().min_w(kit::scaled(BESIDE)))
+            .child(
+                texts
+                    .flex_1()
+                    .min_w(kit::scaled(least))
+                    .debug_selector(|| "stage-video-texts".into()),
+            )
             .into_any_element(),
     }
 }
@@ -354,7 +362,7 @@ impl ProjectsScreen {
             .child(div().min_w_0().text_caption().font_semibold().child(title))
             .children(beside_title);
         let again = (*shown == StageVideo::Stopped).then(|| {
-            h_flex().child(
+            div().child(
                 kit::button(
                     "stage-video-get-ready",
                     tr(bardo, Text::StageVideoGetReady),
@@ -369,7 +377,8 @@ impl ProjectsScreen {
                 })),
             )
         });
-        let open = kit::line_start(
+        let open = kit::line_start_if(
+            again.is_none(),
             kit::button(
                 "stage-video-edit",
                 tr(bardo, Text::StageVideoOpenEdit),
@@ -398,13 +407,14 @@ impl ProjectsScreen {
                 Some(&self.page_scroll),
             ),
         };
-        let column = v_flex()
-            .w_full()
-            .gap_2()
-            .child(head)
-            .child(body)
-            .children(again)
-            .child(h_flex().child(open));
+        let column = v_flex().w_full().gap_2().child(head).child(body).child(
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .gap_2()
+                .children(again)
+                .child(open),
+        );
         // The width is said by what lies in the row: a share of the row's own
         // says nothing further in.
         Some(

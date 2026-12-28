@@ -1725,7 +1725,11 @@ impl ProjectsScreen {
             });
             self.stage_video(render.preset.aspect, outdated, cx)
         });
-        let mut body = vec![super::stage_video::beside(video, body)];
+        let mut body = vec![super::stage_video::beside(
+            video,
+            super::stage_video::TYPED,
+            body,
+        )];
         body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.

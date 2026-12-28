@@ -210,6 +210,29 @@ fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
     assert_eq!((shown.of, shown.duration), (FilmOf::File, render.duration));
     assert!(cx.debug_bounds("stage-video").is_some());
 
+    // Beside a wide one too, the post's texts have room to be typed in.
+    screen.update(cx, |screen, _| {
+        let Some(StageVideo::Film(film)) = &mut screen.stage_player.shown else {
+            panic!("the file plays");
+        };
+        std::sync::Arc::make_mut(film).aspect = AspectRatio::Landscape;
+    });
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, bardo_app::bardo_domain::ScenesForm::Table, cx));
+        for width in [1260., 1000., 640.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+            cx.run_until_parked();
+            let picture = cx.debug_bounds("stage-video").unwrap();
+            let texts = cx.debug_bounds("stage-video-texts").unwrap();
+            let beside = texts.left() > picture.right();
+            assert!(
+                !beside || texts.size.width >= kit::fixed(300.),
+                "{style:?} {width}: {texts:?}"
+            );
+            assert!(texts.right() <= kit::fixed(width), "{style:?} {width}");
+        }
+    }
+
     // One never rendered has nothing to watch.
     screen.update(cx, |screen, cx| {
         let view = screen.export_view.as_ref().unwrap();
