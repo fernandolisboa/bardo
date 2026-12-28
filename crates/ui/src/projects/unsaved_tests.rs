@@ -362,6 +362,23 @@ fn undo_brings_discarded_edits_back(cx: &mut TestAppContext) {
     e.holds_edits("on an earlier script");
     assert!(shows("edits-on-earlier", e.cx));
 
+    // Redone at once, what is typed next is on the script as saved.
+    e.cx.simulate_keystrokes("ctrl-y");
+    e.type_at_start("X");
+    assert_eq!(e.page(), format!("X{NEW}"));
+    assert!(!shows("edits-on-earlier", e.cx));
+
+    // A new version accepted after them leaves them within reach.
+    e.click("revert-script");
+    e.offer("A third one. It is short.");
+    e.review(true);
+    assert_eq!(e.page(), e.stored());
+    e.type_at_start("");
+    e.cx.simulate_keystrokes("ctrl-z ctrl-z");
+    e.cx.run_until_parked();
+    assert_eq!(e.page(), format!("X{NEW}"));
+    assert!(shows("edits-on-earlier", e.cx));
+
     // Nothing of them crosses to another video, nor comes back in theirs
     // once it was left.
     e.click("revert-script");
@@ -373,7 +390,7 @@ fn undo_brings_discarded_edits_back(cx: &mut TestAppContext) {
     e.open(e.video);
     e.type_at_start("");
     e.cx.simulate_keystrokes("ctrl-z");
-    assert_eq!(e.page(), NEW);
+    assert_eq!(e.page(), e.stored());
 }
 
 /// With a note, the script is written again from the one saved: once it
@@ -402,6 +419,11 @@ fn the_cost_question_of_a_note_goes_once_the_script_is_edited(cx: &mut TestAppCo
     assert!(!asked(&mut e));
     // Settled, it does not come back with the price of another script.
     e.click("revert-script");
+    assert!(!asked(&mut e));
+    // Nor is there one left once a new version took the script's place.
+    ask(&mut e, "Shorter.");
+    e.offer("The storm came first. Nobody had a radio.");
+    e.review(true);
     assert!(!asked(&mut e));
     // Without a note the edits do not matter, and the question stays.
     ask(&mut e, "");
@@ -470,6 +492,21 @@ fn the_page_follows_the_caret_under_a_new_version(cx: &mut TestAppContext) {
             // In sight, the page stays where it is.
             e.cx.simulate_keystrokes("left");
             assert_eq!(caret(&mut e), (true, offset), "{at}");
+            // Nor does it move for all of it selected, or for a save.
+            let top = |e: &mut Edited<'_>| {
+                e.screen.update(e.cx, |screen, cx| {
+                    screen
+                        .page_scroll
+                        .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+                    cx.notify();
+                });
+                e.cx.run_until_parked();
+            };
+            top(&mut e);
+            e.cx.simulate_keystrokes("ctrl-a");
+            assert_eq!(caret(&mut e).1, gpui_kit::px(0.), "{at}");
+            e.click("save-script");
+            assert_eq!(caret(&mut e).1, gpui_kit::px(0.), "{at}");
         }
     }
 }

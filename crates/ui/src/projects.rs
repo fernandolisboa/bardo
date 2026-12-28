@@ -2754,6 +2754,8 @@ impl ProjectsScreen {
         self.error = result.err().map(|error| error.message());
         self.notice = None;
         self.prompt_shown = None;
+        // It was about the cost of changing the script as it was.
+        self.script_ask = None;
         self.load(window, cx);
         cx.notify();
     }

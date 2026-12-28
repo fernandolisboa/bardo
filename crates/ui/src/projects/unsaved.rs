@@ -250,9 +250,11 @@ impl ProjectsScreen {
             .then(|| self.unsaved.kept(TypedText::Script).cloned())
             .flatten()
             .filter(|kept| !same(&kept.text));
+        // Another script of the same video: what undo brings back stays.
+        let replaced = self.loaded.is_some() && stored.is_some();
         self.unsaved.over = stored.clone().unwrap_or_default();
         self.loaded = stored;
-        self.show_script_text(discarded, window, cx);
+        self.show_script_text(discarded || replaced, window, cx);
         if let Some(kept) = kept {
             self.unsaved.over = kept.over;
             self.show_on_page(lined_script(&kept.text), window, cx);

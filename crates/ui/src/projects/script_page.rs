@@ -127,7 +127,17 @@ pub(super) struct ScriptPage {
     to_note: Rc<Cell<bool>>,
     to_text: Rc<Cell<bool>>,
     /// Set until the next frame has scrolled the page to the caret's line.
-    to_caret: Rc<Cell<bool>>,
+    to_caret: Rc<Cell<Option<CaretMove>>>,
+}
+
+/// What the page goes to the line of the caret after.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CaretMove {
+    /// Something was typed there: the whole line comes into sight.
+    Typed,
+    /// It only moved. A line in sight in part stays where it is, or the
+    /// page would move under a press on it.
+    Moved,
 }
 
 impl ScriptPage {
@@ -140,7 +150,7 @@ impl ScriptPage {
         self.discarded.clear();
         self.to_note.set(false);
         self.to_text.set(false);
-        self.to_caret.set(false);
+        self.to_caret.set(None);
     }
 
     /// The breaks of the page in `text`, which is the text shown or that
@@ -355,24 +365,29 @@ impl ProjectsScreen {
             sheet.set_scroll_offset(offset, cx);
         });
         self.page.drawn = None;
-        Self::reveal_caret(window, cx);
+        // Not a move of the user's: the page stays where they read it.
+        self.page.caret = self.editor.read(cx).cursor();
+        Self::reveal_caret(false, window, cx);
     }
 
     /// Brings the caret into sight once the text is laid out again: the
     /// library looks for it in the lines from before a change, and stops
-    /// short when that made the text longer.
-    fn reveal_caret(window: &mut Window, cx: &mut Context<Self>) {
+    /// short when that made the text longer. The page goes along when the
+    /// change was `typed`.
+    fn reveal_caret(typed: bool, window: &mut Window, cx: &mut Context<Self>) {
         // The first frame lays the text out.
-        cx.on_next_frame(window, |_, window, cx| {
-            cx.on_next_frame(window, |this, _, cx| {
+        cx.on_next_frame(window, move |_, window, cx| {
+            cx.on_next_frame(window, move |this, _, cx| {
                 this.editor.update(cx, |sheet, cx| {
                     let range = sheet.selected_range();
                     if range.is_empty() {
                         sheet.set_selected_range(range, cx);
                     }
                 });
-                this.page.to_caret.set(true);
-                cx.notify();
+                if typed {
+                    this.page.to_caret.set(Some(CaretMove::Typed));
+                    cx.notify();
+                }
             });
         });
     }
@@ -402,28 +417,38 @@ impl ProjectsScreen {
             let much = text.len().abs_diff(self.page.shown.len()) > char::MAX.len_utf8();
             self.page.shows(text.clone(), breaks);
             if much || back.is_some() {
-                Self::reveal_caret(window, cx);
+                Self::reveal_caret(true, window, cx);
             }
-            self.page.to_caret.set(true);
-            if let Some(over) = back
-                && self.script_unsaved(cx)
-            {
-                self.edits_are_back(over);
+            self.page.to_caret.set(Some(CaretMove::Typed));
+            if !self.script_unsaved(cx) {
+                // As saved again, by undo or by hand.
+                if self.loaded.is_some() {
+                    self.edits_start_here();
+                }
+            } else {
+                if let Some(over) = back {
+                    self.edits_are_back(over);
+                }
+                // With a note the script is written again from the one
+                // saved, and waits for the edits: the question about its
+                // cost has no answer.
+                if self.script_ask.is_some() && !self.typed_script_note(cx).is_empty() {
+                    self.script_ask = None;
+                    cx.notify();
+                }
             }
             self.unsaved.touched();
-            // The question was about writing again from the script as it
-            // was, and with a note that waits for the edits to be saved.
-            if self.script_ask.is_some() && !self.typed_script_note(cx).is_empty() {
-                self.script_ask = None;
-                cx.notify();
-            }
         }
         if caret == self.page.caret || !self.editor.focus_handle(cx).is_focused(window) {
             return;
         }
         self.page.caret = caret;
-        self.page.to_caret.set(true);
-        cx.notify();
+        let sheet = self.editor.read(cx);
+        // Selecting all of it goes nowhere.
+        if sheet.selected_range() != (0..text.len()) && self.page.to_caret.get().is_none() {
+            self.page.to_caret.set(Some(CaretMove::Moved));
+            cx.notify();
+        }
         if self.page.read.as_ref() == Some(&text) {
             self.come_to_note(cx);
         } else {
@@ -935,9 +960,9 @@ impl ProjectsScreen {
             |_, _, _| {},
             // Painted after the text, whose lines are where they are now.
             move |_, _, window, cx| {
-                if !pending.replace(false) {
+                let Some(after) = pending.take() else {
                     return;
-                }
+                };
                 let sheet = sheet.read(cx);
                 if !sheet.focus_handle(cx).is_focused(window) {
                     return;
@@ -947,9 +972,10 @@ impl ProjectsScreen {
                     return;
                 };
                 let view = scroll.bounds();
-                // One in sight stays where it is: under a press, the page
-                // does not move.
-                let hidden = line.top() < view.top() || line.bottom() > view.bottom();
+                let hidden = match after {
+                    CaretMove::Typed => line.top() < view.top() || line.bottom() > view.bottom(),
+                    CaretMove::Moved => line.bottom() <= view.top() || line.top() >= view.bottom(),
+                };
                 if hidden && crate::tour::scroll_into_view(line, &scroll) {
                     // A refresh asked for while a frame is drawn is dropped.
                     window.on_next_frame(|window, _| window.refresh());
